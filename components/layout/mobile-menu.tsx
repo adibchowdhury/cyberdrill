@@ -18,10 +18,10 @@ const signedInNav = [
 ] as const;
 
 const signInClass =
-  "inline-flex h-9 items-center justify-start rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40";
+  "inline-flex h-9 items-center justify-start rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent";
 
 const getStartedClass =
-  "inline-flex h-9 w-full items-center justify-center rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40";
+  "inline-flex h-9 w-full items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent";
 
 export function MobileMenu({
   open,
@@ -55,7 +55,7 @@ export function MobileMenu({
 
   return (
     <div className="fixed inset-0 z-50 lg:hidden">
-      <button type="button" aria-label="Close menu" className="absolute inset-0 bg-foreground/40" onClick={() => onClose(true)} />
+      <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/60" onClick={() => onClose(true)} />
       <div
         role="dialog"
         aria-modal="true"
@@ -70,7 +70,7 @@ export function MobileMenu({
             type="button"
             autoFocus
             onClick={() => onClose(true)}
-            className="grid h-10 w-10 place-items-center rounded-lg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors"
+            className="grid h-10 w-10 place-items-center rounded-lg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors"
           >
             <CloseIcon className="h-5 w-5" />
             <span className="sr-only">Close</span>
@@ -85,8 +85,8 @@ export function MobileMenu({
                 href={item.href}
                 aria-current={current ? "page" : undefined}
                 onClick={() => onClose(false)}
-                className={`rounded-lg px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors ${
-                  current ? "bg-accent/10 font-semibold text-accent" : "text-foreground hover:bg-raised"
+                className={`rounded-lg px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors ${
+                  current ? "bg-selected font-semibold text-accent" : "text-foreground hover:bg-raised"
                 }`}
               >
                 {item.label}
@@ -103,7 +103,7 @@ export function MobileMenu({
               <form action={signOut}>
                 <button
                   type="submit"
-                  className="inline-flex h-9 w-full items-center justify-start rounded-lg px-3 text-sm text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40"
+                  className="inline-flex h-9 w-full items-center justify-start rounded-lg px-3 text-sm text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   Sign out
                 </button>

@@ -32,7 +32,7 @@ export function JobCatalog() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search by title or skill area"
-            className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-foreground outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-foreground outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent"
           />
         </div>
         <div className="sm:w-56">
@@ -43,7 +43,7 @@ export function JobCatalog() {
             id="job-level"
             value={level}
             onChange={(event) => setLevel(event.target.value as CareerLevel | "all")}
-            className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <option value="all">All levels</option>
             {CAREER_LEVELS.map((item) => (
@@ -62,7 +62,7 @@ export function JobCatalog() {
         <button
           type="button"
           onClick={clearJob}
-          className="text-sm font-medium text-accent outline-none hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40"
+          className="text-sm font-medium text-accent outline-none hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-accent"
         >
           Clear selected role
         </button>

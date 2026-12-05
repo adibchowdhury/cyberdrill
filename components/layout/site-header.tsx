@@ -21,14 +21,14 @@ const signedInNav = [
 ] as const;
 
 const signInClass =
-  "inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors";
+  "inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors";
 
 const getStartedClass =
-  "inline-flex h-9 items-center justify-center rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors";
+  "inline-flex h-9 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors";
 
 function navLinkClass(current: boolean) {
-  return `inline-flex h-9 items-center rounded-lg px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors ${
-    current ? "bg-accent/10 font-semibold text-accent" : "text-foreground hover:bg-raised"
+  return `inline-flex h-9 items-center rounded-lg px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors ${
+    current ? "bg-selected font-semibold text-accent" : "text-foreground hover:bg-raised"
   }`;
 }
 
@@ -79,7 +79,7 @@ export function SiteHeader({ email }: { email: string | null }) {
         <button
           ref={menuButton}
           type="button"
-          className="ml-auto inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors lg:hidden"
+          className="ml-auto inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-navigation"
           onClick={() => setOpen(true)}

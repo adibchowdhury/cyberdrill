@@ -8,7 +8,7 @@ export default function NotFound() {
       <p className="mt-3 text-sm leading-6 text-muted">That page is not part of CyberDrill.</p>
       <Link
         href="/"
-        className="mt-6 inline-flex text-sm font-medium text-accent outline-none hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40"
+        className="mt-6 inline-flex text-sm font-medium text-accent outline-none hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-accent"
       >
         Back to home
       </Link>

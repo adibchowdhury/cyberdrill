@@ -1,0 +1,355 @@
+export const STATE_VERSION = 2;
+export const MACHINE_ID = "windows-server-2025";
+export const OS_BUILD = "10.0.26100.1742";
+export const MAX_PATH = 260;
+
+export type FileAttributes = {
+  readOnly: boolean;
+  hidden: boolean;
+  system: boolean;
+  archive: boolean;
+};
+
+export type Right =
+  | "FullControl"
+  | "Modify"
+  | "ReadAndExecute"
+  | "ListDirectory"
+  | "Read"
+  | "Write"
+  | "Delete"
+  | "ReadPermissions"
+  | "ChangePermissions"
+  | "TakeOwnership"
+  | "Execute";
+
+export type Ace = {
+  principal: string;
+  access: "Allow" | "Deny";
+  rights: Right[];
+  thisFolder: boolean;
+  subfolders: boolean;
+  files: boolean;
+  inheritOnly: boolean;
+  inherited: boolean;
+};
+
+export type NodeType = "file" | "directory" | "junction";
+
+export type FsNode = {
+  id: string;
+  name: string;
+  type: NodeType;
+  parentId: string | null;
+  size: number;
+  content: string | null;
+  created: string;
+  modified: string;
+  accessed: string;
+  attributes: FileAttributes;
+  owner: string;
+  group: string;
+  acl: Ace[];
+  inherit: boolean;
+  target?: string;
+  lockedBy?: string | null;
+};
+
+export type Volume = {
+  letter: string;
+  fileSystem: "NTFS";
+  label: string;
+  total: number;
+  used: number;
+  rootId: string;
+};
+
+export type PrincipalKind = "user" | "group" | "wellknown";
+
+export type Principal = {
+  name: string;
+  kind: PrincipalKind;
+  members: string[];
+};
+
+export type RecycleEntry = {
+  nodeId: string;
+  originalPath: string;
+  deleted: string;
+};
+
+export type FileSystem = {
+  nodes: Record<string, FsNode>;
+  index: Record<string, string>;
+  volumes: Volume[];
+  principals: Principal[];
+  recycle: RecycleEntry[];
+  nextId: number;
+};
+
+export type FsFailureCode =
+  | "not-found"
+  | "denied"
+  | "invalid-name"
+  | "exists"
+  | "not-empty"
+  | "readonly"
+  | "hidden"
+  | "in-use"
+  | "disk-full"
+  | "network"
+  | "too-long"
+  | "not-directory"
+  | "directory";
+
+export type FsFailure = {
+  code: FsFailureCode;
+  path: string;
+};
+
+export type FsChannel = "shell" | "explorer";
+
+export type AdapterLease = {
+  ipv4: string;
+  prefix: number;
+  gateway: string;
+  dns: string[];
+};
+
+export type Adapter = {
+  alias: string;
+  ifIndex: number;
+  description: string;
+  mac: string;
+  dhcp: boolean;
+  ipv4: string;
+  prefix: number;
+  gateway: string;
+  dns: string[];
+  dnsFromDhcp: boolean;
+  suffix: string;
+  lease: AdapterLease;
+};
+
+export type Feature = {
+  name: string;
+  displayName: string;
+  installed: boolean;
+  depth: number;
+};
+
+export type ServiceStatus = "Running" | "Stopped";
+export type StartupType = "Automatic" | "Manual" | "Disabled";
+
+export type Service = {
+  name: string;
+  displayName: string;
+  status: ServiceStatus;
+  startup: StartupType;
+};
+
+export type FirewallGroup = {
+  displayGroup: string;
+  enabled: boolean;
+};
+
+export type NotepadPayload = {
+  app: "notepad";
+  path: string | null;
+  name: string;
+  content: string;
+  saved: string;
+};
+
+export type ExplorerPayload = {
+  app: "explorer";
+  path: string;
+  history: string[];
+  index: number;
+  sortKey: "name" | "modified" | "type" | "size";
+  sortAsc: boolean;
+  showHidden: boolean;
+  showSystem: boolean;
+};
+
+export type TerminalPayload = {
+  app: "powershell" | "cmd";
+  cwd: string;
+};
+
+export type ComingSoonPayload = {
+  app: "coming-soon";
+  label: string;
+};
+
+export type RecyclePayload = {
+  app: "recycle";
+};
+
+export type WindowPayload = NotepadPayload | ExplorerPayload | TerminalPayload | ComingSoonPayload | RecyclePayload;
+
+export type SimWindow = {
+  id: string;
+  title: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  z: number;
+  minimized: boolean;
+  maximized: boolean;
+  payload: WindowPayload;
+};
+
+export type MachineState = {
+  version: number;
+  hostname: string;
+  pendingHostname: string | null;
+  osEdition: string;
+  currentUser: string;
+  domain: string;
+  adapters: Adapter[];
+  features: Feature[];
+  registry: Record<string, Record<string, string | number>>;
+  firewall: FirewallGroup[];
+  services: Service[];
+  env: Record<string, string>;
+  fs: FileSystem;
+  desktop: {
+    windows: SimWindow[];
+    nextId: number;
+    nextZ: number;
+    cascade: number;
+  };
+};
+
+export type FsCreate = {
+  type: "fs.create";
+  path: string;
+  cwd: string;
+  item: "file" | "directory";
+  content?: string;
+  force?: boolean;
+  channel?: FsChannel;
+};
+
+export type FsWrite = {
+  type: "fs.write";
+  path: string;
+  cwd: string;
+  content: string;
+  append?: boolean;
+  channel?: FsChannel;
+};
+
+export type FsRemove = {
+  type: "fs.remove";
+  path: string;
+  cwd: string;
+  recurse?: boolean;
+  force?: boolean;
+  channel?: FsChannel;
+};
+
+export type FsTransfer = {
+  type: "fs.copy" | "fs.move";
+  from: string;
+  to: string;
+  cwd: string;
+  recurse?: boolean;
+  force?: boolean;
+  channel?: FsChannel;
+};
+
+export type FsRename = {
+  type: "fs.rename";
+  path: string;
+  cwd: string;
+  newName: string;
+  channel?: FsChannel;
+};
+
+export type FsRecycle = { type: "fs.recycle"; path: string; cwd: string };
+export type FsRestore = { type: "fs.restore"; id: string };
+export type FsPurge = { type: "fs.purge"; id?: string };
+
+export type FsAttributes = {
+  type: "fs.attributes";
+  path: string;
+  cwd: string;
+  readOnly?: boolean;
+  hidden?: boolean;
+  system?: boolean;
+  archive?: boolean;
+  channel?: FsChannel;
+};
+
+export type FsAcl = {
+  type: "fs.acl";
+  path: string;
+  cwd: string;
+  grant?: string;
+  deny?: string;
+  removePrincipal?: string;
+  inheritance?: "e" | "d" | "r";
+  reset?: boolean;
+  setOwner?: string;
+  recurse?: boolean;
+  channel?: FsChannel;
+};
+
+export type Action =
+  | FsCreate
+  | FsWrite
+  | FsRemove
+  | FsTransfer
+  | FsRename
+  | FsRecycle
+  | FsRestore
+  | FsPurge
+  | FsAttributes
+  | FsAcl
+  | {
+      type: "net.configure";
+      alias?: string;
+      ifIndex?: number;
+      address?: string;
+      prefix?: number;
+      gateway?: string;
+      dhcp?: boolean;
+      dns?: string[] | "reset";
+      clearAddress?: boolean;
+      clearGateway?: boolean;
+    }
+  | { type: "computer.pending"; name: string }
+  | { type: "computer.restart" }
+  | { type: "feature.install"; name: string }
+  | { type: "feature.uninstall"; name: string }
+  | { type: "reg.set"; path: string; name: string; value: string | number }
+  | { type: "fw.set"; group: string; enabled: boolean }
+  | { type: "svc.set"; name: string; status?: ServiceStatus; startup?: StartupType }
+  | { type: "ui.open"; title: string; x: number; y: number; width: number; height: number; payload: WindowPayload }
+  | { type: "ui.close"; id: string }
+  | { type: "ui.focus"; id: string }
+  | { type: "ui.bounds"; id: string; x: number; y: number; width: number; height: number }
+  | { type: "ui.minimize"; id: string }
+  | { type: "ui.maximize"; id: string }
+  | { type: "ui.restore"; id: string }
+  | { type: "ui.patch"; id: string; title?: string; payload?: WindowPayload }
+  | { type: "replace"; state: MachineState };
+
+export type ShellContext = {
+  cwd: string;
+  history: string[];
+  now: Date;
+};
+
+export type ShellResult = {
+  state: MachineState;
+  cwd: string;
+  lines: string[];
+  clear?: boolean;
+  exit?: boolean;
+  restart?: boolean;
+  confirm?: { prompt: string; action: Action };
+};

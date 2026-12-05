@@ -65,7 +65,7 @@ export default async function CareerDetailPage({ params }: CareerPageProps) {
         <ChooseRoleButton slug={job.slug} />
         <Link
           href="/careers"
-          className="inline-flex h-11 items-center justify-center rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors"
+          className="inline-flex h-11 items-center justify-center rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors"
         >
           Back to all careers
         </Link>

@@ -8,7 +8,7 @@ import { requestPasswordReset, type AuthState } from "@/app/auth/actions";
 const initialState: AuthState = { error: null, message: null };
 
 const fieldClass =
-  "mt-1.5 h-10 w-full rounded-lg border border-line bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-accent/40";
+  "mt-1.5 h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-foreground outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent";
 
 export function ForgotPasswordForm() {
   const params = useSearchParams();
@@ -22,7 +22,7 @@ export function ForgotPasswordForm() {
           {state.message}
         </p>
         <p className="text-sm text-muted">
-          <Link href="/login" className="font-medium text-cyan-text outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent/40">
+          <Link href="/login" className="font-medium text-cyan-text outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent">
             Back to log in
           </Link>
         </p>
@@ -49,12 +49,12 @@ export function ForgotPasswordForm() {
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-accent text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
       >
         {pending ? "Please wait…" : "Send reset link"}
       </button>
       <p className="text-sm text-muted">
-        <Link href="/login" className="font-medium text-cyan-text outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent/40">
+        <Link href="/login" className="font-medium text-cyan-text outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent">
           Back to log in
         </Link>
       </p>

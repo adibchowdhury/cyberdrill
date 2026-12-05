@@ -28,16 +28,16 @@ export function StepProgress({ current }: { current: StepId }) {
               <Link
                 href={step.href}
                 aria-current={active ? "step" : undefined}
-                className={`flex h-full min-w-0 flex-col rounded-xl border px-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors ${
+                className={`flex h-full min-w-0 flex-col rounded-xl border px-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors ${
                   active
-                    ? "border-accent bg-accent/5 shadow-sm"
+                    ? "border-primary bg-selected shadow-sm"
                     : "border-line bg-surface hover:bg-raised"
                 } ${index > 0 ? "lg:relative" : ""}`}
               >
                 <span className="flex items-center gap-2">
                   <span
                     className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${
-                      active ? "bg-accent text-on-accent" : "bg-raised text-foreground"
+                      active ? "bg-primary text-on-accent" : "bg-raised text-foreground"
                     }`}
                   >
                     {step.number}

@@ -4,12 +4,14 @@ export function SectionBand({
   id,
   tone,
   border = false,
+  glow = false,
   labelledBy,
   children,
 }: {
   id: string;
   tone: "gray" | "white";
   border?: boolean;
+  glow?: boolean;
   labelledBy: string;
   children: ReactNode;
 }) {
@@ -17,9 +19,14 @@ export function SectionBand({
     <section
       id={id}
       aria-labelledby={labelledBy}
-      className={`${tone === "gray" ? "bg-background" : "bg-surface"} ${border ? "border-t border-line" : ""}`}
+      className={`section-reveal relative overflow-hidden ${tone === "gray" ? "bg-background" : "bg-band"} ${border ? "border-t border-line" : ""}`}
     >
-      <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 md:py-24 lg:px-8">{children}</div>
+      {glow ? (
+        <div className="hero-glow-layer" aria-hidden="true">
+          <div className="hero-glow-primary hero-glow-quiet" />
+        </div>
+      ) : null}
+      <div className="relative mx-auto w-full max-w-6xl px-4 py-24 sm:px-6 md:py-32 lg:px-8">{children}</div>
     </section>
   );
 }
@@ -40,7 +47,7 @@ export function SectionHeader({
       {eyebrow ? (
         <p className="text-xs font-semibold tracking-[0.16em] text-accent uppercase">{eyebrow}</p>
       ) : null}
-      <h2 id={id} className={`${eyebrow ? "mt-3" : ""} text-3xl font-semibold tracking-tight text-foreground sm:text-4xl`}>
+      <h2 id={id} className={`${eyebrow ? "mt-3" : ""} font-display text-4xl leading-none tracking-wide text-foreground sm:text-5xl lg:text-6xl`}>
         {title}
       </h2>
       {description ? <p className="mt-4 text-base leading-7 text-muted sm:text-lg">{description}</p> : null}

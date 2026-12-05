@@ -1,0 +1,835 @@
+import { findAdapter, findFeature, reduce, registryPath } from "./engine";
+import { featureResult, formatPsDate, isIpv4, missingParam, padLeft, padRight, psTermError, wildMatch } from "./format";
+import { applyFs, canRead, driveOf, listingError, listChildren, lookup, modeOf, normalizePath, pathOf, psFsError, readContent } from "./fs";
+import { aceLabel, attributeText, sddlOf } from "./security";
+import { canReach, ipconfigLines, pingLines } from "./network";
+import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
+import type { Action, FsNode, MachineState, ShellContext, ShellResult, StartupType } from "./types";
+
+const ALIASES: Record<string, string> = {
+  ls: "get-childitem",
+  dir: "get-childitem",
+  gci: "get-childitem",
+  cd: "set-location",
+  sl: "set-location",
+  pwd: "get-location",
+  gl: "get-location",
+  cat: "get-content",
+  gc: "get-content",
+  type: "get-content",
+  cp: "copy-item",
+  copy: "copy-item",
+  mv: "move-item",
+  move: "move-item",
+  rm: "remove-item",
+  del: "remove-item",
+  mkdir: "new-item",
+  md: "new-item",
+  ni: "new-item",
+  echo: "write-output",
+  cls: "clear-host",
+  clear: "clear-host",
+  h: "get-history",
+  history: "get-history",
+};
+
+const LABELS: Record<string, string> = {
+  "get-childitem": "Get-ChildItem",
+  "set-location": "Set-Location",
+  "get-location": "Get-Location",
+  "get-content": "Get-Content",
+  "set-content": "Set-Content",
+  "add-content": "Add-Content",
+  "new-item": "New-Item",
+  "remove-item": "Remove-Item",
+  "copy-item": "Copy-Item",
+  "move-item": "Move-Item",
+  "rename-item": "Rename-Item",
+  "test-path": "Test-Path",
+  "get-item": "Get-Item",
+  "resolve-path": "Resolve-Path",
+  "get-acl": "Get-Acl",
+  "get-psdrive": "Get-PSDrive",
+  "out-file": "Out-File",
+  hostname: "hostname",
+  whoami: "whoami",
+  ipconfig: "ipconfig",
+  "get-computerinfo": "Get-ComputerInfo",
+  "get-date": "Get-Date",
+  "get-service": "Get-Service",
+  "start-service": "Start-Service",
+  "stop-service": "Stop-Service",
+  "restart-service": "Restart-Service",
+  "set-service": "Set-Service",
+  "get-process": "Get-Process",
+  "get-netadapter": "Get-NetAdapter",
+  "get-netipaddress": "Get-NetIPAddress",
+  "get-netipconfiguration": "Get-NetIPConfiguration",
+  "get-dnsclientserveraddress": "Get-DnsClientServerAddress",
+  "new-netipaddress": "New-NetIPAddress",
+  "remove-netipaddress": "Remove-NetIPAddress",
+  "remove-netroute": "Remove-NetRoute",
+  "set-netipinterface": "Set-NetIPInterface",
+  "set-dnsclientserveraddress": "Set-DnsClientServerAddress",
+  "test-connection": "Test-Connection",
+  ping: "ping",
+  "rename-computer": "Rename-Computer",
+  "restart-computer": "Restart-Computer",
+  "get-windowsfeature": "Get-WindowsFeature",
+  "install-windowsfeature": "Install-WindowsFeature",
+  "uninstall-windowsfeature": "Uninstall-WindowsFeature",
+  "get-itemproperty": "Get-ItemProperty",
+  "set-itemproperty": "Set-ItemProperty",
+  "get-netfirewallrule": "Get-NetFirewallRule",
+  "enable-netfirewallrule": "Enable-NetFirewallRule",
+  "disable-netfirewallrule": "Disable-NetFirewallRule",
+  "get-command": "Get-Command",
+  "get-help": "Get-Help",
+  "get-history": "Get-History",
+  "write-output": "Write-Output",
+  "clear-host": "Clear-Host",
+  exit: "exit",
+};
+
+const HELP: Array<[string, string]> = [
+  ["Get-ChildItem", "Lists files and directories."],
+  ["Set-Location", "Sets the working location."],
+  ["Get-Location", "Gets the working location."],
+  ["Get-Content", "Gets the content of a file."],
+  ["Set-Content", "Writes text to a file."],
+  ["Add-Content", "Appends text to a file."],
+  ["New-Item", "Creates a file or directory."],
+  ["Remove-Item", "Deletes a file or directory."],
+  ["Copy-Item", "Copies a file or directory."],
+  ["Move-Item", "Moves a file or directory."],
+  ["Rename-Item", "Renames a file or directory."],
+  ["Test-Path", "Tests whether a path exists."],
+  ["Get-Item", "Gets a file or directory."],
+  ["Resolve-Path", "Resolves a path."],
+  ["Get-Acl", "Gets the security descriptor of an item."],
+  ["Get-PSDrive", "Gets the drives in the session."],
+  ["Out-File", "Sends output to a file."],
+  ["Get-ComputerInfo", "Gets computer and operating system details."],
+  ["Get-Date", "Gets the current date and time."],
+  ["Get-Service", "Gets the status of services."],
+  ["Start-Service", "Starts a stopped service."],
+  ["Stop-Service", "Stops a running service."],
+  ["Restart-Service", "Restarts a service."],
+  ["Set-Service", "Changes a service startup type."],
+  ["Get-Process", "Gets the processes running on the computer."],
+  ["Get-NetAdapter", "Gets the network adapters."],
+  ["Get-NetIPAddress", "Gets IP addresses."],
+  ["Get-NetIPConfiguration", "Gets IP network configuration."],
+  ["Get-DnsClientServerAddress", "Gets DNS server addresses."],
+  ["New-NetIPAddress", "Assigns a static IP address."],
+  ["Remove-NetIPAddress", "Removes an IP address."],
+  ["Remove-NetRoute", "Removes an IP route."],
+  ["Set-NetIPInterface", "Enables or disables DHCP."],
+  ["Set-DnsClientServerAddress", "Sets the DNS servers for an adapter."],
+  ["Test-Connection", "Sends ICMP echo requests."],
+  ["Rename-Computer", "Renames the computer."],
+  ["Restart-Computer", "Restarts the computer."],
+  ["Get-WindowsFeature", "Gets roles and features."],
+  ["Install-WindowsFeature", "Installs a role or feature."],
+  ["Uninstall-WindowsFeature", "Removes a role or feature."],
+  ["Get-ItemProperty", "Gets registry values."],
+  ["Set-ItemProperty", "Sets a registry value."],
+  ["Get-NetFirewallRule", "Gets firewall rules in a group."],
+  ["Enable-NetFirewallRule", "Enables a firewall rule group."],
+  ["Disable-NetFirewallRule", "Disables a firewall rule group."],
+  ["Get-Command", "Gets the commands available in this session."],
+  ["Get-Help", "Shows a short synopsis of a command."],
+  ["Get-History", "Gets the command history."],
+  ["Write-Output", "Sends output to the console."],
+];
+
+const PROCESSES = [
+  ["132", "5", "108", "48", "0.00", "4", "0", "System"],
+  ["248", "8", "1840", "6420", "0.41", "112", "0", "svchost"],
+  ["612", "14", "4280", "12100", "1.08", "684", "0", "lsass"],
+  ["390", "18", "6120", "15440", "0.62", "912", "0", "svchost"],
+  ["276", "11", "2140", "7088", "0.15", "1288", "0", "spoolsv"],
+  ["804", "32", "18440", "42300", "2.40", "2416", "1", "explorer"],
+  ["488", "21", "22100", "38640", "1.12", "3104", "1", "ServerManager"],
+  ["540", "24", "31220", "45112", "0.88", "4020", "1", "powershell"],
+];
+
+type Step = {
+  state: MachineState;
+  cwd: string;
+  lines: string[];
+  actions: Action[];
+  clear?: boolean;
+  exit?: boolean;
+  restart?: boolean;
+  confirm?: { prompt: string; action: Action };
+};
+
+export function execPowerShell(state: MachineState, ctx: ShellContext, line: string): ShellResult {
+  let current = state;
+  let cwd = ctx.cwd;
+  let lines: string[] = [];
+  let clear = false;
+  const stamp = ctx.now.toISOString();
+  for (const statement of splitStatements(line)) {
+    const step = runStatement(current, { ...ctx, cwd }, statement);
+    current = step.actions.reduce((item, action) => reduce(item, action, stamp), step.state);
+    cwd = step.cwd;
+    if (step.clear) {
+      lines = [];
+      clear = true;
+    } else lines.push(...step.lines);
+    if (step.confirm) return { state: current, cwd, lines, clear, confirm: step.confirm };
+    if (step.exit || step.restart) {
+      return { state: current, cwd, lines, clear, exit: step.exit, restart: step.restart };
+    }
+  }
+  return { state: current, cwd, lines, clear };
+}
+
+function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  const raw = tokenize(statement)[0] ?? statement;
+  if (/^\$env:[A-Za-z_][A-Za-z0-9_]*$/i.test(raw) && tokenize(statement).length === 1) {
+    return { state, cwd: ctx.cwd, lines: [envValue(state, raw.slice(5))], actions: [] };
+  }
+  const parsed = parseCommand(statement);
+  if (!parsed) return { state, cwd: ctx.cwd, lines: [], actions: [] };
+  const canonical = ALIASES[parsed.command] ?? parsed.command;
+  const label = LABELS[canonical];
+  if (!label) return { state, cwd: ctx.cwd, lines: [psTermError(raw)], actions: [] };
+  const expand = (value: string) => value.replace(/\$env:([A-Za-z_][A-Za-z0-9_]*)/gi, (_, name: string) => envValue(state, name));
+  parsed.positional = parsed.positional.map(expand);
+  for (const key of Object.keys(parsed.named)) parsed.named[key] = parsed.named[key].map(expand);
+  return dispatch(canonical, label, parsed, state, ctx, raw);
+}
+
+function envValue(state: MachineState, name: string) {
+  const key = Object.keys(state.env).find((item) => item.toLowerCase() === name.toLowerCase());
+  return key ? state.env[key] : "";
+}
+
+function dispatch(
+  command: string,
+  label: string,
+  parsed: ReturnType<typeof parseCommand> & object,
+  state: MachineState,
+  ctx: ShellContext,
+  raw: string,
+): Step {
+  const idle = (lines: string[], extra?: Partial<Step>): Step => ({ state, cwd: ctx.cwd, lines, actions: [], ...extra });
+  const need = (name: string, names: string[], index?: number) => takeOne(parsed, names, index);
+  switch (command) {
+    case "clear-host":
+      return idle([], { clear: true });
+    case "exit":
+      return idle([], { exit: true });
+    case "get-history":
+      return idle(historyLines(ctx.history));
+    case "get-help":
+      return idle(helpLines(need("Name", ["name"], 0)));
+    case "get-command":
+      return idle(commandLines(need("Name", ["name"], 0), raw));
+    case "write-output":
+      return idle([parsed.positional.join(" ")]);
+    case "get-location":
+      return idle(["", "Path", "----", ctx.cwd]);
+    case "hostname":
+      return idle([state.hostname]);
+    case "whoami":
+      return idle([`${state.hostname.toLowerCase()}\\administrator`]);
+    case "get-date":
+      return idle([
+        ctx.now.toLocaleString("en-US", {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true,
+        }),
+      ]);
+    case "get-computerinfo":
+      return idle(computerInfo(state));
+    case "get-process":
+      return idle(processLines());
+    case "ipconfig":
+      return idle(ipconfigLines(state, hasSwitch(parsed, ["all"])));
+    case "ping": {
+      const target = need("TargetName", ["targetname", "computername"], 0);
+      if (!target) return idle([missingParam(label, "TargetName")]);
+      return idle(pingLines(target, canReach(state, target)));
+    }
+    case "test-connection": {
+      const target = need("ComputerName", ["computername", "targetname"], 0);
+      if (!target) return idle([missingParam(label, "ComputerName")]);
+      return idle(canReach(state, target) ? testConnection(state.hostname, target) : [`Test-Connection : Testing connection to computer '${target}' failed: The request timed out.`]);
+    }
+    case "get-netadapter":
+      return idle(adapterLines(state));
+    case "get-netipaddress":
+      return idle(addressLines(state, need("InterfaceAlias", ["interfacealias"]), need("AddressFamily", ["addressfamily"])));
+    case "get-netipconfiguration":
+      return idle(configurationLines(state));
+    case "get-dnsclientserveraddress":
+      return idle(dnsLines(state));
+    case "restart-computer":
+      return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "computer.restart" }], restart: true };
+    default:
+      break;
+  }
+  return commandWithActions(command, label, parsed, state, ctx, raw);
+}
+
+function commandWithActions(
+  command: string,
+  label: string,
+  parsed: NonNullable<ReturnType<typeof parseCommand>>,
+  state: MachineState,
+  ctx: ShellContext,
+  raw: string,
+): Step {
+  const fail = (lines: string[]): Step => ({ state, cwd: ctx.cwd, lines, actions: [] });
+  switch (command) {
+    case "set-location": {
+      const input = takeOne(parsed, ["path"], 0) ?? ctx.cwd;
+      const absolute = pathOfInput(input, ctx.cwd);
+      const found = lookup(state.fs, absolute);
+      if (!found.node) return fail([psFsError(label, found.error ?? { code: "not-found", path: absolute })]);
+      if (found.node.type === "file") return fail([psFsError(label, { code: "not-directory", path: absolute })]);
+      const denied = listingError(state, found.node);
+      if (denied) return fail([psFsError(label, denied)]);
+      return { state, cwd: found.path, lines: [], actions: [] };
+    }
+    case "test-path": {
+      const input = takeOne(parsed, ["path"], 0);
+      if (!input) return fail([missingParam(label, "Path")]);
+      return fail([lookup(state.fs, pathOfInput(input, ctx.cwd)).node ? "True" : "False"]);
+    }
+    case "get-childitem":
+      return childItems(state, ctx, parsed, label);
+    case "get-item": {
+      const input = takeOne(parsed, ["path"], 0);
+      if (!input) return fail([missingParam(label, "Path")]);
+      const found = lookup(state.fs, pathOfInput(input, ctx.cwd));
+      if (!found.node) return fail([psFsError(label, found.error ?? { code: "not-found", path: pathOfInput(input, ctx.cwd) })]);
+      const parent = found.node.parentId ? pathOf(state.fs, found.node.parentId) : found.path;
+      return fail(childLines(parent, [found.node]));
+    }
+    case "resolve-path": {
+      const input = takeOne(parsed, ["path"], 0);
+      if (!input) return fail([missingParam(label, "Path")]);
+      const found = lookup(state.fs, pathOfInput(input, ctx.cwd));
+      if (!found.node) return fail([psFsError(label, found.error ?? { code: "not-found", path: pathOfInput(input, ctx.cwd) })]);
+      return fail(["", "Path", "----", found.path]);
+    }
+    case "get-content": {
+      const input = takeOne(parsed, ["path"], 0);
+      if (!input) return fail([missingParam(label, "Path")]);
+      const absolute = pathOfInput(input, ctx.cwd);
+      const found = lookup(state.fs, absolute);
+      if (!found.node) return fail([psFsError(label, found.error ?? { code: "not-found", path: absolute })]);
+      if (found.node.type !== "file") return fail([psFsError(label, { code: "denied", path: absolute })]);
+      if (found.node.lockedBy) return fail([psFsError(label, { code: "in-use", path: absolute })]);
+      if (!canRead(state, found.node)) return fail([psFsError(label, { code: "denied", path: absolute })]);
+      let lines = readContent(found.node) ?? [];
+      const total = Number(takeOne(parsed, ["totalcount"]));
+      const tail = Number(takeOne(parsed, ["tail"]));
+      if (Number.isInteger(total) && total >= 0) lines = lines.slice(0, total);
+      if (Number.isInteger(tail) && tail >= 0) lines = lines.slice(-tail);
+      return fail(lines);
+    }
+    case "set-content":
+    case "add-content":
+    case "out-file":
+      return writeText(command, label, parsed, state, ctx);
+    case "new-item":
+      return newItem(label, parsed, state, ctx, raw);
+    case "remove-item":
+      return removeItem(label, parsed, state, ctx);
+    case "copy-item":
+    case "move-item":
+      return transferItem(command, label, parsed, state, ctx);
+    case "rename-item":
+      return renameItem(label, parsed, state, ctx);
+    case "get-acl":
+      return aclLines(label, parsed, state, ctx);
+    case "get-psdrive":
+      return fail(driveLines(state, ctx.cwd));
+    case "get-service":
+      return fail(serviceLines(state, takeOne(parsed, ["name"], 0)));
+    case "start-service":
+    case "stop-service":
+    case "restart-service": {
+      const name = takeOne(parsed, ["name"], 0);
+      if (!name) return fail([missingParam(label, "Name")]);
+      const service = state.services.find((item) => item.name.toLowerCase() === name.toLowerCase() || item.displayName.toLowerCase() === name.toLowerCase());
+      if (!service) return fail([`Cannot find any service with service name '${name}'.`]);
+      const status = command === "stop-service" ? "Stopped" : "Running";
+      const lines =
+        command === "start-service" && service.status === "Running"
+          ? [`Start-Service : Service '${service.displayName} (${service.name})' is already running.`]
+          : [];
+      return { state, cwd: ctx.cwd, lines, actions: [{ type: "svc.set", name: service.name, status }] };
+    }
+    case "set-service": {
+      const name = takeOne(parsed, ["name"], 0);
+      const startup = takeOne(parsed, ["startuptype"]);
+      if (!name) return fail([missingParam(label, "Name")]);
+      if (!startup) return fail([missingParam(label, "StartupType")]);
+      const service = state.services.find((item) => item.name.toLowerCase() === name.toLowerCase());
+      if (!service) return fail([`Cannot find any service with service name '${name}'.`]);
+      const mapped = mapStartup(startup);
+      if (!mapped) return fail([`Set-Service : Cannot bind parameter 'StartupType'. Invalid value '${startup}'.`]);
+      return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "svc.set", name: service.name, startup: mapped }] };
+    }
+    case "new-netipaddress":
+      return newAddress(state, ctx, parsed, label);
+    case "remove-netipaddress": {
+      const address = takeOne(parsed, ["ipaddress"], 0);
+      if (!address) return fail([missingParam(label, "IPAddress")]);
+      const adapter = state.adapters.find((item) => item.ipv4 === address);
+      if (!adapter) return fail([`Remove-NetIPAddress : No matching address ${address}.`]);
+      return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "net.configure", alias: adapter.alias, clearAddress: true }] };
+    }
+    case "remove-netroute": {
+      const prefix = takeOne(parsed, ["destinationprefix"], 0);
+      if (!prefix) return fail([missingParam(label, "DestinationPrefix")]);
+      if (prefix !== "0.0.0.0/0") return fail([`Remove-NetRoute : No matching route for destination prefix ${prefix}.`]);
+      return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "net.configure", alias: state.adapters[0].alias, clearGateway: true }] };
+    }
+    case "set-netipinterface": {
+      const dhcp = takeOne(parsed, ["dhcp"]);
+      if (!dhcp) return fail([missingParam(label, "Dhcp")]);
+      if (!/^enabled$|^disabled$/i.test(dhcp)) return fail([`Set-NetIPInterface : Cannot bind parameter 'Dhcp'. Invalid value '${dhcp}'.`]);
+      const adapter = resolveAdapter(state, takeOne(parsed, ["interfacealias"]), takeOne(parsed, ["interfaceindex"]));
+      if (!adapter) return fail(["Set-NetIPInterface : No matching adapter found."]);
+      return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "net.configure", alias: adapter.alias, dhcp: /^enabled$/i.test(dhcp) }] };
+    }
+    case "set-dnsclientserveraddress": {
+      const adapter = resolveAdapter(state, takeOne(parsed, ["interfacealias"]), takeOne(parsed, ["interfaceindex"])) ?? state.adapters[0];
+      if (hasSwitch(parsed, ["resetserveraddresses"])) {
+        return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "net.configure", alias: adapter.alias, dns: "reset" }] };
+      }
+      const servers = take(parsed, ["serveraddresses"], 0);
+      if (!servers) return fail([missingParam(label, "ServerAddresses")]);
+      if (servers.some((server) => !isIpv4(server))) return fail([`Set-DnsClientServerAddress : '${servers.join(",")}' is not a valid IPv4 address.`]);
+      return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "net.configure", alias: adapter.alias, dns: servers }] };
+    }
+    case "rename-computer": {
+      const name = takeOne(parsed, ["newname"], 0);
+      if (!name) return fail([missingParam(label, "NewName")]);
+      if (!validComputerName(name)) return fail([`Rename-Computer : The computer name '${name}' is not valid.`]);
+      const actions: Action[] = [{ type: "computer.pending", name }];
+      const restart = hasSwitch(parsed, ["restart"]);
+      if (restart) actions.push({ type: "computer.restart" });
+      return {
+        state,
+        cwd: ctx.cwd,
+        lines: [`WARNING: The changes will take effect after you restart the computer ${state.hostname}.`],
+        actions,
+        restart,
+      };
+    }
+    case "get-windowsfeature":
+      return fail(featureLines(state, takeOne(parsed, ["name"], 0)));
+    case "install-windowsfeature":
+    case "uninstall-windowsfeature": {
+      const name = takeOne(parsed, ["name"], 0);
+      if (!name) return fail([missingParam(label, "Name")]);
+      const feature = findFeature(state.features, name);
+      if (!feature) return fail([`${label} : The specified feature name '${name}' was not found.`]);
+      const removing = command === "uninstall-windowsfeature";
+      const changed = removing ? feature.installed : !feature.installed;
+      return {
+        state,
+        cwd: ctx.cwd,
+        lines: featureResult(feature.name, changed ? "Success" : "NoChangeNeeded", removing),
+        actions: changed ? [{ type: removing ? "feature.uninstall" : "feature.install", name: feature.name }] : [],
+      };
+    }
+    case "get-itemproperty": {
+      const input = takeOne(parsed, ["path"], 0);
+      if (!input) return fail([missingParam(label, "Path")]);
+      if (!input.toLowerCase().startsWith("hklm:")) return attributeProperty(label, parsed, state, ctx, false);
+      const key = registryPath(state, input);
+      if (!key) return fail([psFsError(label, { code: "not-found", path: input.replace(/\//g, "\\") })]);
+      const name = takeOne(parsed, ["name"], 1);
+      const values = state.registry[key];
+      if (name && !(name in values)) return fail([`Get-ItemProperty : Property ${name} does not exist at path ${key}.`]);
+      const rows = Object.entries(values).filter(([entry]) => !name || entry.toLowerCase() === name.toLowerCase());
+      return fail(rows.map(([entry, value]) => `${entry} : ${value}`));
+    }
+    case "set-itemproperty": {
+      const input = takeOne(parsed, ["path"], 0);
+      const name = takeOne(parsed, ["name"], 1);
+      const value = takeOne(parsed, ["value"], 2);
+      if (!input) return fail([missingParam(label, "Path")]);
+      if (!name) return fail([missingParam(label, "Name")]);
+      if (value === undefined) return fail([missingParam(label, "Value")]);
+      if (!input.toLowerCase().startsWith("hklm:")) return attributeProperty(label, parsed, state, ctx, true);
+      const key = registryPath(state, input);
+      if (!key) return fail([psFsError(label, { code: "not-found", path: input.replace(/\//g, "\\") })]);
+      return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "reg.set", path: key, name, value: /^-?\d+$/.test(value) ? Number(value) : value }] };
+    }
+    case "get-netfirewallrule": {
+      const group = takeOne(parsed, ["displaygroup"], 0);
+      if (!group) return fail([missingParam(label, "DisplayGroup")]);
+      const found = state.firewall.find((item) => item.displayGroup.toLowerCase() === group.toLowerCase());
+      if (!found) return fail([`Get-NetFirewallRule : No MSFT_NetFirewallRule objects found with property 'DisplayGroup' equal to '${group}'.`]);
+      return fail([
+        "",
+        `DisplayGroup : ${found.displayGroup}`,
+        `Enabled      : ${found.enabled ? "True" : "False"}`,
+        "Direction    : Inbound",
+        "Action       : Allow",
+      ]);
+    }
+    case "enable-netfirewallrule":
+    case "disable-netfirewallrule": {
+      const group = takeOne(parsed, ["displaygroup"], 0);
+      if (!group) return fail([missingParam(label, "DisplayGroup")]);
+      const found = state.firewall.find((item) => item.displayGroup.toLowerCase() === group.toLowerCase());
+      if (!found) return fail([`${label} : No matching firewall group '${group}'.`]);
+      return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "fw.set", group: found.displayGroup, enabled: command === "enable-netfirewallrule" }] };
+    }
+    default:
+      return fail([psTermError(raw)]);
+  }
+}
+
+function newAddress(state: MachineState, ctx: ShellContext, parsed: NonNullable<ReturnType<typeof parseCommand>>, label: string): Step {
+  const alias = takeOne(parsed, ["interfacealias"]);
+  const indexText = takeOne(parsed, ["interfaceindex"]);
+  const address = takeOne(parsed, ["ipaddress"], 0);
+  const prefixText = takeOne(parsed, ["prefixlength"], 1);
+  const gateway = takeOne(parsed, ["defaultgateway"]);
+  if (!alias && !indexText) return { state, cwd: ctx.cwd, lines: [missingParam(label, "InterfaceAlias")], actions: [] };
+  if (!address) return { state, cwd: ctx.cwd, lines: [missingParam(label, "IPAddress")], actions: [] };
+  if (!prefixText) return { state, cwd: ctx.cwd, lines: [missingParam(label, "PrefixLength")], actions: [] };
+  if (!isIpv4(address)) return { state, cwd: ctx.cwd, lines: [`New-NetIPAddress : Cannot validate argument on parameter 'IPAddress'. The argument "${address}" is not a valid IPv4 address.`], actions: [] };
+  const prefix = Number(prefixText);
+  if (!Number.isInteger(prefix) || prefix < 0 || prefix > 32) {
+    return { state, cwd: ctx.cwd, lines: [`New-NetIPAddress : Cannot validate argument on parameter 'PrefixLength'. The argument "${prefixText}" is not a valid prefix length.`], actions: [] };
+  }
+  if (gateway && !isIpv4(gateway)) {
+    return { state, cwd: ctx.cwd, lines: [`New-NetIPAddress : Cannot validate argument on parameter 'DefaultGateway'. The argument "${gateway}" is not a valid IPv4 address.`], actions: [] };
+  }
+  const adapter = resolveAdapter(state, alias, indexText);
+  if (!adapter) return { state, cwd: ctx.cwd, lines: ["New-NetIPAddress : No matching adapter found."], actions: [] };
+  return {
+    state,
+    cwd: ctx.cwd,
+    lines: ["", `IPAddress         : ${address}`, `InterfaceAlias    : ${adapter.alias}`, `PrefixLength      : ${prefix}`, `AddressState      : Preferred`],
+    actions: [{ type: "net.configure", alias: adapter.alias, address, prefix, gateway, dhcp: false }],
+  };
+}
+
+function resolveAdapter(state: MachineState, alias?: string, indexText?: string) {
+  const ifIndex = indexText === undefined ? undefined : Number(indexText);
+  if (indexText !== undefined && !Number.isInteger(ifIndex)) return undefined;
+  return findAdapter(state, alias, ifIndex);
+}
+
+function validComputerName(name: string) {
+  if (name.length < 1 || name.length > 15) return false;
+  if (name.startsWith("-") || name.endsWith("-")) return false;
+  if (!/^[A-Za-z0-9-]+$/.test(name)) return false;
+  return !/^\d+$/.test(name);
+}
+
+function mapStartup(value: string): StartupType | null {
+  const mapped: Record<string, StartupType> = { automatic: "Automatic", manual: "Manual", disabled: "Disabled" };
+  return mapped[value.toLowerCase()] ?? null;
+}
+
+function pathOfInput(input: string, cwd: string) {
+  return normalizePath(input, cwd);
+}
+
+function outcome(label: string, state: MachineState, ctx: ShellContext, action: Action): Step {
+  const result = applyFs(state, action, ctx.now.toISOString());
+  if (result.error?.code === "not-empty" && action.type === "fs.remove") {
+    return {
+      state,
+      cwd: ctx.cwd,
+      lines: [
+        "Confirm",
+        `The item at ${result.error.path} has children and the Recurse parameter was not specified. If you continue, all children will be removed with the item. Are you sure you want to continue?`,
+        '[Y] Yes  [A] Yes to All  [N] No  [L] No to All  [S] Suspend  [?] Help (default is "Y"):',
+      ],
+      actions: [],
+      confirm: { prompt: "confirm", action: { ...action, recurse: true } },
+    };
+  }
+  if (result.error) return { state, cwd: ctx.cwd, lines: [psFsError(label, result.error)], actions: [] };
+  return { state: result.state, cwd: ctx.cwd, lines: [], actions: [] };
+}
+
+function childItems(state: MachineState, ctx: ShellContext, parsed: NonNullable<ReturnType<typeof parseCommand>>, label: string): Step {
+  const input = takeOne(parsed, ["path"], 0) ?? ctx.cwd;
+  const absolute = pathOfInput(input, ctx.cwd);
+  const place = absolute.lastIndexOf("\\");
+  const leaf = absolute.slice(place + 1);
+  const wildcard = leaf.includes("*") || leaf.includes("?");
+  const directoryPath = wildcard ? (absolute.slice(0, place) || `${absolute.slice(0, 2)}\\`) : absolute;
+  const found = lookup(state.fs, directoryPath);
+  if (!found.node) return { state, cwd: ctx.cwd, lines: [psFsError(label, found.error ?? { code: "not-found", path: directoryPath })], actions: [] };
+  if (found.node.type === "file") return { state, cwd: ctx.cwd, lines: childLines(pathOf(state.fs, found.node.parentId ?? found.node.id), [found.node]), actions: [] };
+  const denied = listingError(state, found.node);
+  if (denied) return { state, cwd: ctx.cwd, lines: [psFsError(label, denied)], actions: [] };
+  const force = hasSwitch(parsed, ["force"]);
+  const filter = takeOne(parsed, ["filter"]);
+  const depth = Number(takeOne(parsed, ["depth"]));
+  const recurse = hasSwitch(parsed, ["recurse"]) || Number.isInteger(depth);
+  let nodes = collect(state, found.node, force, recurse, Number.isInteger(depth) ? depth : 64);
+  if (wildcard) nodes = nodes.filter((node) => wildMatch(leaf, node.name) && node.parentId === found.node?.id);
+  if (filter) nodes = nodes.filter((node) => wildMatch(filter, node.name));
+  if (hasSwitch(parsed, ["file"])) nodes = nodes.filter((node) => node.type === "file");
+  if (hasSwitch(parsed, ["directory"])) nodes = nodes.filter((node) => node.type !== "file");
+  if (hasSwitch(parsed, ["hidden"])) nodes = nodes.filter((node) => node.attributes.hidden);
+  return { state, cwd: ctx.cwd, lines: childLines(directoryPath, nodes), actions: [] };
+}
+
+function collect(state: MachineState, directory: FsNode, force: boolean, recurse: boolean, depth: number): FsNode[] {
+  const nodes = listChildren(state.fs, directory, force);
+  if (!recurse || depth < 0) return nodes;
+  const nested = nodes.flatMap((node) => {
+    if (node.type === "file") return [];
+    const denied = listingError(state, node);
+    if (denied) return [];
+    return collect(state, node, force, true, depth - 1);
+  });
+  return depth === 0 ? nodes : [...nodes, ...nested];
+}
+
+function writeText(command: string, label: string, parsed: NonNullable<ReturnType<typeof parseCommand>>, state: MachineState, ctx: ShellContext): Step {
+  const input = takeOne(parsed, ["path", "filepath"], 0);
+  const values = take(parsed, ["value", "inputobject"], command === "out-file" ? undefined : 1) ?? (command === "out-file" ? parsed.positional.slice(1) : undefined);
+  if (!input) return { state, cwd: ctx.cwd, lines: [missingParam(label, "Path")], actions: [] };
+  if (!values) return { state, cwd: ctx.cwd, lines: [missingParam(label, "Value")], actions: [] };
+  return outcome(label, state, ctx, { type: "fs.write", path: input, cwd: ctx.cwd, content: values.join("\n"), append: command === "add-content" });
+}
+
+function newItem(label: string, parsed: NonNullable<ReturnType<typeof parseCommand>>, state: MachineState, ctx: ShellContext, raw: string): Step {
+  const input = takeOne(parsed, ["path", "name"], 0);
+  if (!input) return { state, cwd: ctx.cwd, lines: [missingParam(label, "Path")], actions: [] };
+  let item = (takeOne(parsed, ["itemtype"], 1) ?? (raw.toLowerCase() === "mkdir" || raw.toLowerCase() === "md" ? "directory" : "file")).toLowerCase();
+  if (item === "dir") item = "directory";
+  if (item !== "file" && item !== "directory") return { state, cwd: ctx.cwd, lines: [`New-Item : Cannot bind parameter 'ItemType'. Invalid value '${item}'.`], actions: [] };
+  const content = take(parsed, ["value"])?.join("\n") ?? "";
+  return outcome(label, state, ctx, { type: "fs.create", path: input, cwd: ctx.cwd, item: item === "directory" ? "directory" : "file", content, force: hasSwitch(parsed, ["force"]) });
+}
+
+function removeItem(label: string, parsed: NonNullable<ReturnType<typeof parseCommand>>, state: MachineState, ctx: ShellContext): Step {
+  const input = takeOne(parsed, ["path"], 0);
+  if (!input) return { state, cwd: ctx.cwd, lines: [missingParam(label, "Path")], actions: [] };
+  return outcome(label, state, ctx, { type: "fs.remove", path: input, cwd: ctx.cwd, recurse: hasSwitch(parsed, ["recurse"]), force: hasSwitch(parsed, ["force"]) });
+}
+
+function transferItem(command: string, label: string, parsed: NonNullable<ReturnType<typeof parseCommand>>, state: MachineState, ctx: ShellContext): Step {
+  const from = takeOne(parsed, ["path"], 0);
+  const to = takeOne(parsed, ["destination"], 1);
+  if (!from) return { state, cwd: ctx.cwd, lines: [missingParam(label, "Path")], actions: [] };
+  if (!to) return { state, cwd: ctx.cwd, lines: [missingParam(label, "Destination")], actions: [] };
+  return outcome(label, state, ctx, {
+    type: command === "copy-item" ? "fs.copy" : "fs.move",
+    from,
+    to,
+    cwd: ctx.cwd,
+    recurse: hasSwitch(parsed, ["recurse"]) || command === "move-item",
+    force: hasSwitch(parsed, ["force"]),
+  });
+}
+
+function renameItem(label: string, parsed: NonNullable<ReturnType<typeof parseCommand>>, state: MachineState, ctx: ShellContext): Step {
+  const input = takeOne(parsed, ["path"], 0);
+  const newName = takeOne(parsed, ["newname"], 1);
+  if (!input) return { state, cwd: ctx.cwd, lines: [missingParam(label, "Path")], actions: [] };
+  if (!newName) return { state, cwd: ctx.cwd, lines: [missingParam(label, "NewName")], actions: [] };
+  return outcome(label, state, ctx, { type: "fs.rename", path: input, cwd: ctx.cwd, newName });
+}
+
+function aclLines(label: string, parsed: NonNullable<ReturnType<typeof parseCommand>>, state: MachineState, ctx: ShellContext): Step {
+  const input = takeOne(parsed, ["path"], 0);
+  if (!input) return { state, cwd: ctx.cwd, lines: [missingParam(label, "Path")], actions: [] };
+  const found = lookup(state.fs, pathOfInput(input, ctx.cwd));
+  if (!found.node) return { state, cwd: ctx.cwd, lines: [psFsError(label, found.error ?? { code: "not-found", path: pathOfInput(input, ctx.cwd) })], actions: [] };
+  const visible = found.node.acl.filter((ace) => !ace.inheritOnly);
+  const lines = ["", `Path   : Microsoft.PowerShell.Core\\FileSystem::${found.path}`, `Owner  : ${found.node.owner}`, `Group  : ${found.node.group}`, `Access : ${visible[0] ? aceLabel(visible[0]) : ""}`];
+  for (const ace of visible.slice(1)) lines.push(`         ${aceLabel(ace)}`);
+  lines.push("Audit  : ", `Sddl   : ${sddlOf(found.node)}`);
+  return { state, cwd: ctx.cwd, lines, actions: [] };
+}
+
+function driveLines(state: MachineState, cwd: string) {
+  const volume = driveOf(state);
+  const used = volume ? volume.used / 1024 ** 3 : 0;
+  const free = volume ? (volume.total - volume.used) / 1024 ** 3 : 0;
+  const location = cwd.toLowerCase().startsWith("c:") ? cwd.slice(3) : "";
+  return [
+    "",
+    "Name           Used (GB)     Free (GB) Provider      Root",
+    "----           ---------     --------- --------      ----",
+    `C           ${padLeft(used.toFixed(2), 10)}  ${padLeft(free.toFixed(2), 12)} FileSystem    C:\\     ${location}`,
+  ];
+}
+
+function attributeProperty(label: string, parsed: NonNullable<ReturnType<typeof parseCommand>>, state: MachineState, ctx: ShellContext, writing: boolean): Step {
+  const input = takeOne(parsed, ["path"], 0) ?? "";
+  const name = takeOne(parsed, ["name"], 1);
+  const found = lookup(state.fs, pathOfInput(input, ctx.cwd));
+  if (!found.node) return { state, cwd: ctx.cwd, lines: [psFsError(label, found.error ?? { code: "not-found", path: pathOfInput(input, ctx.cwd) })], actions: [] };
+  if (name && name.toLowerCase() !== "attributes") return { state, cwd: ctx.cwd, lines: [`${label} : Property ${name} was not found.`], actions: [] };
+  if (!writing) return { state, cwd: ctx.cwd, lines: [`Attributes : ${attributeText(found.node)}`], actions: [] };
+  const value = takeOne(parsed, ["value"], 2) ?? "";
+  const flags = value.toLowerCase().split(",").map((item) => item.trim()).filter(Boolean);
+  const known = new Set(["readonly", "hidden", "system", "archive", "normal"]);
+  if (flags.some((flag) => !known.has(flag))) return { state, cwd: ctx.cwd, lines: [`${label} : Cannot bind parameter 'Value'. Invalid value '${value}'.`], actions: [] };
+  const normal = flags.includes("normal") || flags.length === 0;
+  return outcome(label, state, ctx, {
+    type: "fs.attributes",
+    path: input,
+    cwd: ctx.cwd,
+    readOnly: !normal && flags.includes("readonly"),
+    hidden: !normal && flags.includes("hidden"),
+    system: !normal && flags.includes("system"),
+    archive: !normal && flags.includes("archive"),
+  });
+}
+
+function childLines(directory: string, nodes: FsNode[]) {
+  const rows = nodes.map((node) => ({
+    mode: modeOf(node),
+    time: node.modified ? formatPsDate(node.modified) : "",
+    length: node.type === "file" ? String(node.size) : "",
+    name: node.name,
+  }));
+  const lengthWidth = Math.max(6, ...rows.map((row) => row.length.length));
+  const lines = ["", `    Directory: ${directory}`, "", `${padRight("Mode", 20)}${padRight("LastWriteTime", 22)}${padLeft("Length", lengthWidth)} Name`, `${padRight("----", 20)}${padRight("-------------", 22)}${padLeft("------", lengthWidth)} ----`];
+  for (const row of rows) lines.push(`${padRight(row.mode, 20)}${padRight(row.time, 22)}${padLeft(row.length, lengthWidth)} ${row.name}`);
+  if (rows.length === 0) lines.push("");
+  return lines;
+}
+
+function serviceLines(state: MachineState, name?: string) {
+  const services = state.services.filter((service) => {
+    if (!name) return true;
+    return wildMatch(name.includes("*") || name.includes("?") ? name : name, service.name) || service.name.toLowerCase() === name.toLowerCase() || service.displayName.toLowerCase() === name.toLowerCase();
+  });
+  if (name && services.length === 0 && !name.includes("*")) return [`Cannot find any service with service name '${name}'.`];
+  const lines = ["", "Status   Name               DisplayName", "------   ----               -----------"];
+  for (const service of services) lines.push(`${padRight(service.status, 9)}${padRight(service.name, 19)}${service.displayName}`);
+  return lines;
+}
+
+function featureLines(state: MachineState, name?: string) {
+  const features = state.features.filter((feature) => {
+    if (!name || name === "*") return true;
+    return wildMatch(name, feature.name) || wildMatch(name, feature.displayName);
+  });
+  const lines = ["", padRight("Display Name", 60) + padRight("Name", 28) + "Install State", padRight("------------", 60) + padRight("----", 28) + "-------------"];
+  for (const feature of features) {
+    const mark = `${" ".repeat(feature.depth * 4)}${feature.installed ? "[X]" : "[ ]"} ${feature.displayName}`;
+    lines.push(padRight(mark, 60) + padRight(feature.name, 28) + (feature.installed ? "Installed" : "Available"));
+  }
+  return lines;
+}
+
+function adapterLines(state: MachineState) {
+  const lines = ["", "Name     InterfaceDescription                  ifIndex Status MacAddress          LinkSpeed", "----     --------------------                  ------- ------ ----------          ---------"];
+  for (const adapter of state.adapters) {
+    lines.push(`${padRight(adapter.alias, 9)}${padRight(adapter.description, 38)}${padLeft(String(adapter.ifIndex), 7)} Up     ${padRight(adapter.mac, 18)}1 Gbps`);
+  }
+  return lines;
+}
+
+function addressLines(state: MachineState, alias?: string, family?: string) {
+  if (family && family.toLowerCase() !== "ipv4") return [];
+  const adapters = state.adapters.filter((adapter) => !alias || adapter.alias.toLowerCase() === alias.toLowerCase());
+  return adapters.flatMap((adapter) => [
+    "",
+    `IPAddress         : ${adapter.ipv4}`,
+    `InterfaceIndex    : ${adapter.ifIndex}`,
+    `InterfaceAlias    : ${adapter.alias}`,
+    "AddressFamily     : IPv4",
+    `PrefixLength      : ${adapter.prefix}`,
+  ]);
+}
+
+function configurationLines(state: MachineState) {
+  return state.adapters.flatMap((adapter) => [
+    "",
+    `InterfaceAlias     : ${adapter.alias}`,
+    `InterfaceIndex     : ${adapter.ifIndex}`,
+    `IPv4Address        : ${adapter.ipv4}`,
+    `IPv4DefaultGateway : ${adapter.gateway}`,
+    `DNSServer          : ${adapter.dns.join(", ")}`,
+  ]);
+}
+
+function dnsLines(state: MachineState) {
+  const lines = ["", "InterfaceAlias  InterfaceIndex AddressFamily ServerAddresses", "--------------  -------------- ------------- ---------------"];
+  for (const adapter of state.adapters) lines.push(`${padRight(adapter.alias, 16)}${padLeft(String(adapter.ifIndex), 14)} IPv4          {${adapter.dns.join(", ")}}`);
+  return lines;
+}
+
+function computerInfo(state: MachineState) {
+  const rows: Array<[string, string]> = [
+    ["WindowsProductName", state.osEdition],
+    ["WindowsVersion", "2009"],
+    ["OsBuildNumber", "26100"],
+    ["OsArchitecture", "64-bit"],
+    ["CsName", state.hostname],
+    ["CsDomain", state.domain],
+    ["CsUserName", `${state.hostname}\\${state.currentUser}`],
+    ["CsManufacturer", "Microsoft Corporation"],
+    ["CsModel", "Virtual Machine"],
+  ];
+  const width = Math.max(...rows.map(([name]) => name.length)) + 1;
+  return rows.map(([name, value]) => `${padRight(name, width)}: ${value}`);
+}
+
+function processLines() {
+  const lines = ["", "Handles  NPM(K)    PM(K)      WS(K) CPU(s)     Id SI ProcessName", "-------  ------    -----      ----- ------     -- -- -----------"];
+  for (const [handles, npm, pm, ws, cpu, id, si, name] of PROCESSES) {
+    lines.push(`${padLeft(handles, 7)}  ${padLeft(npm, 6)}  ${padLeft(pm, 7)}  ${padLeft(ws, 9)} ${padLeft(cpu, 6)} ${padLeft(id, 6)} ${padLeft(si, 2)} ${name}`);
+  }
+  return lines;
+}
+
+function testConnection(source: string, target: string) {
+  const lines = ["", "Source            Destination     IPV4Address      Bytes    Time(ms)", "------            -----------     -----------      -----    --------"];
+  for (let count = 0; count < 4; count += 1) lines.push(`${padRight(source, 18)}${padRight(target, 16)}${padRight(target, 17)}32       1`);
+  return lines;
+}
+
+function historyLines(history: string[]) {
+  const lines = ["", "  Id CommandLine", "  -- -----------"];
+  history.forEach((command, index) => lines.push(`${padLeft(String(index + 1), 4)} ${command}`));
+  return lines;
+}
+
+function helpLines(name?: string) {
+  const rows = HELP.filter(([command]) => !name || wildMatch(name, command) || command.toLowerCase() === name.toLowerCase());
+  if (name && rows.length === 0) return [psTermError(name)];
+  const lines = ["", "Name                         Synopsis", "----                         --------"];
+  for (const [command, synopsis] of rows) lines.push(`${padRight(command, 29)}${synopsis}`);
+  return lines;
+}
+
+function commandLines(name: string | undefined, raw: string) {
+  const commands = Object.entries(LABELS)
+    .filter(([key]) => key !== "exit" && key !== "clear-host")
+    .map(([, label]) => label);
+  const aliases = Object.keys(ALIASES);
+  const rows = [
+    ...commands.map((command) => ["Cmdlet", command] as const),
+    ...aliases.map((alias) => ["Alias", alias] as const),
+  ].filter(([, command]) => !name || command.toLowerCase() === name.toLowerCase() || wildMatch(name, command));
+  if (name && rows.length === 0) return [psTermError(raw)];
+  const lines = ["", "CommandType     Name", "-----------     ----"];
+  for (const [type, command] of rows) lines.push(`${padRight(type, 16)}${command}`);
+  return lines;
+}

@@ -39,7 +39,7 @@ export function AccountDropdown({ email }: { email: string }) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((current) => !current)}
-        className="grid h-9 w-9 place-items-center rounded-full bg-accent/10 text-sm font-semibold text-accent outline-none hover:bg-accent/15 focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors"
+        className="grid h-9 w-9 place-items-center rounded-full bg-selected text-sm font-semibold text-accent outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors"
       >
         <span className="sr-only">Account</span>
         {initial}
@@ -55,7 +55,7 @@ export function AccountDropdown({ email }: { email: string }) {
         <form action={signOut} className="mt-2">
           <button
             type="submit"
-            className="inline-flex h-9 w-full items-center justify-start rounded-lg px-2 text-sm text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="inline-flex h-9 w-full items-center justify-start rounded-lg px-2 text-sm text-foreground outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
           >
             Sign out
           </button>

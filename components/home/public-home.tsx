@@ -7,32 +7,49 @@ import {
   BriefcaseBusiness,
   ChartNoAxesCombined,
   Check,
-  CheckCircle2,
   ClipboardCheck,
   Cloud,
   Fingerprint,
   FolderGit2,
   GraduationCap,
+  Monitor,
   MonitorCog,
+  Network,
   RefreshCw,
   ScanSearch,
   Server,
+  Shield,
   ShieldAlert,
   ShieldCheck,
   Terminal,
-  Zap,
+  Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ComingSoonBadge } from "@/components/journey/coming-soon";
 import { FaqAccordion } from "@/components/home/faq-accordion";
+import { HeroVideo } from "@/components/home/hero-video";
 import { SectionBand, SectionHeader } from "@/components/home/section";
 import { challenge, explore, finalCta, hero, howItWorks, journey, learning, pathways, pricing } from "@/lib/home-content";
 
 const primaryButton =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors";
 
 const outlineButton =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors";
+
+const heroPrimary =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-6 text-base font-semibold text-on-accent outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+const heroGhost =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-foreground/30 bg-transparent px-6 text-base font-semibold text-foreground outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+const domainIcons = [
+  ["it-fundamentals", Monitor],
+  ["linux", Terminal],
+  ["networking", Network],
+  ["identity", Users],
+  ["security-operations", Shield],
+] as const;
 
 const challengeIcons = [BookOpen, Terminal, Briefcase] as const;
 const learningIcons = [MonitorCog, Server, ClipboardCheck, FolderGit2] as const;
@@ -50,36 +67,48 @@ function IconBadge({ icon: Icon }: { icon: LucideIcon }) {
 
 export function PublicHome() {
   return (
-    <div className="relative left-1/2 -my-8 w-screen -translate-x-1/2">
-      <SectionBand id="hero" tone="gray" labelledBy="hero-title">
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-sm font-medium text-foreground">
-            <Zap className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
-            {hero.badge}
-          </p>
-          <h1 id="hero-title" className="mt-6 text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-            {hero.title}
+    <div>
+      <section id="hero" aria-labelledby="hero-title" className="relative flex min-h-screen items-center overflow-hidden bg-background">
+        <HeroVideo />
+        <div className="hero-overlay" aria-hidden="true" />
+        <div className="hero-glow-layer" aria-hidden="true">
+          <div className="hero-glow-primary" />
+          <div className="hero-glow-secondary" />
+        </div>
+        <div className="hero-vignette" aria-hidden="true" />
+        <div className="hero-noise" aria-hidden="true" />
+        <div className="hero-fade" aria-hidden="true" />
+        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 py-28 text-center sm:px-6">
+          <h1 id="hero-title" className="font-display text-5xl leading-[0.95] tracking-wide uppercase md:text-7xl lg:text-8xl">
+            <span className="hero-enter hero-d0 block text-[#F4F4F5]">Real problems.</span>
+            <span className="hero-enter hero-d1 block text-[#F4F4F5]">Real skills.</span>
+            <span className="hero-enter hero-d2 hero-headline-accent block">Real proof.</span>
           </h1>
-          <p className="mt-6 text-lg leading-8 text-muted">{hero.description}</p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/careers" className={primaryButton}>
+          <div className="hero-enter hero-d3 mt-8 flex justify-center px-6" aria-hidden="true">
+            {domainIcons.map(([name, Icon], index) => (
+              <span
+                key={name}
+                className="relative grid size-20 place-items-center rounded-2xl border border-line bg-surface -ml-8 first:ml-0 md:size-28 md:-ml-[45px] lg:size-32 lg:-ml-[51px]"
+                style={{ zIndex: index + 1 }}
+              >
+                <Icon className="h-8 w-8 text-[#F4F4F5] md:h-10 md:w-10" strokeWidth={1.5} />
+              </span>
+            ))}
+          </div>
+          <p className="hero-enter hero-d4 hero-subhead mx-auto mt-8 max-w-xl text-lg leading-8 text-[#F4F4F5] md:text-xl">
+            Hands-on IT and cybersecurity projects in a simulated environment. Build real skills, then prove them with work you can show employers.
+          </p>
+          <div className="hero-enter hero-d5 mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link href="/careers" className={heroPrimary}>
               {hero.primary}
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </Link>
-            <Link href="/how-it-works" className={outlineButton}>
+            <Link href="/how-it-works" className={heroGhost}>
               {hero.secondary}
             </Link>
           </div>
-          <ul className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-6">
-            {hero.indicators.map((item) => (
-              <li key={item} className="inline-flex items-center gap-2 text-sm text-foreground">
-                <CheckCircle2 className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
-                {item}
-              </li>
-            ))}
-          </ul>
         </div>
-      </SectionBand>
+      </section>
 
       <SectionBand id="challenge" tone="white" labelledBy="challenge-title">
         <SectionHeader id="challenge-title" eyebrow={challenge.eyebrow} title={challenge.title} description={challenge.description} />
@@ -136,7 +165,7 @@ export function PublicHome() {
               {index < howItWorks.steps.length - 1 ? (
                 <span className="absolute top-5 left-5 h-full w-px bg-line" aria-hidden="true" />
               ) : null}
-              <span className="relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-on-accent">
+              <span className="relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-on-accent">
                 {index + 1}
               </span>
               <div>
@@ -287,16 +316,16 @@ export function PublicHome() {
       </SectionBand>
 
       <SectionBand id="faq" tone="white" border labelledBy="faq-title">
-        <h2 id="faq-title" className="text-center text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        <h2 id="faq-title" className="text-center font-display text-4xl leading-none tracking-wide text-foreground sm:text-5xl lg:text-6xl">
           Frequently asked questions
         </h2>
         <FaqAccordion />
       </SectionBand>
 
-      <SectionBand id="final-cta" tone="gray" labelledBy="cta-title">
+      <SectionBand id="final-cta" tone="gray" glow labelledBy="cta-title">
         <div className="mx-auto max-w-2xl text-center">
           <ShieldCheck className="mx-auto h-10 w-10 text-accent" strokeWidth={1.75} aria-hidden="true" />
-          <h2 id="cta-title" className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h2 id="cta-title" className="mt-4 font-display text-4xl leading-none tracking-wide sm:text-5xl lg:text-6xl">
             {finalCta.title}
           </h2>
           <p className="mt-4 text-base leading-7 text-muted sm:text-lg">{finalCta.description}</p>

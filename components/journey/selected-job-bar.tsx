@@ -11,7 +11,7 @@ export function SelectedJobBar({ job }: { job: Job }) {
       </div>
       <Link
         href="/careers"
-        className="inline-flex h-9 items-center justify-center rounded-lg border border-line px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors"
+        className="inline-flex h-9 items-center justify-center rounded-lg border border-line px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors"
       >
         Change job
       </Link>

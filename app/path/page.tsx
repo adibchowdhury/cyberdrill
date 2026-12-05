@@ -1,34 +1,20 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { Suspense } from "react";
+import { LearningPath } from "@/components/path/learning-path";
 
 export const metadata: Metadata = {
   title: "Learning Path",
-  description: "Your CyberDrill learning path.",
+  description: "Work through CyberDrill one domain at a time.",
 };
 
-export const instant = false;
-
-export default async function LearningPathPage() {
-  await connection();
-
-  let signedIn = false;
-  try {
-    const supabase = await createClient();
-    const { data } = await supabase.auth.getClaims();
-    signedIn = Boolean(data?.claims?.sub);
-  } catch {
-    signedIn = false;
-  }
-  if (!signedIn) redirect("/login");
-
+export default function PathPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ domain?: string | string[] }>;
+}) {
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="text-3xl font-semibold tracking-tight text-foreground">Learning Path</h1>
-      <p className="mt-3 text-base leading-7 text-muted">
-        Coming soon. This is where the guided path through all 7 domains will live.
-      </p>
-    </div>
+    <Suspense fallback={<p className="text-sm text-muted">Loading learning path…</p>}>
+      <LearningPath searchParams={searchParams} />
+    </Suspense>
   );
 }

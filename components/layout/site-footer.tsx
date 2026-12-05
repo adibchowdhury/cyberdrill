@@ -41,7 +41,7 @@ export function SiteFooter() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors"
+                      className="text-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors"
                     >
                       {link.label}
                     </Link>

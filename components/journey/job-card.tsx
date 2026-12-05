@@ -13,7 +13,7 @@ export function JobCard({ job, featured = false }: { job: Job; featured?: boolea
   return (
     <article
       className={`flex h-full flex-col rounded-xl border bg-surface p-5 shadow-sm ${
-        featured ? "border-accent shadow-md" : "border-line"
+        featured ? "border-primary shadow-md" : "border-line"
       }`}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -47,7 +47,7 @@ export function JobCard({ job, featured = false }: { job: Job; featured?: boolea
               </p>
               <Link
                 href="/assessment"
-                className="inline-flex h-10 items-center justify-center rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40"
+                className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-on-accent outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent"
               >
                 Continue to Skill Assessment
               </Link>
@@ -56,7 +56,7 @@ export function JobCard({ job, featured = false }: { job: Job; featured?: boolea
             <button
               type="button"
               onClick={() => selectJob(job.slug)}
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-on-accent outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent"
             >
               Select this role
             </button>

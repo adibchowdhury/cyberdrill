@@ -1,0 +1,383 @@
+import { reduce } from "./engine";
+import { cmdNotRecognized, formatCmdDate, formatNumber, padLeft } from "./format";
+import { applyFs, childrenOf, cmdFsError, driveOf, listingError, lookup, normalizePath, readContent } from "./fs";
+import { icaclsAce } from "./security";
+import { canReach, ipconfigLines, netshLines, pingLines } from "./network";
+import { parseCommand, splitStatements, tokenize } from "./parse";
+import { OS_BUILD } from "./types";
+import type { Action, FsNode, MachineState, ShellContext, ShellResult } from "./types";
+
+export function execCmd(state: MachineState, ctx: ShellContext, line: string): ShellResult {
+  let current = state;
+  let cwd = ctx.cwd;
+  let lines: string[] = [];
+  let clear = false;
+  const stamp = ctx.now.toISOString();
+  for (const statement of splitStatements(line)) {
+    const step = runCmd(current, cwd, statement, stamp);
+    current = step.state ?? step.actions.reduce((item, action) => reduce(item, action, stamp), current);
+    cwd = step.cwd;
+    if (step.clear) {
+      lines = [];
+      clear = true;
+    } else lines.push(...step.lines);
+    if (step.confirm) return { state: current, cwd, lines, clear, confirm: step.confirm };
+    if (step.exit) return { state: current, cwd, lines, clear, exit: true };
+  }
+  return { state: current, cwd, lines, clear };
+}
+
+function runCmd(state: MachineState, cwd: string, statement: string, stamp: string): {
+  cwd: string;
+  lines: string[];
+  actions: Action[];
+  clear: boolean;
+  exit: boolean;
+  confirm?: ShellResult["confirm"];
+  state?: MachineState;
+} {
+  const parsed = parseCommand(statement);
+  if (!parsed) return { cwd, lines: [] as string[], actions: [], clear: false, exit: false };
+  const command = parsed.command.toLowerCase();
+  const args = parsed.positional;
+  const absolute = (value: string) => normalizePath(value, cwd);
+  const actions: Action[] = [];
+  const fail = (lines: string[]) => ({ cwd, lines, actions, clear: false, exit: false, confirm: undefined as ShellResult["confirm"] });
+  const flags = cmdFlags(statement);
+
+  if (command === "cls") return { cwd, lines: [], actions, clear: true, exit: false };
+  if (command === "exit") return { cwd, lines: [], actions, clear: false, exit: true };
+  if (command === "ver") return fail(["", `Microsoft Windows [Version ${OS_BUILD}]`]);
+  if (command === "hostname") return fail(["", state.hostname]);
+  if (command === "whoami") return fail(["", `${state.hostname.toLowerCase()}\\administrator`]);
+  if (command === "help") return fail(helpLines());
+  if (command === "echo") return fail([args.join(" ")]);
+  if (command === "cd") {
+    if (flags.positional.length === 0) return fail([cwd]);
+    const target = absolute(flags.positional.join(" "));
+    const found = lookup(state.fs, target);
+    if (!found.node || found.node.type === "file") return fail(["The system cannot find the path specified."]);
+    const denied = listingError(state, found.node);
+    if (denied) return fail([cmdFsError(denied)]);
+    return { cwd: found.path, lines: [], actions, clear: false, exit: false };
+  }
+  if (command === "dir") return fail(dirCommand(state, cwd, flags));
+  if (command === "type") return fail(typeCommand(state, cwd, flags));
+  if (command === "md" || command === "mkdir") return applyCommand(state, cwd, stamp, flags.positional[0] ? { type: "fs.create", path: flags.positional[0], cwd, item: "directory" } : null, []);
+  if (command === "rd" || command === "rmdir") return rdCommand(state, cwd, stamp, flags);
+  if (command === "del" || command === "erase") return applyCommand(state, cwd, stamp, flags.positional[0] ? { type: "fs.remove", path: flags.positional[0], cwd, recurse: flags.has("s"), force: flags.has("f") } : null, []);
+  if (command === "copy" || command === "move") {
+    if (flags.positional.length < 2) return fail(["The syntax of the command is incorrect."]);
+    return applyCommand(state, cwd, stamp, { type: command === "copy" ? "fs.copy" : "fs.move", from: flags.positional[0], to: flags.positional[1], cwd, recurse: command === "move", force: true }, command === "copy" ? ["        1 file(s) copied."] : ["        1 file(s) moved."]);
+  }
+  if (command === "xcopy") {
+    if (flags.positional.length < 2) return fail(["The syntax of the command is incorrect."]);
+    return applyCommand(state, cwd, stamp, { type: "fs.copy", from: flags.positional[0], to: flags.positional[1], cwd, recurse: flags.has("e") || flags.has("s"), force: flags.has("y") }, ["1 File(s) copied"]);
+  }
+  if (command === "ren" || command === "rename") {
+    if (flags.positional.length < 2) return fail(["The syntax of the command is incorrect."]);
+    return applyCommand(state, cwd, stamp, { type: "fs.rename", path: flags.positional[0], cwd, newName: flags.positional[1] }, []);
+  }
+  if (command === "attrib") return attribCommand(state, cwd, stamp, flags);
+  if (command === "icacls") return icaclsCommand(state, cwd, stamp, flags);
+  if (command === "takeown") return takeownCommand(state, cwd, stamp, flags);
+  if (command === "fsutil") return fail(fsutilCommand(state, flags));
+  if (command === "tree") return fail(treeCommand(state, cwd, flags));
+  if (command === "ipconfig") return fail(ipconfigLines(state, parsed.switches.has("all")));
+  if (command === "ping") {
+    if (!args[0]) return fail(["The syntax of the command is incorrect."]);
+    return fail(pingLines(args[0], canReach(state, args[0])));
+  }
+  if (command === "netsh") {
+    const rest = statement.trim().slice(command.length).trim().toLowerCase();
+    if (rest === "interface ipv4 show config") return fail(netshLines(state));
+    return fail(["The following command was not found: " + rest]);
+  }
+  if (command === "systeminfo") return fail(systemInfo(state));
+  if (command === "sc") {
+    if (args[0]?.toLowerCase() !== "query") return fail(["DESCRIPTION:", "        SC is used to query services.", "        sc query <name>"]);
+    return fail(scQuery(state, args[1]));
+  }
+  if (command === "net") {
+    const verb = args[0]?.toLowerCase();
+    const name = args[1];
+    if ((verb !== "start" && verb !== "stop") || !name) return fail(["The syntax of this command is:", "", "NET START [service]", "NET STOP [service]"]);
+    const service = state.services.find((item) => item.name.toLowerCase() === name.toLowerCase());
+    if (!service) return fail(["The service name is invalid."]);
+    if (verb === "start" && service.status === "Running") return fail(["The requested service has already been started."]);
+    if (verb === "stop" && service.status === "Stopped") return fail(["The service has not been started."]);
+    actions.push({ type: "svc.set", name: service.name, status: verb === "start" ? "Running" : "Stopped" });
+    return {
+      cwd,
+      lines: [`The ${service.displayName} service was ${verb === "start" ? "started" : "stopped"} successfully.`],
+      actions,
+      clear: false,
+      exit: false,
+    };
+  }
+  return fail([cmdNotRecognized(tokenize(statement)[0] ?? command)]);
+}
+
+function cmdFlags(statement: string) {
+  const tokens = tokenize(statement).slice(1);
+  const positional: string[] = [];
+  const named = new Map<string, string>();
+  const present = new Set<string>();
+  for (const token of tokens) {
+    if (token.startsWith("/") || token.startsWith("+") || token.startsWith("-")) {
+      const body = token.replace(/^[/+-]/, "");
+      const [name, value] = body.split(":");
+      present.add(name.toLowerCase());
+      if (token.startsWith("+")) present.add(`+${name.toLowerCase()}`);
+      if (token.startsWith("-")) present.add(`-${name.toLowerCase()}`);
+      if (value) named.set(name.toLowerCase(), value);
+      continue;
+    }
+    positional.push(token);
+  }
+  return { positional, named, has: (name: string) => present.has(name.toLowerCase()) };
+}
+
+function applyCommand(state: MachineState, cwd: string, stamp: string, action: Action | null, success: string[]) {
+  if (!action) return { cwd, lines: ["The syntax of the command is incorrect."], actions: [] as Action[], clear: false, exit: false };
+  const result = applyFs(state, action, stamp);
+  if (result.error) return { cwd, lines: [cmdFsError(result.error)], actions: [] as Action[], clear: false, exit: false };
+  return { cwd, lines: success, actions: [] as Action[], clear: false, exit: false, state: result.state };
+}
+
+function rdCommand(state: MachineState, cwd: string, stamp: string, flags: ReturnType<typeof cmdFlags>) {
+  if (!flags.positional[0]) return { cwd, lines: ["The syntax of the command is incorrect."], actions: [] as Action[], clear: false, exit: false };
+  const action: Action = { type: "fs.remove", path: flags.positional[0], cwd, recurse: flags.has("s"), force: true };
+  if (flags.has("s") && !flags.has("q")) {
+    const found = lookup(state.fs, normalizePath(flags.positional[0], cwd));
+    return {
+      cwd,
+      lines: [`${found.path}, Are you sure (Y/N)?`],
+      actions: [] as Action[],
+      clear: false,
+      exit: false,
+      confirm: { prompt: "cmd", action },
+    };
+  }
+  return applyCommand(state, cwd, stamp, action, []);
+}
+
+function dirCommand(state: MachineState, cwd: string, flags: ReturnType<typeof cmdFlags>) {
+  const target = normalizePath(flags.positional[0] ?? cwd, cwd);
+  const leaf = target.slice(target.lastIndexOf("\\") + 1);
+  const wildcard = leaf.includes("*") || leaf.includes("?");
+  const directoryPath = wildcard ? target.slice(0, target.lastIndexOf("\\")) || `${target.slice(0, 2)}\\` : target;
+  const found = lookup(state.fs, directoryPath);
+  if (!found.node) return [found.error ? cmdFsError(found.error) : "The system cannot find the path specified."];
+  if (found.node.type !== "file") {
+    const denied = listingError(state, found.node);
+    if (denied) return [cmdFsError(denied)];
+  }
+  let nodes = found.node.type === "file" ? [found.node] : childrenOf(state.fs, found.node);
+  const attribute = flags.named.get("a");
+  if (!flags.has("a")) nodes = nodes.filter((node) => !node.attributes.hidden && !node.attributes.system);
+  else if (attribute === "h") nodes = nodes.filter((node) => node.attributes.hidden);
+  else if (attribute === "s") nodes = nodes.filter((node) => node.attributes.system);
+  else if (attribute === "d") nodes = nodes.filter((node) => node.type !== "file");
+  else if (attribute === "-h") nodes = nodes.filter((node) => !node.attributes.hidden);
+  if (wildcard) nodes = nodes.filter((node) => node.name.toLowerCase().includes(leaf.replace(/\*/g, "").toLowerCase()) || matchWild(leaf, node.name));
+  nodes.sort((left, right) => left.name.localeCompare(right.name, undefined, { sensitivity: "base" }));
+  if (flags.has("s") && found.node.type !== "file") nodes = [...nodes, ...nestedFiles(state, found.node)];
+  if (flags.has("b")) return nodes.map((node) => node.name);
+  return dirLines(state, found.path, nodes);
+}
+
+function matchWild(pattern: string, name: string) {
+  const expression = `^${pattern.toLowerCase().replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".")}$`;
+  return new RegExp(expression).test(name.toLowerCase());
+}
+
+function nestedFiles(state: MachineState, directory: FsNode): FsNode[] {
+  return childrenOf(state.fs, directory).flatMap((child) => (child.type === "file" ? [] : [child, ...nestedFiles(state, child), ...childrenOf(state.fs, child).filter((item) => item.type === "file")]));
+}
+
+function typeCommand(state: MachineState, cwd: string, flags: ReturnType<typeof cmdFlags>) {
+  if (!flags.positional[0]) return ["The syntax of the command is incorrect."];
+  const found = lookup(state.fs, normalizePath(flags.positional[0], cwd));
+  if (!found.node || found.node.type !== "file") return [found.error ? cmdFsError(found.error) : "The system cannot find the file specified."];
+  if (found.node.lockedBy) return ["The process cannot access the file because it is being used by another process."];
+  const denied = listingError(state, found.node);
+  if (denied) return [cmdFsError(denied)];
+  return readContent(found.node) ?? [];
+}
+
+function attribCommand(state: MachineState, cwd: string, stamp: string, flags: ReturnType<typeof cmdFlags>) {
+  const target = flags.positional[0];
+  if (!target) return { cwd, lines: ["The syntax of the command is incorrect."], actions: [] as Action[], clear: false, exit: false };
+  const found = lookup(state.fs, normalizePath(target, cwd));
+  if (!found.node) return { cwd, lines: ["File not found - " + target], actions: [] as Action[], clear: false, exit: false };
+  const changing = ["+r", "-r", "+h", "-h", "+s", "-s", "+a", "-a"].some((flag) => flags.has(flag));
+  if (!changing) {
+    const mark = `${found.node.attributes.archive ? "A" : " "}  ${found.node.attributes.system ? "S" : " "}${found.node.attributes.hidden ? "H" : " "}${found.node.attributes.readOnly ? "R" : " "}`;
+    return { cwd, lines: [`${mark}             ${found.path}`], actions: [] as Action[], clear: false, exit: false };
+  }
+  const attributes = { ...found.node.attributes };
+  if (flags.has("+r")) attributes.readOnly = true;
+  if (flags.has("-r")) attributes.readOnly = false;
+  if (flags.has("+h")) attributes.hidden = true;
+  if (flags.has("-h")) attributes.hidden = false;
+  if (flags.has("+s")) attributes.system = true;
+  if (flags.has("-s")) attributes.system = false;
+  if (flags.has("+a")) attributes.archive = true;
+  if (flags.has("-a")) attributes.archive = false;
+  return applyCommand(state, cwd, stamp, { type: "fs.attributes", path: target, cwd, ...attributes }, []);
+}
+
+function icaclsCommand(state: MachineState, cwd: string, stamp: string, flags: ReturnType<typeof cmdFlags>) {
+  const target = flags.positional[0];
+  if (!target) return { cwd, lines: ["The syntax of the command is incorrect."], actions: [] as Action[], clear: false, exit: false };
+  const found = lookup(state.fs, normalizePath(target, cwd));
+  if (!found.node) return { cwd, lines: ["The system cannot find the file specified.", "Successfully processed 0 files; Failed processing 1 files"], actions: [] as Action[], clear: false, exit: false };
+  const spec = flags.positional[1];
+  const inheritance = flags.named.get("inheritance") as "e" | "d" | "r" | undefined;
+  if (!spec && !inheritance && !flags.has("reset")) {
+    const lines = [found.path];
+    for (const ace of found.node.acl.filter((item) => !item.inheritOnly)) lines.push(`  ${icaclsAce(ace)}`);
+    lines.push("", "Successfully processed 1 files; Failed processing 0 files");
+    return { cwd, lines, actions: [] as Action[], clear: false, exit: false };
+  }
+  const action: Action = {
+    type: "fs.acl",
+    path: target,
+    cwd,
+    grant: flags.has("grant") ? spec : undefined,
+    deny: flags.has("deny") ? spec : undefined,
+    removePrincipal: flags.has("remove") ? spec : undefined,
+    setOwner: flags.has("setowner") ? spec : undefined,
+    inheritance,
+    reset: flags.has("reset"),
+    recurse: flags.has("t"),
+  };
+  const result = applyFs(state, action, stamp);
+  if (result.error) {
+    return { cwd, lines: [`${found.path}: ${cmdFsError(result.error)}`, "Successfully processed 0 files; Failed processing 1 files"], actions: [] as Action[], clear: false, exit: false };
+  }
+  return { cwd, lines: [`processed file: ${found.path}`, "Successfully processed 1 files; Failed processing 0 files"], actions: [] as Action[], clear: false, exit: false, state: result.state };
+}
+
+function takeownCommand(state: MachineState, cwd: string, stamp: string, flags: ReturnType<typeof cmdFlags>) {
+  const target = flags.positional[0] ?? flags.named.get("f");
+  if (!target) return { cwd, lines: ["ERROR: Invalid argument/option - "], actions: [] as Action[], clear: false, exit: false };
+  const result = applyFs(state, { type: "fs.acl", path: target, cwd, setOwner: state.currentUser }, stamp);
+  if (result.error) return { cwd, lines: [`ERROR: ${cmdFsError(result.error)}`], actions: [] as Action[], clear: false, exit: false };
+  const found = lookup(result.state.fs, normalizePath(target, cwd));
+  return {
+    cwd,
+    lines: [`SUCCESS: The file (or folder): "${found.path}" now owned by user "${state.hostname}\\${state.currentUser}".`],
+    actions: [] as Action[],
+    clear: false,
+    exit: false,
+    state: result.state,
+  };
+}
+
+function fsutilCommand(state: MachineState, flags: ReturnType<typeof cmdFlags>) {
+  if (flags.positional[0]?.toLowerCase() !== "volume" || flags.positional[1]?.toLowerCase() !== "diskfree") return ["The FSUTIL utility requires a local volume."];
+  const letter = (flags.positional[2] ?? "c:").slice(0, 1);
+  const volume = driveOf(state, letter);
+  if (!volume) return ["Error:  The device is not ready."];
+  const free = volume.total - volume.used;
+  return [`Total # of free bytes        : ${formatNumber(free)}`, `Total # of bytes             : ${formatNumber(volume.total)}`, `Total # of avail free bytes  : ${formatNumber(free)}`];
+}
+
+function treeCommand(state: MachineState, cwd: string, flags: ReturnType<typeof cmdFlags>) {
+  const target = normalizePath(flags.positional[0] ?? cwd, cwd);
+  const found = lookup(state.fs, target);
+  if (!found.node || found.node.type === "file") return ["The system cannot find the path specified."];
+  const denied = listingError(state, found.node);
+  if (denied) return [cmdFsError(denied)];
+  const lines = ["Folder PATH listing", "Volume serial number is A4C1-7E20", found.path.toUpperCase()];
+  drawTree(state, found.node, "", flags.has("f"), lines);
+  return lines;
+}
+
+function drawTree(state: MachineState, directory: FsNode, prefix: string, files: boolean, lines: string[]) {
+  const children = childrenOf(state.fs, directory).filter((node) => files || node.type !== "file");
+  children.forEach((child, index) => {
+    const last = index === children.length - 1;
+    lines.push(`${prefix}${last ? "\\---" : "+---"}${child.name}`);
+    if (child.type !== "file") drawTree(state, child, `${prefix}${last ? "    " : "|   "}`, files, lines);
+  });
+}
+
+function dirLines(state: MachineState, directory: string, nodes: FsNode[]) {
+  const volume = driveOf(state, directory.slice(0, 1));
+  const folders = nodes.filter((node) => node.type !== "file").length + 2;
+  const files = nodes.filter((node) => node.type === "file");
+  const lines = [" Volume in drive C has no label.", " Volume Serial Number is A4C1-7E20", "", ` Directory of ${directory}`, ""];
+  lines.push(`${formatCmdDate("2026-03-15T14:22:00.000Z")}    <DIR>          .`);
+  lines.push(`${formatCmdDate("2026-03-15T14:22:00.000Z")}    <DIR>          ..`);
+  for (const node of nodes) {
+    const stamp = formatCmdDate(node.modified);
+    if (node.type !== "file") lines.push(`${stamp}    <DIR>          ${node.name}`);
+    else lines.push(`${stamp}        ${padLeft(formatNumber(node.size), 14)} ${node.name}`);
+  }
+  const free = volume ? volume.total - volume.used : 0;
+  lines.push(`${padLeft(String(files.length), 16)} File(s) ${padLeft(formatNumber(files.reduce((total, file) => total + file.size, 0)), 16)} bytes`);
+  lines.push(`${padLeft(String(folders), 16)} Dir(s)  ${formatNumber(free)} bytes free`);
+  return lines;
+}
+
+function systemInfo(state: MachineState) {
+  return [
+    "",
+    `Host Name:                 ${state.hostname}`,
+    `OS Name:                   Microsoft ${state.osEdition}`,
+    `OS Version:                ${OS_BUILD} N/A Build 26100`,
+    "OS Manufacturer:           Microsoft Corporation",
+    "System Manufacturer:       Microsoft Corporation",
+    "System Model:              Virtual Machine",
+    "System Type:               x64-based PC",
+    `Domain:                    ${state.domain}`,
+  ];
+}
+
+function scQuery(state: MachineState, name?: string) {
+  const services = name ? state.services.filter((service) => service.name.toLowerCase() === name.toLowerCase()) : state.services;
+  if (name && services.length === 0) return ["[SC] EnumQueryServicesStatus:OpenService FAILED 1060:", "The specified service does not exist as an installed service."];
+  return services.flatMap((service) => [
+    "",
+    `SERVICE_NAME: ${service.name}`,
+    "        TYPE               : 10  WIN32_OWN_PROCESS",
+    `        STATE              : ${service.status === "Running" ? "4  RUNNING" : "1  STOPPED"}`,
+    `        DISPLAY_NAME       : ${service.displayName}`,
+  ]);
+}
+
+function helpLines() {
+  return [
+    "For more information on a specific command, type HELP command-name",
+    "DIR        Displays a list of files and subdirectories.",
+    "CD         Displays the name of or changes the current directory.",
+    "MD         Creates a directory.",
+    "RD         Removes a directory.",
+    "DEL        Deletes one or more files.",
+    "COPY       Copies one or more files.",
+    "MOVE       Moves files.",
+    "REN        Renames a file.",
+    "TYPE       Displays the contents of a text file.",
+    "ECHO       Displays messages.",
+    "CLS        Clears the screen.",
+    "HOSTNAME   Prints the computer name.",
+    "WHOAMI     Prints the current user.",
+    "IPCONFIG   Displays IP configuration.",
+    "PING       Sends ICMP echo requests.",
+    "NETSH      Shows IPv4 interface configuration.",
+    "SC         Queries service status.",
+    "NET        Starts or stops a service.",
+    "SYSTEMINFO Displays system information.",
+    "ATTRIB     Displays or changes file attributes.",
+    "ICACLS     Displays or modifies discretionary access lists.",
+    "TAKEOWN    Takes ownership of a file.",
+    "FSUTIL     Displays volume disk space.",
+    "TREE       Displays a directory tree.",
+    "XCOPY      Copies files and directories.",
+    "VER        Displays the Windows version.",
+    "EXIT       Quits the command interpreter.",
+  ];
+}

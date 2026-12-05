@@ -1,26 +1,34 @@
 @import "tailwindcss";
 
-/* CyberDrill light theme. Terminal colors stay on the terminal tokens below. */
+/* One dark theme. `surface` is cards, inputs, and menus. `raised` is the hover surface, because existing components use hover:bg-raised and chips need to stay distinct from cards. */
 
 @theme inline {
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
-  --color-muted: #475569;
-  --color-surface: #ffffff;
-  --color-raised: #f1f5f9;
-  --color-sidebar: #ffffff;
-  --color-line: #e2e8f0;
-  --color-accent: #2563eb;
-  --color-accent-hover: #1d4ed8;
+  --color-background: #18181b;
+  --color-foreground: #f4f4f5;
+  --color-muted: #a1a1aa;
+  --color-surface: #27272a;
+  --color-raised: #232327;
+  --color-hover: #232327;
+  --color-band: #1c1c1f;
+  --color-sidebar: #27272a;
+  --color-line: #2e2e33;
+  --color-selected: #1e2a44;
+  --color-accent: #60a5fa;
+  --color-accent-hover: #93c5fd;
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
   --color-on-accent: #ffffff;
-  --color-cyan: #0891b2;
-  --color-cyan-text: #0e7490;
-  --color-success: #059669;
-  --color-success-text: #047857;
-  --color-warning: #d97706;
-  --color-warning-text: #b45309;
-  --color-expert: #9333ea;
-  --color-expert-text: #9333ea;
+  --color-success: #22c55e;
+  --color-success-text: #22c55e;
+  --color-warning: #f59e0b;
+  --color-warning-text: #f59e0b;
+  --color-complete: #16271d;
+  --color-complete-icon: #4ade80;
+  --color-flame: #f97316;
+  --color-cyan: #60a5fa;
+  --color-cyan-text: #60a5fa;
+  --color-expert: #c084fc;
+  --color-expert-text: #c084fc;
   --color-terminal: #0b1120;
   --color-terminal-foreground: #e8eef6;
   --color-terminal-muted: #93a4bd;
@@ -30,15 +38,181 @@
   --color-terminal-border: #1e3a5f;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-bebas), "Arial Narrow", sans-serif;
+}
+
+html {
+  color-scheme: dark;
+}
+
+::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
   color: var(--color-foreground);
+}
+
+.hero-overlay,
+.hero-glow-layer,
+.hero-vignette,
+.hero-noise,
+.hero-fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hero-overlay {
+  z-index: 1;
+  /* 86% rather than 70%: this video is a light illustration, and #3B82F6
+     sits under 3:1 on a 70% scrim. 86% clears large-text AA on a white frame. */
+  background: rgb(24 24 27 / 86%);
+}
+
+.hero-glow-layer {
+  z-index: 0;
+  overflow: hidden;
+}
+
+.hero-glow-primary,
+.hero-glow-secondary {
+  position: absolute;
+  width: 36rem;
+  height: 36rem;
+  border-radius: 9999px;
+  filter: blur(90px);
+}
+
+.hero-glow-primary {
+  top: 8%;
+  left: 12%;
+  background: #2563eb;
+  opacity: 0.72;
+}
+
+.hero-glow-secondary {
+  top: 18%;
+  right: 8%;
+  background: #14b8a6;
+  opacity: 0.6;
+}
+
+.hero-glow-quiet {
+  top: 35%;
+  left: 50%;
+  width: 28rem;
+  height: 16rem;
+  opacity: 0.22;
+  transform: translateX(-50%);
+}
+
+.hero-vignette {
+  z-index: 3;
+  background: radial-gradient(ellipse at center, transparent 32%, rgb(0 0 0 / 62%) 100%);
+}
+
+.hero-noise {
+  z-index: 4;
+  opacity: 0.18;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.hero-fade {
+  z-index: 5;
+  background: linear-gradient(to bottom, transparent 58%, #18181b 100%);
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-enter {
+  animation: hero-rise 700ms ease-out both;
+}
+
+.hero-d0 { animation-delay: 0ms; }
+.hero-d1 { animation-delay: 100ms; }
+.hero-d2 { animation-delay: 200ms; }
+.hero-d3 { animation-delay: 250ms; }
+.hero-d4 { animation-delay: 300ms; }
+.hero-d5 { animation-delay: 400ms; }
+
+@keyframes hero-glow-pulse {
+  0%,
+  100% {
+    text-shadow: 0 0 12px rgb(59 130 246 / 45%);
+  }
+  50% {
+    text-shadow: 0 0 28px rgb(59 130 246 / 80%);
+  }
+}
+
+.hero-headline-accent {
+  color: #3b82f6;
+  animation: hero-glow-pulse 2.8s ease-in-out infinite;
+}
+
+.hero-subhead {
+  text-shadow: 0 2px 18px rgb(0 0 0 / 70%);
+}
+
+.section-reveal {
+  animation: hero-rise 700ms ease-out both;
+  animation-timeline: view();
+  animation-range: entry;
+}
+
+.home-chrome > header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 40;
+  border-bottom-color: transparent;
+  background-color: transparent;
+  animation: hero-rise 700ms ease-out both;
+}
+
+.home-chrome.is-solid > header {
+  position: fixed;
+  border-bottom-color: #2e2e33;
+  background-color: #18181b;
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+.home-chrome > footer {
+  border-top-color: transparent;
+  background-color: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .hero-enter,
+  .section-reveal,
+  .home-chrome > header {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .hero-headline-accent {
+    text-shadow: 0 0 16px rgb(59 130 246 / 45%);
   }
 }
