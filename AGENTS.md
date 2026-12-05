@@ -36,3 +36,9 @@ The product is one journey: choose a target job, identify skill gaps, train, the
 Unfinished features stay honest. Use Coming Soon, an empty state, or planned-task copy. Do not invent scores, completion, certificates, or a working simulation.
 
 The previous Linux lesson and lab product lives in git tag `legacy-linux-v1`.
+
+## Routes
+
+Public pages: `/`, `/careers`, `/careers/match`, `/careers/insights`, `/careers/[slug]`, `/how-it-works`, `/pricing`, `/about`, `/contact`, `/privacy`, `/terms`.
+
+`/jobs` redirects to `/careers`. The journey steps after a role is chosen are `/assessment`, `/training`, and `/demonstrate`. Homepage copy lives in `lib/home-content.ts`.

@@ -4,7 +4,7 @@ export const STEPS = [
     id: "jobs",
     navLabel: "Explore Jobs",
     title: "Choose Your Target Job",
-    href: "/jobs",
+    href: "/careers",
     description:
       "Pick the security role you want to prepare for. The rest of CyberDrill uses that role as its context.",
   },

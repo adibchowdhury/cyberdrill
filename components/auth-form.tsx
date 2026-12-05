@@ -41,9 +41,20 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           type="password"
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           required
+          minLength={mode === "signup" ? 8 : undefined}
           className="mt-1.5 h-10 w-full rounded-lg border border-line bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
         />
       </label>
+      {mode === "login" ? (
+        <p className="text-sm">
+          <Link
+            href="/forgot-password"
+            className="font-medium text-cyan-text outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent/40"
+          >
+            Forgot password?
+          </Link>
+        </p>
+      ) : null}
       {error ? (
         <p className="text-sm leading-6 text-warning-text" role="alert">
           {error}

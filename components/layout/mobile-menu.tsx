@@ -3,7 +3,17 @@
 import Link from "next/link";
 import { useEffect, useId, type ReactNode } from "react";
 import { CloseIcon } from "@/components/icons";
-import { publicNav } from "@/components/layout/public-nav";
+
+const nav = [
+  { href: "/careers", label: "Careers" },
+  { href: "/how-it-works", label: "How It Works" },
+  { href: "/pricing", label: "Pricing" },
+] as const;
+
+function isCurrent(pathname: string, href: string) {
+  if (href === "/careers") return pathname === "/careers" || pathname.startsWith("/careers/");
+  return pathname === href;
+}
 
 export function MobileMenu({
   open,
@@ -12,7 +22,7 @@ export function MobileMenu({
   account,
 }: {
   open: boolean;
-  onClose: () => void;
+  onClose: (restoreFocus: boolean) => void;
   pathname: string;
   account: ReactNode;
 }) {
@@ -21,7 +31,7 @@ export function MobileMenu({
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") onClose(true);
     }
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
@@ -36,7 +46,7 @@ export function MobileMenu({
 
   return (
     <div className="fixed inset-0 z-50 lg:hidden">
-      <button type="button" aria-label="Close menu" className="absolute inset-0 bg-foreground/40" onClick={onClose} />
+      <button type="button" aria-label="Close menu" className="absolute inset-0 bg-foreground/40" onClick={() => onClose(true)} />
       <div
         role="dialog"
         aria-modal="true"
@@ -50,7 +60,7 @@ export function MobileMenu({
           <button
             type="button"
             autoFocus
-            onClick={onClose}
+            onClick={() => onClose(true)}
             className="grid h-10 w-10 place-items-center rounded-lg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors"
           >
             <CloseIcon className="h-5 w-5" />
@@ -58,14 +68,14 @@ export function MobileMenu({
           </button>
         </div>
         <nav aria-label="Mobile" className="flex flex-col gap-1 p-3">
-          {publicNav.map((item) => {
-            const current = pathname === item.href;
+          {nav.map((item) => {
+            const current = isCurrent(pathname, item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={current ? "page" : undefined}
-                onClick={onClose}
+                onClick={() => onClose(false)}
                 className={`rounded-lg px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors ${
                   current ? "bg-accent/10 font-semibold text-accent" : "text-foreground hover:bg-raised"
                 }`}
@@ -75,7 +85,9 @@ export function MobileMenu({
             );
           })}
         </nav>
-        <div className="mt-auto border-t border-line p-4">{account}</div>
+        <div className="mt-auto border-t border-line p-4" onClick={() => onClose(false)}>
+          {account}
+        </div>
       </div>
     </div>
   );

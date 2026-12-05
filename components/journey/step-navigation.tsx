@@ -54,7 +54,7 @@ export function StepNavigation({ stepId }: { stepId: StepId }) {
             <Link href="/training" className={secondary}>
               Review the pathway
             </Link>
-            <Link href="/jobs" className={primary}>
+            <Link href="/careers" className={primary}>
               Change job
             </Link>
           </div>

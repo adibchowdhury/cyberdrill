@@ -3,12 +3,17 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { clearRecoveryCookie, hasRecoveryCookie } from "@/lib/auth/recovery";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = {
   error: string | null;
   message: string | null;
 };
+
+const PASSWORD_LENGTH_ERROR = "Password must be at least 8 characters.";
+const RESET_SENT = "If an account exists for that email, we've sent a link to reset your password.";
+const RESET_FAILED = "Something went wrong sending the reset email. Try again in a few minutes.";
 
 function credentials(formData: FormData) {
   return {
@@ -38,6 +43,9 @@ export async function signup(_state: AuthState, formData: FormData): Promise<Aut
   if (!email || !password) {
     return { error: "Enter your email and password.", message: null };
   }
+  if (password.length < 8) {
+    return { error: PASSWORD_LENGTH_ERROR, message: null };
+  }
 
   const headerStore = await headers();
   const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
@@ -54,6 +62,98 @@ export async function signup(_state: AuthState, formData: FormData): Promise<Aut
   }
 
   return { error: null, message: "Check your email to confirm your account" };
+}
+
+function validEmail(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+async function absoluteSiteUrl() {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
+  if (configured) return configured;
+  const headerStore = await headers();
+  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
+  const proto = headerStore.get("x-forwarded-proto") ?? "http";
+  if (!host) return null;
+  return `${proto}://${host}`;
+}
+
+export async function requestPasswordReset(_state: AuthState, formData: FormData): Promise<AuthState> {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!validEmail(email)) {
+    return { error: "Enter a valid email address.", message: null };
+  }
+
+  const origin = await absoluteSiteUrl();
+  if (!origin) {
+    return { error: RESET_FAILED, message: null };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/confirm?next=/reset-password`,
+  });
+
+  if (error) {
+    const lower = error.message.toLowerCase();
+    if (error.code === "user_not_found" || lower.includes("user not found")) {
+      return { error: null, message: RESET_SENT };
+    }
+    return { error: RESET_FAILED, message: null };
+  }
+
+  return { error: null, message: RESET_SENT };
+}
+
+function plainPasswordError(message: string) {
+  const lower = message.toLowerCase();
+  if (lower.includes("different from the old") || lower.includes("should be different")) {
+    return "Choose a different password from your current one.";
+  }
+  if (lower.includes("easy to guess") || lower.includes("known to be weak") || lower.includes("pwned")) {
+    return "That password is too easy to guess. Choose a different one.";
+  }
+  if (lower.includes("at least")) {
+    return PASSWORD_LENGTH_ERROR;
+  }
+  if (message.length > 0 && message.length < 180 && !message.includes("{")) {
+    return message;
+  }
+  return "Could not update your password. Try again.";
+}
+
+export async function updatePassword(_state: AuthState, formData: FormData): Promise<AuthState> {
+  if (!(await hasRecoveryCookie())) {
+    redirect("/forgot-password?error=link_invalid");
+  }
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub) {
+    redirect("/forgot-password?error=link_invalid");
+  }
+
+  const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+  if (!password || !confirmPassword) {
+    return { error: "Enter and confirm your new password.", message: null };
+  }
+  if (password.length < 8) {
+    return { error: PASSWORD_LENGTH_ERROR, message: null };
+  }
+  if (password !== confirmPassword) {
+    return { error: "Passwords do not match.", message: null };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    return { error: plainPasswordError(error.message), message: null };
+  }
+
+  await clearRecoveryCookie();
+  await supabase.auth.signOut({ scope: "others" });
+  revalidatePath("/", "layout");
+  redirect("/?notice=password-updated");
 }
 
 export async function signOut() {

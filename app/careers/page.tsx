@@ -7,9 +7,12 @@ import { getStep } from "@/lib/journey/steps";
 
 const step = getStep("jobs");
 
-export const metadata: Metadata = { title: step.title };
+export const metadata: Metadata = {
+  title: step.title,
+  description: step.description,
+};
 
-export default function JobsPage() {
+export default function CareersPage() {
   return (
     <div className="space-y-8">
       <PageHeader eyebrow={`Step ${step.number}`} title={step.title} description={step.description} />

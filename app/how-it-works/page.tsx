@@ -44,7 +44,7 @@ export default function HowItWorksPage() {
         ))}
       </ol>
       <Link
-        href="/jobs"
+        href="/careers"
         className="inline-flex h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors"
       >
         Explore Careers

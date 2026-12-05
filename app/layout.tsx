@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
-import { AccountMenu, AccountMenuFallback } from "@/components/account-menu";
 import { JourneyProvider } from "@/components/journey/journey-provider";
+import { HeaderActions, HeaderActionsFallback } from "@/components/layout/header-actions";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import "./globals.css";
@@ -30,19 +30,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full scheme-light antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full overflow-x-clip scheme-light antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
+      <body className="flex min-h-full flex-col overflow-x-clip bg-background font-sans text-foreground">
         <JourneyProvider>
           <SiteHeader
             account={
-              <Suspense fallback={<AccountMenuFallback placement="bar" />}>
-                <AccountMenu placement="bar" />
+              <Suspense fallback={<HeaderActionsFallback placement="bar" />}>
+                <HeaderActions placement="bar" />
               </Suspense>
             }
             menuAccount={
-              <Suspense fallback={<AccountMenuFallback placement="menu" />}>
-                <AccountMenu placement="menu" />
+              <Suspense fallback={<HeaderActionsFallback placement="menu" />}>
+                <HeaderActions placement="menu" />
               </Suspense>
             }
           />
