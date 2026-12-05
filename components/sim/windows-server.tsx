@@ -23,12 +23,11 @@ import {
   Volume2,
   Wifi,
   Wrench,
-  CalendarClock,
-  ListChecks,
   Power,
   ArrowRight,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { isFreshMachine } from "@/lib/sim/admin";
 import { commit, reduce } from "@/lib/sim/engine";
 import { binaryPreview, childrenOf, lookup, pathOf, uniqueName } from "@/lib/sim/fs";
 import { createIndexedDbStore } from "@/lib/sim/persistence";
@@ -36,6 +35,7 @@ import { acceptAdministratorPassword } from "@/lib/sim/machines/windows-server-2
 import { findSimProject } from "@/lib/sim/projects";
 import type { SimProject } from "@/lib/sim/projects/types";
 import type { Action, FsFailure, FsNode, MachineState, SimWindow, WindowPayload } from "@/lib/sim/types";
+import { AdminBody, RunDialog } from "./admin-windows";
 import { Dialog, dialogButton, dialogFooter, menuPanel, menuRow } from "./dialog";
 import { ExplorerWindow, RecycleWindow } from "./explorer-window";
 import { NotepadWindow } from "./notepad-window";
@@ -194,18 +194,25 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
 
   const openLaunch = useCallback(
     (launch: Launch) => {
-      if (launch.kind === "coming-soon" && launch.label === "Server Manager") {
-        const existing = state.desktop.windows.find((win) => win.payload.app === "coming-soon" && win.payload.label === "Server Manager");
-        if (existing) {
-          dispatch({ type: "ui.focus", id: existing.id });
-          return;
-        }
+      const existing = matchingWindow(state, launch);
+      if (existing) {
+        if (existing.payload) dispatch({ type: "ui.patch", id: existing.id, payload: existing.payload });
+        dispatch({ type: "ui.focus", id: existing.id });
+        return;
       }
       const opened = launchWindow(state, launch, bounds);
       dispatch({ type: "ui.open", ...opened });
     },
     [bounds, dispatch, state],
   );
+
+  function enterDesktop() {
+    setPhase("desktop");
+    const current = stateRef.current;
+    if (!isFreshMachine(current)) return;
+    const opened = launchWindow(current, { kind: "server-manager" }, bounds);
+    dispatch({ type: "ui.open", ...opened });
+  }
 
   async function toggleFull() {
     const node = rootRef.current;
@@ -269,7 +276,7 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
           {phase === "shutdown" ? <Shutdown onDone={finishShutdown} reduced={reduced} /> : null}
           {phase === "off" ? <OffScreen onStart={() => setPhase("lock")} /> : null}
           {phase === "lock" ? <LockScreen wallpaper={definition.machine.wallpaper} onContinue={() => setPhase("signin")} /> : null}
-          {phase === "signin" ? <SignIn wallpaper={definition.machine.wallpaper} password={definition.machine.administratorPassword} onSuccess={() => setPhase("desktop")} /> : null}
+          {phase === "signin" ? <SignIn wallpaper={definition.machine.wallpaper} password={definition.machine.administratorPassword} onSuccess={enterDesktop} /> : null}
           {phase === "lock" || phase === "signin" || phase === "desktop" ? <TicketPanel project={definition} backHref={backHref} /> : null}
         </div>
       </div>
@@ -334,7 +341,50 @@ function presetFor(state: MachineState, launch: Launch): { title: string; width:
     return notepadPreset(launch.path, node);
   }
   if (launch.kind === "recycle") return { title: "Recycle Bin", width: 520, height: 360, payload: { app: "recycle" } };
+  if (launch.kind === "server-manager") return { title: "Server Manager", width: 980, height: 640, payload: { app: "server-manager", page: "dashboard" } };
+  if (launch.kind === "roles") return { title: "Add Roles and Features Wizard", width: 860, height: 560, payload: { app: "roles" } };
+  if (launch.kind === "network") return { title: "Network Connections", width: 720, height: 420, payload: { app: "network" } };
+  if (launch.kind === "adapter") {
+    const titles = { status: `${launch.alias} Status`, details: "Network Connection Details", properties: `${launch.alias} Properties`, ipv4: "Internet Protocol Version 4 (TCP/IPv4) Properties" };
+    return { title: titles[launch.view], width: launch.view === "ipv4" ? 560 : 520, height: launch.view === "ipv4" ? 620 : 420, payload: { app: "adapter", view: launch.view, alias: launch.alias } };
+  }
+  if (launch.kind === "system") return { title: "System Properties", width: 560, height: 480, payload: { app: "system", tab: launch.tab } };
+  if (launch.kind === "settings") return { title: "Settings", width: 900, height: 620, payload: { app: "settings", page: launch.page } };
+  if (launch.kind === "control") return { title: "Control Panel", width: 760, height: 520, payload: { app: "control", page: launch.page } };
   return { title: launch.label, width: 480, height: 300, payload: { app: "coming-soon", label: launch.label } };
+}
+
+function matchingWindow(state: MachineState, launch: Launch): { id: string; payload?: WindowPayload } | null {
+  const windows = state.desktop.windows;
+  if (launch.kind === "server-manager") {
+    const found = windows.find((win) => win.payload.app === "server-manager");
+    return found ? { id: found.id } : null;
+  }
+  if (launch.kind === "settings") {
+    const found = windows.find((win) => win.payload.app === "settings");
+    return found ? { id: found.id, payload: { app: "settings", page: launch.page } } : null;
+  }
+  if (launch.kind === "system") {
+    const found = windows.find((win) => win.payload.app === "system");
+    return found ? { id: found.id, payload: { app: "system", tab: launch.tab } } : null;
+  }
+  if (launch.kind === "control") {
+    const found = windows.find((win) => win.payload.app === "control");
+    return found ? { id: found.id, payload: { app: "control", page: launch.page } } : null;
+  }
+  if (launch.kind === "network") {
+    const found = windows.find((win) => win.payload.app === "network");
+    return found ? { id: found.id } : null;
+  }
+  if (launch.kind === "roles") {
+    const found = windows.find((win) => win.payload.app === "roles");
+    return found ? { id: found.id } : null;
+  }
+  if (launch.kind === "coming-soon") {
+    const found = windows.find((win) => win.payload.app === "coming-soon" && win.payload.label === launch.label);
+    return found ? { id: found.id } : null;
+  }
+  return null;
 }
 
 function notepadPreset(path: string, node: FsNode | null): { title: string; width: number; height: number; payload: WindowPayload } {
@@ -353,7 +403,7 @@ function Desktop() {
   const icons: Array<{ id: string; label: string; icon: LucideIcon; launch: Launch }> = [
     { id: "this-pc", label: "This PC", icon: Monitor, launch: { kind: "explorer", path: "This PC" } },
     { id: "recycle", label: "Recycle Bin", icon: Trash2, launch: { kind: "recycle" } },
-    { id: "server", label: "Server Manager", icon: Server, launch: { kind: "coming-soon", label: "Server Manager" } },
+    { id: "server", label: "Server Manager", icon: Server, launch: { kind: "server-manager" } },
     { id: "powershell", label: "Windows PowerShell", icon: Terminal, launch: { kind: "powershell" } },
     { id: "cmd", label: "Command Prompt", icon: SquareTerminal, launch: { kind: "cmd" } },
     { id: "explorer", label: "File Explorer", icon: Folder, launch: { kind: "explorer", path: "This PC" } },
@@ -506,6 +556,9 @@ function Taskbar() {
   const [query, setQuery] = useState("");
   const [startQuery, setStartQuery] = useState("");
   const [tray, setTray] = useState<null | "hidden" | "network" | "volume" | "bell" | "bar">(null);
+  const [runOpen, setRunOpen] = useState(false);
+  const [quick, setQuick] = useState(false);
+  const [quickPower, setQuickPower] = useState(false);
   const [volume, setVolume] = useState(50);
   const [hiddenIds, setHiddenIds] = useState<string[] | null>(null);
   const [hoverKey, setHoverKey] = useState<string | null>(null);
@@ -524,11 +577,20 @@ function Taskbar() {
         setStartOpen((open) => !open);
         return;
       }
+      if (event.ctrlKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "r") {
+        event.preventDefault();
+        setStartOpen(false);
+        setQuick(false);
+        setRunOpen(true);
+        return;
+      }
       if (event.key === "Escape") {
         setStartOpen(false);
         setPowerOpen(false);
         setTaskView(false);
         setTray(null);
+        setQuick(false);
+        setRunOpen(false);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -536,7 +598,7 @@ function Taskbar() {
   }, []);
 
   useEffect(() => {
-    if (!startOpen && !tray && !taskView) return;
+    if (!startOpen && !tray && !taskView && !quick) return;
     function onPointer(event: PointerEvent) {
       const target = event.target as HTMLElement;
       if (target.closest("[data-flyout]") || target.closest("[data-taskbar]")) return;
@@ -544,10 +606,11 @@ function Taskbar() {
       setPowerOpen(false);
       setTray(null);
       setTaskView(false);
+      setQuick(false);
     }
     document.addEventListener("pointerdown", onPointer);
     return () => document.removeEventListener("pointerdown", onPointer);
-  }, [startOpen, tray, taskView]);
+  }, [startOpen, tray, taskView, quick]);
 
   function launchApp(launch: Launch) {
     openLaunch(launch);
@@ -588,7 +651,8 @@ function Taskbar() {
             aria-expanded={startOpen}
             aria-controls="start-menu"
             className={taskButton}
-            onClick={() => { setStartOpen((open) => !open); setTaskView(false); }}
+            onClick={() => { setStartOpen((open) => !open); setTaskView(false); setQuick(false); }}
+            onContextMenu={(event) => { event.preventDefault(); setQuick(true); setStartOpen(false); setQuickPower(false); }}
           >
             <StartGlyph />
             <span className="sr-only">Start</span>
@@ -711,6 +775,29 @@ function Taskbar() {
           </div>
         </div>
       ) : null}
+      {quick ? (
+        <div data-flyout="true" role="menu" className={`absolute bottom-14 left-3 z-50 min-w-64 ${menuPanel}`}>
+          <button type="button" role="menuitem" className={menuRow} onClick={() => { setQuick(false); launchApp({ kind: "settings", page: "about" }); }}>System</button>
+          <button type="button" role="menuitem" className={menuRow} onClick={() => { setQuick(false); launchApp({ kind: "network" }); }}>Network Connections</button>
+          <button type="button" role="menuitem" className={menuRow} onClick={() => { setQuick(false); launchApp({ kind: "coming-soon", label: "Computer Management" }); }}>Computer Management (Coming soon)</button>
+          <button type="button" role="menuitem" className={menuRow} onClick={() => { setQuick(false); launchApp({ kind: "powershell" }); }}>Windows PowerShell</button>
+          <button type="button" role="menuitem" className={menuRow} onClick={() => { setQuick(false); launchApp({ kind: "powershell" }); }}>Windows PowerShell (Admin)</button>
+          <button type="button" role="menuitem" className={menuRow} onClick={() => { setQuick(false); launchApp({ kind: "coming-soon", label: "Task Manager" }); }}>Task Manager (Coming soon)</button>
+          <button type="button" role="menuitem" className={menuRow} onClick={() => { setQuick(false); launchApp({ kind: "settings", page: "home" }); }}>Settings</button>
+          <button type="button" role="menuitem" className={menuRow} onClick={() => { setQuick(false); launchApp({ kind: "explorer", path: "This PC" }); }}>File Explorer</button>
+          <button type="button" role="menuitem" className={menuRow} onClick={() => { setQuick(false); setRunOpen(true); }}>Run</button>
+          <button type="button" role="menuitem" className={menuRow} aria-expanded={quickPower} onClick={() => setQuickPower((open) => !open)}>Shut down or sign out</button>
+          {quickPower ? (
+            <div role="menu">
+              <button type="button" role="menuitem" className={menuRow} onClick={() => { setQuick(false); signOut(); }}>Sign out</button>
+              <button type="button" role="menuitem" className={menuRow} onClick={() => { setQuick(false); restart(false); }}>Restart</button>
+              <button type="button" role="menuitem" className={menuRow} onClick={() => { setQuick(false); shutDown(); }}>Shut down</button>
+            </div>
+          ) : null}
+          <button type="button" role="menuitem" className={menuRow} onClick={() => { setQuick(false); showDesktop(); }}>Desktop</button>
+        </div>
+      ) : null}
+      {runOpen ? <RunDialog onClose={() => setRunOpen(false)} /> : null}
       {startOpen ? (
         <div ref={menuRef} id="start-menu" data-flyout="true" className={`absolute bottom-14 left-1/2 z-50 flex w-[min(640px,calc(100%-1.5rem))] max-h-[min(720px,85%)] -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-black/10 bg-[rgba(252,252,252,0.96)] text-[#1a1a1a] shadow-[0_16px_48px_rgba(0,0,0,0.22)] backdrop-blur-xl ${reduced ? "" : "motion-safe:animate-[cyberdrill-rise_160ms_ease-out]"}`}>
           <div className="min-h-0 flex-1 overflow-auto p-6">
@@ -757,16 +844,13 @@ function Taskbar() {
 }
 
 const START_APPS: Array<{ label: string; icon: LucideIcon; launch: Launch; soon?: boolean }> = [
-  { label: "Server Manager", icon: Server, launch: { kind: "coming-soon", label: "Server Manager" } },
+  { label: "Server Manager", icon: Server, launch: { kind: "server-manager" } },
+  { label: "Settings", icon: Settings, launch: { kind: "settings", page: "home" } },
   { label: "Windows PowerShell", icon: Terminal, launch: { kind: "powershell" } },
   { label: "Command Prompt", icon: SquareTerminal, launch: { kind: "cmd" } },
   { label: "File Explorer", icon: Folder, launch: { kind: "explorer", path: "This PC" } },
   { label: "Notepad", icon: FileText, launch: { kind: "notepad" } },
-  { label: "Settings", icon: Settings, soon: true, launch: { kind: "coming-soon", label: "Settings" } },
-  { label: "Control Panel", icon: Wrench, soon: true, launch: { kind: "coming-soon", label: "Control Panel" } },
-  { label: "Task Manager", icon: ListChecks, soon: true, launch: { kind: "coming-soon", label: "Task Manager" } },
-  { label: "Event Viewer", icon: CalendarClock, soon: true, launch: { kind: "coming-soon", label: "Event Viewer" } },
-  { label: "Services", icon: Shield, soon: true, launch: { kind: "coming-soon", label: "Services" } },
+  { label: "Control Panel", icon: Wrench, launch: { kind: "control", page: "home" } },
 ];
 
 type SearchEntry = { kind: "app"; label: string; launch: Launch } | { kind: "item"; label: string; path: string; node: FsNode };
@@ -822,7 +906,7 @@ function Recommended({ state, onOpen }: { state: MachineState; onOpen: (path: st
 function taskbarButtons(state: MachineState) {
   const pinned = [
     { key: "explorer", label: "File Explorer", icon: Folder, launch: { kind: "explorer", path: "This PC" } as Launch },
-    { key: "server", label: "Server Manager", icon: Server, launch: { kind: "coming-soon", label: "Server Manager" } as Launch },
+    { key: "server", label: "Server Manager", icon: Server, launch: { kind: "server-manager" } as Launch },
     { key: "powershell", label: "Windows PowerShell", icon: Terminal, launch: { kind: "powershell" } as Launch },
   ];
   const groups = new Map<string, SimWindow[]>();
@@ -840,7 +924,8 @@ function taskbarButtons(state: MachineState) {
 }
 
 function windowKey(win: SimWindow) {
-  if (win.payload.app === "coming-soon") return win.payload.label === "Server Manager" ? "server" : `soon:${win.payload.label}`;
+  if (win.payload.app === "coming-soon") return `soon:${win.payload.label}`;
+  if (win.payload.app === "server-manager") return "server";
   if (win.payload.app === "explorer") return "explorer";
   if (win.payload.app === "powershell") return "powershell";
   return win.payload.app;
@@ -852,6 +937,13 @@ function launchFor(win: SimWindow): Launch {
   if (win.payload.app === "notepad") return { kind: "notepad" };
   if (win.payload.app === "recycle") return { kind: "recycle" };
   if (win.payload.app === "explorer") return { kind: "explorer", path: "This PC" };
+  if (win.payload.app === "server-manager") return { kind: "server-manager" };
+  if (win.payload.app === "roles") return { kind: "roles" };
+  if (win.payload.app === "network") return { kind: "network" };
+  if (win.payload.app === "adapter") return { kind: "adapter", view: win.payload.view, alias: win.payload.alias };
+  if (win.payload.app === "system") return { kind: "system", tab: win.payload.tab };
+  if (win.payload.app === "settings") return { kind: "settings", page: win.payload.page };
+  if (win.payload.app === "control") return { kind: "control", page: win.payload.page };
   return { kind: "coming-soon", label: win.payload.app === "coming-soon" ? win.payload.label : win.title };
 }
 
@@ -861,7 +953,11 @@ function iconFor(win: SimWindow): LucideIcon {
   if (win.payload.app === "explorer") return Folder;
   if (win.payload.app === "notepad") return FileText;
   if (win.payload.app === "recycle") return Trash2;
-  if (win.payload.app === "coming-soon" && win.payload.label === "Server Manager") return Server;
+  if (win.payload.app === "server-manager" || win.payload.app === "roles") return Server;
+  if (win.payload.app === "settings") return Settings;
+  if (win.payload.app === "network" || win.payload.app === "adapter") return Wifi;
+  if (win.payload.app === "control") return Wrench;
+  if (win.payload.app === "system") return Monitor;
   return Monitor;
 }
 
@@ -1075,6 +1171,7 @@ function WindowBody({ win }: { win: SimWindow }) {
   if (win.payload.app === "explorer") return <ExplorerWindow win={win} />;
   if (win.payload.app === "notepad") return <NotepadWindow win={win} />;
   if (win.payload.app === "recycle") return <RecycleWindow />;
+  if (win.payload.app === "server-manager" || win.payload.app === "roles" || win.payload.app === "network" || win.payload.app === "adapter" || win.payload.app === "system" || win.payload.app === "settings" || win.payload.app === "control") return <AdminBody win={win} />;
   return <p className="grid h-full place-items-center bg-[#f8fafc] text-base text-[#1a1a1a]">Coming soon</p>;
 }
 

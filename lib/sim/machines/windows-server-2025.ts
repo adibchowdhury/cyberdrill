@@ -42,6 +42,9 @@ export function createWindowsServer2025(): MachineState {
       { name: "Web-Server", displayName: "Web Server (IIS)", installed: false, depth: 0 },
       { name: "RSAT", displayName: "Remote Server Administration Tools", installed: false, depth: 0 },
       { name: "Windows-Defender", displayName: "Windows Defender", installed: false, depth: 0 },
+      { name: "NET-Framework-48", displayName: ".NET Framework 4.8 Features", installed: true, depth: 0 },
+      { name: "PowerShell", displayName: "Windows PowerShell", installed: true, depth: 0 },
+      { name: "Windows-Defender-Antivirus", displayName: "Windows Defender Antivirus", installed: true, depth: 0 },
     ],
     registry: {
       "HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server": { fDenyTSConnections: 1 },

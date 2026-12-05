@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execCmd } from "./cmd";
 import { reduce } from "./engine";
 import { applyFs, lookup } from "./fs";
+import { computerNameError, decideIpv4, remoteDesktopActions, renameAction } from "./admin";
 import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
 import { findSimProject } from "./projects";
 import { acceptSaved, createMemoryStore } from "./persistence";
@@ -367,6 +368,86 @@ test("project tasks follow the server setup and the administrator password", () 
   assert.equal(acceptAdministratorPassword("wrong"), false);
   assert.equal(acceptAdministratorPassword(""), false);
   assert.equal(acceptAdministratorPassword(project.machine.administratorPassword), true);
+});
+
+test("gui actions complete the project, restore DHCP, and reject bad names", () => {
+  const project = findSimProject("windows-administration", "build-a-windows-server");
+  assert.ok(project);
+  const task = (id: string) => project.tasks.find((item) => item.id === id);
+  let state = project.machine.create();
+  state = reduce(state, renameAction("HQ-FS01"));
+  assert.equal(task("rename")?.check(state), false);
+  state = reduce(state, { type: "computer.restart" });
+  assert.equal(task("rename")?.check(state), true);
+
+  const configured = decideIpv4("Ethernet", {
+    automaticAddress: false,
+    address: "10.0.10.20",
+    mask: "255.255.255.0",
+    gateway: "10.0.10.1",
+    automaticDns: false,
+    preferred: "10.0.10.10",
+    alternate: "10.0.10.11",
+  });
+  assert.equal(configured.ok, true);
+  if (configured.ok) for (const action of configured.actions) state = reduce(state, action);
+  assert.equal(task("address")?.check(state), true);
+  assert.equal(task("dns")?.check(state), true);
+
+  state = reduce(state, { type: "feature.install", name: "FS-FileServer" });
+  assert.equal(task("role")?.check(state), true);
+
+  const remote = remoteDesktopActions(true, true);
+  assert.equal(remote.some((action) => action.type === "fw.set" && action.enabled), true);
+  for (const action of remote) state = reduce(state, action);
+  assert.equal(state.firewall.find((group) => group.displayGroup === "Remote Desktop")?.enabled, true);
+  assert.equal(task("rdp")?.check(state), true);
+  assert.equal(project.tasks.every((item) => item.check(state)), true);
+
+  const leased = project.machine.create();
+  const manual = decideIpv4("Ethernet", {
+    automaticAddress: false,
+    address: "10.0.10.20",
+    mask: "255.255.255.0",
+    gateway: "10.0.10.1",
+    automaticDns: false,
+    preferred: "10.0.10.10",
+    alternate: "10.0.10.11",
+  });
+  let restored = leased;
+  if (manual.ok) for (const action of manual.actions) restored = reduce(restored, action);
+  assert.equal(restored.adapters[0].dhcp, false);
+  const automatic = decideIpv4("Ethernet", {
+    automaticAddress: true,
+    address: "",
+    mask: "",
+    gateway: "",
+    automaticDns: true,
+    preferred: "",
+    alternate: "",
+  });
+  assert.equal(automatic.ok, true);
+  if (automatic.ok) for (const action of automatic.actions) restored = reduce(restored, action);
+  assert.equal(restored.adapters[0].dhcp, true);
+  assert.equal(restored.adapters[0].ipv4, leased.adapters[0].lease.ipv4);
+  assert.deepEqual(restored.adapters[0].dns, leased.adapters[0].lease.dns);
+
+  assert.equal(computerNameError(""), "You must type a computer name.");
+  assert.equal(computerNameError("12345"), "The computer name cannot contain only numbers.");
+  assert.equal(computerNameError("HQ FS"), "Computer names cannot contain spaces or the following characters: ` ~ ! @ # $ % ^ & * ( ) = + _ [ ] { } \\ | ; : . ' \" , < > / ?");
+  assert.match(computerNameError("THISNAMEISWAYTOOLONG") ?? "", /15 characters/);
+  assert.equal(computerNameError("HQ-FS01"), null);
+  const badAddress = decideIpv4("Ethernet", {
+    automaticAddress: false,
+    address: "10.0.10.256",
+    mask: "255.255.255.0",
+    gateway: "10.0.10.1",
+    automaticDns: true,
+    preferred: "",
+    alternate: "",
+  });
+  assert.equal(badAddress.ok, false);
+  if (!badAddress.ok) assert.match(badAddress.error, /256 is not a valid entry/);
 });
 
 void Promise.all(pending).then(() => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { Action, FsFailure, MachineState } from "@/lib/sim/types";
+import type { Action, ConsoleLaunch, FsFailure, MachineState } from "@/lib/sim/types";
 
 export type Launch =
   | { kind: "powershell" }
@@ -9,7 +9,26 @@ export type Launch =
   | { kind: "explorer"; path: string }
   | { kind: "notepad"; path?: string }
   | { kind: "coming-soon"; label: string }
-  | { kind: "recycle" };
+  | { kind: "recycle" }
+  | { kind: "server-manager" }
+  | { kind: "roles" }
+  | { kind: "network" }
+  | { kind: "adapter"; view: "status" | "details" | "properties" | "ipv4"; alias: string }
+  | { kind: "system"; tab: "computer" | "hardware" | "advanced" | "remote" }
+  | { kind: "settings"; page: string }
+  | { kind: "control"; page: string };
+
+export function consoleToLaunch(launch: ConsoleLaunch): Launch {
+  if (launch.kind === "system") return { kind: "system", tab: "computer" };
+  if (launch.kind === "control") return { kind: "control", page: "home" };
+  if (launch.kind === "settings") return { kind: "settings", page: launch.page };
+  if (launch.kind === "explorer") return { kind: "explorer", path: "This PC" };
+  if (launch.kind === "network") return { kind: "network" };
+  if (launch.kind === "server-manager") return { kind: "server-manager" };
+  if (launch.kind === "powershell") return { kind: "powershell" };
+  if (launch.kind === "cmd") return { kind: "cmd" };
+  return { kind: "notepad" };
+}
 
 export type SimApi = {
   state: MachineState;

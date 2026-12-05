@@ -4,7 +4,8 @@ import { applyFs, canRead, driveOf, listingError, listChildren, lookup, modeOf, 
 import { aceLabel, attributeText, sddlOf } from "./security";
 import { canReach, ipconfigLines, pingLines } from "./network";
 import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
-import type { Action, FsNode, MachineState, ShellContext, ShellResult, StartupType } from "./types";
+import { resolveConsoleCommand } from "./admin";
+import type { Action, ConsoleLaunch, FsNode, MachineState, ShellContext, ShellResult, StartupType } from "./types";
 
 const ALIASES: Record<string, string> = {
   ls: "get-childitem",
@@ -163,6 +164,7 @@ type Step = {
   exit?: boolean;
   restart?: boolean;
   confirm?: { prompt: string; action: Action };
+  launch?: ConsoleLaunch;
 };
 
 export function execPowerShell(state: MachineState, ctx: ShellContext, line: string): ShellResult {
@@ -170,24 +172,28 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
   let cwd = ctx.cwd;
   let lines: string[] = [];
   let clear = false;
+  let launch: ConsoleLaunch | undefined;
   const stamp = ctx.now.toISOString();
   for (const statement of splitStatements(line)) {
     const step = runStatement(current, { ...ctx, cwd }, statement);
     current = step.actions.reduce((item, action) => reduce(item, action, stamp), step.state);
     cwd = step.cwd;
+    if (step.launch) launch = step.launch;
     if (step.clear) {
       lines = [];
       clear = true;
     } else lines.push(...step.lines);
-    if (step.confirm) return { state: current, cwd, lines, clear, confirm: step.confirm };
+    if (step.confirm) return { state: current, cwd, lines, clear, confirm: step.confirm, launch };
     if (step.exit || step.restart) {
-      return { state: current, cwd, lines, clear, exit: step.exit, restart: step.restart };
+      return { state: current, cwd, lines, clear, exit: step.exit, restart: step.restart, launch };
     }
   }
-  return { state: current, cwd, lines, clear };
+  return { state: current, cwd, lines, clear, launch };
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  const opened = resolveConsoleCommand(statement);
+  if (opened) return { state, cwd: ctx.cwd, lines: [], actions: [], launch: opened };
   const raw = tokenize(statement)[0] ?? statement;
   if (/^\$env:[A-Za-z_][A-Za-z0-9_]*$/i.test(raw) && tokenize(statement).length === 1) {
     return { state, cwd: ctx.cwd, lines: [envValue(state, raw.slice(5))], actions: [] };

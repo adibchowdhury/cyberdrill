@@ -7,7 +7,7 @@ import { commit, reduce } from "@/lib/sim/engine";
 import { OS_BUILD } from "@/lib/sim/types";
 import { execPowerShell } from "@/lib/sim/powershell";
 import type { SimWindow } from "@/lib/sim/types";
-import { useSim } from "./sim-context";
+import { consoleToLaunch, useSim } from "./sim-context";
 
 const POWERSHELL_HEADER = ["Windows PowerShell", "Copyright (C) Microsoft Corporation. All rights reserved.", ""];
 const COMMAND_HEADER = [`Microsoft Windows [Version ${OS_BUILD}]`, "(c) Microsoft Corporation. All rights reserved.", ""];
@@ -19,7 +19,7 @@ export function TerminalWindow({ win }: { win: SimWindow }) {
 }
 
 function TerminalSession({ win, kind, cwd }: { win: SimWindow; kind: "powershell" | "cmd"; cwd: string }) {
-  const { state, dispatch, restart } = useSim();
+  const { state, dispatch, restart, openLaunch } = useSim();
   const header = kind === "powershell" ? POWERSHELL_HEADER : COMMAND_HEADER;
   const [lines, setLines] = useState(header);
   const [input, setInput] = useState("");
@@ -76,6 +76,7 @@ function TerminalSession({ win, kind, cwd }: { win: SimWindow; kind: "powershell
     setDraft("");
     setInput("");
     if (result.confirm) setPending(result.confirm.action);
+    if (result.launch) openLaunch(consoleToLaunch(result.launch));
     if (result.restart) {
       dispatch({ type: "replace", state: result.state });
       restart(true);

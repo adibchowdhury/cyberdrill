@@ -1,3 +1,4 @@
+import { resolveConsoleCommand } from "./admin";
 import { reduce } from "./engine";
 import { cmdNotRecognized, formatCmdDate, formatNumber, padLeft } from "./format";
 import { applyFs, childrenOf, cmdFsError, driveOf, listingError, lookup, normalizePath, readContent } from "./fs";
@@ -5,26 +6,28 @@ import { icaclsAce } from "./security";
 import { canReach, ipconfigLines, netshLines, pingLines } from "./network";
 import { parseCommand, splitStatements, tokenize } from "./parse";
 import { OS_BUILD } from "./types";
-import type { Action, FsNode, MachineState, ShellContext, ShellResult } from "./types";
+import type { Action, ConsoleLaunch, FsNode, MachineState, ShellContext, ShellResult } from "./types";
 
 export function execCmd(state: MachineState, ctx: ShellContext, line: string): ShellResult {
   let current = state;
   let cwd = ctx.cwd;
   let lines: string[] = [];
   let clear = false;
+  let launch: ConsoleLaunch | undefined;
   const stamp = ctx.now.toISOString();
   for (const statement of splitStatements(line)) {
     const step = runCmd(current, cwd, statement, stamp);
     current = step.state ?? step.actions.reduce((item, action) => reduce(item, action, stamp), current);
     cwd = step.cwd;
+    if (step.launch) launch = step.launch;
     if (step.clear) {
       lines = [];
       clear = true;
     } else lines.push(...step.lines);
-    if (step.confirm) return { state: current, cwd, lines, clear, confirm: step.confirm };
-    if (step.exit) return { state: current, cwd, lines, clear, exit: true };
+    if (step.confirm) return { state: current, cwd, lines, clear, confirm: step.confirm, launch };
+    if (step.exit) return { state: current, cwd, lines, clear, exit: true, launch };
   }
-  return { state: current, cwd, lines, clear };
+  return { state: current, cwd, lines, clear, launch };
 }
 
 function runCmd(state: MachineState, cwd: string, statement: string, stamp: string): {
@@ -35,7 +38,10 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
   exit: boolean;
   confirm?: ShellResult["confirm"];
   state?: MachineState;
+  launch?: ConsoleLaunch;
 } {
+  const opened = resolveConsoleCommand(statement);
+  if (opened) return { cwd, lines: [], actions: [], clear: false, exit: false, launch: opened };
   const parsed = parseCommand(statement);
   if (!parsed) return { cwd, lines: [] as string[], actions: [], clear: false, exit: false };
   const command = parsed.command.toLowerCase();

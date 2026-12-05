@@ -186,7 +186,54 @@ export type RecyclePayload = {
   app: "recycle";
 };
 
-export type WindowPayload = NotepadPayload | ExplorerPayload | TerminalPayload | ComingSoonPayload | RecyclePayload;
+export type ServerManagerPayload = {
+  app: "server-manager";
+  page: "dashboard" | "local" | "servers" | "files";
+};
+
+export type RolesPayload = { app: "roles" };
+
+export type NetworkPayload = { app: "network" };
+
+export type AdapterPayload = {
+  app: "adapter";
+  view: "status" | "details" | "properties" | "ipv4";
+  alias: string;
+};
+
+export type SystemPayload = {
+  app: "system";
+  tab: "computer" | "hardware" | "advanced" | "remote";
+};
+
+export type SettingsPayload = { app: "settings"; page: string };
+
+export type ControlPayload = { app: "control"; page: string };
+
+export type WindowPayload =
+  | NotepadPayload
+  | ExplorerPayload
+  | TerminalPayload
+  | ComingSoonPayload
+  | RecyclePayload
+  | ServerManagerPayload
+  | RolesPayload
+  | NetworkPayload
+  | AdapterPayload
+  | SystemPayload
+  | SettingsPayload
+  | ControlPayload;
+
+export type ConsoleLaunch =
+  | { kind: "network" }
+  | { kind: "system" }
+  | { kind: "control" }
+  | { kind: "server-manager" }
+  | { kind: "powershell" }
+  | { kind: "cmd" }
+  | { kind: "notepad" }
+  | { kind: "explorer" }
+  | { kind: "settings"; page: string };
 
 export type SimWindow = {
   id: string;
@@ -370,4 +417,5 @@ export type ShellResult = {
   exit?: boolean;
   restart?: boolean;
   confirm?: { prompt: string; action: Action };
+  launch?: ConsoleLaunch;
 };
