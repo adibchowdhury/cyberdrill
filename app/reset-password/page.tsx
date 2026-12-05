@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   description: "Choose a new password for your CyberDrill account.",
 };
 
+export const instant = false;
+
 export default async function ResetPasswordPage() {
   await connection();
 

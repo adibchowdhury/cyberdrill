@@ -2,26 +2,41 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
-import { ShieldCheck } from "lucide-react";
+import { useRef, useState } from "react";
 import { MenuIcon } from "@/components/icons";
+import { AccountDropdown } from "@/components/layout/account-dropdown";
+import { BrandLink } from "@/components/layout/brand-link";
 import { MobileMenu } from "@/components/layout/mobile-menu";
+import { isCurrent } from "@/components/layout/nav-state";
 
-const nav = [
+const publicNav = [
   { href: "/careers", label: "Careers" },
   { href: "/how-it-works", label: "How It Works" },
   { href: "/pricing", label: "Pricing" },
 ] as const;
 
-function isCurrent(pathname: string, href: string) {
-  if (href === "/careers") return pathname === "/careers" || pathname.startsWith("/careers/");
-  return pathname === href;
+const signedInNav = [
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/path", label: "Learning Path" },
+] as const;
+
+const signInClass =
+  "inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors";
+
+const getStartedClass =
+  "inline-flex h-9 items-center justify-center rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors";
+
+function navLinkClass(current: boolean) {
+  return `inline-flex h-9 items-center rounded-lg px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors ${
+    current ? "bg-accent/10 font-semibold text-accent" : "text-foreground hover:bg-raised"
+  }`;
 }
 
-export function SiteHeader({ account, menuAccount }: { account: ReactNode; menuAccount: ReactNode }) {
+export function SiteHeader({ email }: { email: string | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const links = email ? signedInNav : publicNav;
 
   function closeMenu(restoreFocus: boolean) {
     setOpen(false);
@@ -29,40 +44,37 @@ export function SiteHeader({ account, menuAccount }: { account: ReactNode; menuA
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
-      >
-        Skip to content
-      </a>
+    <>
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6 lg:px-8">
-        <Link
-          href="/"
-          className="inline-flex shrink-0 items-center gap-2 text-base font-semibold tracking-tight text-foreground outline-none focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors"
-        >
-          <ShieldCheck className="h-5 w-5 text-accent" strokeWidth={1.75} aria-hidden="true" />
-          CyberDrill
-        </Link>
+        <BrandLink href={email ? "/dashboard" : "/"} />
         <div className="ml-auto hidden items-center gap-2 lg:flex">
           <nav aria-label="Primary" className="flex items-center gap-1">
-            {nav.map((item) => {
+            {links.map((item) => {
               const current = isCurrent(pathname, item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={current ? "page" : undefined}
-                  className={`inline-flex h-9 items-center rounded-lg px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors ${
-                    current ? "bg-accent/10 font-semibold text-accent" : "text-foreground hover:bg-raised"
-                  }`}
+                  className={navLinkClass(current)}
                 >
                   {item.label}
                 </Link>
               );
             })}
           </nav>
-          {account}
+          {email ? (
+            <AccountDropdown email={email} />
+          ) : (
+            <div className="flex items-center gap-1">
+              <Link href="/login" className={signInClass}>
+                Sign In
+              </Link>
+              <Link href="/signup" className={getStartedClass}>
+                Get Started
+              </Link>
+            </div>
+          )}
         </div>
         <button
           ref={menuButton}
@@ -77,8 +89,8 @@ export function SiteHeader({ account, menuAccount }: { account: ReactNode; menuA
         </button>
       </div>
       <div id="mobile-navigation">
-        <MobileMenu open={open} onClose={closeMenu} pathname={pathname} account={menuAccount} />
+        <MobileMenu open={open} onClose={closeMenu} pathname={pathname} email={email} />
       </div>
-    </header>
+    </>
   );
 }

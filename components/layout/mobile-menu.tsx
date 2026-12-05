@@ -1,32 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, type ReactNode } from "react";
+import { useEffect, useId } from "react";
+import { signOut } from "@/app/auth/actions";
 import { CloseIcon } from "@/components/icons";
+import { isCurrent } from "@/components/layout/nav-state";
 
-const nav = [
+const publicNav = [
   { href: "/careers", label: "Careers" },
   { href: "/how-it-works", label: "How It Works" },
   { href: "/pricing", label: "Pricing" },
 ] as const;
 
-function isCurrent(pathname: string, href: string) {
-  if (href === "/careers") return pathname === "/careers" || pathname.startsWith("/careers/");
-  return pathname === href;
-}
+const signedInNav = [
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/path", label: "Learning Path" },
+] as const;
+
+const signInClass =
+  "inline-flex h-9 items-center justify-start rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40";
+
+const getStartedClass =
+  "inline-flex h-9 w-full items-center justify-center rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40";
 
 export function MobileMenu({
   open,
   onClose,
   pathname,
-  account,
+  email,
 }: {
   open: boolean;
   onClose: (restoreFocus: boolean) => void;
   pathname: string;
-  account: ReactNode;
+  email: string | null;
 }) {
   const titleId = useId();
+  const links = email ? signedInNav : publicNav;
 
   useEffect(() => {
     if (!open) return;
@@ -68,7 +77,7 @@ export function MobileMenu({
           </button>
         </div>
         <nav aria-label="Mobile" className="flex flex-col gap-1 p-3">
-          {nav.map((item) => {
+          {links.map((item) => {
             const current = isCurrent(pathname, item.href);
             return (
               <Link
@@ -85,8 +94,31 @@ export function MobileMenu({
             );
           })}
         </nav>
-        <div className="mt-auto border-t border-line p-4" onClick={() => onClose(false)}>
-          {account}
+        <div className="mt-auto border-t border-line p-4">
+          {email ? (
+            <div className="flex flex-col gap-2">
+              <p className="truncate px-3 text-sm text-muted" title={email}>
+                {email}
+              </p>
+              <form action={signOut}>
+                <button
+                  type="submit"
+                  className="inline-flex h-9 w-full items-center justify-start rounded-lg px-3 text-sm text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                  Sign out
+                </button>
+              </form>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <Link href="/login" onClick={() => onClose(false)} className={signInClass}>
+                Sign In
+              </Link>
+              <Link href="/signup" onClick={() => onClose(false)} className={getStartedClass}>
+                Get Started
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </div>

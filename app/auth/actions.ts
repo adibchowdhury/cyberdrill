@@ -35,7 +35,7 @@ export async function login(_state: AuthState, formData: FormData): Promise<Auth
   }
 
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect("/dashboard");
 }
 
 export async function signup(_state: AuthState, formData: FormData): Promise<AuthState> {
@@ -153,7 +153,7 @@ export async function updatePassword(_state: AuthState, formData: FormData): Pro
   await clearRecoveryCookie();
   await supabase.auth.signOut({ scope: "others" });
   revalidatePath("/", "layout");
-  redirect("/?notice=password-updated");
+  redirect("/dashboard?notice=password-updated");
 }
 
 export async function signOut() {

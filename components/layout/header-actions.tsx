@@ -1,33 +1,21 @@
-import Link from "next/link";
 import { connection } from "next/server";
-import { AccountMenu } from "@/components/account-menu";
+import { BrandLink } from "@/components/layout/brand-link";
+import { SiteHeader } from "@/components/layout/site-header";
 import { createClient } from "@/lib/supabase/server";
 
-const signInClass =
-  "inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors";
+const barClass = "mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6 lg:px-8";
 
-const getStartedClass =
-  "inline-flex h-9 items-center justify-center rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent shadow-sm outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent/40 motion-safe:transition-colors";
-
-function SignedOutActions({ placement }: { placement: "bar" | "menu" }) {
-  const stacked = placement === "menu";
+export function HeaderFallback() {
   return (
-    <div className={stacked ? "flex flex-col gap-2" : "flex items-center gap-1"}>
-      <Link href="/login" className={`${signInClass} ${stacked ? "justify-start" : ""}`}>
-        Sign In
-      </Link>
-      <Link href="/signup" className={`${getStartedClass} ${stacked ? "w-full" : ""}`}>
-        Get Started
-      </Link>
+    <div className={barClass}>
+      <BrandLink href="/" />
+      <div className="ml-auto hidden h-9 w-[443px] lg:block" aria-hidden="true" />
+      <div className="ml-auto h-10 w-[86px] rounded-lg lg:hidden" aria-hidden="true" />
     </div>
   );
 }
 
-export function HeaderActionsFallback({ placement = "bar" }: { placement?: "bar" | "menu" }) {
-  return <SignedOutActions placement={placement} />;
-}
-
-export async function HeaderActions({ placement = "bar" }: { placement?: "bar" | "menu" }) {
+export async function HeaderSession() {
   await connection();
 
   let email: string | null = null;
@@ -39,6 +27,5 @@ export async function HeaderActions({ placement = "bar" }: { placement?: "bar" |
     email = null;
   }
 
-  if (email) return <AccountMenu placement={placement} />;
-  return <SignedOutActions placement={placement} />;
+  return <SiteHeader email={email} />;
 }
