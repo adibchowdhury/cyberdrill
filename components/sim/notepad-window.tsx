@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { childrenOf, lookup, normalizePath, notepadMessage } from "@/lib/sim/fs";
 import type { FsNode, NotepadPayload, SimWindow } from "@/lib/sim/types";
-import { Dialog } from "./dialog";
+import { Dialog, dialogButton, dialogField, dialogFooter, dialogPrimary, menuPanel, menuRow } from "./dialog";
 import { useSim } from "./sim-context";
 
 export function NotepadWindow({ win }: { win: SimWindow }) {
@@ -16,7 +16,9 @@ export function NotepadWindow({ win }: { win: SimWindow }) {
 function NotepadBody({ win, payload }: { win: SimWindow; payload: NotepadPayload }) {
   const { state, dispatch, registerCloser, requestClose } = useSim();
   const area = useRef<HTMLTextAreaElement>(null);
-  const [menu, setMenu] = useState<"file" | "edit" | null>(null);
+  const [menu, setMenu] = useState<"file" | "edit" | "view" | null>(null);
+  const [wrap, setWrap] = useState(false);
+  const [caret, setCaret] = useState({ line: 1, column: 1 });
   const [dialog, setDialog] = useState<null | "open" | "save" | "confirm-close" | "confirm-new">(null);
   const [folder, setFolder] = useState("C:\\Users\\Administrator\\Desktop");
   const [fileName, setFileName] = useState("Untitled.txt");
@@ -87,20 +89,31 @@ function NotepadBody({ win, payload }: { win: SimWindow; payload: NotepadPayload
         <MenuButton label="Edit" open={menu === "edit"} onOpen={() => setMenu(menu === "edit" ? null : "edit")} onClose={() => setMenu(null)}>
           <MenuItem label="Select all" onClick={() => area.current?.select()} />
         </MenuButton>
+        <MenuButton label="View" open={menu === "view"} onOpen={() => setMenu(menu === "view" ? null : "view")} onClose={() => setMenu(null)}>
+          <MenuItem label={wrap ? "Word wrap (on)" : "Word wrap"} onClick={() => setWrap((value) => !value)} />
+        </MenuButton>
       </div>
       <textarea
         ref={area}
         aria-label="Notepad text"
         value={payload.content}
         onChange={(event) => patch({ content: event.target.value })}
+        onSelect={(event) => setCaret(caretOf(event.currentTarget.value, event.currentTarget.selectionStart))}
         spellCheck={false}
-        className="min-h-0 flex-1 resize-none p-2 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]"
+        wrap={wrap ? "soft" : "off"}
+        className="min-h-0 flex-1 resize-none p-2 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0]"
       />
+      <div className="flex h-6 items-center gap-4 border-t border-[#e5e5e5] bg-[#f6f6f6] px-3 text-xs text-[#1a1a1a]">
+        <span>Ln {caret.line}, Col {caret.column}</span>
+        <span className="ml-auto">100%</span>
+        <span>Windows (CRLF)</span>
+        <span>UTF-8</span>
+      </div>
       {problem ? (
         <Dialog title="Notepad" onClose={() => setProblem("")}>
-          <p className="mt-3 text-sm text-[#e4e4e7]">{problem}</p>
-          <div className="mt-4 flex justify-end">
-            <button type="button" className={primary} onClick={() => setProblem("")}>
+          <p className="mt-3 text-sm text-[#1a1a1a]">{problem}</p>
+          <div className={dialogFooter}>
+            <button type="button" className={dialogPrimary} onClick={() => setProblem("")}>
               OK
             </button>
           </div>
@@ -109,13 +122,13 @@ function NotepadBody({ win, payload }: { win: SimWindow; payload: NotepadPayload
       {dialog === "confirm-close" || dialog === "confirm-new" ? (
         <Dialog title="Notepad" onClose={() => setDialog(null)}>
           <p className="mt-3 text-sm">Do you want to save changes to {payload.name}?</p>
-          <div className="mt-4 flex flex-wrap justify-end gap-2">
-            <button type="button" className={ghost} onClick={() => setDialog(null)}>
+          <div className={dialogFooter}>
+            <button type="button" className={dialogButton} onClick={() => setDialog(null)}>
               Cancel
             </button>
             <button
               type="button"
-              className={ghost}
+              className={dialogButton}
               onClick={() => {
                 if (dialog === "confirm-close") dispatch({ type: "ui.close", id: win.id });
                 else patch({ path: null, name: "Untitled", content: "", saved: "" }, "Untitled - Notepad");
@@ -126,7 +139,7 @@ function NotepadBody({ win, payload }: { win: SimWindow; payload: NotepadPayload
             </button>
             <button
               type="button"
-              className={primary}
+              className={dialogPrimary}
               onClick={() => {
                 setAfterSave(dialog === "confirm-close" ? "close" : "new");
                 if (payload.path) saveTo(payload.path);
@@ -140,8 +153,8 @@ function NotepadBody({ win, payload }: { win: SimWindow; payload: NotepadPayload
       ) : null}
       {dialog === "open" || dialog === "save" ? (
         <Dialog title={dialog === "open" ? "Open" : "Save As"} onClose={() => setDialog(null)}>
-          <p className="mt-2 text-xs text-[#cbd5e1]">{folder}</p>
-          <div className="mt-2 max-h-52 overflow-auto rounded border border-[#3a4558]">
+          <p className="mt-2 text-xs text-[#3f3f46]">{folder}</p>
+          <div className="mt-2 max-h-52 overflow-auto rounded border border-[#d1d1d1]">
             <button type="button" className={rowClass} onClick={() => setFolder(parentFolder(folder))}>
               ..
             </button>
@@ -164,20 +177,20 @@ function NotepadBody({ win, payload }: { win: SimWindow; payload: NotepadPayload
                 id={`save-${win.id}`}
                 value={fileName}
                 onChange={(event) => setFileName(event.target.value)}
-                className="mt-1 w-full rounded border border-[#3a4558] bg-[#101722] px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-[#60a5fa]"
+                className={dialogField}
               />
-              <div className="mt-3 flex justify-end gap-2">
-                <button type="button" className={ghost} onClick={() => setDialog(null)}>
+              <div className={dialogFooter}>
+                <button type="button" className={dialogButton} onClick={() => setDialog(null)}>
                   Cancel
                 </button>
-                <button type="submit" className={primary}>
+                <button type="submit" className={dialogPrimary}>
                   Save
                 </button>
               </div>
             </form>
           ) : (
-            <div className="mt-3 flex justify-end">
-              <button type="button" className={ghost} onClick={() => setDialog(null)}>
+            <div className={dialogFooter}>
+              <button type="button" className={dialogButton} onClick={() => setDialog(null)}>
                 Cancel
               </button>
             </div>
@@ -258,7 +271,7 @@ function MenuButton({
         {label}
       </button>
       {open ? (
-        <div role="menu" className="absolute top-full left-0 z-20 min-w-36 rounded-md border border-[#d4d4d8] bg-white py-1 shadow-lg">
+        <div role="menu" className={`absolute top-full left-0 z-20 min-w-40 ${menuPanel}`}>
           <div onClick={onClose}>{children}</div>
         </div>
       ) : null}
@@ -268,12 +281,17 @@ function MenuButton({
 
 function MenuItem({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" role="menuitem" className="block w-full px-3 py-1.5 text-left outline-none hover:bg-[#e4e4e7] focus-visible:bg-[#dbeafe]" onClick={onClick}>
+    <button type="button" role="menuitem" className={menuRow} onClick={onClick}>
       {label}
     </button>
   );
 }
 
-const rowClass = "block w-full px-2 py-1 text-left text-sm outline-none hover:bg-[#1e293b] focus-visible:bg-[#1e293b]";
-const ghost = "rounded-md border border-[#3a4558] px-3 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#60a5fa]";
-const primary = "rounded-md bg-[#2563eb] px-3 py-1.5 text-sm font-semibold text-white outline-none hover:bg-[#1d4ed8] focus-visible:ring-2 focus-visible:ring-[#93c5fd]";
+function caretOf(value: string, offset: number) {
+  const before = value.slice(0, offset);
+  const line = before.split("\n").length;
+  const column = before.length - before.lastIndexOf("\n");
+  return { line, column };
+}
+
+const rowClass = "block w-full px-2 py-1 text-left text-sm text-[#1a1a1a] outline-none hover:bg-[#e8f3fc] focus-visible:bg-[#e8f3fc]";

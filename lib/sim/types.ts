@@ -201,6 +201,22 @@ export type SimWindow = {
   payload: WindowPayload;
 };
 
+export type TicketPlacement = {
+  x: number | null;
+  y: number | null;
+  collapsed: boolean;
+  hidden: boolean;
+  completedAt: string | null;
+};
+
+export type WorkspaceState = {
+  ticket: TicketPlacement;
+};
+
+export function defaultWorkspace(): WorkspaceState {
+  return { ticket: { x: null, y: null, collapsed: false, hidden: false, completedAt: null } };
+}
+
 export type MachineState = {
   version: number;
   hostname: string;
@@ -221,6 +237,7 @@ export type MachineState = {
     nextZ: number;
     cascade: number;
   };
+  workspace: WorkspaceState;
 };
 
 export type FsCreate = {
@@ -336,6 +353,7 @@ export type Action =
   | { type: "ui.maximize"; id: string }
   | { type: "ui.restore"; id: string }
   | { type: "ui.patch"; id: string; title?: string; payload?: WindowPayload }
+  | { type: "workspace.ticket"; patch: Partial<TicketPlacement> }
   | { type: "replace"; state: MachineState };
 
 export type ShellContext = {

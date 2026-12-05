@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { execCmd } from "./cmd";
 import { reduce } from "./engine";
 import { applyFs, lookup } from "./fs";
-import { WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
+import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
+import { findSimProject } from "./projects";
 import { acceptSaved, createMemoryStore } from "./persistence";
 import { execPowerShell } from "./powershell";
 import type { FsNode, MachineState } from "./types";
@@ -322,6 +323,50 @@ test("recycles from Explorer and restores the original file", () => {
   const welcome = nodeAt(restored.state, "C:\\Users\\Administrator\\Desktop\\Welcome.txt");
   assert.equal(welcome?.content, WELCOME_TEXT);
   assert.equal(restored.state.fs.recycle.length, 0);
+});
+
+test("project tasks follow the server setup and the administrator password", () => {
+  const project = findSimProject("windows-administration", "build-a-windows-server");
+  assert.ok(project);
+  assert.equal(project.ticket.access.password, project.machine.administratorPassword);
+  const task = (id: string) => project.tasks.find((item) => item.id === id);
+  let state = project.machine.create();
+  assert.equal(project.tasks.every((item) => item.check(state)), false);
+
+  const pendingName = ps(state, "C:\\", "Rename-Computer -NewName HQ-FS01 -Force");
+  assert.equal(pendingName.state.pendingHostname, "HQ-FS01");
+  assert.equal(task("rename")?.check(pendingName.state), false);
+  state = ps(pendingName.state, "C:\\", "Restart-Computer -Force").state;
+  assert.equal(task("rename")?.check(state), true);
+
+  state = ps(state, "C:\\", "New-NetIPAddress -InterfaceAlias Ethernet -IPAddress 10.0.10.20 -PrefixLength 16 -DefaultGateway 10.0.10.1").state;
+  assert.equal(task("address")?.check(state), false);
+  state = ps(state, "C:\\", "New-NetIPAddress -InterfaceAlias Ethernet -IPAddress 10.0.10.20 -PrefixLength 24 -DefaultGateway 10.0.10.1").state;
+  assert.equal(task("address")?.check(state), true);
+
+  state = ps(state, "C:\\", "Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 10.0.10.11,10.0.10.10").state;
+  assert.equal(task("dns")?.check(state), false);
+  state = ps(state, "C:\\", "Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 10.0.10.10,10.0.10.11").state;
+  assert.equal(task("dns")?.check(state), true);
+
+  state = ps(state, "C:\\", "Install-WindowsFeature -Name FS-FileServer").state;
+  assert.equal(task("role")?.check(state), true);
+
+  state = ps(state, "C:\\", "Set-ItemProperty -Path 'HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server' -Name fDenyTSConnections -Value 0").state;
+  assert.equal(task("rdp")?.check(state), false);
+  state = ps(state, "C:\\", 'Enable-NetFirewallRule -DisplayGroup "Remote Desktop"').state;
+  assert.equal(task("rdp")?.check(state), true);
+  assert.equal(project.tasks.every((item) => item.check(state)), true);
+
+  const recorded = reduce(state, { type: "workspace.ticket", patch: { completedAt: "2026-12-05T18:00:00.000Z" } });
+  const broken = ps(recorded, "C:\\", "Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 10.0.10.11,10.0.10.10").state;
+  assert.equal(task("dns")?.check(broken), false);
+  assert.equal(broken.workspace.ticket.completedAt, "2026-12-05T18:00:00.000Z");
+
+  assert.equal(acceptAdministratorPassword("cyberdrill!2026"), false);
+  assert.equal(acceptAdministratorPassword("wrong"), false);
+  assert.equal(acceptAdministratorPassword(""), false);
+  assert.equal(acceptAdministratorPassword(project.machine.administratorPassword), true);
 });
 
 void Promise.all(pending).then(() => {

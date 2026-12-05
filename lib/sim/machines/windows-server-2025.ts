@@ -1,5 +1,5 @@
 import type { MachineState } from "../types";
-import { STATE_VERSION } from "../types";
+import { defaultWorkspace, MACHINE_ID, STATE_VERSION } from "../types";
 import { seedFileSystem, WELCOME_TEXT } from "./seed";
 
 export { WELCOME_TEXT };
@@ -75,5 +75,17 @@ export function createWindowsServer2025(): MachineState {
     },
     fs: seedFileSystem(),
     desktop: { windows: [], nextId: 1, nextZ: 1, cascade: 0 },
+    workspace: defaultWorkspace(),
   };
+}
+
+export const windowsServer2025 = {
+  id: MACHINE_ID,
+  wallpaper: "/sim/wallpapers/default.png",
+  administratorPassword: "CyberDrill!2026",
+  create: createWindowsServer2025,
+};
+
+export function acceptAdministratorPassword(attempt: string, expected = windowsServer2025.administratorPassword) {
+  return attempt.length > 0 && attempt === expected;
 }

@@ -21,6 +21,7 @@ export type SimApi = {
   registerCloser: (id: string, close: () => void) => () => void;
   restart: (alreadyApplied?: boolean) => void;
   signOut: () => void;
+  shutDown: () => void;
 };
 
 export const SimContext = createContext<SimApi | null>(null);

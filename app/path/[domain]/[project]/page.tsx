@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { WindowsServer } from "@/components/sim/windows-server";
 import { domains, findProject } from "@/lib/path/data";
+import { findSimProject } from "@/lib/sim/projects";
 
 type Params = { domain: string; project: string };
 
@@ -32,8 +33,16 @@ async function ProjectDetails({ params }: { params: Promise<Params> }) {
   if (!found) notFound();
 
   const { domain, project } = found;
-  if (domain.slug === "windows-administration" && project.slug === "build-a-windows-server") {
-    return <WindowsServer />;
+  if (findSimProject(domain.slug, project.slug)) {
+    return (
+      <WindowsServer
+        domain={domain.slug}
+        project={project.slug}
+        title={`${project.number} ${project.name}`}
+        eyebrow={`${domain.name} · Project`}
+        backHref={`/path?domain=${domain.slug}`}
+      />
+    );
   }
 
   return (

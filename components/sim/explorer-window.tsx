@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent } from "react";
+import { ArrowUp, ChevronLeft, ChevronRight, ClipboardPaste, Copy, FolderPlus, HardDrive, Home, MoreHorizontal, Scissors, Search, Share2, Trash2 } from "lucide-react";
 import { formatCmdDate, formatNumber } from "@/lib/sim/format";
 import { copyName, driveOf, explorerMessage, fileTypeName, folderBytes, lookup, normalizePath, sizeOnDisk, uniqueName, visibleInExplorer } from "@/lib/sim/fs";
 import { allows } from "@/lib/sim/security";
 import type { Ace, ExplorerPayload, FsNode, Right, SimWindow } from "@/lib/sim/types";
-import { Dialog } from "./dialog";
+import { Dialog, dialogButton, dialogField, dialogFooter, dialogPrimary, menuPanel, menuRow } from "./dialog";
 import { useSim } from "./sim-context";
 
 const QUICK = [
@@ -37,6 +38,10 @@ function ExplorerBody({ win, payload }: { win: SimWindow; payload: ExplorerPaylo
   const [properties, setProperties] = useState<string | null>(null);
   const [alertText, setAlertText] = useState("");
   const [permanent, setPermanent] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
+  const [editingAddress, setEditingAddress] = useState(false);
+  const [barMenu, setBarMenu] = useState<null | "new" | "sort" | "view" | "more">(null);
+  const [clip, setClip] = useState<null | { mode: "copy" | "cut"; path: string; name: string }>(null);
 
   useEffect(() => {
     if (!menu) return;
@@ -65,6 +70,18 @@ function ExplorerBody({ win, payload }: { win: SimWindow; payload: ExplorerPaylo
     });
     setError("");
     setSelected(null);
+    setFilter("");
+    setEditingAddress(false);
+  }
+
+  function pasteItem() {
+    if (!clip || payload.path === "This PC") return;
+    const parent = lookup(state.fs, payload.path).node;
+    if (!parent || parent.type === "file") return;
+    const name = clip.mode === "copy" ? copyName(state.fs, parent, clip.name) : clip.name;
+    const error = dispatch({ type: clip.mode === "copy" ? "fs.copy" : "fs.move", from: clip.path, to: `${payload.path}\\${name}`, cwd: payload.path, recurse: true, force: false, channel: "explorer" });
+    if (error) setAlertText(explorerMessage(error));
+    if (clip.mode === "cut" && !error) setClip(null);
   }
 
   function openPath(input: string) {
@@ -93,7 +110,9 @@ function ExplorerBody({ win, payload }: { win: SimWindow; payload: ExplorerPaylo
   }
 
   const nodes = visibleNodes(state, payload);
+  const listed = sortNodes(nodes, payload).filter((node) => !filter || node.name.toLowerCase().includes(filter.toLowerCase()));
   const selectedNode = nodes.find((node) => node.name === selected) ?? null;
+  const crumbs = payload.path === "This PC" ? ["This PC"] : payload.path.replace(/\\$/, "").split("\\");
 
   function removeItem(name: string, forever: boolean) {
     const path = `${payload.path}\\${name}`;
@@ -134,75 +153,81 @@ function ExplorerBody({ win, payload }: { win: SimWindow; payload: ExplorerPaylo
   }
 
   return (
-    <div className="flex h-full bg-[#f3f3f3] text-[#1a1a1a]" onMouseDown={() => setMenu(null)} onKeyDown={onKey}>
-      <nav aria-label="Folders" className="w-40 shrink-0 overflow-auto border-r border-[#d4d4d8] p-2 text-sm">
-        <p className="px-2 py-1 text-xs font-semibold text-[#3f3f46]">Quick access</p>
+    <div className="flex h-full flex-col bg-white text-[#1a1a1a]" onMouseDown={() => { setMenu(null); setBarMenu(null); }} onKeyDown={onKey}>
+      <div className="flex h-9 items-center gap-1 border-b border-[#e5e5e5] px-2 text-sm">
+        <div className="relative">
+          <button type="button" aria-label="New" className={toolClass} onClick={() => setBarMenu(barMenu === "new" ? null : "new")}><FolderPlus className="h-4 w-4" aria-hidden="true" />New</button>
+          {barMenu === "new" ? (
+            <div className={`absolute top-8 left-0 z-20 min-w-44 ${menuPanel}`}>
+              <button type="button" className={menuRow} onClick={() => { createItem("directory"); setBarMenu(null); }}>Folder</button>
+              <button type="button" className={menuRow} onClick={() => { createItem("file"); setBarMenu(null); }}>Text Document</button>
+            </div>
+          ) : null}
+        </div>
+        <button type="button" aria-label="Cut" className={toolClass} disabled={!selectedNode} onClick={() => selected && setClip({ mode: "cut", path: `${payload.path}\\${selected}`, name: selected })}><Scissors className="h-4 w-4" aria-hidden="true" /></button>
+        <button type="button" aria-label="Copy" className={toolClass} disabled={!selectedNode} onClick={() => selected && setClip({ mode: "copy", path: `${payload.path}\\${selected}`, name: selected })}><Copy className="h-4 w-4" aria-hidden="true" /></button>
+        <button type="button" aria-label="Paste" className={toolClass} disabled={!clip} onClick={pasteItem}><ClipboardPaste className="h-4 w-4" aria-hidden="true" /></button>
+        <button type="button" aria-label="Rename" className={toolClass} disabled={!selected || payload.path === "This PC"} onClick={() => { if (selected) { setRename(selected); setRenameValue(selected); } }}><span className="text-xs">Rename</span></button>
+        <button type="button" aria-label="Share" className={toolClass} onClick={() => setAlertText("Sharing isn't available on this server.")}><Share2 className="h-4 w-4" aria-hidden="true" /></button>
+        <button type="button" aria-label="Delete" className={toolClass} disabled={!selected || payload.path === "This PC"} onClick={() => selected && removeItem(selected, false)}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+        <span className="ml-auto flex gap-1">
+          <button type="button" className={toolClass} onClick={() => setBarMenu(barMenu === "sort" ? null : "sort")}>Sort</button>
+          <button type="button" className={toolClass} onClick={() => setBarMenu(barMenu === "view" ? null : "view")}>View</button>
+          <div className="relative">
+            <button type="button" aria-label="More" className={toolClass} onClick={() => setBarMenu(barMenu === "more" ? null : "more")}><MoreHorizontal className="h-4 w-4" aria-hidden="true" /></button>
+            {barMenu === "more" ? (
+              <div className={`absolute top-8 right-0 z-20 min-w-64 ${menuPanel}`}>
+                <button type="button" className={menuRow} aria-pressed={payload.showHidden} onClick={() => dispatch({ type: "ui.patch", id: win.id, payload: { ...payload, showHidden: !payload.showHidden } })}>Hidden items</button>
+                <button type="button" className={menuRow} aria-pressed={payload.showSystem} onClick={() => dispatch({ type: "ui.patch", id: win.id, payload: { ...payload, showSystem: !payload.showSystem } })}>Protected operating system files</button>
+              </div>
+            ) : null}
+            {barMenu === "sort" ? (
+              <div className={`absolute top-8 right-16 z-20 min-w-40 ${menuPanel}`}>
+                {(["name", "modified", "type", "size"] as const).map((key) => (
+                  <button key={key} type="button" className={menuRow} onClick={() => { dispatch({ type: "ui.patch", id: win.id, payload: { ...payload, sortKey: key, sortAsc: payload.sortKey === key ? !payload.sortAsc : true } }); setBarMenu(null); }}>
+                    {key === "name" ? "Name" : key === "modified" ? "Date modified" : key === "type" ? "Type" : "Size"}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {barMenu === "view" ? <div className={`absolute top-8 right-8 z-20 min-w-32 ${menuPanel}`}><span className={`${menuRow} text-[#3f3f46]`}>Details</span></div> : null}
+          </div>
+        </span>
+      </div>
+      <div className="flex min-h-0 flex-1">
+      <nav aria-label="Folders" className="w-48 shrink-0 overflow-auto border-r border-[#e5e5e5] bg-[#f9f9f9] p-2 text-sm">
+        <button type="button" className={navClass} onClick={() => navigate("C:\\Users\\Administrator", "push")}><Home className="h-4 w-4" aria-hidden="true" />Home</button>
         {QUICK.map(([label, path]) => (
-          <button key={label} type="button" className={navClass} onClick={() => navigate(path, "push")}>
-            {label}
-          </button>
+          <button key={label} type="button" className={navClass} onClick={() => navigate(path, "push")}>{label}</button>
         ))}
-        <p className="mt-3 px-2 py-1 text-xs font-semibold text-[#3f3f46]">This PC</p>
-        <button type="button" className={navClass} onClick={() => navigate("This PC", "push")}>
-          This PC
-        </button>
-        <button type="button" className={navClass} onClick={() => navigate("C:\\", "push")}>
-          Local Disk (C:)
-        </button>
+        <button type="button" className={`${navClass} mt-2`} onClick={() => navigate("This PC", "push")}><HardDrive className="h-4 w-4" aria-hidden="true" />This PC</button>
+        <button type="button" className={`${navClass} pl-8`} onClick={() => navigate("C:\\", "push")}>Local Disk (C:)</button>
+        <button type="button" className={navClass} onClick={() => openLaunch({ kind: "recycle" })}><Trash2 className="h-4 w-4" aria-hidden="true" />Recycle Bin</button>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center gap-1 border-b border-[#d4d4d8] p-2">
-          <button type="button" className={toolClass} aria-label="Back" disabled={payload.index <= 0} onClick={() => navigate(payload.path, "back")}>
-            Back
-          </button>
-          <button
-            type="button"
-            className={toolClass}
-            aria-label="Forward"
-            disabled={payload.index >= payload.history.length - 1}
-            onClick={() => navigate(payload.path, "forward")}
-          >
-            Forward
-          </button>
-          <button
-            type="button"
-            className={toolClass}
-            aria-label="Up"
-            disabled={payload.path === "This PC"}
-            onClick={() => openPath(payload.path === "C:\\" ? "This PC" : parentOf(payload.path))}
-          >
-            Up
-          </button>
-          <form
-            className="min-w-0 flex-1"
-            onSubmit={(event) => {
-              event.preventDefault();
-              openPath(address);
-            }}
-          >
-            <input
-              aria-label="Address"
-              value={address}
-              onChange={(event) => setAddress(event.target.value)}
-              className="w-full rounded border border-[#c4c4cc] bg-white px-2 py-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]"
-            />
-          </form>
-          <button
-            type="button"
-            className={toolClass}
-            aria-pressed={payload.showHidden}
-            onClick={() => dispatch({ type: "ui.patch", id: win.id, payload: { ...payload, showHidden: !payload.showHidden } })}
-          >
-            Hidden items
-          </button>
-          <button
-            type="button"
-            className={toolClass}
-            aria-pressed={payload.showSystem}
-            onClick={() => dispatch({ type: "ui.patch", id: win.id, payload: { ...payload, showSystem: !payload.showSystem } })}
-          >
-            Protected operating system files
-          </button>
+        <div className="flex items-center gap-1 border-b border-[#e5e5e5] px-2 py-1.5">
+          <button type="button" className={iconButton} aria-label="Back" disabled={payload.index <= 0} onClick={() => navigate(payload.path, "back")}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></button>
+          <button type="button" className={iconButton} aria-label="Forward" disabled={payload.index >= payload.history.length - 1} onClick={() => navigate(payload.path, "forward")}><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
+          <button type="button" className={iconButton} aria-label="Up" disabled={payload.path === "This PC"} onClick={() => openPath(payload.path === "C:\\" ? "This PC" : parentOf(payload.path))}><ArrowUp className="h-4 w-4" aria-hidden="true" /></button>
+          {editingAddress ? (
+            <form className="min-w-0 flex-1" onSubmit={(event) => { event.preventDefault(); openPath(address); setEditingAddress(false); }}>
+              <input aria-label="Address" value={address} autoFocus onChange={(event) => setAddress(event.target.value)} onBlur={() => setEditingAddress(false)} className="w-full rounded border border-[#c4c4cc] bg-white px-2 py-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0]" />
+            </form>
+          ) : (
+            <button type="button" className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden rounded bg-[#f5f5f5] px-2 py-1 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0]" onClick={() => setEditingAddress(true)}>
+              {crumbs.map((crumb, index) => (
+                <span key={`${crumb}-${index}`} className="inline-flex min-w-0 items-center gap-1">
+                  {index > 0 ? <ChevronRight className="h-3 w-3 shrink-0 text-[#5d5d5d]" aria-hidden="true" /> : null}
+                  <span className="truncate">{index === 0 && crumb.endsWith(":") ? `Local Disk (${crumb})` : crumb}</span>
+                </span>
+              ))}
+              <span className="sr-only">Address</span>
+            </button>
+          )}
+          <label className="flex h-8 w-40 items-center gap-1 rounded bg-[#f5f5f5] px-2 text-sm">
+            <Search className="h-3.5 w-3.5 text-[#5d5d5d]" aria-hidden="true" />
+            <input value={filter} onChange={(event) => setFilter(event.target.value)} aria-label="Search this folder" placeholder="Search" className="min-w-0 flex-1 bg-transparent outline-none" />
+          </label>
         </div>
         {error ? (
           <p role="alert" className="px-3 py-2 text-sm text-[#991b1b]">
@@ -242,7 +267,7 @@ function ExplorerBody({ win, payload }: { win: SimWindow; payload: ExplorerPaylo
                 </tr>
               </thead>
               <tbody>
-                {sortNodes(nodes, payload).map((node) => (
+                {listed.map((node) => (
                   <tr key={node.name} className={selected === node.name ? "bg-[#dbeafe]" : "hover:bg-[#e4e4e7]"}>
                     <td>
                       <button
@@ -272,11 +297,13 @@ function ExplorerBody({ win, payload }: { win: SimWindow; payload: ExplorerPaylo
             </table>
           )}
         </div>
+        <div className="flex h-6 items-center border-t border-[#e5e5e5] bg-[#f6f6f6] px-3 text-xs text-[#1a1a1a]">{payload.path === "This PC" ? "1 item" : `${listed.length} item${listed.length === 1 ? "" : "s"}`}</div>
+      </div>
       </div>
       {menu ? (
         <div
           role="menu"
-          className="fixed z-[70] min-w-44 rounded-md border border-[#d4d4d8] bg-white py-1 text-sm shadow-lg"
+          className={`fixed z-[70] min-w-52 ${menuPanel}`}
           style={{ left: menu.x, top: menu.y }}
         >
           {menu.name ? (
@@ -352,9 +379,9 @@ function ExplorerBody({ win, payload }: { win: SimWindow; payload: ExplorerPaylo
               id={`rename-${win.id}`}
               value={renameValue}
               onChange={(event) => setRenameValue(event.target.value)}
-              className="mt-1 w-full rounded border border-[#3a4558] bg-[#101722] px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-[#60a5fa]"
+              className={dialogField}
             />
-            <div className="mt-4 flex justify-end gap-2">
+            <div className={dialogFooter}>
               <button type="button" className={dialogButton} onClick={() => setRename(null)}>
                 Cancel
               </button>
@@ -367,8 +394,8 @@ function ExplorerBody({ win, payload }: { win: SimWindow; payload: ExplorerPaylo
       ) : null}
       {alertText ? (
         <Dialog title="File Explorer" onClose={() => setAlertText("")}>
-          <p className="mt-3 text-sm text-[#e4e4e7]">{alertText}</p>
-          <div className="mt-4 flex justify-end">
+          <p className="mt-3 text-sm text-[#1a1a1a]">{alertText}</p>
+          <div className={dialogFooter}>
             <button type="button" className={dialogPrimary} onClick={() => setAlertText("")}>
               OK
             </button>
@@ -377,8 +404,8 @@ function ExplorerBody({ win, payload }: { win: SimWindow; payload: ExplorerPaylo
       ) : null}
       {permanent ? (
         <Dialog title="Delete File" onClose={() => setPermanent(null)}>
-          <p className="mt-3 text-sm text-[#e4e4e7]">{`Are you sure you want to permanently delete '${permanent}'?`}</p>
-          <div className="mt-4 flex justify-end gap-2">
+          <p className="mt-3 text-sm text-[#1a1a1a]">{`Are you sure you want to permanently delete '${permanent}'?`}</p>
+          <div className={dialogFooter}>
             <button type="button" className={dialogButton} onClick={() => setPermanent(null)}>
               Cancel
             </button>
@@ -391,7 +418,7 @@ function ExplorerBody({ win, payload }: { win: SimWindow; payload: ExplorerPaylo
       {properties !== null ? (
         <Dialog title="Properties" onClose={() => setProperties(null)}>
           <Properties path={payload.path} name={properties} node={selectedNode} onError={setAlertText} />
-          <div className="mt-4 flex justify-end">
+          <div className={dialogFooter}>
             <button type="button" className={dialogPrimary} onClick={() => setProperties(null)}>
               Close
             </button>
@@ -491,7 +518,7 @@ function Properties({ path, name, node, onError }: { path: string; name: string 
   const volume = driveOf(state);
   if (path === "This PC" || name === "C:") {
     return (
-      <dl className="mt-3 space-y-1 text-sm text-[#e4e4e7]">
+      <dl className="mt-3 space-y-1 text-sm text-[#1a1a1a]">
         <div>Local Disk (C:)</div>
         <div>Capacity: {formatNumber(volume?.total ?? 0)} bytes</div>
         <div>Free: {formatNumber(Math.max(0, (volume?.total ?? 0) - (volume?.used ?? 0)))} bytes</div>
@@ -499,11 +526,11 @@ function Properties({ path, name, node, onError }: { path: string; name: string 
       </dl>
     );
   }
-  if (!node) return <p className="mt-3 text-sm text-[#e4e4e7]">Select an item to see its properties.</p>;
+  if (!node) return <p className="mt-3 text-sm text-[#1a1a1a]">Select an item to see its properties.</p>;
   const bytes = node.type === "file" ? node.size : folderBytes(state.fs, node);
   const onDisk = node.type === "file" ? sizeOnDisk(node.size) : bytes;
   return (
-    <div className="mt-3 text-sm text-[#e4e4e7]">
+    <div className="mt-3 text-sm text-[#1a1a1a]">
       <div className="flex gap-2" role="tablist">
         <button type="button" role="tab" aria-selected={tab === "general"} className={tab === "general" ? dialogPrimary : dialogButton} onClick={() => setTab("general")}>
           General
@@ -562,7 +589,7 @@ function SecurityTab({ path, node, onError }: { path: string; node: FsNode; onEr
       <div>Inheritance: {node.inherit ? "Enabled" : "Disabled"}</div>
       <label className="block" htmlFor={`principal-${node.id}`}>
         Principal
-        <select id={`principal-${node.id}`} value={principal} onChange={(event) => setPrincipal(event.target.value)} className="mt-1 w-full rounded border border-[#3a4558] bg-[#101722] px-2 py-1">
+        <select id={`principal-${node.id}`} value={principal} onChange={(event) => setPrincipal(event.target.value)} className={dialogField}>
           {[...new Set(node.acl.map((ace) => ace.principal))].map((name) => (
             <option key={name}>{name}</option>
           ))}
@@ -597,7 +624,7 @@ function SecurityTab({ path, node, onError }: { path: string; node: FsNode; onEr
       </div>
       <label className="block">
         Add a principal
-        <select className="mt-1 w-full rounded border border-[#3a4558] bg-[#101722] px-2 py-1" defaultValue="" onChange={(event) => event.target.value && apply({ grant: `${event.target.value}:R` })}>
+        <select className={dialogField} defaultValue="" onChange={(event) => event.target.value && apply({ grant: `${event.target.value}:R` })}>
           <option value="">Choose</option>
           {state.fs.principals.map((item) => (
             <option key={item.name} value={item.name}>{item.name}</option>
@@ -670,7 +697,7 @@ export function RecycleWindow() {
 
 function MenuButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" role="menuitem" className="block w-full px-3 py-1.5 text-left outline-none hover:bg-[#e4e4e7] focus-visible:bg-[#dbeafe]" onClick={onClick}>
+    <button type="button" role="menuitem" className={menuRow} onClick={onClick}>
       {label}
     </button>
   );
@@ -680,8 +707,6 @@ function gb(bytes: number) {
   return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
 }
 
-const navClass = "block w-full rounded px-2 py-1 text-left outline-none hover:bg-[#e4e4e7] focus-visible:ring-2 focus-visible:ring-[#2563eb]";
-const toolClass =
-  "rounded border border-[#c4c4cc] bg-white px-2 py-1 text-xs outline-none hover:bg-[#e4e4e7] focus-visible:ring-2 focus-visible:ring-[#2563eb] disabled:opacity-40";
-const dialogButton = "rounded-md border border-[#3a4558] px-3 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#60a5fa]";
-const dialogPrimary = "rounded-md bg-[#2563eb] px-3 py-1.5 text-sm font-semibold text-white outline-none hover:bg-[#1d4ed8] focus-visible:ring-2 focus-visible:ring-[#93c5fd]";
+const navClass = "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]";
+const toolClass = "inline-flex h-8 items-center gap-1 rounded px-2 text-xs text-[#1a1a1a] outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0] disabled:opacity-40";
+const iconButton = "grid h-8 w-8 place-items-center rounded outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0] disabled:opacity-40";

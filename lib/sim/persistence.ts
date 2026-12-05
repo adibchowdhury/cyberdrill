@@ -1,4 +1,4 @@
-import { STATE_VERSION } from "./types";
+import { defaultWorkspace, STATE_VERSION } from "./types";
 import type { MachineState } from "./types";
 
 export type SaveInfo = { bytes: number; ms: number };
@@ -18,6 +18,7 @@ export function acceptSaved(value: unknown, version = STATE_VERSION): MachineSta
   const state = value as MachineState;
   if (state.version !== version) return null;
   if (typeof state.hostname !== "string" || !state.fs?.nodes || !state.fs.volumes?.length || !state.desktop) return null;
+  if (!state.workspace?.ticket) state.workspace = defaultWorkspace();
   return state;
 }
 

@@ -1,5 +1,6 @@
 import { applyFs } from "./fs";
 import type { Action, Feature, MachineState } from "./types";
+import { defaultWorkspace } from "./types";
 
 export function commit(state: MachineState, action: Action, now = "2026-12-05T12:00:00.000Z") {
   if (action.type === "replace") return { state: action.state, error: null };
@@ -144,6 +145,11 @@ export function reduce(state: MachineState, action: Action, now = "2026-12-05T12
       if (!window) return next;
       if (action.title !== undefined) window.title = action.title;
       if (action.payload) window.payload = action.payload;
+      return next;
+    }
+    case "workspace.ticket": {
+      if (!next.workspace) next.workspace = defaultWorkspace();
+      next.workspace.ticket = { ...next.workspace.ticket, ...action.patch };
       return next;
     }
     default:

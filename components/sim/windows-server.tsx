@@ -2,41 +2,54 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import {
+  Bell,
+  ChevronUp,
   FileText,
   Folder,
-  Grid2x2,
-  Minus,
+  LayoutGrid,
   Monitor,
+  Search,
   Server,
+  Settings,
+  Shield,
   ShieldCheck,
-  Square,
   SquareTerminal,
   Terminal,
   Trash2,
+  UserRound,
+  Volume2,
   Wifi,
-  X,
+  Wrench,
+  CalendarClock,
+  ListChecks,
+  Power,
+  ArrowRight,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { commit, reduce } from "@/lib/sim/engine";
-import { binaryPreview, childrenOf, lookup, uniqueName } from "@/lib/sim/fs";
-import { createWindowsServer2025 } from "@/lib/sim/machines/windows-server-2025";
+import { binaryPreview, childrenOf, lookup, pathOf, uniqueName } from "@/lib/sim/fs";
 import { createIndexedDbStore } from "@/lib/sim/persistence";
-import { MACHINE_ID } from "@/lib/sim/types";
+import { acceptAdministratorPassword } from "@/lib/sim/machines/windows-server-2025";
+import { findSimProject } from "@/lib/sim/projects";
+import type { SimProject } from "@/lib/sim/projects/types";
 import type { Action, FsFailure, FsNode, MachineState, SimWindow, WindowPayload } from "@/lib/sim/types";
-import { Dialog } from "./dialog";
+import { Dialog, dialogButton, dialogFooter, menuPanel, menuRow } from "./dialog";
 import { ExplorerWindow, RecycleWindow } from "./explorer-window";
 import { NotepadWindow } from "./notepad-window";
 import { SimContext, useSim } from "./sim-context";
 import type { Launch } from "./sim-context";
 import { TerminalWindow } from "./terminal-window";
+import { TicketPanel } from "./ticket-panel";
 
 const HOME = "C:\\Users\\Administrator";
 const DESKTOP = `${HOME}\\Desktop`;
 const store = createIndexedDbStore();
 
-export function WindowsServer() {
+export function WindowsServer({ domain, project, title, eyebrow, backHref }: { domain: string; project: string; title: string; eyebrow: string; backHref: string }) {
+  const definition = findSimProject(domain, project);
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -49,21 +62,21 @@ export function WindowsServer() {
     <div className="h-full">
       <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center text-white min-[900px]:hidden">
         <p className="max-w-sm text-base">This simulation needs a larger screen. Open it on a laptop or desktop to continue.</p>
-        <Link href="/path?domain=windows-administration" className="text-sm font-medium text-[#93c5fd] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#93c5fd]">
+        <Link href={backHref} className="text-sm font-medium text-[#93c5fd] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#93c5fd]">
           Back to learning path
         </Link>
       </div>
       <div className="hidden h-full min-[900px]:block">
-        <Machine />
+        {definition ? <Machine definition={definition} title={title} eyebrow={eyebrow} backHref={backHref} /> : null}
       </div>
     </div>
   );
 }
 
-function Machine() {
+function Machine({ definition, title, eyebrow, backHref }: { definition: SimProject; title: string; eyebrow: string; backHref: string }) {
   const [ready, setReady] = useState(false);
-  const [state, rawDispatch] = useStateMachine();
-  const [phase, setPhase] = useState<"lock" | "signin" | "desktop" | "restarting">("lock");
+  const [state, rawDispatch] = useStateMachine(definition.machine.create);
+  const [phase, setPhase] = useState<"lock" | "signin" | "desktop" | "restarting" | "shutdown" | "off">("lock");
   const [status, setStatus] = useState("Progress saved");
   const [saveInfo, setSaveInfo] = useState<{ bytes: number; ms: number } | null>(null);
   const [bounds, setBounds] = useState({ width: 1100, height: 700 });
@@ -91,7 +104,7 @@ function Machine() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void store.load(MACHINE_ID).then((saved) => {
+      void store.load(definition.machine.id).then((saved) => {
         if (saved) {
           stateRef.current = saved;
           rawDispatch({ action: { type: "replace", state: saved }, now: "" });
@@ -100,7 +113,7 @@ function Machine() {
       });
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [rawDispatch]);
+  }, [definition.machine.id, rawDispatch]);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -134,7 +147,7 @@ function Machine() {
     }
     const show = window.setTimeout(() => setStatus("Saving..."), 0);
     const timer = window.setTimeout(() => {
-      void store.save(MACHINE_ID, state).then((info) => {
+      void store.save(definition.machine.id, state).then((info) => {
         setSaveInfo(info);
         setStatus("Progress saved");
       });
@@ -143,7 +156,7 @@ function Machine() {
       window.clearTimeout(show);
       window.clearTimeout(timer);
     };
-  }, [ready, state]);
+  }, [definition.machine.id, ready, state]);
 
   useEffect(() => {
     const onChange = () => setFull(document.fullscreenElement === rootRef.current);
@@ -176,6 +189,8 @@ function Machine() {
   );
 
   const signOut = useCallback(() => setPhase("lock"), []);
+  const shutDown = useCallback(() => setPhase("shutdown"), []);
+  const finishShutdown = useCallback(() => setPhase("off"), []);
 
   const openLaunch = useCallback(
     (launch: Launch) => {
@@ -204,15 +219,15 @@ function Machine() {
   }
 
   function resetMachine() {
-    void store.clear(MACHINE_ID);
-    dispatch({ type: "replace", state: createWindowsServer2025() });
+    void store.clear(definition.machine.id);
+    dispatch({ type: "replace", state: definition.machine.create() });
     setPhase("lock");
     setResetOpen(false);
   }
 
-  if (!ready) return <div className="h-full bg-[#0c3b66]" />;
+  if (!ready) return <div className="relative h-full"><Wallpaper src={definition.machine.wallpaper} /></div>;
 
-  const api = { state, dispatch, bounds, reduced, openLaunch, requestClose, registerCloser, restart, signOut };
+  const api = { state, dispatch, bounds, reduced, openLaunch, requestClose, registerCloser, restart, signOut, shutDown };
   return (
     <SimContext.Provider value={api}>
       <div ref={rootRef} className="flex h-full flex-col bg-[#111318] text-white">
@@ -221,8 +236,8 @@ function Machine() {
             <ShieldCheck className="h-5 w-5 text-[#60a5fa]" aria-hidden="true" />
             CyberDrill
           </span>
-          <h1 className="text-sm font-semibold">2.1 Build a Windows Server</h1>
-          <p className="hidden text-sm text-[#a1a1aa] min-[1100px]:block">Windows Administration · Project</p>
+          <h1 className="text-sm font-semibold">{title}</h1>
+          <p className="hidden text-sm text-[#a1a1aa] min-[1100px]:block">{eyebrow}</p>
           <span
             className="ml-auto rounded-full border border-[#2e2e33] bg-[#27272a] px-2.5 py-1 text-xs text-[#d4d4d8]"
             role="status"
@@ -231,34 +246,42 @@ function Machine() {
           >
             {status}
           </span>
+          <button type="button" className={chromeButton} aria-pressed={!state.workspace.ticket.hidden} onClick={() => dispatch({ type: "workspace.ticket", patch: { hidden: !state.workspace.ticket.hidden } })}>
+            Ticket
+          </button>
           <button type="button" className={chromeButton} onClick={() => setResetOpen(true)}>
             Reset
           </button>
           <button type="button" className={chromeButton} onClick={() => void toggleFull()}>
             {full ? "Exit full screen" : "Full screen"}
           </button>
-          <Link href="/path?domain=windows-administration" className={chromeButton}>
+          <Link href={backHref} className={chromeButton}>
             Exit
           </Link>
         </header>
-        <div ref={screenRef} className="relative min-h-0 flex-1 bg-[#0c3b66]">
-          <div className="absolute inset-0" inert={phase !== "desktop"}>
+        <div ref={screenRef} className="relative min-h-0 flex-1" style={{ fontFamily: '"Segoe UI Variable", "Segoe UI", system-ui, sans-serif' }}>
+          <Wallpaper src={definition.machine.wallpaper} />
+          <style>{`@keyframes cyberdrill-rise{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}`}</style>
+          <div className="absolute inset-0" data-desktop-live={phase === "desktop" ? "true" : "false"} inert={phase !== "desktop"}>
             <Desktop key={state.hostname} />
           </div>
           {phase === "restarting" ? <Restarting /> : null}
-          {phase === "lock" ? <LockScreen onContinue={() => setPhase("signin")} /> : null}
-          {phase === "signin" ? <SignIn onSuccess={() => setPhase("desktop")} /> : null}
+          {phase === "shutdown" ? <Shutdown onDone={finishShutdown} reduced={reduced} /> : null}
+          {phase === "off" ? <OffScreen onStart={() => setPhase("lock")} /> : null}
+          {phase === "lock" ? <LockScreen wallpaper={definition.machine.wallpaper} onContinue={() => setPhase("signin")} /> : null}
+          {phase === "signin" ? <SignIn wallpaper={definition.machine.wallpaper} password={definition.machine.administratorPassword} onSuccess={() => setPhase("desktop")} /> : null}
+          {phase === "lock" || phase === "signin" || phase === "desktop" ? <TicketPanel project={definition} backHref={backHref} /> : null}
         </div>
       </div>
       {resetOpen ? (
-        <Dialog title="Reset this machine?" onClose={() => setResetOpen(false)}>
-          <p className="mt-3 text-sm text-[#e4e4e7]">Everything you changed on this server will be erased and it will start fresh.</p>
-          <div className="mt-5 flex justify-end gap-2">
-            <button type="button" className={chromeButton} onClick={() => setResetOpen(false)}>
+        <Dialog title="Reset this project?" onClose={() => setResetOpen(false)}>
+          <p className="mt-3 text-sm">Your progress will be erased and the server will start fresh.</p>
+          <div className={dialogFooter}>
+            <button type="button" className={dialogButton} onClick={() => setResetOpen(false)}>
               Cancel
             </button>
-            <button type="button" className="rounded-md bg-[#dc2626] px-3 py-1.5 text-sm font-semibold text-white outline-none hover:bg-[#b91c1c] focus-visible:ring-2 focus-visible:ring-[#fca5a5]" onClick={resetMachine}>
-              Reset machine
+            <button type="button" className="inline-flex h-8 items-center rounded bg-[#c42b1c] px-4 text-sm font-semibold text-white outline-none hover:bg-[#a4262c] focus-visible:ring-2 focus-visible:ring-[#c42b1c]" onClick={resetMachine}>
+              Reset project
             </button>
           </div>
         </Dialog>
@@ -267,16 +290,16 @@ function Machine() {
   );
 }
 
-function useStateMachine() {
-  return useReducerMachine();
+function useStateMachine(create: () => MachineState) {
+  return useReducerMachine(create);
 }
 
-function useReducerMachine() {
-  return useStateReducer();
+function useReducerMachine(create: () => MachineState) {
+  return useStateReducer(create);
 }
 
-function useStateReducer() {
-  const [state, setState] = useState<MachineState>(() => createWindowsServer2025());
+function useStateReducer(create: () => MachineState) {
+  const [state, setState] = useState<MachineState>(create);
   const dispatch = useCallback((command: { action: Action; now: string }) => {
     setState((current) => reduce(current, command.action, command.now || "2026-12-05T12:00:00.000Z"));
   }, []);
@@ -363,7 +386,8 @@ function Desktop() {
   return (
     <div className="absolute inset-0" onMouseDown={() => setSelected(null)}>
       <div
-        className="absolute inset-x-0 top-0 bottom-11"
+        className="absolute inset-x-0 top-0 bottom-12 z-10"
+        data-window-layer=""
         onContextMenu={(event) => {
           const target = event.target as HTMLElement;
           if (target.closest("[data-icon]") || target.closest("section")) return;
@@ -378,7 +402,7 @@ function Desktop() {
               type="button"
               data-icon="true"
               aria-pressed={selected === icon.id}
-              className={`flex w-full flex-col items-center gap-1 rounded px-1 py-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-[#93c5fd] ${selected === icon.id ? "bg-white/20" : "hover:bg-white/10"}`}
+              className={`flex w-full flex-col items-center gap-1 rounded px-1 py-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-white ${selected === icon.id ? "bg-white/25" : "hover:bg-white/15"}`}
               onMouseDown={(event) => event.stopPropagation()}
               onClick={() => setSelected(icon.id)}
               onDoubleClick={() => openLaunch(icon.launch)}
@@ -386,8 +410,8 @@ function Desktop() {
                 if (event.key === "Enter") openLaunch(icon.launch);
               }}
             >
-              <icon.icon className={smallIcons ? "h-5 w-5" : "h-8 w-8"} aria-hidden="true" />
-              <span className="line-clamp-2 text-[11px] leading-tight text-white drop-shadow">{icon.label}</span>
+              <AppGlyph icon={icon.icon} large={!smallIcons} />
+              <span className="line-clamp-2 text-[11px] leading-tight text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]">{icon.label}</span>
             </button>
           ))}
         </div>
@@ -426,40 +450,43 @@ function DesktopMenu({
     setMenu(null);
   }
   return (
-    <div role="menu" data-desktop-menu="true" className="fixed z-[70] min-w-48 rounded-md border border-[#d4d4d8] bg-white py-1 text-sm text-[#1a1a1a] shadow-lg" style={{ left, top }}>
-      <button type="button" role="menuitem" aria-expanded={menu.submenu === "view"} className={menuItem} onClick={() => setMenu({ ...menu, submenu: menu.submenu === "view" ? null : "view" })}>
+    <div role="menu" data-desktop-menu="true" className={`fixed z-[70] min-w-56 ${menuPanel}`} style={{ left, top }}>
+      <button type="button" role="menuitem" aria-expanded={menu.submenu === "view"} className={menuRow} onClick={() => setMenu({ ...menu, submenu: menu.submenu === "view" ? null : "view" })}>
         View
       </button>
       {menu.submenu === "view" ? (
-        <div className="px-2 pb-1">
-          <button type="button" role="menuitemradio" aria-checked={!smallIcons} className={menuItem} onClick={() => { setSmallIcons(false); setMenu(null); }}>
+        <div>
+          <button type="button" role="menuitemradio" aria-checked={!smallIcons} className={menuRow} onClick={() => { setSmallIcons(false); setMenu(null); }}>
             Large icons
           </button>
-          <button type="button" role="menuitemradio" aria-checked={smallIcons} className={menuItem} onClick={() => { setSmallIcons(true); setMenu(null); }}>
+          <button type="button" role="menuitemradio" aria-checked={smallIcons} className={menuRow} onClick={() => { setSmallIcons(true); setMenu(null); }}>
             Small icons
           </button>
         </div>
       ) : null}
-      <button type="button" role="menuitem" className={menuItem} onClick={() => setMenu(null)}>
+      <div className="my-1 h-px bg-black/10" />
+      <button type="button" role="menuitem" className={menuRow} onClick={() => setMenu(null)}>
         Refresh
       </button>
-      <button type="button" role="menuitem" aria-expanded={menu.submenu === "new"} className={menuItem} onClick={() => setMenu({ ...menu, submenu: menu.submenu === "new" ? null : "new" })}>
+      <div className="my-1 h-px bg-black/10" />
+      <button type="button" role="menuitem" aria-expanded={menu.submenu === "new"} className={menuRow} onClick={() => setMenu({ ...menu, submenu: menu.submenu === "new" ? null : "new" })}>
         New
       </button>
       {menu.submenu === "new" ? (
-        <div className="px-2 pb-1">
-          <button type="button" role="menuitem" className={menuItem} onClick={() => create("directory")}>
+        <div>
+          <button type="button" role="menuitem" className={menuRow} onClick={() => create("directory")}>
             Folder
           </button>
-          <button type="button" role="menuitem" className={menuItem} onClick={() => create("file")}>
+          <button type="button" role="menuitem" className={menuRow} onClick={() => create("file")}>
             Text Document
           </button>
         </div>
       ) : null}
+      <div className="my-1 h-px bg-black/10" />
       <button
         type="button"
         role="menuitem"
-        className={menuItem}
+        className={menuRow}
         onClick={() => {
           openLaunch({ kind: "coming-soon", label: "Display settings" });
           setMenu(null);
@@ -472,112 +499,256 @@ function DesktopMenu({
 }
 
 function Taskbar() {
-  const { state, dispatch, openLaunch, restart, signOut } = useSim();
+  const { state, dispatch, openLaunch, restart, signOut, shutDown, reduced } = useSim();
   const [startOpen, setStartOpen] = useState(false);
   const [powerOpen, setPowerOpen] = useState(false);
+  const [taskView, setTaskView] = useState(false);
+  const [query, setQuery] = useState("");
+  const [startQuery, setStartQuery] = useState("");
+  const [tray, setTray] = useState<null | "hidden" | "network" | "volume" | "bell" | "bar">(null);
+  const [volume, setVolume] = useState(50);
+  const [hiddenIds, setHiddenIds] = useState<string[] | null>(null);
+  const [hoverKey, setHoverKey] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const active = state.desktop.windows.filter((win) => !win.minimized).sort((left, right) => right.z - left.z)[0];
 
   useEffect(() => {
-    if (!startOpen) return;
-    function onPointer(event: PointerEvent) {
-      const target = event.target as Node;
-      if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) setStartOpen(false);
-    }
     function onKey(event: KeyboardEvent) {
+      const live = document.querySelector("[data-desktop-live]")?.getAttribute("data-desktop-live") === "true";
+      if (!live) return;
+      if (event.ctrlKey && event.key === "Escape") {
+        event.preventDefault();
+        setTaskView(false);
+        setStartOpen((open) => !open);
+        return;
+      }
       if (event.key === "Escape") {
         setStartOpen(false);
         setPowerOpen(false);
-        buttonRef.current?.focus();
+        setTaskView(false);
+        setTray(null);
       }
     }
-    document.addEventListener("pointerdown", onPointer);
     window.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [startOpen]);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
+  useEffect(() => {
+    if (!startOpen && !tray && !taskView) return;
+    function onPointer(event: PointerEvent) {
+      const target = event.target as HTMLElement;
+      if (target.closest("[data-flyout]") || target.closest("[data-taskbar]")) return;
+      setStartOpen(false);
+      setPowerOpen(false);
+      setTray(null);
+      setTaskView(false);
+    }
+    document.addEventListener("pointerdown", onPointer);
+    return () => document.removeEventListener("pointerdown", onPointer);
+  }, [startOpen, tray, taskView]);
+
+  function launchApp(launch: Launch) {
+    openLaunch(launch);
+    setStartOpen(false);
+    setQuery("");
+    setStartQuery("");
+    setTaskView(false);
+  }
+
+  function openEntry(entry: SearchEntry) {
+    if (entry.kind === "app") launchApp(entry.launch);
+    else if (entry.node.type === "file") launchApp({ kind: "notepad", path: entry.path });
+    else launchApp({ kind: "explorer", path: entry.path });
+  }
+
+  function showDesktop() {
+    if (hiddenIds) {
+      for (const id of hiddenIds) dispatch({ type: "ui.focus", id });
+      setHiddenIds(null);
+      return;
+    }
+    const ids = state.desktop.windows.filter((win) => !win.minimized).map((win) => win.id);
+    for (const id of ids) dispatch({ type: "ui.minimize", id });
+    setHiddenIds(ids);
+  }
+
+  const startHits = filterEntries(state, startQuery);
+  const taskHits = filterEntries(state, query);
+
+  const buttons = taskbarButtons(state);
   return (
     <>
-      <div className="absolute inset-x-0 bottom-0 z-40 flex h-11 items-center gap-2 border-t border-[#243044] bg-[#172033] px-2">
-        <button
-          ref={buttonRef}
-          type="button"
-          aria-expanded={startOpen}
-          aria-controls="start-menu"
-          className="inline-flex h-8 w-10 items-center justify-center rounded outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#93c5fd]"
-          onClick={() => setStartOpen((open) => !open)}
-        >
-          <Grid2x2 className="h-5 w-5" aria-hidden="true" />
-          <span className="sr-only">Start</span>
-        </button>
-        <div className="flex min-w-0 flex-1 gap-1 overflow-hidden">
-          {state.desktop.windows.map((win) => (
-            <button
-              key={win.id}
-              type="button"
-              aria-pressed={active?.id === win.id}
-              className={`flex h-8 min-w-0 max-w-44 items-center rounded px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-[#93c5fd] ${active?.id === win.id ? "bg-[#2563eb] text-white" : "bg-white/10 text-[#e4e4e7]"}`}
-              onClick={() => dispatch(active?.id === win.id ? { type: "ui.minimize", id: win.id } : { type: "ui.focus", id: win.id })}
-            >
-              <span className="truncate">{win.title}</span>
-            </button>
-          ))}
-        </div>
-        <span title="HQ-LAN, Internet access" aria-label="HQ-LAN, Internet access" className="inline-flex h-8 w-8 items-center justify-center">
-          <Wifi className="h-4 w-4" aria-hidden="true" />
-        </span>
-        <Clock />
-      </div>
-      {startOpen ? (
-        <div ref={menuRef} id="start-menu" role="menu" className="absolute bottom-12 left-2 z-50 w-72 rounded-lg border border-[#d4d4d8] bg-[#f8fafc] p-2 text-sm text-[#1a1a1a] shadow-2xl">
-          {START_APPS.map((app) => (
-            <button
-              key={app.label}
-              type="button"
-              role="menuitem"
-              className={menuItem}
-              onClick={() => {
-                openLaunch(app.launch);
-                setStartOpen(false);
-              }}
-            >
-              {app.label}
-            </button>
-          ))}
-          <div className="relative mt-1 border-t border-[#e4e4e7] pt-1">
-            <button type="button" className={menuItem} aria-expanded={powerOpen} onClick={() => setPowerOpen((open) => !open)}>
-              Power
-            </button>
-            {powerOpen ? (
-              <div className="px-2">
+      <div data-taskbar="true" className="absolute inset-x-0 bottom-0 z-40 h-12 border-t border-black/10 bg-[rgba(243,243,243,0.9)] text-[#1a1a1a] backdrop-blur-xl backdrop-saturate-150" onContextMenu={(event) => { event.preventDefault(); setTray("bar"); }}>
+        <div className="absolute top-1 left-1/2 flex h-10 max-w-[calc(100%-17rem)] -translate-x-1/2 items-center gap-0.5">
+          <button
+            ref={buttonRef}
+            type="button"
+            aria-expanded={startOpen}
+            aria-controls="start-menu"
+            className={taskButton}
+            onClick={() => { setStartOpen((open) => !open); setTaskView(false); }}
+          >
+            <StartGlyph />
+            <span className="sr-only">Start</span>
+          </button>
+          <form
+            className="mx-1"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const top = taskHits[0];
+              if (top) openEntry(top);
+            }}
+          >
+            <label className="flex h-8 w-[230px] max-w-[28vw] items-center gap-2 rounded-full bg-white/80 px-3 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)] focus-within:ring-2 focus-within:ring-[#0067c0]">
+              <Search className="h-4 w-4 shrink-0 text-[#5d5d5d]" aria-hidden="true" />
+              <input
+                ref={searchRef}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search"
+                aria-label="Search"
+                className="min-w-0 flex-1 bg-transparent text-sm text-[#1a1a1a] outline-none placeholder:text-[#5d5d5d]"
+              />
+            </label>
+          </form>
+          <button type="button" aria-pressed={taskView} aria-label="Task view" className={taskButton} onClick={() => { setTaskView((open) => !open); setStartOpen(false); }}>
+            <LayoutGrid className="h-5 w-5" aria-hidden="true" />
+          </button>
+          {buttons.map((button) => {
+            const open = button.windows.length > 0;
+            const focused = button.windows.some((win) => win.id === active?.id);
+            return (
+              <div key={button.key} className="relative" onMouseEnter={() => setHoverKey(button.key)} onMouseLeave={() => setHoverKey(null)}>
                 <button
                   type="button"
-                  role="menuitem"
-                  className={menuItem}
+                  aria-label={button.label}
+                  aria-pressed={focused}
+                  className={taskButton}
                   onClick={() => {
-                    setStartOpen(false);
-                    signOut();
+                    if (!open) launchApp(button.launch);
+                    else activateWindows(button.windows, active?.id, dispatch);
                   }}
                 >
-                  Sign out
+                  <button.icon className="h-5 w-5" aria-hidden="true" />
                 </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={menuItem}
-                  onClick={() => {
-                    setStartOpen(false);
-                    restart(false);
-                  }}
-                >
-                  Restart
-                </button>
+                {open ? <span className={`absolute bottom-0.5 left-1/2 h-0.5 -translate-x-1/2 rounded-full ${focused ? "w-4 bg-[#0067c0]" : "w-1.5 bg-[#8a8a8a]"}`} /> : null}
+                {hoverKey === button.key && button.windows.length > 1 ? (
+                  <div className={`absolute bottom-12 left-1/2 z-50 w-56 -translate-x-1/2 p-1 ${menuPanel}`}>
+                    {button.windows.map((win) => (
+                      <button key={win.id} type="button" className={menuRow} onClick={() => dispatch({ type: "ui.focus", id: win.id })}>
+                        <span className="truncate">{win.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
-            ) : null}
+            );
+          })}
+        </div>
+        <div className="absolute top-0 right-0 flex h-12 items-center">
+          <button type="button" aria-expanded={tray === "hidden"} aria-label="Show hidden icons" className={trayButton} onClick={() => setTray(tray === "hidden" ? null : "hidden")}>
+            <ChevronUp className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button type="button" aria-expanded={tray === "network"} aria-label="Network, HQ-LAN" className={trayButton} onClick={() => setTray(tray === "network" ? null : "network")}>
+            <Wifi className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button type="button" aria-expanded={tray === "volume"} aria-label="Volume" className={trayButton} onClick={() => setTray(tray === "volume" ? null : "volume")}>
+            <Volume2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <Clock />
+          <button type="button" aria-expanded={tray === "bell"} aria-label="Notifications" className={trayButton} onClick={() => setTray(tray === "bell" ? null : "bell")}>
+            <Bell className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button type="button" aria-label="Show desktop" className="h-full w-2 border-l border-black/10 outline-none hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-[#0067c0]" onClick={showDesktop} />
+        </div>
+      </div>
+      {query ? (
+        <div data-flyout="true" className={`absolute bottom-14 left-1/2 z-50 w-80 -translate-x-1/2 p-2 ${menuPanel}`}>
+          <ResultList entries={taskHits} onOpen={openEntry} />
+        </div>
+      ) : null}
+      {tray === "hidden" ? (
+        <div data-flyout="true" className={`absolute right-28 bottom-14 z-50 flex gap-1 p-2 ${menuPanel}`}>
+          <span className="grid h-9 w-9 place-items-center" title="No devices connected" aria-label="No devices connected"><Shield className="h-4 w-4" /></span>
+        </div>
+      ) : null}
+      {tray === "network" ? (
+        <div data-flyout="true" className={`absolute right-16 bottom-14 z-50 w-56 p-3 text-sm ${menuPanel}`}>
+          <p className="font-semibold">HQ-LAN, Connected</p>
+          <p className="mt-1 text-[#3f3f46]">Internet access</p>
+        </div>
+      ) : null}
+      {tray === "volume" ? (
+        <div data-flyout="true" className={`absolute right-10 bottom-14 z-50 w-56 p-3 ${menuPanel}`}>
+          <label className="block text-sm font-semibold" htmlFor="machine-volume">Volume</label>
+          <input id="machine-volume" type="range" min={0} max={100} value={volume} onChange={(event) => setVolume(Number(event.target.value))} className="mt-2 w-full" />
+        </div>
+      ) : null}
+      {tray === "bell" ? (
+        <div data-flyout="true" className={`absolute right-4 bottom-14 z-50 w-64 p-3 text-sm ${menuPanel}`}>No new notifications</div>
+      ) : null}
+      {tray === "bar" ? (
+        <div data-flyout="true" role="menu" className={`absolute right-2 bottom-14 z-50 min-w-52 ${menuPanel}`}>
+          <button type="button" role="menuitem" className={menuRow} onClick={() => { setTray(null); showDesktop(); }}>Show the desktop</button>
+          <button type="button" role="menuitem" className={menuRow} onClick={() => { setTray(null); launchApp({ kind: "coming-soon", label: "Task Manager" }); }}>Task Manager</button>
+        </div>
+      ) : null}
+      {taskView ? (
+        <div data-flyout="true" className="absolute inset-0 z-30 bg-black/45" onClick={() => setTaskView(false)}>
+          <div className="grid max-h-full grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4 overflow-auto p-8" onClick={(event) => event.stopPropagation()}>
+            {state.desktop.windows.length === 0 ? <p className="text-white">No open windows</p> : null}
+            {state.desktop.windows.map((win) => {
+              const Icon = iconFor(win);
+              return (
+                <button key={win.id} type="button" className="rounded-lg bg-[#f3f3f3] p-3 text-left text-[#1a1a1a] shadow outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0]" onClick={() => { dispatch({ type: "ui.focus", id: win.id }); setTaskView(false); }}>
+                  <span className="flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4 text-[#0f6cbd]" aria-hidden="true" />{win.title}</span>
+                  <span className="mt-3 block h-24 rounded bg-white shadow-inner" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+      {startOpen ? (
+        <div ref={menuRef} id="start-menu" data-flyout="true" className={`absolute bottom-14 left-1/2 z-50 flex w-[min(640px,calc(100%-1.5rem))] max-h-[min(720px,85%)] -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-black/10 bg-[rgba(252,252,252,0.96)] text-[#1a1a1a] shadow-[0_16px_48px_rgba(0,0,0,0.22)] backdrop-blur-xl ${reduced ? "" : "motion-safe:animate-[cyberdrill-rise_160ms_ease-out]"}`}>
+          <div className="min-h-0 flex-1 overflow-auto p-6">
+            <form onSubmit={(event) => { event.preventDefault(); const top = startHits[0]; if (top) openEntry(top); }}>
+              <label className="flex h-10 items-center gap-2 rounded-full bg-white px-3 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.1)] focus-within:ring-2 focus-within:ring-[#0067c0]">
+                <Search className="h-4 w-4 text-[#5d5d5d]" aria-hidden="true" />
+                <input value={startQuery} onChange={(event) => setStartQuery(event.target.value)} placeholder="Search for apps, settings, and documents" aria-label="Search for apps, settings, and documents" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
+              </label>
+            </form>
+            <h2 className="mt-5 text-sm font-semibold">Pinned</h2>
+            <div className="mt-2 grid grid-cols-5 gap-1">
+              {(startQuery ? START_APPS.filter((app) => app.label.toLowerCase().includes(startQuery.toLowerCase())) : START_APPS).map((app) => (
+                <button key={app.label} type="button" className="flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]" onClick={() => launchApp(app.launch)}>
+                  <AppGlyph icon={app.icon} large />
+                  <span className="line-clamp-2 text-xs leading-tight">{app.label}{app.soon ? " (Coming soon)" : ""}</span>
+                </button>
+              ))}
+            </div>
+            <h2 className="mt-5 text-sm font-semibold">{startQuery ? "Search results" : "Recommended"}</h2>
+            <div className="mt-2">
+              {startQuery ? <ResultList entries={startHits.filter((entry) => entry.kind === "item")} onOpen={openEntry} /> : <Recommended state={state} onOpen={(path, file) => launchApp(file ? { kind: "notepad", path } : { kind: "explorer", path })} />}
+            </div>
+          </div>
+          <div className="flex h-14 shrink-0 items-center gap-2 border-t border-black/10 bg-[#f6f6f6] px-4">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-[#d6e7f7] text-[#0f6cbd]"><UserRound className="h-4 w-4" aria-hidden="true" /></span>
+            <span className="text-sm">Administrator</span>
+            <div className="relative ml-auto">
+              <button type="button" aria-label="Power" aria-expanded={powerOpen} className={taskButton} onClick={() => setPowerOpen((open) => !open)}>
+                <Power className="h-5 w-5" aria-hidden="true" />
+              </button>
+              {powerOpen ? (
+                <div role="menu" className={`absolute right-0 bottom-12 min-w-40 ${menuPanel}`}>
+                  <button type="button" role="menuitem" className={menuRow} onClick={() => { setStartOpen(false); signOut(); }}>Sign out</button>
+                  <button type="button" role="menuitem" className={menuRow} onClick={() => { setStartOpen(false); restart(false); }}>Restart</button>
+                  <button type="button" role="menuitem" className={menuRow} onClick={() => { setStartOpen(false); shutDown(); }}>Shut down</button>
+                </div>
+              ) : null}
+            </div>
           </div>
         </div>
       ) : null}
@@ -585,59 +756,226 @@ function Taskbar() {
   );
 }
 
-const START_APPS: Array<{ label: string; launch: Launch }> = [
-  { label: "Server Manager", launch: { kind: "coming-soon", label: "Server Manager" } },
-  { label: "Windows PowerShell", launch: { kind: "powershell" } },
-  { label: "Windows PowerShell ISE (Coming soon)", launch: { kind: "coming-soon", label: "Windows PowerShell ISE" } },
-  { label: "Command Prompt", launch: { kind: "cmd" } },
-  { label: "File Explorer", launch: { kind: "explorer", path: "This PC" } },
-  { label: "Notepad", launch: { kind: "notepad" } },
-  { label: "Task Manager (Coming soon)", launch: { kind: "coming-soon", label: "Task Manager" } },
-  { label: "Control Panel (Coming soon)", launch: { kind: "coming-soon", label: "Control Panel" } },
+const START_APPS: Array<{ label: string; icon: LucideIcon; launch: Launch; soon?: boolean }> = [
+  { label: "Server Manager", icon: Server, launch: { kind: "coming-soon", label: "Server Manager" } },
+  { label: "Windows PowerShell", icon: Terminal, launch: { kind: "powershell" } },
+  { label: "Command Prompt", icon: SquareTerminal, launch: { kind: "cmd" } },
+  { label: "File Explorer", icon: Folder, launch: { kind: "explorer", path: "This PC" } },
+  { label: "Notepad", icon: FileText, launch: { kind: "notepad" } },
+  { label: "Settings", icon: Settings, soon: true, launch: { kind: "coming-soon", label: "Settings" } },
+  { label: "Control Panel", icon: Wrench, soon: true, launch: { kind: "coming-soon", label: "Control Panel" } },
+  { label: "Task Manager", icon: ListChecks, soon: true, launch: { kind: "coming-soon", label: "Task Manager" } },
+  { label: "Event Viewer", icon: CalendarClock, soon: true, launch: { kind: "coming-soon", label: "Event Viewer" } },
+  { label: "Services", icon: Shield, soon: true, launch: { kind: "coming-soon", label: "Services" } },
 ];
+
+type SearchEntry = { kind: "app"; label: string; launch: Launch } | { kind: "item"; label: string; path: string; node: FsNode };
+
+function filterEntries(state: MachineState, query: string): SearchEntry[] {
+  const text = query.trim().toLowerCase();
+  if (!text) return [];
+  const apps: SearchEntry[] = START_APPS.filter((app) => app.label.toLowerCase().includes(text)).map((app) => ({ kind: "app", label: app.label, launch: app.launch }));
+  const items: SearchEntry[] = Object.values(state.fs.nodes)
+    .filter((node) => node.parentId && !node.attributes.hidden && !node.attributes.system && node.name.toLowerCase().includes(text))
+    .slice(0, 8)
+    .map((node) => ({ kind: "item", label: node.name, path: pathOf(state.fs, node.id), node }));
+  return [...apps, ...items];
+}
+
+function ResultList({ entries, onOpen }: { entries: SearchEntry[]; onOpen: (entry: SearchEntry) => void }) {
+  if (entries.length === 0) return <p className="px-2 py-2 text-sm text-[#3f3f46]">No results</p>;
+  return (
+    <div>
+      {entries.map((entry) => (
+        <button key={entry.kind === "app" ? entry.label : entry.path} type="button" className={menuRow} onClick={() => onOpen(entry)}>
+          <span className="truncate">{entry.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Recommended({ state, onOpen }: { state: MachineState; onOpen: (path: string, file: boolean) => void }) {
+  const files = Object.values(state.fs.nodes)
+    .filter((node) => node.type === "file" && node.parentId && !node.attributes.hidden && !node.attributes.system)
+    .sort((left, right) => right.modified.localeCompare(left.modified))
+    .slice(0, 6);
+  if (files.length === 0) return <p className="px-1 py-2 text-sm text-[#3f3f46]">Your recent files will appear here</p>;
+  return (
+    <div>
+      {files.map((node) => {
+        const path = pathOf(state.fs, node.id);
+        return (
+          <button key={node.id} type="button" className={menuRow} onClick={() => onOpen(path, true)}>
+            <FileText className="h-4 w-4 shrink-0 text-[#0f6cbd]" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block truncate text-sm">{node.name}</span>
+              <span className="block truncate text-xs text-[#3f3f46]">{path}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function taskbarButtons(state: MachineState) {
+  const pinned = [
+    { key: "explorer", label: "File Explorer", icon: Folder, launch: { kind: "explorer", path: "This PC" } as Launch },
+    { key: "server", label: "Server Manager", icon: Server, launch: { kind: "coming-soon", label: "Server Manager" } as Launch },
+    { key: "powershell", label: "Windows PowerShell", icon: Terminal, launch: { kind: "powershell" } as Launch },
+  ];
+  const groups = new Map<string, SimWindow[]>();
+  for (const win of state.desktop.windows) {
+    const key = windowKey(win);
+    groups.set(key, [...(groups.get(key) ?? []), win]);
+  }
+  const buttons = pinned.map((item) => ({ ...item, windows: groups.get(item.key) ?? [] }));
+  for (const [key, windows] of groups) {
+    if (pinned.some((item) => item.key === key)) continue;
+    const sample = windows[0];
+    buttons.push({ key, label: sample.title, icon: iconFor(sample), launch: launchFor(sample), windows });
+  }
+  return buttons;
+}
+
+function windowKey(win: SimWindow) {
+  if (win.payload.app === "coming-soon") return win.payload.label === "Server Manager" ? "server" : `soon:${win.payload.label}`;
+  if (win.payload.app === "explorer") return "explorer";
+  if (win.payload.app === "powershell") return "powershell";
+  return win.payload.app;
+}
+
+function launchFor(win: SimWindow): Launch {
+  if (win.payload.app === "powershell") return { kind: "powershell" };
+  if (win.payload.app === "cmd") return { kind: "cmd" };
+  if (win.payload.app === "notepad") return { kind: "notepad" };
+  if (win.payload.app === "recycle") return { kind: "recycle" };
+  if (win.payload.app === "explorer") return { kind: "explorer", path: "This PC" };
+  return { kind: "coming-soon", label: win.payload.app === "coming-soon" ? win.payload.label : win.title };
+}
+
+function iconFor(win: SimWindow): LucideIcon {
+  if (win.payload.app === "powershell") return Terminal;
+  if (win.payload.app === "cmd") return SquareTerminal;
+  if (win.payload.app === "explorer") return Folder;
+  if (win.payload.app === "notepad") return FileText;
+  if (win.payload.app === "recycle") return Trash2;
+  if (win.payload.app === "coming-soon" && win.payload.label === "Server Manager") return Server;
+  return Monitor;
+}
+
+function activateWindows(windows: SimWindow[], activeId: string | undefined, dispatch: (action: import("@/lib/sim/types").Action) => unknown) {
+  if (windows.length === 1) {
+    const only = windows[0];
+    dispatch(only.id === activeId && !only.minimized ? { type: "ui.minimize", id: only.id } : { type: "ui.focus", id: only.id });
+    return;
+  }
+  const index = windows.findIndex((win) => win.id === activeId);
+  const next = windows[(index + 1) % windows.length];
+  dispatch({ type: "ui.focus", id: next.id });
+}
 
 function Clock() {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const tick = () => setNow(new Date());
-    tick();
-    const timer = window.setInterval(tick, 60_000);
-    return () => window.clearInterval(timer);
+    const timer = window.setTimeout(tick, 0);
+    const interval = window.setInterval(tick, 60_000);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(interval);
+    };
   }, []);
-  if (!now) return <span className="inline-block h-8 w-16" aria-hidden="true" />;
-  const time = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-  const date = now.toLocaleDateString("en-US", { month: "numeric", day: "numeric", year: "numeric" });
+  if (!now) return <span className="inline-block h-10 w-16" aria-hidden="true" />;
+  const time = now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const date = now.toLocaleDateString(undefined, { month: "numeric", day: "numeric", year: "numeric" });
   return (
-    <div className="min-w-16 text-right text-[11px] leading-tight" aria-label={`${time}, ${date}`}>
+    <div tabIndex={0} className="min-w-16 px-2 text-right text-[11px] leading-tight text-[#1a1a1a] outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0]" aria-label={`${time}, ${date}`}>
       <div>{time}</div>
       <div>{date}</div>
     </div>
   );
 }
 
+function StartGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <rect x="1" y="1" width="6.5" height="6.5" rx="1.4" fill="#0067c0" />
+      <rect x="10.5" y="1" width="6.5" height="6.5" rx="1.4" fill="#4da3e8" />
+      <rect x="1" y="10.5" width="6.5" height="6.5" rx="1.4" fill="#4da3e8" />
+      <rect x="10.5" y="10.5" width="6.5" height="6.5" rx="1.4" fill="#0067c0" />
+    </svg>
+  );
+}
+
+function AppGlyph({ icon: Icon, large }: { icon: LucideIcon; large?: boolean }) {
+  return (
+    <span className={`grid place-items-center rounded-md bg-[#e5f1fb] text-[#0f6cbd] ${large ? "h-8 w-8" : "h-6 w-6"}`}>
+      <Icon className={large ? "h-5 w-5" : "h-4 w-4"} strokeWidth={1.75} aria-hidden="true" />
+    </span>
+  );
+}
+
+const taskButton = "relative grid h-10 w-10 place-items-center rounded outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]";
+const trayButton = "grid h-10 w-10 place-items-center rounded outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]";
 function WindowFrame({ win }: { win: SimWindow }) {
   const { dispatch, requestClose, bounds } = useSim();
+  const [snap, setSnap] = useState<null | "top" | "left" | "right">(null);
   const active = useSim().state.desktop.windows.filter((item) => !item.minimized).sort((left, right) => right.z - left.z)[0]?.id === win.id;
+  const workHeight = Math.max(260, bounds.height - 48);
 
   function focus() {
     dispatch({ type: "ui.focus", id: win.id });
   }
 
   function onDrag(event: ReactPointerEvent<HTMLElement>) {
-    if (win.maximized || event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
+    if (event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
     focus();
+    const layer = document.querySelector("[data-window-layer]")?.getBoundingClientRect();
+    let originX = win.x;
+    let originY = win.y;
+    let width = win.width;
+    const height = win.height;
+    if (win.maximized) {
+      width = Math.min(win.width, bounds.width);
+      originX = Math.max(0, (layer ? event.clientX - layer.left : event.clientX) - width / 2);
+      originY = 0;
+      dispatch({ type: "ui.restore", id: win.id });
+      dispatch({ type: "ui.bounds", id: win.id, x: originX, y: originY, width, height });
+    }
     const startX = event.clientX;
     const startY = event.clientY;
-    const originX = win.x;
-    const originY = win.y;
+    let edge: null | "top" | "left" | "right" = null;
     function move(next: PointerEvent) {
+      const rect = document.querySelector("[data-window-layer]")?.getBoundingClientRect();
+      if (rect) {
+        if (next.clientY - rect.top < 10) edge = "top";
+        else if (next.clientX - rect.left < 14) edge = "left";
+        else if (rect.right - next.clientX < 14) edge = "right";
+        else edge = null;
+        setSnap(edge);
+      }
       const x = Math.min(Math.max(0, originX + next.clientX - startX), Math.max(0, bounds.width - 80));
-      const y = Math.min(Math.max(0, originY + next.clientY - startY), Math.max(0, bounds.height - 44 - 36));
-      dispatch({ type: "ui.bounds", id: win.id, x, y, width: win.width, height: win.height });
+      const y = Math.min(Math.max(0, originY + next.clientY - startY), Math.max(0, bounds.height - 48 - 32));
+      dispatch({ type: "ui.bounds", id: win.id, x, y, width, height });
     }
     function up() {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      setSnap(null);
+      if (edge === "top") dispatch({ type: "ui.maximize", id: win.id });
+      else if (edge === "left" || edge === "right") {
+        dispatch({ type: "ui.restore", id: win.id });
+        dispatch({
+          type: "ui.bounds",
+          id: win.id,
+          x: edge === "left" ? 0 : Math.round(bounds.width / 2),
+          y: 0,
+          width: Math.round(bounds.width / 2),
+          height: workHeight,
+        });
+      }
     }
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -665,7 +1003,7 @@ function WindowFrame({ win }: { win: SimWindow }) {
         height = start.boxY + start.height - y;
       }
       width = Math.min(Math.max(420, width), Math.max(420, bounds.width - x));
-      height = Math.min(Math.max(260, height), Math.max(260, bounds.height - 44 - y));
+      height = Math.min(Math.max(260, height), Math.max(260, bounds.height - 48 - y));
       x = Math.max(0, x);
       y = Math.max(0, y);
       dispatch({ type: "ui.bounds", id: win.id, x, y, width, height });
@@ -686,30 +1024,39 @@ function WindowFrame({ win }: { win: SimWindow }) {
     <section
       hidden={win.minimized}
       aria-label={win.title}
-      className="absolute flex min-h-0 flex-col overflow-hidden rounded-md border border-[#314158] bg-[#f8fafc] shadow-2xl"
+      className={`absolute flex min-h-0 flex-col overflow-hidden border border-black/10 bg-[#f3f3f3] shadow-[0_12px_40px_rgba(0,0,0,0.28)] ${win.maximized ? "rounded-none" : "rounded-lg"}`}
       style={style}
       onPointerDown={focus}
     >
+      {snap && typeof document !== "undefined" ? createPortal(
+        <div
+          className="pointer-events-none absolute z-[80] rounded-lg bg-[#0067c0]/25 ring-2 ring-[#0067c0]/50"
+          style={snap === "top" ? { inset: 8 } : snap === "left" ? { left: 8, top: 8, bottom: 8, width: "calc(50% - 12px)" } : { right: 8, top: 8, bottom: 8, width: "calc(50% - 12px)" }}
+        />,
+        document.querySelector("[data-window-layer]") ?? document.body,
+      ) : null}
       <header
-        className={`flex h-9 shrink-0 cursor-default items-center gap-2 px-2 text-white ${active ? "bg-[#243044]" : "bg-[#1b2838]"}`}
+        className={`flex h-8 shrink-0 cursor-default items-center gap-2 px-2 ${active ? "bg-[#f3f3f3] text-[#1a1a1a]" : "bg-[#ececec] text-[#5c5c5c]"}`}
         onPointerDown={onDrag}
         onDoubleClick={() => dispatch(win.maximized ? { type: "ui.restore", id: win.id } : { type: "ui.maximize", id: win.id })}
       >
-        <span className="min-w-0 flex-1 truncate text-sm">{win.title}</span>
-        <button type="button" aria-label="Minimize" className={windowButton} onClick={() => dispatch({ type: "ui.minimize", id: win.id })}>
-          <Minus className="h-4 w-4" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          aria-label={win.maximized ? "Restore" : "Maximize"}
-          className={windowButton}
-          onClick={() => dispatch(win.maximized ? { type: "ui.restore", id: win.id } : { type: "ui.maximize", id: win.id })}
-        >
-          <Square className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-        <button type="button" aria-label="Close" className={`${windowButton} hover:bg-[#dc2626]`} onClick={() => requestClose(win.id)}>
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+        <AppGlyph icon={iconFor(win)} />
+        {win.payload.app === "explorer" ? (
+          <span className="truncate rounded-md bg-white px-3 py-0.5 text-xs shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]">{win.title}</span>
+        ) : (
+          <span className="min-w-0 flex-1 truncate text-xs">{win.title}</span>
+        )}
+        <span className="ml-auto flex">
+          <button type="button" aria-label="Minimize" className={windowButton} onClick={() => dispatch({ type: "ui.minimize", id: win.id })}>
+            <Caption kind="min" />
+          </button>
+          <button type="button" aria-label={win.maximized ? "Restore" : "Maximize"} className={windowButton} onClick={() => dispatch(win.maximized ? { type: "ui.restore", id: win.id } : { type: "ui.maximize", id: win.id })}>
+            <Caption kind={win.maximized ? "restore" : "max"} />
+          </button>
+          <button type="button" aria-label="Close" className={`${windowButton} hover:bg-[#c42b1c] hover:text-white`} onClick={() => requestClose(win.id)}>
+            <Caption kind="close" />
+          </button>
+        </span>
       </header>
       <div className="min-h-0 flex-1">
         <WindowBody win={win} />
@@ -743,83 +1090,155 @@ function resizeClass(direction: string) {
   return `${base} bottom-0 left-0 h-3 w-3 cursor-nesw-resize`;
 }
 
-function LockScreen({ onContinue }: { onContinue: () => void }) {
-  const { state } = useSim();
+function Wallpaper({ src, blur = false }: { src: string; blur?: boolean }) {
+  return (
+    <div className={`absolute inset-0 ${wallpaperClass}`} aria-hidden="true">
+      <div className={`absolute inset-0 bg-cover bg-center bg-no-repeat ${blur ? "scale-110 blur-2xl" : ""}`} style={{ backgroundImage: `url("${src}")` }} />
+    </div>
+  );
+}
+
+function LockScreen({ wallpaper, onContinue }: { wallpaper: string; onContinue: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
+  const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     ref.current?.focus();
+    const timer = window.setTimeout(() => setNow(new Date()), 0);
+    const interval = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(interval);
+    };
   }, []);
+  const time = now?.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const date = now?.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   return (
     <button
       ref={ref}
       type="button"
-      className="absolute inset-0 z-[60] flex flex-col items-center justify-center gap-3 bg-[#0c3b66] text-white outline-none focus-visible:ring-2 focus-visible:ring-[#93c5fd]"
+      className="absolute inset-0 z-[60] flex w-full flex-col items-center pt-[16%] text-white outline-none focus-visible:ring-2 focus-visible:ring-white"
       onClick={onContinue}
       onKeyDown={(event) => {
         event.preventDefault();
         onContinue();
       }}
     >
-      <span className="text-3xl font-semibold">{state.hostname}</span>
-      <span className="text-base">Press Ctrl+Alt+Delete to unlock</span>
+      <Wallpaper src={wallpaper} />
+      <span className="relative text-7xl font-semibold tracking-tight [text-shadow:0_2px_12px_rgba(0,0,0,0.45)]">{time ?? ""}</span>
+      <span className="relative mt-2 text-xl [text-shadow:0_1px_6px_rgba(0,0,0,0.45)]">{date ?? ""}</span>
+      <span className="relative mt-10 text-base [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]">Press Ctrl+Alt+Delete to unlock</span>
     </button>
   );
 }
 
-function SignIn({ onSuccess }: { onSuccess: () => void }) {
+function SignIn({ wallpaper, password: expected, onSuccess }: { wallpaper: string; password: string; onSuccess: () => void }) {
   const { state } = useSim();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [hint, setHint] = useState(false);
+  const [focused, setFocused] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     ref.current?.focus();
   }, []);
   return (
     <form
-      className="absolute inset-0 z-[60] flex flex-col items-center justify-center bg-[#0c3b66] text-white"
+      className="absolute inset-0 z-[60] flex flex-col items-center justify-center text-white"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!password) {
+        if (!acceptAdministratorPassword(password, expected)) {
           setError("The password is incorrect. Try again.");
+          setPassword("");
           return;
         }
         onSuccess();
       }}
     >
-      <h2 className="text-3xl font-semibold">{state.hostname}</h2>
-      <p className="mt-6 text-lg">Administrator</p>
-      <label className="mt-4 text-sm" htmlFor="server-password">
-        Password
-      </label>
-      <input
-        ref={ref}
-        id="server-password"
-        type="password"
-        autoComplete="off"
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        className="mt-1 h-10 w-64 rounded border border-[#93c5fd] bg-[#071526] px-3 outline-none focus-visible:ring-2 focus-visible:ring-[#93c5fd]"
-      />
-      {error ? (
-        <p role="alert" className="mt-3 max-w-sm text-center text-sm text-[#fecaca]">
-          {error}
-        </p>
-      ) : null}
-      <button type="submit" className="mt-4 h-10 rounded-md bg-[#2563eb] px-4 text-sm font-semibold text-white outline-none hover:bg-[#1d4ed8] focus-visible:ring-2 focus-visible:ring-[#93c5fd]">
-        Sign in
-      </button>
+      <Wallpaper src={wallpaper} blur />
+      <style>{`#server-password::placeholder { color: #5F5F5F; opacity: 1; }`}</style>
+      <div className="relative flex w-80 flex-col items-center rounded-2xl bg-black/60 px-8 py-8">
+        <span className="grid h-24 w-24 place-items-center rounded-full bg-white/90 text-[#0f6cbd]">
+          <UserRound className="h-12 w-12" aria-hidden="true" />
+        </span>
+        <p className="mt-4 text-2xl">Administrator</p>
+        <label className="sr-only" htmlFor="server-password">Password</label>
+        <div className="relative mt-4 w-full">
+          <input
+            ref={ref}
+            id="server-password"
+            type="password"
+            autoComplete="off"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            placeholder="Password"
+            style={focused ? { outline: "2px solid #0067c0", outlineOffset: 1 } : undefined}
+            className="h-9 w-full rounded-[6px] border border-[rgba(0,0,0,0.25)] bg-[rgba(255,255,255,0.92)] pr-10 pl-3 text-sm text-[#1B1B1B] outline-none placeholder:text-[#5F5F5F]"
+          />
+          <button type="submit" aria-label="Sign in" className="absolute top-1 right-1 grid h-7 w-7 place-items-center rounded bg-[#0067c0] text-white outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0]">
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        {error ? (
+          <p role="alert" className="mt-2 w-full text-center text-sm text-white">
+            {error}
+          </p>
+        ) : null}
+        <button type="button" className="mt-3 text-sm text-white underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-white" onClick={() => setHint(true)}>
+          I forgot my password
+        </button>
+        {hint ? <p className="mt-2 text-center text-sm text-white">Check your ticket for the credentials.</p> : null}
+      </div>
+      <p className="absolute bottom-8 text-sm [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">{state.hostname}</p>
     </form>
   );
 }
 
 function Restarting() {
   return (
-    <div className="absolute inset-0 z-[60] grid place-items-center bg-[#0c3b66] text-white" role="status">
+    <div className="absolute inset-0 z-[60] grid place-items-center bg-[#041525]/80 text-white" role="status">
       <p className="text-2xl font-semibold">Restarting</p>
     </div>
   );
 }
 
+function Shutdown({ onDone, reduced }: { onDone: () => void; reduced: boolean }) {
+  useEffect(() => {
+    const timer = window.setTimeout(onDone, reduced ? 0 : 1600);
+    return () => window.clearTimeout(timer);
+  }, [onDone, reduced]);
+  return (
+    <div className="absolute inset-0 z-[60] grid place-items-center bg-[#041525] text-white" role="status">
+      <p className="text-2xl font-semibold">Shutting down</p>
+    </div>
+  );
+}
+
+function OffScreen({ onStart }: { onStart: () => void }) {
+  return (
+    <div className="absolute inset-0 z-[60] grid place-items-center bg-black text-white">
+      <div className="text-center">
+        <p className="text-2xl">This machine is off</p>
+        <button type="button" className="mt-6 h-10 rounded-md bg-white px-4 text-sm font-semibold text-black outline-none focus-visible:ring-2 focus-visible:ring-white" onClick={onStart}>
+          Start machine
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Caption({ kind }: { kind: "min" | "max" | "restore" | "close" }) {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1">
+      {kind === "min" ? <path d="M1 8.5h8" /> : null}
+      {kind === "max" ? <rect x="1.2" y="1.2" width="7.6" height="7.6" /> : null}
+      {kind === "restore" ? <><rect x="2.2" y="1" width="6.2" height="6.2" /><path d="M1.5 3.2V9h5.6" /></> : null}
+      {kind === "close" ? <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" /> : null}
+    </svg>
+  );
+}
+
+const wallpaperClass = "bg-[#041525] bg-[radial-gradient(ellipse_at_18%_22%,rgba(56,189,248,0.55),transparent_46%),radial-gradient(ellipse_at_78%_18%,rgba(8,145,178,0.65),transparent_42%),radial-gradient(ellipse_at_60%_78%,rgba(37,99,235,0.45),transparent_48%),conic-gradient(from_140deg_at_42%_46%,#041525,#0c4a6e,#083344,#164e63,#041525)]";
 const chromeButton = "inline-flex h-8 items-center rounded-md border border-[#3a4558] px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#93c5fd]";
-const windowButton = "inline-flex h-7 w-7 items-center justify-center rounded outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#93c5fd]";
-const menuItem = "block w-full rounded px-3 py-1.5 text-left outline-none hover:bg-[#e4e4e7] focus-visible:bg-[#dbeafe] focus-visible:ring-2 focus-visible:ring-[#2563eb]";
+const windowButton = "inline-flex h-8 w-11 items-center justify-center text-[#1a1a1a] outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0067c0]";
