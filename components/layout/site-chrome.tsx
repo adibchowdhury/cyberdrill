@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { isProjectWorkspace } from "@/lib/path/data";
 
 export function SiteChrome({
   header,
@@ -15,7 +16,8 @@ export function SiteChrome({
 }) {
   const pathname = usePathname();
   const home = pathname === "/";
-  const learningPath = pathname === "/path" || pathname.startsWith("/path/");
+  const workspace = isProjectWorkspace(pathname);
+  const pathScreen = !workspace && (pathname === "/path" || pathname.startsWith("/path/"));
   const [solid, setSolid] = useState(false);
 
   useEffect(() => {
@@ -30,8 +32,19 @@ export function SiteChrome({
     return () => window.removeEventListener("scroll", onScroll);
   }, [home]);
 
-  if (learningPath) {
+  if (workspace) {
     return <div className="flex min-h-full flex-1 flex-col">{children}</div>;
+  }
+
+  if (pathScreen) {
+    return (
+      <>
+        {header}
+        <main id="main" className="w-full flex-1 overflow-x-clip px-5 py-8 min-[760px]:px-8">
+          {children}
+        </main>
+      </>
+    );
   }
 
   if (home) {

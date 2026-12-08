@@ -1,30 +1,14 @@
-import contentFile from "./content.json";
+import curriculumFile from "./windows-curriculum.json";
 
-const content = contentFile as Record<string, { scenario: string; lessons: string[] }>;
-
-export type IconName =
-  | "AlertTriangle"
+export type PhaseIcon =
+  | "Activity"
   | "ClipboardList"
   | "Cloud"
-  | "Code"
-  | "Cpu"
-  | "Download"
-  | "Folder"
-  | "HardDrive"
-  | "Key"
-  | "LayoutGrid"
-  | "Lock"
-  | "Mail"
   | "Monitor"
   | "Network"
-  | "RefreshCw"
-  | "Search"
   | "Server"
-  | "Shield"
-  | "Terminal"
-  | "Users"
-  | "Wifi"
-  | "Wrench";
+  | "Settings"
+  | "ShieldCheck";
 
 export type Lesson = {
   number: number;
@@ -34,226 +18,229 @@ export type Lesson = {
 
 export type Project = {
   slug: string;
-  number: string;
-  name: string;
-  icon: IconName;
+  title: string;
   scenario: string;
+  status: "available" | "coming-soon";
   lessons: Lesson[];
-  lessonCount: number;
 };
 
-export type Domain = {
+export type Module = {
+  number: number;
+  title: string;
   slug: string;
-  number: number;
-  name: string;
-  shortName: string;
-  description: string;
-  icon: IconName;
-  comingSoon: boolean;
-  projects: Project[];
+  topics: string[];
+  status: "available" | "coming-soon";
+  project: Project;
 };
 
-export function toSlug(name: string) {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-function domain(input: {
+export type Phase = {
   number: number;
-  name: string;
+  title: string;
+  slug: string;
   shortName: string;
-  description: string;
-  icon: IconName;
-  comingSoon?: boolean;
-  projects: Array<[number: string, name: string, icon: IconName]>;
-}): Domain {
+  icon: PhaseIcon;
+  modules: Module[];
+};
+
+const PHASE_META: Record<number, { shortName: string; icon: PhaseIcon }> = {
+  1: { shortName: "Foundations", icon: "Monitor" },
+  2: { shortName: "Core Administration", icon: "Settings" },
+  3: { shortName: "Server Infrastructure", icon: "Server" },
+  4: { shortName: "Enterprise Infrastructure", icon: "Network" },
+  5: { shortName: "Security Administration", icon: "ShieldCheck" },
+  6: { shortName: "Cloud and Hybrid", icon: "Cloud" },
+  7: { shortName: "Monitoring and Troubleshooting", icon: "Activity" },
+  8: { shortName: "IT Operations", icon: "ClipboardList" },
+};
+
+type RawLesson = {
+  number: number;
+  slug: string;
+  title: string;
+};
+
+type RawProject = {
+  slug: string;
+  title: string;
+  scenario: string;
+  status?: string;
+  lessons?: RawLesson[];
+};
+
+type RawModule = {
+  number: number;
+  title: string;
+  slug: string;
+  topics?: string[];
+  project?: RawProject;
+};
+
+type RawPhase = {
+  number: number;
+  title: string;
+  slug: string;
+  modules: RawModule[];
+};
+
+type RawCurriculum = {
+  domain: { slug: string; title: string };
+  phases: RawPhase[];
+};
+
+const curriculum = curriculumFile as RawCurriculum;
+
+function toProject(raw: RawProject, moduleNumber: number): Project {
+  if (typeof raw.scenario !== "string" || raw.scenario.length === 0) {
+    throw new Error(`Module ${moduleNumber} is missing a project scenario.`);
+  }
+  const lessons = raw.lessons ?? [];
+  if (lessons.some((lesson) => typeof lesson !== "object" || !lesson.slug || !lesson.title || typeof lesson.number !== "number")) {
+    throw new Error(`Module ${moduleNumber} lessons must be objects with a number, slug, and title.`);
+  }
   return {
-    slug: toSlug(input.name),
-    number: input.number,
-    name: input.name,
-    shortName: input.shortName,
-    description: input.description,
-    icon: input.icon,
-    comingSoon: input.comingSoon ?? false,
-    projects: input.projects.map(([number, name, icon]) => {
-      const entry = content[number];
-      if (!entry) {
-        throw new Error(`Missing path content for project ${number}.`);
-      }
-      const lessons = entry.lessons.map((title, index) => {
-        const lessonNumber = index + 1;
-        return { number: lessonNumber, title, slug: `lesson-${lessonNumber}` };
-      });
-      return {
-        slug: toSlug(name),
-        number,
-        name,
-        icon,
-        scenario: entry.scenario,
-        lessons,
-        lessonCount: lessons.length,
-      };
-    }),
+    slug: raw.slug,
+    title: raw.title,
+    scenario: raw.scenario,
+    status: raw.status === "available" ? "available" : "coming-soon",
+    lessons: lessons.map((lesson) => ({ number: lesson.number, slug: lesson.slug, title: lesson.title })),
   };
 }
 
-export const domains: Domain[] = [
-  domain({
-    number: 1,
-    name: "IT Fundamentals",
-    shortName: "IT Fundamentals",
-    description: "Build the foundations of an IT professional.",
-    icon: "Monitor",
-    projects: [
-      ["1.1", "Identify and Upgrade a Desktop", "Cpu"],
-      ["1.2", "Repair a Laptop That Will Not Boot", "Wrench"],
-      ["1.3", "Prepare a PC for Windows 11", "Monitor"],
-      ["1.4", "Install and Configure Windows", "Download"],
-      ["1.5", "Set Up Users and Permissions", "Users"],
-      ["1.6", "Connect a Workstation to the Office Network", "Network"],
-      ["1.7", "Secure a Workstation", "Shield"],
-      ["1.8", "Deploy a Workstation for a New Employee", "ClipboardList"],
-      ["1.9", "Clear the Help Desk Queue", "AlertTriangle"],
-    ],
-  }),
-  domain({
-    number: 2,
-    name: "Windows Administration",
-    shortName: "Windows",
-    description: "Run Windows servers for a small organization.",
-    icon: "LayoutGrid",
-    projects: [
-      ["2.1", "Build a Windows Server", "Server"],
-      ["2.2", "Automate Admin Tasks with PowerShell", "Code"],
-      ["2.3", "Manage Users and Groups at Scale", "Users"],
-      ["2.4", "Set Up a File Server", "Folder"],
-      ["2.5", "Fix the Company File Share", "Lock"],
-      ["2.6", "Manage Updates and Maintenance", "RefreshCw"],
-      ["2.7", "Back Up and Restore a Server", "Download"],
-      ["2.8", "Troubleshoot a Failing Server", "AlertTriangle"],
-      ["2.9", "Harden a Windows Server", "Shield"],
-    ],
-  }),
-  domain({
-    number: 3,
-    name: "Linux Administration",
-    shortName: "Linux",
-    description: "Run, troubleshoot and secure Linux servers.",
-    icon: "Terminal",
-    projects: [
-      ["3.1", "Get Around a Linux Server", "Terminal"],
-      ["3.2", "Organize Files for a Team", "Folder"],
-      ["3.3", "Set Up User Accounts", "Users"],
-      ["3.4", "Fix Permission Problems", "Lock"],
-      ["3.5", "Set Up a Linux Web Server", "Server"],
-      ["3.6", "The Website Is Down", "AlertTriangle"],
-      ["3.7", "Automate Server Tasks with Bash", "Code"],
-      ["3.8", "Harden a Linux Server", "Shield"],
-      ["3.9", "Manage Storage on a Linux Server", "HardDrive"],
-    ],
-  }),
-  domain({
-    number: 4,
-    name: "Networking",
-    shortName: "Networking",
-    description: "Connect, segment and troubleshoot networks.",
-    icon: "Network",
-    projects: [
-      ["4.1", "Map a Small Office Network", "Network"],
-      ["4.2", "Plan IP Addressing for a Growing Company", "ClipboardList"],
-      ["4.3", "Set Up DHCP and DNS", "Server"],
-      ["4.4", "Connect Two Offices", "Network"],
-      ["4.5", "Segment the Network with VLANs", "Network"],
-      ["4.6", "Set Up a Secure Wireless Network", "Wifi"],
-      ["4.7", "Configure Firewall Rules", "Shield"],
-      ["4.8", "Troubleshoot Network Outages", "AlertTriangle"],
-      ["4.9", "Analyze Network Traffic", "Search"],
-    ],
-  }),
-  domain({
-    number: 5,
-    name: "Identity and Active Directory",
-    shortName: "Identity",
-    description: "Control who can access what across an organization.",
-    icon: "Users",
-    projects: [
-      ["5.1", "Build an Active Directory Domain", "Server"],
-      ["5.2", "Onboard and Offboard Employees", "Users"],
-      ["5.3", "Manage Workstations with Group Policy", "Monitor"],
-      ["5.4", "Fix Policies That Are Not Applying", "AlertTriangle"],
-      ["5.5", "Secure Accounts and Passwords", "Key"],
-      ["5.6", "Trace Account Lockouts", "Lock"],
-      ["5.7", "Delegate Admin Rights Safely", "Users"],
-      ["5.8", "Audit Active Directory Security", "Search"],
-      ["5.9", "Connect On-Premises AD to the Cloud", "Cloud"],
-    ],
-  }),
-  domain({
-    number: 6,
-    name: "Security Operations",
-    shortName: "Security Ops",
-    description: "Detect, investigate and respond to threats.",
-    icon: "Shield",
-    projects: [
-      ["6.1", "Investigate Suspicious Logins", "Search"],
-      ["6.2", "Search Logs with a SIEM", "ClipboardList"],
-      ["6.3", "Build Detections for the SOC", "Code"],
-      ["6.4", "Work the SOC Alert Queue", "AlertTriangle"],
-      ["6.5", "Investigate a Phishing Campaign", "Mail"],
-      ["6.6", "Investigate a Malware Alert", "Shield"],
-      ["6.7", "Run a Vulnerability Scan", "Search"],
-      ["6.8", "Prioritize and Remediate Vulnerabilities", "ClipboardList"],
-      ["6.9", "Secure Cloud Resources", "Cloud"],
-      ["6.10", "Hunt for Threats", "Search"],
-    ],
-  }),
-  domain({
-    number: 7,
-    name: "Advanced",
-    shortName: "Advanced",
-    description: "Handle senior-level work across many systems.",
-    icon: "Lock",
-    comingSoon: true,
-    projects: [
-      ["7.1", "Respond to a Compromised Server", "AlertTriangle"],
-      ["7.2", "Respond to Ransomware", "Lock"],
-      ["7.3", "Bring an Environment Up to Baseline", "Shield"],
-      ["7.4", "Remove Excess Privilege Across the Company", "Key"],
-      ["7.5", "Build Logging and Monitoring Coverage", "ClipboardList"],
-      ["7.6", "Design Backup and Disaster Recovery", "RefreshCw"],
-      ["7.7", "Plan and Roll Back a Risky Change", "Code"],
-      ["7.8", "Resolve the Monday Morning Outage", "Server"],
-    ],
-  }),
-];
+function toModule(raw: RawModule): Module {
+  if (!raw.project) throw new Error(`Module ${raw.number} is missing a project.`);
+  const project = toProject(raw.project, raw.number);
+  return {
+    number: raw.number,
+    title: raw.title,
+    slug: raw.slug,
+    topics: raw.topics ?? [],
+    status: project.status,
+    project,
+  };
+}
 
-function assertPathContent() {
-  const numbers = domains.flatMap((item) => item.projects.map((project) => project.number));
-  const keys = Object.keys(content);
-  const missing = numbers.filter((number) => !keys.includes(number));
-  const extra = keys.filter((key) => !numbers.includes(key));
-  if (missing.length > 0 || extra.length > 0) {
-    throw new Error(
-      `Path content mismatch. Missing: ${missing.join(", ") || "none"}. Extra: ${extra.join(", ") || "none"}.`,
-    );
+export const pathDomain = {
+  slug: curriculum.domain.slug,
+  title: curriculum.domain.title,
+};
+
+export const phases: Phase[] = curriculum.phases.map((phase) => {
+  const meta = PHASE_META[phase.number];
+  if (!meta) throw new Error(`Missing sidebar name for phase ${phase.number}.`);
+  return {
+    number: phase.number,
+    title: phase.title,
+    slug: phase.slug,
+    shortName: meta.shortName,
+    icon: meta.icon,
+    modules: phase.modules.map(toModule),
+  };
+});
+
+export const moduleCount = phases.reduce((sum, phase) => sum + phase.modules.length, 0);
+
+function assertUniqueSlugs() {
+  const phaseSlugs = new Set<string>();
+  const moduleKeys = new Set<string>();
+  const projectSlugs = new Set<string>();
+  for (const phase of phases) {
+    if (phaseSlugs.has(phase.slug)) throw new Error(`Duplicate phase slug ${phase.slug}.`);
+    phaseSlugs.add(phase.slug);
+    for (const item of phase.modules) {
+      const key = `${phase.slug}/${item.slug}`;
+      if (moduleKeys.has(key)) throw new Error(`Duplicate module slug ${key}.`);
+      moduleKeys.add(key);
+      if (projectSlugs.has(item.project.slug)) throw new Error(`Duplicate project slug ${item.project.slug}.`);
+      projectSlugs.add(item.project.slug);
+    }
   }
 }
 
-assertPathContent();
+assertUniqueSlugs();
 
-export function findProject(domainSlug: string, projectSlug: string) {
-  const domain = domains.find((item) => item.slug === domainSlug);
-  const project = domain?.projects.find((item) => item.slug === projectSlug);
-  if (!domain || !project) return null;
-  return { domain, project };
+export function defaultPhase() {
+  return phases.find((phase) => phase.modules.some((item) => item.status === "available")) ?? phases[0];
 }
 
-export function findLesson(domainSlug: string, projectSlug: string, lessonSlug: string) {
-  const found = findProject(domainSlug, projectSlug);
-  if (!found) return null;
-  const lesson = found.project.lessons.find((item) => item.slug === lessonSlug);
+export function phaseFromQuery(value: string | string[] | undefined) {
+  const slug = Array.isArray(value) ? value[0] : value;
+  return phases.find((phase) => phase.slug === slug) ?? defaultPhase();
+}
+
+export function findPhase(phaseSlug: string) {
+  return phases.find((phase) => phase.slug === phaseSlug) ?? null;
+}
+
+export function findModule(phaseSlug: string, moduleSlug: string) {
+  const phase = findPhase(phaseSlug);
+  const pathModule = phase?.modules.find((item) => item.slug === moduleSlug);
+  if (!phase || !pathModule) return null;
+  return { phase, module: pathModule };
+}
+
+export function findModuleLesson(phaseSlug: string, moduleSlug: string, lessonSlug: string) {
+  const found = findModule(phaseSlug, moduleSlug);
+  if (!found || found.module.project.status !== "available") return null;
+  const lesson = found.module.project.lessons.find((item) => item.slug === lessonSlug);
   if (!lesson) return null;
-  return { ...found, lesson };
+  return { ...found, project: found.module.project, lesson };
+}
+
+export function findModuleProject(phaseSlug: string, moduleSlug: string, projectSlug: string) {
+  const found = findModule(phaseSlug, moduleSlug);
+  if (!found || found.module.project.status !== "available" || found.module.project.slug !== projectSlug) return null;
+  return { ...found, project: found.module.project };
+}
+
+export function locateProject(projectSlug: string) {
+  for (const phase of phases) {
+    for (const pathModule of phase.modules) {
+      if (pathModule.project.slug === projectSlug) return { phase, module: pathModule, project: pathModule.project };
+    }
+  }
+  return null;
+}
+
+export function modulePath(phaseSlug: string, moduleSlug: string) {
+  return `/path/${phaseSlug}/${moduleSlug}`;
+}
+
+export function projectPath(phaseSlug: string, moduleSlug: string, projectSlug: string) {
+  return `/path/${phaseSlug}/${moduleSlug}/${projectSlug}`;
+}
+
+export function isProjectWorkspace(pathname: string) {
+  const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+  for (const phase of phases) {
+    for (const pathModule of phase.modules) {
+      if (pathModule.status !== "available") continue;
+      if (path === projectPath(phase.slug, pathModule.slug, pathModule.project.slug)) return true;
+    }
+  }
+  return false;
+}
+
+export function lessonPath(phaseSlug: string, moduleSlug: string, lessonSlug: string) {
+  return `/path/${phaseSlug}/${moduleSlug}/lessons/${lessonSlug}`;
+}
+
+export function projectHref(projectSlug: string) {
+  const found = locateProject(projectSlug);
+  if (!found) return "/path";
+  return projectPath(found.phase.slug, found.module.slug, found.project.slug);
+}
+
+export function lessonHref(projectSlug: string, lessonSlug: string) {
+  const found = locateProject(projectSlug);
+  if (!found) return "/path";
+  return lessonPath(found.phase.slug, found.module.slug, lessonSlug);
+}
+
+export function firstAvailableModule() {
+  for (const phase of phases) {
+    for (const pathModule of phase.modules) {
+      if (pathModule.status === "available") return { phase, module: pathModule, project: pathModule.project };
+    }
+  }
+  return null;
 }

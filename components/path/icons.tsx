@@ -1,56 +1,18 @@
-import {
-  AlertTriangle,
-  ClipboardList,
-  Cloud,
-  Code,
-  Cpu,
-  Download,
-  Folder,
-  HardDrive,
-  Key,
-  LayoutGrid,
-  Lock,
-  Mail,
-  Monitor,
-  Network,
-  RefreshCw,
-  Search,
-  Server,
-  Shield,
-  Terminal,
-  Users,
-  Wifi,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react";
-import type { IconName } from "@/lib/path/data";
+import { Activity, ClipboardList, Cloud, Monitor, Network, Server, Settings, ShieldCheck, type LucideIcon } from "lucide-react";
+import type { PhaseIcon } from "@/lib/path/data";
 
-const icons: Record<IconName, LucideIcon> = {
-  AlertTriangle,
+const icons: Record<PhaseIcon, LucideIcon> = {
+  Activity,
   ClipboardList,
   Cloud,
-  Code,
-  Cpu,
-  Download,
-  Folder,
-  HardDrive,
-  Key,
-  LayoutGrid,
-  Lock,
-  Mail,
   Monitor,
   Network,
-  RefreshCw,
-  Search,
   Server,
-  Shield,
-  Terminal,
-  Users,
-  Wifi,
-  Wrench,
+  Settings,
+  ShieldCheck,
 };
 
-export function PathIcon({ name, className }: { name: IconName; className?: string }) {
+export function PathIcon({ name, className }: { name: PhaseIcon; className?: string }) {
   const Icon = icons[name];
   return <Icon className={className} strokeWidth={1.75} aria-hidden="true" />;
 }

@@ -8,6 +8,7 @@ import { AccountDropdown } from "@/components/layout/account-dropdown";
 import { BrandLink } from "@/components/layout/brand-link";
 import { MobileMenu } from "@/components/layout/mobile-menu";
 import { isCurrent } from "@/components/layout/nav-state";
+import { PageContainer } from "@/components/layout/page-container";
 
 const publicNav = [
   { href: "/careers", label: "Careers" },
@@ -45,7 +46,7 @@ export function SiteHeader({ email }: { email: string | null }) {
 
   return (
     <>
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <PageContainer className="flex h-16 items-center gap-3">
         <BrandLink href={email ? "/dashboard" : "/"} />
         <div className="ml-auto hidden items-center gap-2 lg:flex">
           <nav aria-label="Primary" className="flex items-center gap-1">
@@ -87,7 +88,7 @@ export function SiteHeader({ email }: { email: string | null }) {
           <MenuIcon className="h-4 w-4" />
           Menu
         </button>
-      </div>
+      </PageContainer>
       <div id="mobile-navigation">
         <MobileMenu open={open} onClose={closeMenu} pathname={pathname} email={email} />
       </div>
