@@ -39,7 +39,7 @@ import { AdminBody, RunDialog } from "./admin-windows";
 import { Dialog, dialogButton, dialogFooter, menuPanel, menuRow } from "./dialog";
 import { ExplorerWindow, RecycleWindow } from "./explorer-window";
 import { NotepadWindow } from "./notepad-window";
-import { SimContext, useSim } from "./sim-context";
+import { SimContext, useDemoRun, useSim } from "./sim-context";
 import type { Launch } from "./sim-context";
 import { TerminalWindow } from "./terminal-window";
 import { TicketPanel } from "./ticket-panel";
@@ -48,8 +48,24 @@ const HOME = "C:\\Users\\Administrator";
 const DESKTOP = `${HOME}\\Desktop`;
 const store = createIndexedDbStore();
 
-export function WindowsServer({ domain, project, title, eyebrow, backHref }: { domain: string; project: string; title: string; eyebrow: string; backHref: string }) {
-  const definition = findSimProject(domain, project);
+export function WindowsServer({
+  path,
+  phase,
+  module,
+  project,
+  title,
+  eyebrow,
+  backHref,
+}: {
+  path: string;
+  phase: string;
+  module: string;
+  project: string;
+  title: string;
+  eyebrow: string;
+  backHref: string;
+}) {
+  const definition = findSimProject(path, phase, module, project);
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -226,6 +242,7 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
   }
 
   function resetMachine() {
+    skipSave.current = true;
     void store.clear(definition.machine.id);
     dispatch({ type: "replace", state: definition.machine.create() });
     setPhase("lock");
@@ -294,6 +311,38 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
         </Dialog>
       ) : null}
     </SimContext.Provider>
+  );
+}
+
+export function MachineScreen({ complete = false }: { complete?: boolean }) {
+  const definition = findSimProject("windows-administration", "windows-server-infrastructure", "windows-server-deployment", "build-a-windows-server");
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const frame = window.requestAnimationFrame(() => {
+      const scroller = root.querySelector("[data-ticket-body]");
+      const tasks = root.querySelector("[data-ticket-tasks]");
+      if (!(scroller instanceof HTMLElement) || !(tasks instanceof HTMLElement)) return;
+      const top = tasks.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      scroller.scrollTop = Math.max(0, top - 8);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+  if (!definition) return null;
+  return (
+    <div ref={rootRef} className="relative h-full w-full overflow-hidden" style={{ fontFamily: '"Segoe UI Variable", "Segoe UI", system-ui, sans-serif' }}>
+      <Wallpaper src={definition.machine.wallpaper} />
+      <div className="absolute inset-0" data-desktop-live="false">
+        <Desktop />
+      </div>
+      <TicketPanel project={definition} backHref="/projects" />
+      {complete ? (
+        <div className="pointer-events-none absolute bottom-16 left-1/2 z-[70] -translate-x-1/2 rounded-md bg-[#107c10] px-3 py-1.5 text-xs font-semibold text-white shadow-lg">
+          Project complete
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -395,6 +444,7 @@ function notepadPreset(path: string, node: FsNode | null): { title: string; widt
 
 function Desktop() {
   const { state, openLaunch } = useSim();
+  const demo = useDemoRun() !== null;
   const [selected, setSelected] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; submenu: "view" | "new" | null } | null>(null);
   const [smallIcons, setSmallIcons] = useState(false);
@@ -417,7 +467,7 @@ function Desktop() {
   ];
 
   useEffect(() => {
-    if (!menu) return;
+    if (demo || !menu) return;
     function onPointer(event: PointerEvent) {
       const target = event.target as HTMLElement;
       if (!target.closest("[data-desktop-menu]")) setMenu(null);
@@ -431,7 +481,7 @@ function Desktop() {
       document.removeEventListener("pointerdown", onPointer);
       window.removeEventListener("keydown", onKey);
     };
-  }, [menu]);
+  }, [demo, menu]);
 
   return (
     <div className="absolute inset-0" onMouseDown={() => setSelected(null)}>
@@ -550,6 +600,7 @@ function DesktopMenu({
 
 function Taskbar() {
   const { state, dispatch, openLaunch, restart, signOut, shutDown, reduced } = useSim();
+  const demo = useDemoRun() !== null;
   const [startOpen, setStartOpen] = useState(false);
   const [powerOpen, setPowerOpen] = useState(false);
   const [taskView, setTaskView] = useState(false);
@@ -568,6 +619,7 @@ function Taskbar() {
   const active = state.desktop.windows.filter((win) => !win.minimized).sort((left, right) => right.z - left.z)[0];
 
   useEffect(() => {
+    if (demo) return;
     function onKey(event: KeyboardEvent) {
       const live = document.querySelector("[data-desktop-live]")?.getAttribute("data-desktop-live") === "true";
       if (!live) return;
@@ -595,7 +647,7 @@ function Taskbar() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [demo]);
 
   useEffect(() => {
     if (!startOpen && !tray && !taskView && !quick) return;

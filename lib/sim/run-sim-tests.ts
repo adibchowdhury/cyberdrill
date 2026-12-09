@@ -6,6 +6,7 @@ import { computerNameError, decideIpv4, remoteDesktopActions, renameAction } fro
 import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
 import { findSimProject } from "./projects";
 import { acceptSaved, createMemoryStore } from "./persistence";
+import { buildDemoTimeline, replayDemoScript } from "./demo-script";
 import { execPowerShell } from "./powershell";
 import type { FsNode, MachineState } from "./types";
 
@@ -327,7 +328,7 @@ test("recycles from Explorer and restores the original file", () => {
 });
 
 test("project tasks follow the server setup and the administrator password", () => {
-  const project = findSimProject("windows-administration", "build-a-windows-server");
+  const project = findSimProject("windows-administration", "windows-server-infrastructure", "windows-server-deployment", "build-a-windows-server");
   assert.ok(project);
   assert.equal(project.ticket.access.password, project.machine.administratorPassword);
   const task = (id: string) => project.tasks.find((item) => item.id === id);
@@ -371,7 +372,7 @@ test("project tasks follow the server setup and the administrator password", () 
 });
 
 test("gui actions complete the project, restore DHCP, and reject bad names", () => {
-  const project = findSimProject("windows-administration", "build-a-windows-server");
+  const project = findSimProject("windows-administration", "windows-server-infrastructure", "windows-server-deployment", "build-a-windows-server");
   assert.ok(project);
   const task = (id: string) => project.tasks.find((item) => item.id === id);
   let state = project.machine.create();
@@ -448,6 +449,23 @@ test("gui actions complete the project, restore DHCP, and reject bad names", () 
   });
   assert.equal(badAddress.ok, false);
   if (!badAddress.ok) assert.match(badAddress.error, /256 is not a valid entry/);
+});
+
+test("homepage demo script finishes the server project without closing PowerShell", () => {
+  const project = findSimProject("windows-administration", "windows-server-infrastructure", "windows-server-deployment", "build-a-windows-server");
+  assert.ok(project);
+  const { state, lines } = replayDemoScript();
+  assert.equal(project.tasks.every((task) => task.check(state)), true);
+  assert.equal(state.hostname, "HQ-FS01");
+  assert.equal(state.desktop.windows.length, 1);
+  assert.equal(state.desktop.windows[0]?.payload.app, "powershell");
+  assert.ok(lines.some((line) => line.startsWith("WARNING:")));
+  assert.ok(lines.some((line) => line.includes("Installation progress: 100%")));
+  const timeline = buildDemoTimeline();
+  const toast = timeline.find((event) => event.kind === "toast");
+  const loop = timeline.find((event) => event.kind === "loop");
+  assert.ok(toast && toast.at >= 23000 && toast.at <= 27000);
+  assert.ok(loop && toast && loop.at === toast.at + 3000);
 });
 
 void Promise.all(pending).then(() => {

@@ -100,7 +100,7 @@ export function TicketPanel({ project, backHref }: { project: SimProject; backHr
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
             </header>
-            <div className="min-h-0 flex-1 overflow-auto px-3 py-3 text-sm">
+            <div data-ticket-body="" className="min-h-0 flex-1 overflow-auto px-3 py-3 text-sm">
               <h2 className="text-base font-semibold">{project.ticket.title}</h2>
               <blockquote className="mt-2 text-[#1b1b1b]">{project.ticket.request}</blockquote>
               <p className="mt-1 text-xs text-[#3f3f46]">{project.ticket.from}</p>
@@ -119,7 +119,7 @@ export function TicketPanel({ project, backHref }: { project: SimProject; backHr
                   <li key={line}>{line}</li>
                 ))}
               </ul>
-              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">TASKS</h3>
+              <h3 data-ticket-tasks="" className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">TASKS</h3>
               <ul className="mt-1 space-y-2">
                 {project.tasks.map((task) => {
                   const complete = task.check(state);
@@ -131,7 +131,7 @@ export function TicketPanel({ project, backHref }: { project: SimProject; backHr
                       <span>
                         <span className="sr-only">{complete ? "Complete. " : "Not complete. "}</span>
                         {task.title}
-                        <a className="mt-0.5 block text-xs text-[#0067c0] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#0067c0]" href={lessonHref(project.slug, task.lessonSlug)} target="_blank" rel="noreferrer">
+                        <a className="mt-0.5 block text-xs text-[#0067c0] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#0067c0]" href={lessonHref(project.path, project.slug, task.lessonSlug)} target="_blank" rel="noreferrer">
                           Review lesson
                         </a>
                       </span>

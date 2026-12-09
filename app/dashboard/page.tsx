@@ -1,37 +1,47 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
+import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { PasswordUpdatedNotice } from "@/components/home/password-updated-notice";
+import { pathHref } from "@/lib/path/data";
+import { learningPaths } from "@/lib/path/paths";
+import { publishedLessons } from "@/lib/progress/published";
+import { pageMeta } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = {
-  title: "Dashboard",
-  description: "Your CyberDrill dashboard.",
-};
+export const metadata: Metadata = pageMeta("Dashboard", "See your lesson and project progress and continue where you left off.");
 
 export const instant = false;
 
 export default async function DashboardPage() {
   await connection();
 
-  let signedIn = false;
+  let email: string | null = null;
   try {
     const supabase = await createClient();
     const { data } = await supabase.auth.getClaims();
-    signedIn = Boolean(data?.claims?.sub);
+    const claim = data?.claims?.email;
+    email = typeof claim === "string" ? claim : null;
   } catch {
-    signedIn = false;
+    email = null;
   }
-  if (!signedIn) redirect("/login");
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <>
       <Suspense fallback={null}>
         <PasswordUpdatedNotice />
       </Suspense>
-      <h1 className="text-3xl font-semibold tracking-tight text-foreground">Dashboard</h1>
-      <p className="mt-3 text-base leading-7 text-muted">Coming soon. This is where your progress will live.</p>
-    </div>
+      <DashboardView
+        email={email}
+        paths={learningPaths
+          .filter((path) => path.status === "available")
+          .map((path) => ({
+            slug: path.slug,
+            title: path.title,
+            href: pathHref(path.slug),
+            lessons: publishedLessons(path.slug),
+          }))}
+      />
+    </>
   );
 }

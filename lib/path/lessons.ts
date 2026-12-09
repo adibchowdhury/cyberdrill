@@ -1,24 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
-import { phases } from "@/lib/path/data";
+import { getCurriculum, curriculumList } from "@/lib/path/data";
+import { lessonStorageKey } from "@/lib/path/keys";
 
 const lessonHeading = /^## Lesson (\d+):\s*(.+)\s*$/;
 
 type LoadedLesson = {
   markdown: string;
 };
-
-function moduleByNumber(moduleNumber: number) {
-  for (const phase of phases) {
-    const pathModule = phase.modules.find((item) => item.number === moduleNumber);
-    if (pathModule) return pathModule;
-  }
-  return null;
-}
-
-function contentKey(moduleNumber: number, lessonNumber: number) {
-  return `${moduleNumber}:${lessonNumber}`;
-}
 
 function splitModule(source: string) {
   const intro: string[] = [];
@@ -47,42 +36,57 @@ function splitModule(source: string) {
   };
 }
 
+function moduleByNumber(pathSlug: string, moduleNumber: number) {
+  const curriculum = getCurriculum(pathSlug);
+  if (!curriculum) return null;
+  for (const phase of curriculum.phases) {
+    const pathModule = phase.modules.find((item) => item.number === moduleNumber);
+    if (pathModule) return pathModule;
+  }
+  return null;
+}
+
 function loadLessons() {
   const loaded = new Map<string, LoadedLesson>();
-  const introductions = new Map<number, string>();
-  const directory = path.join(process.cwd(), "content", "lessons");
-  if (!fs.existsSync(directory)) return { loaded, introductions };
+  const introductions = new Map<string, string>();
 
-  for (const file of fs.readdirSync(directory)) {
-    if (!file.endsWith(".md")) continue;
-    const numberPrefix = /^(\d+)-/.exec(file);
-    if (!numberPrefix) {
-      console.warn(`[lessons] ${file} does not start with a module number. Skipping.`);
-      continue;
-    }
+  for (const curriculum of curriculumList()) {
+    const directory = path.join(process.cwd(), "content", "lessons", curriculum.slug);
+    if (!fs.existsSync(directory)) continue;
 
-    const moduleNumber = Number(numberPrefix[1]);
-    const pathModule = moduleByNumber(moduleNumber);
-    if (!pathModule) {
-      console.warn(`[lessons] ${file} refers to module ${moduleNumber}, which is not in the curriculum. Skipping.`);
-      continue;
-    }
-
-    const source = fs.readFileSync(path.join(directory, file), "utf8");
-    const split = splitModule(source);
-    if (split.intro) introductions.set(moduleNumber, split.intro);
-    for (const lesson of split.lessons) {
-      const curriculumLesson = pathModule.project.lessons.find((item) => item.number === lesson.number);
-      if (!curriculumLesson) {
-        console.warn(`[lessons] Module ${moduleNumber} has no lesson ${lesson.number} in the curriculum (${file}). Skipping.`);
+    for (const file of fs.readdirSync(directory)) {
+      if (!file.endsWith(".md")) continue;
+      const numberPrefix = /^(\d+)-/.exec(file);
+      if (!numberPrefix) {
+        console.warn(`[lessons] ${curriculum.slug}/${file} does not start with a module number. Skipping.`);
         continue;
       }
-      if (curriculumLesson.title !== lesson.title) {
-        console.warn(
-          `[lessons] Module ${moduleNumber} lesson ${lesson.number} title differs. Markdown: "${lesson.title}". Curriculum: "${curriculumLesson.title}". Showing the curriculum title.`,
-        );
+
+      const moduleNumber = Number(numberPrefix[1]);
+      const pathModule = moduleByNumber(curriculum.slug, moduleNumber);
+      if (!pathModule) {
+        console.warn(`[lessons] ${curriculum.slug}/${file} refers to module ${moduleNumber}, which is not in the curriculum. Skipping.`);
+        continue;
       }
-      loaded.set(contentKey(moduleNumber, lesson.number), { markdown: lesson.markdown });
+
+      const source = fs.readFileSync(path.join(directory, file), "utf8");
+      const split = splitModule(source);
+      if (split.intro) introductions.set(lessonStorageKey(curriculum.slug, moduleNumber, 0), split.intro);
+      for (const lesson of split.lessons) {
+        const curriculumLesson = pathModule.project.lessons.find((item) => item.number === lesson.number);
+        if (!curriculumLesson) {
+          console.warn(
+            `[lessons] ${curriculum.slug} module ${moduleNumber} has no lesson ${lesson.number} in the curriculum (${file}). Skipping.`,
+          );
+          continue;
+        }
+        if (curriculumLesson.title !== lesson.title) {
+          console.warn(
+            `[lessons] ${curriculum.slug} module ${moduleNumber} lesson ${lesson.number} title differs. Markdown: "${lesson.title}". Curriculum: "${curriculumLesson.title}". Showing the curriculum title.`,
+          );
+        }
+        loaded.set(lessonStorageKey(curriculum.slug, moduleNumber, lesson.number), { markdown: lesson.markdown });
+      }
     }
   }
 
@@ -91,18 +95,21 @@ function loadLessons() {
 
 const { loaded: lessons, introductions } = loadLessons();
 
-export function hasLessonContent(moduleNumber: number, lessonNumber: number) {
-  return lessons.has(contentKey(moduleNumber, lessonNumber));
+export function hasLessonContent(pathSlug: string, moduleNumber: number, lessonNumber: number) {
+  return lessons.has(lessonStorageKey(pathSlug, moduleNumber, lessonNumber));
 }
 
-export function getLessonMarkdown(moduleNumber: number, lessonNumber: number) {
-  return lessons.get(contentKey(moduleNumber, lessonNumber))?.markdown ?? null;
+export function getLessonMarkdown(pathSlug: string, moduleNumber: number, lessonNumber: number) {
+  return lessons.get(lessonStorageKey(pathSlug, moduleNumber, lessonNumber))?.markdown ?? null;
 }
 
-export function getModuleIntroduction(moduleNumber: number) {
-  return introductions.get(moduleNumber) ?? null;
+export function getModuleIntroduction(pathSlug: string, moduleNumber: number) {
+  return introductions.get(lessonStorageKey(pathSlug, moduleNumber, 0)) ?? null;
 }
 
-export function lessonContentKeys() {
-  return [...lessons.keys()];
+export function lessonContentKeys(pathSlug?: string) {
+  const keys = [...lessons.keys()];
+  if (!pathSlug) return keys;
+  const prefix = `${pathSlug}:`;
+  return keys.filter((key) => key.startsWith(prefix));
 }

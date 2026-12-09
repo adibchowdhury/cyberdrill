@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Bebas_Neue, Geist, Geist_Mono } from "next/font/google";
-import { JourneyProvider } from "@/components/journey/journey-provider";
 import { HeaderFallback, HeaderSession } from "@/components/layout/header-actions";
 import { SiteChrome } from "@/components/layout/site-chrome";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -39,26 +38,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${display.variable} h-full overflow-x-clip scheme-dark antialiased`}
     >
       <body className="flex min-h-full flex-col overflow-x-clip bg-background font-sans text-foreground">
-        <JourneyProvider>
-          <SiteChrome
-            header={
-              <header className="sticky top-0 z-40 border-b border-line bg-surface">
-                <a
-                  href="#main"
-                  className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
-                >
-                  Skip to content
-                </a>
-                <Suspense fallback={<HeaderFallback />}>
-                  <HeaderSession />
-                </Suspense>
-              </header>
-            }
-            footer={<SiteFooter />}
-          >
-            {children}
-          </SiteChrome>
-        </JourneyProvider>
+        <SiteChrome
+          header={
+            <header className="sticky top-0 z-40 border-b border-line bg-surface">
+              <a
+                href="#main"
+                className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
+              >
+                Skip to content
+              </a>
+              <Suspense fallback={<HeaderFallback />}>
+                <HeaderSession />
+              </Suspense>
+            </header>
+          }
+          footer={<SiteFooter />}
+        >
+          {children}
+        </SiteChrome>
       </body>
     </html>
   );

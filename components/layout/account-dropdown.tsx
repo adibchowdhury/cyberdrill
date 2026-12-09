@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { signOut } from "@/app/auth/actions";
 
@@ -52,7 +53,14 @@ export function AccountDropdown({ email }: { email: string }) {
         <p className="truncate px-2 text-sm text-muted" title={email}>
           {email}
         </p>
-        <form action={signOut} className="mt-2">
+        <Link
+          href="/dashboard"
+          onClick={() => setOpen(false)}
+          className="mt-2 inline-flex h-9 w-full items-center justify-start rounded-lg px-2 text-sm text-foreground outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          Dashboard
+        </Link>
+        <form action={signOut} className="mt-1">
           <button
             type="submit"
             className="inline-flex h-9 w-full items-center justify-start rounded-lg px-2 text-sm text-foreground outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"

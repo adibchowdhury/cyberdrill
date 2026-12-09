@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { moduleCount, phases, projectHref, type Project } from "@/lib/path/data";
+import { projectHref, type Project } from "@/lib/path/data";
 import { projectAction, projectStatusLabel, type ProjectState } from "@/lib/path/progress";
 
 const focusRing =
@@ -24,24 +24,36 @@ export function AvailableCard({ project, moduleNumber, status }: { project: Proj
   );
 }
 
-export function PathNote() {
+export function PathNote({ modules, phases }: { modules: number; phases: number }) {
   return (
     <div className={cardClass}>
       <p className="text-sm text-foreground">
-        Path: {moduleCount} modules across {phases.length} phases. More modules are released regularly.
+        Path: {modules} modules across {phases} phases. More modules are released regularly.
       </p>
     </div>
   );
 }
 
-export function PathSidePanel({ project, moduleNumber, status }: { project: Project; moduleNumber: number; status: ProjectState }) {
+export function PathSidePanel({
+  project,
+  moduleNumber,
+  status,
+  modules,
+  phases,
+}: {
+  project: Project;
+  moduleNumber: number;
+  status: ProjectState;
+  modules: number;
+  phases: number;
+}) {
   return (
     <aside
       aria-label="Your path"
       className="hidden w-[320px] shrink-0 flex-col gap-4 self-start min-[1280px]:sticky min-[1280px]:top-[calc(4rem+1px)] min-[1280px]:flex"
     >
       <AvailableCard project={project} moduleNumber={moduleNumber} status={status} />
-      <PathNote />
+      <PathNote modules={modules} phases={phases} />
     </aside>
   );
 }

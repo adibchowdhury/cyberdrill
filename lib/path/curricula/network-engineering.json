@@ -1,0 +1,2984 @@
+{
+  "domain": {
+    "slug": "network-engineering",
+    "title": "Network Engineering"
+  },
+  "phases": [
+    {
+      "number": 1,
+      "title": "Networking Foundations",
+      "slug": "networking-foundations",
+      "shortName": "Foundations",
+      "icon": "Network",
+      "modules": [
+        {
+          "number": 1,
+          "title": "How Networks Work",
+          "slug": "how-networks-work",
+          "topics": [
+            "Hosts",
+            "clients and servers",
+            "LANs and WANs",
+            "packets",
+            "bandwidth and latency"
+          ],
+          "launch": true,
+          "tier": "free",
+          "project": {
+            "slug": "map-how-data-moves-in-an-office",
+            "title": "Map How Data Moves in an Office",
+            "scenario": "A new manager asks how an email actually gets from one desk to the internet. Trace the full path and document every device it crosses.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What a network is and why it exists"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "LANs, WANs and the internet"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Packets, frames and how data is split up"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Bandwidth, latency and throughput"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Network devices and what each one does"
+              }
+            ]
+          }
+        },
+        {
+          "number": 2,
+          "title": "The OSI and TCP/IP Models",
+          "slug": "the-osi-and-tcp-ip-models",
+          "topics": [
+            "Seven OSI layers",
+            "TCP/IP model",
+            "encapsulation",
+            "protocol data units"
+          ],
+          "launch": true,
+          "tier": "free",
+          "project": {
+            "slug": "troubleshoot-layer-by-layer",
+            "title": "Troubleshoot Layer by Layer",
+            "scenario": "Three users report three different problems. Identify which layer each problem lives at and how you proved it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why layered models exist"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The seven OSI layers"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "The TCP/IP model"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Encapsulation and decapsulation"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Using the layers to troubleshoot"
+              }
+            ]
+          }
+        },
+        {
+          "number": 3,
+          "title": "Ethernet and Switching Basics",
+          "slug": "ethernet-and-switching-basics",
+          "topics": [
+            "Ethernet frames",
+            "MAC addresses",
+            "switching",
+            "collision and broadcast domains",
+            "ARP"
+          ],
+          "launch": true,
+          "tier": "free",
+          "project": {
+            "slug": "explain-a-slow-flat-network",
+            "title": "Explain a Slow, Flat Network",
+            "scenario": "A growing office is complaining about slowness on one big network. Find out what is flooding it and explain how switching and broadcasts affect it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Ethernet frames and MAC addresses"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "How a switch learns and forwards"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Collision and broadcast domains"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "ARP: finding a MAC from an IP"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Duplex, speed and autonegotiation"
+              }
+            ]
+          }
+        },
+        {
+          "number": 4,
+          "title": "Physical Layer and Cabling",
+          "slug": "physical-layer-and-cabling",
+          "topics": [
+            "Copper and fiber cabling",
+            "connectors",
+            "PoE",
+            "patch panels",
+            "wireless basics"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "wire-a-new-office-floor",
+            "title": "Wire a New Office Floor",
+            "scenario": "A new floor needs desks, phones and access points connected. Choose the right cabling and plan the patching.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Copper cabling categories"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Fiber optic cabling and transceivers"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Connectors, patch panels and structured cabling"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Power over Ethernet"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing and labeling cables"
+              }
+            ]
+          }
+        },
+        {
+          "number": 5,
+          "title": "IPv4 Addressing",
+          "slug": "ipv4-addressing",
+          "topics": [
+            "IPv4 structure",
+            "classes",
+            "private and public ranges",
+            "subnet masks",
+            "gateways"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "assign-addresses-to-a-small-office",
+            "title": "Assign Addresses to a Small Office",
+            "scenario": "A small office is setting up its first network. Choose a private range and assign addresses to every device type.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "IPv4 address structure"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Network and host portions"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Private, public and special addresses"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Subnet masks and default gateways"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Unicast, broadcast and multicast"
+              }
+            ]
+          }
+        },
+        {
+          "number": 6,
+          "title": "Subnetting",
+          "slug": "subnetting",
+          "topics": [
+            "CIDR",
+            "subnet calculation",
+            "VLSM",
+            "summarization"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "subnet-a-growing-company",
+            "title": "Subnet a Growing Company",
+            "scenario": "The company is adding departments and running out of space. Design a subnet plan that fits each department with room to grow.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "CIDR notation"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Calculate subnets and hosts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Find the network and broadcast address"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Variable-length subnet masks (VLSM)"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Route summarization"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Subnetting shortcuts for the job"
+              }
+            ]
+          }
+        },
+        {
+          "number": 7,
+          "title": "IPv6 Addressing",
+          "slug": "ipv6-addressing",
+          "topics": [
+            "IPv6 format",
+            "address types",
+            "SLAAC",
+            "dual stack",
+            "transition"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "plan-ipv6-for-a-branch-office",
+            "title": "Plan IPv6 for a Branch Office",
+            "scenario": "Leadership wants the new branch ready for IPv6. Plan its addressing and how it will coexist with IPv4.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why IPv6 exists"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "IPv6 address format and shortening"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Global, link-local and unique local addresses"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "SLAAC and DHCPv6"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Dual stack and transition methods"
+              }
+            ]
+          }
+        },
+        {
+          "number": 8,
+          "title": "Essential Protocols and Ports",
+          "slug": "essential-protocols-and-ports",
+          "topics": [
+            "TCP vs UDP",
+            "ports",
+            "ICMP",
+            "common application protocols"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "document-what-the-firewall-must-allow",
+            "title": "Document What the Firewall Must Allow",
+            "scenario": "A new application needs to talk to three servers. Work out exactly which protocols and ports must be allowed.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "TCP vs UDP"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Ports and sockets"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "The TCP three-way handshake"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "ICMP and what ping really does"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Common ports every engineer knows"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Network Services",
+      "slug": "network-services",
+      "shortName": "Network Services",
+      "icon": "Server",
+      "modules": [
+        {
+          "number": 9,
+          "title": "DNS",
+          "slug": "dns",
+          "topics": [
+            "Name resolution",
+            "record types",
+            "zones",
+            "recursion",
+            "caching",
+            "troubleshooting"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-name-resolution-for-an-office",
+            "title": "Fix Name Resolution for an Office",
+            "scenario": "Some websites and internal servers will not resolve. Find where the DNS chain breaks and fix it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How DNS resolution works"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Record types: A, AAAA, CNAME, MX, PTR, TXT"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Zones and authoritative servers"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Recursion, forwarding and caching"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot DNS with nslookup and dig"
+              }
+            ]
+          }
+        },
+        {
+          "number": 10,
+          "title": "DHCP",
+          "slug": "dhcp",
+          "topics": [
+            "DORA process",
+            "scopes",
+            "reservations",
+            "options",
+            "relay"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "get-a-new-floor-its-addresses",
+            "title": "Get a New Floor Its Addresses",
+            "scenario": "Devices on a new floor get no address. Configure DHCP and the relay so every device connects.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The DHCP process (DORA)"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Scopes, exclusions and reservations"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "DHCP options"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "DHCP relay across subnets"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot DHCP failures"
+              }
+            ]
+          }
+        },
+        {
+          "number": 11,
+          "title": "NAT and PAT",
+          "slug": "nat-and-pat",
+          "topics": [
+            "Static NAT",
+            "dynamic NAT",
+            "PAT",
+            "port forwarding",
+            "NAT troubleshooting"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "publish-an-internal-server-safely",
+            "title": "Publish an Internal Server Safely",
+            "scenario": "A web server must be reachable from the internet while everything else stays private. Configure the address translation.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why NAT exists"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Static NAT"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Dynamic NAT and PAT"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Port forwarding"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "NAT troubleshooting"
+              }
+            ]
+          }
+        },
+        {
+          "number": 12,
+          "title": "Time and Network Management Protocols",
+          "slug": "time-and-network-management-protocols",
+          "topics": [
+            "NTP",
+            "SNMP",
+            "Syslog",
+            "NetFlow"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "set-up-central-logging-and-time",
+            "title": "Set Up Central Logging and Time",
+            "scenario": "Device logs have wrong timestamps and live only on each device. Centralize logging and fix the time.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "NTP and why time matters"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Syslog and severity levels"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "SNMP versions and security"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "NetFlow and traffic visibility"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Build a management network"
+              }
+            ]
+          }
+        },
+        {
+          "number": 13,
+          "title": "Application Protocols",
+          "slug": "application-protocols",
+          "topics": [
+            "HTTP and HTTPS",
+            "TLS",
+            "email protocols",
+            "file transfer",
+            "remote access protocols"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "diagnose-a-website-that-will-not-load",
+            "title": "Diagnose a Website That Will Not Load",
+            "scenario": "Users can reach the server but the website fails. Work through the protocols to find the cause.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "HTTP and HTTPS"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "TLS and certificates"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Email protocols: SMTP, IMAP, POP3"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "File transfer: FTP, SFTP, SMB"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Remote access: SSH, RDP, Telnet"
+              }
+            ]
+          }
+        },
+        {
+          "number": 14,
+          "title": "Network Device Fundamentals",
+          "slug": "network-device-fundamentals",
+          "topics": [
+            "Device CLI",
+            "modes",
+            "configuration files",
+            "backups",
+            "firmware"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "take-over-an-undocumented-router",
+            "title": "Take Over an Undocumented Router",
+            "scenario": "You inherited a router nobody documented. Get access, read its configuration, back it up and document it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Navigate a network device CLI"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Running vs startup configuration"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Basic device setup"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Back up and restore configurations"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Upgrade device firmware safely"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Switching",
+      "slug": "switching",
+      "shortName": "Switching",
+      "icon": "GitBranch",
+      "modules": [
+        {
+          "number": 15,
+          "title": "Switch Configuration",
+          "slug": "switch-configuration",
+          "topics": [
+            "Initial setup",
+            "management IP",
+            "interfaces",
+            "descriptions",
+            "port settings"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "deploy-a-new-access-switch",
+            "title": "Deploy a New Access Switch",
+            "scenario": "A new switch arrives for the second floor. Configure it securely and bring its ports into service.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Initial switch setup"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Management access and SSH"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Interface configuration"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Interface status and errors"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Save and verify the configuration"
+              }
+            ]
+          }
+        },
+        {
+          "number": 16,
+          "title": "VLANs",
+          "slug": "vlans",
+          "topics": [
+            "VLAN concepts",
+            "access ports",
+            "voice VLANs",
+            "native VLAN",
+            "VLAN design"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "separate-departments-with-vlans",
+            "title": "Separate Departments with VLANs",
+            "scenario": "Finance, staff and guests share one network. Separate them with VLANs without disrupting work.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why VLANs exist"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Create VLANs and assign access ports"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Voice VLANs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "VLAN design best practices"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Verify VLAN membership"
+              }
+            ]
+          }
+        },
+        {
+          "number": 17,
+          "title": "Trunking",
+          "slug": "trunking",
+          "topics": [
+            "802.1Q tagging",
+            "trunk configuration",
+            "native VLAN",
+            "allowed VLANs",
+            "DTP"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "connect-switches-across-floors",
+            "title": "Connect Switches Across Floors",
+            "scenario": "VLANs work on one switch but not across floors. Build trunks between the switches and fix the mismatch.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "802.1Q tagging"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Configure trunk ports"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "The native VLAN"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Allowed VLAN lists"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Trunk negotiation and why to disable it"
+              }
+            ]
+          }
+        },
+        {
+          "number": 18,
+          "title": "Inter-VLAN Routing",
+          "slug": "inter-vlan-routing",
+          "topics": [
+            "Router on a stick",
+            "layer 3 switches",
+            "SVIs",
+            "routing between VLANs"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "let-departments-reach-shared-servers",
+            "title": "Let Departments Reach Shared Servers",
+            "scenario": "VLANs are isolated, but every department needs the file server. Route between them without opening everything.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why VLANs need routing"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Router on a stick"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Layer 3 switches and SVIs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Default gateways per VLAN"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot inter-VLAN routing"
+              }
+            ]
+          }
+        },
+        {
+          "number": 19,
+          "title": "Spanning Tree Protocol",
+          "slug": "spanning-tree-protocol",
+          "topics": [
+            "Loops",
+            "root bridge",
+            "port roles",
+            "RSTP",
+            "PortFast",
+            "BPDU Guard"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "stop-a-network-meltdown",
+            "title": "Stop a Network Meltdown",
+            "scenario": "Someone plugged in a cable and the network crawled to a halt. Find the loop and make sure it cannot happen again.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why switching loops are dangerous"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "How spanning tree elects a root"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Port roles and states"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Rapid spanning tree"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "PortFast, BPDU Guard and root protection"
+              }
+            ]
+          }
+        },
+        {
+          "number": 20,
+          "title": "Link Aggregation",
+          "slug": "link-aggregation",
+          "topics": [
+            "EtherChannel",
+            "LACP",
+            "load balancing",
+            "configuration and troubleshooting"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "double-the-uplink-capacity",
+            "title": "Double the Uplink Capacity",
+            "scenario": "The link to the core switch is saturated. Bundle links for more capacity and redundancy.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why aggregate links"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "LACP and static bundles"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Configure a link aggregation group"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "How traffic is balanced"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot bundle mismatches"
+              }
+            ]
+          }
+        },
+        {
+          "number": 21,
+          "title": "Switch Security",
+          "slug": "switch-security",
+          "topics": [
+            "Port security",
+            "DHCP snooping",
+            "dynamic ARP inspection",
+            "storm control",
+            "unused ports"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "lock-down-the-access-layer",
+            "title": "Lock Down the Access Layer",
+            "scenario": "An unknown device appeared on the network last week. Harden the access switches against rogue devices and spoofing.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Port security"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "DHCP snooping"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Dynamic ARP inspection"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Storm control"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Secure unused ports"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Routing",
+      "slug": "routing",
+      "shortName": "Routing",
+      "icon": "Route",
+      "modules": [
+        {
+          "number": 22,
+          "title": "Routing Fundamentals",
+          "slug": "routing-fundamentals",
+          "topics": [
+            "Routing tables",
+            "administrative distance",
+            "metrics",
+            "longest prefix match"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "explain-why-traffic-takes-the-wrong-path",
+            "title": "Explain Why Traffic Takes the Wrong Path",
+            "scenario": "Traffic to a branch takes an unexpected route. Read the routing tables and explain the decision.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How routers make decisions"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Reading a routing table"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Longest prefix match"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Administrative distance and metrics"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Directly connected and local routes"
+              }
+            ]
+          }
+        },
+        {
+          "number": 23,
+          "title": "Static Routing",
+          "slug": "static-routing",
+          "topics": [
+            "Static routes",
+            "default routes",
+            "floating static routes",
+            "summary routes"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "connect-a-small-branch-with-static-routes",
+            "title": "Connect a Small Branch with Static Routes",
+            "scenario": "A small branch needs to reach headquarters and the internet, with a backup link. Build it with static routes.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Configure static routes"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Default routes"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Floating static routes for backup"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Summary static routes"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot static routing"
+              }
+            ]
+          }
+        },
+        {
+          "number": 24,
+          "title": "Dynamic Routing Concepts",
+          "slug": "dynamic-routing-concepts",
+          "topics": [
+            "Distance vector vs link state",
+            "convergence",
+            "routing protocol selection"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "choose-a-routing-protocol",
+            "title": "Choose a Routing Protocol",
+            "scenario": "The network is growing past what static routes can handle. Recommend and justify a dynamic routing approach.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why dynamic routing"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Distance vector vs link state"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Convergence"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Interior vs exterior protocols"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Choosing a routing protocol"
+              }
+            ]
+          }
+        },
+        {
+          "number": 25,
+          "title": "OSPF",
+          "slug": "ospf",
+          "topics": [
+            "Neighbors",
+            "areas",
+            "DR/BDR",
+            "LSAs",
+            "cost",
+            "configuration and troubleshooting"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "bring-up-ospf-across-three-sites",
+            "title": "Bring Up OSPF Across Three Sites",
+            "scenario": "Three sites must share routes automatically. Configure OSPF and fix the neighbor that will not form.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How OSPF works"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Neighbors and adjacencies"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "DR and BDR elections"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "OSPF cost and path selection"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Configure single-area OSPF"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Troubleshoot OSPF neighbors"
+              }
+            ]
+          }
+        },
+        {
+          "number": 26,
+          "title": "Advanced OSPF",
+          "slug": "advanced-ospf",
+          "topics": [
+            "Multi-area OSPF",
+            "LSA types",
+            "area types",
+            "summarization",
+            "authentication"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "scale-ospf-for-a-larger-company",
+            "title": "Scale OSPF for a Larger Company",
+            "scenario": "One big OSPF area is becoming unstable. Redesign it into areas and summarize routes.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Multi-area OSPF design"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "LSA types"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Stub and NSSA areas"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Route summarization in OSPF"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "OSPF authentication"
+              }
+            ]
+          }
+        },
+        {
+          "number": 27,
+          "title": "BGP Fundamentals",
+          "slug": "bgp-fundamentals",
+          "topics": [
+            "eBGP",
+            "iBGP",
+            "autonomous systems",
+            "path attributes",
+            "peering"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "connect-to-two-internet-providers",
+            "title": "Connect to Two Internet Providers",
+            "scenario": "The company wants a second internet provider for redundancy. Set up BGP with both and control which link is preferred.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What BGP is for"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Autonomous systems"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "eBGP and iBGP"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "BGP path attributes"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Influence inbound and outbound traffic"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Troubleshoot BGP sessions"
+              }
+            ]
+          }
+        },
+        {
+          "number": 28,
+          "title": "Route Control and Redistribution",
+          "slug": "route-control-and-redistribution",
+          "topics": [
+            "Route maps",
+            "prefix lists",
+            "redistribution",
+            "route filtering"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "merge-two-networks-after-an-acquisition",
+            "title": "Merge Two Networks After an Acquisition",
+            "scenario": "The company bought another firm that runs a different routing protocol. Connect the networks without routing loops.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Prefix lists"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Route maps"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Redistribution between protocols"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Route filtering"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Avoid redistribution loops"
+              }
+            ]
+          }
+        },
+        {
+          "number": 29,
+          "title": "First Hop Redundancy",
+          "slug": "first-hop-redundancy",
+          "topics": [
+            "HSRP",
+            "VRRP",
+            "gateway failover",
+            "tracking"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "make-the-default-gateway-survive-a-failure",
+            "title": "Make the Default Gateway Survive a Failure",
+            "scenario": "When the core router rebooted, every user lost access. Make the gateway fail over automatically.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why gateway redundancy matters"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "HSRP"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "VRRP"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Priority, preemption and tracking"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Test failover"
+              }
+            ]
+          }
+        },
+        {
+          "number": 30,
+          "title": "IPv6 Routing",
+          "slug": "ipv6-routing",
+          "topics": [
+            "IPv6 static routes",
+            "OSPFv3",
+            "dual-stack routing"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "route-ipv6-between-sites",
+            "title": "Route IPv6 Between Sites",
+            "scenario": "IPv6 works inside each site but not between them. Route it across the network alongside IPv4.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "IPv6 routing tables"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "IPv6 static routes"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "OSPFv3"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Dual-stack routing"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot IPv6 routing"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Wireless Networking",
+      "slug": "wireless-networking",
+      "shortName": "Wireless",
+      "icon": "Wifi",
+      "modules": [
+        {
+          "number": 31,
+          "title": "Wireless Fundamentals",
+          "slug": "wireless-fundamentals",
+          "topics": [
+            "RF basics",
+            "bands",
+            "channels",
+            "Wi-Fi standards",
+            "signal strength"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "explain-poor-wi-fi-in-a-conference-room",
+            "title": "Explain Poor Wi-Fi in a Conference Room",
+            "scenario": "Meetings keep dropping off Wi-Fi in one room. Use RF basics to explain why.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Radio frequency basics"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "2.4 GHz, 5 GHz and 6 GHz bands"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Channels and channel width"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Wi-Fi standards"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Signal strength, noise and SNR"
+              }
+            ]
+          }
+        },
+        {
+          "number": 32,
+          "title": "WLAN Architecture",
+          "slug": "wlan-architecture",
+          "topics": [
+            "Autonomous APs",
+            "controllers",
+            "cloud-managed Wi-Fi",
+            "SSIDs",
+            "VLAN mapping"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "deploy-wi-fi-for-a-new-office",
+            "title": "Deploy Wi-Fi for a New Office",
+            "scenario": "A new office needs staff and guest Wi-Fi. Choose the architecture and map the networks correctly.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Access points and their roles"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Controller-based and cloud-managed Wi-Fi"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "SSIDs and VLAN mapping"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "AP placement basics"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Guest networks"
+              }
+            ]
+          }
+        },
+        {
+          "number": 33,
+          "title": "Wireless Security",
+          "slug": "wireless-security",
+          "topics": [
+            "WPA2",
+            "WPA3",
+            "Personal vs Enterprise",
+            "802.1X",
+            "rogue APs"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "secure-the-company-wi-fi",
+            "title": "Secure the Company Wi-Fi",
+            "scenario": "Staff use a shared Wi-Fi password that everyone knows. Move to proper authentication and find rogue access points.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "WPA2 and WPA3"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Personal vs Enterprise authentication"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "802.1X and RADIUS for Wi-Fi"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Rogue and evil twin access points"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Guest isolation"
+              }
+            ]
+          }
+        },
+        {
+          "number": 34,
+          "title": "Site Surveys and Planning",
+          "slug": "site-surveys-and-planning",
+          "topics": [
+            "Coverage",
+            "capacity",
+            "channel planning",
+            "surveys",
+            "interference"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "plan-wi-fi-for-a-warehouse",
+            "title": "Plan Wi-Fi for a Warehouse",
+            "scenario": "A warehouse with metal shelving needs reliable Wi-Fi for scanners. Plan coverage and channels.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Coverage vs capacity"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Predictive and on-site surveys"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Channel and power planning"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Sources of interference"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Document a wireless design"
+              }
+            ]
+          }
+        },
+        {
+          "number": 35,
+          "title": "Wireless Troubleshooting",
+          "slug": "wireless-troubleshooting",
+          "topics": [
+            "Roaming",
+            "client issues",
+            "interference",
+            "performance analysis"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-wi-fi-that-drops-when-users-walk",
+            "title": "Fix Wi-Fi That Drops When Users Walk",
+            "scenario": "Calls drop when staff walk between rooms. Find out why roaming fails and fix it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "A wireless troubleshooting method"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Roaming problems"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Client and driver issues"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Interference and co-channel contention"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Measure wireless performance"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "title": "Network Security",
+      "slug": "network-security",
+      "shortName": "Network Security",
+      "icon": "ShieldCheck",
+      "modules": [
+        {
+          "number": 36,
+          "title": "Network Security Fundamentals",
+          "slug": "network-security-fundamentals",
+          "topics": [
+            "CIA triad",
+            "threats",
+            "defense in depth",
+            "attack surface"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "assess-a-small-network-s-weaknesses",
+            "title": "Assess a Small Network's Weaknesses",
+            "scenario": "A small company asks how exposed its network is. Identify the biggest risks and prioritize fixes.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Confidentiality, integrity and availability"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Common network threats"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Defense in depth"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Reducing the attack surface"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Security policies for networks"
+              }
+            ]
+          }
+        },
+        {
+          "number": 37,
+          "title": "Access Control Lists",
+          "slug": "access-control-lists",
+          "topics": [
+            "Standard and extended ACLs",
+            "placement",
+            "wildcard masks",
+            "troubleshooting"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "restrict-access-to-finance-servers",
+            "title": "Restrict Access to Finance Servers",
+            "scenario": "Only finance staff should reach the finance servers. Write and place access lists that enforce it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What ACLs do"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Standard vs extended ACLs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Wildcard masks"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "ACL placement and order"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot ACLs"
+              }
+            ]
+          }
+        },
+        {
+          "number": 38,
+          "title": "Firewalls",
+          "slug": "firewalls",
+          "topics": [
+            "Stateful inspection",
+            "zones",
+            "rules",
+            "NAT on firewalls",
+            "next-generation firewalls"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "build-a-firewall-policy-from-scratch",
+            "title": "Build a Firewall Policy from Scratch",
+            "scenario": "A new firewall replaces an old router. Build a policy that allows only what the business needs.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Stateful firewalls"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Security zones"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Writing firewall rules"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "NAT on a firewall"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Next-generation firewall features"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Review and clean up a rule base"
+              }
+            ]
+          }
+        },
+        {
+          "number": 39,
+          "title": "VPNs",
+          "slug": "vpns",
+          "topics": [
+            "IPsec site-to-site",
+            "remote access VPN",
+            "SSL VPN",
+            "troubleshooting tunnels"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "connect-a-branch-with-a-site-to-site-vpn",
+            "title": "Connect a Branch with a Site-to-Site VPN",
+            "scenario": "A branch office needs secure access to headquarters over the internet. Build the tunnel and fix the phase that fails.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why VPNs exist"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "IPsec concepts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Site-to-site VPNs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Remote access VPNs"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot VPN tunnels"
+              }
+            ]
+          }
+        },
+        {
+          "number": 40,
+          "title": "Network Access Control",
+          "slug": "network-access-control",
+          "topics": [
+            "802.1X",
+            "RADIUS",
+            "NAC",
+            "MAB",
+            "posture"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "keep-unknown-devices-off-the-network",
+            "title": "Keep Unknown Devices Off the Network",
+            "scenario": "Anyone can plug into a wall jack and get access. Require authentication before devices connect.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why network access control"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "802.1X and RADIUS"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "MAC authentication bypass"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Device posture checks"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Roll out NAC without outages"
+              }
+            ]
+          }
+        },
+        {
+          "number": 41,
+          "title": "Segmentation and Zero Trust",
+          "slug": "segmentation-and-zero-trust",
+          "topics": [
+            "Segmentation",
+            "microsegmentation",
+            "DMZs",
+            "zero trust principles"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "contain-a-breach-with-segmentation",
+            "title": "Contain a Breach with Segmentation",
+            "scenario": "A compromised laptop could reach every server. Redesign the network so one breach cannot spread.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why segmentation matters"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "DMZs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Microsegmentation"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Zero trust principles"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Plan a segmentation project"
+              }
+            ]
+          }
+        },
+        {
+          "number": 42,
+          "title": "Intrusion Detection and Prevention",
+          "slug": "intrusion-detection-and-prevention",
+          "topics": [
+            "IDS vs IPS",
+            "signatures",
+            "anomaly detection",
+            "tuning"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "tune-a-noisy-intrusion-prevention-system",
+            "title": "Tune a Noisy Intrusion Prevention System",
+            "scenario": "The IPS blocks legitimate traffic and floods analysts with alerts. Tune it without losing protection.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "IDS vs IPS"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Signature and anomaly detection"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Placement in the network"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Tune false positives"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Respond to alerts"
+              }
+            ]
+          }
+        },
+        {
+          "number": 43,
+          "title": "Secure Network Device Management",
+          "slug": "secure-network-device-management",
+          "topics": [
+            "Device hardening",
+            "AAA",
+            "management plane security",
+            "logging"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "harden-the-network-devices",
+            "title": "Harden the Network Devices",
+            "scenario": "An audit found default passwords and Telnet on network devices. Harden every device and its management access.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Device hardening checklist"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "AAA with TACACS+ and RADIUS"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Secure management protocols"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Control plane protection"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Configuration auditing"
+              }
+            ]
+          }
+        },
+        {
+          "number": 44,
+          "title": "Network Attacks and Mitigation",
+          "slug": "network-attacks-and-mitigation",
+          "topics": [
+            "Spoofing",
+            "man-in-the-middle",
+            "DDoS",
+            "VLAN hopping",
+            "mitigation"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "respond-to-a-man-in-the-middle-attack",
+            "title": "Respond to a Man-in-the-Middle Attack",
+            "scenario": "Users see certificate warnings and strange gateway behavior. Confirm the attack and shut it down.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Spoofing attacks"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Man-in-the-middle attacks"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "VLAN hopping"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Denial of service and DDoS"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Detection and mitigation"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "title": "WAN, Data Center and Cloud",
+      "slug": "wan-data-center-and-cloud",
+      "shortName": "WAN, Data Center and Cloud",
+      "icon": "Cloud",
+      "modules": [
+        {
+          "number": 45,
+          "title": "WAN Technologies",
+          "slug": "wan-technologies",
+          "topics": [
+            "Leased lines",
+            "MPLS",
+            "broadband",
+            "LTE and 5G",
+            "WAN redundancy"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "choose-wan-links-for-new-branches",
+            "title": "Choose WAN Links for New Branches",
+            "scenario": "Five new branches need connectivity on a budget. Choose links and a backup plan for each.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "WAN connection types"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "MPLS"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Broadband and cellular WAN"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "WAN redundancy"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Compare cost, performance and reliability"
+              }
+            ]
+          }
+        },
+        {
+          "number": 46,
+          "title": "SD-WAN",
+          "slug": "sd-wan",
+          "topics": [
+            "SD-WAN architecture",
+            "policies",
+            "application routing",
+            "overlays"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "move-branches-to-sd-wan",
+            "title": "Move Branches to SD-WAN",
+            "scenario": "Expensive private links are being replaced. Plan an SD-WAN rollout that keeps critical apps fast.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What SD-WAN solves"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "SD-WAN architecture"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Application-aware routing"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Overlays and underlays"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Migrate to SD-WAN"
+              }
+            ]
+          }
+        },
+        {
+          "number": 47,
+          "title": "Quality of Service",
+          "slug": "quality-of-service",
+          "topics": [
+            "Classification",
+            "marking",
+            "queuing",
+            "shaping",
+            "policing"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-choppy-voice-calls",
+            "title": "Fix Choppy Voice Calls",
+            "scenario": "Voice calls break up whenever large files transfer. Prioritize voice traffic end to end.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why QoS matters"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Classification and marking"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Queuing"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Shaping and policing"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Design an end-to-end QoS policy"
+              }
+            ]
+          }
+        },
+        {
+          "number": 48,
+          "title": "Voice and Video Networks",
+          "slug": "voice-and-video-networks",
+          "topics": [
+            "VoIP",
+            "SIP",
+            "call quality",
+            "jitter",
+            "latency",
+            "video conferencing"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "prepare-the-network-for-a-new-phone-system",
+            "title": "Prepare the Network for a New Phone System",
+            "scenario": "The company is switching to IP phones. Get the network ready for good call quality.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How VoIP works"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "SIP and call signaling"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Latency, jitter and packet loss"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Voice VLANs and PoE"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot call quality"
+              }
+            ]
+          }
+        },
+        {
+          "number": 49,
+          "title": "Data Center Networking",
+          "slug": "data-center-networking",
+          "topics": [
+            "Spine-leaf",
+            "top-of-rack",
+            "east-west traffic",
+            "redundancy"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "design-a-small-data-center-network",
+            "title": "Design a Small Data Center Network",
+            "scenario": "A new server room is being built. Design a network that scales and survives failures.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Traditional three-tier design"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Spine-leaf architecture"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "East-west vs north-south traffic"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Redundancy in the data center"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Data center cabling"
+              }
+            ]
+          }
+        },
+        {
+          "number": 50,
+          "title": "Load Balancing",
+          "slug": "load-balancing",
+          "topics": [
+            "Load balancing methods",
+            "health checks",
+            "SSL offload",
+            "high availability"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "keep-a-web-app-up-during-traffic-spikes",
+            "title": "Keep a Web App Up During Traffic Spikes",
+            "scenario": "The company website goes down during sales. Put load balancing in front of it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why load balance"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Balancing methods"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Health checks"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "TLS offload"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "High availability for load balancers"
+              }
+            ]
+          }
+        },
+        {
+          "number": 51,
+          "title": "Network Virtualization",
+          "slug": "network-virtualization",
+          "topics": [
+            "Overlays",
+            "VXLAN",
+            "virtual switches",
+            "network functions virtualization"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "extend-networks-between-data-centers",
+            "title": "Extend Networks Between Data Centers",
+            "scenario": "Applications must move between two data centers without readdressing. Plan an overlay network.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Virtual switches"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Overlay networks"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "VXLAN basics"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Network functions virtualization"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Software-defined networking concepts"
+              }
+            ]
+          }
+        },
+        {
+          "number": 52,
+          "title": "Cloud Networking",
+          "slug": "cloud-networking",
+          "topics": [
+            "VPCs and VNets",
+            "subnets",
+            "security groups",
+            "peering",
+            "cloud gateways"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "build-a-cloud-network-for-a-new-app",
+            "title": "Build a Cloud Network for a New App",
+            "scenario": "A new application is launching in the cloud. Build its network with the right isolation and access.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Cloud virtual networks"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Cloud subnets and routing"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Security groups and network ACLs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Peering and transit"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Cloud load balancers and gateways"
+              }
+            ]
+          }
+        },
+        {
+          "number": 53,
+          "title": "Hybrid Connectivity",
+          "slug": "hybrid-connectivity",
+          "topics": [
+            "Site-to-site VPN to cloud",
+            "dedicated connections",
+            "routing to cloud"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "connect-the-office-to-the-cloud",
+            "title": "Connect the Office to the Cloud",
+            "scenario": "On-premises servers need private, reliable access to cloud resources. Build and test the connection.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Hybrid network designs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "VPN to the cloud"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Dedicated cloud connections"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Routing between on-premises and cloud"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot hybrid connectivity"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "title": "Operations, Troubleshooting and Automation",
+      "slug": "operations-troubleshooting-and-automation",
+      "shortName": "Operations and Automation",
+      "icon": "Activity",
+      "modules": [
+        {
+          "number": 54,
+          "title": "Network Monitoring",
+          "slug": "network-monitoring",
+          "topics": [
+            "Monitoring tools",
+            "SNMP polling",
+            "thresholds",
+            "alerting",
+            "dashboards"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "set-up-monitoring-before-the-next-outage",
+            "title": "Set Up Monitoring Before the Next Outage",
+            "scenario": "Outages are reported by users first. Monitor the network so engineers know before users do.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What to monitor"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "SNMP polling and traps"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Thresholds and alerting"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Dashboards and baselines"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Monitoring tools compared"
+              }
+            ]
+          }
+        },
+        {
+          "number": 55,
+          "title": "Packet Analysis",
+          "slug": "packet-analysis",
+          "topics": [
+            "Capturing traffic",
+            "filters",
+            "protocol analysis",
+            "finding problems in captures"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "find-the-cause-of-slow-application-responses",
+            "title": "Find the Cause of Slow Application Responses",
+            "scenario": "An application is slow and the developers blame the network. Prove where the delay really is.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Capture traffic correctly"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Display and capture filters"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Follow a TCP conversation"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Spot retransmissions and resets"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Analyze DNS and HTTP in captures"
+              }
+            ]
+          }
+        },
+        {
+          "number": 56,
+          "title": "Troubleshooting Methodology",
+          "slug": "troubleshooting-methodology",
+          "topics": [
+            "Structured troubleshooting",
+            "top-down and bottom-up",
+            "documentation"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "work-a-network-outage-ticket",
+            "title": "Work a Network Outage Ticket",
+            "scenario": "A whole floor lost connectivity this morning. Work the problem methodically and document every step.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "A structured troubleshooting process"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Top-down, bottom-up and divide-and-conquer"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Gather information and reproduce"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Test hypotheses safely"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Document findings and fixes"
+              }
+            ]
+          }
+        },
+        {
+          "number": 57,
+          "title": "Advanced Troubleshooting",
+          "slug": "advanced-troubleshooting",
+          "topics": [
+            "Routing issues",
+            "switching issues",
+            "MTU",
+            "asymmetric routing",
+            "intermittent faults"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "solve-an-intermittent-outage",
+            "title": "Solve an Intermittent Outage",
+            "scenario": "A branch loses connectivity a few times a day with no obvious cause. Collect evidence and find it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Routing troubleshooting"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Switching troubleshooting"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "MTU and fragmentation problems"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Asymmetric routing"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Intermittent faults"
+              }
+            ]
+          }
+        },
+        {
+          "number": 58,
+          "title": "Network Documentation",
+          "slug": "network-documentation",
+          "topics": [
+            "Diagrams",
+            "IP plans",
+            "configuration standards",
+            "runbooks"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "document-an-inherited-network",
+            "title": "Document an Inherited Network",
+            "scenario": "You are the new engineer and nothing is documented. Produce the diagrams and records the team needs.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Physical and logical diagrams"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "IP address management"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Configuration standards"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Runbooks"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Keep documentation current"
+              }
+            ]
+          }
+        },
+        {
+          "number": 59,
+          "title": "Network Change Management",
+          "slug": "network-change-management",
+          "topics": [
+            "Change requests",
+            "maintenance windows",
+            "rollback",
+            "peer review"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "plan-a-core-switch-replacement",
+            "title": "Plan a Core Switch Replacement",
+            "scenario": "The core switch must be replaced this weekend with minimal downtime. Plan the change and the rollback.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why change management matters"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Write a change request"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Maintenance windows and communication"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Rollback plans"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Post-change verification"
+              }
+            ]
+          }
+        },
+        {
+          "number": 60,
+          "title": "Network Automation with Python",
+          "slug": "network-automation-with-python",
+          "topics": [
+            "Python basics for networking",
+            "SSH automation",
+            "parsing output"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "automate-a-configuration-audit",
+            "title": "Automate a Configuration Audit",
+            "scenario": "Checking 50 switches by hand takes all day. Write a script that audits them all.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why automate networks"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Python basics for engineers"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Connect to devices over SSH"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Parse command output"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Generate configurations from templates"
+              }
+            ]
+          }
+        },
+        {
+          "number": 61,
+          "title": "Infrastructure as Code and APIs",
+          "slug": "infrastructure-as-code-and-apis",
+          "topics": [
+            "Ansible",
+            "REST APIs",
+            "NETCONF",
+            "RESTCONF",
+            "version control"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "manage-switch-configs-as-code",
+            "title": "Manage Switch Configs as Code",
+            "scenario": "Configuration drift keeps causing outages. Manage device configurations from version-controlled code.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Network APIs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "NETCONF and RESTCONF"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Ansible for networks"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Version control for configurations"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Continuous validation"
+              }
+            ]
+          }
+        },
+        {
+          "number": 62,
+          "title": "Network Design and Capacity Planning",
+          "slug": "network-design-and-capacity-planning",
+          "topics": [
+            "Requirements",
+            "scalability",
+            "redundancy",
+            "capacity planning",
+            "design documents"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "design-the-network-for-a-growing-company",
+            "title": "Design the Network for a Growing Company",
+            "scenario": "The company is doubling in size across three sites. Design its network and justify every choice.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Gather requirements"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Hierarchical network design"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Redundancy and high availability"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Capacity planning"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Write a network design document"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

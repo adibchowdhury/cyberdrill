@@ -1,4 +1,4 @@
-import { lessonPath, modulePath, phases, projectPath, type Module } from "@/lib/path/data";
+import { curriculumList, lessonPath, modulePath, projectPath, type Module } from "@/lib/path/data";
 import { hasLessonContent } from "@/lib/path/lessons";
 
 export type SequenceNeighbor = {
@@ -14,32 +14,34 @@ type SequencePage = {
   phaseTitle: string;
 };
 
-export function isNavigableLesson(pathModule: Module, lessonNumber: number) {
-  return pathModule.project.status === "available" || hasLessonContent(pathModule.number, lessonNumber);
+export function isNavigableLesson(pathSlug: string, pathModule: Module, lessonNumber: number) {
+  return pathModule.project.status === "available" || hasLessonContent(pathSlug, pathModule.number, lessonNumber);
 }
 
-function buildSequence() {
+function buildSequence(pathSlug: string) {
+  const curriculum = curriculumList().find((item) => item.slug === pathSlug);
   const pages: SequencePage[] = [];
-  for (const phase of phases) {
+  if (!curriculum) return pages;
+  for (const phase of curriculum.phases) {
     for (const pathModule of phase.modules) {
       const place = { phaseNumber: phase.number, phaseTitle: phase.title };
       pages.push({
         ...place,
-        href: modulePath(phase.slug, pathModule.slug),
+        href: modulePath(pathSlug, phase.slug, pathModule.slug),
         label: `Module ${pathModule.number}: ${pathModule.title}`,
       });
       for (const lesson of pathModule.project.lessons) {
-        if (!isNavigableLesson(pathModule, lesson.number)) continue;
+        if (!isNavigableLesson(pathSlug, pathModule, lesson.number)) continue;
         pages.push({
           ...place,
-          href: lessonPath(phase.slug, pathModule.slug, lesson.slug),
+          href: lessonPath(pathSlug, phase.slug, pathModule.slug, lesson.slug),
           label: `Lesson ${lesson.number}: ${lesson.title}`,
         });
       }
       if (pathModule.project.status === "available") {
         pages.push({
           ...place,
-          href: projectPath(phase.slug, pathModule.slug, pathModule.project.slug),
+          href: projectPath(pathSlug, phase.slug, pathModule.slug, pathModule.project.slug),
           label: `Project: ${pathModule.project.title}`,
         });
       }
@@ -48,7 +50,7 @@ function buildSequence() {
   return pages;
 }
 
-const sequence = buildSequence();
+const sequences = new Map(curriculumList().map((curriculum) => [curriculum.slug, buildSequence(curriculum.slug)]));
 
 function neighbor(page: SequencePage | undefined, currentPhase: number): SequenceNeighbor | null {
   if (!page) return null;
@@ -59,7 +61,8 @@ function neighbor(page: SequencePage | undefined, currentPhase: number): Sequenc
   };
 }
 
-export function getNeighbors(href: string) {
+export function getNeighbors(pathSlug: string, href: string) {
+  const sequence = sequences.get(pathSlug) ?? [];
   const index = sequence.findIndex((page) => page.href === href);
   if (index < 0) return { previous: null, next: null };
   const currentPhase = sequence[index].phaseNumber;

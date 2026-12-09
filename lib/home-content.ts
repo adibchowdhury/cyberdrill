@@ -1,103 +1,48 @@
 export const hero = {
-  badge: "Learn by doing, not just studying",
-  title: "Your cybersecurity career starts with real skills.",
-  description:
-    "Discover the right cybersecurity career, identify your skill gaps, and build hands-on experience with realistic training designed around actual job responsibilities.",
-  primary: "Explore Careers",
-  secondary: "How It Works",
-  indicators: ["Career-focused", "Practical projects", "Free career tools"],
+  description: "Master IT and cybersecurity through interactive lessons, hands-on simulations, and real-world projects.",
+  subheading:
+    "Master IT and cybersecurity through interactive lessons, hands-on simulations, and real-world projects. Build the technical skills employers expect and prove your competence with a portfolio of practical work.",
+  primary: "Start Learning",
+  secondary: "Explore Learning Paths",
 } as const;
 
-export const challenge = {
-  eyebrow: "THE CHALLENGE",
-  title: "Knowing cybersecurity isn't the same as doing cybersecurity.",
-  description:
-    "You can study concepts, earn certifications, and understand security frameworks — yet still feel unprepared when an employer asks you to solve a real technical problem.",
-  cards: [
-    { title: "Theory", text: "You understand the concepts." },
-    { title: "Practice", text: "But need more real experience." },
-    { title: "Career", text: "You want to be job-ready." },
-  ],
-  statement: "CyberDrill is designed to help bridge that gap.",
-} as const;
-
-export const explore = {
-  eyebrow: "EXPLORE YOUR FUTURE",
-  title: "Not sure which cybersecurity career is right for you?",
-  description: "Start by discovering your interests or exploring the job market. No account required.",
-  tools: [
-    {
-      title: "Career Match",
-      description: "Find cybersecurity roles that fit your interests, personality, strengths, and preferred work style.",
-      badge: "Free assessment",
-      action: "Find My Career",
-      href: "/careers/match",
-    },
-    {
-      title: "Career Insights",
-      description: "Explore cybersecurity salaries, hiring demand, trending technical skills, and career opportunities.",
-      badge: "Free research tool",
-      action: "Explore Insights",
-      href: "/careers/insights",
-    },
-  ],
-  preview: "Preview page. Not available yet.",
-} as const;
-
-export const howItWorks = {
-  eyebrow: "HOW CYBERDRILL WORKS",
-  title: "One clear path. Four connected steps.",
-  description: "From choosing a cybersecurity career to demonstrating what you've learned.",
-  steps: [
-    {
-      title: "Choose Your Target Job",
-      description: "Select a cybersecurity role based on your interests and career goals.",
-    },
-    {
-      title: "Identify Your Skill Gaps",
-      description: "Take a practical assessment to understand your current technical strengths and weaknesses.",
-    },
-    {
-      title: "Train for the Job",
-      description: "Work through focused lessons, realistic workplace scenarios, and guided home lab projects.",
-    },
-    {
-      title: "Demonstrate Your Skills",
-      description: "Complete independent challenges and document your practical competencies in a portfolio.",
-    },
-  ],
-  note: "Steps 2 to 4 are in development.",
-  action: "Learn How It Works",
-} as const;
-
-export const pathways = {
-  eyebrow: "CAREER PATHWAYS",
-  title: "Train for the job you actually want.",
-  description: "Explore role-specific pathways built around practical responsibilities.",
-  featured: {
-    title: "Vulnerability Management Analyst",
-    badge: "First planned pathway",
-    description: "Learn to discover, analyze, prioritize, and manage security vulnerabilities across enterprise systems.",
-    skills: ["Nessus", "Risk Analysis", "Remediation", "Reporting"],
-    action: "Explore This Pathway",
-    href: "/careers/vulnerability-management-analyst",
+export const features = [
+  {
+    id: "learn",
+    label: "01 Learn",
+    title: "Understand how it really works.",
+    description:
+      "Short, focused lessons explain the concepts behind Windows administration, networking and security, with the commands and examples you'll actually use on the job.",
+    points: [
+      "Bite-sized lessons organized into learning paths",
+      "Real commands and examples in every lesson",
+      "Common mistakes, so you avoid them at work",
+    ],
+    action: { label: "Browse the learning path", href: "/path" },
   },
-  upcoming: ["SOC Analyst", "Cloud Security", "IAM Analyst"],
-  action: "Browse All Careers",
-} as const;
-
-export const learning = {
-  eyebrow: "LEARNING EXPERIENCE",
-  title: "Practice the work, not just the questions.",
-  description: "Develop the skills you'll need when working with actual systems and security problems.",
-  cards: [
-    { title: "Workplace Simulations", text: "Investigate realistic technical issues." },
-    { title: "Home Lab Projects", text: "Build and configure your own environments." },
-    { title: "Practical Assessments", text: "Test your ability to solve problems." },
-    { title: "Skill Portfolio", text: "Document the work you've completed." },
-  ],
-  note: "These are CyberDrill's planned learning experiences and are not yet available.",
-} as const;
+  {
+    id: "practice",
+    label: "02 Practice",
+    title: "Test yourself before it counts.",
+    description:
+      "Check your understanding with quizzes, practice exams and hands-on challenges that show you exactly what to review.",
+    points: ["Quick checks after each lesson", "Timed practice exams", "Hands-on challenges in a simulated environment"],
+    action: null,
+  },
+  {
+    id: "projects",
+    label: "03 Projects",
+    title: "Prove it with real-world projects.",
+    description:
+      "Complete realistic IT tickets on simulated Windows servers, from setting up a new server to fixing what's broken. Every project becomes experience you can talk about in interviews and add to your resume.",
+    points: [
+      "Realistic tickets with requirements, not step-by-step instructions",
+      "Automatic checks confirm your work",
+      "A project summary you can share and add to your resume (coming soon)",
+    ],
+    action: { label: "View projects", href: "/projects" },
+  },
+] as const;
 
 export const journey = {
   eyebrow: "BUILT FOR YOUR JOURNEY",

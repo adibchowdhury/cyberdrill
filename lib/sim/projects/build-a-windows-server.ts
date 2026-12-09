@@ -27,7 +27,9 @@ function registryValue(state: MachineState, path: string, name: string) {
 }
 
 export const buildAWindowsServer: SimProject = {
-  domain: "windows-administration",
+  path: "windows-administration",
+  phase: "windows-server-infrastructure",
+  module: "windows-server-deployment",
   slug: "build-a-windows-server",
   machine: windowsServer2025,
   ticket: {

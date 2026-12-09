@@ -7,7 +7,7 @@ import { commit, reduce } from "@/lib/sim/engine";
 import { OS_BUILD } from "@/lib/sim/types";
 import { execPowerShell } from "@/lib/sim/powershell";
 import type { SimWindow } from "@/lib/sim/types";
-import { consoleToLaunch, useSim } from "./sim-context";
+import { consoleToLaunch, useDemoInput, useDemoRun, useDemoSeed, useSim } from "./sim-context";
 
 const POWERSHELL_HEADER = ["Windows PowerShell", "Copyright (C) Microsoft Corporation. All rights reserved.", ""];
 const COMMAND_HEADER = [`Microsoft Windows [Version ${OS_BUILD}]`, "(c) Microsoft Corporation. All rights reserved.", ""];
@@ -19,9 +19,12 @@ export function TerminalWindow({ win }: { win: SimWindow }) {
 }
 
 function TerminalSession({ win, kind, cwd }: { win: SimWindow; kind: "powershell" | "cmd"; cwd: string }) {
-  const { state, dispatch, restart, openLaunch } = useSim();
+  const { state, dispatch, restart, openLaunch, stateRef } = useSim();
+  const demoTyped = useDemoInput();
+  const demoRun = useDemoRun();
+  const seed = useDemoSeed();
   const header = kind === "powershell" ? POWERSHELL_HEADER : COMMAND_HEADER;
-  const [lines, setLines] = useState(header);
+  const [lines, setLines] = useState(() => seed ?? header);
   const [input, setInput] = useState("");
   const [history, setHistory] = useState<string[]>([]);
   const [cursor, setCursor] = useState(-1);
@@ -29,11 +32,13 @@ function TerminalSession({ win, kind, cwd }: { win: SimWindow; kind: "powershell
   const [pending, setPending] = useState<import("@/lib/sim/types").Action | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const demoRunRef = demoRun;
   const prompt = kind === "powershell" ? `PS ${cwd}> ` : `${cwd}>`;
+  const demo = demoTyped !== null;
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
-  }, [lines, input]);
+  }, [lines, input, demoTyped]);
 
   function answer(line: string) {
     if (!pending) return;
@@ -66,17 +71,25 @@ function TerminalSession({ win, kind, cwd }: { win: SimWindow; kind: "powershell
       answer(line);
       return;
     }
+    const current = stateRef?.current ?? state;
     const nextHistory = [...history, line];
     const context = { cwd, history: nextHistory, now: new Date() };
-    const result = kind === "powershell" ? execPowerShell(state, context, line) : execCmd(state, context, line);
+    const result = kind === "powershell" ? execPowerShell(current, context, line) : execCmd(current, context, line);
     if (result.clear) setLines(header);
-    else setLines((current) => [...current, `${prompt}${line}`, ...result.lines]);
+    else setLines((existing) => [...existing, `${prompt}${line}`, ...result.lines]);
     setHistory(nextHistory);
     setCursor(-1);
     setDraft("");
     setInput("");
     if (result.confirm) setPending(result.confirm.action);
     if (result.launch) openLaunch(consoleToLaunch(result.launch));
+    if (demo && stateRef) {
+      let next = result.restart ? { ...result.state, desktop: current.desktop } : result.state;
+      if (!result.restart && result.cwd !== cwd) next = reduce(next, { type: "ui.patch", id: win.id, payload: { app: kind, cwd: result.cwd } }, new Date().toISOString());
+      dispatch({ type: "replace", state: next });
+      if (result.exit) dispatch({ type: "ui.close", id: win.id });
+      return;
+    }
     if (result.restart) {
       dispatch({ type: "replace", state: result.state });
       restart(true);
@@ -87,6 +100,14 @@ function TerminalSession({ win, kind, cwd }: { win: SimWindow; kind: "powershell
     if (next !== state) dispatch({ type: "replace", state: next });
     if (result.exit) dispatch({ type: "ui.close", id: win.id });
   }
+
+  useEffect(() => {
+    if (!demoRunRef) return;
+    demoRunRef.current = submit;
+    return () => {
+      demoRunRef.current = null;
+    };
+  });
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") {
@@ -135,7 +156,9 @@ function TerminalSession({ win, kind, cwd }: { win: SimWindow; kind: "powershell
     <div
       ref={scroller}
       className={`h-full overflow-auto px-3 py-2 font-mono text-[13px] leading-5 ${dark ? "bg-[#012456] text-[#f2f2f2]" : "bg-black text-[#cccccc]"}`}
-      onMouseDown={() => inputRef.current?.focus()}
+      onMouseDown={() => {
+        if (!demo) inputRef.current?.focus();
+      }}
     >
       {lines.map((line, index) => (
         <div key={`${index}-${line}`} className="whitespace-pre-wrap break-all">
@@ -146,15 +169,22 @@ function TerminalSession({ win, kind, cwd }: { win: SimWindow; kind: "powershell
         className="flex"
         onSubmit={(event) => {
           event.preventDefault();
+          if (demo) return;
           if (pending || input.trim()) submit(input);
         }}
       >
         <span className="whitespace-pre">{prompt}</span>
         <input
           ref={inputRef}
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          onKeyDown={onKeyDown}
+          value={demo ? demoTyped : input}
+          readOnly={demo}
+          tabIndex={demo ? -1 : undefined}
+          onChange={(event) => {
+            if (!demo) setInput(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            if (!demo) onKeyDown(event);
+          }}
           aria-label={kind === "powershell" ? "Windows PowerShell command" : "Command Prompt command"}
           spellCheck={false}
           autoCapitalize="off"

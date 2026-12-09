@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { TopicChips } from "@/components/path/topic-chips";
 import { lessonPath, modulePath, projectPath, type Lesson, type Module, type Phase } from "@/lib/path/data";
-import { projectAction, type PathProgress } from "@/lib/path/progress";
+import { lessonStorageKey } from "@/lib/path/keys";
+import { lessonCompleted, projectAction, type PathProgress } from "@/lib/path/progress";
 
 const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -26,7 +27,17 @@ function StepLine({ first, last, muted }: { first: boolean; last: boolean; muted
   );
 }
 
-export function Roadmap({ phase, progress, contentKeys }: { phase: Phase; progress: PathProgress; contentKeys: string[] }) {
+export function Roadmap({
+  pathSlug,
+  phase,
+  progress,
+  contentKeys,
+}: {
+  pathSlug: string;
+  phase: Phase;
+  progress: PathProgress | null;
+  contentKeys: string[];
+}) {
   const [openNumbers, setOpenNumbers] = useState<number[]>(() => openByDefault(phase));
   const allOpen = phase.modules.every((item) => openNumbers.includes(item.number));
 
@@ -49,6 +60,7 @@ export function Roadmap({ phase, progress, contentKeys }: { phase: Phase; progre
         {phase.modules.map((pathModule, index) => (
           <li key={pathModule.number} id={pathModule.status === "available" ? "current-module" : undefined}>
             <ModuleBlock
+              pathSlug={pathSlug}
               phase={phase}
               pathModule={pathModule}
               progress={progress}
@@ -66,6 +78,7 @@ export function Roadmap({ phase, progress, contentKeys }: { phase: Phase; progre
 }
 
 function ModuleBlock({
+  pathSlug,
   phase,
   pathModule,
   progress,
@@ -75,9 +88,10 @@ function ModuleBlock({
   first,
   last,
 }: {
+  pathSlug: string;
   phase: Phase;
   pathModule: Module;
-  progress: PathProgress;
+  progress: PathProgress | null;
   contentKeys: string[];
   open: boolean;
   onToggle: () => void;
@@ -106,7 +120,7 @@ function ModuleBlock({
           </span>
         </div>
         <div className="min-w-0 flex-1 py-1">
-          <Link href={modulePath(phase.slug, pathModule.slug)} className={`text-[15px] font-semibold text-foreground hover:text-accent ${focusRing}`}>
+          <Link href={modulePath(pathSlug, phase.slug, pathModule.slug)} className={`text-[15px] font-semibold text-foreground hover:text-accent ${focusRing}`}>
             <span className="sr-only">Module {pathModule.number}. </span>
             {pathModule.title}
           </Link>
@@ -126,34 +140,59 @@ function ModuleBlock({
           {project.lessons.map((lesson) => (
             <LessonRow
               key={lesson.slug}
+              pathSlug={pathSlug}
               phase={phase}
               pathModule={pathModule}
               lesson={lesson}
-              linked={available || contentKeys.includes(`${pathModule.number}:${lesson.number}`)}
+              linked={available || contentKeys.includes(lessonStorageKey(pathSlug, pathModule.number, lesson.number))}
+              progress={progress}
             />
           ))}
-          <ProjectRow phase={phase} pathModule={pathModule} progress={progress} muted={!available} last={last} />
+          <ProjectRow pathSlug={pathSlug} phase={phase} pathModule={pathModule} progress={progress} muted={!available} last={last} />
         </div>
       ) : null}
     </div>
   );
 }
 
-function LessonRow({ phase, pathModule, lesson, linked }: { phase: Phase; pathModule: Module; lesson: Lesson; linked: boolean }) {
+function LessonRow({
+  pathSlug,
+  phase,
+  pathModule,
+  lesson,
+  linked,
+  progress,
+}: {
+  pathSlug: string;
+  phase: Phase;
+  pathModule: Module;
+  lesson: Lesson;
+  linked: boolean;
+  progress: PathProgress | null;
+}) {
+  const waiting = linked && progress === null;
+  const done = linked && Boolean(progress && lessonCompleted(progress, pathSlug, pathModule.number, lesson.number));
   const title = (
     <>
       {lesson.title}
-      {linked ? <span className="sr-only"> Not started</span> : null}
+      {linked ? <span className="sr-only">{waiting ? " Loading status" : done ? " Completed" : " Not started"}</span> : null}
     </>
   );
   return (
     <div className="relative flex min-h-11 items-center gap-3 py-0.5">
       <StepLine first={false} last={false} muted={!linked} />
       <div className={`relative z-10 grid w-14 shrink-0 place-items-center ${linked ? "" : "opacity-60"}`}>
-        <span aria-hidden="true" className="relative z-10 h-7 w-7 rounded-full border-2 border-muted bg-background" />
+        {waiting ? (
+          <span aria-hidden="true" className="relative z-10 h-7 w-7 animate-pulse rounded-full bg-raised motion-reduce:animate-none" />
+        ) : (
+          <span
+            aria-hidden="true"
+            className={`relative z-10 h-7 w-7 rounded-full border-2 ${done ? "border-success bg-success" : "border-muted bg-background"}`}
+          />
+        )}
       </div>
       {linked ? (
-        <Link href={lessonPath(phase.slug, pathModule.slug, lesson.slug)} className={`min-w-0 flex-1 py-1 text-[15px] text-muted hover:text-foreground ${focusRing}`}>
+        <Link href={lessonPath(pathSlug, phase.slug, pathModule.slug, lesson.slug)} className={`min-w-0 flex-1 py-1 text-[15px] hover:text-foreground ${focusRing} ${done ? "text-foreground" : "text-muted"}`}>
           {title}
         </Link>
       ) : (
@@ -164,20 +203,22 @@ function LessonRow({ phase, pathModule, lesson, linked }: { phase: Phase; pathMo
 }
 
 function ProjectRow({
+  pathSlug,
   phase,
   pathModule,
   progress,
   muted,
   last,
 }: {
+  pathSlug: string;
   phase: Phase;
   pathModule: Module;
-  progress: PathProgress;
+  progress: PathProgress | null;
   muted: boolean;
   last: boolean;
 }) {
   const project = pathModule.project;
-  const status = progress.projects[project.slug] ?? "not-started";
+  const status = progress?.projects[project.slug] ?? "not-started";
   return (
     <div className="relative flex items-center gap-3 py-4">
       <StepLine first={false} last={last} muted={muted} />
@@ -192,7 +233,7 @@ function ProjectRow({
           {muted ? (
             <p className="text-sm text-muted">Coming soon</p>
           ) : (
-            <Link href={projectPath(phase.slug, pathModule.slug, project.slug)} className={primaryButton}>
+            <Link href={projectPath(pathSlug, phase.slug, pathModule.slug, project.slug)} className={primaryButton}>
               {projectAction(status)}
             </Link>
           )}

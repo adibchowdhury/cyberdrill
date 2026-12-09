@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
       if (methods.includes("recovery")) {
         return recoveryRedirect(request, safeNext(next, "/reset-password"));
       }
-      return NextResponse.redirect(new URL(safeNext(next, "/"), request.url));
+      return NextResponse.redirect(new URL(safeNext(next, "/dashboard"), request.url));
     }
     if (next === "/reset-password") {
       return NextResponse.redirect(new URL("/forgot-password?error=link_invalid", request.url));
@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
   } else if (tokenHash && type) {
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
     if (!error) {
-      const destination = type === "recovery" ? safeNext(next, "/reset-password") : safeNext(next, "/");
+      const destination = type === "recovery" ? safeNext(next, "/reset-password") : safeNext(next, "/dashboard");
       if (type === "recovery") {
         return recoveryRedirect(request, destination);
       }

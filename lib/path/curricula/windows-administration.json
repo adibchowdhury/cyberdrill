@@ -1,0 +1,4327 @@
+{
+  "domain": {
+    "slug": "windows-administration",
+    "title": "Windows Administration"
+  },
+  "phases": [
+    {
+      "number": 1,
+      "title": "Windows Foundations",
+      "slug": "windows-foundations",
+      "shortName": "Foundations",
+      "icon": "Monitor",
+      "modules": [
+        {
+          "number": 1,
+          "title": "Windows Architecture",
+          "slug": "windows-architecture",
+          "topics": [
+            "Kernel",
+            "user mode",
+            "kernel mode",
+            "HAL",
+            "system components",
+            "Windows editions"
+          ],
+          "format": "short",
+          "launch": true,
+          "tier": "free",
+          "project": {
+            "slug": "choose-the-right-windows-edition",
+            "title": "Choose the Right Windows Edition",
+            "scenario": "Three departments need new PCs with different requirements. Recommend the right Windows edition for each and document why.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "User mode vs kernel mode"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The kernel, HAL and drivers"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Key system processes"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Windows editions and what each includes"
+              }
+            ]
+          }
+        },
+        {
+          "number": 2,
+          "title": "Hardware & Firmware",
+          "slug": "hardware-and-firmware",
+          "topics": [
+            "BIOS",
+            "UEFI",
+            "TPM",
+            "Secure Boot",
+            "CPU",
+            "RAM",
+            "drivers"
+          ],
+          "launch": true,
+          "tier": "free",
+          "project": {
+            "slug": "prepare-a-pc-for-windows-11",
+            "title": "Prepare a PC for Windows 11",
+            "scenario": "Decide which office PCs can run Windows 11 and configure the firmware on the ones that can.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Identify CPU, RAM and storage"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "BIOS vs UEFI"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "TPM and Secure Boot"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Firmware settings and boot order"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Install and update device drivers"
+              }
+            ]
+          }
+        },
+        {
+          "number": 3,
+          "title": "Windows Installation",
+          "slug": "windows-installation",
+          "topics": [
+            "ISO images",
+            "installation media",
+            "partitions",
+            "upgrades",
+            "unattended installation"
+          ],
+          "launch": true,
+          "tier": "free",
+          "project": {
+            "slug": "install-windows-on-a-new-workstation",
+            "title": "Install Windows on a New Workstation",
+            "scenario": "A new PC arrived with a blank drive. Install Windows, partition it correctly and complete setup for a staff member.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Create installation media from an ISO"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Partition styles and installation partitions"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Clean install vs in-place upgrade"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Complete out-of-box setup"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Automate installs with an answer file"
+              }
+            ]
+          }
+        },
+        {
+          "number": 4,
+          "title": "Windows Configuration",
+          "slug": "windows-configuration",
+          "topics": [
+            "Settings",
+            "Control Panel",
+            "MMC",
+            "administrative tools",
+            "environment variables"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "configure-a-workstation-to-standard",
+            "title": "Configure a Workstation to Standard",
+            "scenario": "Bring a freshly installed workstation in line with the company's configuration checklist.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Settings vs Control Panel"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Microsoft Management Console and snap-ins"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Administrative tools you will use daily"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Environment variables and the PATH"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "System properties: name, performance and startup"
+              }
+            ]
+          }
+        },
+        {
+          "number": 5,
+          "title": "PowerShell Fundamentals",
+          "slug": "powershell-fundamentals",
+          "topics": [
+            "Cmdlets",
+            "pipelines",
+            "variables",
+            "objects",
+            "modules"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "build-a-system-inventory-report",
+            "title": "Build a System Inventory Report",
+            "scenario": "IT needs a report of a server's name, OS version, disk space and installed updates. Produce it with PowerShell.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Cmdlets, verb-noun naming and Get-Help"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The pipeline and objects"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Filter, sort and select"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Variables and basic types"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Format and export output"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Modules and finding commands"
+              }
+            ]
+          }
+        },
+        {
+          "number": 6,
+          "title": "Filesystem Management",
+          "slug": "filesystem-management",
+          "topics": [
+            "NTFS",
+            "FAT32",
+            "ReFS",
+            "file attributes",
+            "junctions",
+            "symbolic links"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "organize-a-department-drive",
+            "title": "Organize a Department Drive",
+            "scenario": "A department's shared drive is full of duplicates, hidden files and broken links. Clean it up safely.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "NTFS, FAT32 and ReFS compared"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "File attributes"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Paths, names and Windows naming rules"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Junctions and symbolic links"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Compression and file properties"
+              }
+            ]
+          }
+        },
+        {
+          "number": 7,
+          "title": "Storage Management",
+          "slug": "storage-management",
+          "topics": [
+            "Disk Management",
+            "DiskPart",
+            "GPT",
+            "MBR",
+            "RAID",
+            "Storage Spaces"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "add-storage-to-a-server",
+            "title": "Add Storage to a Server",
+            "scenario": "A server is running out of space. Add disks, build resilient storage and extend the data volume without losing data.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Disk Management basics"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "GPT vs MBR disks"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Create, extend and shrink volumes"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Manage disks with DiskPart"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "RAID levels and trade-offs"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Storage Spaces"
+              }
+            ]
+          }
+        },
+        {
+          "number": 8,
+          "title": "Windows Registry",
+          "slug": "windows-registry",
+          "topics": [
+            "Registry Editor",
+            "hives",
+            "keys",
+            "values",
+            "importing",
+            "exporting and recovery"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-a-setting-through-the-registry",
+            "title": "Fix a Setting Through the Registry",
+            "scenario": "A required setting is missing from the interface on several machines. Apply it safely through the registry and document a rollback.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Hives, keys and values"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Navigate with Registry Editor"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Read and change values with PowerShell"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Export and import keys"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Back up and recover the registry"
+              }
+            ]
+          }
+        },
+        {
+          "number": 9,
+          "title": "Processes & Threads",
+          "slug": "processes-and-threads",
+          "topics": [
+            "Task Manager",
+            "Process Explorer",
+            "resource utilization",
+            "process management"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "find-what-is-slowing-the-server",
+            "title": "Find What Is Slowing the Server",
+            "scenario": "Staff say a server is crawling. Identify the processes responsible and resolve it without disrupting users.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Processes, threads and handles"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Task Manager in depth"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Process Explorer"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Find what is using CPU, memory and disk"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "End processes safely and set priority"
+              }
+            ]
+          }
+        },
+        {
+          "number": 10,
+          "title": "Windows Services",
+          "slug": "windows-services",
+          "topics": [
+            "Services MMC",
+            "service accounts",
+            "dependencies",
+            "startup types",
+            "service recovery"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-a-service-that-will-not-start",
+            "title": "Fix a Service That Will Not Start",
+            "scenario": "A business application's service fails after every reboot. Find out why and make it start reliably.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What services are"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The Services console and sc.exe"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Startup types"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Service accounts"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Dependencies"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Recovery options"
+              }
+            ]
+          }
+        },
+        {
+          "number": 11,
+          "title": "Scheduled Tasks",
+          "slug": "scheduled-tasks",
+          "topics": [
+            "Task Scheduler",
+            "triggers",
+            "actions",
+            "execution permissions"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "automate-nightly-maintenance",
+            "title": "Automate Nightly Maintenance",
+            "scenario": "Someone runs cleanup scripts by hand every evening. Schedule them to run reliably and verify they did.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Task Scheduler basics"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Triggers and conditions"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Actions and arguments"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Run-as accounts and permissions"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Read task history"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Core Systems Administration",
+      "slug": "core-systems-administration",
+      "shortName": "Core Administration",
+      "icon": "Settings",
+      "modules": [
+        {
+          "number": 12,
+          "title": "Local Users & Groups",
+          "slug": "local-users-and-groups",
+          "topics": [
+            "Local accounts",
+            "built-in groups",
+            "account policies",
+            "LAPS"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "set-up-accounts-on-a-shared-workstation",
+            "title": "Set Up Accounts on a Shared Workstation",
+            "scenario": "Several staff share a front-desk PC. Give each the right access and secure the local administrator account.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Local and built-in accounts"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Built-in groups and their rights"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Create and manage users and groups"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Local account policies"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Manage local admin passwords with LAPS"
+              }
+            ]
+          }
+        },
+        {
+          "number": 13,
+          "title": "Access Control",
+          "slug": "access-control",
+          "topics": [
+            "NTFS permissions",
+            "ACLs",
+            "inheritance",
+            "ownership",
+            "effective access"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-the-department-folder-permissions",
+            "title": "Fix the Department Folder Permissions",
+            "scenario": "Some staff get access denied while others see folders they should not. Redesign access and prove it works.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "NTFS permissions"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "ACLs and access control entries"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Inheritance"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Ownership"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Effective access"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Manage permissions with icacls and Get-Acl"
+              }
+            ]
+          }
+        },
+        {
+          "number": 14,
+          "title": "Software Management",
+          "slug": "software-management",
+          "topics": [
+            "MSI",
+            "EXE",
+            "WinGet",
+            "installation",
+            "removal",
+            "silent deployment"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "roll-out-a-business-application",
+            "title": "Roll Out a Business Application",
+            "scenario": "Finance needs a new application on 20 PCs by Monday. Install it silently and confirm every install.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "MSI vs EXE installers"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Install and uninstall software"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Silent installs and switches"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Install software with WinGet"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Deploy software to many machines"
+              }
+            ]
+          }
+        },
+        {
+          "number": 15,
+          "title": "Driver Management",
+          "slug": "driver-management",
+          "topics": [
+            "Device Manager",
+            "PnPUtil",
+            "driver installation",
+            "rollback"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "recover-from-a-bad-driver-update",
+            "title": "Recover From a Bad Driver Update",
+            "scenario": "After updates, a workstation's network adapter stopped working. Restore it and stop it happening again.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Device Manager"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Install and update drivers"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "PnPUtil and the driver store"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Roll back a bad driver"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Driver signing"
+              }
+            ]
+          }
+        },
+        {
+          "number": 16,
+          "title": "Windows Networking",
+          "slug": "windows-networking",
+          "topics": [
+            "TCP/IP",
+            "IPv4",
+            "IPv6",
+            "subnetting",
+            "gateways",
+            "network adapters"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "configure-networking-for-a-new-office",
+            "title": "Configure Networking for a New Office",
+            "scenario": "A small office is moving to a new subnet. Plan the addresses and configure every device.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "TCP/IP and the OSI model in practice"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "IPv4 addressing and subnetting"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "IPv6 basics"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Gateways and routing"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Configure network adapters"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "DNS client settings"
+              }
+            ]
+          }
+        },
+        {
+          "number": 17,
+          "title": "Network Troubleshooting",
+          "slug": "network-troubleshooting",
+          "topics": [
+            "Ping",
+            "tracert",
+            "ipconfig",
+            "netstat",
+            "nslookup",
+            "Wireshark"
+          ],
+          "thirdPartyTools": [
+            "Wireshark"
+          ],
+          "simulation": "generic",
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "restore-connectivity-for-a-department",
+            "title": "Restore Connectivity for a Department",
+            "scenario": "A department lost access to the file server and the internet. Find the cause and fix it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "A layered troubleshooting approach"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "ping and tracert"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "ipconfig and nslookup"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "netstat and open connections"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Packet captures with a protocol analyzer"
+              }
+            ]
+          }
+        },
+        {
+          "number": 18,
+          "title": "File & Printer Sharing",
+          "slug": "file-and-printer-sharing",
+          "topics": [
+            "SMB",
+            "share permissions",
+            "network drives",
+            "Print Management"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "set-up-shared-files-and-printing",
+            "title": "Set Up Shared Files and Printing",
+            "scenario": "A new team needs a shared folder and a printer that every member can use.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "SMB shares"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Share vs NTFS permissions"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Map network drives"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Print Management"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Share and deploy printers"
+              }
+            ]
+          }
+        },
+        {
+          "number": 19,
+          "title": "Remote Administration",
+          "slug": "remote-administration",
+          "topics": [
+            "RDP",
+            "WinRM",
+            "RSAT",
+            "Windows Admin Center",
+            "remote MMC"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "manage-servers-without-leaving-your-desk",
+            "title": "Manage Servers Without Leaving Your Desk",
+            "scenario": "IT wants to stop walking to the server room. Enable and secure remote management for every server.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Remote Desktop"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "WinRM and PowerShell remoting"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "RSAT tools"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Windows Admin Center"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Remote MMC consoles"
+              }
+            ]
+          }
+        },
+        {
+          "number": 20,
+          "title": "PowerShell Automation",
+          "slug": "powershell-automation",
+          "topics": [
+            "Functions",
+            "scripting",
+            "error handling",
+            "remoting",
+            "bulk administration",
+            "DSC"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "automate-new-hire-setup",
+            "title": "Automate New-Hire Setup",
+            "scenario": "Account and folder setup for each new hire takes an hour. Automate it with a reliable script.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Scripts and execution policy"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Functions and parameters"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Error handling"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Loop over many objects"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Remoting at scale"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Desired State Configuration basics"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Windows Server Infrastructure",
+      "slug": "windows-server-infrastructure",
+      "shortName": "Server Infrastructure",
+      "icon": "Server",
+      "modules": [
+        {
+          "number": 21,
+          "title": "Windows Server Deployment",
+          "slug": "windows-server-deployment",
+          "topics": [
+            "Server Core",
+            "Desktop Experience",
+            "installation",
+            "configuration"
+          ],
+          "project": {
+            "slug": "build-a-windows-server",
+            "title": "Build a Windows Server",
+            "status": "available",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Windows Server editions and when to use each"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Server Core vs Desktop Experience"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Set a static IP, DNS servers and hostname"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Install roles and features with Server Manager"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Manage a server remotely (RDP, Windows Admin Center)"
+              }
+            ],
+            "scenario": "The office's new file server has Windows Server installed. Finish setting it up so staff can use it and IT can manage it remotely."
+          },
+          "launch": false,
+          "tier": "pro"
+        },
+        {
+          "number": 22,
+          "title": "Server Roles & Features",
+          "slug": "server-roles-and-features",
+          "topics": [
+            "Server Manager",
+            "role installation",
+            "feature management"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "prepare-a-server-for-its-new-roles",
+            "title": "Prepare a Server for Its New Roles",
+            "scenario": "A new server must host file and web services. Install exactly what is needed and nothing more.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Roles vs features"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The Add Roles and Features wizard"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Install features with PowerShell"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Role dependencies"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Remove roles safely"
+              }
+            ]
+          }
+        },
+        {
+          "number": 23,
+          "title": "Active Directory Fundamentals",
+          "slug": "active-directory-fundamentals",
+          "topics": [
+            "AD DS",
+            "domains",
+            "forests",
+            "trees",
+            "trusts",
+            "domain controllers"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "build-the-company-s-first-domain",
+            "title": "Build the Company's First Domain",
+            "scenario": "The company has outgrown workgroups. Stand up Active Directory and join the first machines.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Domains, trees and forests"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Domain controllers"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Trusts"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Active Directory and DNS"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Promote a domain controller"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Join computers to a domain"
+              }
+            ]
+          }
+        },
+        {
+          "number": 24,
+          "title": "Active Directory Administration",
+          "slug": "active-directory-administration",
+          "topics": [
+            "ADUC",
+            "ADAC",
+            "OUs",
+            "users",
+            "groups",
+            "delegation"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "onboard-and-offboard-employees",
+            "title": "Onboard and Offboard Employees",
+            "scenario": "Three new hires start and one employee leaves today. Handle all of it correctly.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "ADUC and ADAC"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Design an OU structure"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Manage users"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Manage groups"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Delegate control"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Bulk changes with PowerShell"
+              }
+            ]
+          }
+        },
+        {
+          "number": 25,
+          "title": "Advanced Active Directory",
+          "slug": "advanced-active-directory",
+          "topics": [
+            "FSMO roles",
+            "replication",
+            "sites",
+            "subnets",
+            "Global Catalog"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "add-a-branch-office-domain-controller",
+            "title": "Add a Branch Office Domain Controller",
+            "scenario": "A branch office opens. Deploy a domain controller there and make replication and logons work.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "FSMO roles"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Replication"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Sites and subnets"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "The Global Catalog"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Check domain controller health"
+              }
+            ]
+          }
+        },
+        {
+          "number": 26,
+          "title": "Group Policy Management",
+          "slug": "group-policy-management",
+          "topics": [
+            "GPMC",
+            "GPOs",
+            "inheritance",
+            "precedence",
+            "filtering",
+            "loopback processing"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "standardize-workstations-with-group-policy",
+            "title": "Standardize Workstations With Group Policy",
+            "scenario": "Every workstation needs the same drives, printers and security settings without visiting each one.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "GPMC and GPOs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Create and link GPOs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Inheritance and precedence"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Security filtering"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Loopback processing"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Verify with gpresult"
+              }
+            ]
+          }
+        },
+        {
+          "number": 27,
+          "title": "DNS Administration",
+          "slug": "dns-administration",
+          "topics": [
+            "Zones",
+            "records",
+            "forwarders",
+            "reverse lookup",
+            "dynamic updates"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-name-resolution-across-the-company",
+            "title": "Fix Name Resolution Across the Company",
+            "scenario": "Some names resolve and others do not. Repair the zones and configure forwarding.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Zones"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Record types"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Forwarders"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Reverse lookup zones"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Dynamic updates"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Troubleshoot DNS"
+              }
+            ]
+          }
+        },
+        {
+          "number": 28,
+          "title": "DHCP Administration",
+          "slug": "dhcp-administration",
+          "topics": [
+            "Scopes",
+            "leases",
+            "reservations",
+            "exclusions",
+            "options",
+            "failover"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "set-up-dhcp-for-a-new-floor",
+            "title": "Set Up DHCP for a New Floor",
+            "scenario": "A new floor of staff needs addresses. Configure DHCP with reservations for printers and make it resilient.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Scopes"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Leases"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Reservations and exclusions"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "DHCP options"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "DHCP failover"
+              }
+            ]
+          }
+        },
+        {
+          "number": 29,
+          "title": "File Server Administration",
+          "slug": "file-server-administration",
+          "topics": [
+            "SMB",
+            "DFS",
+            "FSRM",
+            "quotas",
+            "access-based enumeration"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "build-a-departmental-file-server",
+            "title": "Build a Departmental File Server",
+            "scenario": "Three departments need shared storage with quotas, the right access and one path that never changes.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "SMB shares on servers"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "DFS Namespaces"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "DFS Replication"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "FSRM quotas and file screens"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Access-based enumeration"
+              }
+            ]
+          }
+        },
+        {
+          "number": 30,
+          "title": "Print Server Administration",
+          "slug": "print-server-administration",
+          "topics": [
+            "Printer deployment",
+            "drivers",
+            "queues",
+            "permissions"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "centralize-the-office-printers",
+            "title": "Centralize the Office Printers",
+            "scenario": "Printers are installed by hand on every PC. Move them to a print server and deploy them automatically.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Install a print server"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Printer drivers"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Queues and the spooler"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Printer permissions"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Deploy printers by policy"
+              }
+            ]
+          }
+        },
+        {
+          "number": 31,
+          "title": "Certificate Services",
+          "slug": "certificate-services",
+          "topics": [
+            "AD CS",
+            "PKI",
+            "certificate authorities",
+            "templates",
+            "enrollment",
+            "revocation"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "issue-certificates-for-internal-services",
+            "title": "Issue Certificates for Internal Services",
+            "scenario": "Internal websites show certificate warnings. Set up an internal CA and issue trusted certificates.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "PKI basics"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Install a certificate authority"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Certificate templates"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Enrollment and auto-enrollment"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Revocation"
+              }
+            ]
+          }
+        },
+        {
+          "number": 32,
+          "title": "IIS Administration",
+          "slug": "iis-administration",
+          "topics": [
+            "Websites",
+            "application pools",
+            "bindings",
+            "HTTPS",
+            "logging"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "host-the-company-intranet",
+            "title": "Host the Company Intranet",
+            "scenario": "Publish the intranet site securely over HTTPS with its own application pool.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Install IIS"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Sites and bindings"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Application pools"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Configure HTTPS"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "IIS logging"
+              }
+            ]
+          }
+        },
+        {
+          "number": 33,
+          "title": "Remote Desktop Services",
+          "slug": "remote-desktop-services",
+          "topics": [
+            "Session hosts",
+            "gateways",
+            "licensing",
+            "connection brokers"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "give-remote-staff-a-desktop",
+            "title": "Give Remote Staff a Desktop",
+            "scenario": "Staff need to reach a work desktop from home. Deploy Remote Desktop Services securely.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Remote Desktop Services roles"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Session hosts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "The connection broker"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "RD Gateway"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "RDS licensing"
+              }
+            ]
+          }
+        },
+        {
+          "number": 34,
+          "title": "Windows Deployment",
+          "slug": "windows-deployment",
+          "topics": [
+            "WDS",
+            "PXE",
+            "DISM",
+            "Sysprep",
+            "imaging",
+            "provisioning"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "image-twenty-new-laptops",
+            "title": "Image Twenty New Laptops",
+            "scenario": "Twenty laptops arrive tomorrow. Build a standard image and deploy it over the network.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "WDS and PXE boot"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Capture and customize images"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Sysprep"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Service images with DISM"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Provisioning packages"
+              }
+            ]
+          }
+        },
+        {
+          "number": 35,
+          "title": "Time Synchronization",
+          "slug": "time-synchronization",
+          "topics": [
+            "NTP",
+            "Windows Time Service",
+            "domain time hierarchy"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-time-drift-breaking-logons",
+            "title": "Fix Time Drift Breaking Logons",
+            "scenario": "Users on some machines cannot sign in. Trace it to time drift and fix the time hierarchy.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why time matters for Kerberos"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The Windows Time service"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Configure NTP"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "The domain time hierarchy"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot time drift"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Enterprise Infrastructure",
+      "slug": "enterprise-infrastructure",
+      "shortName": "Enterprise Infrastructure",
+      "icon": "Network",
+      "modules": [
+        {
+          "number": 36,
+          "title": "Virtualization Fundamentals",
+          "slug": "virtualization-fundamentals",
+          "topics": [
+            "Hypervisors",
+            "virtual machines",
+            "virtual networking"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "plan-a-move-to-virtual-servers",
+            "title": "Plan a Move to Virtual Servers",
+            "scenario": "The company runs five aging physical servers. Plan how to consolidate them onto one host.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Type 1 and Type 2 hypervisors"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Virtual machines and resources"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Virtual networking"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Virtual disks"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Snapshots and their limits"
+              }
+            ]
+          }
+        },
+        {
+          "number": 37,
+          "title": "Microsoft Hyper-V",
+          "slug": "microsoft-hyper-v",
+          "topics": [
+            "VM deployment",
+            "virtual switches",
+            "checkpoints",
+            "replication"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "build-a-hyper-v-host",
+            "title": "Build a Hyper-V Host",
+            "scenario": "Set up a Hyper-V host, create the first virtual machines and protect them with replication.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Install Hyper-V"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Create and configure VMs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Virtual switches"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Checkpoints"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Hyper-V Replica"
+              }
+            ]
+          }
+        },
+        {
+          "number": 38,
+          "title": "VMware Administration",
+          "slug": "vmware-administration",
+          "topics": [
+            "ESXi",
+            "vCenter",
+            "datastores",
+            "snapshots",
+            "VM management"
+          ],
+          "thirdPartyTools": [
+            "VMware ESXi",
+            "vCenter"
+          ],
+          "simulation": "generic",
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "take-over-a-vmware-environment",
+            "title": "Take Over a VMware Environment",
+            "scenario": "Take over day-to-day management of a small VMware environment and fix its storage warnings.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "ESXi hosts"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "vCenter"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Datastores"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Snapshots"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Manage virtual machines"
+              }
+            ]
+          }
+        },
+        {
+          "number": 39,
+          "title": "Enterprise Storage",
+          "slug": "enterprise-storage",
+          "topics": [
+            "SAN",
+            "NAS",
+            "iSCSI",
+            "multipath I/O",
+            "LUNs"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "connect-servers-to-shared-storage",
+            "title": "Connect Servers to Shared Storage",
+            "scenario": "Attach two servers to shared iSCSI storage with redundant paths.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "SAN vs NAS"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "iSCSI"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Multipath I/O"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "LUNs"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Connect a server to shared storage"
+              }
+            ]
+          }
+        },
+        {
+          "number": 40,
+          "title": "High Availability",
+          "slug": "high-availability",
+          "topics": [
+            "Failover clustering",
+            "quorum",
+            "load balancing"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "make-a-critical-service-highly-available",
+            "title": "Make a Critical Service Highly Available",
+            "scenario": "The file service cannot go down during patching. Cluster it and prove failover works.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Failover clustering"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Quorum"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Cluster networks and storage"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Load balancing"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Test failover"
+              }
+            ]
+          }
+        },
+        {
+          "number": 41,
+          "title": "Backup & Recovery",
+          "slug": "backup-and-recovery",
+          "topics": [
+            "Windows Server Backup",
+            "VSS",
+            "Veeam",
+            "restoration"
+          ],
+          "thirdPartyTools": [
+            "Veeam"
+          ],
+          "simulation": "generic",
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "restore-a-deleted-folder-and-fix-backups",
+            "title": "Restore a Deleted Folder and Fix Backups",
+            "scenario": "A critical folder was deleted and nobody is sure the backups work. Restore it and fix the backup plan.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Backup types"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Windows Server Backup"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Volume Shadow Copy"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Third-party backup tools"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Restore files and systems"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Test restores"
+              }
+            ]
+          }
+        },
+        {
+          "number": 42,
+          "title": "Disaster Recovery",
+          "slug": "disaster-recovery",
+          "topics": [
+            "Recovery planning",
+            "RPO",
+            "RTO",
+            "bare-metal recovery"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "recover-from-a-failed-server",
+            "title": "Recover From a Failed Server",
+            "scenario": "A server's system drive died overnight. Rebuild it from backup within the agreed recovery time.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "RPO and RTO"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Recovery planning"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Bare-metal recovery"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Recovery runbooks"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Disaster recovery tests"
+              }
+            ]
+          }
+        },
+        {
+          "number": 43,
+          "title": "Database Administration",
+          "slug": "database-administration",
+          "topics": [
+            "SQL Server installation",
+            "services",
+            "permissions",
+            "backups"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "set-up-a-database-server-for-an-app",
+            "title": "Set Up a Database Server for an App",
+            "scenario": "A vendor application needs SQL Server. Install it securely and set up backups.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Install SQL Server"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "SQL Server services"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Logins and permissions"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Backups and restores"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Maintenance basics"
+              }
+            ]
+          }
+        },
+        {
+          "number": 44,
+          "title": "Enterprise Patch Management",
+          "slug": "enterprise-patch-management",
+          "topics": [
+            "WSUS",
+            "Configuration Manager",
+            "update policies",
+            "deployment rings"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "patch-the-company-safely",
+            "title": "Patch the Company Safely",
+            "scenario": "Last month's updates broke a key app. Build a patch process with testing rings and reporting.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Update types and cadence"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "WSUS"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Updates with Configuration Manager"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Deployment rings"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Report compliance"
+              }
+            ]
+          }
+        },
+        {
+          "number": 45,
+          "title": "Endpoint Management",
+          "slug": "endpoint-management",
+          "topics": [
+            "Microsoft Configuration Manager",
+            "software distribution",
+            "inventory"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "inventory-and-update-every-endpoint",
+            "title": "Inventory and Update Every Endpoint",
+            "scenario": "Leadership wants to know what is installed everywhere. Build the inventory and deploy a required update.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Configuration Manager overview"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Software distribution"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Hardware and software inventory"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Collections"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Compliance settings"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Windows Security Administration",
+      "slug": "windows-security-administration",
+      "shortName": "Security Administration",
+      "icon": "ShieldCheck",
+      "modules": [
+        {
+          "number": 46,
+          "title": "Windows Authentication",
+          "slug": "windows-authentication",
+          "topics": [
+            "Kerberos",
+            "NTLM",
+            "LDAP",
+            "authentication flows"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "trace-an-authentication-failure",
+            "title": "Trace an Authentication Failure",
+            "scenario": "A service account keeps failing to authenticate. Follow the flow and find the cause.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Kerberos"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "NTLM"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "LDAP"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Authentication flows step by step"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Common authentication failures"
+              }
+            ]
+          }
+        },
+        {
+          "number": 47,
+          "title": "Account Security",
+          "slug": "account-security",
+          "topics": [
+            "Password policies",
+            "account lockout",
+            "privileged accounts",
+            "gMSAs"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "secure-accounts-after-an-audit",
+            "title": "Secure Accounts After an Audit",
+            "scenario": "An audit found weak passwords and shared service accounts. Fix both.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Password policies"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Account lockout"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Privileged accounts"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Group managed service accounts"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Fine-grained password policies"
+              }
+            ]
+          }
+        },
+        {
+          "number": 48,
+          "title": "Windows Firewall",
+          "slug": "windows-firewall",
+          "topics": [
+            "Inbound rules",
+            "outbound rules",
+            "profiles",
+            "IPsec"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "lock-down-server-network-access",
+            "title": "Lock Down Server Network Access",
+            "scenario": "Servers accept far more traffic than they need. Restrict them to required services only.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Firewall profiles"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Inbound and outbound rules"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Rule order and scope"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "IPsec basics"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Manage rules with PowerShell and policy"
+              }
+            ]
+          }
+        },
+        {
+          "number": 49,
+          "title": "Endpoint Protection",
+          "slug": "endpoint-protection",
+          "topics": [
+            "Microsoft Defender Antivirus",
+            "Defender for Endpoint"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "configure-and-verify-endpoint-protection",
+            "title": "Configure and Verify Endpoint Protection",
+            "scenario": "Antivirus settings vary across machines. Standardize them and confirm protection is working.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Microsoft Defender Antivirus"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Scans and exclusions"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Tamper protection"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Defender for Endpoint overview"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Respond to detections"
+              }
+            ]
+          }
+        },
+        {
+          "number": 50,
+          "title": "Disk Encryption",
+          "slug": "disk-encryption",
+          "topics": [
+            "BitLocker",
+            "TPM",
+            "recovery keys",
+            "encryption policies"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "encrypt-company-laptops",
+            "title": "Encrypt Company Laptops",
+            "scenario": "Laptops leave the office unencrypted. Roll out BitLocker and store recovery keys safely.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "BitLocker"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "TPM and key protectors"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Recovery keys"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Encryption policies"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Recover a locked drive"
+              }
+            ]
+          }
+        },
+        {
+          "number": 51,
+          "title": "Application Control",
+          "slug": "application-control",
+          "topics": [
+            "AppLocker",
+            "App Control for Business"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "block-unapproved-software",
+            "title": "Block Unapproved Software",
+            "scenario": "Staff install whatever they want. Allow only approved applications without breaking work.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "AppLocker"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "App Control for Business"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Rule types"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Start in audit mode"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Handle blocked apps"
+              }
+            ]
+          }
+        },
+        {
+          "number": 52,
+          "title": "Security Hardening",
+          "slug": "security-hardening",
+          "topics": [
+            "CIS Benchmarks",
+            "DISA STIGs",
+            "Microsoft Security Baselines"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "harden-a-server-to-a-baseline",
+            "title": "Harden a Server to a Baseline",
+            "scenario": "A server failed a security review. Apply a baseline and document every exception.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Security baselines"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "CIS Benchmarks"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "DISA STIGs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Microsoft Security Baselines"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Apply and test hardening"
+              }
+            ]
+          }
+        },
+        {
+          "number": 53,
+          "title": "Vulnerability Management",
+          "slug": "vulnerability-management",
+          "topics": [
+            "Nessus",
+            "Tenable",
+            "authenticated scanning",
+            "remediation"
+          ],
+          "thirdPartyTools": [
+            "Nessus",
+            "Tenable"
+          ],
+          "simulation": "generic",
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "run-a-vulnerability-management-cycle",
+            "title": "Run a Vulnerability Management Cycle",
+            "scenario": "The first credentialed scan fails. Fix it, scan, prioritize the findings and verify the fixes.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Scanning concepts"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Authenticated scans"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Read scan results"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Prioritize risk"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Remediate and verify"
+              }
+            ]
+          }
+        },
+        {
+          "number": 54,
+          "title": "Security Auditing",
+          "slug": "security-auditing",
+          "topics": [
+            "Advanced audit policies",
+            "security logs",
+            "access auditing"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "find-out-who-changed-it",
+            "title": "Find Out Who Changed It",
+            "scenario": "Files in a sensitive folder changed overnight. Use auditing to find out who did it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Advanced audit policy"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Security log events"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "File access auditing"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Audit account changes"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Review audit data"
+              }
+            ]
+          }
+        },
+        {
+          "number": 55,
+          "title": "Active Directory Security",
+          "slug": "active-directory-security",
+          "topics": [
+            "Privilege delegation",
+            "administrative tiering",
+            "protected accounts"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "reduce-domain-admin-exposure",
+            "title": "Reduce Domain Admin Exposure",
+            "scenario": "Help desk staff are all Domain Admins. Give them only what they need.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Privilege delegation"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Administrative tiering"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Protected accounts and groups"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Find risky AD configurations"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Secure admin workstations"
+              }
+            ]
+          }
+        },
+        {
+          "number": 56,
+          "title": "Endpoint Detection & Response",
+          "slug": "endpoint-detection-and-response",
+          "topics": [
+            "Alert investigation",
+            "endpoint isolation",
+            "remediation"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "investigate-a-malware-alert",
+            "title": "Investigate a Malware Alert",
+            "scenario": "Endpoint protection flagged a laptop. Confirm the infection, contain it and clean it up.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Read an EDR alert"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Follow a process tree"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Isolate an endpoint"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Find persistence"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Remediate and confirm"
+              }
+            ]
+          }
+        },
+        {
+          "number": 57,
+          "title": "Incident Response",
+          "slug": "incident-response",
+          "topics": [
+            "Evidence collection",
+            "containment",
+            "eradication",
+            "recovery"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "respond-to-a-compromised-server",
+            "title": "Respond to a Compromised Server",
+            "scenario": "An attacker got in through a weak account. Scope it, contain it, remove every foothold and recover.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The incident response lifecycle"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Collect evidence"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Contain the incident"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Eradicate the threat"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Recover systems"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Write the incident report"
+              }
+            ]
+          }
+        },
+        {
+          "number": 58,
+          "title": "Compliance Management",
+          "slug": "compliance-management",
+          "topics": [
+            "Security assessments",
+            "configuration baselines",
+            "remediation documentation"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "prepare-for-a-compliance-assessment",
+            "title": "Prepare for a Compliance Assessment",
+            "scenario": "An assessor visits next month. Find the gaps, fix them and document the evidence.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Security assessments"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Configuration baselines"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Track remediation"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Exceptions and compensating controls"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Remediation documentation"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "title": "Cloud & Hybrid Administration",
+      "slug": "cloud-and-hybrid-administration",
+      "shortName": "Cloud and Hybrid",
+      "icon": "Cloud",
+      "modules": [
+        {
+          "number": 59,
+          "title": "Microsoft Azure Fundamentals",
+          "slug": "microsoft-azure-fundamentals",
+          "topics": [
+            "Subscriptions",
+            "resource groups",
+            "virtual networks",
+            "RBAC"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "set-up-an-azure-environment",
+            "title": "Set Up an Azure Environment",
+            "scenario": "The company is starting in Azure. Organize subscriptions, networks and access properly from day one.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Subscriptions and resource groups"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Regions and resources"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Virtual networks"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Role-based access control"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Cost basics"
+              }
+            ]
+          }
+        },
+        {
+          "number": 60,
+          "title": "Azure Virtual Machines",
+          "slug": "azure-virtual-machines",
+          "topics": [
+            "Windows VM deployment",
+            "disks",
+            "networking",
+            "availability"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "move-a-server-to-azure",
+            "title": "Move a Server to Azure",
+            "scenario": "Deploy a Windows server in Azure and make it reachable only the way it should be.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Deploy a Windows VM"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Managed disks"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Networking and security groups"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Availability options"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Connect securely"
+              }
+            ]
+          }
+        },
+        {
+          "number": 61,
+          "title": "Microsoft Entra ID",
+          "slug": "microsoft-entra-id",
+          "topics": [
+            "Users",
+            "groups",
+            "roles",
+            "enterprise applications"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "set-up-cloud-identity",
+            "title": "Set Up Cloud Identity",
+            "scenario": "Staff are starting to use cloud apps. Create users, groups and app access in Entra ID.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Users and groups"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Admin roles"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Enterprise applications"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Self-service password reset"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Sign-in logs"
+              }
+            ]
+          }
+        },
+        {
+          "number": 62,
+          "title": "Hybrid Identity",
+          "slug": "hybrid-identity",
+          "topics": [
+            "Entra Connect Sync",
+            "Cloud Sync",
+            "identity synchronization"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "connect-on-premises-ad-to-the-cloud",
+            "title": "Connect On-Premises AD to the Cloud",
+            "scenario": "Sync existing accounts to Entra ID so staff use one identity everywhere.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Hybrid identity models"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Entra Connect Sync"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Cloud Sync"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Password hash sync vs pass-through authentication"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot sync errors"
+              }
+            ]
+          }
+        },
+        {
+          "number": 63,
+          "title": "Identity Security",
+          "slug": "identity-security",
+          "topics": [
+            "MFA",
+            "Conditional Access",
+            "Privileged Identity Management"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "roll-out-mfa-and-conditional-access",
+            "title": "Roll Out MFA and Conditional Access",
+            "scenario": "Require MFA for everyone without locking anyone out.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Multi-factor authentication"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Conditional Access"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Privileged Identity Management"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Risky sign-ins"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Emergency access accounts"
+              }
+            ]
+          }
+        },
+        {
+          "number": 64,
+          "title": "Microsoft Intune",
+          "slug": "microsoft-intune",
+          "topics": [
+            "Device enrollment",
+            "configuration profiles",
+            "compliance policies"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "manage-laptops-with-intune",
+            "title": "Manage Laptops With Intune",
+            "scenario": "Bring company laptops under cloud management and enforce compliance.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Device enrollment"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Configuration profiles"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Compliance policies"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "App deployment"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Remote device actions"
+              }
+            ]
+          }
+        },
+        {
+          "number": 65,
+          "title": "Windows Autopilot",
+          "slug": "windows-autopilot",
+          "topics": [
+            "Automated provisioning",
+            "deployment profiles",
+            "enrollment"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "ship-laptops-straight-to-new-hires",
+            "title": "Ship Laptops Straight to New Hires",
+            "scenario": "New hires should unbox a laptop and have it set itself up. Make that work.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How Autopilot works"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Register devices"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Deployment profiles"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "The Enrollment Status Page"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot provisioning"
+              }
+            ]
+          }
+        },
+        {
+          "number": 66,
+          "title": "Microsoft 365 Administration",
+          "slug": "microsoft-365-administration",
+          "topics": [
+            "Licensing",
+            "users",
+            "groups",
+            "service administration"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "onboard-a-team-to-microsoft-365",
+            "title": "Onboard a Team to Microsoft 365",
+            "scenario": "A new team needs licenses, groups and access configured today.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Tenants and licensing"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Users and groups"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Admin roles"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Service health"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Common admin tasks"
+              }
+            ]
+          }
+        },
+        {
+          "number": 67,
+          "title": "Exchange Online",
+          "slug": "exchange-online",
+          "topics": [
+            "Mailboxes",
+            "distribution groups",
+            "mail flow",
+            "permissions"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-email-for-a-department",
+            "title": "Fix Email for a Department",
+            "scenario": "A department reports missing emails and wrong mailbox access. Trace and fix both.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Mailboxes"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Shared mailboxes and permissions"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Distribution groups"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Mail flow rules"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Message trace"
+              }
+            ]
+          }
+        },
+        {
+          "number": 68,
+          "title": "Azure Arc",
+          "slug": "azure-arc",
+          "topics": [
+            "Hybrid server management",
+            "monitoring",
+            "governance"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "manage-on-premises-servers-from-azure",
+            "title": "Manage On-Premises Servers From Azure",
+            "scenario": "Bring on-premises servers under Azure management for monitoring and policy.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What Azure Arc does"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Onboard servers"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Monitoring"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Policy and governance"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Update management"
+              }
+            ]
+          }
+        },
+        {
+          "number": 69,
+          "title": "Cloud Backup & Recovery",
+          "slug": "cloud-backup-and-recovery",
+          "topics": [
+            "Azure Backup",
+            "recovery vaults",
+            "Azure Site Recovery"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "protect-servers-with-cloud-backup",
+            "title": "Protect Servers With Cloud Backup",
+            "scenario": "Set up cloud backup and a tested recovery plan for critical servers.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Azure Backup"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Recovery Services vaults"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Back up VMs and files"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Azure Site Recovery"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Test a failover"
+              }
+            ]
+          }
+        },
+        {
+          "number": 70,
+          "title": "Modern Update Management",
+          "slug": "modern-update-management",
+          "topics": [
+            "Windows Update for Business",
+            "Windows Autopatch",
+            "Azure Update Manager"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "modernize-patching",
+            "title": "Modernize Patching",
+            "scenario": "Replace manual patching with cloud-managed update rings and reporting.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Windows Update for Business"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Windows Autopatch"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Azure Update Manager"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Update rings"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Report and fix update failures"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "title": "Monitoring & Advanced Troubleshooting",
+      "slug": "monitoring-and-advanced-troubleshooting",
+      "shortName": "Monitoring and Troubleshooting",
+      "icon": "Activity",
+      "modules": [
+        {
+          "number": 71,
+          "title": "Windows Event Logs",
+          "slug": "windows-event-logs",
+          "topics": [
+            "Event Viewer",
+            "event subscriptions",
+            "Get-WinEvent"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "find-the-cause-in-the-logs",
+            "title": "Find the Cause in the Logs",
+            "scenario": "A server restarted unexpectedly overnight. Use the logs to find out why.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Event Viewer"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Log types and event IDs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Filters and custom views"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Query logs with Get-WinEvent"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Event subscriptions"
+              }
+            ]
+          }
+        },
+        {
+          "number": 72,
+          "title": "Performance Monitoring",
+          "slug": "performance-monitoring",
+          "topics": [
+            "Performance Monitor",
+            "Resource Monitor",
+            "Data Collector Sets"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "diagnose-a-slow-server",
+            "title": "Diagnose a Slow Server",
+            "scenario": "An application is slow at certain times of day. Collect data and find the bottleneck.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Performance Monitor counters"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Resource Monitor"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Data Collector Sets"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Performance baselines"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Spot bottlenecks"
+              }
+            ]
+          }
+        },
+        {
+          "number": 73,
+          "title": "Sysinternals Suite",
+          "slug": "sysinternals-suite",
+          "topics": [
+            "Process Monitor",
+            "Process Explorer",
+            "Autoruns",
+            "TCPView",
+            "PsTools"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "investigate-a-misbehaving-program",
+            "title": "Investigate a Misbehaving Program",
+            "scenario": "A program crashes and something keeps reinstalling it. Use Sysinternals to find out why.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Process Explorer"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Process Monitor"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Autoruns"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "TCPView"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "PsTools"
+              }
+            ]
+          }
+        },
+        {
+          "number": 74,
+          "title": "Enterprise Monitoring",
+          "slug": "enterprise-monitoring",
+          "topics": [
+            "SCOM",
+            "PRTG",
+            "Zabbix",
+            "Azure Monitor"
+          ],
+          "thirdPartyTools": [
+            "PRTG",
+            "Zabbix"
+          ],
+          "simulation": "generic",
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "set-up-monitoring-and-alerts",
+            "title": "Set Up Monitoring and Alerts",
+            "scenario": "Outages are found by users first. Set up monitoring that alerts IT before they notice.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What to monitor"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Monitoring platforms"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Thresholds and alerts"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Dashboards"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Azure Monitor"
+              }
+            ]
+          }
+        },
+        {
+          "number": 75,
+          "title": "Centralized Logging",
+          "slug": "centralized-logging",
+          "topics": [
+            "Windows Event Forwarding",
+            "Sysmon",
+            "Splunk"
+          ],
+          "thirdPartyTools": [
+            "Splunk"
+          ],
+          "simulation": "generic",
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "centralize-logs-from-every-server",
+            "title": "Centralize Logs From Every Server",
+            "scenario": "Investigations take hours of signing in to servers. Collect logs in one place.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Windows Event Forwarding"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Sysmon"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Send logs to a SIEM"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Search centralized logs"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Log retention"
+              }
+            ]
+          }
+        },
+        {
+          "number": 76,
+          "title": "Boot & Startup Troubleshooting",
+          "slug": "boot-and-startup-troubleshooting",
+          "topics": [
+            "WinRE",
+            "BCD",
+            "Safe Mode",
+            "startup repair"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-a-server-that-will-not-boot",
+            "title": "Fix a Server That Will Not Boot",
+            "scenario": "A server shows a boot error after maintenance. Get it running again.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The Windows boot process"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Windows Recovery Environment"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "The BCD store"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Safe Mode"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Startup Repair"
+              }
+            ]
+          }
+        },
+        {
+          "number": 77,
+          "title": "System Corruption & Crashes",
+          "slug": "system-corruption-and-crashes",
+          "topics": [
+            "SFC",
+            "DISM",
+            "WinDbg",
+            "memory dumps",
+            "BSOD analysis"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "stop-the-blue-screens",
+            "title": "Stop the Blue Screens",
+            "scenario": "A workstation crashes every day. Analyze the dumps and fix the cause.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "System File Checker"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Repair Windows with DISM"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Memory dumps"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Blue screen analysis"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "WinDbg basics"
+              }
+            ]
+          }
+        },
+        {
+          "number": 78,
+          "title": "Network Troubleshooting",
+          "slug": "advanced-network-troubleshooting",
+          "topics": [
+            "DNS failures",
+            "routing",
+            "packet captures",
+            "connectivity"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "solve-an-intermittent-network-problem",
+            "title": "Solve an Intermittent Network Problem",
+            "scenario": "Users lose connection a few times a day. Capture evidence and find the cause.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "DNS failures"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Routing problems"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Packet capture analysis"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Intermittent connectivity"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Document findings"
+              }
+            ]
+          }
+        },
+        {
+          "number": 79,
+          "title": "Active Directory Troubleshooting",
+          "slug": "active-directory-troubleshooting",
+          "topics": [
+            "DCDiag",
+            "Repadmin",
+            "authentication and replication failures"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-broken-ad-replication",
+            "title": "Fix Broken AD Replication",
+            "scenario": "Changes made at headquarters never reach the branch. Find and fix the replication failure.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "DCDiag"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Repadmin"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Replication failures"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Authentication failures"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Recover a domain controller"
+              }
+            ]
+          }
+        },
+        {
+          "number": 80,
+          "title": "Group Policy Troubleshooting",
+          "slug": "group-policy-troubleshooting",
+          "topics": [
+            "GPResult",
+            "RSOP",
+            "policy conflicts",
+            "event logs"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-policies-that-are-not-applying",
+            "title": "Fix Policies That Are Not Applying",
+            "scenario": "A security policy reaches some machines but not others. Find out why.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "GPResult and RSOP"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Policy conflicts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Group Policy event logs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Slow policy processing"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Fix and verify"
+              }
+            ]
+          }
+        },
+        {
+          "number": 81,
+          "title": "Storage Troubleshooting",
+          "slug": "storage-troubleshooting",
+          "topics": [
+            "Disk failures",
+            "capacity issues",
+            "filesystem corruption"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "rescue-a-failing-data-volume",
+            "title": "Rescue a Failing Data Volume",
+            "scenario": "A data volume shows errors and is nearly full. Protect the data and fix it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Disk failures"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Capacity issues"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Filesystem corruption and chkdsk"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Storage performance"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Recover data safely"
+              }
+            ]
+          }
+        },
+        {
+          "number": 82,
+          "title": "Application Troubleshooting",
+          "slug": "application-troubleshooting",
+          "topics": [
+            "Dependencies",
+            "permissions",
+            "compatibility",
+            "service failures"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-a-line-of-business-app",
+            "title": "Fix a Line-of-Business App",
+            "scenario": "A key application stopped working after a change. Find what broke and fix it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Dependencies"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Permission problems"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Compatibility issues"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Service failures"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Logs and crash data"
+              }
+            ]
+          }
+        },
+        {
+          "number": 83,
+          "title": "Enterprise Troubleshooting",
+          "slug": "enterprise-troubleshooting",
+          "topics": [
+            "Multi-system outages",
+            "root cause analysis",
+            "escalation"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "resolve-the-monday-morning-outage",
+            "title": "Resolve the Monday Morning Outage",
+            "scenario": "Logins, file shares and the intranet all fail after weekend maintenance.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Multi-system outages"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Separate symptoms from causes"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Root cause analysis"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Escalation"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Postmortems"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "title": "Professional IT Operations",
+      "slug": "professional-it-operations",
+      "shortName": "IT Operations",
+      "icon": "ClipboardList",
+      "modules": [
+        {
+          "number": 84,
+          "title": "IT Service Management",
+          "slug": "it-service-management",
+          "topics": [
+            "ServiceNow",
+            "Jira Service Management",
+            "incident tickets"
+          ],
+          "thirdPartyTools": [
+            "ServiceNow",
+            "Jira Service Management"
+          ],
+          "simulation": "generic",
+          "alsoPracticedIn": "every project (tickets, change records and project documents)",
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "work-the-service-desk-queue",
+            "title": "Work the Service Desk Queue",
+            "scenario": "A full day's queue of tickets. Prioritize, resolve and document each one properly.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Incidents, requests and problems"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Priority and SLAs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Write good ticket notes"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Escalation"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Knowledge articles"
+              }
+            ]
+          }
+        },
+        {
+          "number": 85,
+          "title": "Change Management",
+          "slug": "change-management",
+          "topics": [
+            "Change requests",
+            "approvals",
+            "maintenance windows",
+            "rollback plans"
+          ],
+          "alsoPracticedIn": "every project (tickets, change records and project documents)",
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "plan-a-risky-server-upgrade",
+            "title": "Plan a Risky Server Upgrade",
+            "scenario": "A core server upgrade must happen this weekend without an outage.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Change requests"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Risk and impact"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Approvals and the change board"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Maintenance windows"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Rollback plans"
+              }
+            ]
+          }
+        },
+        {
+          "number": 86,
+          "title": "Asset Management",
+          "slug": "asset-management",
+          "topics": [
+            "Hardware inventory",
+            "software inventory",
+            "licensing",
+            "CMDB"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "build-an-asset-inventory",
+            "title": "Build an Asset Inventory",
+            "scenario": "Nobody knows exactly what the company owns. Build the inventory and find licensing gaps.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Hardware inventory"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Software inventory"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Licensing"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "The CMDB"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "The asset lifecycle"
+              }
+            ]
+          }
+        },
+        {
+          "number": 87,
+          "title": "Technical Documentation",
+          "slug": "technical-documentation",
+          "topics": [
+            "SOPs",
+            "network diagrams",
+            "system baselines",
+            "runbooks"
+          ],
+          "alsoPracticedIn": "every project (tickets, change records and project documents)",
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "document-an-environment-for-a-handover",
+            "title": "Document an Environment for a Handover",
+            "scenario": "The only admin is leaving. Document the environment so someone else can run it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Standard operating procedures"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Network diagrams"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "System baselines"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Runbooks"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Keep documentation current"
+              }
+            ]
+          }
+        },
+        {
+          "number": 88,
+          "title": "Infrastructure Automation",
+          "slug": "infrastructure-automation",
+          "topics": [
+            "PowerShell",
+            "Ansible",
+            "Git",
+            "configuration management"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "automate-server-builds",
+            "title": "Automate Server Builds",
+            "scenario": "Building a server takes a day of clicking. Automate it end to end.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Automation strategy"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "PowerShell at scale"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Ansible for Windows"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Git for scripts"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Configuration management"
+              }
+            ]
+          }
+        },
+        {
+          "number": 89,
+          "title": "Enterprise Migrations",
+          "slug": "enterprise-migrations",
+          "topics": [
+            "Server upgrades",
+            "domain migrations",
+            "application migrations"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "migrate-a-file-server",
+            "title": "Migrate a File Server",
+            "scenario": "Move a file server to new hardware over a weekend with no lost files or permissions.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Plan a migration"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Server upgrades"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Domain migrations"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Application migrations"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Cutover and rollback"
+              }
+            ]
+          }
+        },
+        {
+          "number": 90,
+          "title": "Infrastructure Design",
+          "slug": "infrastructure-design",
+          "topics": [
+            "Capacity planning",
+            "redundancy",
+            "scalability",
+            "security architecture"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "design-infrastructure-for-a-growing-company",
+            "title": "Design Infrastructure for a Growing Company",
+            "scenario": "The company is doubling in size. Design its infrastructure and justify your choices.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Capacity planning"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Redundancy"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Scalability"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Security architecture"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Design documents and trade-offs"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

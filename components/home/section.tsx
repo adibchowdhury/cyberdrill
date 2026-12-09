@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PageContainer } from "@/components/layout/page-container";
 
 export function SectionBand({
   id,
@@ -26,7 +27,7 @@ export function SectionBand({
           <div className="hero-glow-primary hero-glow-quiet" />
         </div>
       ) : null}
-      <div className="relative mx-auto w-full max-w-6xl px-4 py-24 sm:px-6 md:py-32 lg:px-8">{children}</div>
+      <PageContainer className="relative py-24 md:py-32">{children}</PageContainer>
     </section>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import type { MutableRefObject } from "react";
 import type { Action, ConsoleLaunch, FsFailure, MachineState } from "@/lib/sim/types";
 
 export type Launch =
@@ -41,7 +42,24 @@ export type SimApi = {
   restart: (alreadyApplied?: boolean) => void;
   signOut: () => void;
   shutDown: () => void;
+  stateRef?: MutableRefObject<MachineState>;
 };
+
+export const DemoInputContext = createContext<string | null>(null);
+export const DemoRunContext = createContext<MutableRefObject<((line: string) => void) | null> | null>(null);
+export const DemoSeedContext = createContext<string[] | null>(null);
+
+export function useDemoInput() {
+  return useContext(DemoInputContext);
+}
+
+export function useDemoRun() {
+  return useContext(DemoRunContext);
+}
+
+export function useDemoSeed() {
+  return useContext(DemoSeedContext);
+}
 
 export const SimContext = createContext<SimApi | null>(null);
 

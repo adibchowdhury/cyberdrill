@@ -1,20 +1,12 @@
 import Link from "next/link";
+import { pageContainerClass } from "@/components/layout/page-container";
 
 const columns = [
   {
-    title: "Explore",
-    links: [
-      { href: "/careers", label: "Careers" },
-      { href: "/careers/match", label: "Career Match" },
-      { href: "/careers/insights", label: "Career Insights" },
-    ],
-  },
-  {
     title: "Platform",
     links: [
-      { href: "/how-it-works", label: "How It Works" },
-      { href: "/pricing", label: "Pricing" },
-      { href: "/login", label: "Sign In" },
+      { href: "/path", label: "Learning paths" },
+      { href: "/projects", label: "Projects" },
     ],
   },
   {
@@ -31,8 +23,8 @@ const columns = [
 export function SiteFooter() {
   return (
     <footer className="border-t border-line bg-background">
-      <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-8 sm:grid-cols-3">
+      <div className={`${pageContainerClass} py-12`}>
+        <div className="grid gap-8 sm:grid-cols-2">
           {columns.map((column) => (
             <nav key={column.title} aria-label={column.title}>
               <p className="text-sm font-semibold text-foreground">{column.title}</p>

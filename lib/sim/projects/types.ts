@@ -25,7 +25,9 @@ export type ProjectTicket = {
 };
 
 export type SimProject = {
-  domain: string;
+  path: string;
+  phase: string;
+  module: string;
   slug: string;
   machine: MachineDefinition;
   ticket: ProjectTicket;

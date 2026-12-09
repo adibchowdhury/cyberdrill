@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type RefObject } from "react";
+import { completeLesson } from "@/lib/progress/lessons";
 import type { SequenceNeighbor } from "@/lib/path/sequence";
 
 const focusRing =
@@ -13,7 +14,7 @@ function isTyping(target: EventTarget | null) {
   return Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
 }
 
-function useSequenceKeys(enabled: boolean, nav: RefObject<HTMLElement | null>) {
+function useSequenceKeys(enabled: boolean, nav: RefObject<HTMLElement | null>, completeKey: string | null) {
   const router = useRouter();
 
   useEffect(() => {
@@ -26,27 +27,33 @@ function useSequenceKeys(enabled: boolean, nav: RefObject<HTMLElement | null>) {
       if (isTyping(event.target)) return;
       let href = "";
       if (event.key === "ArrowLeft") href = bar.dataset.previous ?? "";
-      if (event.key === "ArrowRight") href = bar.dataset.next ?? "";
+      if (event.key === "ArrowRight") {
+        href = bar.dataset.next ?? "";
+        if (href && completeKey) completeLesson(completeKey);
+      }
       if (!href || href === window.location.pathname) return;
       event.preventDefault();
       router.push(href);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [enabled, nav, router]);
+  }, [completeKey, enabled, nav, router]);
 }
 
 export function SequenceNav({
   previous,
   next,
   placement,
+  completeKey = null,
 }: {
   previous: SequenceNeighbor | null;
   next: SequenceNeighbor | null;
   placement: "top" | "bottom";
+  completeKey?: string | null;
 }) {
   const navRef = useRef<HTMLElement>(null);
-  useSequenceKeys(placement === "bottom", navRef);
+  useSequenceKeys(placement === "bottom", navRef, completeKey);
+  const markComplete = completeKey ? () => completeLesson(completeKey) : undefined;
   if (!previous && !next) return null;
 
   if (placement === "top") {
@@ -60,7 +67,7 @@ export function SequenceNav({
           <span />
         )}
         {next ? (
-          <Link href={next.href} className={`ml-auto font-medium text-accent hover:underline ${focusRing}`}>
+          <Link href={next.href} onClick={markComplete} className={`ml-auto font-medium text-accent hover:underline ${focusRing}`}>
             Next →
           </Link>
         ) : null}
@@ -77,16 +84,17 @@ export function SequenceNav({
       className="mt-10 flex items-stretch justify-between gap-3"
     >
       {previous ? <SequenceButton direction="previous" page={previous} /> : <span className="flex-1" />}
-      {next ? <SequenceButton direction="next" page={next} /> : <span className="flex-1" />}
+      {next ? <SequenceButton direction="next" page={next} onNavigate={markComplete} /> : <span className="flex-1" />}
     </nav>
   );
 }
 
-function SequenceButton({ direction, page }: { direction: "previous" | "next"; page: SequenceNeighbor }) {
+function SequenceButton({ direction, page, onNavigate }: { direction: "previous" | "next"; page: SequenceNeighbor; onNavigate?: () => void }) {
   const next = direction === "next";
   return (
     <Link
       href={page.href}
+      onClick={onNavigate}
       className={`flex min-h-20 min-w-0 flex-1 flex-col justify-center rounded-xl border border-line bg-surface px-4 py-3 hover:bg-hover ${focusRing} ${
         next ? "items-end text-right" : "items-start text-left"
       }`}

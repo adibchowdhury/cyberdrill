@@ -1,14 +1,18 @@
-import curriculumFile from "./windows-curriculum.json";
+import networkCurriculumFile from "./curricula/network-engineering.json";
+import windowsCurriculumFile from "./curricula/windows-administration.json";
 
 export type PhaseIcon =
   | "Activity"
   | "ClipboardList"
   | "Cloud"
+  | "GitBranch"
   | "Monitor"
   | "Network"
+  | "Route"
   | "Server"
   | "Settings"
-  | "ShieldCheck";
+  | "ShieldCheck"
+  | "Wifi";
 
 export type Lesson = {
   number: number;
@@ -42,16 +46,26 @@ export type Phase = {
   modules: Module[];
 };
 
-const PHASE_META: Record<number, { shortName: string; icon: PhaseIcon }> = {
-  1: { shortName: "Foundations", icon: "Monitor" },
-  2: { shortName: "Core Administration", icon: "Settings" },
-  3: { shortName: "Server Infrastructure", icon: "Server" },
-  4: { shortName: "Enterprise Infrastructure", icon: "Network" },
-  5: { shortName: "Security Administration", icon: "ShieldCheck" },
-  6: { shortName: "Cloud and Hybrid", icon: "Cloud" },
-  7: { shortName: "Monitoring and Troubleshooting", icon: "Activity" },
-  8: { shortName: "IT Operations", icon: "ClipboardList" },
+export type Curriculum = {
+  slug: string;
+  title: string;
+  phases: Phase[];
+  moduleCount: number;
 };
+
+const phaseIcons = new Set<PhaseIcon>([
+  "Activity",
+  "ClipboardList",
+  "Cloud",
+  "GitBranch",
+  "Monitor",
+  "Network",
+  "Route",
+  "Server",
+  "Settings",
+  "ShieldCheck",
+  "Wifi",
+]);
 
 type RawLesson = {
   number: number;
@@ -79,6 +93,8 @@ type RawPhase = {
   number: number;
   title: string;
   slug: string;
+  shortName?: string;
+  icon?: string;
   modules: RawModule[];
 };
 
@@ -86,8 +102,6 @@ type RawCurriculum = {
   domain: { slug: string; title: string };
   phases: RawPhase[];
 };
-
-const curriculum = curriculumFile as RawCurriculum;
 
 function toProject(raw: RawProject, moduleNumber: number): Project {
   if (typeof raw.scenario !== "string" || raw.scenario.length === 0) {
@@ -119,125 +133,161 @@ function toModule(raw: RawModule): Module {
   };
 }
 
-export const pathDomain = {
-  slug: curriculum.domain.slug,
-  title: curriculum.domain.title,
-};
-
-export const phases: Phase[] = curriculum.phases.map((phase) => {
-  const meta = PHASE_META[phase.number];
-  if (!meta) throw new Error(`Missing sidebar name for phase ${phase.number}.`);
+function toCurriculum(file: RawCurriculum): Curriculum {
+  const phases = file.phases.map((phase) => {
+    if (!phase.shortName || !phase.icon || !phaseIcons.has(phase.icon as PhaseIcon)) {
+      throw new Error(`Phase ${phase.number} of ${file.domain.slug} is missing a sidebar name or icon.`);
+    }
+    return {
+      number: phase.number,
+      title: phase.title,
+      slug: phase.slug,
+      shortName: phase.shortName,
+      icon: phase.icon as PhaseIcon,
+      modules: phase.modules.map(toModule),
+    };
+  });
   return {
-    number: phase.number,
-    title: phase.title,
-    slug: phase.slug,
-    shortName: meta.shortName,
-    icon: meta.icon,
-    modules: phase.modules.map(toModule),
+    slug: file.domain.slug,
+    title: file.domain.title,
+    phases,
+    moduleCount: phases.reduce((sum, phase) => sum + phase.modules.length, 0),
   };
-});
+}
 
-export const moduleCount = phases.reduce((sum, phase) => sum + phase.modules.length, 0);
+const registry = new Map<string, Curriculum>(
+  [windowsCurriculumFile, networkCurriculumFile].map((file) => {
+    const curriculum = toCurriculum(file as RawCurriculum);
+    return [curriculum.slug, curriculum];
+  }),
+);
 
 function assertUniqueSlugs() {
   const phaseSlugs = new Set<string>();
-  const moduleKeys = new Set<string>();
   const projectSlugs = new Set<string>();
-  for (const phase of phases) {
-    if (phaseSlugs.has(phase.slug)) throw new Error(`Duplicate phase slug ${phase.slug}.`);
-    phaseSlugs.add(phase.slug);
-    for (const item of phase.modules) {
-      const key = `${phase.slug}/${item.slug}`;
-      if (moduleKeys.has(key)) throw new Error(`Duplicate module slug ${key}.`);
-      moduleKeys.add(key);
-      if (projectSlugs.has(item.project.slug)) throw new Error(`Duplicate project slug ${item.project.slug}.`);
-      projectSlugs.add(item.project.slug);
+  for (const curriculum of registry.values()) {
+    const moduleKeys = new Set<string>();
+    for (const phase of curriculum.phases) {
+      if (phaseSlugs.has(phase.slug)) throw new Error(`Duplicate phase slug ${phase.slug}.`);
+      phaseSlugs.add(phase.slug);
+      for (const item of phase.modules) {
+        const key = `${curriculum.slug}/${phase.slug}/${item.slug}`;
+        if (moduleKeys.has(key)) throw new Error(`Duplicate module slug ${key}.`);
+        moduleKeys.add(key);
+        if (projectSlugs.has(item.project.slug)) throw new Error(`Duplicate project slug ${item.project.slug}.`);
+        projectSlugs.add(item.project.slug);
+      }
     }
   }
 }
 
 assertUniqueSlugs();
 
-export function defaultPhase() {
-  return phases.find((phase) => phase.modules.some((item) => item.status === "available")) ?? phases[0];
+export function curriculumList() {
+  return [...registry.values()];
 }
 
-export function phaseFromQuery(value: string | string[] | undefined) {
+export function getCurriculum(pathSlug: string) {
+  return registry.get(pathSlug) ?? null;
+}
+
+export function pathHref(pathSlug: string) {
+  return `/path/${pathSlug}`;
+}
+
+export function defaultPhase(pathSlug: string) {
+  const curriculum = getCurriculum(pathSlug);
+  if (!curriculum) return null;
+  return curriculum.phases.find((phase) => phase.modules.some((item) => item.status === "available")) ?? curriculum.phases[0] ?? null;
+}
+
+export function phaseFromQuery(pathSlug: string, value: string | string[] | undefined) {
+  const curriculum = getCurriculum(pathSlug);
   const slug = Array.isArray(value) ? value[0] : value;
-  return phases.find((phase) => phase.slug === slug) ?? defaultPhase();
+  return curriculum?.phases.find((phase) => phase.slug === slug) ?? defaultPhase(pathSlug);
 }
 
-export function findPhase(phaseSlug: string) {
-  return phases.find((phase) => phase.slug === phaseSlug) ?? null;
+export function findPhase(pathSlug: string, phaseSlug: string) {
+  return getCurriculum(pathSlug)?.phases.find((phase) => phase.slug === phaseSlug) ?? null;
 }
 
-export function findModule(phaseSlug: string, moduleSlug: string) {
-  const phase = findPhase(phaseSlug);
+export function findModule(pathSlug: string, phaseSlug: string, moduleSlug: string) {
+  const phase = findPhase(pathSlug, phaseSlug);
   const pathModule = phase?.modules.find((item) => item.slug === moduleSlug);
   if (!phase || !pathModule) return null;
   return { phase, module: pathModule };
 }
 
-export function findModuleLesson(phaseSlug: string, moduleSlug: string, lessonSlug: string) {
-  const found = findModule(phaseSlug, moduleSlug);
-  if (!found || found.module.project.status !== "available") return null;
-  const lesson = found.module.project.lessons.find((item) => item.slug === lessonSlug);
-  if (!lesson) return null;
-  return { ...found, project: found.module.project, lesson };
-}
-
-export function findModuleProject(phaseSlug: string, moduleSlug: string, projectSlug: string) {
-  const found = findModule(phaseSlug, moduleSlug);
+export function findModuleProject(pathSlug: string, phaseSlug: string, moduleSlug: string, projectSlug: string) {
+  const found = findModule(pathSlug, phaseSlug, moduleSlug);
   if (!found || found.module.project.status !== "available" || found.module.project.slug !== projectSlug) return null;
   return { ...found, project: found.module.project };
 }
 
 export function locateProject(projectSlug: string) {
-  for (const phase of phases) {
-    for (const pathModule of phase.modules) {
-      if (pathModule.project.slug === projectSlug) return { phase, module: pathModule, project: pathModule.project };
+  for (const curriculum of registry.values()) {
+    for (const phase of curriculum.phases) {
+      for (const pathModule of phase.modules) {
+        if (pathModule.project.slug === projectSlug) {
+          return { pathSlug: curriculum.slug, phase, module: pathModule, project: pathModule.project };
+        }
+      }
     }
   }
   return null;
 }
 
-export function modulePath(phaseSlug: string, moduleSlug: string) {
-  return `/path/${phaseSlug}/${moduleSlug}`;
+export function phasePath(pathSlug: string, phaseSlug: string) {
+  return `${pathHref(pathSlug)}?phase=${phaseSlug}`;
 }
 
-export function projectPath(phaseSlug: string, moduleSlug: string, projectSlug: string) {
-  return `/path/${phaseSlug}/${moduleSlug}/${projectSlug}`;
+export function modulePath(pathSlug: string, phaseSlug: string, moduleSlug: string) {
+  return `${pathHref(pathSlug)}/${phaseSlug}/${moduleSlug}`;
+}
+
+export function projectPath(pathSlug: string, phaseSlug: string, moduleSlug: string, projectSlug: string) {
+  return `${pathHref(pathSlug)}/${phaseSlug}/${moduleSlug}/${projectSlug}`;
+}
+
+export function lessonPath(pathSlug: string, phaseSlug: string, moduleSlug: string, lessonSlug: string) {
+  return `${pathHref(pathSlug)}/${phaseSlug}/${moduleSlug}/lessons/${lessonSlug}`;
 }
 
 export function isProjectWorkspace(pathname: string) {
   const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
-  for (const phase of phases) {
-    for (const pathModule of phase.modules) {
-      if (pathModule.status !== "available") continue;
-      if (path === projectPath(phase.slug, pathModule.slug, pathModule.project.slug)) return true;
+  for (const curriculum of registry.values()) {
+    for (const phase of curriculum.phases) {
+      for (const pathModule of phase.modules) {
+        if (pathModule.status !== "available") continue;
+        if (path === projectPath(curriculum.slug, phase.slug, pathModule.slug, pathModule.project.slug)) return true;
+      }
     }
   }
   return false;
 }
 
-export function lessonPath(phaseSlug: string, moduleSlug: string, lessonSlug: string) {
-  return `/path/${phaseSlug}/${moduleSlug}/lessons/${lessonSlug}`;
-}
-
 export function projectHref(projectSlug: string) {
   const found = locateProject(projectSlug);
   if (!found) return "/path";
-  return projectPath(found.phase.slug, found.module.slug, found.project.slug);
+  return projectPath(found.pathSlug, found.phase.slug, found.module.slug, found.project.slug);
 }
 
-export function lessonHref(projectSlug: string, lessonSlug: string) {
-  const found = locateProject(projectSlug);
-  if (!found) return "/path";
-  return lessonPath(found.phase.slug, found.module.slug, lessonSlug);
+export function lessonHref(pathSlug: string, projectSlug: string, lessonSlug: string) {
+  const curriculum = getCurriculum(pathSlug);
+  if (!curriculum) return pathHref(pathSlug);
+  for (const phase of curriculum.phases) {
+    for (const pathModule of phase.modules) {
+      if (pathModule.project.slug !== projectSlug) continue;
+      return lessonPath(pathSlug, phase.slug, pathModule.slug, lessonSlug);
+    }
+  }
+  return pathHref(pathSlug);
 }
 
-export function firstAvailableModule() {
-  for (const phase of phases) {
+export function firstAvailableModule(pathSlug: string) {
+  const curriculum = getCurriculum(pathSlug);
+  if (!curriculum) return null;
+  for (const phase of curriculum.phases) {
     for (const pathModule of phase.modules) {
       if (pathModule.status === "available") return { phase, module: pathModule, project: pathModule.project };
     }

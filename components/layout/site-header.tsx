@@ -10,15 +10,9 @@ import { MobileMenu } from "@/components/layout/mobile-menu";
 import { isCurrent } from "@/components/layout/nav-state";
 import { PageContainer } from "@/components/layout/page-container";
 
-const publicNav = [
-  { href: "/careers", label: "Careers" },
-  { href: "/how-it-works", label: "How It Works" },
-  { href: "/pricing", label: "Pricing" },
-] as const;
-
-const signedInNav = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/path", label: "Learning Path" },
+const nav = [
+  { href: "/path", label: "Learning paths" },
+  { href: "/projects", label: "Projects" },
 ] as const;
 
 const signInClass =
@@ -37,7 +31,7 @@ export function SiteHeader({ email }: { email: string | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
-  const links = email ? signedInNav : publicNav;
+  const dashboardCurrent = isCurrent(pathname, "/dashboard");
 
   function closeMenu(restoreFocus: boolean) {
     setOpen(false);
@@ -50,7 +44,7 @@ export function SiteHeader({ email }: { email: string | null }) {
         <BrandLink href={email ? "/dashboard" : "/"} />
         <div className="ml-auto hidden items-center gap-2 lg:flex">
           <nav aria-label="Primary" className="flex items-center gap-1">
-            {links.map((item) => {
+            {nav.map((item) => {
               const current = isCurrent(pathname, item.href);
               return (
                 <Link
@@ -65,7 +59,16 @@ export function SiteHeader({ email }: { email: string | null }) {
             })}
           </nav>
           {email ? (
-            <AccountDropdown email={email} />
+            <>
+              <Link
+                href="/dashboard"
+                aria-current={dashboardCurrent ? "page" : undefined}
+                className={navLinkClass(dashboardCurrent)}
+              >
+                Dashboard
+              </Link>
+              <AccountDropdown email={email} />
+            </>
           ) : (
             <div className="flex items-center gap-1">
               <Link href="/login" className={signInClass}>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { pageContainerClass } from "@/components/layout/page-container";
 import { isProjectWorkspace } from "@/lib/path/data";
 
 export function SiteChrome({
@@ -62,7 +63,7 @@ export function SiteChrome({
   return (
     <>
       {header}
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <main id="main" className={`${pageContainerClass} flex-1 py-8`}>
         {children}
       </main>
       {footer}
