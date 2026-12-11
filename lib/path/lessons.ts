@@ -93,23 +93,58 @@ function loadLessons() {
   return { loaded, introductions };
 }
 
-const { loaded: lessons, introductions } = loadLessons();
+function contentDirectory(pathSlug: string) {
+  return path.join(process.cwd(), "content", "lessons", pathSlug);
+}
+
+function contentStamp() {
+  return curriculumList()
+    .map((curriculum) => {
+      const directory = contentDirectory(curriculum.slug);
+      if (!fs.existsSync(directory)) return `${curriculum.slug}:missing`;
+      const names = fs
+        .readdirSync(directory)
+        .filter((file) => file.endsWith(".md"))
+        .sort();
+      return `${curriculum.slug}:${fs.statSync(directory).mtimeMs}:${names.join(",")}`;
+    })
+    .join("|");
+}
+
+type LessonCache = {
+  stamp: string;
+  loaded: Map<string, LoadedLesson>;
+  introductions: Map<string, string>;
+};
+
+let cache: LessonCache | null = null;
+
+function lessonCache() {
+  const stamp = contentStamp();
+  if (cache?.stamp === stamp) return cache;
+  const loaded = loadLessons();
+  cache = { stamp, ...loaded };
+  return cache;
+}
+
+export function lessonContentStamp() {
+  return lessonCache().stamp;
+}
 
 export function hasLessonContent(pathSlug: string, moduleNumber: number, lessonNumber: number) {
-  return lessons.has(lessonStorageKey(pathSlug, moduleNumber, lessonNumber));
+  return lessonCache().loaded.has(lessonStorageKey(pathSlug, moduleNumber, lessonNumber));
 }
 
 export function getLessonMarkdown(pathSlug: string, moduleNumber: number, lessonNumber: number) {
-  return lessons.get(lessonStorageKey(pathSlug, moduleNumber, lessonNumber))?.markdown ?? null;
+  return lessonCache().loaded.get(lessonStorageKey(pathSlug, moduleNumber, lessonNumber))?.markdown ?? null;
 }
 
 export function getModuleIntroduction(pathSlug: string, moduleNumber: number) {
-  return introductions.get(lessonStorageKey(pathSlug, moduleNumber, 0)) ?? null;
+  return lessonCache().introductions.get(lessonStorageKey(pathSlug, moduleNumber, 0)) ?? null;
 }
 
 export function lessonContentKeys(pathSlug?: string) {
-  const keys = [...lessons.keys()];
+  const keys = [...lessonCache().loaded.keys()];
   if (!pathSlug) return keys;
-  const prefix = `${pathSlug}:`;
-  return keys.filter((key) => key.startsWith(prefix));
+  return keys.filter((key) => key.split(":")[0] === pathSlug);
 }

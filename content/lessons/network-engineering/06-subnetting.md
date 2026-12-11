@@ -6,6 +6,8 @@ Subnetting is the skill that separates people who use networks from people who d
 
 **CIDR** (Classless Inter-Domain Routing) writes a network as an address plus a **prefix length**, the number of network bits: `10.0.10.0/24`. It replaced the old fixed classes and lets networks be any size.
 
+{{visual:prefix-size}}
+
 ### Key ideas
 - The prefix length counts the 1 bits in the mask: `/24` = 24 ones = `255.255.255.0`.
 - A larger prefix means a **smaller** network: a /26 is smaller than a /24.
@@ -27,6 +29,8 @@ Subnetting is the skill that separates people who use networks from people who d
 ## Lesson 2: Calculate subnets and hosts
 
 Subnetting means **borrowing host bits** to create more, smaller networks. Two formulas answer almost every question: how many subnets you get, and how many hosts each one holds.
+
+{{visual:subnet-splitter}}
 
 ### Key ideas
 - **Subnets created** = 2^(borrowed bits). Splitting a /24 into /26 subnets borrows 2 bits: 2² = **4 subnets**.
@@ -51,6 +55,8 @@ Subnetting means **borrowing host bits** to create more, smaller networks. Two f
 
 Given any address and prefix, you should be able to find its **network address**, **broadcast address** and **usable range** in under a minute. The **block size** method makes this fast.
 
+{{visual:block-size-finder}}
+
 ### Key ideas
 - Find the "interesting" octet: the one where the mask is not 255 or 0.
 - **Block size** = 256 − the mask value in that octet. For /26 (mask .192): 256 − 192 = **64**.
@@ -74,6 +80,8 @@ Given any address and prefix, you should be able to find its **network address**
 ## Lesson 4: Variable-length subnet masks (VLSM)
 
 Real networks have subnets of very different sizes: a large user VLAN, a small server VLAN, tiny point-to-point links. **VLSM** uses different prefix lengths for each, so address space is not wasted.
+
+{{visual:vlsm-allocator}}
 
 ### Key ideas
 - Allocate the **largest subnets first**, then the next largest, and so on. This keeps the plan tidy and avoids overlaps.
@@ -102,6 +110,8 @@ Real networks have subnets of very different sizes: a large user VLAN, a small s
 ## Lesson 5: Route summarization
 
 **Summarization** (also called aggregation) combines several contiguous networks into one shorter prefix. Routers then advertise and store one route instead of many, which keeps routing tables small and stable.
+
+{{visual:summarization-bits}}
 
 ### Key ideas
 - Networks can be summarized when they are **contiguous** and line up on a power-of-two boundary.

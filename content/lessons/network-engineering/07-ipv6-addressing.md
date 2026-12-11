@@ -30,6 +30,8 @@ IPv4's 4.3 billion addresses ran out long ago. **IPv6** was designed to solve th
 
 IPv6 addresses look intimidating at first, but they follow simple rules. Learning to read and shorten them correctly is essential, because you will type them into configurations and firewall rules.
 
+{{visual:ipv6-shortener}}
+
 ### Key ideas
 - An address is 8 groups of 4 hex digits (each group is 16 bits, sometimes called a **hextet**), separated by colons: `2001:0db8:0000:0000:0000:ff00:0042:8329`.
 - **Rule 1**: drop leading zeros in each group: `2001:db8:0:0:0:ff00:42:8329`.
@@ -55,6 +57,8 @@ IPv6 addresses look intimidating at first, but they follow simple rules. Learnin
 
 An IPv6 interface normally has **several addresses at once**, each with a different scope. Recognizing them by their prefix tells you what each is for.
 
+{{visual:ipv6-address-types}}
+
 ### Key ideas
 - **Global unicast** (`2000::/3`, so addresses starting with 2 or 3): publicly routable, like public IPv4.
 - **Link-local** (`fe80::/10`): automatically created on every IPv6 interface, valid only on the local link. Routing protocols and neighbor discovery use them. Your default gateway is often shown as a link-local address.
@@ -79,6 +83,8 @@ An IPv6 interface normally has **several addresses at once**, each with a differ
 ## Lesson 4: SLAAC and DHCPv6
 
 IPv6 hosts can get addresses in more than one way. Routers send **Router Advertisements (RAs)** that tell hosts how to configure themselves: on their own (**SLAAC**), with a DHCPv6 server, or a mix.
+
+{{visual:slaac-sequence}}
 
 ### Key ideas
 - **Router Advertisements** announce the network prefix, the default gateway and flags telling hosts which method to use.

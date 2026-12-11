@@ -19,6 +19,8 @@ export function SiteChrome({
   const home = pathname === "/";
   const workspace = isProjectWorkspace(pathname);
   const pathScreen = !workspace && (pathname === "/path" || pathname.startsWith("/path/"));
+  const academyHome = pathname === "/interview-academy";
+  const academy = academyHome || pathname.startsWith("/interview-academy/");
   const [solid, setSolid] = useState(false);
 
   useEffect(() => {
@@ -37,13 +39,26 @@ export function SiteChrome({
     return <div className="flex min-h-full flex-1 flex-col">{children}</div>;
   }
 
-  if (pathScreen) {
+  if (academyHome) {
+    return (
+      <>
+        {header}
+        <main id="main" className="w-full flex-1 overflow-x-clip">
+          {children}
+        </main>
+        {footer}
+      </>
+    );
+  }
+
+  if (pathScreen || academy) {
     return (
       <>
         {header}
         <main id="main" className="w-full flex-1 overflow-x-clip px-5 py-8 min-[760px]:px-8">
           {children}
         </main>
+        {academy ? footer : null}
       </>
     );
   }

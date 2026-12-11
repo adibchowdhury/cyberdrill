@@ -6,6 +6,8 @@ Firewall rules, troubleshooting and security all come down to which protocols an
 
 The two main transport protocols are **TCP** and **UDP**. Every application chooses one (or both), and the choice decides how data is delivered.
 
+{{visual:tcp-vs-udp}}
+
 ### Key ideas
 - **TCP** (Transmission Control Protocol) is **connection-oriented and reliable**: it sets up a connection first, numbers every byte, acknowledges what arrives, resends what is lost, delivers data in order and controls the sending rate. Used for web, email, file transfer and remote access.
 - **UDP** (User Datagram Protocol) is **connectionless**: it sends datagrams with no setup, no acknowledgments and no retransmission. Lower overhead and latency. Used for DNS queries, DHCP, voice and video, and streaming, where speed matters more than perfect delivery.
@@ -28,6 +30,8 @@ The two main transport protocols are **TCP** and **UDP**. Every application choo
 ## Lesson 2: Ports and sockets
 
 An IP address gets data to the right **device**; a **port** gets it to the right **application** on that device. The combination is called a **socket**.
+
+{{visual:sockets-connections}}
 
 ### Key ideas
 - Ports are numbers from 0 to 65535, separate for TCP and UDP.
@@ -56,6 +60,8 @@ An IP address gets data to the right **device**; a **port** gets it to the right
 
 Every TCP connection starts with a **three-way handshake**. Knowing what each step looks like lets you tell, from a packet capture or a connection test, exactly why a connection fails.
 
+{{visual:tcp-handshake}}
+
 ### Key ideas
 - **SYN**: the client asks to open a connection.
 - **SYN-ACK**: the server agrees and acknowledges.
@@ -82,6 +88,8 @@ Every TCP connection starts with a **three-way handshake**. Knowing what each st
 ## Lesson 4: ICMP and what ping really does
 
 **ICMP** (Internet Control Message Protocol) carries error and diagnostic messages for IP. The tools engineers reach for first, **ping** and **traceroute**, are built on it.
+
+{{visual:traceroute-ttl}}
 
 ### Key ideas
 - ICMP has no ports. It has **types**, for example:

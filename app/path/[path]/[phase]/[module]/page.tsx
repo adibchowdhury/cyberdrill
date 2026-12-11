@@ -8,6 +8,7 @@ import { LessonMarkdown } from "@/components/path/lesson-markdown";
 import { ModuleLessonList } from "@/components/path/module-lessons";
 import { RecordVisit } from "@/components/path/record-visit";
 import { SequenceNav } from "@/components/path/sequence-nav";
+import { PriorityChip } from "@/components/path/ticket-chip";
 import { findModule, getCurriculum, modulePath, projectPath } from "@/lib/path/data";
 import { getModuleIntroduction } from "@/lib/path/lessons";
 import { learningPaths } from "@/lib/path/paths";
@@ -98,20 +99,17 @@ async function ModuleDetails({ params }: { params: Promise<Params> }) {
       </section>
       <section className="mt-8">
         <h2 className="text-base font-semibold">Project</h2>
-        <div className={`mt-3 rounded-xl bg-surface p-4 ${available ? "" : "opacity-60"}`}>
-          {available ? (
-            <Link
-              href={projectPath(pathSlug, phase.slug, pathModule.slug, project.slug)}
-              className={`text-[17px] leading-snug font-bold text-foreground hover:text-accent ${focusRing}`}
-            >
-              {project.title}
-            </Link>
-          ) : (
-            <p className="text-[17px] leading-snug font-bold text-foreground">{project.title}</p>
-          )}
+        <Link href={projectPath(pathSlug, phase.slug, pathModule.slug, project.slug)} className={`mt-3 block rounded-xl bg-surface p-4 ${focusRing}`}>
+          <p className="text-[17px] leading-snug font-bold text-foreground">{project.title}</p>
           <p className="mt-1 text-sm text-muted">{project.scenario}</p>
+          {project.brief ? (
+            <p className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs text-foreground">{project.brief.ticket.id}</span>
+              <PriorityChip priority={project.brief.ticket.priority} />
+            </p>
+          ) : null}
           {available ? null : <p className="mt-3 text-sm text-muted">Coming soon</p>}
-        </div>
+        </Link>
       </section>
       <SequenceNav previous={neighbors.previous} next={neighbors.next} placement="bottom" />
     </LearningFrame>

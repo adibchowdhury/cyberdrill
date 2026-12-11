@@ -6,6 +6,8 @@ IP addresses are how devices find each other across networks, and IPv4 is still 
 
 An **IPv4 address** is a 32-bit number that identifies a device's interface on a network. It is written as four decimal numbers separated by dots, called **dotted decimal**: `10.0.10.20`.
 
+{{visual:ipv4-binary}}
+
 ### Key ideas
 - 32 bits are split into four **octets** of 8 bits each. Each octet ranges from 0 to 255.
 - Each octet is really binary: `10.0.10.20` is `00001010.00000000.00001010.00010100`. You need binary to understand subnetting.
@@ -29,6 +31,8 @@ An **IPv4 address** is a 32-bit number that identifies a device's interface on a
 
 Every IPv4 address has two parts: the **network portion**, shared by all devices on the same subnet, and the **host portion**, unique to each device. The **subnet mask** decides where one ends and the other begins.
 
+{{visual:network-host-split}}
+
 ### Key ideas
 - In `192.168.1.25` with mask `255.255.255.0` (`/24`), the first 24 bits (`192.168.1`) are the network and the last 8 bits (`.25`) are the host.
 - Devices on the **same network** talk directly (through switches). Devices on **different networks** need a router.
@@ -51,6 +55,8 @@ Every IPv4 address has two parts: the **network portion**, shared by all devices
 ## Lesson 3: Private, public and special addresses
 
 Not all IPv4 addresses can be used everywhere. Some ranges are **private** (for internal networks), some are **public** (routable on the internet), and some are reserved for special purposes. Recognizing them on sight is a basic skill.
+
+{{visual:address-classifier}}
 
 ### Key ideas
 - **Private ranges** (RFC 1918), usable by anyone internally and not routed on the internet:
@@ -83,6 +89,8 @@ Not all IPv4 addresses can be used everywhere. Some ranges are **private** (for 
 
 A host needs three things to communicate beyond its own network: an **IP address**, a **subnet mask** and a **default gateway**. The mask decides what is local; the gateway is where everything else goes.
 
+{{visual:local-or-gateway}}
+
 ### Key ideas
 - The mask can be written in **dotted decimal** (`255.255.255.0`) or **prefix length** (`/24`). Both mean the same thing.
 - Common masks: `/8` = 255.0.0.0, `/16` = 255.255.0.0, `/24` = 255.255.255.0, `/25` = 255.255.255.128, `/26` = 255.255.255.192, `/27` = 255.255.255.224, `/28` = 255.255.255.240, `/30` = 255.255.255.252.
@@ -107,6 +115,8 @@ A host needs three things to communicate beyond its own network: an **IP address
 ## Lesson 5: Unicast, broadcast and multicast
 
 IPv4 traffic is sent to one, all or a group of receivers. Knowing which type you are looking at explains a lot of behavior on a network, from DHCP to video streaming.
+
+{{visual:traffic-types}}
 
 ### Key ideas
 - **Unicast**: one sender to one receiver. Almost all traffic: web, file shares, email.

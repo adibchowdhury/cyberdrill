@@ -16,10 +16,14 @@ import {
   projectFilterCounts,
   projectsHref,
   statusFilters,
+  ticketPriorityFilters,
+  ticketTypeFilters,
   visibleProjects,
   type ProjectSort,
   type ProjectsQuery,
   type StatusFilter,
+  type TicketPriorityFilter,
+  type TicketTypeFilter,
 } from "@/lib/projects/query";
 
 function subscribeReady() {
@@ -53,6 +57,8 @@ function CatalogView({
   loaded,
   onDraftQ,
   onToggleStatus,
+  onToggleType,
+  onTogglePriority,
   onToggleAvailable,
   onTogglePath,
   onTogglePhase,
@@ -68,6 +74,8 @@ function CatalogView({
   loaded: boolean;
   onDraftQ: (value: string) => void;
   onToggleStatus: (status: StatusFilter) => void;
+  onToggleType: (type: TicketTypeFilter) => void;
+  onTogglePriority: (priority: TicketPriorityFilter) => void;
   onToggleAvailable: () => void;
   onTogglePath: (slug: string) => void;
   onTogglePhase: (slug: string) => void;
@@ -133,9 +141,13 @@ function CatalogView({
   const filterProps = {
     query,
     statusCounts: counts.status,
+    typeCounts: counts.types,
+    priorityCounts: counts.priorities,
     pathCounts: counts.paths,
     phaseCounts: counts.phases,
     onToggleStatus,
+    onToggleType,
+    onTogglePriority,
     onToggleAvailable,
     onTogglePath,
     onTogglePhase,
@@ -321,6 +333,14 @@ function useProjectsController() {
       const selected = query.status.includes(status) ? query.status.filter((item) => item !== status) : [...query.status, status];
       commit({ ...baseQuery(), status: ordered(statusFilters, selected) });
     },
+    onToggleType: (type: TicketTypeFilter) => {
+      const selected = query.types.includes(type) ? query.types.filter((item) => item !== type) : [...query.types, type];
+      commit({ ...baseQuery(), types: ordered(ticketTypeFilters, selected) });
+    },
+    onTogglePriority: (priority: TicketPriorityFilter) => {
+      const selected = query.priorities.includes(priority) ? query.priorities.filter((item) => item !== priority) : [...query.priorities, priority];
+      commit({ ...baseQuery(), priorities: ordered(ticketPriorityFilters, selected) });
+    },
     onToggleAvailable: () => commit({ ...baseQuery(), availableOnly: !query.availableOnly }),
     onTogglePath: (slug: string) => {
       const selected = query.paths.includes(slug) ? query.paths.filter((item) => item !== slug) : [...query.paths, slug];
@@ -335,7 +355,7 @@ function useProjectsController() {
     onSort: (sort: ProjectSort) => commit({ ...baseQuery(), sort }),
     onClear: () => {
       setDraft({ text: "", urlQ: query.q });
-      commit({ ...query, status: [], availableOnly: false, paths: [], phases: [], q: "" });
+      commit({ ...query, status: [], types: [], priorities: [], availableOnly: false, paths: [], phases: [], q: "" });
     },
     onBrowseAvailable: () => {
       setDraft({ text: "", urlQ: query.q });

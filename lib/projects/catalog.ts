@@ -1,4 +1,4 @@
-import { getCurriculum, projectPath } from "@/lib/path/data";
+import { getCurriculum, projectPath, type TicketPriority, type TicketType } from "@/lib/path/data";
 import { learningPaths, type Path, type PathProject } from "@/lib/path/paths";
 
 export type ProjectAvailability = "available" | "coming-soon";
@@ -19,6 +19,11 @@ export type CatalogProject = {
   lessonCount: number;
   status: ProjectAvailability;
   href: string | null;
+  ticketId: string | null;
+  ticketType: TicketType | null;
+  ticketPriority: TicketPriority | null;
+  requester: string | null;
+  request: string | null;
 };
 
 function fromDeclaration(path: Path, project: PathProject): CatalogProject {
@@ -38,6 +43,11 @@ function fromDeclaration(path: Path, project: PathProject): CatalogProject {
     lessonCount: project.lessonCount,
     status: project.status,
     href: project.status === "available" ? project.href : null,
+    ticketId: null,
+    ticketType: null,
+    ticketPriority: null,
+    requester: null,
+    request: null,
   };
 }
 
@@ -46,7 +56,7 @@ function curriculumProjects(path: Path): CatalogProject[] {
   if (!curriculum) return [];
   return curriculum.phases.flatMap((phase) =>
     phase.modules.map((pathModule) => {
-      const available = pathModule.project.status === "available";
+      const brief = pathModule.project.brief;
       return {
         id: `${path.slug}:${pathModule.project.slug}`,
         pathSlug: path.slug,
@@ -62,7 +72,12 @@ function curriculumProjects(path: Path): CatalogProject[] {
         scenario: pathModule.project.scenario,
         lessonCount: pathModule.project.lessons.length,
         status: pathModule.project.status,
-        href: available ? projectPath(path.slug, phase.slug, pathModule.slug, pathModule.project.slug) : null,
+        href: projectPath(path.slug, phase.slug, pathModule.slug, pathModule.project.slug),
+        ticketId: brief?.ticket.id ?? null,
+        ticketType: brief?.ticket.type ?? null,
+        ticketPriority: brief?.ticket.priority ?? null,
+        requester: brief?.ticket.requester ?? null,
+        request: brief?.ticket.request ?? null,
       };
     }),
   );

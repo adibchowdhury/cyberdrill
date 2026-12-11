@@ -1,5 +1,5 @@
 import { curriculumList, lessonPath, modulePath, projectPath, type Module } from "@/lib/path/data";
-import { hasLessonContent } from "@/lib/path/lessons";
+import { hasLessonContent, lessonContentStamp } from "@/lib/path/lessons";
 
 export type SequenceNeighbor = {
   href: string;
@@ -38,19 +38,27 @@ function buildSequence(pathSlug: string) {
           label: `Lesson ${lesson.number}: ${lesson.title}`,
         });
       }
-      if (pathModule.project.status === "available") {
-        pages.push({
-          ...place,
-          href: projectPath(pathSlug, phase.slug, pathModule.slug, pathModule.project.slug),
-          label: `Project: ${pathModule.project.title}`,
-        });
-      }
+      pages.push({
+        ...place,
+        href: projectPath(pathSlug, phase.slug, pathModule.slug, pathModule.project.slug),
+        label: `Project: ${pathModule.project.title}`,
+      });
     }
   }
   return pages;
 }
 
-const sequences = new Map(curriculumList().map((curriculum) => [curriculum.slug, buildSequence(curriculum.slug)]));
+let sequenceStamp = "";
+let sequences = new Map<string, SequencePage[]>();
+
+function sequenceFor(pathSlug: string) {
+  const stamp = lessonContentStamp();
+  if (stamp !== sequenceStamp) {
+    sequences = new Map(curriculumList().map((curriculum) => [curriculum.slug, buildSequence(curriculum.slug)]));
+    sequenceStamp = stamp;
+  }
+  return sequences.get(pathSlug) ?? [];
+}
 
 function neighbor(page: SequencePage | undefined, currentPhase: number): SequenceNeighbor | null {
   if (!page) return null;
@@ -62,7 +70,7 @@ function neighbor(page: SequencePage | undefined, currentPhase: number): Sequenc
 }
 
 export function getNeighbors(pathSlug: string, href: string) {
-  const sequence = sequences.get(pathSlug) ?? [];
+  const sequence = sequenceFor(pathSlug);
   const index = sequence.findIndex((page) => page.href === href);
   if (index < 0) return { previous: null, next: null };
   const currentPhase = sequence[index].phaseNumber;

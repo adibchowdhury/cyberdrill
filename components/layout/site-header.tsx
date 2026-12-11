@@ -13,6 +13,7 @@ import { PageContainer } from "@/components/layout/page-container";
 const nav = [
   { href: "/path", label: "Learning paths" },
   { href: "/projects", label: "Projects" },
+  { href: "/interview-academy", label: "Interview Academy" },
 ] as const;
 
 const signInClass =

@@ -4,13 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { TopicChips } from "@/components/path/topic-chips";
 import { lessonPath, modulePath, projectPath, type Lesson, type Module, type Phase } from "@/lib/path/data";
+import { PriorityChip } from "@/components/path/ticket-chip";
 import { lessonStorageKey } from "@/lib/path/keys";
 import { lessonCompleted, projectAction, type PathProgress } from "@/lib/path/progress";
 
 const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
-const primaryButton = `inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-on-accent hover:bg-primary-hover ${focusRing}`;
 
 const textButton = `inline-flex h-8 items-center rounded-lg px-2 text-sm font-semibold text-accent hover:bg-hover ${focusRing}`;
 
@@ -225,20 +224,18 @@ function ProjectRow({
       <div className={`relative z-10 grid w-14 shrink-0 place-items-center ${muted ? "opacity-60" : ""}`}>
         <span aria-hidden="true" className={`relative z-10 h-7 w-7 rounded-full ${muted ? "bg-zinc-400" : "bg-primary"}`} />
       </div>
-      <div className={`min-w-0 flex-1 rounded-xl bg-surface p-4 ${muted ? "opacity-60" : ""}`}>
+      <Link href={projectPath(pathSlug, phase.slug, pathModule.slug, project.slug)} className={`block min-w-0 flex-1 rounded-xl bg-surface p-4 ${focusRing}`}>
         <p className="text-xs font-medium tracking-[0.08em] text-muted uppercase">Project</p>
-        <p className={`mt-1 text-[17px] leading-snug font-bold ${muted ? "text-muted" : "text-foreground"}`}>{project.title}</p>
+        <p className="mt-1 text-[17px] leading-snug font-bold text-foreground">{project.title}</p>
         <p className="mt-1 text-sm text-muted">{project.scenario}</p>
-        <div className="mt-3">
-          {muted ? (
-            <p className="text-sm text-muted">Coming soon</p>
-          ) : (
-            <Link href={projectPath(pathSlug, phase.slug, pathModule.slug, project.slug)} className={primaryButton}>
-              {projectAction(status)}
-            </Link>
-          )}
-        </div>
-      </div>
+        {project.brief ? (
+          <p className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="font-mono text-xs text-foreground">{project.brief.ticket.id}</span>
+            <PriorityChip priority={project.brief.ticket.priority} />
+          </p>
+        ) : null}
+        <p className="mt-3 text-sm text-muted">{muted ? "Coming soon" : projectAction(status)}</p>
+      </Link>
     </div>
   );
 }

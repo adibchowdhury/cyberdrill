@@ -6,6 +6,8 @@ Almost every wired network runs on Ethernet, and switches are the devices you wi
 
 **Ethernet** is the standard for wired local networks. Devices on an Ethernet network are identified by **MAC addresses**, and data travels on each link inside **Ethernet frames**.
 
+{{visual:ethernet-frame}}
+
 ### Key ideas
 - A **MAC address** is a 48-bit hardware address, written as six pairs of hex digits: `00-15-5D-0A-14-2C` (Windows style) or `00:15:5d:0a:14:2c` (Linux and network gear). Cisco devices write it as `0015.5d0a.142c`.
 - The first half is the **OUI**, which identifies the manufacturer. Looking it up often tells you what kind of device you are dealing with.
@@ -29,6 +31,8 @@ Almost every wired network runs on Ethernet, and switches are the devices you wi
 ## Lesson 2: How a switch learns and forwards
 
 A switch's job is to deliver each frame only to the port where the destination device is. It does this by **learning** which MAC addresses live on which ports and keeping them in a **MAC address table**.
+
+{{visual:switch-mac-learning}}
 
 ### Key ideas
 - **Learning**: when a frame arrives, the switch records the **source** MAC address and the port it came in on.
@@ -54,6 +58,8 @@ A switch's job is to deliver each frame only to the port where the destination d
 
 Two terms describe how far certain traffic spreads on a network: **collision domains** and **broadcast domains**. Understanding them explains why networks are divided and why very large flat networks become slow.
 
+{{visual:broadcast-domains}}
+
 ### Key ideas
 - A **collision domain** is where two devices transmitting at once would interfere. Old hubs put every device in one collision domain. On a modern switch, **each port is its own collision domain**, and with full duplex, collisions do not happen at all.
 - A **broadcast domain** is the set of devices that receive each other's broadcasts. A switch forwards broadcasts to all its ports, so by default **a whole switched network is one broadcast domain**.
@@ -77,6 +83,8 @@ Two terms describe how far certain traffic spreads on a network: **collision dom
 ## Lesson 4: ARP: finding a MAC from an IP
 
 Hosts know the **IP address** they want to reach, but frames need a **MAC address**. The **Address Resolution Protocol (ARP)** bridges the two on IPv4 networks.
+
+{{visual:arp-exchange}}
 
 ### Key ideas
 - When a host needs to send to an IP on its own subnet, it **broadcasts an ARP request**: "Who has 10.0.10.20? Tell 10.0.10.57."
@@ -103,6 +111,8 @@ Hosts know the **IP address** they want to reach, but frames need a **MAC addres
 ## Lesson 5: Duplex, speed and autonegotiation
 
 Each Ethernet link runs at a **speed** (10 Mbps up to 100 Gbps and beyond) and a **duplex** mode. Both ends must agree. When they do not, the link may come up but perform terribly, a classic hard-to-spot problem.
+
+{{visual:duplex-mismatch}}
 
 ### Key ideas
 - **Full duplex**: send and receive at the same time. Standard on all modern switched links.

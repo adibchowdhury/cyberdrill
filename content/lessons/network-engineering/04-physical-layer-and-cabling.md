@@ -6,6 +6,8 @@ Layer 1 is the easiest to overlook and one of the most common sources of outages
 
 Most office connections use **twisted-pair copper** cabling with RJ45 connectors. Cables are rated by **category**, which decides the speed and distance they support.
 
+{{visual:copper-categories}}
+
 ### Key ideas
 - Twisted pairs reduce interference. **UTP** (unshielded) is standard in offices; **STP/FTP** (shielded) is used in electrically noisy environments.
 - The maximum length for twisted-pair Ethernet is **100 meters** per run (90 m permanent link plus patch cords).
@@ -33,6 +35,8 @@ Most office connections use **twisted-pair copper** cabling with RJ45 connectors
 
 **Fiber optic** cabling carries data as light. It supports longer distances and higher speeds than copper, is immune to electrical interference, and is used between switches, buildings and in data centers.
 
+{{visual:fiber-modes}}
+
 ### Key ideas
 - **Multimode fiber (MMF)**: a wider core, cheaper optics, distances up to a few hundred meters. Grades OM3 and OM4 (often aqua jackets) are common for 10 Gbps and above.
 - **Single-mode fiber (SMF)**: a very thin core, more expensive optics, distances of many kilometers. Often yellow jackets.
@@ -58,6 +62,8 @@ Most office connections use **twisted-pair copper** cabling with RJ45 connectors
 
 **Structured cabling** is the standard way to cable buildings: permanent runs from wall outlets to patch panels in a wiring closet, then short patch cords to switches. It makes networks tidy, reliable and easy to change.
 
+{{visual:structured-cabling}}
+
 ### Key ideas
 - Copper uses **RJ45** connectors, wired to the **T568A** or **T568B** standard (use the same one at both ends; B is common in the US).
 - Fiber uses **LC** connectors (small, most common), **SC** (larger, square) and **MPO/MTP** for multi-fiber data center links.
@@ -80,6 +86,8 @@ Most office connections use **twisted-pair copper** cabling with RJ45 connectors
 ## Lesson 4: Power over Ethernet
 
 **Power over Ethernet (PoE)** sends electrical power over the same cable as data. It powers access points, IP phones, cameras and other small devices without a separate power outlet.
+
+{{visual:poe-budget}}
 
 ### Key ideas
 - The switch (or an inline injector) is the **power sourcing equipment (PSE)**; the device is the **powered device (PD)**.

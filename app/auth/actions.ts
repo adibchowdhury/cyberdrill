@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { safeNext } from "@/lib/auth/next";
 import { clearRecoveryCookie, hasRecoveryCookie } from "@/lib/auth/recovery";
 import { createClient } from "@/lib/supabase/server";
 
@@ -35,7 +36,7 @@ export async function login(_state: AuthState, formData: FormData): Promise<Auth
   }
 
   revalidatePath("/", "layout");
-  redirect("/dashboard");
+  redirect(safeNext(String(formData.get("next") ?? ""), "/dashboard"));
 }
 
 export async function signup(_state: AuthState, formData: FormData): Promise<AuthState> {
@@ -50,11 +51,13 @@ export async function signup(_state: AuthState, formData: FormData): Promise<Aut
   const headerStore = await headers();
   const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
   const proto = headerStore.get("x-forwarded-proto") ?? "http";
+  const next = safeNext(String(formData.get("next") ?? ""), "");
+  const confirmPath = next ? `/auth/confirm?next=${encodeURIComponent(next)}` : "/auth/confirm";
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: host ? { emailRedirectTo: `${proto}://${host}/auth/confirm` } : undefined,
+    options: host ? { emailRedirectTo: `${proto}://${host}${confirmPath}` } : undefined,
   });
 
   if (error) {

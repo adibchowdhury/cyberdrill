@@ -9,6 +9,7 @@ import { isCurrent } from "@/components/layout/nav-state";
 const nav = [
   { href: "/path", label: "Learning paths" },
   { href: "/projects", label: "Projects" },
+  { href: "/interview-academy", label: "Interview Academy" },
 ] as const;
 
 const signInClass =

@@ -8,8 +8,6 @@
       "number": 1,
       "title": "Windows Foundations",
       "slug": "windows-foundations",
-      "shortName": "Foundations",
-      "icon": "Monitor",
       "modules": [
         {
           "number": 1,
@@ -52,7 +50,49 @@
                 "slug": "lesson-4",
                 "title": "Windows editions and what each includes"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2001",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Maria Chen, Operations Manager",
+                "request": "We're buying PCs for Finance, Warehouse and Reception. Finance needs BitLocker and must join the domain, the warehouse kiosk only runs a browser, and Reception shares one PC. Which Windows edition should each get?"
+              },
+              "requirements": [
+                "Finance: domain join, BitLocker, Group Policy",
+                "Warehouse kiosk: single app, low cost",
+                "Reception: shared PC, domain join",
+                "Recommendation must include a reason per department"
+              ],
+              "tasks": [
+                {
+                  "title": "Identify the features each department needs",
+                  "lesson": 4
+                },
+                {
+                  "title": "Compare Home, Pro and Enterprise editions",
+                  "lesson": 4
+                },
+                {
+                  "title": "Recommend an edition for each department",
+                  "lesson": 4
+                },
+                {
+                  "title": "Explain why the system runs drivers in kernel mode",
+                  "lesson": 2
+                },
+                {
+                  "title": "Document the recommendation",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "notepad",
+                "settings"
+              ],
+              "deliverable": "A documented edition recommendation per department with justification."
+            }
           }
         },
         {
@@ -101,7 +141,50 @@
                 "slug": "lesson-5",
                 "title": "Install and update device drivers"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2002",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dev Patel, IT Manager",
+                "request": "We have six office PCs and want to know which can move to Windows 11. Check them and get the eligible ones ready."
+              },
+              "requirements": [
+                "Check TPM 2.0, Secure Boot, CPU and RAM on all six PCs",
+                "Enable TPM and Secure Boot where supported",
+                "Firmware must boot in UEFI mode",
+                "List PCs that must be replaced, with the reason"
+              ],
+              "tasks": [
+                {
+                  "title": "Identify each PC's CPU, RAM and storage",
+                  "lesson": 1
+                },
+                {
+                  "title": "Check firmware mode on each PC",
+                  "lesson": 2
+                },
+                {
+                  "title": "Enable TPM and Secure Boot",
+                  "lesson": 3
+                },
+                {
+                  "title": "Set UEFI boot order correctly",
+                  "lesson": 4
+                },
+                {
+                  "title": "Report which PCs are eligible",
+                  "lesson": 1
+                }
+              ],
+              "apps": [
+                "scene",
+                "firmware",
+                "system-information"
+              ],
+              "deliverable": "An eligibility report per PC and firmware changes applied."
+            }
           }
         },
         {
@@ -148,7 +231,51 @@
                 "slug": "lesson-5",
                 "title": "Automate installs with an answer file"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2003",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dev Patel, IT Manager",
+                "request": "A new PC arrived with a blank drive for Lena in Accounting. Install Windows 11 Pro and get it to the desktop with her account."
+              },
+              "requirements": [
+                "Windows 11 Pro installed in UEFI mode on a GPT disk",
+                "Default Windows partitions (EFI, MSR, Windows, Recovery)",
+                "Region English (United States), time zone Central",
+                "Computer name ACC-PC07",
+                "Local admin account created and password recorded"
+              ],
+              "tasks": [
+                {
+                  "title": "Boot from installation media",
+                  "lesson": 1
+                },
+                {
+                  "title": "Partition the disk correctly",
+                  "lesson": 2
+                },
+                {
+                  "title": "Choose a clean install",
+                  "lesson": 3
+                },
+                {
+                  "title": "Complete out-of-box setup",
+                  "lesson": 4
+                },
+                {
+                  "title": "Rename the PC to the naming standard",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "installer",
+                "settings",
+                "powershell"
+              ],
+              "deliverable": "A fresh, correctly partitioned Windows 11 Pro install with the standard name."
+            }
           }
         },
         {
@@ -195,7 +322,53 @@
                 "slug": "lesson-5",
                 "title": "System properties: name, performance and startup"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2004",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dev Patel, IT Manager",
+                "request": "Lena's new PC needs our standard workstation configuration before she starts Monday."
+              },
+              "requirements": [
+                "Add C:\\Tools to the system PATH",
+                "Set performance options to 'Adjust for best performance' visual effects off except smooth fonts",
+                "Page file managed by Windows",
+                "Admin console saved with Services, Event Viewer and Disk Management",
+                "Startup and Recovery: write a small memory dump"
+              ],
+              "tasks": [
+                {
+                  "title": "Find each setting in Settings or Control Panel",
+                  "lesson": 1
+                },
+                {
+                  "title": "Build a custom MMC console",
+                  "lesson": 2
+                },
+                {
+                  "title": "Use the right admin tool for each item",
+                  "lesson": 3
+                },
+                {
+                  "title": "Update the PATH environment variable",
+                  "lesson": 4
+                },
+                {
+                  "title": "Configure System Properties",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "settings",
+                "control-panel",
+                "mmc",
+                "system-properties",
+                "powershell"
+              ],
+              "deliverable": "A workstation configured to the company checklist."
+            }
           }
         },
         {
@@ -247,7 +420,54 @@
                 "slug": "lesson-6",
                 "title": "Modules and finding commands"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2005",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "I need a quick inventory of server HQ-FS01: name, OS version, disk space and installed updates, as a CSV I can open in Excel."
+              },
+              "requirements": [
+                "CSV saved to C:\\Reports\\inventory.csv",
+                "Columns: ComputerName, OSVersion, Drive, FreeGB, TotalGB",
+                "Second CSV C:\\Reports\\updates.csv with HotFixID and InstalledOn",
+                "Built with PowerShell only"
+              ],
+              "tasks": [
+                {
+                  "title": "Find the right cmdlets with Get-Command",
+                  "lesson": 1
+                },
+                {
+                  "title": "Collect objects through the pipeline",
+                  "lesson": 2
+                },
+                {
+                  "title": "Filter and select the properties needed",
+                  "lesson": 3
+                },
+                {
+                  "title": "Store results in variables",
+                  "lesson": 4
+                },
+                {
+                  "title": "Export to CSV",
+                  "lesson": 5
+                },
+                {
+                  "title": "Use the correct module commands",
+                  "lesson": 6
+                }
+              ],
+              "apps": [
+                "powershell",
+                "explorer",
+                "notepad"
+              ],
+              "deliverable": "Two CSV reports generated with PowerShell."
+            }
           }
         },
         {
@@ -295,7 +515,51 @@
                 "slug": "lesson-5",
                 "title": "Compression and file properties"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2006",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Omar Haddad, Finance Lead",
+                "request": "The Finance shared folder is a mess: old copies, hidden junk files and a broken shortcut folder. Please clean it up without losing anything we need."
+              },
+              "requirements": [
+                "Archive files not modified in 2 years to D:\\Archive\\Finance",
+                "Remove hidden and system attributes from user files that should be visible",
+                "Replace the broken link with a junction to D:\\Finance\\Reports",
+                "Compress the archive folder",
+                "Keep a list of every change"
+              ],
+              "tasks": [
+                {
+                  "title": "Confirm the volume uses NTFS",
+                  "lesson": 1
+                },
+                {
+                  "title": "Fix file attributes",
+                  "lesson": 2
+                },
+                {
+                  "title": "Rename files that break naming rules",
+                  "lesson": 3
+                },
+                {
+                  "title": "Recreate the link correctly",
+                  "lesson": 4
+                },
+                {
+                  "title": "Compress the archive",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "explorer",
+                "powershell",
+                "cmd"
+              ],
+              "deliverable": "A cleaned-up department drive with a change log."
+            }
           }
         },
         {
@@ -348,7 +612,56 @@
                 "slug": "lesson-6",
                 "title": "Storage Spaces"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2007",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "HQ-FS01's data volume is at 96%. Two new disks are attached. Give it more space and make the new storage survive a disk failure."
+              },
+              "requirements": [
+                "Bring both new disks online and initialize them as GPT",
+                "Create a mirrored storage space from the two disks",
+                "Create volume E: (NTFS, label Data2)",
+                "Extend D: if adjacent space allows, otherwise move a folder to E:",
+                "No data loss"
+              ],
+              "tasks": [
+                {
+                  "title": "Review disks in Disk Management",
+                  "lesson": 1
+                },
+                {
+                  "title": "Initialize disks as GPT",
+                  "lesson": 2
+                },
+                {
+                  "title": "Extend or create volumes",
+                  "lesson": 3
+                },
+                {
+                  "title": "Use DiskPart where the GUI can't",
+                  "lesson": 4
+                },
+                {
+                  "title": "Choose the right resiliency",
+                  "lesson": 5
+                },
+                {
+                  "title": "Create the storage space",
+                  "lesson": 6
+                }
+              ],
+              "apps": [
+                "disk-management",
+                "powershell",
+                "diskpart",
+                "server-manager"
+              ],
+              "deliverable": "New resilient storage added and the space problem resolved."
+            }
           }
         },
         {
@@ -396,7 +709,51 @@
                 "slug": "lesson-5",
                 "title": "Back up and recover the registry"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2008",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dev Patel, IT Manager",
+                "request": "Our line-of-business app needs a registry setting that isn't in its options screen. Apply it on the three accounting PCs and make sure we can undo it."
+              },
+              "requirements": [
+                "Key HKLM\\Software\\Harborline\\LedgerApp",
+                "DWORD ExportMode = 2",
+                "Back up the key before changing it",
+                "Rollback .reg file saved to C:\\Backup",
+                "Change documented with old and new values"
+              ],
+              "tasks": [
+                {
+                  "title": "Locate the right hive and key",
+                  "lesson": 1
+                },
+                {
+                  "title": "Inspect the key in Registry Editor",
+                  "lesson": 2
+                },
+                {
+                  "title": "Set the value with PowerShell",
+                  "lesson": 3
+                },
+                {
+                  "title": "Export the key for rollback",
+                  "lesson": 4
+                },
+                {
+                  "title": "Document backup and recovery",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "registry-editor",
+                "powershell",
+                "explorer"
+              ],
+              "deliverable": "Registry change applied with a tested rollback file."
+            }
           }
         },
         {
@@ -442,7 +799,51 @@
                 "slug": "lesson-5",
                 "title": "End processes safely and set priority"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2009",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Sam Ortiz, Warehouse Supervisor",
+                "request": "The inventory server has been crawling since this morning. Scanners time out. Please find what's hogging it."
+              },
+              "requirements": [
+                "Identify the process using the most CPU, memory and disk",
+                "Determine whether it's a service or a user process",
+                "Resolve without rebooting the server",
+                "Record the cause in the ticket"
+              ],
+              "tasks": [
+                {
+                  "title": "Inspect processes and handles",
+                  "lesson": 1
+                },
+                {
+                  "title": "Use Task Manager to find the bottleneck",
+                  "lesson": 2
+                },
+                {
+                  "title": "Investigate with Process Explorer",
+                  "lesson": 3
+                },
+                {
+                  "title": "Find the resource being exhausted",
+                  "lesson": 4
+                },
+                {
+                  "title": "Stop or deprioritize it safely",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "task-manager",
+                "process-explorer",
+                "resource-monitor",
+                "powershell"
+              ],
+              "deliverable": "The bottleneck identified, resolved and documented."
+            }
           }
         },
         {
@@ -494,7 +895,56 @@
                 "slug": "lesson-6",
                 "title": "Recovery options"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2010",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Omar Haddad, Finance Lead",
+                "request": "The LedgerSync service stops working after every reboot and someone has to start it by hand. Make it start reliably."
+              },
+              "requirements": [
+                "Find why LedgerSync fails at boot",
+                "Correct its startup type and account",
+                "Fix its dependency on the database service",
+                "Configure recovery to restart on failure",
+                "Verify after a restart"
+              ],
+              "tasks": [
+                {
+                  "title": "Understand what the service does",
+                  "lesson": 1
+                },
+                {
+                  "title": "Inspect it with Services and sc.exe",
+                  "lesson": 2
+                },
+                {
+                  "title": "Set the right startup type",
+                  "lesson": 3
+                },
+                {
+                  "title": "Fix the service account",
+                  "lesson": 4
+                },
+                {
+                  "title": "Resolve the dependency",
+                  "lesson": 5
+                },
+                {
+                  "title": "Configure recovery options",
+                  "lesson": 6
+                }
+              ],
+              "apps": [
+                "services",
+                "event-viewer",
+                "powershell",
+                "cmd"
+              ],
+              "deliverable": "The service starts reliably after reboot with recovery configured."
+            }
           }
         },
         {
@@ -540,17 +990,61 @@
                 "slug": "lesson-5",
                 "title": "Read task history"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2011",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Someone runs two cleanup scripts every evening by hand. Schedule them so they run at 2 AM daily, even when nobody is signed in."
+              },
+              "requirements": [
+                "Task folder \\Harborline\\",
+                "Task CleanupTemp runs C:\\Scripts\\Cleanup.ps1 daily at 2:00 AM",
+                "Runs as SYSTEM with highest privileges",
+                "Runs whether a user is signed in or not",
+                "History enabled and a successful run confirmed (0x0)"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the task in Task Scheduler",
+                  "lesson": 1
+                },
+                {
+                  "title": "Set the trigger and conditions",
+                  "lesson": 2
+                },
+                {
+                  "title": "Configure the action and arguments",
+                  "lesson": 3
+                },
+                {
+                  "title": "Set the run-as account",
+                  "lesson": 4
+                },
+                {
+                  "title": "Verify task history",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "task-scheduler",
+                "powershell",
+                "event-viewer"
+              ],
+              "deliverable": "Scheduled maintenance task created and verified."
+            }
           }
         }
-      ]
+      ],
+      "shortName": "Foundations",
+      "icon": "Monitor"
     },
     {
       "number": 2,
       "title": "Core Systems Administration",
       "slug": "core-systems-administration",
-      "shortName": "Core Administration",
-      "icon": "Settings",
       "modules": [
         {
           "number": 12,
@@ -595,7 +1089,51 @@
                 "slug": "lesson-5",
                 "title": "Manage local admin passwords with LAPS"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2012",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Grace Kim, Office Manager",
+                "request": "Three receptionists share the front-desk PC. Each needs their own login, only I should be an admin, and the built-in admin password needs to be managed properly."
+              },
+              "requirements": [
+                "Standard accounts: jlopez, mwhite, tnguyen",
+                "Grace (gkim) in Administrators",
+                "Built-in Administrator renamed and disabled",
+                "Password policy: minimum 12 characters",
+                "Local admin password managed by LAPS"
+              ],
+              "tasks": [
+                {
+                  "title": "Review local and built-in accounts",
+                  "lesson": 1
+                },
+                {
+                  "title": "Assign the right built-in groups",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create the users",
+                  "lesson": 3
+                },
+                {
+                  "title": "Apply local account policies",
+                  "lesson": 4
+                },
+                {
+                  "title": "Configure LAPS",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "computer-management",
+                "powershell",
+                "local-security-policy"
+              ],
+              "deliverable": "Individual accounts with correct rights and a managed admin password."
+            }
           }
         },
         {
@@ -647,7 +1185,56 @@
                 "slug": "lesson-6",
                 "title": "Manage permissions with icacls and Get-Acl"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2013",
+                "type": "INC",
+                "priority": "Normal",
+                "requester": "Omar Haddad, Finance Lead",
+                "request": "Some of my team get 'access denied' on the Finance folder, and an intern can see the Payroll folder. Please fix it properly."
+              },
+              "requirements": [
+                "Finance-RW group: Modify on D:\\Finance",
+                "Finance-RO group: Read on D:\\Finance",
+                "Payroll restricted to Payroll-RW only",
+                "Remove individual user entries",
+                "Prove effective access for two users"
+              ],
+              "tasks": [
+                {
+                  "title": "Review current NTFS permissions",
+                  "lesson": 1
+                },
+                {
+                  "title": "Read the ACL entries",
+                  "lesson": 2
+                },
+                {
+                  "title": "Fix inheritance on Payroll",
+                  "lesson": 3
+                },
+                {
+                  "title": "Take ownership where needed",
+                  "lesson": 4
+                },
+                {
+                  "title": "Check effective access",
+                  "lesson": 5
+                },
+                {
+                  "title": "Apply changes with icacls",
+                  "lesson": 6
+                }
+              ],
+              "apps": [
+                "explorer",
+                "powershell",
+                "cmd",
+                "computer-management"
+              ],
+              "deliverable": "A clean, group-based permission model with proof of access."
+            }
           }
         },
         {
@@ -695,7 +1282,51 @@
                 "slug": "lesson-5",
                 "title": "Deploy software to many machines"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2014",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Omar Haddad, Finance Lead",
+                "request": "Finance needs the new ExpenseTrack app on all their PCs by Monday, installed silently so nobody is interrupted."
+              },
+              "requirements": [
+                "Install ExpenseTrack 3.2 (MSI) silently",
+                "Install the PDF viewer with WinGet",
+                "Remove the old ExpenseTrack 2.x first",
+                "Confirm the version on every PC",
+                "Document the install commands"
+              ],
+              "tasks": [
+                {
+                  "title": "Identify the installer type",
+                  "lesson": 1
+                },
+                {
+                  "title": "Uninstall the old version",
+                  "lesson": 2
+                },
+                {
+                  "title": "Install silently with the right switches",
+                  "lesson": 3
+                },
+                {
+                  "title": "Install with WinGet",
+                  "lesson": 4
+                },
+                {
+                  "title": "Deploy to multiple PCs",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "powershell",
+                "cmd",
+                "settings"
+              ],
+              "deliverable": "Application deployed silently with verified versions."
+            }
           }
         },
         {
@@ -741,7 +1372,51 @@
                 "slug": "lesson-5",
                 "title": "Driver signing"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2015",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Sam Ortiz, Warehouse Supervisor",
+                "request": "After last night's updates, the shipping PC has no network. The network card shows a warning in Device Manager."
+              },
+              "requirements": [
+                "Restore network connectivity",
+                "Identify the driver that changed",
+                "Roll back to the working driver",
+                "Prevent the bad driver from reinstalling",
+                "Confirm connectivity"
+              ],
+              "tasks": [
+                {
+                  "title": "Find the problem device",
+                  "lesson": 1
+                },
+                {
+                  "title": "Check the driver version and date",
+                  "lesson": 2
+                },
+                {
+                  "title": "Inspect the driver store with PnPUtil",
+                  "lesson": 3
+                },
+                {
+                  "title": "Roll back the driver",
+                  "lesson": 4
+                },
+                {
+                  "title": "Verify driver signing",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "device-manager",
+                "powershell",
+                "cmd"
+              ],
+              "deliverable": "Network restored and the bad driver blocked."
+            }
           }
         },
         {
@@ -794,7 +1469,51 @@
                 "slug": "lesson-6",
                 "title": "DNS client settings"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2016",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dev Patel, IT Manager",
+                "request": "We're moving the office to the new 10.20.30.0/24 network this weekend. Plan the addresses and configure the server and printer."
+              },
+              "requirements": [
+                "Gateway 10.20.30.1, DNS 10.20.30.10 and 10.20.30.11",
+                "Servers .10-.29, printers .30-.49, DHCP pool .100-.199",
+                "HQ-FS01 set to 10.20.30.20/24",
+                "Printer set to 10.20.30.30/24",
+                "IPv6 left enabled"
+              ],
+              "tasks": [
+                {
+                  "title": "Plan the address ranges",
+                  "lesson": 2
+                },
+                {
+                  "title": "Understand IPv6 defaults",
+                  "lesson": 3
+                },
+                {
+                  "title": "Set the default gateway",
+                  "lesson": 4
+                },
+                {
+                  "title": "Configure the adapters",
+                  "lesson": 5
+                },
+                {
+                  "title": "Set DNS client settings",
+                  "lesson": 6
+                }
+              ],
+              "apps": [
+                "powershell",
+                "network-connections",
+                "settings"
+              ],
+              "deliverable": "An address plan and correctly configured devices."
+            }
           }
         },
         {
@@ -846,7 +1565,50 @@
                 "slug": "lesson-5",
                 "title": "Packet captures with a protocol analyzer"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2017",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Sam Ortiz, Warehouse Supervisor",
+                "request": "The warehouse team can't reach the file server or the internet. Everyone else is fine."
+              },
+              "requirements": [
+                "Find the layer where the failure is",
+                "Identify the misconfigured setting",
+                "Restore access to HQ-FS01 and the internet",
+                "Document each test and result"
+              ],
+              "tasks": [
+                {
+                  "title": "Troubleshoot layer by layer",
+                  "lesson": 1
+                },
+                {
+                  "title": "Test with ping and tracert",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check IP and DNS",
+                  "lesson": 3
+                },
+                {
+                  "title": "Check connections with netstat",
+                  "lesson": 4
+                },
+                {
+                  "title": "Confirm with a packet capture",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "powershell",
+                "cmd",
+                "packet-capture"
+              ],
+              "deliverable": "Connectivity restored with a documented diagnosis."
+            }
           }
         },
         {
@@ -892,7 +1654,52 @@
                 "slug": "lesson-5",
                 "title": "Share and deploy printers"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2018",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Grace Kim, Office Manager",
+                "request": "The new Marketing team needs a shared folder and the second-floor printer on all their PCs."
+              },
+              "requirements": [
+                "Share \\\\HQ-FS01\\Marketing for the Marketing group",
+                "Share permission Change, NTFS Modify for Marketing",
+                "Map drive M: for each user",
+                "Share printer MKT-PRN01",
+                "Printer installed on every Marketing PC"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the SMB share",
+                  "lesson": 1
+                },
+                {
+                  "title": "Set share and NTFS permissions",
+                  "lesson": 2
+                },
+                {
+                  "title": "Map the network drive",
+                  "lesson": 3
+                },
+                {
+                  "title": "Add the printer in Print Management",
+                  "lesson": 4
+                },
+                {
+                  "title": "Share and deploy the printer",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "server-manager",
+                "explorer",
+                "print-management",
+                "powershell"
+              ],
+              "deliverable": "A shared folder and printer available to the whole team."
+            }
           }
         },
         {
@@ -939,7 +1746,52 @@
                 "slug": "lesson-5",
                 "title": "Remote MMC consoles"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2019",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "I'm tired of walking to the server room. Make all servers manageable from my desk, securely."
+              },
+              "requirements": [
+                "Remote Desktop enabled with NLA on HQ-FS01 and HQ-APP01",
+                "PowerShell remoting enabled",
+                "RSAT tools installed on the admin PC",
+                "Windows Admin Center connected to both servers",
+                "Firewall rules limited to the admin subnet"
+              ],
+              "tasks": [
+                {
+                  "title": "Enable Remote Desktop",
+                  "lesson": 1
+                },
+                {
+                  "title": "Enable PowerShell remoting",
+                  "lesson": 2
+                },
+                {
+                  "title": "Install RSAT",
+                  "lesson": 3
+                },
+                {
+                  "title": "Connect Windows Admin Center",
+                  "lesson": 4
+                },
+                {
+                  "title": "Manage remotely with MMC",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "server-manager",
+                "powershell",
+                "settings",
+                "system-properties"
+              ],
+              "deliverable": "Secure remote management of every server."
+            }
           }
         },
         {
@@ -992,17 +1844,65 @@
                 "slug": "lesson-6",
                 "title": "Desired State Configuration basics"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2020",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Setting up each new hire's account and folder takes an hour. Write a script that does it from a CSV."
+              },
+              "requirements": [
+                "Script C:\\Scripts\\New-Hire.ps1 reads C:\\Scripts\\hires.csv",
+                "Creates the user, adds department group, creates home folder with correct permissions",
+                "Logs every action to C:\\Logs\\new-hire.log",
+                "Handles errors without stopping the whole run",
+                "Supports -WhatIf"
+              ],
+              "tasks": [
+                {
+                  "title": "Set up the script and execution policy",
+                  "lesson": 1
+                },
+                {
+                  "title": "Write functions with parameters",
+                  "lesson": 2
+                },
+                {
+                  "title": "Add error handling",
+                  "lesson": 3
+                },
+                {
+                  "title": "Loop over the CSV rows",
+                  "lesson": 4
+                },
+                {
+                  "title": "Run it against remote servers",
+                  "lesson": 5
+                },
+                {
+                  "title": "Describe the desired state",
+                  "lesson": 6
+                }
+              ],
+              "apps": [
+                "powershell",
+                "notepad",
+                "explorer"
+              ],
+              "deliverable": "A reusable, logged onboarding script."
+            }
           }
         }
-      ]
+      ],
+      "shortName": "Core Administration",
+      "icon": "Settings"
     },
     {
       "number": 3,
       "title": "Windows Server Infrastructure",
       "slug": "windows-server-infrastructure",
-      "shortName": "Server Infrastructure",
-      "icon": "Server",
       "modules": [
         {
           "number": 21,
@@ -1045,7 +1945,54 @@
                 "title": "Manage a server remotely (RDP, Windows Admin Center)"
               }
             ],
-            "scenario": "The office's new file server has Windows Server installed. Finish setting it up so staff can use it and IT can manage it remotely."
+            "scenario": "The office's new file server has Windows Server installed. Finish setting it up so staff can use it and IT can manage it remotely.",
+            "brief": {
+              "ticket": {
+                "id": "REQ-2041",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dana Whitfield, Office Manager",
+                "request": "Our new server has Windows Server installed and is plugged into the network. Please finish setting it up so we can use it as our file server and so IT can manage it remotely."
+              },
+              "requirements": [
+                "Computer name: HQ-FS01",
+                "IPv4 address: 10.0.10.20, subnet mask 255.255.255.0, default gateway 10.0.10.1",
+                "DNS servers: 10.0.10.10 (preferred), 10.0.10.11 (alternate)",
+                "Role: File Server",
+                "Remote Desktop enabled, Network Level Authentication required"
+              ],
+              "tasks": [
+                {
+                  "title": "Rename the server",
+                  "lesson": 3
+                },
+                {
+                  "title": "Configure a static IPv4 address",
+                  "lesson": 3
+                },
+                {
+                  "title": "Configure DNS servers",
+                  "lesson": 3
+                },
+                {
+                  "title": "Install the File Server role",
+                  "lesson": 4
+                },
+                {
+                  "title": "Enable Remote Desktop",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "powershell",
+                "server-manager",
+                "settings",
+                "network-connections",
+                "system-properties",
+                "explorer"
+              ],
+              "deliverable": "A file server configured to the ticket's requirements and manageable remotely."
+            }
           },
           "launch": false,
           "tier": "pro"
@@ -1092,7 +2039,50 @@
                 "slug": "lesson-5",
                 "title": "Remove roles safely"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2022",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "HQ-APP01 will host our intranet and internal file shares. Install only what it needs, nothing extra."
+              },
+              "requirements": [
+                "Install Web Server (IIS) and File Server roles",
+                "Install IIS management tools",
+                "Do not install any other roles",
+                "Remove the unused Print Server role left from testing",
+                "List installed roles and features in the ticket"
+              ],
+              "tasks": [
+                {
+                  "title": "Decide which are roles and which are features",
+                  "lesson": 1
+                },
+                {
+                  "title": "Install a role with the wizard",
+                  "lesson": 2
+                },
+                {
+                  "title": "Install a role with PowerShell",
+                  "lesson": 3
+                },
+                {
+                  "title": "Handle required features",
+                  "lesson": 4
+                },
+                {
+                  "title": "Remove the unused role",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "server-manager",
+                "powershell"
+              ],
+              "deliverable": "A server with exactly the required roles installed."
+            }
           }
         },
         {
@@ -1145,7 +2135,56 @@
                 "slug": "lesson-6",
                 "title": "Join computers to a domain"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2023",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "We've outgrown workgroups. Build our first domain, harborline.local, and join the file server and a workstation."
+              },
+              "requirements": [
+                "Domain harborline.local, NetBIOS HARBORLINE",
+                "HQ-DC01 (10.20.30.10) promoted as the first domain controller with DNS",
+                "DSRM password recorded in the vault",
+                "HQ-FS01 and ACC-PC07 joined to the domain",
+                "Clients use HQ-DC01 for DNS"
+              ],
+              "tasks": [
+                {
+                  "title": "Plan the domain and forest",
+                  "lesson": 1
+                },
+                {
+                  "title": "Prepare the domain controller",
+                  "lesson": 2
+                },
+                {
+                  "title": "Understand trusts",
+                  "lesson": 3
+                },
+                {
+                  "title": "Configure DNS for AD",
+                  "lesson": 4
+                },
+                {
+                  "title": "Promote the domain controller",
+                  "lesson": 5
+                },
+                {
+                  "title": "Join computers to the domain",
+                  "lesson": 6
+                }
+              ],
+              "apps": [
+                "server-manager",
+                "powershell",
+                "ad-users-computers",
+                "dns-manager"
+              ],
+              "deliverable": "A working domain with its first members."
+            }
           }
         },
         {
@@ -1198,7 +2237,54 @@
                 "slug": "lesson-6",
                 "title": "Bulk changes with PowerShell"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2024",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Grace Kim, Office Manager",
+                "request": "Three people start today and Tom from Shipping left yesterday. Set up the new hires and remove Tom's access."
+              },
+              "requirements": [
+                "New users in OU=Staff,OU=Harborline: aali (Finance), bgarcia (Marketing), cwu (Shipping)",
+                "Add each to their department group",
+                "tbrooks disabled, removed from all groups, moved to OU=Disabled",
+                "Help desk group can reset passwords in OU=Staff",
+                "Changes done with PowerShell where possible"
+              ],
+              "tasks": [
+                {
+                  "title": "Use ADUC and ADAC",
+                  "lesson": 1
+                },
+                {
+                  "title": "Place users in the OU structure",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create and manage users",
+                  "lesson": 3
+                },
+                {
+                  "title": "Manage group membership",
+                  "lesson": 4
+                },
+                {
+                  "title": "Delegate password resets",
+                  "lesson": 5
+                },
+                {
+                  "title": "Make bulk changes with PowerShell",
+                  "lesson": 6
+                }
+              ],
+              "apps": [
+                "ad-users-computers",
+                "powershell"
+              ],
+              "deliverable": "New hires set up and the leaver's access removed."
+            }
           }
         },
         {
@@ -1245,7 +2331,51 @@
                 "slug": "lesson-5",
                 "title": "Check domain controller health"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2025",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "We're opening a branch in Denver. Put a domain controller there so logons don't cross the WAN."
+              },
+              "requirements": [
+                "Site Denver with subnet 10.40.0.0/24",
+                "BR-DC01 promoted as an additional DC and Global Catalog in Denver",
+                "Replication working between sites",
+                "FSMO roles remain at HQ",
+                "dcdiag passes on both DCs"
+              ],
+              "tasks": [
+                {
+                  "title": "Locate the FSMO roles",
+                  "lesson": 1
+                },
+                {
+                  "title": "Understand replication",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create the site and subnet",
+                  "lesson": 3
+                },
+                {
+                  "title": "Make the new DC a Global Catalog",
+                  "lesson": 4
+                },
+                {
+                  "title": "Check DC health",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "ad-sites-services",
+                "powershell",
+                "server-manager"
+              ],
+              "deliverable": "A healthy branch DC with correct site configuration."
+            }
           }
         },
         {
@@ -1298,7 +2428,55 @@
                 "slug": "lesson-6",
                 "title": "Verify with gpresult"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2026",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Every workstation needs the S: drive, the office printer and a 10-minute screen lock without us touching each PC."
+              },
+              "requirements": [
+                "GPO 'Workstation Baseline' linked to OU=Workstations",
+                "Map S: to \\\\HQ-FS01\\Shared for all users",
+                "Deploy printer OFFICE-PRN01",
+                "Screen lock after 10 minutes",
+                "Verify with gpresult on a workstation"
+              ],
+              "tasks": [
+                {
+                  "title": "Open GPMC and create the GPO",
+                  "lesson": 1
+                },
+                {
+                  "title": "Link it to the right OU",
+                  "lesson": 2
+                },
+                {
+                  "title": "Understand inheritance and precedence",
+                  "lesson": 3
+                },
+                {
+                  "title": "Apply security filtering",
+                  "lesson": 4
+                },
+                {
+                  "title": "Know when loopback is needed",
+                  "lesson": 5
+                },
+                {
+                  "title": "Verify with gpresult",
+                  "lesson": 6
+                }
+              ],
+              "apps": [
+                "gpmc",
+                "powershell",
+                "cmd"
+              ],
+              "deliverable": "A baseline policy applied to all workstations."
+            }
           }
         },
         {
@@ -1350,7 +2528,55 @@
                 "slug": "lesson-6",
                 "title": "Troubleshoot DNS"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2027",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Dev Patel, IT Manager",
+                "request": "Users can reach websites but not intranet.harborline.local, and some servers resolve to old addresses."
+              },
+              "requirements": [
+                "Fix the stale A record for HQ-APP01",
+                "Create a CNAME intranet → HQ-APP01",
+                "Add a reverse lookup zone for 10.20.30.0/24",
+                "Configure forwarders to the ISP's DNS",
+                "Enable secure dynamic updates"
+              ],
+              "tasks": [
+                {
+                  "title": "Review the zones",
+                  "lesson": 1
+                },
+                {
+                  "title": "Fix the records",
+                  "lesson": 2
+                },
+                {
+                  "title": "Configure forwarders",
+                  "lesson": 3
+                },
+                {
+                  "title": "Create the reverse zone",
+                  "lesson": 4
+                },
+                {
+                  "title": "Set dynamic updates",
+                  "lesson": 5
+                },
+                {
+                  "title": "Verify with nslookup",
+                  "lesson": 6
+                }
+              ],
+              "apps": [
+                "dns-manager",
+                "powershell",
+                "cmd"
+              ],
+              "deliverable": "Correct name resolution for internal and external names."
+            }
           }
         },
         {
@@ -1398,7 +2624,50 @@
                 "slug": "lesson-5",
                 "title": "DHCP failover"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2028",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dev Patel, IT Manager",
+                "request": "The new third floor needs DHCP: about 120 devices, and the printers must always get the same address."
+              },
+              "requirements": [
+                "Scope Floor3 10.20.33.100-10.20.33.250 /24",
+                "Exclusions .100-.110",
+                "Reservations for 3 printers",
+                "Options: router 10.20.33.1, DNS 10.20.30.10/.11, domain harborline.local",
+                "Failover with HQ-DC01 in load-balance mode"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the scope",
+                  "lesson": 1
+                },
+                {
+                  "title": "Set lease duration",
+                  "lesson": 2
+                },
+                {
+                  "title": "Add exclusions and reservations",
+                  "lesson": 3
+                },
+                {
+                  "title": "Configure options",
+                  "lesson": 4
+                },
+                {
+                  "title": "Configure failover",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "dhcp-manager",
+                "powershell"
+              ],
+              "deliverable": "A resilient DHCP scope serving the new floor."
+            }
           }
         },
         {
@@ -1445,7 +2714,52 @@
                 "slug": "lesson-5",
                 "title": "Access-based enumeration"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2029",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Give Finance, Marketing and Shipping their own shared storage with quotas, under one path that never changes."
+              },
+              "requirements": [
+                "Shares on HQ-FS01: Finance, Marketing, Shipping",
+                "DFS namespace \\\\harborline.local\\Departments",
+                "10 GB quota per department with an 85% warning",
+                "Block executable files on the Marketing share",
+                "Access-based enumeration enabled"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the server shares",
+                  "lesson": 1
+                },
+                {
+                  "title": "Build the DFS namespace",
+                  "lesson": 2
+                },
+                {
+                  "title": "Plan DFS replication",
+                  "lesson": 3
+                },
+                {
+                  "title": "Set FSRM quotas and file screens",
+                  "lesson": 4
+                },
+                {
+                  "title": "Enable access-based enumeration",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "server-manager",
+                "fsrm",
+                "dfs-management",
+                "powershell"
+              ],
+              "deliverable": "Department storage with quotas under a stable namespace."
+            }
           }
         },
         {
@@ -1491,7 +2805,51 @@
                 "slug": "lesson-5",
                 "title": "Deploy printers by policy"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2030",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Grace Kim, Office Manager",
+                "request": "Printers are installed by hand on every PC and half are wrong. Move them all to a print server."
+              },
+              "requirements": [
+                "Install Print Server role on HQ-APP01",
+                "Add printers OFFICE-PRN01, MKT-PRN01, SHIP-PRN01 with correct drivers",
+                "Only Shipping can print to SHIP-PRN01",
+                "Deploy printers by department through Group Policy",
+                "Spooler recovery set to restart"
+              ],
+              "tasks": [
+                {
+                  "title": "Install the print server",
+                  "lesson": 1
+                },
+                {
+                  "title": "Add drivers",
+                  "lesson": 2
+                },
+                {
+                  "title": "Manage queues and the spooler",
+                  "lesson": 3
+                },
+                {
+                  "title": "Set printer permissions",
+                  "lesson": 4
+                },
+                {
+                  "title": "Deploy printers by policy",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "print-management",
+                "gpmc",
+                "services"
+              ],
+              "deliverable": "Centrally managed printers deployed automatically."
+            }
           }
         },
         {
@@ -1539,7 +2897,52 @@
                 "slug": "lesson-5",
                 "title": "Revocation"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2031",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dev Patel, IT Manager",
+                "request": "Our internal sites show certificate warnings. Set up an internal certificate authority and issue trusted certificates."
+              },
+              "requirements": [
+                "Enterprise Root CA 'Harborline Root CA' on HQ-CA01",
+                "Web Server template duplicated as 'Harborline Web'",
+                "Certificate for intranet.harborline.local issued",
+                "Auto-enrollment for domain computers",
+                "CRL published and reachable"
+              ],
+              "tasks": [
+                {
+                  "title": "Understand PKI basics",
+                  "lesson": 1
+                },
+                {
+                  "title": "Install the CA",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create the template",
+                  "lesson": 3
+                },
+                {
+                  "title": "Enroll and auto-enroll",
+                  "lesson": 4
+                },
+                {
+                  "title": "Publish revocation information",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "certification-authority",
+                "certificate-templates",
+                "mmc",
+                "powershell"
+              ],
+              "deliverable": "An internal PKI issuing trusted certificates."
+            }
           }
         },
         {
@@ -1586,7 +2989,51 @@
                 "slug": "lesson-5",
                 "title": "IIS logging"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2032",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Publish the new intranet site on HQ-APP01 over HTTPS with its own application pool."
+              },
+              "requirements": [
+                "Site 'Intranet' at C:\\inetpub\\intranet",
+                "Binding https://intranet.harborline.local:443 with the internal certificate",
+                "HTTP redirects to HTTPS",
+                "Dedicated app pool IntranetPool",
+                "Logs written to D:\\IISLogs"
+              ],
+              "tasks": [
+                {
+                  "title": "Install IIS",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create the site and bindings",
+                  "lesson": 2
+                },
+                {
+                  "title": "Configure the application pool",
+                  "lesson": 3
+                },
+                {
+                  "title": "Enable HTTPS",
+                  "lesson": 4
+                },
+                {
+                  "title": "Configure logging",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "iis-manager",
+                "powershell",
+                "explorer"
+              ],
+              "deliverable": "A secure intranet site with its own app pool."
+            }
           }
         },
         {
@@ -1632,7 +3079,51 @@
                 "slug": "lesson-5",
                 "title": "RDS licensing"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2033",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Staff need to reach a work desktop from home. Deploy Remote Desktop Services securely."
+              },
+              "requirements": [
+                "Session host HQ-RDS01, connection broker and web access on HQ-RDS01",
+                "RD Gateway on HQ-GW01 with an external certificate",
+                "Only the RemoteStaff group may connect",
+                "Licensing configured per user",
+                "Test connection through the gateway"
+              ],
+              "tasks": [
+                {
+                  "title": "Plan the RDS roles",
+                  "lesson": 1
+                },
+                {
+                  "title": "Configure the session host",
+                  "lesson": 2
+                },
+                {
+                  "title": "Configure the connection broker",
+                  "lesson": 3
+                },
+                {
+                  "title": "Set up RD Gateway",
+                  "lesson": 4
+                },
+                {
+                  "title": "Configure licensing",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "server-manager",
+                "rds-manager",
+                "powershell"
+              ],
+              "deliverable": "Secure remote desktops for remote staff."
+            }
           }
         },
         {
@@ -1680,7 +3171,51 @@
                 "slug": "lesson-5",
                 "title": "Provisioning packages"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2034",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Dev Patel, IT Manager",
+                "request": "Twenty laptops arrive tomorrow. Build our standard image and deploy it over the network."
+              },
+              "requirements": [
+                "WDS on HQ-DEP01 with PXE enabled",
+                "Reference image captured after Sysprep",
+                "Image includes standard apps and updates",
+                "Boot and install images added",
+                "Deploy to a test laptop over PXE"
+              ],
+              "tasks": [
+                {
+                  "title": "Set up WDS and PXE",
+                  "lesson": 1
+                },
+                {
+                  "title": "Build and customize the image",
+                  "lesson": 2
+                },
+                {
+                  "title": "Generalize with Sysprep",
+                  "lesson": 3
+                },
+                {
+                  "title": "Service the image with DISM",
+                  "lesson": 4
+                },
+                {
+                  "title": "Use provisioning packages",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "wds",
+                "powershell",
+                "cmd"
+              ],
+              "deliverable": "A standard image deployed over the network."
+            }
           }
         },
         {
@@ -1725,17 +3260,62 @@
                 "slug": "lesson-5",
                 "title": "Troubleshoot time drift"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2035",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Grace Kim, Office Manager",
+                "request": "Several people can't sign in this morning. The error mentions the time. Fix it."
+              },
+              "requirements": [
+                "Identify machines with time drift",
+                "HQ-DC01 (PDC emulator) syncs from pool.ntp.org",
+                "Members sync from the domain hierarchy",
+                "Clock skew under 5 minutes everywhere",
+                "Users can sign in"
+              ],
+              "tasks": [
+                {
+                  "title": "Understand why time matters for Kerberos",
+                  "lesson": 1
+                },
+                {
+                  "title": "Check the Windows Time service",
+                  "lesson": 2
+                },
+                {
+                  "title": "Configure NTP on the PDC emulator",
+                  "lesson": 3
+                },
+                {
+                  "title": "Restore the domain hierarchy",
+                  "lesson": 4
+                },
+                {
+                  "title": "Verify and monitor drift",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "powershell",
+                "cmd",
+                "services",
+                "event-viewer"
+              ],
+              "deliverable": "Time synchronized across the domain and sign-ins restored."
+            }
           }
         }
-      ]
+      ],
+      "shortName": "Server Infrastructure",
+      "icon": "Server"
     },
     {
       "number": 4,
       "title": "Enterprise Infrastructure",
       "slug": "enterprise-infrastructure",
-      "shortName": "Enterprise Infrastructure",
-      "icon": "Network",
       "modules": [
         {
           "number": 36,
@@ -1779,7 +3359,50 @@
                 "slug": "lesson-5",
                 "title": "Snapshots and their limits"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2036",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "We run five aging physical servers. Plan how to move them onto one virtualization host."
+              },
+              "requirements": [
+                "Inventory CPU, RAM and disk for the five servers",
+                "Size one host with 30% headroom",
+                "Plan virtual switches for LAN and management",
+                "Plan disk layout and checkpoints policy",
+                "Recommend a hypervisor type with reasons"
+              ],
+              "tasks": [
+                {
+                  "title": "Compare hypervisor types",
+                  "lesson": 1
+                },
+                {
+                  "title": "Size VM resources",
+                  "lesson": 2
+                },
+                {
+                  "title": "Plan virtual networking",
+                  "lesson": 3
+                },
+                {
+                  "title": "Plan virtual disks",
+                  "lesson": 4
+                },
+                {
+                  "title": "Set a snapshot policy",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad",
+                "powershell"
+              ],
+              "deliverable": "A documented consolidation plan."
+            }
           }
         },
         {
@@ -1825,7 +3448,50 @@
                 "slug": "lesson-5",
                 "title": "Hyper-V Replica"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2037",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Set up our first Hyper-V host and the first two VMs, and protect them with replication."
+              },
+              "requirements": [
+                "Hyper-V on HV-HOST01",
+                "External switch 'LAN' and internal switch 'Mgmt'",
+                "VMs HQ-APP02 (4 GB, 2 vCPU) and HQ-TEST01",
+                "Production checkpoints enabled",
+                "Replica of HQ-APP02 to HV-HOST02"
+              ],
+              "tasks": [
+                {
+                  "title": "Install Hyper-V",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create and configure VMs",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create virtual switches",
+                  "lesson": 3
+                },
+                {
+                  "title": "Configure checkpoints",
+                  "lesson": 4
+                },
+                {
+                  "title": "Set up Hyper-V Replica",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "hyperv-manager",
+                "powershell"
+              ],
+              "deliverable": "A working Hyper-V host with replicated VMs."
+            }
           }
         },
         {
@@ -1877,7 +3543,49 @@
                 "slug": "lesson-5",
                 "title": "Manage virtual machines"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2038",
+                "type": "INC",
+                "priority": "Normal",
+                "requester": "Dev Patel, IT Manager",
+                "request": "We inherited a small VMware environment. A datastore is nearly full and VMs show snapshot warnings."
+              },
+              "requirements": [
+                "Identify VMs with old snapshots",
+                "Consolidate and remove snapshots older than 7 days",
+                "Free at least 20% on datastore DS01",
+                "Move one VM to DS02",
+                "Document the environment"
+              ],
+              "tasks": [
+                {
+                  "title": "Review the hosts",
+                  "lesson": 1
+                },
+                {
+                  "title": "Navigate the management console",
+                  "lesson": 2
+                },
+                {
+                  "title": "Investigate datastore usage",
+                  "lesson": 3
+                },
+                {
+                  "title": "Clean up snapshots",
+                  "lesson": 4
+                },
+                {
+                  "title": "Move a VM",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "virtualization-console"
+              ],
+              "deliverable": "Datastore space recovered and snapshots cleaned up."
+            }
           }
         },
         {
@@ -1924,7 +3632,51 @@
                 "slug": "lesson-5",
                 "title": "Connect a server to shared storage"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2039",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Connect HQ-FS01 and HQ-FS02 to the new iSCSI storage with redundant paths."
+              },
+              "requirements": [
+                "iSCSI target 10.20.50.10 on two storage NICs",
+                "MPIO installed and configured round robin",
+                "LUN presented as F: on each server",
+                "Both paths active",
+                "Disconnecting one path keeps the volume online"
+              ],
+              "tasks": [
+                {
+                  "title": "Compare SAN and NAS",
+                  "lesson": 1
+                },
+                {
+                  "title": "Connect the iSCSI initiator",
+                  "lesson": 2
+                },
+                {
+                  "title": "Configure Multipath I/O",
+                  "lesson": 3
+                },
+                {
+                  "title": "Bring the LUN online",
+                  "lesson": 4
+                },
+                {
+                  "title": "Test path failover",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "iscsi-initiator",
+                "disk-management",
+                "powershell"
+              ],
+              "deliverable": "Shared storage connected with redundant paths."
+            }
           }
         },
         {
@@ -1969,7 +3721,50 @@
                 "slug": "lesson-5",
                 "title": "Test failover"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2040",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "The file service can't go down during patching. Cluster it and prove failover works."
+              },
+              "requirements": [
+                "Failover cluster HQ-CL01 with HQ-FS01 and HQ-FS02",
+                "Cluster validation passes",
+                "File server role 'FS-CL' on shared storage",
+                "Quorum with a file share witness",
+                "Planned failover completes with no client disconnects"
+              ],
+              "tasks": [
+                {
+                  "title": "Build the failover cluster",
+                  "lesson": 1
+                },
+                {
+                  "title": "Configure quorum",
+                  "lesson": 2
+                },
+                {
+                  "title": "Configure cluster networks and storage",
+                  "lesson": 3
+                },
+                {
+                  "title": "Understand load balancing",
+                  "lesson": 4
+                },
+                {
+                  "title": "Test failover",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "failover-cluster-manager",
+                "powershell"
+              ],
+              "deliverable": "A clustered file service with proven failover."
+            }
           }
         },
         {
@@ -2024,7 +3819,55 @@
                 "slug": "lesson-6",
                 "title": "Test restores"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2041",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Omar Haddad, Finance Lead",
+                "request": "Someone deleted the Finance\\Budgets folder and we don't know if the backups work."
+              },
+              "requirements": [
+                "Restore Finance\\Budgets from the latest good backup",
+                "Restore permissions with the files",
+                "Daily backup of D: at 9 PM",
+                "Shadow copies enabled on D:",
+                "Test restore documented"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose the right backup type",
+                  "lesson": 1
+                },
+                {
+                  "title": "Configure Windows Server Backup",
+                  "lesson": 2
+                },
+                {
+                  "title": "Enable shadow copies",
+                  "lesson": 3
+                },
+                {
+                  "title": "Compare third-party tools",
+                  "lesson": 4
+                },
+                {
+                  "title": "Restore files",
+                  "lesson": 5
+                },
+                {
+                  "title": "Test restores",
+                  "lesson": 6
+                }
+              ],
+              "apps": [
+                "windows-server-backup",
+                "explorer",
+                "powershell"
+              ],
+              "deliverable": "The folder restored and a working backup plan."
+            }
           }
         },
         {
@@ -2070,7 +3913,51 @@
                 "slug": "lesson-5",
                 "title": "Disaster recovery tests"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2042",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Priya Raman, IT Director",
+                "request": "HQ-APP01's system drive died overnight. Rebuild it from backup within our 4-hour recovery target."
+              },
+              "requirements": [
+                "Recovery time objective 4 hours",
+                "Bare-metal recovery from the last system backup",
+                "Server back on the domain with the same name and IP",
+                "Services verified working",
+                "Recovery steps written into a runbook"
+              ],
+              "tasks": [
+                {
+                  "title": "Confirm the RPO and RTO",
+                  "lesson": 1
+                },
+                {
+                  "title": "Plan the recovery",
+                  "lesson": 2
+                },
+                {
+                  "title": "Perform bare-metal recovery",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write the runbook",
+                  "lesson": 4
+                },
+                {
+                  "title": "Run a DR test",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "windows-recovery",
+                "windows-server-backup",
+                "powershell"
+              ],
+              "deliverable": "The server recovered within the target with a runbook."
+            }
           }
         },
         {
@@ -2116,7 +4003,51 @@
                 "slug": "lesson-5",
                 "title": "Maintenance basics"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2043",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Omar Haddad, Finance Lead",
+                "request": "Our vendor's app needs SQL Server. Install it securely and back up the database every night."
+              },
+              "requirements": [
+                "SQL Server on HQ-SQL01, default instance",
+                "Service accounts are not domain admins",
+                "Windows authentication only",
+                "Database LedgerDB, login for the app group",
+                "Nightly full backup to D:\\SQLBackup with 14-day retention"
+              ],
+              "tasks": [
+                {
+                  "title": "Install SQL Server",
+                  "lesson": 1
+                },
+                {
+                  "title": "Configure SQL services",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create logins and permissions",
+                  "lesson": 3
+                },
+                {
+                  "title": "Schedule backups and test a restore",
+                  "lesson": 4
+                },
+                {
+                  "title": "Set up maintenance",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "sql-console",
+                "services",
+                "powershell"
+              ],
+              "deliverable": "A secure database server with tested backups."
+            }
           }
         },
         {
@@ -2162,7 +4093,51 @@
                 "slug": "lesson-5",
                 "title": "Report compliance"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2044",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "Last month's updates broke the shipping app. Build a patch process with testing rings."
+              },
+              "requirements": [
+                "WSUS on HQ-UPD01",
+                "Rings: Test (5 PCs), Pilot (20 PCs), Broad (everyone else)",
+                "Approval delays: Test 0 days, Pilot 3 days, Broad 7 days",
+                "Shipping app PCs in Pilot",
+                "Compliance report produced"
+              ],
+              "tasks": [
+                {
+                  "title": "Understand update types",
+                  "lesson": 1
+                },
+                {
+                  "title": "Set up WSUS",
+                  "lesson": 2
+                },
+                {
+                  "title": "Understand Configuration Manager updates",
+                  "lesson": 3
+                },
+                {
+                  "title": "Create deployment rings",
+                  "lesson": 4
+                },
+                {
+                  "title": "Report compliance",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "wsus-console",
+                "gpmc",
+                "powershell"
+              ],
+              "deliverable": "A ring-based patch process with reporting."
+            }
           }
         },
         {
@@ -2207,17 +4182,59 @@
                 "slug": "lesson-5",
                 "title": "Compliance settings"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2045",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Leadership wants to know what's installed everywhere, and the new VPN client must reach every PC."
+              },
+              "requirements": [
+                "Hardware and software inventory collected",
+                "Collection 'All Workstations'",
+                "Deploy VPN client as Required to All Workstations",
+                "Compliance rule: BitLocker enabled",
+                "Inventory report exported"
+              ],
+              "tasks": [
+                {
+                  "title": "Understand the management platform",
+                  "lesson": 1
+                },
+                {
+                  "title": "Distribute software",
+                  "lesson": 2
+                },
+                {
+                  "title": "Collect inventory",
+                  "lesson": 3
+                },
+                {
+                  "title": "Build collections",
+                  "lesson": 4
+                },
+                {
+                  "title": "Configure compliance",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "endpoint-console"
+              ],
+              "deliverable": "A full inventory and a deployed required app."
+            }
           }
         }
-      ]
+      ],
+      "shortName": "Enterprise Infrastructure",
+      "icon": "Network"
     },
     {
       "number": 5,
       "title": "Windows Security Administration",
       "slug": "windows-security-administration",
-      "shortName": "Security Administration",
-      "icon": "ShieldCheck",
       "modules": [
         {
           "number": 46,
@@ -2262,7 +4279,51 @@
                 "slug": "lesson-5",
                 "title": "Common authentication failures"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2046",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Dev Patel, IT Manager",
+                "request": "The svc-backup account keeps failing to authenticate to HQ-FS01 overnight. Trace why."
+              },
+              "requirements": [
+                "Identify whether Kerberos or NTLM is used",
+                "Find the failing step from security logs",
+                "Fix the SPN or password problem",
+                "Confirm a successful authentication",
+                "Document the flow"
+              ],
+              "tasks": [
+                {
+                  "title": "Trace the Kerberos flow",
+                  "lesson": 1
+                },
+                {
+                  "title": "Recognize NTLM fallback",
+                  "lesson": 2
+                },
+                {
+                  "title": "Understand LDAP binds",
+                  "lesson": 3
+                },
+                {
+                  "title": "Follow the authentication steps",
+                  "lesson": 4
+                },
+                {
+                  "title": "Fix the failure",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "event-viewer",
+                "powershell",
+                "cmd"
+              ],
+              "deliverable": "The authentication failure explained and fixed."
+            }
           }
         },
         {
@@ -2308,7 +4369,51 @@
                 "slug": "lesson-5",
                 "title": "Fine-grained password policies"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2047",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "Auditors found weak passwords and a shared service account. Fix both before their follow-up visit."
+              },
+              "requirements": [
+                "Domain policy: 14-character minimum, lockout after 10 attempts for 15 minutes",
+                "Fine-grained policy for admins: 20 characters",
+                "Admins use separate admin accounts",
+                "Shared service account replaced with a gMSA",
+                "Changes documented"
+              ],
+              "tasks": [
+                {
+                  "title": "Set the password policy",
+                  "lesson": 1
+                },
+                {
+                  "title": "Set account lockout",
+                  "lesson": 2
+                },
+                {
+                  "title": "Separate privileged accounts",
+                  "lesson": 3
+                },
+                {
+                  "title": "Create the gMSA",
+                  "lesson": 4
+                },
+                {
+                  "title": "Apply fine-grained policies",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "gpmc",
+                "ad-admin-center",
+                "powershell"
+              ],
+              "deliverable": "Account security brought up to the audit's standard."
+            }
           }
         },
         {
@@ -2354,7 +4459,51 @@
                 "slug": "lesson-5",
                 "title": "Manage rules with PowerShell and policy"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2048",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "Our servers accept traffic on far more ports than they need. Lock them down to required services only."
+              },
+              "requirements": [
+                "Domain profile active on all servers",
+                "HQ-FS01 inbound: SMB from staff subnets, RDP from admin subnet only",
+                "Block all other inbound",
+                "Firewall logging of dropped packets enabled",
+                "Rules deployed through Group Policy"
+              ],
+              "tasks": [
+                {
+                  "title": "Understand firewall profiles",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create inbound and outbound rules",
+                  "lesson": 2
+                },
+                {
+                  "title": "Scope rules by address",
+                  "lesson": 3
+                },
+                {
+                  "title": "Understand IPsec basics",
+                  "lesson": 4
+                },
+                {
+                  "title": "Deploy rules with policy",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "firewall-advanced",
+                "gpmc",
+                "powershell"
+              ],
+              "deliverable": "Servers reachable only on required ports."
+            }
           }
         },
         {
@@ -2398,7 +4547,51 @@
                 "slug": "lesson-5",
                 "title": "Respond to detections"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2049",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dev Patel, IT Manager",
+                "request": "Antivirus settings vary across machines. Standardize them and prove they're protected."
+              },
+              "requirements": [
+                "Real-time protection on and tamper protection enabled",
+                "Weekly full scan Sundays 3 AM",
+                "Exclusion only for D:\\SQLData on the SQL server",
+                "Signatures updated within 24 hours",
+                "Test detection with the EICAR test file"
+              ],
+              "tasks": [
+                {
+                  "title": "Review Defender status",
+                  "lesson": 1
+                },
+                {
+                  "title": "Configure scans and exclusions",
+                  "lesson": 2
+                },
+                {
+                  "title": "Enable tamper protection",
+                  "lesson": 3
+                },
+                {
+                  "title": "Understand Defender for Endpoint",
+                  "lesson": 4
+                },
+                {
+                  "title": "Respond to a detection",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "windows-security",
+                "gpmc",
+                "powershell"
+              ],
+              "deliverable": "Consistent, verified endpoint protection."
+            }
           }
         },
         {
@@ -2444,7 +4637,51 @@
                 "slug": "lesson-5",
                 "title": "Recover a locked drive"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2050",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "Laptops leave the office unencrypted. Encrypt them all and keep the recovery keys safe."
+              },
+              "requirements": [
+                "BitLocker with TPM on all laptops, XTS-AES 256",
+                "Recovery keys backed up to Active Directory",
+                "Encryption enforced by Group Policy",
+                "Recover a locked laptop using its key",
+                "Report of encrypted devices"
+              ],
+              "tasks": [
+                {
+                  "title": "Enable BitLocker",
+                  "lesson": 1
+                },
+                {
+                  "title": "Configure TPM protectors",
+                  "lesson": 2
+                },
+                {
+                  "title": "Back up recovery keys",
+                  "lesson": 3
+                },
+                {
+                  "title": "Enforce encryption policy",
+                  "lesson": 4
+                },
+                {
+                  "title": "Recover a locked drive",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "bitlocker",
+                "gpmc",
+                "powershell"
+              ],
+              "deliverable": "Encrypted laptops with recoverable keys."
+            }
           }
         },
         {
@@ -2488,7 +4725,51 @@
                 "slug": "lesson-5",
                 "title": "Handle blocked apps"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2051",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Staff install whatever they like. Allow only approved apps without breaking anyone's work."
+              },
+              "requirements": [
+                "AppLocker rules for executables and scripts",
+                "Default rules plus publisher rules for approved apps",
+                "Run in Audit mode for one week, then Enforce",
+                "Blocked attempts reviewed in event logs",
+                "Exception process documented"
+              ],
+              "tasks": [
+                {
+                  "title": "Understand AppLocker",
+                  "lesson": 1
+                },
+                {
+                  "title": "Compare with App Control for Business",
+                  "lesson": 2
+                },
+                {
+                  "title": "Choose rule types",
+                  "lesson": 3
+                },
+                {
+                  "title": "Start in audit mode",
+                  "lesson": 4
+                },
+                {
+                  "title": "Handle blocked apps",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "local-security-policy",
+                "gpmc",
+                "event-viewer"
+              ],
+              "deliverable": "Application allow-listing enforced safely."
+            }
           }
         },
         {
@@ -2533,7 +4814,51 @@
                 "slug": "lesson-5",
                 "title": "Apply and test hardening"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2052",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "HQ-FS01 failed a security review. Bring it up to a recognized baseline and document every exception."
+              },
+              "requirements": [
+                "Apply a CIS-style baseline for Windows Server 2025",
+                "SMBv1 disabled, NTLMv1 refused",
+                "Audit policy per the baseline",
+                "Exceptions documented with reasons",
+                "Before and after compliance score"
+              ],
+              "tasks": [
+                {
+                  "title": "Understand security baselines",
+                  "lesson": 1
+                },
+                {
+                  "title": "Map CIS Benchmark settings",
+                  "lesson": 2
+                },
+                {
+                  "title": "Map STIG requirements",
+                  "lesson": 3
+                },
+                {
+                  "title": "Use Microsoft Security Baselines",
+                  "lesson": 4
+                },
+                {
+                  "title": "Apply and test hardening",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "gpmc",
+                "local-security-policy",
+                "powershell"
+              ],
+              "deliverable": "A hardened server with documented exceptions."
+            }
           }
         },
         {
@@ -2584,7 +4909,51 @@
                 "slug": "lesson-5",
                 "title": "Remediate and verify"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2053",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "The first credentialed vulnerability scan fails on half the servers. Fix it, run it and plan the remediation."
+              },
+              "requirements": [
+                "Credentialed scans succeed on all servers",
+                "Scan account with least privilege",
+                "Findings prioritized by risk, not just score",
+                "Top 5 fixes remediated",
+                "Rescan confirms fixes"
+              ],
+              "tasks": [
+                {
+                  "title": "Understand scanning",
+                  "lesson": 1
+                },
+                {
+                  "title": "Fix authenticated scan failures",
+                  "lesson": 2
+                },
+                {
+                  "title": "Read scan results",
+                  "lesson": 3
+                },
+                {
+                  "title": "Prioritize risk",
+                  "lesson": 4
+                },
+                {
+                  "title": "Remediate and verify",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "scanner-console",
+                "powershell",
+                "services"
+              ],
+              "deliverable": "A working scan and verified remediation."
+            }
           }
         },
         {
@@ -2629,7 +4998,51 @@
                 "slug": "lesson-5",
                 "title": "Review audit data"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2054",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Omar Haddad, Finance Lead",
+                "request": "Files in Finance\\Payroll changed overnight and nobody admits doing it. Find out who."
+              },
+              "requirements": [
+                "Advanced audit policy for object access enabled",
+                "Auditing on Payroll for write and delete",
+                "Identify the account and time of the change",
+                "Correlate with logon events",
+                "Report the findings"
+              ],
+              "tasks": [
+                {
+                  "title": "Configure advanced audit policy",
+                  "lesson": 1
+                },
+                {
+                  "title": "Read security log events",
+                  "lesson": 2
+                },
+                {
+                  "title": "Audit file access",
+                  "lesson": 3
+                },
+                {
+                  "title": "Audit account changes",
+                  "lesson": 4
+                },
+                {
+                  "title": "Review audit data",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "event-viewer",
+                "gpmc",
+                "powershell"
+              ],
+              "deliverable": "The change traced to an account with evidence."
+            }
           }
         },
         {
@@ -2674,7 +5087,51 @@
                 "slug": "lesson-5",
                 "title": "Secure admin workstations"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2055",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "All four help desk staff are Domain Admins. Give them only what they need."
+              },
+              "requirements": [
+                "Remove help desk from Domain Admins",
+                "Delegate password reset and unlock on OU=Staff",
+                "Admin accounts in Protected Users",
+                "Tier 0 admins use dedicated admin workstations",
+                "Changes to privileged groups audited"
+              ],
+              "tasks": [
+                {
+                  "title": "Delegate privileges",
+                  "lesson": 1
+                },
+                {
+                  "title": "Apply administrative tiering",
+                  "lesson": 2
+                },
+                {
+                  "title": "Use protected accounts and groups",
+                  "lesson": 3
+                },
+                {
+                  "title": "Find risky AD settings",
+                  "lesson": 4
+                },
+                {
+                  "title": "Secure admin workstations",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "ad-users-computers",
+                "gpmc",
+                "powershell"
+              ],
+              "deliverable": "Least-privilege administration in place."
+            }
           }
         },
         {
@@ -2719,7 +5176,52 @@
                 "slug": "lesson-5",
                 "title": "Remediate and confirm"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2056",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Security Alert",
+                "request": "Endpoint protection flagged suspicious PowerShell on SHIP-PC04. Confirm, contain and clean it up."
+              },
+              "requirements": [
+                "Confirm the alert is a true positive",
+                "Isolate SHIP-PC04",
+                "Identify the persistence mechanism",
+                "Remove the malware and persistence",
+                "Confirm clean and return to service"
+              ],
+              "tasks": [
+                {
+                  "title": "Read the alert",
+                  "lesson": 1
+                },
+                {
+                  "title": "Follow the process tree",
+                  "lesson": 2
+                },
+                {
+                  "title": "Isolate the endpoint",
+                  "lesson": 3
+                },
+                {
+                  "title": "Find persistence",
+                  "lesson": 4
+                },
+                {
+                  "title": "Remediate and confirm",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "edr-console",
+                "event-viewer",
+                "powershell",
+                "task-scheduler"
+              ],
+              "deliverable": "The endpoint confirmed clean after containment."
+            }
           }
         },
         {
@@ -2770,7 +5272,56 @@
                 "slug": "lesson-6",
                 "title": "Write the incident report"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2057",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Security Alert",
+                "request": "An attacker got in through a weak account on HQ-APP01. Scope it, contain it, remove every foothold and recover."
+              },
+              "requirements": [
+                "Identify all affected hosts and accounts",
+                "Preserve evidence before changes",
+                "Disable compromised accounts and reset credentials",
+                "Remove persistence (accounts, tasks, services)",
+                "Incident report with timeline"
+              ],
+              "tasks": [
+                {
+                  "title": "Follow the IR lifecycle",
+                  "lesson": 1
+                },
+                {
+                  "title": "Collect evidence",
+                  "lesson": 2
+                },
+                {
+                  "title": "Contain the incident",
+                  "lesson": 3
+                },
+                {
+                  "title": "Eradicate the threat",
+                  "lesson": 4
+                },
+                {
+                  "title": "Recover systems",
+                  "lesson": 5
+                },
+                {
+                  "title": "Write the incident report",
+                  "lesson": 6
+                }
+              ],
+              "apps": [
+                "event-viewer",
+                "powershell",
+                "ad-users-computers",
+                "task-scheduler"
+              ],
+              "deliverable": "A contained incident and a full report."
+            }
           }
         },
         {
@@ -2815,17 +5366,61 @@
                 "slug": "lesson-5",
                 "title": "Remediation documentation"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2058",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "An assessor visits next month. Find the gaps, fix what we can and document the rest."
+              },
+              "requirements": [
+                "Assessment against the company's security baseline",
+                "Gaps tracked with owner and due date",
+                "Top gaps remediated",
+                "Exceptions with compensating controls",
+                "Evidence package prepared"
+              ],
+              "tasks": [
+                {
+                  "title": "Run the assessment",
+                  "lesson": 1
+                },
+                {
+                  "title": "Compare to baselines",
+                  "lesson": 2
+                },
+                {
+                  "title": "Track remediation",
+                  "lesson": 3
+                },
+                {
+                  "title": "Document exceptions",
+                  "lesson": 4
+                },
+                {
+                  "title": "Prepare evidence",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad",
+                "powershell",
+                "gpmc"
+              ],
+              "deliverable": "An evidence-ready compliance package."
+            }
           }
         }
-      ]
+      ],
+      "shortName": "Security Administration",
+      "icon": "ShieldCheck"
     },
     {
       "number": 6,
       "title": "Cloud & Hybrid Administration",
       "slug": "cloud-and-hybrid-administration",
-      "shortName": "Cloud and Hybrid",
-      "icon": "Cloud",
       "modules": [
         {
           "number": 59,
@@ -2870,7 +5465,49 @@
                 "slug": "lesson-5",
                 "title": "Cost basics"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2059",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "We're starting in Azure. Set it up properly from day one."
+              },
+              "requirements": [
+                "Resource groups per environment: rg-prod, rg-test",
+                "Virtual network vnet-hub 10.100.0.0/16 with two subnets",
+                "Least-privilege RBAC: IT admins Contributor on rg-test only",
+                "Tags for cost center on every resource",
+                "Budget alert at 80%"
+              ],
+              "tasks": [
+                {
+                  "title": "Organize subscriptions and resource groups",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose regions",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create the virtual network",
+                  "lesson": 3
+                },
+                {
+                  "title": "Assign RBAC roles",
+                  "lesson": 4
+                },
+                {
+                  "title": "Set cost controls",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console"
+              ],
+              "deliverable": "A well-organized starting cloud environment."
+            }
           }
         },
         {
@@ -2916,7 +5553,49 @@
                 "slug": "lesson-5",
                 "title": "Connect securely"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2060",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Move the reporting server into Azure, reachable only the way it should be."
+              },
+              "requirements": [
+                "Windows Server VM vm-report01 in rg-prod",
+                "Managed disk, Premium SSD",
+                "No public RDP: access through a bastion or VPN only",
+                "Network security group allows only required ports",
+                "Daily backup enabled"
+              ],
+              "tasks": [
+                {
+                  "title": "Deploy the VM",
+                  "lesson": 1
+                },
+                {
+                  "title": "Configure disks",
+                  "lesson": 2
+                },
+                {
+                  "title": "Configure networking and NSGs",
+                  "lesson": 3
+                },
+                {
+                  "title": "Choose availability options",
+                  "lesson": 4
+                },
+                {
+                  "title": "Connect securely",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console"
+              ],
+              "deliverable": "A securely reachable cloud VM."
+            }
           }
         },
         {
@@ -2962,7 +5641,49 @@
                 "slug": "lesson-5",
                 "title": "Sign-in logs"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2061",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Grace Kim, Office Manager",
+                "request": "Staff are starting to use cloud apps. Set up their identities and app access."
+              },
+              "requirements": [
+                "Users and groups for each department",
+                "Help desk assigned the Password Administrator role",
+                "Expense app added as an enterprise app for Finance only",
+                "Self-service password reset enabled",
+                "Review sign-in logs for failures"
+              ],
+              "tasks": [
+                {
+                  "title": "Create users and groups",
+                  "lesson": 1
+                },
+                {
+                  "title": "Assign admin roles",
+                  "lesson": 2
+                },
+                {
+                  "title": "Add enterprise applications",
+                  "lesson": 3
+                },
+                {
+                  "title": "Enable self-service password reset",
+                  "lesson": 4
+                },
+                {
+                  "title": "Review sign-in logs",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "identity-console"
+              ],
+              "deliverable": "Cloud identities and app access configured."
+            }
           }
         },
         {
@@ -3007,7 +5728,50 @@
                 "slug": "lesson-5",
                 "title": "Troubleshoot sync errors"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2062",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "Sync our existing accounts to the cloud so staff use one identity everywhere."
+              },
+              "requirements": [
+                "Entra Connect Sync installed on HQ-SYNC01",
+                "Sync OU=Staff only",
+                "Password hash synchronization",
+                "Seamless SSO enabled",
+                "Fix the two objects with sync errors"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose a hybrid identity model",
+                  "lesson": 1
+                },
+                {
+                  "title": "Install Entra Connect Sync",
+                  "lesson": 2
+                },
+                {
+                  "title": "Compare Cloud Sync",
+                  "lesson": 3
+                },
+                {
+                  "title": "Choose the sign-in method",
+                  "lesson": 4
+                },
+                {
+                  "title": "Fix sync errors",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "identity-console",
+                "powershell"
+              ],
+              "deliverable": "A single synchronized identity for every user."
+            }
           }
         },
         {
@@ -3052,7 +5816,49 @@
                 "slug": "lesson-5",
                 "title": "Emergency access accounts"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2063",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "Require MFA for everyone without locking anyone out."
+              },
+              "requirements": [
+                "Two emergency access accounts excluded and monitored",
+                "MFA required for all users through Conditional Access",
+                "Block legacy authentication",
+                "Admins require phishing-resistant MFA",
+                "Report-only mode for one week before enforcement"
+              ],
+              "tasks": [
+                {
+                  "title": "Roll out MFA",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create Conditional Access policies",
+                  "lesson": 2
+                },
+                {
+                  "title": "Use Privileged Identity Management",
+                  "lesson": 3
+                },
+                {
+                  "title": "Handle risky sign-ins",
+                  "lesson": 4
+                },
+                {
+                  "title": "Protect emergency accounts",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "identity-console"
+              ],
+              "deliverable": "MFA enforced safely across the company."
+            }
           }
         },
         {
@@ -3097,7 +5903,49 @@
                 "slug": "lesson-5",
                 "title": "Remote device actions"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2064",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dev Patel, IT Manager",
+                "request": "Bring company laptops under cloud management and enforce compliance."
+              },
+              "requirements": [
+                "Automatic enrollment for company devices",
+                "Configuration profile: BitLocker, firewall, screen lock",
+                "Compliance policy: OS version and encryption required",
+                "Deploy the VPN client",
+                "Retire one lost laptop remotely"
+              ],
+              "tasks": [
+                {
+                  "title": "Enroll devices",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create configuration profiles",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create compliance policies",
+                  "lesson": 3
+                },
+                {
+                  "title": "Deploy apps",
+                  "lesson": 4
+                },
+                {
+                  "title": "Use remote actions",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "endpoint-cloud-console"
+              ],
+              "deliverable": "Managed, compliant laptops."
+            }
           }
         },
         {
@@ -3142,7 +5990,49 @@
                 "slug": "lesson-5",
                 "title": "Troubleshoot provisioning"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2065",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Grace Kim, Office Manager",
+                "request": "New hires should unbox a laptop and have it set itself up. Make that work."
+              },
+              "requirements": [
+                "Register 10 laptops' hardware hashes",
+                "Deployment profile: user-driven, Entra joined",
+                "Enrollment Status Page shows required apps",
+                "Device naming HL-%SERIAL%",
+                "One test device fully provisioned"
+              ],
+              "tasks": [
+                {
+                  "title": "Understand Autopilot",
+                  "lesson": 1
+                },
+                {
+                  "title": "Register devices",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create the deployment profile",
+                  "lesson": 3
+                },
+                {
+                  "title": "Configure the Enrollment Status Page",
+                  "lesson": 4
+                },
+                {
+                  "title": "Troubleshoot provisioning",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "endpoint-cloud-console"
+              ],
+              "deliverable": "Zero-touch laptop provisioning working."
+            }
           }
         },
         {
@@ -3188,7 +6078,49 @@
                 "slug": "lesson-5",
                 "title": "Common admin tasks"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2066",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Grace Kim, Office Manager",
+                "request": "The new Logistics team needs Microsoft 365 set up today."
+              },
+              "requirements": [
+                "Licenses assigned to 6 users",
+                "Microsoft 365 group 'Logistics' with a shared mailbox and Teams team",
+                "Team lead gets no admin rights",
+                "Check service health for an ongoing issue",
+                "Document the setup"
+              ],
+              "tasks": [
+                {
+                  "title": "Assign licenses",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create users and groups",
+                  "lesson": 2
+                },
+                {
+                  "title": "Assign admin roles correctly",
+                  "lesson": 3
+                },
+                {
+                  "title": "Check service health",
+                  "lesson": 4
+                },
+                {
+                  "title": "Complete common admin tasks",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "m365-admin-console"
+              ],
+              "deliverable": "A team fully set up in Microsoft 365."
+            }
           }
         },
         {
@@ -3234,7 +6166,49 @@
                 "slug": "lesson-5",
                 "title": "Message trace"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2067",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Omar Haddad, Finance Lead",
+                "request": "Finance says invoices to accounts@ aren't arriving and an ex-employee still sees the shared mailbox."
+              },
+              "requirements": [
+                "Trace the missing messages",
+                "Fix the mail flow rule redirecting them",
+                "Remove the ex-employee's permissions",
+                "Finance group has Full Access and Send As on accounts@",
+                "Confirm delivery"
+              ],
+              "tasks": [
+                {
+                  "title": "Manage mailboxes",
+                  "lesson": 1
+                },
+                {
+                  "title": "Fix shared mailbox permissions",
+                  "lesson": 2
+                },
+                {
+                  "title": "Manage distribution groups",
+                  "lesson": 3
+                },
+                {
+                  "title": "Fix mail flow rules",
+                  "lesson": 4
+                },
+                {
+                  "title": "Use message trace",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "exchange-console"
+              ],
+              "deliverable": "Mail flow and mailbox access fixed."
+            }
           }
         },
         {
@@ -3279,7 +6253,50 @@
                 "slug": "lesson-5",
                 "title": "Update management"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2068",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Manage our on-premises servers from Azure for monitoring and policy."
+              },
+              "requirements": [
+                "HQ-FS01 and HQ-APP01 onboarded",
+                "Monitoring of CPU, memory and disk",
+                "Policy: audit missing security baseline settings",
+                "Update assessment enabled",
+                "Inventory visible in the console"
+              ],
+              "tasks": [
+                {
+                  "title": "Understand Azure Arc",
+                  "lesson": 1
+                },
+                {
+                  "title": "Onboard servers",
+                  "lesson": 2
+                },
+                {
+                  "title": "Configure monitoring",
+                  "lesson": 3
+                },
+                {
+                  "title": "Apply policies",
+                  "lesson": 4
+                },
+                {
+                  "title": "Manage updates",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "powershell"
+              ],
+              "deliverable": "On-premises servers managed from the cloud."
+            }
           }
         },
         {
@@ -3324,7 +6341,49 @@
                 "slug": "lesson-5",
                 "title": "Test a failover"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2069",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "Set up cloud backup and a tested recovery plan for our critical servers."
+              },
+              "requirements": [
+                "Recovery Services vault in a second region",
+                "Daily backup of HQ-FS01 and vm-report01, 30-day retention",
+                "Site Recovery replication for vm-report01",
+                "Test failover without affecting production",
+                "Recovery steps documented"
+              ],
+              "tasks": [
+                {
+                  "title": "Configure Azure Backup",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create the vault",
+                  "lesson": 2
+                },
+                {
+                  "title": "Back up VMs and files",
+                  "lesson": 3
+                },
+                {
+                  "title": "Set up Site Recovery",
+                  "lesson": 4
+                },
+                {
+                  "title": "Run a test failover",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console"
+              ],
+              "deliverable": "Cloud backup and a tested recovery plan."
+            }
           }
         },
         {
@@ -3369,17 +6428,60 @@
                 "slug": "lesson-5",
                 "title": "Report and fix update failures"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2070",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Replace manual patching with cloud-managed update rings and reporting."
+              },
+              "requirements": [
+                "Rings: Pilot (10 devices, 0-day deferral), Broad (7-day deferral)",
+                "Quality updates deadline 5 days",
+                "Feature updates pinned to the current version",
+                "Server patching scheduled in Update Manager",
+                "Update failure report reviewed and fixed"
+              ],
+              "tasks": [
+                {
+                  "title": "Configure Windows Update for Business",
+                  "lesson": 1
+                },
+                {
+                  "title": "Evaluate Autopatch",
+                  "lesson": 2
+                },
+                {
+                  "title": "Schedule server updates",
+                  "lesson": 3
+                },
+                {
+                  "title": "Create update rings",
+                  "lesson": 4
+                },
+                {
+                  "title": "Fix update failures",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "endpoint-cloud-console",
+                "cloud-console"
+              ],
+              "deliverable": "Automated, ring-based patching with reporting."
+            }
           }
         }
-      ]
+      ],
+      "shortName": "Cloud and Hybrid",
+      "icon": "Cloud"
     },
     {
       "number": 7,
       "title": "Monitoring & Advanced Troubleshooting",
       "slug": "monitoring-and-advanced-troubleshooting",
-      "shortName": "Monitoring and Troubleshooting",
-      "icon": "Activity",
       "modules": [
         {
           "number": 71,
@@ -3423,7 +6525,50 @@
                 "slug": "lesson-5",
                 "title": "Event subscriptions"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2071",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "HQ-APP01 restarted unexpectedly at 3:12 AM. Find out why."
+              },
+              "requirements": [
+                "Identify the shutdown event and its cause",
+                "Distinguish a crash from a planned restart",
+                "Find related errors before the restart",
+                "Create a custom view for future checks",
+                "Report the root cause"
+              ],
+              "tasks": [
+                {
+                  "title": "Navigate Event Viewer",
+                  "lesson": 1
+                },
+                {
+                  "title": "Recognize the key event IDs",
+                  "lesson": 2
+                },
+                {
+                  "title": "Build filters and custom views",
+                  "lesson": 3
+                },
+                {
+                  "title": "Query with Get-WinEvent",
+                  "lesson": 4
+                },
+                {
+                  "title": "Set up event subscriptions",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "event-viewer",
+                "powershell"
+              ],
+              "deliverable": "The restart's root cause identified from logs."
+            }
           }
         },
         {
@@ -3468,7 +6613,51 @@
                 "slug": "lesson-5",
                 "title": "Spot bottlenecks"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2072",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Sam Ortiz, Warehouse Supervisor",
+                "request": "The inventory app is slow every day between 10 and 11 AM. Find the bottleneck."
+              },
+              "requirements": [
+                "Collect CPU, memory, disk and network counters for 2 hours",
+                "Compare with a baseline",
+                "Identify the saturated resource",
+                "Identify the process responsible",
+                "Recommend a fix"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose Performance Monitor counters",
+                  "lesson": 1
+                },
+                {
+                  "title": "Watch Resource Monitor live",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create a Data Collector Set",
+                  "lesson": 3
+                },
+                {
+                  "title": "Compare with a baseline",
+                  "lesson": 4
+                },
+                {
+                  "title": "Identify the bottleneck",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "performance-monitor",
+                "resource-monitor",
+                "powershell"
+              ],
+              "deliverable": "The bottleneck identified with data."
+            }
           }
         },
         {
@@ -3515,7 +6704,51 @@
                 "slug": "lesson-5",
                 "title": "PsTools"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2073",
+                "type": "INC",
+                "priority": "Normal",
+                "requester": "Dev Patel, IT Manager",
+                "request": "An app on the shipping PC keeps crashing, and something reinstalls a toolbar every reboot."
+              },
+              "requirements": [
+                "Find what the app accesses before it crashes",
+                "Identify the autostart entry reinstalling the toolbar",
+                "Find which process opens a suspicious connection",
+                "Remove the persistence",
+                "Verify after reboot"
+              ],
+              "tasks": [
+                {
+                  "title": "Inspect with Process Explorer",
+                  "lesson": 1
+                },
+                {
+                  "title": "Trace with Process Monitor",
+                  "lesson": 2
+                },
+                {
+                  "title": "Find autostarts with Autoruns",
+                  "lesson": 3
+                },
+                {
+                  "title": "Check connections with TCPView",
+                  "lesson": 4
+                },
+                {
+                  "title": "Use PsTools remotely",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "sysinternals",
+                "task-manager",
+                "powershell"
+              ],
+              "deliverable": "The crash explained and the persistence removed."
+            }
           }
         },
         {
@@ -3566,7 +6799,49 @@
                 "slug": "lesson-5",
                 "title": "Azure Monitor"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2074",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "Outages keep being reported by users first. Set up monitoring that warns us before they notice."
+              },
+              "requirements": [
+                "Monitor CPU, memory, disk, services and ping for all servers",
+                "Alerts: disk over 85%, service stopped, host down",
+                "Alert routing to the IT on-call email",
+                "Dashboard of server health",
+                "Test an alert end to end"
+              ],
+              "tasks": [
+                {
+                  "title": "Decide what to monitor",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose a monitoring platform",
+                  "lesson": 2
+                },
+                {
+                  "title": "Set thresholds and alerts",
+                  "lesson": 3
+                },
+                {
+                  "title": "Build dashboards",
+                  "lesson": 4
+                },
+                {
+                  "title": "Use Azure Monitor",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "monitoring-console"
+              ],
+              "deliverable": "Proactive monitoring with tested alerts."
+            }
           }
         },
         {
@@ -3615,7 +6890,52 @@
                 "slug": "lesson-5",
                 "title": "Log retention"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2075",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Investigations take hours of signing in to each server. Collect the important logs in one place."
+              },
+              "requirements": [
+                "Windows Event Forwarding to HQ-LOG01",
+                "Forward security events 4624, 4625, 4720, 4732, 4740",
+                "Sysmon installed on servers with a standard config",
+                "Logs sent to the SIEM",
+                "90-day retention"
+              ],
+              "tasks": [
+                {
+                  "title": "Configure Windows Event Forwarding",
+                  "lesson": 1
+                },
+                {
+                  "title": "Deploy Sysmon",
+                  "lesson": 2
+                },
+                {
+                  "title": "Send logs to a SIEM",
+                  "lesson": 3
+                },
+                {
+                  "title": "Search centralized logs",
+                  "lesson": 4
+                },
+                {
+                  "title": "Set retention",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "event-viewer",
+                "gpmc",
+                "siem-console",
+                "powershell"
+              ],
+              "deliverable": "Centralized, searchable logs."
+            }
           }
         },
         {
@@ -3661,7 +6981,50 @@
                 "slug": "lesson-5",
                 "title": "Startup Repair"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2076",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Priya Raman, IT Director",
+                "request": "HQ-FS02 shows a boot error after last night's maintenance. Get it running."
+              },
+              "requirements": [
+                "Boot into the recovery environment",
+                "Diagnose the boot configuration",
+                "Repair the BCD",
+                "Boot into Windows normally",
+                "Document the cause"
+              ],
+              "tasks": [
+                {
+                  "title": "Understand the boot process",
+                  "lesson": 1
+                },
+                {
+                  "title": "Use the recovery environment",
+                  "lesson": 2
+                },
+                {
+                  "title": "Repair the BCD store",
+                  "lesson": 3
+                },
+                {
+                  "title": "Use Safe Mode",
+                  "lesson": 4
+                },
+                {
+                  "title": "Run Startup Repair",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "windows-recovery",
+                "cmd"
+              ],
+              "deliverable": "The server booting normally with the cause documented."
+            }
           }
         },
         {
@@ -3708,7 +7071,51 @@
                 "slug": "lesson-5",
                 "title": "WinDbg basics"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2077",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Grace Kim, Office Manager",
+                "request": "The reception PC blue-screens every day. Find out why and stop it."
+              },
+              "requirements": [
+                "Collect the crash dumps",
+                "Identify the faulting driver or component",
+                "Repair system files if corrupted",
+                "Apply the fix",
+                "No crashes for 48 hours"
+              ],
+              "tasks": [
+                {
+                  "title": "Run System File Checker",
+                  "lesson": 1
+                },
+                {
+                  "title": "Repair Windows with DISM",
+                  "lesson": 2
+                },
+                {
+                  "title": "Configure memory dumps",
+                  "lesson": 3
+                },
+                {
+                  "title": "Analyze the blue screens",
+                  "lesson": 4
+                },
+                {
+                  "title": "Use WinDbg basics",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cmd",
+                "event-viewer",
+                "windbg"
+              ],
+              "deliverable": "The crashes resolved with the cause identified."
+            }
           }
         },
         {
@@ -3754,7 +7161,51 @@
                 "slug": "lesson-5",
                 "title": "Document findings"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2078",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Sam Ortiz, Warehouse Supervisor",
+                "request": "Warehouse scanners lose connection a few times a day. Capture evidence and find the cause."
+              },
+              "requirements": [
+                "Capture traffic during a failure",
+                "Rule out DNS",
+                "Check routing and gateway responses",
+                "Identify the root cause",
+                "Document the evidence"
+              ],
+              "tasks": [
+                {
+                  "title": "Check DNS",
+                  "lesson": 1
+                },
+                {
+                  "title": "Check routing",
+                  "lesson": 2
+                },
+                {
+                  "title": "Analyze the capture",
+                  "lesson": 3
+                },
+                {
+                  "title": "Investigate intermittent faults",
+                  "lesson": 4
+                },
+                {
+                  "title": "Document findings",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "packet-capture",
+                "powershell",
+                "cmd"
+              ],
+              "deliverable": "An intermittent fault proven and fixed."
+            }
           }
         },
         {
@@ -3799,7 +7250,51 @@
                 "slug": "lesson-5",
                 "title": "Recover a domain controller"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2079",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "Changes made at HQ never reach the Denver branch. Find and fix the replication failure."
+              },
+              "requirements": [
+                "Run dcdiag and repadmin on both DCs",
+                "Identify the replication error",
+                "Fix the underlying DNS or connectivity cause",
+                "Force replication and confirm",
+                "Document the fix"
+              ],
+              "tasks": [
+                {
+                  "title": "Run DCDiag",
+                  "lesson": 1
+                },
+                {
+                  "title": "Use Repadmin",
+                  "lesson": 2
+                },
+                {
+                  "title": "Fix replication failures",
+                  "lesson": 3
+                },
+                {
+                  "title": "Fix authentication failures",
+                  "lesson": 4
+                },
+                {
+                  "title": "Know how to recover a DC",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "powershell",
+                "cmd",
+                "ad-sites-services"
+              ],
+              "deliverable": "AD replication healthy between sites."
+            }
           }
         },
         {
@@ -3845,7 +7340,51 @@
                 "slug": "lesson-5",
                 "title": "Fix and verify"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2080",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "The new screen-lock policy applies to some PCs but not others. Find out why."
+              },
+              "requirements": [
+                "Run gpresult on an affected and a working PC",
+                "Identify the conflicting or filtered policy",
+                "Fix the link, filtering or precedence",
+                "Confirm the policy applies",
+                "Document the cause"
+              ],
+              "tasks": [
+                {
+                  "title": "Use gpresult and RSOP",
+                  "lesson": 1
+                },
+                {
+                  "title": "Resolve policy conflicts",
+                  "lesson": 2
+                },
+                {
+                  "title": "Read Group Policy logs",
+                  "lesson": 3
+                },
+                {
+                  "title": "Fix slow processing",
+                  "lesson": 4
+                },
+                {
+                  "title": "Fix and verify",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "gpmc",
+                "cmd",
+                "event-viewer"
+              ],
+              "deliverable": "The policy applying everywhere it should."
+            }
           }
         },
         {
@@ -3890,7 +7429,52 @@
                 "slug": "lesson-5",
                 "title": "Recover data safely"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2081",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Omar Haddad, Finance Lead",
+                "request": "The Finance data volume shows errors and is almost full. Protect the data and fix it."
+              },
+              "requirements": [
+                "Confirm a current backup exists before changes",
+                "Check disk health",
+                "Run a filesystem check safely",
+                "Free space to under 80%",
+                "Plan disk replacement if failing"
+              ],
+              "tasks": [
+                {
+                  "title": "Check disk health",
+                  "lesson": 1
+                },
+                {
+                  "title": "Fix capacity issues",
+                  "lesson": 2
+                },
+                {
+                  "title": "Repair filesystem corruption",
+                  "lesson": 3
+                },
+                {
+                  "title": "Check storage performance",
+                  "lesson": 4
+                },
+                {
+                  "title": "Recover data safely",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "disk-management",
+                "powershell",
+                "cmd",
+                "event-viewer"
+              ],
+              "deliverable": "Data protected and the volume repaired."
+            }
           }
         },
         {
@@ -3936,7 +7520,52 @@
                 "slug": "lesson-5",
                 "title": "Logs and crash data"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2082",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Omar Haddad, Finance Lead",
+                "request": "LedgerApp stopped working after yesterday's change. Find what broke and fix it."
+              },
+              "requirements": [
+                "Review recent changes",
+                "Check the app's service and dependencies",
+                "Check permissions on its data folder",
+                "Read the app's logs and crash data",
+                "Restore the app and document the cause"
+              ],
+              "tasks": [
+                {
+                  "title": "Check dependencies",
+                  "lesson": 1
+                },
+                {
+                  "title": "Fix permission problems",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check compatibility",
+                  "lesson": 3
+                },
+                {
+                  "title": "Fix service failures",
+                  "lesson": 4
+                },
+                {
+                  "title": "Read logs and crash data",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "services",
+                "event-viewer",
+                "explorer",
+                "powershell"
+              ],
+              "deliverable": "The app restored with the cause identified."
+            }
           }
         },
         {
@@ -3981,17 +7610,62 @@
                 "slug": "lesson-5",
                 "title": "Postmortems"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-2083",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Priya Raman, IT Director",
+                "request": "Logins, file shares and the intranet all failed after weekend maintenance. Restore everything."
+              },
+              "requirements": [
+                "Map dependencies between DNS, AD, file and web services",
+                "Find the root cause in recent changes",
+                "Restore services in a safe order",
+                "Verify every service",
+                "Blameless postmortem"
+              ],
+              "tasks": [
+                {
+                  "title": "Handle a multi-system outage",
+                  "lesson": 1
+                },
+                {
+                  "title": "Separate symptoms from causes",
+                  "lesson": 2
+                },
+                {
+                  "title": "Find the root cause",
+                  "lesson": 3
+                },
+                {
+                  "title": "Escalate correctly",
+                  "lesson": 4
+                },
+                {
+                  "title": "Write the postmortem",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "event-viewer",
+                "dns-manager",
+                "services",
+                "powershell"
+              ],
+              "deliverable": "All services restored with a postmortem."
+            }
           }
         }
-      ]
+      ],
+      "shortName": "Monitoring and Troubleshooting",
+      "icon": "Activity"
     },
     {
       "number": 8,
       "title": "Professional IT Operations",
       "slug": "professional-it-operations",
-      "shortName": "IT Operations",
-      "icon": "ClipboardList",
       "modules": [
         {
           "number": 84,
@@ -4041,7 +7715,49 @@
                 "slug": "lesson-5",
                 "title": "Knowledge articles"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2084",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Service Desk Queue",
+                "request": "Today's queue has eight tickets of mixed priority. Work them properly."
+              },
+              "requirements": [
+                "Classify each as incident, request or problem",
+                "Set priority by impact and urgency",
+                "Resolve or escalate each with clear notes",
+                "Meet the SLA for the two high-priority tickets",
+                "Write one knowledge article"
+              ],
+              "tasks": [
+                {
+                  "title": "Classify tickets",
+                  "lesson": 1
+                },
+                {
+                  "title": "Set priority and SLAs",
+                  "lesson": 2
+                },
+                {
+                  "title": "Write good ticket notes",
+                  "lesson": 3
+                },
+                {
+                  "title": "Escalate correctly",
+                  "lesson": 4
+                },
+                {
+                  "title": "Write a knowledge article",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "ticketing-console"
+              ],
+              "deliverable": "A worked queue with quality notes."
+            }
           }
         },
         {
@@ -4088,7 +7804,50 @@
                 "slug": "lesson-5",
                 "title": "Rollback plans"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-2085",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "HQ-FS01 must be upgraded this weekend without an outage. Plan the change."
+              },
+              "requirements": [
+                "Change request with risk and impact",
+                "Approval from the change board",
+                "Maintenance window Saturday 10 PM-2 AM with user notice",
+                "Step-by-step plan with verification",
+                "Rollback plan with a go/no-go point"
+              ],
+              "tasks": [
+                {
+                  "title": "Write the change request",
+                  "lesson": 1
+                },
+                {
+                  "title": "Assess risk and impact",
+                  "lesson": 2
+                },
+                {
+                  "title": "Get approval",
+                  "lesson": 3
+                },
+                {
+                  "title": "Plan the maintenance window",
+                  "lesson": 4
+                },
+                {
+                  "title": "Write the rollback plan",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "ticketing-console",
+                "notepad"
+              ],
+              "deliverable": "An approved change plan with rollback."
+            }
           }
         },
         {
@@ -4134,7 +7893,50 @@
                 "slug": "lesson-5",
                 "title": "The asset lifecycle"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2086",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Nobody knows exactly what we own. Build the asset inventory and find licensing gaps."
+              },
+              "requirements": [
+                "Hardware inventory for every server and PC",
+                "Software inventory with versions",
+                "Compare installs to licenses owned",
+                "Record assets in the CMDB with owners",
+                "List assets due for replacement"
+              ],
+              "tasks": [
+                {
+                  "title": "Build the hardware inventory",
+                  "lesson": 1
+                },
+                {
+                  "title": "Build the software inventory",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check licensing",
+                  "lesson": 3
+                },
+                {
+                  "title": "Record items in the CMDB",
+                  "lesson": 4
+                },
+                {
+                  "title": "Plan the asset lifecycle",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "powershell",
+                "ticketing-console"
+              ],
+              "deliverable": "A complete asset inventory with licensing gaps found."
+            }
           }
         },
         {
@@ -4181,7 +7983,50 @@
                 "slug": "lesson-5",
                 "title": "Keep documentation current"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2087",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "Our only senior admin leaves in two weeks. Document the environment so someone else can run it."
+              },
+              "requirements": [
+                "SOPs for the top 5 routine tasks",
+                "Network diagram of all sites",
+                "Server baseline sheets",
+                "Runbooks for the 3 most likely outages",
+                "Documentation stored in the shared IT wiki"
+              ],
+              "tasks": [
+                {
+                  "title": "Write SOPs",
+                  "lesson": 1
+                },
+                {
+                  "title": "Draw network diagrams",
+                  "lesson": 2
+                },
+                {
+                  "title": "Record system baselines",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write runbooks",
+                  "lesson": 4
+                },
+                {
+                  "title": "Keep docs current",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad",
+                "powershell"
+              ],
+              "deliverable": "A documentation set ready for handover."
+            }
           }
         },
         {
@@ -4227,7 +8072,51 @@
                 "slug": "lesson-5",
                 "title": "Configuration management"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2088",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Raman, IT Director",
+                "request": "Building a server takes a day of clicking. Automate it from start to finish."
+              },
+              "requirements": [
+                "Script or playbook builds a server: name, IP, roles, baseline settings",
+                "Configuration stored in Git",
+                "Idempotent: running twice changes nothing",
+                "Tested on a new VM",
+                "Documented usage"
+              ],
+              "tasks": [
+                {
+                  "title": "Plan the automation",
+                  "lesson": 1
+                },
+                {
+                  "title": "Use PowerShell at scale",
+                  "lesson": 2
+                },
+                {
+                  "title": "Use Ansible for Windows",
+                  "lesson": 3
+                },
+                {
+                  "title": "Version scripts with Git",
+                  "lesson": 4
+                },
+                {
+                  "title": "Apply configuration management",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "powershell",
+                "git",
+                "notepad"
+              ],
+              "deliverable": "Repeatable, automated server builds."
+            }
           }
         },
         {
@@ -4272,7 +8161,51 @@
                 "slug": "lesson-5",
                 "title": "Cutover and rollback"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-2089",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "Move the Finance file server to new hardware this weekend, with no lost files or permissions."
+              },
+              "requirements": [
+                "Migration plan with timeline",
+                "Data and NTFS permissions copied and verified",
+                "Shares recreated with the same names",
+                "DFS target switched to the new server",
+                "Rollback plan and verification checklist"
+              ],
+              "tasks": [
+                {
+                  "title": "Plan the migration",
+                  "lesson": 1
+                },
+                {
+                  "title": "Upgrade or replace servers",
+                  "lesson": 2
+                },
+                {
+                  "title": "Handle domain considerations",
+                  "lesson": 3
+                },
+                {
+                  "title": "Migrate applications",
+                  "lesson": 4
+                },
+                {
+                  "title": "Cut over and roll back",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "powershell",
+                "server-manager",
+                "dfs-management"
+              ],
+              "deliverable": "A completed migration with verified data and permissions."
+            }
           }
         },
         {
@@ -4318,10 +8251,54 @@
                 "slug": "lesson-5",
                 "title": "Design documents and trade-offs"
               }
-            ]
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-2090",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Raman, IT Director",
+                "request": "We're doubling in size across three sites. Design the infrastructure and justify every choice."
+              },
+              "requirements": [
+                "Capacity plan for 3 years",
+                "Redundancy for identity, storage and network",
+                "Scalable site design",
+                "Security architecture with tiering",
+                "Design document with trade-offs"
+              ],
+              "tasks": [
+                {
+                  "title": "Plan capacity",
+                  "lesson": 1
+                },
+                {
+                  "title": "Design redundancy",
+                  "lesson": 2
+                },
+                {
+                  "title": "Design for scale",
+                  "lesson": 3
+                },
+                {
+                  "title": "Design the security architecture",
+                  "lesson": 4
+                },
+                {
+                  "title": "Write the design document",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A justified infrastructure design document."
+            }
           }
         }
-      ]
+      ],
+      "shortName": "IT Operations",
+      "icon": "ClipboardList"
     }
   ]
 }

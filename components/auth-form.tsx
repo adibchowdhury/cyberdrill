@@ -4,11 +4,14 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { useSearchParams } from "next/navigation";
 import { login, signup, type AuthState } from "@/app/auth/actions";
+import { safeNext } from "@/lib/auth/next";
 
 const initialState: AuthState = { error: null, message: null };
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const params = useSearchParams();
+  const next = safeNext(params.get("next"), "");
+  const returnQuery = next ? `?next=${encodeURIComponent(next)}` : "";
   const action = mode === "login" ? login : signup;
   const [state, formAction, pending] = useActionState(action, initialState);
   const queryError = mode === "login" ? params.get("error") : null;
@@ -24,6 +27,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <form action={formAction} className="mt-6 space-y-4">
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <label className="block text-sm font-medium text-foreground">
         Email
         <input
@@ -71,14 +75,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         {mode === "login" ? (
           <>
             New to CyberDrill?{" "}
-            <Link href="/signup" className="font-medium text-cyan-text outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent">
+            <Link href={`/signup${returnQuery}`} className="font-medium text-cyan-text outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent">
               Sign up
             </Link>
           </>
         ) : (
           <>
             Already have an account?{" "}
-            <Link href="/login" className="font-medium text-cyan-text outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent">
+            <Link href={`/login${returnQuery}`} className="font-medium text-cyan-text outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent">
               Log in
             </Link>
           </>

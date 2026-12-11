@@ -309,3 +309,234 @@ html {
     transform: none;
   }
 }
+
+.path-hero {
+  position: relative;
+  overflow: hidden;
+}
+
+.path-hero .hero-glow-primary {
+  top: -45%;
+  left: -8%;
+  width: 24rem;
+  height: 24rem;
+  opacity: 0.42;
+}
+
+.path-hero .hero-glow-secondary {
+  top: -60%;
+  right: 0;
+  width: 22rem;
+  height: 22rem;
+  opacity: 0.34;
+}
+
+.path-hero .hero-noise {
+  opacity: 0.12;
+}
+
+.path-hero-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgb(244 244 245 / 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(244 244 245 / 0.16) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 28% 40%, #000 8%, transparent 72%);
+}
+
+.path-card-frame {
+  background: var(--color-line);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    background 200ms ease;
+}
+
+.path-card-frame:hover,
+.path-card-frame:focus-visible {
+  background: linear-gradient(135deg, var(--path-color), color-mix(in srgb, var(--path-color) 30%, #18181b));
+  box-shadow: 0 18px 44px rgb(0 0 0 / 0.46);
+  transform: translateY(-4px);
+}
+
+.path-glow {
+  opacity: 0.55;
+  transition: opacity 200ms ease;
+}
+
+.path-card-frame:hover .path-glow,
+.path-card-frame:focus-visible .path-glow {
+  opacity: 0.9;
+}
+
+.path-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: path-draw 3.6s ease-in-out infinite;
+}
+
+.path-line-2 {
+  animation-delay: 0.4s;
+}
+
+.path-line-3 {
+  animation-delay: 0.8s;
+}
+
+@keyframes path-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  28% {
+    stroke-dashoffset: 0;
+  }
+  78% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 1;
+  }
+}
+
+.path-sweep {
+  opacity: 0;
+  animation: path-sweep 2.8s ease-in-out infinite;
+}
+
+@keyframes path-sweep {
+  0% {
+    transform: translateX(-36px);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateX(96px);
+    opacity: 0;
+  }
+}
+
+.path-typed {
+  display: inline-block;
+  width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  animation: path-type 5s steps(21, end) infinite;
+}
+
+@keyframes path-type {
+  0% {
+    width: 0;
+  }
+  62% {
+    width: 21ch;
+  }
+  100% {
+    width: 21ch;
+  }
+}
+
+.path-cursor {
+  animation: path-blink 1.05s steps(1, end) infinite;
+}
+
+@keyframes path-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.path-art[data-paused="true"] .path-line,
+.path-art[data-paused="true"] .path-sweep,
+.path-art[data-paused="true"] .path-typed,
+.path-art[data-paused="true"] .path-cursor {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .path-card-frame,
+  .path-card-frame:hover,
+  .path-card-frame:focus-visible {
+    transform: none;
+    transition:
+      background 200ms ease,
+      box-shadow 200ms ease;
+  }
+
+  .path-glow,
+  .path-card-frame:hover .path-glow,
+  .path-card-frame:focus-visible .path-glow {
+    transition: none;
+  }
+
+  .path-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .path-sweep {
+    animation: none;
+    opacity: 0;
+  }
+
+  .path-typed {
+    animation: none;
+    width: auto;
+  }
+
+  .path-cursor {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+.home-caret {
+  display: inline-block;
+  width: 0.45em;
+  height: 0.9em;
+  margin-left: 1px;
+  background: currentColor;
+  vertical-align: text-bottom;
+  animation: path-blink 1.05s steps(1, end) infinite;
+}
+
+.home-paused .home-caret {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-caret {
+    animation: none;
+  }
+}
+
+@keyframes academy-wave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.academy-wave-bar {
+  transform-origin: center;
+  animation: academy-wave 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .academy-wave-bar {
+    animation: none;
+  }
+}

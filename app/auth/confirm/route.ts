@@ -1,17 +1,8 @@
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNext } from "@/lib/auth/next";
 import { RECOVERY_COOKIE, recoveryCookieOptions } from "@/lib/auth/recovery";
 import { createClient } from "@/lib/supabase/server";
-
-function safeNext(value: string | null, fallback: string) {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
-    return fallback;
-  }
-  if (value.includes("://") || value.includes("\\")) {
-    return fallback;
-  }
-  return value;
-}
 
 function amrMethods(amr: unknown) {
   if (!Array.isArray(amr)) return [];

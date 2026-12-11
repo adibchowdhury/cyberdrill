@@ -7,6 +7,7 @@ const columns = [
     links: [
       { href: "/path", label: "Learning paths" },
       { href: "/projects", label: "Projects" },
+      { href: "/interview-academy", label: "Interview Academy" },
     ],
   },
   {

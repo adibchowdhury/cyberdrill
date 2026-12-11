@@ -1,5 +1,6 @@
+import { ticketTypeLabel } from "@/lib/path/apps";
 import { pathsWithProjects, phasesForPaths } from "@/lib/projects/catalog";
-import { statusFilters, type ProjectsQuery, type StatusFilter } from "@/lib/projects/query";
+import { statusFilters, ticketPriorityFilters, ticketTypeFilters, type ProjectsQuery, type StatusFilter, type TicketPriorityFilter, type TicketTypeFilter } from "@/lib/projects/query";
 
 const checkboxClass =
   "size-4 shrink-0 accent-primary outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -15,9 +16,13 @@ export function ProjectFilters({
   idPrefix,
   query,
   statusCounts,
+  typeCounts,
+  priorityCounts,
   pathCounts,
   phaseCounts,
   onToggleStatus,
+  onToggleType,
+  onTogglePriority,
   onToggleAvailable,
   onTogglePath,
   onTogglePhase,
@@ -28,9 +33,13 @@ export function ProjectFilters({
   idPrefix: string;
   query: ProjectsQuery;
   statusCounts: Record<StatusFilter, number>;
+  typeCounts: Record<TicketTypeFilter, number>;
+  priorityCounts: Record<TicketPriorityFilter, number>;
   pathCounts: Record<string, number>;
   phaseCounts: Record<string, number>;
   onToggleStatus: (status: StatusFilter) => void;
+  onToggleType: (type: TicketTypeFilter) => void;
+  onTogglePriority: (priority: TicketPriorityFilter) => void;
   onToggleAvailable: () => void;
   onTogglePath: (slug: string) => void;
   onTogglePhase: (slug: string) => void;
@@ -38,7 +47,7 @@ export function ProjectFilters({
   showHeading?: boolean;
   countsReady: boolean;
 }) {
-  const active = query.status.length > 0 || query.availableOnly || query.paths.length > 0 || query.phases.length > 0 || query.q.trim().length > 0;
+  const active = query.status.length > 0 || query.types.length > 0 || query.priorities.length > 0 || query.availableOnly || query.paths.length > 0 || query.phases.length > 0 || query.q.trim().length > 0;
   const groups = phasesForPaths(query.paths);
   const dimensionReady = countsReady || !query.status.some((status) => status !== "coming-soon");
   const switchId = `${idPrefix}-available`;
@@ -98,6 +107,52 @@ export function ProjectFilters({
                   ) : (
                     <span className="inline-block h-3 w-4 animate-pulse rounded bg-raised motion-reduce:animate-none" aria-hidden="true" />
                   )}
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+      <fieldset className="mt-6">
+        <legend className="text-sm font-semibold text-foreground">Ticket type</legend>
+        <ul className="mt-2 space-y-2">
+          {ticketTypeFilters.map((type) => (
+            <li key={type}>
+              <label htmlFor={`${idPrefix}-type-${type}`} className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                <input
+                  id={`${idPrefix}-type-${type}`}
+                  type="checkbox"
+                  className={checkboxClass}
+                  checked={query.types.includes(type)}
+                  onChange={() => onToggleType(type)}
+                />
+                <span className="min-w-0 flex-1">{ticketTypeLabel(type)}</span>
+                <span className="text-xs text-muted">
+                  {typeCounts[type]}
+                  <span className="sr-only"> projects</span>
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+      <fieldset className="mt-6">
+        <legend className="text-sm font-semibold text-foreground">Priority</legend>
+        <ul className="mt-2 space-y-2">
+          {ticketPriorityFilters.map((priority) => (
+            <li key={priority}>
+              <label htmlFor={`${idPrefix}-priority-${priority}`} className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                <input
+                  id={`${idPrefix}-priority-${priority}`}
+                  type="checkbox"
+                  className={checkboxClass}
+                  checked={query.priorities.includes(priority)}
+                  onChange={() => onTogglePriority(priority)}
+                />
+                <span className="min-w-0 flex-1">{priority}</span>
+                <span className="text-xs text-muted">
+                  {priorityCounts[priority]}
+                  <span className="sr-only"> projects</span>
                 </span>
               </label>
             </li>

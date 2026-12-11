@@ -6,6 +6,8 @@ Everything in network engineering builds on a few basic ideas: what a network is
 
 A **network** is two or more devices connected so they can share data and resources. Businesses run on networks: email, file shares, printers, phone systems, cloud apps and the internet itself all depend on devices being able to talk to each other reliably.
 
+{{visual:network-request-path}}
+
 ### Key ideas
 - **Hosts** (also called endpoints or nodes) are the devices that send and receive data: computers, phones, servers, printers, cameras.
 - **Clients** request services; **servers** provide them. A laptop opening a website is a client; the web server answering is a server. One device can be both.
@@ -28,6 +30,8 @@ A **network** is two or more devices connected so they can share data and resour
 ## Lesson 2: LANs, WANs and the internet
 
 Networks are described by the area they cover. The two you will work with every day are **local area networks (LANs)** inside a building or campus, and **wide area networks (WANs)** that connect locations over long distances.
+
+{{visual:lan-wan-map}}
 
 ### Key ideas
 - **LAN**: a network in one location, such as an office floor or a whole building. Fast, owned and managed by the organization, usually built with switches and Wi-Fi.
@@ -52,6 +56,8 @@ Networks are described by the area they cover. The two you will work with every 
 
 Data is never sent across a network as one big piece. It is broken into small units, each with addressing information attached, sent separately, and reassembled at the destination. This is called **packet switching**, and it is what lets many conversations share the same links.
 
+{{visual:packetization}}
+
 ### Key ideas
 - An application's data is split into pieces. Each piece is wrapped with **headers** that say where it came from, where it is going and how to put it back together.
 - A **packet** is the unit at the network (IP) layer; it carries source and destination IP addresses.
@@ -75,6 +81,8 @@ Data is never sent across a network as one big piece. It is broken into small un
 ## Lesson 4: Bandwidth, latency and throughput
 
 When users say the network is "slow", they could mean several different things. Engineers separate them into **bandwidth**, **latency**, **throughput**, **jitter** and **packet loss**, because each has different causes and fixes.
+
+{{visual:bandwidth-latency}}
 
 ### Key ideas
 - **Bandwidth**: the maximum capacity of a link, in bits per second (Mbps, Gbps).
@@ -101,6 +109,8 @@ When users say the network is "slow", they could mean several different things. 
 ## Lesson 5: Network devices and what each one does
 
 Every network is built from a small set of device types. Knowing what each does, and at which layer it works, tells you where to look when something breaks.
+
+{{visual:device-roles}}
 
 ### Key ideas
 - **Switch**: connects devices within a LAN and forwards frames using MAC addresses.

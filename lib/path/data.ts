@@ -20,12 +20,30 @@ export type Lesson = {
   slug: string;
 };
 
+export type TicketType = "REQ" | "INC" | "CHG";
+export type TicketPriority = "Normal" | "High" | "Critical";
+
+export type ProjectBrief = {
+  ticket: {
+    id: string;
+    type: TicketType;
+    priority: TicketPriority;
+    requester: string;
+    request: string;
+  };
+  requirements: string[];
+  tasks: { title: string; lesson: number }[];
+  apps: string[];
+  deliverable: string;
+};
+
 export type Project = {
   slug: string;
   title: string;
   scenario: string;
   status: "available" | "coming-soon";
   lessons: Lesson[];
+  brief?: ProjectBrief;
 };
 
 export type Module = {
@@ -73,13 +91,58 @@ type RawLesson = {
   title: string;
 };
 
+type RawBrief = {
+  ticket?: {
+    id?: string;
+    type?: string;
+    priority?: string;
+    requester?: string;
+    request?: string;
+  };
+  requirements?: string[];
+  tasks?: { title?: string; lesson?: number }[];
+  apps?: string[];
+  deliverable?: string;
+};
+
 type RawProject = {
   slug: string;
   title: string;
   scenario: string;
   status?: string;
   lessons?: RawLesson[];
+  brief?: RawBrief;
 };
+
+const ticketTypes = new Set<TicketType>(["REQ", "INC", "CHG"]);
+const ticketPriorities = new Set<TicketPriority>(["Normal", "High", "Critical"]);
+
+function toBrief(raw: RawBrief | undefined, moduleNumber: number): ProjectBrief | undefined {
+  if (!raw) return undefined;
+  const ticket = raw.ticket;
+  if (!ticket?.id || !ticket.type || !ticketTypes.has(ticket.type as TicketType) || !ticket.priority || !ticketPriorities.has(ticket.priority as TicketPriority) || !ticket.requester || !ticket.request) {
+    throw new Error(`Module ${moduleNumber} brief is missing a ticket id, type, priority, requester, or request.`);
+  }
+  if (!raw.requirements?.every((item) => typeof item === "string") || !raw.apps?.every((item) => typeof item === "string") || typeof raw.deliverable !== "string") {
+    throw new Error(`Module ${moduleNumber} brief is missing requirements, apps, or a deliverable.`);
+  }
+  if (!raw.tasks?.every((task) => typeof task.title === "string" && typeof task.lesson === "number")) {
+    throw new Error(`Module ${moduleNumber} brief tasks must have a title and a lesson number.`);
+  }
+  return {
+    ticket: {
+      id: ticket.id,
+      type: ticket.type as TicketType,
+      priority: ticket.priority as TicketPriority,
+      requester: ticket.requester,
+      request: ticket.request,
+    },
+    requirements: raw.requirements,
+    tasks: raw.tasks.map((task) => ({ title: task.title as string, lesson: task.lesson as number })),
+    apps: raw.apps,
+    deliverable: raw.deliverable,
+  };
+}
 
 type RawModule = {
   number: number;
@@ -117,6 +180,7 @@ function toProject(raw: RawProject, moduleNumber: number): Project {
     scenario: raw.scenario,
     status: raw.status === "available" ? "available" : "coming-soon",
     lessons: lessons.map((lesson) => ({ number: lesson.number, slug: lesson.slug, title: lesson.title })),
+    brief: toBrief(raw.brief, moduleNumber),
   };
 }
 
@@ -220,7 +284,7 @@ export function findModule(pathSlug: string, phaseSlug: string, moduleSlug: stri
 
 export function findModuleProject(pathSlug: string, phaseSlug: string, moduleSlug: string, projectSlug: string) {
   const found = findModule(pathSlug, phaseSlug, moduleSlug);
-  if (!found || found.module.project.status !== "available" || found.module.project.slug !== projectSlug) return null;
+  if (!found || found.module.project.slug !== projectSlug) return null;
   return { ...found, project: found.module.project };
 }
 

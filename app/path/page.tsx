@@ -3,7 +3,7 @@ import { PathOverview } from "@/components/path/path-overview";
 
 export const metadata: Metadata = {
   title: "Learning paths",
-  description: "Choose a path and learn the skills employers expect, one module at a time.",
+  description: "Choose your direction. Build the skills. Advance your career.",
 };
 
 export default function PathPage() {

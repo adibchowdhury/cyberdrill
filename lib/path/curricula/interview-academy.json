@@ -1,0 +1,328 @@
+{
+  "slug": "interview-academy",
+  "title": "Interview Academy",
+  "summary": "Prepare for every stage of an IT interview, then prove it in a simulated interview for each stage.",
+  "roles": ["windows-administrator", "network-engineer"],
+  "roleLabels": {
+    "windows-administrator": "Windows Administrator candidate",
+    "network-engineer": "Network Engineer candidate"
+  },
+  "stages": [
+    {
+      "number": 1,
+      "slug": "recruiter-screening",
+      "title": "Recruiter screening",
+      "summary": "Get through the first call: a clear pitch, a confident resume walkthrough and straight answers on logistics.",
+      "modules": [
+        {
+          "slug": "your-professional-pitch",
+          "title": "Your professional pitch",
+          "lessons": [
+            "What a recruiter screen is for",
+            "Answering 'Tell me about yourself'",
+            "Explaining career changes and gaps",
+            "Why this role, why this company"
+          ]
+        },
+        {
+          "slug": "resume-walkthrough",
+          "title": "Walking through your resume",
+          "lessons": [
+            "Leading with relevant experience",
+            "Describing projects and labs as real experience",
+            "Talking about certifications honestly",
+            "Keeping answers short"
+          ]
+        },
+        {
+          "slug": "screening-logistics",
+          "title": "Logistics and expectations",
+          "lessons": [
+            "Availability, location and remote work",
+            "Handling the pay expectations question early",
+            "Questions to ask the recruiter",
+            "Following up after the call"
+          ]
+        }
+      ],
+      "interview": {
+        "slug": "recruiter-screening-interview",
+        "title": "Recruiter screening interview",
+        "status": "coming-soon",
+        "interviewer": { "name": "Dana Reyes", "title": "Technical Recruiter", "photo": "/academy/interviewers/dana-reyes.jpg" },
+        "durationMinutes": 15,
+        "questionCount": 8,
+        "sampleQuestion": "Can you walk me through your background and what brings you to this role?",
+        "passCriteria": [
+          "Clear, relevant pitch under two minutes",
+          "Accurate description of skills and certifications",
+          "Direct answers on availability and expectations"
+        ]
+      }
+    },
+    {
+      "number": 2,
+      "slug": "hiring-manager-interview",
+      "title": "Hiring manager interview",
+      "summary": "Show the person you'd report to that you understand the job, the team and how you work.",
+      "modules": [
+        {
+          "slug": "understanding-the-role",
+          "title": "Understanding the role and team",
+          "lessons": [
+            "What hiring managers are really evaluating",
+            "Researching the team and its environment",
+            "Mapping your skills to the job description"
+          ]
+        },
+        {
+          "slug": "explaining-your-experience",
+          "title": "Explaining your experience",
+          "lessons": [
+            "Choosing the right level of detail",
+            "Describing your role in team work",
+            "Talking about tools you've used",
+            "Showing how you learn new systems"
+          ]
+        },
+        {
+          "slug": "working-style-and-fit",
+          "title": "Working style and fit",
+          "lessons": [
+            "On-call, tickets and priorities",
+            "Working with users and other teams",
+            "Questions to ask a hiring manager"
+          ]
+        }
+      ],
+      "interview": {
+        "slug": "hiring-manager-interview",
+        "title": "Hiring manager interview",
+        "status": "coming-soon",
+        "interviewer": { "name": "Michael Grant", "title": "Senior Infrastructure Manager", "photo": "/academy/interviewers/michael-grant.jpg" },
+        "durationMinutes": 30,
+        "questionCount": 10,
+        "sampleQuestion": "Tell me about a time you had several urgent tickets at once. How did you decide what to work on first?",
+        "passCriteria": [
+          "Answers tied to the role's real responsibilities",
+          "Concrete examples with your own contribution clear",
+          "Thoughtful questions about the team"
+        ]
+      }
+    },
+    {
+      "number": 3,
+      "slug": "technical-interview",
+      "title": "Technical interview",
+      "summary": "Answer technical and troubleshooting questions out loud, the way engineers are actually tested.",
+      "modules": [
+        {
+          "slug": "how-technical-interviews-work",
+          "title": "How technical interviews work",
+          "lessons": [
+            "Knowledge questions vs scenario questions",
+            "Thinking out loud",
+            "Saying 'I don't know' the right way"
+          ]
+        },
+        {
+          "slug": "troubleshooting-scenarios",
+          "title": "Troubleshooting scenarios",
+          "lessons": [
+            "A repeatable troubleshooting framework",
+            "Scoping the problem with questions",
+            "Working from symptoms to root cause",
+            "Explaining the fix and prevention"
+          ]
+        },
+        {
+          "slug": "windows-administration-review",
+          "title": "Windows Administration review",
+          "role": "windows-administrator",
+          "lessons": [
+            "Active Directory and authentication",
+            "DNS and DHCP",
+            "Group Policy",
+            "File shares and permissions",
+            "PowerShell basics"
+          ]
+        },
+        {
+          "slug": "network-engineering-review",
+          "title": "Network Engineering review",
+          "role": "network-engineer",
+          "lessons": [
+            "OSI model and troubleshooting by layer",
+            "IP addressing and subnetting",
+            "Switching and VLANs",
+            "Routing fundamentals",
+            "Common network services"
+          ]
+        }
+      ],
+      "interview": {
+        "slug": "technical-interview",
+        "title": "Technical interview",
+        "status": "coming-soon",
+        "interviewer": { "name": "Priya Natarajan", "title": "Lead Systems Engineer", "photo": "/academy/interviewers/priya-natarajan.jpg" },
+        "durationMinutes": 45,
+        "questionCount": 15,
+        "sampleQuestion": "Several users are unable to authenticate to the domain after a network outage. Walk me through how you would investigate and resolve this issue.",
+        "passCriteria": [
+          "Technically accurate answers",
+          "Structured troubleshooting approach",
+          "Clear reasoning stated out loud"
+        ]
+      }
+    },
+    {
+      "number": 4,
+      "slug": "hands-on-assessment",
+      "title": "Hands-on technical assessment",
+      "summary": "Complete a timed practical task while being observed, and document what you did.",
+      "modules": [
+        {
+          "slug": "assessment-formats",
+          "title": "Assessment formats",
+          "lessons": [
+            "Live labs, screen shares and take-home tasks",
+            "Reading the task before touching anything",
+            "Managing time in a timed assessment"
+          ]
+        },
+        {
+          "slug": "working-under-observation",
+          "title": "Working under observation",
+          "lessons": [
+            "Narrating your work",
+            "Recovering from mistakes in front of an interviewer",
+            "When to ask a clarifying question"
+          ]
+        },
+        {
+          "slug": "documenting-your-work",
+          "title": "Documenting your work",
+          "lessons": [
+            "Writing a short change summary",
+            "Showing verification steps",
+            "Listing what you'd do with more time"
+          ]
+        }
+      ],
+      "interview": {
+        "slug": "hands-on-assessment",
+        "title": "Hands-on technical assessment",
+        "status": "coming-soon",
+        "interviewer": { "name": "Sam Okafor", "title": "Systems Engineer", "photo": "/academy/interviewers/sam-okafor.jpg" },
+        "durationMinutes": 60,
+        "questionCount": 1,
+        "sampleQuestion": "Here's a ticket from our queue. You have 45 minutes in this environment. Talk me through what you're doing as you go.",
+        "passCriteria": [
+          "Task completed and verified",
+          "Work narrated clearly",
+          "Short written summary of changes"
+        ]
+      }
+    },
+    {
+      "number": 5,
+      "slug": "behavioral-interview",
+      "title": "Behavioral interview",
+      "summary": "Tell structured, honest stories about how you handle pressure, conflict, mistakes and users.",
+      "modules": [
+        {
+          "slug": "star-method",
+          "title": "The STAR method",
+          "lessons": [
+            "Situation, Task, Action, Result",
+            "Keeping stories short and specific",
+            "Using lab and project work as examples"
+          ]
+        },
+        {
+          "slug": "building-a-story-bank",
+          "title": "Building a story bank",
+          "lessons": [
+            "Outages and pressure",
+            "Conflict with a coworker or user",
+            "A mistake you made",
+            "Learning something fast"
+          ]
+        },
+        {
+          "slug": "judgment-and-ethics",
+          "title": "Judgment and ethics",
+          "lessons": [
+            "Handling access and sensitive data",
+            "Pushing back on a risky request",
+            "Escalating the right way"
+          ]
+        }
+      ],
+      "interview": {
+        "slug": "behavioral-interview",
+        "title": "Behavioral interview",
+        "status": "coming-soon",
+        "interviewer": { "name": "Laura Bennett", "title": "IT Director", "photo": "/academy/interviewers/laura-bennett.jpg" },
+        "durationMinutes": 30,
+        "questionCount": 8,
+        "sampleQuestion": "Tell me about a time you made a mistake that affected users. What happened and what did you do?",
+        "passCriteria": [
+          "Answers follow a clear STAR structure",
+          "Your own actions are specific",
+          "Honest reflection on results"
+        ]
+      }
+    },
+    {
+      "number": 6,
+      "slug": "salary-negotiation",
+      "title": "Salary negotiation",
+      "summary": "Research your market rate, respond to an offer and negotiate professionally.",
+      "modules": [
+        {
+          "slug": "researching-pay",
+          "title": "Researching pay",
+          "lessons": [
+            "Finding reliable salary data",
+            "Adjusting for location, level and remote work",
+            "Setting your target and walk-away numbers"
+          ]
+        },
+        {
+          "slug": "total-compensation",
+          "title": "Understanding total compensation",
+          "lessons": [
+            "Base pay, bonus and on-call pay",
+            "Benefits, PTO and training budgets",
+            "Comparing two offers"
+          ]
+        },
+        {
+          "slug": "negotiating-the-offer",
+          "title": "Negotiating the offer",
+          "lessons": [
+            "Responding when an offer arrives",
+            "Making a counteroffer",
+            "Negotiating more than salary",
+            "Accepting or declining professionally"
+          ]
+        }
+      ],
+      "interview": {
+        "slug": "offer-call",
+        "title": "Offer call",
+        "status": "coming-soon",
+        "interviewer": { "name": "Dana Reyes", "title": "Technical Recruiter", "photo": "/academy/interviewers/dana-reyes.jpg" },
+        "durationMinutes": 15,
+        "questionCount": 5,
+        "sampleQuestion": "We'd like to offer you the position. The base salary is what we discussed earlier. How does that sound?",
+        "passCriteria": [
+          "Responds without accepting on the spot",
+          "Counteroffer backed by research",
+          "Professional and positive tone throughout"
+        ]
+      }
+    }
+  ]
+}

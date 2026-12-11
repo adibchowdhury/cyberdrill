@@ -1,0 +1,32 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import type { ComponentType } from "react";
+
+function load(loader: () => Promise<ComponentType>) {
+  return dynamic(async () => {
+    const component = await loader();
+    return { default: component };
+  });
+}
+
+export const visualRegistry: Record<string, ComponentType> = {
+  "network-request-path": load(() => import("./network-request-path").then((mod) => mod.NetworkRequestPath)),
+  "lan-wan-map": load(() => import("./lan-wan-map").then((mod) => mod.LanWanMap)),
+  packetization: load(() => import("./packetization").then((mod) => mod.Packetization)),
+  "bandwidth-latency": load(() => import("./bandwidth-latency").then((mod) => mod.BandwidthLatency)),
+  "device-roles": load(() => import("./device-roles").then((mod) => mod.DeviceRoles)),
+  "osi-layer-explorer": load(() => import("./osi-layer-explorer").then((mod) => mod.OsiLayerExplorer)),
+  "osi-tcpip-mapping": load(() => import("./osi-tcpip-mapping").then((mod) => mod.OsiTcpipMapping)),
+  "encapsulation-stepper": load(() => import("./encapsulation-stepper").then((mod) => mod.EncapsulationStepper)),
+  "layer-troubleshooting": load(() => import("./layer-troubleshooting").then((mod) => mod.LayerTroubleshooting)),
+  "ethernet-frame": load(() => import("./ethernet-frame").then((mod) => mod.EthernetFrame)),
+  "switch-mac-learning": load(() => import("./switch-mac-learning").then((mod) => mod.SwitchMacLearning)),
+  "broadcast-domains": load(() => import("./broadcast-domains").then((mod) => mod.BroadcastDomains)),
+  "arp-exchange": load(() => import("./arp-exchange").then((mod) => mod.ArpExchange)),
+  "duplex-mismatch": load(() => import("./duplex-mismatch").then((mod) => mod.DuplexMismatch)),
+  "copper-categories": load(() => import("./copper-categories").then((mod) => mod.CopperCategories)),
+  "fiber-modes": load(() => import("./fiber-modes").then((mod) => mod.FiberModes)),
+  "structured-cabling": load(() => import("./structured-cabling").then((mod) => mod.StructuredCabling)),
+  "poe-budget": load(() => import("./poe-budget").then((mod) => mod.PoeBudget)),
+};

@@ -28,6 +28,8 @@ Networking involves many jobs at once: physical signals, local delivery, address
 
 The **OSI model** has seven layers, from the physical cable at the bottom to the application at the top. Each layer has typical protocols and devices associated with it.
 
+{{visual:osi-layer-explorer}}
+
 ### Key ideas
 - **7 Application**: the network services applications use. HTTP, DNS, SMTP, SSH.
 - **6 Presentation**: data formats, encoding and encryption. TLS is often placed here.
@@ -54,6 +56,8 @@ The **OSI model** has seven layers, from the physical cable at the bottom to the
 
 The **TCP/IP model** describes the protocol suite the internet actually uses. It has four layers that map onto the OSI model, and you will see it referenced in vendor documentation and certifications.
 
+{{visual:osi-tcpip-mapping}}
+
 ### Key ideas
 - **Application** (OSI 5-7): HTTP, DNS, SMTP, SSH, DHCP.
 - **Transport** (OSI 4): TCP and UDP, which add ports and, for TCP, reliability.
@@ -76,6 +80,8 @@ The **TCP/IP model** describes the protocol suite the internet actually uses. It
 ## Lesson 4: Encapsulation and decapsulation
 
 As data moves down the layers on the sending device, each layer adds its own header. This is **encapsulation**. The receiving device removes the headers in reverse order, **decapsulation**, until the application gets the original data.
+
+{{visual:encapsulation-stepper}}
 
 ### Key ideas
 - Each layer's unit of data has a name, called a **protocol data unit (PDU)**:
@@ -103,6 +109,8 @@ As data moves down the layers on the sending device, each layer adds its own hea
 ## Lesson 5: Using the layers to troubleshoot
 
 The real value of the layers is a **troubleshooting method**. Working through them in order means you stop guessing and find the failing layer quickly.
+
+{{visual:layer-troubleshooting}}
 
 ### Key ideas
 - **Bottom-up**: start at layer 1 and move up. Best when you have no idea where the problem is, or for a single device that cannot connect.

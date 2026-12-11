@@ -1,4 +1,4 @@
-export type PathIconName = "Monitor" | "Terminal" | "Network" | "ShieldCheck" | "Cloud";
+export type PathIllustration = "windows" | "network" | "linux" | "cybersecurity" | "cloud";
 
 export type PathProject = {
   phaseNumber: number;
@@ -19,7 +19,9 @@ export type Path = {
   slug: string;
   title: string;
   description: string;
-  icon: PathIconName;
+  illustration: PathIllustration;
+  color: string;
+  topics: string[];
   status: "available" | "coming-soon";
   projects?: PathProject[];
 };
@@ -28,37 +30,46 @@ export const learningPaths: Path[] = [
   {
     slug: "windows-administration",
     title: "Windows Administration",
-    description:
-      "Install, configure, secure and troubleshoot Windows clients and servers, Active Directory and the tools businesses run on.",
-    icon: "Monitor",
+    description: "Master Windows systems and enterprise infrastructure.",
+    illustration: "windows",
+    color: "#60a5fa",
+    topics: ["Active Directory", "PowerShell", "Group Policy", "Windows Server"],
     status: "available",
   },
   {
     slug: "linux-administration",
     title: "Linux Administration",
-    description: "Manage Linux servers: the command line, users and permissions, services, storage and automation.",
-    icon: "Terminal",
+    description: "Master Linux systems, servers and automation.",
+    illustration: "linux",
+    color: "#f59e0b",
+    topics: ["Command line", "Services", "Storage", "Automation"],
     status: "coming-soon",
   },
   {
     slug: "network-engineering",
     title: "Network Engineering",
-    description: "Design, configure and troubleshoot networks: addressing, routing, switching, VLANs and firewalls.",
-    icon: "Network",
+    description: "Build, manage and troubleshoot enterprise networks.",
+    illustration: "network",
+    color: "#14b8a6",
+    topics: ["Subnetting", "Routing", "Switching", "Firewalls"],
     status: "available",
   },
   {
     slug: "cybersecurity",
     title: "Cybersecurity",
-    description: "Detect, investigate and respond to threats, and harden systems against attacks.",
-    icon: "ShieldCheck",
+    description: "Defend systems, investigate threats and secure infrastructure.",
+    illustration: "cybersecurity",
+    color: "#c084fc",
+    topics: ["Threat detection", "Investigation", "Hardening"],
     status: "coming-soon",
   },
   {
     slug: "cloud-administration",
     title: "Cloud Administration",
-    description: "Run infrastructure in the cloud: identity, virtual machines, networking, backup and cost.",
-    icon: "Cloud",
+    description: "Run infrastructure in the cloud: identity, servers, networking and cost.",
+    illustration: "cloud",
+    color: "#38bdf8",
+    topics: ["Identity", "Servers", "Networking", "Cost"],
     status: "coming-soon",
   },
 ];

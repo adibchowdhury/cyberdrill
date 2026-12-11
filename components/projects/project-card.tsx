@@ -51,7 +51,7 @@ export function ProjectCard({ project, progress, loaded }: { project: CatalogPro
     </>
   );
 
-  if (coming || !project.href) {
+  if (!project.href) {
     return (
       <article className={shell}>
         {body}
