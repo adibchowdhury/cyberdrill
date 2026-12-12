@@ -14,6 +14,7 @@ const nav = [
   { href: "/path", label: "Learning paths" },
   { href: "/projects", label: "Projects" },
   { href: "/interview-academy", label: "Interview Academy" },
+  { href: "/workplace", label: "Workplace", beta: true },
 ] as const;
 
 const signInClass =
@@ -55,6 +56,11 @@ export function SiteHeader({ email }: { email: string | null }) {
                   className={navLinkClass(current)}
                 >
                   {item.label}
+                  {"beta" in item ? (
+                    <span className="ml-1.5 rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] leading-none font-semibold tracking-wide text-accent uppercase">
+                      Beta
+                    </span>
+                  ) : null}
                 </Link>
               );
             })}

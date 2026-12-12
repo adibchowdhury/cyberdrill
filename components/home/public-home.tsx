@@ -4,8 +4,9 @@ import { ComingSoonBadge } from "@/components/journey/coming-soon";
 import { FaqAccordion } from "@/components/home/faq-accordion";
 import { HomeFeatures } from "@/components/home/feature-section";
 import { HeroDemo } from "@/components/home/hero-demo";
-import { PageContainer } from "@/components/layout/page-container";
-import { SectionBand, SectionHeader } from "@/components/home/section";
+import { MarketingHero } from "@/components/marketing/marketing-hero";
+import { SectionHeading } from "@/components/marketing/section-heading";
+import { SectionBand } from "@/components/home/section";
 import { finalCta, hero, journey, pricing } from "@/lib/home-content";
 
 const primaryButton =
@@ -14,55 +15,34 @@ const primaryButton =
 const outlineButton =
   "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors";
 
-const heroPrimary =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-6 text-base font-semibold text-on-accent outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
-const heroGhost =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-foreground/30 bg-transparent px-6 text-base font-semibold text-foreground outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
 const journeyIcons = [GraduationCap, RefreshCw, BriefcaseBusiness] as const;
 
 export function PublicHome() {
   return (
     <div>
-      <section id="hero" aria-labelledby="hero-title" className="relative flex min-h-screen flex-col overflow-hidden bg-background">
-        <div className="hero-overlay" aria-hidden="true" />
-        <div className="hero-glow-layer" aria-hidden="true">
-          <div className="hero-glow-primary" />
-          <div className="hero-glow-secondary" />
-        </div>
-        <div className="hero-vignette" aria-hidden="true" />
-        <div className="hero-noise" aria-hidden="true" />
-        <div className="hero-fade" aria-hidden="true" />
-        <PageContainer className="relative z-10 flex flex-1 items-center pt-16 pb-12">
-          <div className="grid w-full items-center gap-12 min-[1024px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[1024px]:gap-14">
-            <div className="min-w-0 text-center min-[1024px]:text-left">
-              <h1 id="hero-title" className="hero-headline font-display leading-[0.95] tracking-wide uppercase">
-                <span className="hero-enter hero-d0 block text-[#F4F4F5] min-[1024px]:whitespace-nowrap">Build real skills</span>
-                <span className="hero-enter hero-d1 hero-headline-accent block min-[1024px]:whitespace-nowrap">for real jobs.</span>
-              </h1>
-              <p className="hero-enter hero-d2 hero-subhead mx-auto mt-8 max-w-[34rem] text-lg leading-8 text-[#F4F4F5] md:text-xl min-[1024px]:mx-0">
-                {hero.subheading}
-              </p>
-              <div className="hero-enter hero-d4 mt-8 flex flex-wrap items-center justify-center gap-3 min-[1024px]:justify-start">
-                <Link href="/path/windows-administration" className={heroPrimary}>
-                  {hero.primary}
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                </Link>
-                <Link href="/path" className={heroGhost}>
-                  {hero.secondary}
-                </Link>
-              </div>
-            </div>
-            <HeroDemo />
-          </div>
-        </PageContainer>
-      </section>
+      <MarketingHero
+        variant="home"
+        sectionId="hero"
+        titleId="hero-title"
+        title={
+          <>
+            <span className="hero-enter hero-d0 block text-[#F4F4F5] min-[1024px]:whitespace-nowrap">Build real skills</span>
+            <span className="hero-enter hero-d1 hero-headline-accent block min-[1024px]:whitespace-nowrap">for real jobs.</span>
+          </>
+        }
+        titleClassName="hero-headline font-display leading-[0.95] tracking-wide uppercase"
+        subheading={hero.subheading}
+        subheadingClassName="hero-enter hero-d2 hero-subhead mx-auto mt-8 max-w-[34rem] text-lg leading-8 text-[#F4F4F5] md:text-xl min-[1024px]:mx-0"
+        actionsClassName="hero-enter hero-d4 mt-8 flex flex-wrap items-center justify-center gap-3 min-[1024px]:justify-start"
+        primary={{ href: "/path/windows-administration", label: hero.primary }}
+        secondary={{ href: "/path", label: hero.secondary }}
+        visual={<HeroDemo />}
+      />
 
       <HomeFeatures />
 
       <SectionBand id="journey" tone="gray" labelledBy="journey-title">
-        <SectionHeader id="journey-title" eyebrow={journey.eyebrow} title={journey.title} />
+        <SectionHeading id="journey-title" eyebrow={journey.eyebrow} title={journey.title} />
         <ul className="mx-auto mt-10 max-w-3xl space-y-4">
           {journey.cards.map((card, index) => {
             const Icon = journeyIcons[index];
@@ -82,7 +62,7 @@ export function PublicHome() {
       </SectionBand>
 
       <SectionBand id="pricing" tone="white" labelledBy="pricing-title">
-        <SectionHeader id="pricing-title" eyebrow={pricing.eyebrow} title={pricing.title} description={pricing.description} />
+        <SectionHeading id="pricing-title" eyebrow={pricing.eyebrow} title={pricing.title} description={pricing.description} />
         <ul className="mx-auto mt-10 grid max-w-3xl gap-4 md:grid-cols-2">
           <li>
             <article className="h-full rounded-xl border border-line bg-surface p-6 shadow-sm">

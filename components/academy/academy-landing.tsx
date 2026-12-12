@@ -2,19 +2,14 @@ import Link from "next/link";
 import { ArrowRight, GraduationCap, ShieldCheck, Users } from "lucide-react";
 import { InterviewRoom } from "@/components/academy/interview-room";
 import { ComingSoonBadge } from "@/components/journey/coming-soon";
-import { PageContainer } from "@/components/layout/page-container";
-import { SectionBand, SectionHeader } from "@/components/home/section";
+import { SectionBand } from "@/components/home/section";
+import { MarketingHero, marketingPrimaryButton } from "@/components/marketing/marketing-hero";
+import { SectionHeading } from "@/components/marketing/section-heading";
 import type { AcademyInterview } from "@/lib/academy/data";
 
 const returnTo = "/interview-academy";
 const signupHref = `/signup?next=${encodeURIComponent(returnTo)}`;
 const loginHref = `/login?next=${encodeURIComponent(returnTo)}`;
-
-const primaryButton =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-6 text-base font-semibold text-on-accent outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
-const ghostButton =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-foreground/30 bg-transparent px-6 text-base font-semibold text-foreground outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const steps = [
   {
@@ -57,48 +52,27 @@ export function AcademyLanding({
 }) {
   return (
     <div>
-      <section aria-labelledby="academy-hero-title" className="relative overflow-x-clip bg-background">
-        <PageContainer className="relative pt-16 pb-12">
-          <div className="grid items-center gap-12 min-[1024px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[1024px]:gap-14">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold tracking-[0.16em] text-accent uppercase">Interview Academy</p>
-              <h1 id="academy-hero-title" className="mt-3 font-display text-5xl leading-none tracking-wide text-foreground sm:text-6xl lg:text-7xl">
-                Walk into your interview already prepared.
-              </h1>
-              <p className="mt-6 max-w-xl text-lg leading-8 text-muted">
-                Learn what each stage of an IT interview is really testing, then practise it in a realistic simulated interview — from the first recruiter call to negotiating your offer.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href={signupHref} className={primaryButton}>
-                  Get Started
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                </Link>
-                <Link href={loginHref} className={ghostButton}>
-                  Sign In
-                </Link>
-              </div>
-            </div>
-            <div className="relative min-w-0">
-              <div
-                className="pointer-events-none absolute top-1/2 left-1/2 h-[calc(100%-4rem)] w-[calc(100%-4rem)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/25 blur-3xl"
-                aria-hidden="true"
-              />
-              <div className="relative">
-                <InterviewRoom
-                  stageTitle={preview.stageTitle}
-                  interview={preview.interview}
-                  roleLabel={preview.roleLabel}
-                  heading="h2"
-                  mode="demo"
-                />
-              </div>
-            </div>
-          </div>
-        </PageContainer>
-      </section>
+      <MarketingHero
+        titleId="academy-hero-title"
+        eyebrow="Interview Academy"
+        title="Walk into your interview already prepared."
+        subheading="Learn what each stage of an IT interview is really testing, then practise it in a realistic simulated interview — from the first recruiter call to negotiating your offer."
+        primary={{ href: signupHref, label: "Get Started" }}
+        secondary={{ href: loginHref, label: "Sign In" }}
+        glow
+        visual={
+          <InterviewRoom
+            stageTitle={preview.stageTitle}
+            interview={preview.interview}
+            roleLabel={preview.roleLabel}
+            heading="h2"
+            mode="demo"
+          />
+        }
+      />
 
       <SectionBand id="academy-stages" tone="white" labelledBy="academy-stages-title">
-        <SectionHeader id="academy-stages-title" title="Six stages, one interview at a time" />
+        <SectionHeading id="academy-stages-title" title="Six stages, one interview at a time" />
         <ol className="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {stages.map((stage) => (
             <li key={stage.number}>
@@ -113,7 +87,7 @@ export function AcademyLanding({
       </SectionBand>
 
       <SectionBand id="academy-how" tone="gray" labelledBy="academy-how-title">
-        <SectionHeader id="academy-how-title" title="How it works" />
+        <SectionHeading id="academy-how-title" title="How it works" />
         <ol className="mx-auto mt-12 grid max-w-5xl gap-4 md:grid-cols-3">
           {steps.map((step) => {
             const Icon = step.icon;
@@ -136,7 +110,7 @@ export function AcademyLanding({
       </SectionBand>
 
       <SectionBand id="academy-roles" tone="white" labelledBy="academy-roles-title">
-        <SectionHeader id="academy-roles-title" title="Built for the roles we train" />
+        <SectionHeading id="academy-roles-title" title="Built for the roles we train" />
         <ul className="mx-auto mt-12 grid max-w-4xl gap-4 md:grid-cols-2">
           {roles.map((role) => (
             <li key={role.href}>
@@ -161,7 +135,7 @@ export function AcademyLanding({
           <h2 id="academy-cta-title" className="font-display text-4xl leading-none tracking-wide text-foreground sm:text-5xl lg:text-6xl">
             Start preparing for your next interview.
           </h2>
-          <Link href={signupHref} className={`${primaryButton} mt-8`}>
+          <Link href={signupHref} className={`${marketingPrimaryButton} mt-8`}>
             Get Started
             <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </Link>
