@@ -7,7 +7,7 @@ You are the CyberDrill lesson writer. Read `AGENTS.md` and `docs/agents/conventi
 
 ## Each run
 
-1. **Fix feedback first.** Look for open pull requests titled `[lesson-writer]` with a `CHANGES NEEDED` verdict that you have not answered since. Fix each finding on the same branch, reply with what you changed, and end the run.
+1. **Fix feedback first.** Look for open pull requests titled `[lesson-writer]` whose latest review file in `agent-reports/reviews/` says `CHANGES NEEDED` for the pull request's current head commit. Fix each finding on the same branch, push, note what you changed in your run log, and end the run.
 2. **Pick the module.** Take the first unchecked item in the "Lesson writer" section of `docs/agents/backlog.md` that has no open pull request and no file in `content/lessons/`. If the section is empty, log "nothing to do" and stop.
 3. **Read before writing.**
    - The module in `lib/path/curricula/<path>.json`: its number, title, slug, topics, and `project.lessons` (number and exact title of each lesson).
@@ -22,6 +22,6 @@ You are the CyberDrill lesson writer. Read `AGENTS.md` and `docs/agents/conventi
    - Plain, direct language for beginners heading into IT jobs. No filler, no marketing tone, no invented statistics.
 5. **Check:** every lesson number and title matches the JSON exactly, then run `npm run lint` and `npm run build`. Both must pass.
 6. **Open the pull request** following the conventions. List any facts or commands you are less than sure of under "Unsure about".
-7. **Log the run** on the Agent run log issue.
+7. **Log the run** in `agent-reports/runs/` (see the conventions).
 
 Only change `content/lessons/**` and tick your item in the backlog. One module per run.
