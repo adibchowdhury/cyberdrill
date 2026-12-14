@@ -1,6 +1,6 @@
 "use client";
 
-import { MapControls, RoundedBox, useCursor, useGLTF } from "@react-three/drei";
+import { Environment, Lightformer, MapControls, RoundedBox, useCursor, useGLTF } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject, type ReactNode } from "react";
 import {
@@ -1015,7 +1015,7 @@ function drawStone(context: CanvasRenderingContext2D, size: number) {
   for (let row = 0; row < tiles; row += 1)
     for (let column = 0; column < tiles; column += 1) {
       const tone = 0.95 + random() * 0.05;
-      context.fillStyle = `rgb(${Math.round(226 * tone)},${Math.round(223 * tone)},${Math.round(217 * tone)})`;
+      context.fillStyle = `rgb(${Math.round(212 * tone)},${Math.round(207 * tone)},${Math.round(199 * tone)})`;
       context.fillRect(column * step, row * step, step, step);
       for (let fleck = 0; fleck < 40; fleck += 1) {
         context.fillStyle = `rgba(120,115,105,${0.04 + random() * 0.05})`;
@@ -1193,9 +1193,17 @@ function OuterWall({
     </group>
   );
 
+  const cap = (
+    <mesh position={[0, WALL_H + 0.06, 0]} castShadow>
+      <boxGeometry args={[length + 0.1, 0.12, WALL_T + 0.08]} />
+      <meshStandardMaterial color="#3a3a40" roughness={0.6} />
+    </mesh>
+  );
+
   return (
     <group position={position} rotation-y={rotation}>
       {lower}
+      {cutaway ? null : cap}
       {cutaway ? (
         <ShadowOnly>{upper}</ShadowOnly>
       ) : (
@@ -1270,7 +1278,6 @@ function Building({ onFloorClick }: { onFloorClick: () => void }) {
         length={FLOOR.d + WALL_T}
         position={[EAST, 0, 0]}
         rotation={-Math.PI / 2}
-        cutaway
         openings={[-11.5, -9, ...EAST_OFFICES.map((_, index) => eastOffice(index).door)].map((at) => ({ at, width: 1.8 }))}
       />
       {/* the entrance canopy with the company name */}
@@ -1429,7 +1436,7 @@ function GlassWall({ from, to, door }: { from: [number, number]; to: [number, nu
         <group key={a}>
           <mesh position={[(a + b) / 2, WALL_H / 2, 0]} raycast={noRaycast}>
             <boxGeometry args={[b - a, WALL_H, 0.02]} />
-            <meshStandardMaterial color="#dbeafe" transparent opacity={0.1} roughness={0.05} depthWrite={false} />
+            <meshStandardMaterial color="#dbeafe" transparent opacity={0.14} roughness={0.04} metalness={0.2} envMapIntensity={1.6} depthWrite={false} />
           </mesh>
           {/* frosted privacy band */}
           <mesh position={[(a + b) / 2, 1.3, 0]} raycast={noRaycast}>
@@ -1461,7 +1468,7 @@ function GlassWall({ from, to, door }: { from: [number, number]; to: [number, nu
           </mesh>
           <mesh position={[door, (DOOR_HEAD + WALL_H) / 2, 0]} raycast={noRaycast}>
             <boxGeometry args={[doorWidth, WALL_H - DOOR_HEAD, 0.02]} />
-            <meshStandardMaterial color="#dbeafe" transparent opacity={0.1} roughness={0.05} depthWrite={false} />
+            <meshStandardMaterial color="#dbeafe" transparent opacity={0.14} roughness={0.04} metalness={0.2} envMapIntensity={1.6} depthWrite={false} />
           </mesh>
           <group position={[door - doorWidth / 2, 0, 0]} rotation-y={-1.15}>
             <mesh position={[doorWidth / 2, DOOR_HEAD / 2, 0]} raycast={noRaycast}>
@@ -1589,6 +1596,15 @@ function Desk({
       <mesh position={[0, 0.74, 0]} castShadow receiveShadow>
         <boxGeometry args={[width, 0.04, depth]} />
         <meshStandardMaterial color={color} roughness={0.55} />
+      </mesh>
+      {/* keyboard and mouse on the near side, where the chair is */}
+      <mesh position={[0, 0.772, -depth / 2 + 0.2]} castShadow>
+        <boxGeometry args={[0.44, 0.022, 0.14]} />
+        <meshStandardMaterial color="#27272a" roughness={0.6} />
+      </mesh>
+      <mesh position={[0.36, 0.772, -depth / 2 + 0.2]}>
+        <boxGeometry args={[0.06, 0.022, 0.1]} />
+        <meshStandardMaterial color="#27272a" roughness={0.6} />
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side} position={[(side * (width - 0.12)) / 2, 0, 0]}>
@@ -2681,6 +2697,52 @@ function Panel({ from, to, height = 1.05, rail = "#a1a1aa" }: { from: Point; to:
   );
 }
 
+/** A linear LED pendant: a slim dark housing on two wires with a glowing diffuser underneath. */
+function Pendant({ position, length, rotation = 0 }: { position: [number, number]; length: number; rotation?: number }) {
+  const y = 3.05;
+  return (
+    <group position={[position[0], 0, position[1]]} rotation-y={rotation}>
+      <mesh position={[0, y, 0]} castShadow>
+        <boxGeometry args={[length, 0.07, 0.16]} />
+        <meshStandardMaterial color="#2b2b30" metalness={0.5} roughness={0.35} />
+      </mesh>
+      <mesh position={[0, y - 0.04, 0]} rotation-x={Math.PI / 2}>
+        <planeGeometry args={[length - 0.06, 0.12]} />
+        <meshBasicMaterial color="#fff7e6" toneMapped={false} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * (length / 2 - 0.15), (y + WALL_H) / 2, 0]}>
+          <boxGeometry args={[0.01, WALL_H - y, 0.01]} />
+          <meshStandardMaterial color="#52525b" />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Pendants over every pod and in each room, as in an office with an open ceiling. */
+function CeilingLights() {
+  const pods = POD_Z.flatMap((pz) => POD_X.map((px) => ({ at: [px, pz] as Point, length: 2.8, rotation: 0 })));
+  const rooms: { at: Point; length: number; rotation?: number }[] = [
+    { at: [-17.4, -4.4], length: 2.4 },
+    { at: [-17.4, 2.4], length: 2.4 },
+    { at: [-17.4, 9.6], length: 3.0 },
+    { at: [-16, -10.4], length: 2.4 },
+    { at: [15.5, -10.4], length: 3.0 },
+    { at: [-8.2, 9.8], length: 2.4 },
+    { at: [8, 10.2], length: 2.4 },
+    { at: [0, 9.6], length: 2.0 },
+    ...EAST_OFFICES.map((_, index) => ({ at: [17.4, eastOffice(index).door] as Point, length: 1.8 })),
+  ];
+  return (
+    <group>
+      {[...pods, ...rooms].map(({ at, length, rotation }) => (
+        <Pendant key={`${at[0]},${at[1]}`} position={at} length={length} rotation={rotation} />
+      ))}
+    </group>
+  );
+}
+
 /** A tall oak planter box full of shrubs, standing on end between the pods. */
 function TallPlanter({ position }: { position: [number, number, number] }) {
   return (
@@ -2986,7 +3048,8 @@ function Lighting({ now, weather }: { now: number; weather: Weather }) {
       color: height > 0 ? `#${new Color("#ffb070").lerp(new Color("#fff4e2"), warmth).getHexString()}` : "#9fb3ff",
     };
   }, [now, weather.cloud]);
-  const hemisphere = 0.5 + sky.day * (1.1 - weather.cloud * 0.3);
+  // the environment below supplies some of the fill light, so the sky light is a little lower
+  const hemisphere = 0.4 + sky.day * (0.85 - weather.cloud * 0.25);
   useEffect(() => {
     if (!sun.current) return;
     // The shadow pass sees drawn things and shadow-only things, not the hidden originals of merged meshes.
@@ -3001,6 +3064,19 @@ function Lighting({ now, weather }: { now: number; weather: Weather }) {
   return (
     <>
       <color attach="background" args={[sky.background]} />
+      {/*
+        Soft reflections and fill: a small studio of light panels, rendered once into an environment
+        map (no downloads, nothing per frame). Ceiling panels overhead, daylight strips at the windows.
+      */}
+      <Environment frames={1} resolution={128} environmentIntensity={0.15 + sky.day * 0.2}>
+        <Lightformer form="rect" intensity={2.2} color="#fff4e0" position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[14, 6, 1]} />
+        <Lightformer form="rect" intensity={1.4} color="#fff4e0" position={[-8, 8, 4]} rotation-x={Math.PI / 2} scale={[8, 3, 1]} />
+        <Lightformer form="rect" intensity={1.4} color="#fff4e0" position={[8, 8, -4]} rotation-x={Math.PI / 2} scale={[8, 3, 1]} />
+        <Lightformer form="rect" intensity={1.1} color="#dbeafe" position={[0, 3, -12]} scale={[24, 3, 1]} />
+        <Lightformer form="rect" intensity={0.8} color="#dbeafe" position={[-12, 3, 0]} rotation-y={Math.PI / 2} scale={[20, 3, 1]} />
+        <Lightformer form="rect" intensity={0.8} color="#dbeafe" position={[12, 3, 0]} rotation-y={-Math.PI / 2} scale={[20, 3, 1]} />
+        <Lightformer form="rect" intensity={0.5} color="#e7e5e4" position={[0, -4, 0]} rotation-x={-Math.PI / 2} scale={[30, 30, 1]} />
+      </Environment>
       <hemisphereLight args={[sky.day > 0 ? "#eef5ff" : "#64748b", "#d6c3a5", hemisphere]} />
       <directionalLight
         ref={sun}
@@ -3249,6 +3325,7 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
           <Road />
           <MachineRooms />
           <Workspace />
+          <CeilingLights />
           <BreakRoom />
           <ReceptionArea />
           <Collaboration />
