@@ -1,4 +1,5 @@
 import { resolveConsoleCommand } from "./admin";
+import { netAccountCommand } from "./accounts";
 import { reduce } from "./engine";
 import { cmdNotRecognized, formatCmdDate, formatNumber, padLeft } from "./format";
 import { applyFs, childrenOf, cmdFsError, driveOf, listingError, lookup, normalizePath, readContent } from "./fs";
@@ -105,6 +106,8 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
     return fail(scQuery(state, args[1]));
   }
   if (command === "net") {
+    const account = netAccountCommand(state, tokenize(statement).slice(1));
+    if (account) return { cwd, lines: account.lines, actions, clear: false, exit: false, state: account.state };
     const verb = args[0]?.toLowerCase();
     const name = args[1];
     if ((verb !== "start" && verb !== "stop") || !name) return fail(["The syntax of this command is:", "", "NET START [service]", "NET STOP [service]"]);
@@ -375,7 +378,7 @@ function helpLines() {
     "PING       Sends ICMP echo requests.",
     "NETSH      Shows IPv4 interface configuration.",
     "SC         Queries service status.",
-    "NET        Starts or stops a service.",
+    "NET        Manages services, users, local groups and account policy.",
     "SYSTEMINFO Displays system information.",
     "ATTRIB     Displays or changes file attributes.",
     "ICACLS     Displays or modifies discretionary access lists.",

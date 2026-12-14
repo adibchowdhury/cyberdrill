@@ -5,6 +5,7 @@ import { aceLabel, attributeText, sddlOf } from "./security";
 import { canReach, ipconfigLines, pingLines } from "./network";
 import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
 import { resolveConsoleCommand } from "./admin";
+import { netAccountCommand, psAccountCommand } from "./accounts";
 import type { Action, ConsoleLaunch, FsNode, MachineState, ShellContext, ShellResult, StartupType } from "./types";
 
 const ALIASES: Record<string, string> = {
@@ -84,6 +85,20 @@ const LABELS: Record<string, string> = {
   "get-netfirewallrule": "Get-NetFirewallRule",
   "enable-netfirewallrule": "Enable-NetFirewallRule",
   "disable-netfirewallrule": "Disable-NetFirewallRule",
+  net: "net",
+  "get-localuser": "Get-LocalUser",
+  "new-localuser": "New-LocalUser",
+  "set-localuser": "Set-LocalUser",
+  "rename-localuser": "Rename-LocalUser",
+  "enable-localuser": "Enable-LocalUser",
+  "disable-localuser": "Disable-LocalUser",
+  "remove-localuser": "Remove-LocalUser",
+  "get-localgroup": "Get-LocalGroup",
+  "new-localgroup": "New-LocalGroup",
+  "remove-localgroup": "Remove-LocalGroup",
+  "get-localgroupmember": "Get-LocalGroupMember",
+  "add-localgroupmember": "Add-LocalGroupMember",
+  "remove-localgroupmember": "Remove-LocalGroupMember",
   "get-command": "Get-Command",
   "get-help": "Get-Help",
   "get-history": "Get-History",
@@ -138,6 +153,19 @@ const HELP: Array<[string, string]> = [
   ["Get-NetFirewallRule", "Gets firewall rules in a group."],
   ["Enable-NetFirewallRule", "Enables a firewall rule group."],
   ["Disable-NetFirewallRule", "Disables a firewall rule group."],
+  ["Get-LocalUser", "Gets local user accounts."],
+  ["New-LocalUser", "Creates a local user account."],
+  ["Set-LocalUser", "Changes a local user account."],
+  ["Rename-LocalUser", "Renames a local user account."],
+  ["Enable-LocalUser", "Enables a local user account."],
+  ["Disable-LocalUser", "Disables a local user account."],
+  ["Remove-LocalUser", "Deletes a local user account."],
+  ["Get-LocalGroup", "Gets local security groups."],
+  ["New-LocalGroup", "Creates a local security group."],
+  ["Remove-LocalGroup", "Deletes a local security group."],
+  ["Get-LocalGroupMember", "Gets members of a local group."],
+  ["Add-LocalGroupMember", "Adds members to a local group."],
+  ["Remove-LocalGroupMember", "Removes members from a local group."],
   ["Get-Command", "Gets the commands available in this session."],
   ["Get-Help", "Shows a short synopsis of a command."],
   ["Get-History", "Gets the command history."],
@@ -206,6 +234,25 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   const expand = (value: string) => value.replace(/\$env:([A-Za-z_][A-Za-z0-9_]*)/gi, (_, name: string) => envValue(state, name));
   parsed.positional = parsed.positional.map(expand);
   for (const key of Object.keys(parsed.named)) parsed.named[key] = parsed.named[key].map(expand);
+  if (canonical === "net") {
+    const result = netAccountCommand(state, tokenize(statement).slice(1));
+    return result ? { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] } : { state, cwd: ctx.cwd, lines: ["The syntax of this command is:", "", "NET USER", "NET LOCALGROUP", "NET ACCOUNTS"], actions: [] };
+  }
+  if (/^(get|new|set|rename|enable|disable|remove|add)-localgroupmember$|^(get|new|set|rename|enable|disable|remove)-local(user|group)$/.test(canonical)) {
+    const secure = statement.match(/-Password\s+\(\s*ConvertTo-SecureString\s+(?:"([^"]*)"|'([^']*)')/i);
+    const members = take(parsed, ["member"], 1) ?? [];
+    const result = psAccountCommand(state, canonical, label, {
+      name: takeOne(parsed, ["name"], canonical.endsWith("groupmember") ? undefined : 0),
+      newName: takeOne(parsed, ["newname"], 1),
+      group: canonical.endsWith("groupmember") ? takeOne(parsed, ["group"], 0) : undefined,
+      members: canonical.endsWith("groupmember") ? members : [],
+      description: takeOne(parsed, ["description"]),
+      fullName: takeOne(parsed, ["fullname"]),
+      password: secure ? (secure[1] ?? secure[2] ?? "") : undefined,
+      noPassword: hasSwitch(parsed, ["nopassword"]),
+    });
+    return { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] };
+  }
   return dispatch(canonical, label, parsed, state, ctx, raw);
 }
 

@@ -5,6 +5,8 @@ import { applyFs, lookup } from "./fs";
 import { computerNameError, decideIpv4, remoteDesktopActions, renameAction } from "./admin";
 import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
 import { findSimProject } from "./projects";
+import { createFrontDeskPc } from "./machines/front-desk-pc";
+import { accountsOf, isMember } from "./accounts";
 import { acceptSaved, createMemoryStore } from "./persistence";
 import { buildDemoTimeline, replayDemoScript } from "./demo-script";
 import { execPowerShell } from "./powershell";
@@ -466,6 +468,149 @@ test("homepage demo script finishes the server project without closing PowerShel
   const loop = timeline.find((event) => event.kind === "loop");
   assert.ok(toast && toast.at >= 23000 && toast.at <= 27000);
   assert.ok(loop && toast && loop.at === toast.at + 3000);
+});
+
+const ACCOUNT_PROJECT = ["windows-administration", "core-systems-administration", "local-users-and-groups", "set-up-accounts-on-a-shared-workstation"] as const;
+
+function accountTasks(state: MachineState) {
+  const project = findSimProject(...ACCOUNT_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function run(state: MachineState, shell: "ps" | "cmd", line: string) {
+  const result = shell === "ps" ? ps(state, "C:\\", line) : cmd(state, "C:\\", line);
+  return { state: result.state, text: textOf(result.lines) };
+}
+
+test("account project starts with nothing done", () => {
+  const state = createFrontDeskPc();
+  assert.deepEqual(accountTasks(state), { builtin: false, "admin-group": false, users: false, policy: false, laps: false });
+  assert.equal(state.hostname, "FRONTDESK-PC");
+});
+
+test("Get-LocalUser and Get-LocalGroup list accounts", () => {
+  const state = createFrontDeskPc();
+  const users = run(state, "ps", "Get-LocalUser").text;
+  assert.match(users, /Name\s+Enabled Description/);
+  assert.match(users, /Administrator\s+True\s+Built-in account/);
+  assert.match(users, /Guest\s+False/);
+  assert.match(users, /gkim\s+True/);
+  assert.match(run(state, "ps", "get-localuser -name nobody").text, /User nobody was not found\./);
+  assert.match(run(state, "ps", "Get-LocalGroup").text, /Remote Desktop Users/);
+  assert.match(run(state, "ps", "Get-LocalGroupMember -Group Administrators").text, /User\s+FRONTDESK-PC\\Administrator\s+Local/);
+});
+
+test("learner completes the account project in PowerShell", () => {
+  let state = createFrontDeskPc();
+  for (const name of ["jlopez", "mwhite", "tnguyen"]) {
+    const made = run(state, "ps", `New-LocalUser -Name ${name} -Password (ConvertTo-SecureString "Welcome!2026x" -AsPlainText -Force) -FullName "${name}"`);
+    assert.match(made.text, new RegExp(`${name}\\s+True`));
+    state = made.state;
+    state = run(state, "ps", `Add-LocalGroupMember -Group Users -Member ${name}`).state;
+  }
+  state = run(state, "ps", "Add-LocalGroupMember -Group Administrators -Member gkim").state;
+  state = run(state, "ps", "Rename-LocalUser -Name Administrator -NewName srv-localadmin").state;
+  state = run(state, "ps", "Disable-LocalUser -Name srv-localadmin").state;
+  state = run(state, "cmd", "net accounts /minpwlen:12").state;
+  assert.equal(accountTasks(state).policy, true);
+  state = run(state, "ps", "Set-ItemProperty -Path HKLM:\\SOFTWARE\\Microsoft\\Policies\\LAPS -Name BackupDirectory -Value 2").state;
+  assert.deepEqual(accountTasks(state), { builtin: true, "admin-group": true, users: true, policy: true, laps: true });
+  const admins = run(state, "ps", "Get-LocalGroupMember Administrators").text;
+  assert.match(admins, /srv-localadmin/);
+  assert.match(admins, /gkim/);
+  assert.equal(isMember(accountsOf(state), "Users", "jlopez"), true);
+});
+
+test("learner completes the account project with net commands", () => {
+  let state = createFrontDeskPc();
+  state = run(state, "cmd", "net accounts /minpwlen:12").state;
+  for (const name of ["jlopez", "mwhite", "tnguyen"]) {
+    const made = run(state, "cmd", `net user ${name} Welcome!2026x /add`);
+    assert.equal(made.text, "The command completed successfully.");
+    state = made.state;
+  }
+  assert.equal(isMember(accountsOf(state), "Users", "mwhite"), true);
+  state = run(state, "cmd", "net localgroup Administrators gkim /add").state;
+  state = run(state, "ps", "Rename-LocalUser Administrator localadmin").state;
+  state = run(state, "cmd", "net user localadmin /active:no").state;
+  state = run(state, "ps", "Set-ItemProperty HKLM:\\SOFTWARE\\Microsoft\\Policies\\LAPS BackupDirectory 1").state;
+  assert.equal(Object.values(accountTasks(state)).every(Boolean), true);
+  assert.match(run(state, "cmd", "net user").text, /User accounts for \\\\FRONTDESK-PC/);
+  assert.match(run(state, "cmd", "net localgroup Administrators").text, /gkim/);
+  assert.match(run(state, "cmd", "net user gkim").text, /Account active\s+Yes/);
+});
+
+test("account commands are case-insensitive and report common errors", () => {
+  let state = createFrontDeskPc();
+  state = run(state, "cmd", "net user JLOPEZ pw123456 /add").state;
+  assert.match(run(state, "cmd", "net user jlopez pw /add").text, /The account already exists\./);
+  assert.match(run(state, "cmd", "net user ghost").text, /The user name could not be found\./);
+  assert.match(run(state, "cmd", "net localgroup Nothing").text, /The specified local group does not exist\./);
+  assert.match(run(state, "cmd", "net localgroup Administrators gkim /add").text, /command completed/);
+  state = run(state, "cmd", "net localgroup administrators GKIM /add").state;
+  assert.match(run(state, "cmd", "net localgroup Administrators gkim /add").text, /System error 1378/);
+  const removed = run(state, "cmd", "net localgroup Administrators gkim /delete");
+  assert.match(removed.text, /command completed/);
+  assert.match(run(removed.state, "cmd", "net localgroup Administrators gkim /delete").text, /System error 1377/);
+  assert.match(run(state, "ps", "New-LocalUser -Name jlopez -NoPassword").text, /User JLOPEZ already exists\./);
+  assert.match(run(state, "ps", "Add-LocalGroupMember -Group Administrators -Member ghost").text, /Principal ghost was not found\./);
+  assert.match(run(state, "ps", "Add-LocalGroupMember -Group Admins -Member gkim").text, /Group Admins was not found\./);
+  assert.match(run(state, "ps", "Remove-LocalUser -Name Administrator").text, /built-in account/);
+});
+
+test("password policy applies to new accounts", () => {
+  let state = run(createFrontDeskPc(), "cmd", "net accounts /minpwlen:12").state;
+  const shortPassword = run(state, "cmd", "net user tnguyen short1 /add");
+  assert.match(shortPassword.text, /does not meet the password policy requirements/);
+  assert.equal(accountsOf(shortPassword.state).users.some((user) => user.name === "tnguyen"), false);
+  const psShort = run(state, "ps", 'New-LocalUser -Name tnguyen -Password (ConvertTo-SecureString "short1" -AsPlainText -Force)');
+  assert.match(psShort.text, /does not meet the password policy requirements/);
+  assert.match(run(state, "cmd", "net accounts").text, /Minimum password length:\s+12/);
+  state = run(state, "ps", "New-LocalUser -Name kiosk -NoPassword").state;
+  assert.equal(accountsOf(state).users.some((user) => user.name === "kiosk"), true);
+});
+
+test("common mistakes leave the account tasks unfinished", () => {
+  let state = createFrontDeskPc();
+  state = run(state, "ps", "Disable-LocalUser -Name Administrator").state;
+  assert.equal(accountTasks(state).builtin, false);
+  state = run(state, "ps", "Rename-LocalUser -Name Administrator -NewName boss").state;
+  assert.equal(accountTasks(state).builtin, true);
+  state = run(state, "cmd", "net user jlopez Welcome!2026x /add").state;
+  state = run(state, "cmd", "net localgroup Administrators jlopez /add").state;
+  assert.equal(accountTasks(state).users, false);
+  state = run(state, "cmd", "net localgroup Administrators gkim /add").state;
+  assert.equal(accountTasks(state)["admin-group"], false);
+  state = run(state, "cmd", "net localgroup Administrators jlopez /delete").state;
+  assert.equal(accountTasks(state)["admin-group"], true);
+  state = run(state, "cmd", "net accounts /minpwlen:8").state;
+  assert.equal(accountTasks(state).policy, false);
+  assert.equal(accountTasks(state).laps, false);
+  state = run(state, "ps", "Disable-LocalUser -Name nobody").state;
+  assert.equal(accountTasks(state).laps, false);
+});
+
+test("deleting an account removes its group memberships", () => {
+  let state = createFrontDeskPc();
+  state = run(state, "ps", "Remove-LocalUser -Name gkim").state;
+  assert.equal(isMember(accountsOf(state), "Users", "gkim"), false);
+  state = run(state, "ps", "New-LocalGroup -Name Reception -Description Front desk").state;
+  state = run(state, "ps", "New-LocalUser -Name amy -NoPassword").state;
+  state = run(state, "ps", "Add-LocalGroupMember -Group Reception -Member amy").state;
+  assert.match(run(state, "ps", "Get-LocalGroupMember Reception").text, /amy/);
+  state = run(state, "ps", "Remove-LocalGroupMember -Group Reception -Member amy").state;
+  assert.equal(run(state, "ps", "Get-LocalGroupMember Reception").text, "");
+  state = run(state, "ps", "Remove-LocalGroup -Name Reception").state;
+  assert.equal(accountsOf(state).groups.some((group) => group.name === "Reception"), false);
+  assert.match(run(state, "ps", "Remove-LocalGroup -Name Users").text, /built-in group/);
+});
+
+test("the original server machine still has default accounts and its project is unchanged", () => {
+  const state = createWindowsServer2025();
+  assert.equal(state.accounts, undefined);
+  assert.match(run(state, "cmd", "net user").text, /Administrator/);
+  assert.equal(accountsOf(state).users.some((user) => user.name === "gkim"), false);
 });
 
 void Promise.all(pending).then(() => {
