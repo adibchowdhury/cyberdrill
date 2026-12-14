@@ -99,12 +99,14 @@ The owner watches the agents live in Agent HQ, which reads `agent-reports/status
    # [<agent>] working
    started: 2026-12-15T08:02:10Z
    updated: 2026-12-15T08:02:10Z
-   task: one short line saying what you are doing this run
+   task: what you are working on, specifically (see below)
 
    - 2026-12-15T08:02:10Z Started the run
    ```
 
-2. **At each real step** (picked a task, finished a draft, opened or updated a pull request, wrote a review), add one `- <timestamp> <what happened>` line, set `updated:`, and push. Keep lines short and plain; at most 15 steps.
+   The `task:` line is what the owner reads first, so name the actual work, not the kind of run. Write "Writing Module 14: DNS records and zones" or "Reviewing PR #42 (Module 14 lesson)" or "Fixing missing alt text on /path", never "nightly run" or "simulator run". If you have not picked the work yet, write "Choosing today's work from the backlog" and change `task:` as soon as you have picked it.
+
+2. **At each real step** (picked a task, finished a draft, opened or updated a pull request, wrote a review), add one `- <timestamp> <what happened>` line, set `updated:`, update `task:` if the work changed, and push. Keep lines short and plain; at most 15 steps.
 3. **When you finish**, change the heading to `# [<agent>] finished` (or `# [<agent>] failed`), add `finished: <timestamp>`, and push it together with your run log.
 
 Never put secrets, tokens or personal data in the status file.

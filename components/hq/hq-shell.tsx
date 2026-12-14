@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { CloudRain, Moon, RefreshCw, Sun, Volume2, VolumeX } from "lucide-react";
+import { ChevronDown, CloudRain, Moon, RefreshCw, Sun, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HqPanel } from "@/components/hq/hq-panel";
 import type { HoverInfo, Selection } from "@/components/hq/office-scene";
@@ -9,7 +9,7 @@ import { AGENTS, type AgentId } from "@/lib/hq/agents";
 import { ownerTodos } from "@/lib/hq/todos";
 import { CLEAR_WEATHER, loadWeather, type Weather } from "@/components/hq/ambient";
 import { useHqSound } from "@/components/hq/hq-sound";
-import { agentStatus, isLive, formatClock, formatMinutes, loadHqData, minuteOfDay, type AgentStatus, type HqData } from "@/lib/hq/data";
+import { agentStatus, isLive, formatClock, formatMinutes, loadHqData, minuteOfDay, sunPosition, type AgentStatus, type HqData } from "@/lib/hq/data";
 
 const HqCanvas = dynamic(() => import("@/components/hq/hq-canvas").then((mod) => mod.HqCanvas), {
   ssr: false,
@@ -33,6 +33,7 @@ export function HqShell() {
   const tooltip = useRef<HTMLDivElement>(null);
   const [weather, setWeather] = useState<Weather>(CLEAR_WEATHER);
   const [sound, setSound] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -101,51 +102,12 @@ export function HqShell() {
   }, [data, now]);
   const working = AGENTS.filter((agent) => statuses[agent.id].state === "working").length;
   const raining = weather.kind === "rain" || weather.kind === "storm" ? weather.intensity : 0;
-  useHqSound({ enabled: sound, typing: working, raining, ready });
+  // Night by the sun (or by the time slider), for crickets instead of phones.
+  const night = sceneNow ? sunPosition(sceneNow).altitude < -0.05 : false;
+  useHqSound({ enabled: sound, typing: working, night, raining, printing: statuses.manager.state === "working", ready });
 
   return (
     <div className="fixed inset-x-0 top-16 bottom-0 flex flex-col bg-background">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-4 py-2">
-        <div>
-          <h1 className="text-base font-semibold">Agent HQ</h1>
-          <p className="flex items-center gap-1 text-xs text-muted">
-            {now ? `Arlington, TX · ${formatClock(now)}` : "Connecting to GitHub…"}
-            {weather.temperature !== null ? (
-              <span className="inline-flex items-center gap-1">
-                · {weather.kind === "rain" || weather.kind === "storm" ? <CloudRain className="h-3 w-3" aria-hidden /> : null}
-                {Math.round(weather.temperature)}°F {weather.kind === "clear" ? "" : weather.kind}
-              </span>
-            ) : null}
-          </p>
-        </div>
-        <div className="ml-auto flex items-center gap-3 text-xs">
-          <button type="button" onClick={() => setSelection({ kind: "owner" })} className="font-medium text-accent hover:underline">
-            Command center{todoCount ? ` · ${todoCount} to do` : ""}
-          </button>
-          <button type="button" onClick={() => setSelection({ kind: "report" })} className="text-accent hover:underline">
-            Daily report
-          </button>
-          <span className={ready ? "font-medium text-success-text" : "text-muted"}>{ready} ready to merge</span>
-          <button
-            type="button"
-            onClick={() => setSound((on) => !on)}
-            aria-label={sound ? "Turn office sound off" : "Turn office sound on"}
-            aria-pressed={sound}
-            className="grid h-8 w-8 place-items-center rounded-lg border border-line outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {sound ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => void refresh()}
-            disabled={loading}
-            aria-label="Refresh from GitHub"
-            className="grid h-8 w-8 place-items-center rounded-lg border border-line outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          </button>
-        </div>
-      </header>
       <div
         className="relative min-h-0 flex-1 overflow-hidden"
         onPointerMove={(event) => {
@@ -172,6 +134,78 @@ export function HqShell() {
           now={sceneNow}
         />
         <TimeSlider minute={shownMinute} live={preview === null} onChange={setPreview} />
+        <div
+          className={`absolute top-3 z-20 w-72 rounded-xl border border-line bg-background/95 text-xs shadow-lg backdrop-blur transition-[right] ${
+            // Beside the detail panel on wide screens; out of the way on narrow ones.
+            selection ? "right-[calc(420px+1.5rem)] hidden min-[1100px]:block" : "right-3"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setCardOpen((open) => !open)}
+            aria-expanded={cardOpen}
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span className="font-semibold text-sm">Agent HQ</span>
+            <span className="truncate text-muted">
+              {now ? formatClock(now) : "Connecting…"}
+              {todoCount ? ` · ${todoCount} to do` : ""}
+            </span>
+            <ChevronDown className={`ml-auto h-4 w-4 shrink-0 text-muted transition-transform ${cardOpen ? "rotate-180" : ""}`} aria-hidden />
+          </button>
+          {cardOpen ? (
+            <div className="space-y-3 border-t border-line px-3 py-3">
+              <p className="flex flex-wrap items-center gap-1 text-muted">
+                {now ? `Arlington, TX · ${formatClock(now)}` : "Connecting to GitHub…"}
+                {weather.temperature !== null ? (
+                  <span className="inline-flex items-center gap-1">
+                    · {weather.kind === "rain" || weather.kind === "storm" ? <CloudRain className="h-3 w-3" aria-hidden /> : null}
+                    {Math.round(weather.temperature)}°F {weather.kind === "clear" ? "" : weather.kind}
+                  </span>
+                ) : null}
+              </p>
+              <p>
+                {working ? `${working} agent${working === 1 ? "" : "s"} working now` : "Nobody is working right now"}
+                <span className={ready ? "font-medium text-success-text" : "text-muted"}> · {ready} ready to merge</span>
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelection({ kind: "owner" })}
+                  className="rounded-md bg-accent px-2.5 py-1 font-medium text-white outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                >
+                  Command center{todoCount ? ` · ${todoCount} to do` : ""}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelection({ kind: "report" })}
+                  className="rounded-md border border-line px-2.5 py-1 outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  Daily report
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSound((on) => !on)}
+                  aria-label={sound ? "Turn office sound off" : "Turn office sound on"}
+                  aria-pressed={sound}
+                  className="ml-auto grid h-7 w-7 place-items-center rounded-md border border-line outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {sound ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void refresh()}
+                  disabled={loading}
+                  aria-label="Refresh from GitHub"
+                  className="grid h-7 w-7 place-items-center rounded-md border border-line outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
         <div ref={tooltip} className="pointer-events-none absolute top-0 left-0 z-10">
           {hovered ? (
             <div className="max-w-72 rounded-lg border border-line bg-background/95 px-3 py-2 text-xs shadow-lg">
@@ -189,7 +223,7 @@ export function HqShell() {
           </p>
         ) : (
           <p className="pointer-events-none absolute bottom-3 left-3 text-xs text-muted">
-            Hover over an office for its agent&apos;s status; click for details. Your office is the gold one in the north-east corner. Drag to move around, scroll to zoom.
+            Hover over an office for its agent&apos;s status; click for details. Your office is the gold one in the north-east corner. Drag to move around, right-drag to turn the view, scroll to zoom.
           </p>
         )}
         {selection && data ? <HqPanel selection={selection} data={data} statuses={statuses} now={now} onClose={() => setSelection(null)} onSelect={setSelection} /> : null}

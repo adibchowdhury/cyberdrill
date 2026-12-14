@@ -194,12 +194,43 @@ export function spot(key: string, node: NodeId, points: Point[], face: number): 
 export const IDLE_SPOTS: Place[] = [
   spot("coffee", "c_s3", [[0.0, 6.3], [0.0, 9.4], [-1.7, 9.55]], 0),
   spot("island", "c_s3", [[-2.4, 7.05]], 0),
-  spot("cafe", "c_s3", [[0.0, 6.3], [0.0, 7.2]], Math.PI / 2),
   spot("lounge", "c_lounge", [[4.2, -9.2]], 0),
   spot("window", "c_lounge", [[4.2, -9.2], [6.6, -10.3]], Math.PI),
   spot("team-table", "c_vis", [[21.5, -2.25]], 0),
   spot("sofa", "c_e2e", [[27.6, 2.6]], -Math.PI / 2),
 ];
+
+/**
+ * Somewhere to sit or lie down. A place claims keys while used, so a sofa is either a bed for one
+ * napper or seats for two.
+ */
+export type Seat = { place: Place; kind: "sit" | "lie"; claims: string[] };
+
+export const SEATS: Seat[] = [
+  // the lounge, north of the open floor
+  { place: spot("seat:lounge-a", "c_lounge", [[4.6, -8.9], [4.6, -9.75]], 0), kind: "sit", claims: ["lounge-sofa-a"] },
+  { place: spot("seat:lounge-b", "c_lounge", [[5.8, -8.9], [5.8, -9.75]], 0), kind: "sit", claims: ["lounge-sofa-b"] },
+  { place: spot("lie:lounge", "c_lounge", [[5.2, -8.9], [5.2, -9.8]], Math.PI / 2), kind: "lie", claims: ["lounge-sofa-a", "lounge-sofa-b"] },
+  { place: spot("seat:lounge-west", "c_lounge", [[4.2, -8.3], [3.4, -8.3]], Math.PI / 2), kind: "sit", claims: ["lounge-west"] },
+  { place: spot("seat:lounge-east", "c_lounge", [[6.2, -7.6], [6.2, -8.3], [7.0, -8.3]], -Math.PI / 2), kind: "sit", claims: ["lounge-east"] },
+  // the east wing's sofa corner
+  { place: spot("seat:wing-a", "c_e2e", [[27.6, 2.6], [26.8, 2.6], [26.8, 3.25]], Math.PI), kind: "sit", claims: ["wing-sofa-a"] },
+  { place: spot("seat:wing-b", "c_e2e", [[27.6, 2.6], [25.8, 2.6], [25.8, 3.25]], Math.PI), kind: "sit", claims: ["wing-sofa-b"] },
+  { place: spot("lie:wing", "c_e2e", [[27.6, 2.6], [26.3, 2.6], [26.3, 3.3]], -Math.PI / 2), kind: "lie", claims: ["wing-sofa-a", "wing-sofa-b"] },
+  { place: spot("seat:wing-arm", "c_e2e", [[27.6, 2.6], [25.7, 2.2], [25.0, 2.0]], Math.PI / 2), kind: "sit", claims: ["wing-arm"] },
+];
+
+/** Two spots facing each other, for a chat: the first to arrive waits with a coffee for company. */
+export const CHAT_SPOTS: [Place, Place][] = [
+  [spot("chat:cafe-a", "c_s3", [[0.0, 6.3], [0.0, 7.2]], Math.PI / 2), spot("chat:cafe-b", "c_s3", [[1.0, 6.3], [1.0, 7.2]], -Math.PI / 2)],
+  [spot("chat:wing-a", "c_vis", [[21.0, -3.2]], Math.PI / 2), spot("chat:wing-b", "c_vis", [[21.9, -3.2]], -Math.PI / 2)],
+  [spot("chat:hall-a", "c_board", [[-2.6, -3.2]], Math.PI / 2), spot("chat:hall-b", "c_board", [[-1.8, -3.2]], -Math.PI / 2)],
+];
+
+/** In the data center's aisle, looking at the racks. */
+export function dataCenterPlace(): Place {
+  return spot("datacenter", "c_mid", [[17.6, -3.6], [17.6, -1.0], [17.6, 1.75]], Math.PI);
+}
 
 /** Standing at the review room table; `slot` spreads several reviewers out. */
 export function reviewPlace(slot: number): Place {
@@ -267,6 +298,11 @@ export function inBuilding(id: AgentId, now: number, working: boolean) {
   const arrive = runsToday ? Math.min(officeHours, hour * 60 - 40) : officeHours;
   const leave = 1020 + stagger;
   return minute >= arrive && minute < leave;
+}
+
+/** The hour of the day in the office's time zone, with minutes as a fraction. */
+export function hourOfDay(now: number) {
+  return minuteOfDay(now) / 60;
 }
 
 /** Night, for the cleaning robot: 10pm to 6am. */

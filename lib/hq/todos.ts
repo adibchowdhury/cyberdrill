@@ -39,8 +39,8 @@ export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentS
 
   for (const agent of AGENTS) {
     const state = statuses[agent.id]?.state;
-    if (state === "failed") todos.push({ text: `${agent.name}'s last shift failed: read its log`, urgency: "today", from: agent.name });
-    if (state === "missed") todos.push({ text: `${agent.name} missed its shift: check its scheduled task`, url: "https://claude.ai/code/routines", urgency: "today", from: agent.name });
+    if (state === "failed") todos.push({ text: `${agent.first} (${agent.name.toLowerCase()})'s last shift failed: read its log`, urgency: "today", from: agent.name });
+    if (state === "missed") todos.push({ text: `${agent.first} (${agent.name.toLowerCase()}) missed a shift: check its scheduled task`, url: "https://claude.ai/code/routines", urgency: "today", from: agent.name });
   }
 
   if (health?.verdict === "amber") {

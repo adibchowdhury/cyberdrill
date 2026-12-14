@@ -2,87 +2,271 @@
 
 import { useEffect, useRef } from "react";
 
-type Engine = {
-  context: AudioContext;
-  hum: GainNode;
-  rain: GainNode;
-  master: GainNode;
-  noise: AudioBuffer;
-  timer: number;
+/** What the office sounds like right now. */
+type Settings = {
+  /** Agents working at their desks: each is a keyboard and a mouse. */
+  typing: number;
+  /** After dark: crickets and the odd owl instead of office noise. */
+  night: boolean;
+  /** 0 to 1. */
+  raining: number;
+  /** The manager's printer is printing the daily report. */
+  printing: boolean;
 };
 
-function noiseBuffer(context: AudioContext) {
-  const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-  const data = buffer.getChannelData(0);
-  let brown = 0;
-  for (let index = 0; index < data.length; index += 1) {
-    const white = Math.random() * 2 - 1;
-    brown = (brown + 0.02 * white) / 1.02;
-    data[index] = index % 2 ? white : brown * 3.5;
+type Engine = {
+  context: AudioContext;
+  master: GainNode;
+  white: AudioBuffer;
+  brown: AudioBuffer;
+  rain: GainNode;
+  murmur: GainNode;
+  wind: GainNode;
+  hvac: GainNode;
+};
+
+type Base = Pick<Engine, "context" | "master" | "white" | "brown">;
+
+function buffers(context: AudioContext) {
+  const length = context.sampleRate * 2;
+  const white = context.createBuffer(1, length, context.sampleRate);
+  const brown = context.createBuffer(1, length, context.sampleRate);
+  const w = white.getChannelData(0);
+  const b = brown.getChannelData(0);
+  let last = 0;
+  for (let index = 0; index < length; index += 1) {
+    const value = Math.random() * 2 - 1;
+    w[index] = value;
+    last = (last + 0.02 * value) / 1.02;
+    b[index] = last * 3.5;
   }
-  return buffer;
+  return { white, brown };
 }
 
-function loop(context: AudioContext, buffer: AudioBuffer, filter: BiquadFilterType, frequency: number, output: AudioNode) {
+const random = (low: number, high: number) => low + Math.random() * (high - low);
+
+/** A looping filtered noise bed, silent until its gain is raised. */
+function bed(base: Base, buffer: AudioBuffer, type: BiquadFilterType, frequency: number, q = 1) {
+  const { context, master } = base;
   const source = context.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
-  const shape = context.createBiquadFilter();
-  shape.type = filter;
-  shape.frequency.value = frequency;
+  const filter = context.createBiquadFilter();
+  filter.type = type;
+  filter.frequency.value = frequency;
+  filter.Q.value = q;
   const gain = context.createGain();
   gain.gain.value = 0;
-  source.connect(shape).connect(gain).connect(output);
-  source.start();
+  source.connect(filter).connect(gain).connect(master);
+  source.start(0, Math.random() * 1.5);
   return gain;
 }
 
+/** A short burst of filtered noise: a key, a mouse click, a line of print. */
+function burst(base: Base, at: number, options: { frequency: number; type?: BiquadFilterType; q?: number; gain: number; length: number; pan?: number }) {
+  const { context, master, white } = base;
+  const source = context.createBufferSource();
+  source.buffer = white;
+  const filter = context.createBiquadFilter();
+  filter.type = options.type ?? "bandpass";
+  filter.frequency.value = options.frequency;
+  filter.Q.value = options.q ?? 1.2;
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(options.gain, at + 0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + options.length);
+  const pan = context.createStereoPanner();
+  pan.pan.value = options.pan ?? 0;
+  source.connect(filter).connect(gain).connect(pan).connect(master);
+  source.start(at, Math.random() * 1.5, options.length + 0.02);
+}
+
+/** A soft tone: chirps, rings, hoots, chimes. */
+function tone(
+  base: Base,
+  at: number,
+  options: { frequency: number; end?: number; gain: number; length: number; attack?: number; type?: OscillatorType; pan?: number; lowpass?: number },
+) {
+  const { context, master } = base;
+  const oscillator = context.createOscillator();
+  oscillator.type = options.type ?? "sine";
+  oscillator.frequency.setValueAtTime(options.frequency, at);
+  if (options.end) oscillator.frequency.linearRampToValueAtTime(options.end, at + options.length);
+  const gain = context.createGain();
+  const attack = options.attack ?? 0.005;
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(options.gain, at + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + options.length);
+  const pan = context.createStereoPanner();
+  pan.pan.value = options.pan ?? 0;
+  let node: AudioNode = oscillator.connect(gain);
+  if (options.lowpass) {
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = options.lowpass;
+    node = node.connect(filter);
+  }
+  node.connect(pan).connect(master);
+  oscillator.start(at);
+  oscillator.stop(at + options.length + 0.05);
+}
+
 /**
- * The office's sound, generated in the browser (no audio files): a low hum, keyboards while agents
- * work, rain when it rains, and a chime when a pull request becomes ready to merge. Off until the
- * owner turns it on.
+ * The office's sound, generated in the browser (no audio files). By day: air conditioning, a murmur of
+ * voices, phones ringing now and then, the printer and the coffee grinder. At night: crickets, a
+ * breeze and the odd owl. Whoever is working is heard typing and clicking. Rain when it rains, and a
+ * chime when a pull request becomes ready to merge. Off until the owner turns it on.
  */
-export function useHqSound({ enabled, typing, raining, ready }: { enabled: boolean; typing: number; raining: number; ready: number }) {
+export function useHqSound({ enabled, ready, typing, night, raining, printing }: Settings & { enabled: boolean; ready: number }) {
   const engine = useRef<Engine | null>(null);
-  const settings = useRef({ typing, raining });
+  const latest = useRef<Settings>({ typing, night, raining, printing });
   const lastReady = useRef(ready);
 
   useEffect(() => {
-    settings.current = { typing, raining };
+    latest.current = { typing, night, raining, printing };
     const current = engine.current;
-    if (current) current.rain.gain.setTargetAtTime(raining * 0.12, current.context.currentTime, 0.5);
-  }, [typing, raining]);
+    if (!current) return;
+    const now = current.context.currentTime;
+    current.rain.gain.setTargetAtTime(raining * 0.05, now, 1);
+    current.murmur.gain.setTargetAtTime(night ? 0 : 0.012, now, 2);
+    current.wind.gain.setTargetAtTime(night ? 0.01 : 0, now, 2);
+    current.hvac.gain.setTargetAtTime(night ? 0.006 : 0.012, now, 2);
+  }, [typing, night, raining, printing]);
 
   useEffect(() => {
     if (!enabled) return;
     const context = new AudioContext();
     const master = context.createGain();
-    master.gain.value = 0.8;
+    master.gain.value = 0.9;
     master.connect(context.destination);
-    const noise = noiseBuffer(context);
-    const hum = loop(context, noise, "lowpass", 180, master);
-    hum.gain.setTargetAtTime(0.05, context.currentTime, 1);
-    const rain = loop(context, noise, "bandpass", 1400, master);
-    rain.gain.value = settings.current.raining * 0.12;
-    // Keyboards: short clicks, more of them the more agents are typing.
-    const timer = window.setInterval(() => {
-      const busy = settings.current.typing;
-      if (!busy || Math.random() > Math.min(0.85, 0.25 * busy)) return;
-      const click = context.createBufferSource();
-      click.buffer = noise;
-      const shape = context.createBiquadFilter();
-      shape.type = "highpass";
-      shape.frequency.value = 2500;
-      const gain = context.createGain();
-      const start = context.currentTime;
-      gain.gain.setValueAtTime(0.05, start);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.03);
-      click.connect(shape).connect(gain).connect(master);
-      click.start(start, Math.random(), 0.04);
-    }, 85);
-    engine.current = { context, hum, rain, master, noise, timer };
+    const base: Base = { context, master, ...buffers(context) };
+    const start = latest.current;
+    const sound: Engine = {
+      ...base,
+      rain: bed(base, base.white, "bandpass", 1300, 0.6),
+      murmur: bed(base, base.brown, "bandpass", 450, 0.7),
+      wind: bed(base, base.brown, "bandpass", 300, 0.5),
+      hvac: bed(base, base.brown, "lowpass", 110),
+    };
+    sound.rain.gain.value = start.raining * 0.05;
+    sound.murmur.gain.value = start.night ? 0 : 0.012;
+    sound.wind.gain.value = start.night ? 0.01 : 0;
+    sound.hvac.gain.value = start.night ? 0.006 : 0.012;
+    engine.current = sound;
+
+    const timers = new Set<number>();
+    let alive = true;
+    const later = (seconds: number, run: () => void) => {
+      const timer = window.setTimeout(() => {
+        timers.delete(timer);
+        if (alive) run();
+      }, seconds * 1000);
+      timers.add(timer);
+    };
+    const now = () => latest.current;
+
+    // Keyboards: up to four people typing in bursts, each from its own side, with mouse clicks between.
+    const PANS = [-0.6, 0.5, -0.2, 0.8];
+    const typist = (index: number) => {
+      if (index >= Math.min(4, now().typing)) return later(1.5, () => typist(index));
+      let at = context.currentTime + 0.05;
+      const keys = Math.round(random(3, 14));
+      for (let key = 0; key < keys; key += 1) {
+        const space = Math.random() < 0.15;
+        burst(sound, at, {
+          frequency: space ? random(1300, 1700) : random(2600, 4200),
+          gain: space ? 0.05 : random(0.025, 0.045),
+          length: space ? 0.05 : 0.03,
+          pan: PANS[index],
+          q: 1.5,
+        });
+        at += random(0.07, 0.16);
+      }
+      if (Math.random() < 0.45) {
+        // A mouse click: button down, button up, sometimes a double click.
+        const click = at + random(0.3, 0.9);
+        burst(sound, click, { frequency: 5200, type: "highpass", gain: 0.05, length: 0.012, pan: PANS[index] });
+        burst(sound, click + 0.09, { frequency: 4800, type: "highpass", gain: 0.035, length: 0.01, pan: PANS[index] });
+        if (Math.random() < 0.3) burst(sound, click + 0.25, { frequency: 5200, type: "highpass", gain: 0.05, length: 0.012, pan: PANS[index] });
+      }
+      later(at - context.currentTime + random(0.5, 2.6), () => typist(index));
+    };
+    PANS.forEach((_, index) => later(random(0, 1.5), () => typist(index)));
+
+    // Crickets at night: a few of them, each with its own pitch, chirping in little trains.
+    const cricket = (pitch: number, pan: number) => {
+      if (!now().night) return later(3, () => cricket(pitch, pan));
+      let at = context.currentTime + 0.05;
+      const chirps = Math.round(random(4, 10));
+      for (let chirp = 0; chirp < chirps; chirp += 1) {
+        for (let pulse = 0; pulse < 3; pulse += 1) tone(sound, at + pulse * 0.04, { frequency: pitch, gain: random(0.006, 0.012), length: 0.025, pan });
+        at += random(0.45, 0.7);
+      }
+      later(at - context.currentTime + random(1, 6), () => cricket(pitch, pan));
+    };
+    cricket(4300, -0.7);
+    later(0.8, () => cricket(4750, 0.6));
+    later(1.7, () => cricket(5150, 0.1));
+
+    // Now and then an owl, far off.
+    const owl = () => {
+      if (now().night && Math.random() < 0.6) {
+        const at = context.currentTime + 0.1;
+        const pan = random(-0.8, 0.8);
+        tone(sound, at, { frequency: 410, end: 380, gain: 0.03, length: 0.35, attack: 0.08, pan, lowpass: 900 });
+        tone(sound, at + 0.55, { frequency: 400, end: 360, gain: 0.025, length: 0.5, attack: 0.1, pan, lowpass: 900 });
+      }
+      later(random(40, 100), owl);
+    };
+    later(random(15, 40), owl);
+
+    // By day, a phone rings somewhere: the classic double ring, twice.
+    const phone = () => {
+      if (!now().night) {
+        const pan = random(-0.9, 0.9);
+        let at = context.currentTime + 0.1;
+        for (let ring = 0; ring < 2; ring += 1) {
+          for (const offset of [0, 0.6]) {
+            tone(sound, at + offset, { frequency: 440, gain: 0.012, length: 0.4, attack: 0.01, pan, lowpass: 2500 });
+            tone(sound, at + offset, { frequency: 480, gain: 0.012, length: 0.4, attack: 0.01, pan, lowpass: 2500 });
+          }
+          at += 3;
+        }
+      }
+      later(random(45, 120), phone);
+    };
+    later(random(10, 40), phone);
+
+    // The printer: a whir and the rhythm of lines, when the report prints and now and then by day.
+    const printJob = () => {
+      const at = context.currentTime + 0.1;
+      const pages = Math.round(random(2, 5));
+      for (let page = 0; page < pages; page += 1) {
+        const pageStart = at + page * 1.6;
+        tone(sound, pageStart, { frequency: 95, gain: 0.015, length: 1.3, attack: 0.1, type: "sawtooth", pan: -0.8, lowpass: 400 });
+        for (let line = 0; line < 8; line += 1) burst(sound, pageStart + 0.1 + line * 0.14, { frequency: 1800, gain: 0.02, length: 0.08, pan: -0.8 });
+      }
+    };
+    const printer = () => {
+      const { printing: busy, night: dark } = now();
+      if (busy || (!dark && Math.random() < 0.35)) printJob();
+      later(busy ? random(12, 20) : random(60, 150), printer);
+    };
+    later(random(5, 20), printer);
+
+    // The coffee grinder, by day.
+    const grinder = () => {
+      if (!now().night) {
+        const at = context.currentTime + 0.1;
+        for (let step = 0; step < 14; step += 1) burst(sound, at + step * 0.18, { frequency: random(900, 1400), gain: 0.015, length: 0.2, pan: 0.4, q: 0.8 });
+      }
+      later(random(90, 200), grinder);
+    };
+    later(random(30, 90), grinder);
+
     return () => {
-      window.clearInterval(timer);
+      alive = false;
+      timers.forEach((timer) => window.clearTimeout(timer));
       void context.close();
       engine.current = null;
     };
@@ -92,18 +276,9 @@ export function useHqSound({ enabled, typing, raining, ready }: { enabled: boole
   useEffect(() => {
     const current = engine.current;
     if (current && ready > lastReady.current) {
-      const start = current.context.currentTime;
-      [880, 1320].forEach((frequency, index) => {
-        const tone = current.context.createOscillator();
-        tone.frequency.value = frequency;
-        const gain = current.context.createGain();
-        gain.gain.setValueAtTime(0, start + index * 0.18);
-        gain.gain.linearRampToValueAtTime(0.12, start + index * 0.18 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + index * 0.18 + 1.2);
-        tone.connect(gain).connect(current.master);
-        tone.start(start + index * 0.18);
-        tone.stop(start + index * 0.18 + 1.3);
-      });
+      const at = current.context.currentTime;
+      tone(current, at, { frequency: 880, gain: 0.1, length: 1.2, attack: 0.02 });
+      tone(current, at + 0.18, { frequency: 1320, gain: 0.1, length: 1.2, attack: 0.02 });
     }
     lastReady.current = ready;
   }, [ready]);

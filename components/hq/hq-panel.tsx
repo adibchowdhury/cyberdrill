@@ -3,8 +3,8 @@
 import { ExternalLink, Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
-import { AGENTS, agentInfo, type AgentId } from "@/lib/hq/agents";
-import { STATE_LABEL, formatClock, formatStamp, formatTime, isLive, reportsUrl, repoUrl, type AgentPr, type AgentStatus, type Backlog, type HqData, type LiveStatus, type RunLog } from "@/lib/hq/data";
+import { AGENTS, agentInfo, agentLabel, type AgentId } from "@/lib/hq/agents";
+import { STATE_LABEL, formatShift, formatStamp, formatTime, isLive, lastScheduled, reportsUrl, repoUrl, type AgentPr, type AgentStatus, type Backlog, type HqData, type LiveStatus, type RunLog } from "@/lib/hq/data";
 import { HQ_REPORTS_BRANCH } from "@/lib/hq/agents";
 import type { Selection } from "@/components/hq/office-scene";
 import { IDEAS_EDIT_URL, ownerTodos, siteHealth } from "@/lib/hq/todos";
@@ -43,12 +43,12 @@ function PrLine({ pr }: { pr: AgentPr }) {
               !review.current ? "bg-raised text-muted" : review.verdict === "PASS" ? "bg-success/15 text-success-text" : "bg-red-500/15 text-red-400"
             }`}
           >
-            {agentInfo(review.agent).name}: {review.current ? review.verdict : "outdated"}
+            {agentInfo(review.agent).first}: {review.current ? review.verdict : "outdated"}
           </span>
         ))}
         {pr.missing.map((agent) => (
           <span key={agent} className="rounded bg-raised px-1.5 py-0.5 text-xs text-muted">
-            {agentInfo(agent).name}: not reviewed
+            {agentInfo(agent).first}: not reviewed
           </span>
         ))}
       </div>
@@ -72,7 +72,7 @@ function minutesAgo(instant: number, now: number) {
 }
 
 /** What the agent is doing right now, from the status file it keeps current while it works. */
-function LiveNow({ live, now }: { live: LiveStatus; now: number }) {
+function LiveNow({ live, now, pick }: { live: LiveStatus; now: number; pick?: string }) {
   return (
     <Section title="Working on now">
       <div className="space-y-3 rounded-lg border border-accent/40 bg-surface p-3 text-sm">
@@ -88,6 +88,12 @@ function LiveNow({ live, now }: { live: LiveStatus; now: number }) {
           </span>
         </div>
         {live.task ? <p className="font-medium">{live.task}</p> : null}
+        {pick ? (
+          <p className="text-xs">
+            <span className="text-muted">First in its backlog: </span>
+            {pick}
+          </p>
+        ) : null}
         {live.steps.length ? (
           <ol className="space-y-1.5 border-l border-line pl-3">
             {[...live.steps].reverse().map((step, index) => (
@@ -149,16 +155,20 @@ function AgentDetail({ id, status, data, now }: { id: AgentId; status: AgentStat
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           <span className="h-3 w-3 rounded-full" style={{ background: info.color }} />
-          <h2 className="text-lg font-semibold">{info.name}</h2>
+          <h2 className="text-lg font-semibold">
+            {info.first} <span className="font-normal text-muted">· {info.name}</span>
+          </h2>
         </div>
         <p className="text-sm text-muted">{info.role}</p>
       </div>
       {isLive(live, now) ? (
-        <LiveNow live={live} now={now} />
+        <LiveNow live={live} now={now} pick={nextUp(id, data.backlog)} />
+      ) : status.state === "working" ? (
+        <WorkingNoStatus id={id} data={data} now={now} />
       ) : (
         <Section title="Status">
           <p className="text-sm">
-            <strong>{STATE_LABEL[status.state]}</strong>. Next shift {formatClock(status.nextRun)}.
+            <strong>{STATE_LABEL[status.state]}</strong>. Next shift {formatShift(status.nextRun, now)}.
           </p>
         </Section>
       )}
@@ -184,6 +194,39 @@ function AgentDetail({ id, status, data, now }: { id: AgentId; status: AgentStat
         </Section>
       ) : null}
     </>
+  );
+}
+
+/** What an agent picks up when its shift starts, from the backlog (the lesson writer takes the first idea). */
+function nextUp(id: AgentId, backlog: Backlog) {
+  const open = (lane: string) => (backlog[lane] ?? []).find((item) => !item.done)?.text;
+  if (id === "lesson-writer") return open("Ideas") ?? open("Lesson writer") ?? "An original module (the Ideas lane and planned modules are empty)";
+  const lane = agentInfo(id).lane;
+  return lane ? open(lane) : undefined;
+}
+
+/** On shift, but its live status has not been read (not posted yet, or GitHub could not be reached). */
+function WorkingNoStatus({ id, data, now }: { id: AgentId; data: HqData; now: number }) {
+  const info = agentInfo(id);
+  const started = lastScheduled(info.hour, now, info.days);
+  const pick = nextUp(id, data.backlog);
+  return (
+    <Section title="Working on now">
+      <div className="space-y-2 rounded-lg border border-accent/40 bg-surface p-3 text-sm">
+        <p>
+          <strong>On shift</strong> since {formatTime(started)} ({minutesAgo(started, now)}).
+        </p>
+        {pick ? (
+          <p>
+            <span className="text-muted">Picked up from the backlog: </span>
+            <span className="font-medium">{pick}</span>
+          </p>
+        ) : (
+          <p className="text-muted">{info.role}</p>
+        )}
+        <p className="text-xs text-muted">Its step-by-step progress appears here once it posts its first status update.</p>
+      </div>
+    </Section>
   );
 }
 
@@ -279,7 +322,7 @@ function CommandCenter({
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">Command center</h2>
         <p className="text-sm text-muted">
-          {working.length ? `${working.map((agent) => agent.name).join(", ")} ${working.length === 1 ? "is" : "are"} on shift now. ` : "Nobody is on shift right now. "}
+          {working.length ? `${working.map((agent) => agent.first).join(", ")} ${working.length === 1 ? "is" : "are"} on shift now. ` : "Nobody is on shift right now. "}
           {data.prs.length} open pull request{data.prs.length === 1 ? "" : "s"}, {ready.length} ready to merge.
         </p>
       </div>
@@ -320,7 +363,9 @@ function CommandCenter({
                   className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <span className={`h-2 w-2 shrink-0 rounded-full ${STATE_DOT[status.state]}`} aria-hidden />
-                  <span className="min-w-0 flex-1 truncate">{agent.name}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {agent.first} <span className="text-muted">· {agent.name}</span>
+                  </span>
                   <span className="shrink-0 text-xs text-muted">{status.state === "working" ? "On shift" : STATE_LABEL[status.state]}</span>
                 </button>
               </li>
@@ -411,7 +456,7 @@ export function HqPanel({
           <PrLine pr={pr} />
         </ul>
         {pr.reviews.map((review) => (
-          <Section key={review.agent} title={`${agentInfo(review.agent).name} review`}>
+          <Section key={review.agent} title={`${agentLabel(review.agent)} review`}>
             <div className="rounded-lg border border-line bg-surface p-3 text-sm">
               <LessonMarkdown markdown={stripHeading(review.text)} />
             </div>

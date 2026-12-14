@@ -2,13 +2,14 @@
 
 import { MapControls, RoundedBox, useCursor, useGLTF } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Suspense, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject, type ReactNode } from "react";
+import { Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject, type ReactNode } from "react";
 import {
   AdditiveBlending,
   CanvasTexture,
   Color,
   RepeatWrapping,
   SRGBColorSpace,
+  Vector3,
   type DirectionalLight,
   type Group,
   type Mesh,
@@ -20,11 +21,13 @@ import {
 } from "three";
 import { AGENTS, agentInfo, type AgentId } from "@/lib/hq/agents";
 import { LIVE, StaticBatch } from "@/components/hq/static-batch";
-import { IDLE_SPOTS, boardPlace, carPlace, deskPlace, doorPlace, inBuilding, isNight, reviewPlace, route, seatOf, spot, standupPlace, type Place, type Point } from "@/lib/hq/life";
+import { CHAT_SPOTS, IDLE_SPOTS, SEATS, boardPlace, dataCenterPlace, hourOfDay, carPlace, deskPlace, doorPlace, inBuilding, isNight, reviewPlace, route, seatOf, spot, standupPlace, type Place, type Point } from "@/lib/hq/life";
 import {
   CleaningRobot,
   CodeScreens,
   Confetti,
+  DeskLamp,
+  glowTexture,
   ParkedCars,
   Road,
   Printer,
@@ -35,7 +38,7 @@ import {
   useCodeTexture,
   type Weather,
 } from "@/components/hq/ambient";
-import { STATE_LABEL, formatClock, lastScheduled, sunPosition, type AgentPr, type AgentState, type AgentStatus, type Backlog, type MergedPr } from "@/lib/hq/data";
+import { STATE_LABEL, formatShift, lastScheduled, sunPosition, type AgentPr, type AgentState, type AgentStatus, type Backlog, type MergedPr } from "@/lib/hq/data";
 
 export type Selection =
   | { kind: "agent"; id: AgentId }
@@ -153,7 +156,31 @@ export type World = {
   taken: Record<string, AgentId>;
 };
 
-export type Pose = "type" | "stand" | "reach" | "talk" | "inspect" | "concern" | "write" | "drink" | "think";
+export type Pose =
+  | "type"
+  | "stand"
+  | "reach"
+  | "talk"
+  | "inspect"
+  | "concern"
+  | "write"
+  | "drink"
+  | "think"
+  // sitting
+  | "sit"
+  | "sit-laptop"
+  | "sit-read"
+  | "doze"
+  | "desk-phone"
+  | "stretch"
+  // lying on a sofa
+  | "lie"
+  // standing with a phone, or chatting (talks once someone joins, sips coffee until then)
+  | "phone"
+  | "chat";
+
+/** Poses done sitting down: at the desk, or on a seat. */
+const SEATED: Pose[] = ["sit", "sit-laptop", "sit-read", "doze", "desk-phone", "stretch"];
 
 export type ErrandStep = {
   place: Place;
@@ -174,7 +201,7 @@ export type Errand = { key: string; steps: ErrandStep[] };
 
 type Task =
   | { kind: "walk"; path: Point[]; to: Place }
-  | { kind: "wait"; seconds: number; pose: Pose | "desk"; face: number }
+  | { kind: "wait"; seconds: number; pose: Pose | "desk"; face: number; idle?: boolean; partner?: string }
   | { kind: "show"; at: Place }
   | { kind: "hide" }
   | { kind: "do"; run: () => void };
@@ -191,11 +218,10 @@ const HOME_SPOTS: Partial<Record<AgentId, HomeSpot[]>> = {
 
 const IDLE_POSE: Record<string, Pose> = {
   coffee: "drink",
-  island: "stand",
-  cafe: "drink",
-  lounge: "stand",
+  island: "phone",
+  lounge: "phone",
   window: "think",
-  "team-table": "talk",
+  "team-table": "phone",
   sofa: "stand",
 };
 
@@ -294,6 +320,7 @@ function Figure({
   errands,
   bubble,
   worldRef,
+  hour,
 }: {
   id: AgentId;
   color: string;
@@ -305,8 +332,15 @@ function Figure({
   errands: Errand[];
   bubble?: string;
   worldRef: RefObject<World>;
+  /** The scene's hour of the day, so idle time follows a day: naps at night, coffee and chats by day. */
+  hour: number;
 }) {
   const { scene } = useGLTF(figureUrl(id));
+  const body = useRef<Group>(null);
+  const laptop = useRef<Group>(null);
+  const phone = useRef<Mesh>(null);
+  const book = useRef<Mesh>(null);
+  const nap = useRef<Group>(null);
   const model = useMemo(() => scene.clone(true), [scene]);
   const root = useRef<Group>(null);
   const held = useRef<Mesh>(null);
@@ -340,10 +374,10 @@ function Figure({
   }, [model, id, color]);
 
   // The latest props, read by the routine every frame.
-  const latest = useRef({ present, errands, state });
+  const latest = useRef({ present, errands, state, hour });
   useEffect(() => {
-    latest.current = { present, errands, state };
-  }, [present, errands, state]);
+    latest.current = { present, errands, state, hour };
+  }, [present, errands, state, hour]);
 
   const brain = useRef({
     started: false,
@@ -359,7 +393,9 @@ function Figure({
     holding: null as string | null,
     walking: false,
     pose: "desk" as Pose | "desk",
-    spot: null as string | null,
+    /** Spots and seats it is using, so nobody else takes them. */
+    claims: [] as string[],
+    partner: null as string | null,
     seed: id.length * 13.7 + id.charCodeAt(0),
   });
 
@@ -385,8 +421,14 @@ function Figure({
       b.tasks.push({ kind: "walk", path: pathBetween(from, to), to });
     };
     const releaseSpot = () => {
-      if (b.spot && world.taken[b.spot] === id) delete world.taken[b.spot];
-      b.spot = null;
+      for (const key of b.claims) if (world.taken[key] === id) delete world.taken[key];
+      b.claims = [];
+    };
+    const claim = (keys: string[]) => {
+      if (keys.some((key) => world.taken[key] && world.taken[key] !== id)) return false;
+      for (const key of keys) world.taken[key] = id;
+      b.claims = keys;
+      return true;
     };
 
     if (!b.started) {
@@ -447,23 +489,77 @@ function Figure({
         } else if (current === "working" || current === "failed") {
           b.tasks.push({ kind: "wait", seconds: 2, pose: "desk", face: desk.face });
         } else if (now >= b.nextIdle) {
-          b.nextIdle = now + 25 + Math.random() * 50;
-          // Habits first: some agents have places of their own.
-          const own = homeSpots.length && Math.random() < 0.7 ? homeSpots[Math.floor(Math.random() * homeSpots.length)] : null;
-          if (own) {
-            b.tasks.push(walk(own.place), { kind: "wait", seconds: 8 + Math.random() * 10, pose: own.pose, face: own.place.face });
-          } else if (id === "security" && Math.random() < 0.4) {
-            // Checks the door.
-            const door = doorPlace(id);
-            b.tasks.push(walk(door), { kind: "wait", seconds: 4, pose: "inspect", face: door.face });
-          } else {
-            const free = IDLE_SPOTS.filter((candidate) => !world.taken[candidate.key]);
+          b.nextIdle = now + 20 + Math.random() * 45;
+          const between = (low: number, high: number) => low + Math.random() * (high - low);
+          const hourNow = latest.current.hour;
+          const night = hourNow >= 22 || hourNow < 6;
+          const afternoon = hourNow >= 13 && hourNow < 16;
+          const idleWait = (place: Place, pose: Pose, seconds: number, partner?: string): Task => ({ kind: "wait", seconds, pose, face: place.face, idle: true, partner });
+          // Each choice books what it needs and queues the trip, or says no if it is taken.
+          const atDesk = (pose: Pose, low: number, high: number) => () => {
+            b.tasks.push(idleWait(desk, pose, between(low, high)));
+            return true;
+          };
+          const seat = (kind: "sit" | "lie", pose: Pose, low: number, high: number) => () => {
+            const free = SEATS.filter((option) => option.kind === kind && option.claims.every((key) => !world.taken[key]));
             const choice = free[Math.floor(Math.random() * free.length)];
-            if (choice) {
-              world.taken[choice.key] = id;
-              b.spot = choice.key;
-              b.tasks.push(walk(choice), { kind: "wait", seconds: 12 + Math.random() * 18, pose: IDLE_POSE[choice.key.split(":")[0]] ?? "stand", face: choice.face });
+            if (!choice || !claim(choice.claims)) return false;
+            b.tasks.push(walk(choice.place), idleWait(choice.place, pose, between(low, high)));
+            return true;
+          };
+          const stand = (keys: string[], low: number, high: number) => () => {
+            const free = IDLE_SPOTS.filter((option) => keys.includes(option.key) && !world.taken[option.key]);
+            const choice = free[Math.floor(Math.random() * free.length)];
+            if (!choice || !claim([choice.key])) return false;
+            b.tasks.push(walk(choice), idleWait(choice, IDLE_POSE[choice.key] ?? "stand", between(low, high)));
+            return true;
+          };
+          const chat = () => {
+            // Join someone already waiting for company, or start a chat and wait for one.
+            for (const [first, second] of CHAT_SPOTS) {
+              if (world.taken[first.key] && !world.taken[second.key] && claim([second.key])) {
+                b.tasks.push(walk(second), idleWait(second, "chat", between(18, 32), first.key));
+                return true;
+              }
             }
+            const free = CHAT_SPOTS.filter(([first, second]) => !world.taken[first.key] && !world.taken[second.key]);
+            const pair = free[Math.floor(Math.random() * free.length)];
+            if (!pair || !claim([pair[0].key])) return false;
+            b.tasks.push(walk(pair[0]), idleWait(pair[0], "chat", between(25, 40), pair[1].key));
+            return true;
+          };
+          const habit = () => {
+            const own = homeSpots[Math.floor(Math.random() * homeSpots.length)];
+            if (own) {
+              b.tasks.push(walk(own.place), idleWait(own.place, own.pose, between(10, 20)));
+              return true;
+            }
+            if (id === "security") {
+              const door = doorPlace(id);
+              b.tasks.push(walk(door), idleWait(door, "inspect", 4));
+              return true;
+            }
+            return false;
+          };
+          // What a person might do with a spare half hour, weighted by the time of day.
+          const menu: [number, () => boolean][] = [
+            [night ? 3 : afternoon ? 0.8 : 0.3, atDesk("doze", 40, 90)],
+            [night ? 2.5 : afternoon ? 1 : 0.3, seat("lie", "lie", 60, 120)],
+            [2, seat("sit", "sit-laptop", 40, 90)],
+            [night ? 0.8 : 1.2, seat("sit", "sit-read", 30, 70)],
+            [night ? 0.5 : 0.8, seat("sit", "sit", 20, 40)],
+            [night ? 1.5 : 2.5, stand(["coffee"], 15, 25)],
+            [night ? 0.4 : 2, chat],
+            [1.5, atDesk("desk-phone", 20, 45)],
+            [night ? 0.6 : 1, stand(["window", "island", "lounge", "team-table"], 12, 25)],
+            [0.8, atDesk("stretch", 5, 9)],
+            [homeSpots.length || id === "security" ? 2 : 0, habit],
+          ];
+          for (let attempt = 0; attempt < 5 && b.tasks.length === 0; attempt += 1) {
+            const total = menu.reduce((sum, [weight]) => sum + weight, 0);
+            let pick = Math.random() * total;
+            const choice = menu.find(([weight]) => (pick -= weight) <= 0) ?? menu[0];
+            choice[1]();
           }
           if (b.tasks.length === 0) b.tasks.push({ kind: "wait", seconds: 3, pose: "desk", face: desk.face });
         } else {
@@ -499,9 +595,11 @@ function Figure({
         }
       } else if (task.kind === "wait") {
         b.pose = task.pose;
+        b.partner = task.partner ?? null;
         b.heading = turnToward(b.heading, task.face, delta * 5);
-        // Interrupt a pause at the desk as soon as there is something else to do.
-        const interrupt = task.pose === "desk" && (!here || jobs.some((job) => !b.done.has(job.key)) || (current === "working" && b.place.key !== desk.key));
+        // Drop what it is doing as soon as there is real work, an errand, or time to go home.
+        const busy = !here || jobs.some((job) => !b.done.has(job.key)) || current === "working" || current === "failed";
+        const interrupt = (task.pose === "desk" && (!here || jobs.some((job) => !b.done.has(job.key)) || (current === "working" && b.place.key !== desk.key))) || (task.idle && busy);
         if (elapsed >= task.seconds || interrupt) b.task = null;
       } else if (task.kind === "show") {
         const point = task.at.approach[task.at.approach.length - 1];
@@ -536,8 +634,13 @@ function Figure({
     const t = now + b.seed;
     const { Hips, Torso, Head, Arm_L, Arm_R, Hand_L, Hand_R, Leg_L, Leg_R } = parts.current;
     const atDesk = b.place.key === desk.key && !b.walking;
-    const pose: Pose | "desk" = b.walking ? "stand" : b.pose;
+    let pose: Pose | "desk" = b.walking ? "stand" : b.pose;
+    // A chat: talks once someone is in the other spot, sips coffee until then.
+    if (pose === "chat") pose = b.partner && world.taken[b.partner] && world.taken[b.partner] !== id ? "talk" : "drink";
     const deskState = atDesk && pose === "desk" ? current : null;
+    // Everyone sits at their desk; some idle poses are on seats, and naps are lying down.
+    const seated = !b.walking && ((atDesk && pose === "desk") || SEATED.includes(pose as Pose));
+    const lying = !b.walking && pose === "lie";
     let armL = 0;
     let armR = 0;
     let head = 0;
@@ -573,6 +676,36 @@ function Figure({
       armR = 0.12;
       head = 0.45 + Math.sin(t * 1.2) * 0.04;
       lean = 0.12;
+    } else if (pose === "doze") {
+      // Head down on folded arms.
+      armL = -1.35;
+      armR = -1.35;
+      lean = 0.55 + Math.sin(t * 0.8) * 0.02;
+      head = 0.45;
+    } else if (pose === "desk-phone" || pose === "phone") {
+      armR = -1.55;
+      armL = -0.35;
+      head = 0.45;
+      headTurn = Math.sin(t * 0.5) * 0.08;
+    } else if (pose === "stretch") {
+      const reach = 0.5 + 0.5 * Math.sin(t * 1.2);
+      armL = -2.4 - reach * 0.6;
+      armR = -2.4 - reach * 0.6;
+      head = -0.3 * reach;
+      lean = -0.15 * reach;
+    } else if (pose === "sit-laptop") {
+      armL = -0.95 + Math.sin(t * 9) * 0.06;
+      armR = -0.95 + Math.sin(t * 9 + 1.4) * 0.06;
+      head = 0.35;
+    } else if (pose === "sit-read") {
+      armL = -1.15;
+      armR = -1.15;
+      head = 0.4;
+      headTurn = Math.sin(t * 0.25) * 0.06;
+    } else if (pose === "sit" || pose === "lie") {
+      armL = 0.15;
+      armR = 0.15;
+      headTurn = pose === "lie" ? 0 : Math.sin(t * 0.3) * 0.4;
     } else if (pose === "reach") {
       armR = -2.5 + Math.sin(t * 3) * 0.1;
       armL = -0.3;
@@ -615,13 +748,27 @@ function Figure({
       // Security keeps an eye on its door.
       if (id === "security" && atDesk) headTurn = -0.9 * Math.max(0, Math.sin(t * 0.25));
     }
-    const typing = !b.walking && (deskState === "working" || pose === "type");
+    const typing = !b.walking && (deskState === "working" || pose === "type" || pose === "sit-laptop");
+    // Sitting: legs forward, hips on the seat. Lying: on the back along the sofa.
+    if (seated) {
+      stride = -1.5;
+      legBounce = 0;
+      bounce = 0;
+    }
+    if (body.current) {
+      body.current.rotation.x = lying ? -Math.PI / 2 : 0;
+      body.current.position.set(0, lying ? 0.68 : seated ? 0.03 : 0, lying ? 0.85 : 0);
+    }
+    if (laptop.current) laptop.current.visible = pose === "sit-laptop";
+    if (phone.current) phone.current.visible = pose === "phone" || pose === "desk-phone";
+    if (book.current) book.current.visible = pose === "sit-read";
+    if (nap.current) nap.current.visible = pose === "doze" || pose === "lie";
     if (Arm_L) Arm_L.rotation.x = armL;
     if (Arm_R) Arm_R.rotation.x = armR;
     if (Hand_L) Hand_L.rotation.z = typing ? 0.4 : 0;
     if (Hand_R) Hand_R.rotation.z = typing ? -0.4 : 0;
     if (Leg_L) Leg_L.rotation.x = stride + legBounce;
-    if (Leg_R) Leg_R.rotation.x = -stride;
+    if (Leg_R) Leg_R.rotation.x = seated ? stride : -stride;
     if (Head) {
       Head.rotation.x = head;
       Head.rotation.y = headTurn;
@@ -640,13 +787,41 @@ function Figure({
             <meshBasicMaterial color={color} />
           </mesh>
         ) : null}
-        <primitive object={model} scale={0.5} />
+        <group ref={body}>
+          <primitive object={model} scale={0.5} />
+          {/* props for idle time, shown by the pose */}
+          <group ref={laptop} visible={false} position={[0, 0.62, 0.36]}>
+            <mesh castShadow>
+              <boxGeometry args={[0.36, 0.02, 0.25]} />
+              <meshStandardMaterial color="#a1a1aa" metalness={0.6} roughness={0.35} />
+            </mesh>
+            <mesh position={[0, 0.12, 0.13]} rotation-x={0.25}>
+              <boxGeometry args={[0.36, 0.24, 0.015]} />
+              <meshStandardMaterial color="#a1a1aa" metalness={0.6} roughness={0.35} />
+            </mesh>
+            <mesh position={[0, 0.12, 0.12]} rotation-x={0.25} rotation-y={Math.PI}>
+              <planeGeometry args={[0.32, 0.2]} />
+              <meshBasicMaterial color="#bfdbfe" toneMapped={false} />
+            </mesh>
+          </group>
+          <mesh ref={phone} visible={false} position={[0.1, 0.98, 0.34]} rotation-x={-0.9}>
+            <boxGeometry args={[0.08, 0.15, 0.015]} />
+            <meshStandardMaterial color="#18181b" emissive="#60a5fa" emissiveIntensity={0.25} />
+          </mesh>
+          <mesh ref={book} visible={false} position={[0, 0.9, 0.36]} rotation-x={-0.9}>
+            <boxGeometry args={[0.26, 0.2, 0.04]} />
+            <meshStandardMaterial color={tint(color, "#7c2d12", 0.5)} roughness={0.8} />
+          </mesh>
+        </group>
         {/* what it carries: a sticky note from the board, or a pull request folder */}
         <mesh ref={held} visible={false} position={[0.12, 1.05, 0.34]} rotation-x={-0.3} castShadow>
           <boxGeometry args={[0.26, 0.2, 0.02]} />
           <meshStandardMaterial color="#fde047" />
         </mesh>
         {bubble && state === "working" ? <SpeechBubble text={bubble} /> : null}
+        <group ref={nap} visible={false}>
+          <StatusMark text="z Z" color="#f4f4f5" height={2.35} />
+        </group>
         <group ref={marks}>
           {asleep ? <StatusMark text="z Z" color="#f4f4f5" height={2.35} /> : null}
           {state === "failed" ? <StatusMark text="!" color="#ef4444" height={2.35} /> : null}
@@ -1782,6 +1957,158 @@ function ServerRack({ position, rotation = 0 }: { position: [number, number, num
   );
 }
 
+/** Raised-floor tiles: light grey squares with dark seams. */
+function drawTiles(context: CanvasRenderingContext2D, size: number) {
+  context.fillStyle = "#d4d4d8";
+  context.fillRect(0, 0, size, size);
+  context.fillStyle = "#c4c4c9";
+  context.fillRect(size / 2, 0, size / 2, size / 2);
+  context.fillRect(0, size / 2, size / 2, size / 2);
+  context.strokeStyle = "#71717a";
+  context.lineWidth = size / 64;
+  for (const at of [0, size / 2, size]) {
+    context.beginPath();
+    context.moveTo(at, 0);
+    context.lineTo(at, size);
+    context.moveTo(0, at);
+    context.lineTo(size, at);
+    context.stroke();
+  }
+  // a perforated vent tile
+  context.fillStyle = "#a1a1aa";
+  for (let x = 0; x < 6; x += 1) for (let y = 0; y < 6; y += 1) context.fillRect(size * 0.07 + x * size * 0.065, size * 0.07 + y * size * 0.065, size * 0.03, size * 0.03);
+}
+
+/** An open network rack: switches with blinking port lights and colourful patch cables. */
+function NetworkRack({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
+  const ports = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    ports.current?.children.forEach((child, index) => {
+      child.visible = Math.sin(clock.elapsedTime * (5 + (index % 7)) + index * 2.3) > -0.6;
+    });
+  });
+  const cables = ["#3b82f6", "#eab308", "#ef4444", "#22c55e", "#3b82f6", "#f97316", "#a855f7", "#3b82f6"];
+  return (
+    <group position={position} rotation-y={rotation}>
+      {/* frame */}
+      {[-0.28, 0.28].flatMap((x) =>
+        [-0.3, 0.3].map((z) => (
+          <mesh key={`${x}${z}`} position={[x, 0.95, z]} castShadow>
+            <boxGeometry args={[0.04, 1.9, 0.04]} />
+            <meshStandardMaterial color="#27272a" metalness={0.6} roughness={0.4} />
+          </mesh>
+        )),
+      )}
+      {[0.02, 1.88].map((y) => (
+        <mesh key={y} position={[0, y, 0]} castShadow>
+          <boxGeometry args={[0.6, 0.04, 0.64]} />
+          <meshStandardMaterial color="#27272a" metalness={0.6} roughness={0.4} />
+        </mesh>
+      ))}
+      {/* switches and patch panels */}
+      {[0.55, 0.75, 0.95, 1.15, 1.35, 1.55].map((y, row) => (
+        <mesh key={y} position={[0, y, 0.02]} castShadow>
+          <boxGeometry args={[0.52, 0.09, 0.5]} />
+          <meshStandardMaterial color={row % 2 ? "#e4e4e7" : "#3f3f46"} metalness={0.4} roughness={0.45} />
+        </mesh>
+      ))}
+      {/* patch cables looping between panels */}
+      {cables.map((cable, index) => (
+        <mesh key={index} position={[-0.21 + index * 0.06, 0.85 + (index % 3) * 0.2, 0.3]} castShadow>
+          <boxGeometry args={[0.018, 0.3 + (index % 2) * 0.12, 0.05]} />
+          <meshStandardMaterial color={cable} roughness={0.6} />
+        </mesh>
+      ))}
+      <group ref={ports} userData={LIVE}>
+        {Array.from({ length: 24 }, (_, index) => (
+          <mesh key={index} position={[-0.22 + (index % 12) * 0.04, index < 12 ? 0.57 : 0.97, 0.275]}>
+            <planeGeometry args={[0.018, 0.014]} />
+            <meshBasicMaterial color={index % 5 === 0 ? "#f59e0b" : "#4ade80"} toneMapped={false} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** The data center: two rows of racks either side of a cold aisle, the network rack, power and cooling. */
+const DATA_CENTER = { x0: 15.9, x1: 19.4, z0: -0.4, z1: 3.7, door: 17.6 };
+
+function DataCenter() {
+  const { x0, x1, z0, z1, door } = DATA_CENTER;
+  const tiles = useCanvasTexture(drawTiles, [(x1 - x0) / 1.2, (z1 - z0) / 1.2], 256);
+  const cool = glowTexture();
+  return (
+    <Clickable
+      onClick={() => undefined}
+      hover={{ title: "Data center", detail: "Server racks, the core network switch, a UPS and cooling. Site health looks in here every morning." }}
+    >
+      <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.01, (z0 + z1) / 2]} receiveShadow>
+        <planeGeometry args={[x1 - x0, z1 - z0]} />
+        <meshStandardMaterial map={tiles} roughness={0.7} />
+      </mesh>
+      <GlassWall from={[x0, z0]} to={[x1, z0]} door={door - x0} />
+      <GlassWall from={[x0, z0]} to={[x0, z1]} />
+      <GlassWall from={[x1, z0]} to={[x1, z1]} />
+      <GlassWall from={[x0, z1]} to={[x1, z1]} />
+      <Nameplate position={[x0 + 1.2, 2.75, z1 + 0.05]} text="Data center" color="#0ea5e9" />
+      {/* badge reader beside the door */}
+      <mesh position={[door + 0.7, 1.2, z0 - 0.04]}>
+        <boxGeometry args={[0.1, 0.16, 0.03]} />
+        <meshStandardMaterial color="#27272a" />
+      </mesh>
+      <mesh position={[door + 0.7, 1.24, z0 - 0.06]}>
+        <planeGeometry args={[0.03, 0.03]} />
+        <meshBasicMaterial color="#22c55e" toneMapped={false} />
+      </mesh>
+      {/* row facing the aisle from the north, and the row facing it from the south */}
+      {[16.45, 17.1, 17.75].map((x) => (
+        <ServerRack key={`n${x}`} position={[x, 0, 0.45]} />
+      ))}
+      <NetworkRack position={[18.5, 0, 0.45]} />
+      {[16.45, 17.1].map((x) => (
+        <ServerRack key={`s${x}`} position={[x, 0, 3.0]} rotation={Math.PI} />
+      ))}
+      {/* UPS: battery cabinet with a status display */}
+      <group position={[17.8, 0, 3.0]} rotation-y={Math.PI}>
+        <mesh position={[0, 0.7, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.6, 1.4, 0.7]} />
+          <meshStandardMaterial color="#3f3f46" roughness={0.5} />
+        </mesh>
+        <mesh position={[0, 1.15, 0.356]}>
+          <planeGeometry args={[0.3, 0.14]} />
+          <meshBasicMaterial color="#38bdf8" toneMapped={false} />
+        </mesh>
+      </group>
+      {/* cooling unit with vents */}
+      <group position={[18.75, 0, 3.0]} rotation-y={Math.PI}>
+        <mesh position={[0, 0.95, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.8, 1.9, 0.75]} />
+          <meshStandardMaterial color="#f4f4f5" roughness={0.6} />
+        </mesh>
+        {[0.6, 0.85, 1.1, 1.35].map((y) => (
+          <mesh key={y} position={[0, y, 0.38]}>
+            <boxGeometry args={[0.6, 0.06, 0.02]} />
+            <meshStandardMaterial color="#a1a1aa" />
+          </mesh>
+        ))}
+      </group>
+      {/* overhead cable tray along both rows */}
+      {[0.45, 3.0].map((z) => (
+        <mesh key={z} position={[17.6, 2.15, z]} castShadow>
+          <boxGeometry args={[3.0, 0.06, 0.4]} />
+          <meshStandardMaterial color="#facc15" metalness={0.3} roughness={0.5} />
+        </mesh>
+      ))}
+      {/* cold blue light in the aisle */}
+      <mesh rotation-x={-Math.PI / 2} position={[17.6, 0.02, 1.72]} raycast={noRaycast}>
+        <planeGeometry args={[3.2, 2.2]} />
+        <meshBasicMaterial map={cool} color="#38bdf8" transparent opacity={0.4} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </mesh>
+    </Clickable>
+  );
+}
+
 /** Furniture for the east-wing offices: the shared desk set, a display, plants and something of their own. */
 function WingFurniture({ spec, color, common }: { spec: OfficeSpec; color: string; common: ReactNode }) {
   const [x0, x1, z0, z1] = spec.area;
@@ -1859,7 +2186,13 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
         rotation={spec.facing}
         count={trophies}
       />
-      <Chair position={[sx - Math.sin(spec.facing) * 0.45, 0, sz - Math.cos(spec.facing) * 0.45]} rotation={spec.facing} color={tint(color, "#3f3f46", 0.55)} />
+      <Chair position={[sx - Math.sin(spec.facing) * 0.1, 0, sz - Math.cos(spec.facing) * 0.1]} rotation={spec.facing} color={tint(color, "#3f3f46", 0.55)} />
+      {/* desk lamp on the left-hand corner, lit while the agent works */}
+      <DeskLamp
+        position={[desk[0] + Math.cos(spec.facing) * (deskWidth / 2 - 0.2), 0.76, desk[2] - Math.sin(spec.facing) * (deskWidth / 2 - 0.2)]}
+        rotation={spec.facing + Math.PI}
+        on={working}
+      />
     </>
   );
   switch (spec.id) {
@@ -2004,6 +2337,7 @@ function Office({
   lit,
   night,
   trophies,
+  hover,
 }: {
   spec: OfficeSpec;
   status: AgentStatus;
@@ -2011,6 +2345,7 @@ function Office({
   onSelect: () => void;
   /** The agent is in: its office light is on. */
   lit: boolean;
+  hover: HoverInfo;
   night: number;
   trophies: number;
 }) {
@@ -2028,7 +2363,7 @@ function Office({
   const carpetMap = useCanvasTexture(drawCarpet, [(spec.area[1] - spec.area[0]) / 2, (spec.area[3] - spec.area[2]) / 2], 512);
   const carpet = useMemo(() => tint(info.color, "#a8a29e", selected ? 0.45 : 0.68), [info.color, selected]);
   const [x0, x1, z0, z1] = spec.area;
-  const hover = agentHover(spec.id, status);
+
   return (
     <Clickable onClick={onSelect} hover={hover}>
       <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.008, (z0 + z1) / 2]} receiveShadow>
@@ -2056,10 +2391,13 @@ function Office({
   );
 }
 
-function agentHover(id: AgentId, status: AgentStatus): HoverInfo {
+function agentHover(id: AgentId, status: AgentStatus, now: number, task?: string): HoverInfo {
   const info = agentInfo(id);
-  const next = status.state === "working" ? "On shift now" : `Next shift ${formatClock(status.nextRun)}`;
-  return { title: info.name, detail: `${STATE_LABEL[status.state]} · ${next}`, color: STATE_COLOR[status.state] };
+  const detail =
+    status.state === "working"
+      ? `Working now${task ? `: ${task}` : ""}. Click for details.`
+      : `${STATE_LABEL[status.state]} · next shift ${formatShift(status.nextRun, now)}`;
+  return { title: `${info.first} · ${info.name}`, detail, color: STATE_COLOR[status.state] };
 }
 
 /* ---------- shared spaces ---------- */
@@ -2533,12 +2871,10 @@ function WingCommons() {
       <Sofa position={[26.3, 0, 3.4]} rotation={Math.PI} color="#3f4a5a" length={2.2} />
       <Armchair position={[24.9, 0, 2]} rotation={Math.PI / 2} color="#b4643c" />
       <CoffeeTable position={[26.3, 0, 2.2]} round size={[0.8, 0.8]} />
-      <Planter position={[17, 0, 2.6]} length={2.4} />
       <Planter position={[26, 0, -2.6]} length={2.2} />
       <Plant position={[16.9, 0, -2.9]} kind="tall" scale={1.2} />
       <Plant position={[28.2, 0, -0.4]} kind="palm" />
       <Plant position={[28.0, 0, -2.9]} kind="tall" />
-      <Plant position={[18.6, 0, 3.3]} kind="bush" scale={1.1} pot="#f4f3f0" />
     </group>
   );
 }
@@ -2620,10 +2956,19 @@ function FitCamera() {
   return null;
 }
 
-/** Drag to move around the floor. No rotation; the view stays over the building. */
+const VIEW_TARGET: [number, number, number] = [CX, 0, -1];
+/** The default viewing direction, from the target towards the camera. */
+const VIEW_DIRECTION = new Vector3(36 - CX, 24, 24 + 1).normalize();
+
+/**
+ * Left-drag moves around the floor, right-drag turns the view, scroll zooms. Let go of a turn and
+ * the view eases back to the usual angle. The handlers never change, so the controls are never
+ * reconnected mid-drag (that used to make dragging and zooming stop working).
+ */
 function PanControls() {
   const controls = useRef<ComponentRef<typeof MapControls>>(null);
-  const keepInside = () => {
+  const returning = useRef(false);
+  const keepInside = useCallback(() => {
     const current = controls.current;
     if (!current) return;
     const { target, object } = current;
@@ -2636,19 +2981,46 @@ function PanControls() {
     target.z = z;
     object.position.x += dx;
     object.position.z += dz;
-  };
+  }, []);
+  const onStart = useCallback(() => {
+    returning.current = false;
+  }, []);
+  const onEnd = useCallback(() => {
+    returning.current = true;
+  }, []);
+  const offset = useMemo(() => new Vector3(), []);
+  useFrame((_, delta) => {
+    const current = controls.current;
+    if (!returning.current || !current) return;
+    const { target, object } = current;
+    offset.copy(object.position).sub(target);
+    const length = offset.length();
+    offset.normalize();
+    if (offset.angleTo(VIEW_DIRECTION) < 0.002) {
+      returning.current = false;
+      offset.copy(VIEW_DIRECTION);
+    } else offset.lerp(VIEW_DIRECTION, 1 - Math.exp(-delta * 5)).normalize();
+    object.position.copy(target).addScaledVector(offset, length);
+    object.lookAt(target);
+  });
   return (
     <MapControls
       ref={controls}
       makeDefault
-      target={[CX, 0, -1]}
-      enableRotate={false}
+      target={VIEW_TARGET}
+      enableRotate
+      rotateSpeed={0.6}
+      minPolarAngle={0.25}
+      maxPolarAngle={1.3}
       enableDamping
       dampingFactor={0.12}
       screenSpacePanning={false}
       minZoom={9}
       maxZoom={90}
+      zoomSpeed={1.8}
       onChange={keepInside}
+      onStart={onStart}
+      onEnd={onEnd}
     />
   );
 }
@@ -2717,6 +3089,12 @@ function buildErrands({
     }
   }
 
+  // Site health starts its morning round in the data center; the maintainer looks in on Mondays.
+  for (const agent of ["site-health", "maintainer"] as AgentId[]) {
+    if (!working(agent)) continue;
+    errands[agent].push({ key: `datacenter-${shift(agent)}`, steps: [{ place: dataCenterPlace(), wait: 12, pose: "inspect" }] });
+  }
+
   // Morning stand-up: the manager at the board with the agents that finished overnight.
   if (working("manager")) {
     const key = `standup-${shift("manager")}`;
@@ -2757,6 +3135,9 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
   const celebrations = merged.filter((pr) => liveNow - pr.mergedAt < 15 * 60_000);
   const wet = weather.kind === "rain" || weather.kind === "storm" || weather.kind === "snow";
   const readyCount = prs.filter((pr) => pr.ready).length;
+  // Whole quarter hours, so the figures do not re-render every second.
+  const hour = Math.floor(hourOfDay(now) * 4) / 4;
+  const hovers = Object.fromEntries(AGENTS.map((agent) => [agent.id, agentHover(agent.id, statuses[agent.id], liveNow, bubbles[agent.id])])) as Record<AgentId, HoverInfo>;
   return (
     <HoverContext.Provider value={onHover}>
       <CodeScreens>
@@ -2770,6 +3151,7 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
           <OpenDesks />
           <CommonAreas />
           <WingCommons />
+          <DataCenter />
         </StaticBatch>
         <ParkedCars worldRef={worldRef} />
         {OFFICES.map((office) => (
@@ -2785,6 +3167,7 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
               lit={present[office.id]}
               night={night}
               trophies={trophies(office.id)}
+              hover={hovers[office.id]}
             />
           </StaticBatch>
         ))}
@@ -2819,7 +3202,7 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
               key={agent.id}
               id={agent.id}
               color={agent.color}
-              hover={agentHover(agent.id, statuses[agent.id])}
+              hover={hovers[agent.id]}
               state={statuses[agent.id].state}
               active={selection?.kind === "agent" && selection.id === agent.id}
               onClick={() => onSelect({ kind: "agent", id: agent.id })}
@@ -2827,6 +3210,7 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
               errands={errands[agent.id]}
               bubble={bubbles[agent.id]}
               worldRef={worldRef}
+              hour={hour}
             />
           ))}
         </Suspense>
