@@ -1,14 +1,15 @@
 "use client";
 
-import { ExternalLink, Plus, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronDown, ExternalLink, GitMerge, Plus, X } from "lucide-react";
+import { useState, useTransition, type ReactNode } from "react";
+import { mergePullRequest, type MergeResult } from "@/app/hq/actions";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
 import { AGENTS, REVIEWERS, agentInfo, agentLabel, type AgentId } from "@/lib/hq/agents";
 import { inBuilding } from "@/lib/hq/life";
 import { STATE_LABEL, formatShift, formatStamp, formatTime, isLive, lastScheduled, reportsUrl, repoUrl, type AgentPr, type AgentStatus, type Backlog, type HqData, type LiveStatus, type RunLog } from "@/lib/hq/data";
 import { HQ_REPORTS_BRANCH } from "@/lib/hq/agents";
 import type { Selection } from "@/components/hq/office-scene";
-import { IDEAS_EDIT_URL, ownerTodos, siteHealth } from "@/lib/hq/todos";
+import { IDEAS_EDIT_URL, ownerTodos, siteHealth, type OwnerTodo } from "@/lib/hq/todos";
 import { markdownSection } from "@/lib/hq/data";
 
 const linkClass = "inline-flex items-center gap-1 text-accent underline-offset-2 hover:underline";
@@ -353,16 +354,106 @@ const URGENCY_STYLE = {
 };
 
 /** The owner's office: everything going on, and everything waiting on the owner, in one place. */
+/** Squash-merges a ready pull request into main, through the owner-only server action. */
+function MergeButton({ number, sha, onMerged }: { number: number; sha: string; onMerged: () => void }) {
+  const [pending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string; signIn?: boolean } | null>(null);
+  if (result?.ok) return <p className="mt-2 text-xs font-medium text-success-text">{result.text}</p>;
+  const merge = () =>
+    startTransition(async () => {
+      const outcome: MergeResult = await mergePullRequest(number, sha).catch(() => ({ ok: false, error: "Could not reach the server. Try again." }));
+      setConfirming(false);
+      if (outcome.ok) {
+        setResult({ ok: true, text: `Merged #${number} into main. Vercel deploys it in a few minutes.` });
+        onMerged();
+      } else setResult({ ok: false, text: outcome.error, signIn: outcome.signIn });
+    });
+  return (
+    <div className="mt-2 space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        {confirming ? (
+          <>
+            <button
+              type="button"
+              onClick={merge}
+              disabled={pending}
+              className="inline-flex items-center gap-1.5 rounded-md bg-success px-2.5 py-1 text-xs font-semibold text-white outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
+            >
+              <GitMerge className="h-3.5 w-3.5" aria-hidden />
+              {pending ? "Merging…" : `Yes, merge #${number} into main`}
+            </button>
+            <button type="button" onClick={() => setConfirming(false)} disabled={pending} className="rounded-md px-2 py-1 text-xs text-muted hover:underline">
+              Cancel
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setResult(null);
+              setConfirming(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md border border-success/50 px-2.5 py-1 text-xs font-semibold text-success-text outline-none hover:bg-success/10 focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <GitMerge className="h-3.5 w-3.5" aria-hidden />
+            Merge
+          </button>
+        )}
+      </div>
+      {result && !result.ok ? (
+        <p className="text-xs text-red-400">
+          {result.text}{" "}
+          {result.signIn ? (
+            <a href="/login?next=/hq" className={linkClass}>
+              Sign in
+            </a>
+          ) : null}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** One thing for the owner: what it is, where to do it, and (folded away) what we recommend. */
+function TodoItem({ todo, onMerged }: { todo: OwnerTodo; onMerged: () => void }) {
+  return (
+    <li className={`rounded-lg border p-3 text-sm ${URGENCY_STYLE[todo.urgency]}`}>
+      <div className="flex items-start justify-between gap-3">
+        <span>{todo.text}</span>
+        {todo.url ? (
+          <a href={todo.url} target="_blank" rel="noreferrer" className={`${linkClass} shrink-0 text-xs`}>
+            Open <ExternalLink className="h-3 w-3" aria-hidden />
+          </a>
+        ) : null}
+      </div>
+      <p className="mt-1 text-xs text-muted">
+        {todo.urgency === "now" ? "Do now" : todo.urgency === "today" ? "Today" : "This week"} · from {todo.from}
+      </p>
+      {todo.merge ? <MergeButton number={todo.merge.number} sha={todo.merge.sha} onMerged={onMerged} /> : null}
+      <details className="group mt-2">
+        <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+          <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
+          Recommended action
+        </summary>
+        <p className="mt-1.5 text-xs leading-relaxed">{todo.advice}</p>
+      </details>
+    </li>
+  );
+}
+
 function CommandCenter({
   data,
   statuses,
   now,
   onSelect,
+  onRefresh,
 }: {
   data: HqData;
   statuses: Record<AgentId, AgentStatus>;
   now: number;
   onSelect: (selection: Selection) => void;
+  onRefresh: () => void;
 }) {
   const todos = ownerTodos(data, statuses);
   const health = siteHealth(data);
@@ -384,19 +475,7 @@ function CommandCenter({
         {todos.length ? (
           <ol className="space-y-2">
             {todos.map((todo) => (
-              <li key={todo.text} className={`rounded-lg border p-3 text-sm ${URGENCY_STYLE[todo.urgency]}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <span>{todo.text}</span>
-                  {todo.url ? (
-                    <a href={todo.url} target="_blank" rel="noreferrer" className={`${linkClass} shrink-0 text-xs`}>
-                      Open <ExternalLink className="h-3 w-3" aria-hidden />
-                    </a>
-                  ) : null}
-                </div>
-                <p className="mt-1 text-xs text-muted">
-                  {todo.urgency === "now" ? "Do now" : todo.urgency === "today" ? "Today" : "This week"} · from {todo.from}
-                </p>
-              </li>
+              <TodoItem key={todo.text} todo={todo} onMerged={onRefresh} />
             ))}
           </ol>
         ) : (
@@ -488,6 +567,7 @@ export function HqPanel({
   now,
   onClose,
   onSelect,
+  onRefresh,
 }: {
   selection: Selection;
   data: HqData;
@@ -495,11 +575,13 @@ export function HqPanel({
   now: number;
   onClose: () => void;
   onSelect: (selection: Selection) => void;
+  /** Reloads the live data, after a merge. */
+  onRefresh: () => void;
 }) {
   let body: ReactNode = null;
   if (selection.kind === "agent") body = <AgentDetail id={selection.id} status={statuses[selection.id]} data={data} now={now} />;
   if (selection.kind === "backlog") body = <BacklogDetail backlog={data.backlog} />;
-  if (selection.kind === "owner") body = <CommandCenter data={data} statuses={statuses} now={now} onSelect={onSelect} />;
+  if (selection.kind === "owner") body = <CommandCenter data={data} statuses={statuses} now={now} onSelect={onSelect} onRefresh={onRefresh} />;
   if (selection.kind === "pr") {
     const pr = data.prs.find((item) => item.number === selection.number);
     body = pr ? (

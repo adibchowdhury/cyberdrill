@@ -1,0 +1,75 @@
+"use server";
+
+import { HQ_REPO } from "@/lib/hq/agents";
+import { createClient } from "@/lib/supabase/server";
+
+export type MergeResult = { ok: true } | { ok: false; error: string; signIn?: boolean };
+
+const GITHUB = `https://api.github.com/repos/${HQ_REPO}`;
+
+/**
+ * Whether the person calling is the owner: signed in to CyberDrill with the email set in
+ * HQ_OWNER_EMAIL (server only). Anyone can reach a server action by a direct POST, so this is checked
+ * on every call.
+ */
+async function caller(): Promise<"owner" | "someone else" | "signed out"> {
+  const owner = process.env.HQ_OWNER_EMAIL?.trim().toLowerCase();
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getClaims();
+    const email = typeof data?.claims?.email === "string" ? data.claims.email.toLowerCase() : null;
+    if (!data?.claims?.sub || !email) return "signed out";
+    return owner && email === owner ? "owner" : "someone else";
+  } catch {
+    return "signed out";
+  }
+}
+
+function github(path: string, token: string, init?: RequestInit) {
+  return fetch(`${GITHUB}${path}`, {
+    ...init,
+    cache: "no-store",
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "cyberdrill-agent-hq",
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+    },
+  });
+}
+
+/**
+ * Squash-merges an agent's pull request into main, from the owner's command center. `sha` is the
+ * commit the reviews passed: GitHub refuses the merge if anything was pushed since.
+ */
+export async function mergePullRequest(number: number, sha: string): Promise<MergeResult> {
+  if (!Number.isInteger(number) || number <= 0 || !/^[0-9a-f]{40}$/.test(sha)) {
+    return { ok: false, error: "That is not a pull request this page knows." };
+  }
+  const who = await caller();
+  if (who === "signed out") return { ok: false, error: "Sign in to CyberDrill to merge from here.", signIn: true };
+  if (who !== "owner") return { ok: false, error: "Only the owner can merge pull requests." };
+
+  const token = process.env.HQ_GITHUB_TOKEN;
+  if (!token) return { ok: false, error: "Merging from Agent HQ is not set up yet: add HQ_GITHUB_TOKEN in Vercel." };
+
+  const pullResponse = await github(`/pulls/${number}`, token);
+  if (!pullResponse.ok) return { ok: false, error: `GitHub could not find #${number} (${pullResponse.status}).` };
+  const pull = (await pullResponse.json()) as { state: string; merged: boolean; title: string; base: { ref: string }; head: { sha: string } };
+  if (pull.merged) return { ok: true };
+  if (pull.state !== "open") return { ok: false, error: `#${number} is closed.` };
+  if (pull.base.ref !== "main") return { ok: false, error: `#${number} does not target main.` };
+  if (pull.head.sha !== sha) return { ok: false, error: `#${number} has new commits since it was reviewed. Wait for the reviewers to look again.` };
+
+  const merge = await github(`/pulls/${number}/merge`, token, {
+    method: "PUT",
+    body: JSON.stringify({ merge_method: "squash", sha, commit_title: `${pull.title} (#${number})` }),
+  });
+  if (merge.ok) return { ok: true };
+  const reason = ((await merge.json().catch(() => null)) as { message?: string } | null)?.message;
+  if (merge.status === 405) return { ok: false, error: `GitHub will not merge #${number} yet${reason ? `: ${reason}` : ""}. It may have conflicts or failing checks.` };
+  if (merge.status === 409) return { ok: false, error: `#${number} changed since it was reviewed.` };
+  if (merge.status === 401 || merge.status === 403) return { ok: false, error: "The GitHub token in Vercel cannot merge: check it has Pull requests and Contents write access to this repository." };
+  return { ok: false, error: `GitHub refused the merge (${merge.status})${reason ? `: ${reason}` : ""}.` };
+}

@@ -226,7 +226,7 @@ export function HqShell() {
             Hover over an office for its agent&apos;s status; click for details. Your office is the gold one in the north-east corner. Drag to move around, right-drag to turn the view, scroll to zoom.
           </p>
         )}
-        {selection && data ? <HqPanel selection={selection} data={data} statuses={statuses} now={now} onClose={() => setSelection(null)} onSelect={setSelection} /> : null}
+        {selection && data ? <HqPanel selection={selection} data={data} statuses={statuses} now={now} onClose={() => setSelection(null)} onSelect={setSelection} onRefresh={() => void refresh()} /> : null}
       </div>
     </div>
   );

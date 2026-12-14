@@ -37,7 +37,7 @@ Your job is to check that the other agents are doing their jobs, not to check th
 - <one line for every other agent that was due, the same way>
 
 ## Your to-do
-- [ ] <each thing only the owner can do, most important first: pull requests to merge, failed deploys, decisions, anything under "For the owner" in the agents' run logs, the newest vision memo to read. One line each, with a link>
+- [ ] <each thing only the owner can do, most important first: pull requests to merge, failed deploys, decisions, anything under "For the owner" in the agents' run logs, the newest vision memo to read. One line each, with a link> — Recommended: <what you recommend the owner does about it, and why, in one or two plain sentences>
 
 ## Ready for you to merge
 <pull requests with every required PASS for the current commit and green CI, or "None">
@@ -52,6 +52,6 @@ Your job is to check that the other agents are doing their jobs, not to check th
 <items left per section; flag any section with 3 or fewer>
 ```
 
-Keep it short and factual. Link every pull request and branch. "Your to-do" is what the owner sees first in Agent HQ, so make every line an action.
+Keep it short and factual. Link every pull request and branch. "Your to-do" is what the owner sees first in Agent HQ, so make every line an action, and end every line with " — Recommended: " and your recommendation (Agent HQ shows it under the item). Recommend only what the facts support; say so if you are unsure.
 
 6. Log your own run in `agent-reports/runs/` (see the conventions). End your session with the report's Summary section.
