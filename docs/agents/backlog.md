@@ -65,7 +65,7 @@ One module per item. Lesson titles come from the curriculum JSON.
 
 ## Testing
 
-- [ ] Set up Playwright with a smoke test that every public page loads without errors.
+- [x] Set up Playwright with a smoke test that every public page loads without errors.
 - [ ] Test opening a path, a module and a lesson, and that lesson progress saves.
 - [ ] Test sign up, log in and reset password forms: validation and error messages, without a real account.
 - [ ] Test that the simulator loads and accepts a PowerShell command.
