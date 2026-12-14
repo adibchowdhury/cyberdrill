@@ -2882,7 +2882,7 @@ function FitCamera() {
 }
 
 /** The view looks straight at the front of the building, tilted down like the plan it is based on. */
-export const VIEW_TILT = 0.68;
+export const VIEW_TILT = 0.52;
 const VIEW_TARGET: [number, number, number] = [CX, 0, -1.2];
 /** Where the camera sits, at a fixed angle from the view target. */
 export const VIEW_POSITION: [number, number, number] = [CX, 40 * Math.sin(VIEW_TILT), -1.2 + 40 * Math.cos(VIEW_TILT)];
