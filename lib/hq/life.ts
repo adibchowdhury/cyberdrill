@@ -139,34 +139,63 @@ function nodePath(from: NodeId, to: NodeId): Point[] {
  */
 export type Place = { key: string; node: NodeId; approach: Point[]; face: number };
 
-/** From each agent's seat out to its office door: seat first, the door junction last (not included). */
-const OFFICE_EXIT: Record<AgentId, { node: NodeId; points: Point[]; face: number }> = {
-  manager: { node: "c_mgr", points: [[-11.6, -9.2], [-10.0, -9.2], [-9.65, -6.0]], face: 0 },
-  "lesson-writer": { node: "c_lw", points: [[11.8, -9.1], [10.2, -8.9], [9.7, -6.2]], face: 0 },
-  "technical-reviewer": { node: "c_tr", points: [[-13.6, 0.75], [-13.6, 2.3], [-10.1, 2.4]], face: Math.PI / 2 },
-  security: { node: "c_sec", points: [[-12.9, 8.6], [-12.9, 7.2], [-9.6, 7.0]], face: Math.PI / 2 },
-  "qa-reviewer": { node: "c_qa", points: [[11.4, 2.5], [11.0, 1.2], [10.5, 0]], face: Math.PI / 2 },
-  "sim-engineer": northExit("c_sim", 14.85),
-  "visuals-builder": northExit("c_vis", 19),
-  "content-editor": northExit("c_ce", 23),
-  seo: southExit("c_seo", 15),
-  accessibility: southExit("c_acc", 19),
-  performance: southExit("c_perf", 23),
-  "e2e-tester": southExit("c_e2e", 27),
-  maintainer: southExit("c_mnt", 31),
-  visionary: eastExit("c_vsn", -1.625),
-  "site-health": eastExit("c_sh", 2.125),
-};
+/*
+ * Who sits where. Grace (manager), Rosa (security) and Elias (visionary) have offices; everyone else
+ * has a cubicle in a team area: the content studio along the east wing's north wall, and the web and
+ * engineering teams along its south side.
+ */
+export const STUDIO = { x0: 14.85, x1: 27, team: ["lesson-writer", "visuals-builder", "content-editor", "technical-reviewer", "qa-reviewer"] as AgentId[] };
+export const FARM = { x0: 15, x1: 34.85, team: ["seo", "accessibility", "site-health", "sim-engineer", "performance", "e2e-tester", "maintainer"] as AgentId[] };
+/** How many of the farm's desks belong to the web team; the rest are engineering. */
+export const WEB_TEAM_SIZE = 3;
 
-function northExit(node: NodeId, x0: number) {
-  return { node, points: [[x0 + 1.6, -9], [x0 + 2.7, -9], [x0 + 2.6, -5.6]] as Point[], face: 0 };
+export function cubicleWidth(area: { x0: number; x1: number; team: AgentId[] }) {
+  return (area.x1 - area.x0) / area.team.length;
 }
-function southExit(node: NodeId, x0: number) {
-  return { node, points: [[x0 + 2.3, 6.8], [x0 + 1.0, 6.8], [x0 + 0.8, 5.5]] as Point[], face: 0 };
+
+/** The middle of a cubicle, across the team area. */
+export function cubicleX(area: { x0: number; x1: number; team: AgentId[] }, index: number) {
+  return area.x0 + cubicleWidth(area) * (index + 0.5);
 }
-function eastExit(node: NodeId, z: number) {
-  return { node, points: [[31, z], [30.4, z + 0.6], [29.9, z]] as Point[], face: Math.PI / 2 };
+
+/** The glass doors into each team area, with the corridor junction outside each. */
+const STUDIO_DOORS: [NodeId, number][] = [
+  ["c_sim", 17.45],
+  ["c_vis", 21.6],
+  ["c_ce", 25.6],
+];
+const FARM_DOORS: [NodeId, number][] = [
+  ["c_seo", 15.8],
+  ["c_acc", 19.8],
+  ["c_perf", 23.8],
+  ["c_e2e", 27.8],
+  ["c_mnt", 31.8],
+];
+
+function nearestDoor(doors: [NodeId, number][], x: number) {
+  return doors.reduce((best, door) => (Math.abs(door[1] - x) < Math.abs(best[1] - x) ? door : best));
 }
+
+/** Out of a studio cubicle: up beside the desk, along the aisle, through the nearest door. */
+function studioExit(x: number) {
+  const [node, door] = nearestDoor(STUDIO_DOORS, x);
+  return { node, points: [[x, -9], [x + 0.95, -9], [x + 0.95, -6.3], [door, -6.3], [door, -5.6]] as Point[], face: 0 };
+}
+
+/** Out of a south cubicle: beside the desk, into the aisle, through the nearest door. */
+function farmExit(x: number) {
+  const [node, door] = nearestDoor(FARM_DOORS, x);
+  return { node, points: [[x, 6.8], [x + 1.05, 6.8], [x + 1.05, 5.6], [door, 5.6]] as Point[], face: 0 };
+}
+
+/** From each agent's seat out to its office or team-area door: seat first, the door junction last (not included). */
+const OFFICE_EXIT = {
+  manager: { node: "c_mgr", points: [[-11.6, -9.2], [-10.0, -9.2], [-9.65, -6.0]], face: 0 },
+  security: { node: "c_sec", points: [[-12.9, 8.6], [-12.9, 7.2], [-9.6, 7.0]], face: Math.PI / 2 },
+  visionary: { node: "c_vsn", points: [[31, -1.625], [30.4, -1.025], [29.9, -1.625]], face: Math.PI / 2 },
+  ...Object.fromEntries(STUDIO.team.map((id, index) => [id, studioExit(cubicleX(STUDIO, index))])),
+  ...Object.fromEntries(FARM.team.map((id, index) => [id, farmExit(cubicleX(FARM, index))])),
+} as Record<AgentId, { node: NodeId; points: Point[]; face: number }>;
 
 /** The agent's desk. */
 export function deskPlace(id: AgentId): Place {
@@ -218,6 +247,12 @@ export const SEATS: Seat[] = [
   { place: spot("seat:wing-b", "c_e2e", [[27.6, 2.6], [25.8, 2.6], [25.8, 3.25]], Math.PI), kind: "sit", claims: ["wing-sofa-b"] },
   { place: spot("lie:wing", "c_e2e", [[27.6, 2.6], [26.3, 2.6], [26.3, 3.3]], -Math.PI / 2), kind: "lie", claims: ["wing-sofa-a", "wing-sofa-b"] },
   { place: spot("seat:wing-arm", "c_e2e", [[27.6, 2.6], [25.7, 2.2], [25.0, 2.0]], Math.PI / 2), kind: "sit", claims: ["wing-arm"] },
+  // the library, west side
+  { place: spot("seat:library-a", "c_tr", [[-10.1, 2.4], [-12.2, 2.4], [-12.2, 1.6], [-13.7, 1.6]], Math.PI / 2), kind: "sit", claims: ["library-a"] },
+  { place: spot("seat:library-b", "c_tr", [[-10.1, 2.4], [-12.2, 2.4], [-12.2, 0.2], [-13.7, 0.2]], Math.PI / 2), kind: "sit", claims: ["library-b"] },
+  // the quiet room, east side
+  { place: spot("seat:quiet-a", "c_sh", [[29.9, 2.125], [32.6, 2.125], [32.6, 1.0], [33.6, 1.0]], -Math.PI / 2), kind: "sit", claims: ["quiet-a"] },
+  { place: spot("seat:quiet-b", "c_sh", [[29.9, 2.125], [32.6, 2.125], [32.6, 3.2], [33.6, 3.2]], -Math.PI / 2), kind: "sit", claims: ["quiet-b"] },
 ];
 
 /** Two spots facing each other, for a chat: the first to arrive waits with a coffee for company. */
@@ -226,6 +261,24 @@ export const CHAT_SPOTS: [Place, Place][] = [
   [spot("chat:wing-a", "c_vis", [[21.0, -3.2]], Math.PI / 2), spot("chat:wing-b", "c_vis", [[21.9, -3.2]], -Math.PI / 2)],
   [spot("chat:hall-a", "c_board", [[-2.6, -3.2]], Math.PI / 2), spot("chat:hall-b", "c_board", [[-1.8, -3.2]], -Math.PI / 2)],
 ];
+
+/** Around the meeting room table: where agents meet to go over a piece of work together. */
+export const MEETING_SPOTS: Place[] = [
+  spot("meeting:west", "c_lw", [[9.7, -5.6], [9.9, -6.6], [10.0, -8.0]], Math.PI / 2),
+  spot("meeting:east", "c_lw", [[9.7, -5.6], [10.2, -6.5], [13.4, -6.5], [13.4, -8.0]], -Math.PI / 2),
+  spot("meeting:south", "c_lw", [[9.7, -5.6], [10.2, -6.5], [11.7, -6.8]], Math.PI),
+];
+
+/** The review station's seats, where reviewers sit and review. */
+export function stationPlace(slot: number): Place {
+  const z = [0.3, 1.75, 3.2][slot % 3];
+  return spot(`station:${slot % 3}`, "c_qa", [[10.5, 0], [12.5, 0], [12.5, z], [13.3, z]], Math.PI / 2);
+}
+
+/** Just inside the owner's office, waiting for a pull request to be approved. */
+export function approvalPlace(slot: number): Place {
+  return spot(`approval:${slot % 3}`, "c_own", [[28.2, -4.6], [27.9 + (slot % 3) * 0.8, -5.3]], Math.PI);
+}
 
 /** In the data center's aisle, looking at the racks. */
 export function dataCenterPlace(): Place {

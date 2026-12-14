@@ -21,7 +21,34 @@ import {
 } from "three";
 import { AGENTS, agentInfo, type AgentId } from "@/lib/hq/agents";
 import { LIVE, StaticBatch } from "@/components/hq/static-batch";
-import { CHAT_SPOTS, IDLE_SPOTS, SEATS, boardPlace, dataCenterPlace, hourOfDay, carPlace, deskPlace, doorPlace, inBuilding, isNight, reviewPlace, route, seatOf, spot, standupPlace, type Place, type Point } from "@/lib/hq/life";
+import {
+  CHAT_SPOTS,
+  FARM,
+  IDLE_SPOTS,
+  MEETING_SPOTS,
+  SEATS,
+  STUDIO,
+  WEB_TEAM_SIZE,
+  approvalPlace,
+  boardPlace,
+  carPlace,
+  cubicleWidth,
+  cubicleX,
+  dataCenterPlace,
+  deskPlace,
+  doorPlace,
+  hourOfDay,
+  inBuilding,
+  isNight,
+  reviewPlace,
+  route,
+  seatOf,
+  spot,
+  standupPlace,
+  stationPlace,
+  type Place,
+  type Point,
+} from "@/lib/hq/life";
 import {
   CleaningRobot,
   CodeScreens,
@@ -168,6 +195,8 @@ export type Pose =
   | "think"
   // sitting
   | "sit"
+  // sitting at the review station, reading and typing
+  | "review"
   | "sit-laptop"
   | "sit-read"
   | "doze"
@@ -180,7 +209,7 @@ export type Pose =
   | "chat";
 
 /** Poses done sitting down: at the desk, or on a seat. */
-const SEATED: Pose[] = ["sit", "sit-laptop", "sit-read", "doze", "desk-phone", "stretch"];
+const SEATED: Pose[] = ["sit", "sit-laptop", "sit-read", "doze", "desk-phone", "stretch", "review"];
 
 export type ErrandStep = {
   place: Place;
@@ -194,6 +223,8 @@ export type ErrandStep = {
   deliver?: number;
   /** Takes the first note off the board. */
   pick?: boolean;
+  /** Stays until its shift is over, however long that is (a reviewer at the review station). */
+  whileWorking?: boolean;
 };
 
 /** A one-off trip an agent makes because of real work: once per key. */
@@ -201,7 +232,7 @@ export type Errand = { key: string; steps: ErrandStep[] };
 
 type Task =
   | { kind: "walk"; path: Point[]; to: Place }
-  | { kind: "wait"; seconds: number; pose: Pose | "desk"; face: number; idle?: boolean; partner?: string }
+  | { kind: "wait"; seconds: number; pose: Pose | "desk"; face: number; idle?: boolean; partner?: string; whileWorking?: boolean }
   | { kind: "show"; at: Place }
   | { kind: "hide" }
   | { kind: "do"; run: () => void };
@@ -471,7 +502,7 @@ function Figure({
                 if (step.holding) b.holding = null;
               },
             });
-            b.tasks.push({ kind: "wait", seconds: step.wait, pose: step.pose, face: step.place.face });
+            b.tasks.push({ kind: "wait", seconds: step.wait, pose: step.pose, face: step.place.face, whileWorking: step.whileWorking });
             b.tasks.push({
               kind: "do",
               run: () => {
@@ -600,7 +631,8 @@ function Figure({
         // Drop what it is doing as soon as there is real work, an errand, or time to go home.
         const busy = !here || jobs.some((job) => !b.done.has(job.key)) || current === "working" || current === "failed";
         const interrupt = (task.pose === "desk" && (!here || jobs.some((job) => !b.done.has(job.key)) || (current === "working" && b.place.key !== desk.key))) || (task.idle && busy);
-        if (elapsed >= task.seconds || interrupt) b.task = null;
+        const shiftOver = task.whileWorking && current !== "working";
+        if (elapsed >= task.seconds || interrupt || shiftOver) b.task = null;
       } else if (task.kind === "show") {
         const point = task.at.approach[task.at.approach.length - 1];
         b.x = point[0];
@@ -655,7 +687,7 @@ function Figure({
       armR = stride * 0.8;
       bounce = Math.abs(Math.sin(t * 9)) * 0.04;
       if (b.holding) armR = -1.2;
-    } else if (deskState === "working" || pose === "type") {
+    } else if (deskState === "working" || pose === "type" || pose === "review") {
       armL = -1.15 + Math.sin(t * 16) * 0.12;
       armR = -1.15 + Math.sin(t * 16 + 1.7) * 0.12;
       head = 0.18 + Math.sin(t * 0.7) * 0.05;
@@ -748,7 +780,7 @@ function Figure({
       // Security keeps an eye on its door.
       if (id === "security" && atDesk) headTurn = -0.9 * Math.max(0, Math.sin(t * 0.25));
     }
-    const typing = !b.walking && (deskState === "working" || pose === "type" || pose === "sit-laptop");
+    const typing = !b.walking && (deskState === "working" || pose === "type" || pose === "sit-laptop" || pose === "review");
     // Sitting: legs forward, hips on the seat. Lying: on the back along the sofa.
     if (seated) {
       stride = -1.5;
@@ -1757,73 +1789,27 @@ type OfficeSpec = {
   /** Where the nameplate hangs, and its rotation. */
   sign: [number, number, number];
   signRotation?: number;
+  /** A cubicle in a team area, not a private office: low partitions instead of glass walls. */
+  cubicle?: boolean;
   /** East-wing offices: where the agent's display stands, its plants and its cabinet. */
   display?: [number, number];
   plants?: [number, number, PlantKind][];
   cabinet?: [number, number, number];
 };
 
-type Wall = OfficeSpec["walls"][number];
 
-/** An office along the east wing's north wall: glass to the south with a door, and glass to the east. */
-function northRoom(id: AgentId, x0: number, x1: number, eastWall = true): OfficeSpec {
-  const walls: Wall[] = [{ from: [x0, -5], to: [x1, -5], door: 2.6 }];
-  if (eastWall) walls.push({ from: [x1, IN_N], to: [x1, -5] });
-  return {
-    id,
-    area: [x0, x1, IN_N, -5],
-    walls,
-    seat: [x0 + 1.6, -9],
-    facing: 0,
-    sign: [x0 + 2, 2.75, -4.95],
-    display: [x1 - 0.65, IN_N + 0.45],
-    plants: [
-      [x0 + 0.45, -5.5, "tall"],
-      [x1 - 0.45, -5.5, "bush"],
-    ],
-    cabinet: [x0 + 0.35, -10.3, Math.PI / 2],
-  };
+/** A cubicle in the content studio, along the east wing's north wall; the agent faces south. */
+function studioDesk(id: AgentId, index: number): OfficeSpec {
+  const x = cubicleX(STUDIO, index);
+  const half = cubicleWidth(STUDIO) / 2;
+  return { id, cubicle: true, area: [x - half, x + half, IN_N, -7.45], walls: [], seat: [x, -9], facing: 0, sign: [x, 2.25, -7.45] };
 }
 
-/** An office along the east wing's south wall (cut away for the view): glass to the north with a door. */
-function southRoom(id: AgentId, x0: number, x1: number, westWall: boolean, eastWall: boolean): OfficeSpec {
-  const walls: Wall[] = [{ from: [x0, 5], to: [x1, 5], door: 0.8 }];
-  if (westWall) walls.push({ from: [x0, 5], to: [x0, IN_S] });
-  if (eastWall) walls.push({ from: [x1, 5], to: [x1, IN_S] });
-  return {
-    id,
-    area: [x0, x1, 5, IN_S],
-    walls,
-    seat: [x0 + 2.3, 6.8],
-    facing: 0,
-    sign: [x0 + 2.2, 2.75, 5.05],
-    display: [x1 - 0.6, 5.5],
-    plants: [
-      [x0 + 0.45, IN_S - 0.45, "tall"],
-      [x1 - 0.45, IN_S - 0.45, "snake"],
-    ],
-    cabinet: [x0 + 0.35, 8.6, Math.PI / 2],
-  };
-}
-
-/** A small office against the east wing's east wall (cut away for the view); the agent faces the camera. */
-function eastRoom(id: AgentId, z0: number, z1: number): OfficeSpec {
-  return {
-    id,
-    area: [29.5, IN_E, z0, z1],
-    walls: [
-      { from: [29.5, z0], to: [29.5, z1], door: (z1 - z0) / 2 },
-      { from: [29.5, z1], to: [IN_E, z1] },
-    ],
-    seat: [31, (z0 + z1) / 2],
-    facing: Math.PI / 2,
-    sign: [32.2, 2.75, z1 + 0.05],
-    display: [34.1, z0 + 0.45],
-    plants: [
-      [30, z0 + 0.45, "bush"],
-      [34.4, z1 - 0.45, "palm"],
-    ],
-  };
+/** A cubicle along the east wing's south side (cut away for the view); the agent faces the camera. */
+function farmDesk(id: AgentId, index: number): OfficeSpec {
+  const x = cubicleX(FARM, index);
+  const half = cubicleWidth(FARM) / 2;
+  return { id, cubicle: true, area: [x - half, x + half, 6.1, IN_S], walls: [], seat: [x, 6.8], facing: 0, sign: [x, 2.25, 6.1] };
 }
 
 const OFFICES: OfficeSpec[] = [
@@ -1839,31 +1825,6 @@ const OFFICES: OfficeSpec[] = [
     sign: [-11.3, 2.75, -4.95],
   },
   {
-    id: "lesson-writer",
-    area: [8.5, MID, IN_N, -5],
-    walls: [
-      { from: [8.5, IN_N], to: [8.5, -5] },
-      { from: [8.5, -5], to: [MID, -5], door: 1.2 },
-      { from: [MID, IN_N], to: [MID, -5] },
-    ],
-    seat: [11.8, -9.1],
-    facing: 0,
-    sign: [12, 2.75, -4.95],
-  },
-  {
-    id: "technical-reviewer",
-    area: [IN_W, -9.5, -2, 3.5],
-    walls: [
-      { from: [IN_W, -2], to: [-9.5, -2] },
-      { from: [-9.5, -2], to: [-9.5, 3.5], door: 4.4 },
-      { from: [IN_W, 3.5], to: [-9.5, 3.5] },
-    ],
-    seat: [-13.6, 0.75],
-    facing: Math.PI / 2,
-    sign: [-9.45, 2.75, 0.75],
-    signRotation: Math.PI / 2,
-  },
-  {
     id: "security",
     area: [IN_W, -9, 6, IN_S],
     walls: [
@@ -1876,43 +1837,27 @@ const OFFICES: OfficeSpec[] = [
     signRotation: Math.PI / 2,
   },
   {
-    id: "qa-reviewer",
-    area: [10, MID, -1, 4.5],
+    id: "visionary",
+    area: [29.5, IN_E, -3.5, 0.25],
     walls: [
-      { from: [10, -1], to: [MID, -1] },
-      { from: [10, -1], to: [10, 4.5], door: 1 },
-      { from: [10, 4.5], to: [MID, 4.5] },
-      { from: [MID, -1], to: [MID, 4.5] },
+      { from: [29.5, -3.5], to: [29.5, 0.25], door: 1.875 },
+      { from: [29.5, 0.25], to: [IN_E, 0.25] },
     ],
-    seat: [11.4, 2.5],
+    seat: [31, -1.625],
     facing: Math.PI / 2,
-    sign: [12.4, 2.75, 4.55],
+    sign: [32.2, 2.75, 0.3],
+    display: [34.1, -3.05],
+    plants: [
+      [30, -3.05, "bush"],
+      [34.4, -0.2, "palm"],
+    ],
   },
-  northRoom("sim-engineer", MID, 19),
-  northRoom("visuals-builder", 19, 23),
-  northRoom("content-editor", 23, 27, false),
-  eastRoom("visionary", -3.5, 0.25),
-  eastRoom("site-health", 0.25, 4),
-  southRoom("seo", 15, 19, true, true),
-  southRoom("accessibility", 19, 23, false, true),
-  southRoom("performance", 23, 27, false, true),
-  southRoom("e2e-tester", 27, 31, false, true),
-  southRoom("maintainer", 31, IN_E, false, false),
+  ...STUDIO.team.map(studioDesk),
+  ...FARM.team.map(farmDesk),
 ];
 
 /** What each east-wing agent's display says. */
-const DISPLAY_TEXT: Partial<Record<AgentId, string>> = {
-  "sim-engineer": "SIM LAB",
-  "visuals-builder": "VISUALS",
-  "content-editor": "EDITING",
-  visionary: "VISION",
-  "site-health": "HEALTH",
-  seo: "SEARCH",
-  accessibility: "WCAG AA",
-  performance: "SPEED",
-  "e2e-tester": "TESTS",
-  maintainer: "UPDATES",
-};
+const DISPLAY_TEXT: Partial<Record<AgentId, string>> = { visionary: "VISION" };
 
 /** A screen on a floor stand. */
 function StandScreen({ position, text, color }: { position: [number, number, number]; text: string; color: string }) {
@@ -2195,6 +2140,24 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
       />
     </>
   );
+  if (spec.cubicle) {
+    // A personal touch on the desk's far corner: a small plant or a mug.
+    const corner: [number, number, number] = [desk[0] - 0.35, 0.76, desk[2] + 0.2];
+    const plant = AGENTS.findIndex((agent) => agent.id === spec.id) % 2 === 0;
+    return (
+      <group>
+        {common}
+        {plant ? (
+          <Plant position={corner} kind="bush" scale={0.35} pot="#f4f3f0" />
+        ) : (
+          <mesh position={[corner[0], 0.82, corner[2]]} castShadow>
+            <cylinderGeometry args={[0.045, 0.04, 0.11, 12]} />
+            <meshStandardMaterial color={tint(color, "#ffffff", 0.2)} />
+          </mesh>
+        )}
+      </group>
+    );
+  }
   switch (spec.id) {
     case "manager":
       return (
@@ -2215,49 +2178,6 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
           <Plant position={[-9.1, 0, -10.3]} kind="palm" pot="#f4f3f0" />
           <Plant position={[-9.05, 0, -5.5]} kind="snake" pot="#3f3f46" />
           <Plant position={[-10.6, 0.74, IN_N + 0.25]} kind="bush" scale={0.45} pot="#f4f3f0" />
-        </group>
-      );
-    case "lesson-writer":
-      return (
-        <group>
-          {common}
-          <Bookshelf position={[11.8, 0, IN_N + 0.2]} />
-          {[0, 1, 2].map((stack) => (
-            <mesh key={stack} position={[12.45, 0.79 + stack * 0.025, -8.15 + stack * 0.02]} rotation-y={stack * 0.2} castShadow>
-              <boxGeometry args={[0.3, 0.02, 0.4]} />
-              <meshStandardMaterial color="#fafaf9" />
-            </mesh>
-          ))}
-          <Rug position={[13.6, 0, -6.4]} size={[2, 1.8]} color="#c8b8a0" />
-          <Armchair position={[14, 0, -6.4]} rotation={-Math.PI / 2} color="#b4643c" />
-          <FloorLamp position={[14.3, 0, -7.4]} />
-          <Plant position={[9.1, 0, -10.3]} kind="bush" scale={1.2} />
-          <Plant position={[14.3, 0, -10.3]} kind="tall" />
-          <Plant position={[9.1, 0, -5.5]} kind="snake" pot="#f4f3f0" />
-        </group>
-      );
-    case "technical-reviewer":
-      return (
-        <group>
-          {common}
-          <Cabinet position={[-13.9, 0, 3.1]} rotation={Math.PI} />
-          <Cabinet position={[-13.35, 0, 3.1]} rotation={Math.PI} />
-          <Bookshelf position={[-12, 0, -1.8]} width={1.4} />
-          {/* magnifying glass on the desk */}
-          <group position={[-12.6, 0.78, 1.3]} rotation-x={-Math.PI / 2}>
-            <mesh>
-              <torusGeometry args={[0.08, 0.015, 8, 20]} />
-              <meshStandardMaterial color="#27272a" />
-            </mesh>
-            <mesh position={[0.11, -0.11, 0]} rotation-z={Math.PI / 4}>
-              <boxGeometry args={[0.03, 0.16, 0.02]} />
-              <meshStandardMaterial color="#6b4a2b" />
-            </mesh>
-          </group>
-          <Art position={[IN_W + 0.02, 1.9, 2.4]} rotation={Math.PI / 2} size={[0.8, 1]} colors={["#c2410c", "#0f766e"]} />
-          <Plant position={[-10, 0, -1.5]} kind="tall" scale={1.1} />
-          <Plant position={[-14.4, 0, -1.5]} kind="snake" />
-          <Plant position={[-10, 0, 3.05]} kind="bush" />
         </group>
       );
     case "security":
@@ -2299,29 +2219,6 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
           ))}
           <Plant position={[-9.5, 0, 6.5]} kind="snake" scale={1.1} pot="#3f3f46" />
           <Plant position={[-14.4, 0, 6.5]} kind="bush" />
-        </group>
-      );
-    case "qa-reviewer":
-      return (
-        <group>
-          {common}
-          {/* status screen on a stand */}
-          <group position={[12.4, 0, -0.6]}>
-            <mesh position={[0, 0.6, 0]}>
-              <boxGeometry args={[0.06, 1.2, 0.06]} />
-              <meshStandardMaterial color="#27272a" />
-            </mesh>
-            <mesh position={[0, 0.02, 0]}>
-              <boxGeometry args={[0.6, 0.04, 0.4]} />
-              <meshStandardMaterial color="#27272a" />
-            </mesh>
-            <Screen position={[0, 1.55, 0.05]} size={[1.5, 0.85]} text="CHECKS ✓" color="#4ade80" />
-          </group>
-          <Rug position={[13.2, 0, 3.2]} size={[2.4, 1.8]} color="#cfd8c4" />
-          <Armchair position={[14.1, 0, 3.4]} rotation={-Math.PI / 2} color="#3f4a5a" />
-          <Plant position={[14.4, 0, -0.5]} kind="tall" />
-          <Plant position={[10.5, 0, 4.05]} kind="bush" pot="#f4f3f0" />
-          <Plant position={[14.4, 0, 4.1]} kind="palm" scale={0.9} />
         </group>
       );
     default:
@@ -2373,7 +2270,16 @@ function Office({
       {spec.walls.map((wall) => (
         <GlassWall key={`${wall.from}${wall.to}`} from={wall.from} to={wall.to} door={wall.door} />
       ))}
-      <Nameplate position={spec.sign} rotation={spec.signRotation} text={info.name} color={info.color} />
+      <Nameplate position={spec.sign} rotation={spec.signRotation} text={`${info.first} · ${info.name}`} color={info.color} />
+      {spec.cubicle ? (
+        // the cubicle's sign hangs from the ceiling on two thin wires
+        [-0.7, 0.7].map((dx) => (
+          <mesh key={dx} position={[spec.sign[0] + dx, (spec.sign[1] + WALL_H) / 2, spec.sign[2]]}>
+            <boxGeometry args={[0.012, WALL_H - spec.sign[1], 0.012]} />
+            <meshStandardMaterial color="#52525b" />
+          </mesh>
+        ))
+      ) : null}
       <OfficeFurniture spec={spec} color={info.color} working={status.state === "working"} trophies={trophies} />
       <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.012, (z0 + z1) / 2]} raycast={() => null} userData={LIVE}>
         <planeGeometry args={[x1 - x0, z1 - z0]} />
@@ -2850,6 +2756,171 @@ function OwnerOffice({ todoCount, readyCount, selected, onSelect }: { todoCount:
   );
 }
 
+/** A floor area with its own carpet. */
+function Carpet({ area, color }: { area: [number, number, number, number]; color: string }) {
+  const [x0, x1, z0, z1] = area;
+  const map = useCanvasTexture(drawCarpet, [(x1 - x0) / 2, (z1 - z0) / 2], 512);
+  return (
+    <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.006, (z0 + z1) / 2]} receiveShadow>
+      <planeGeometry args={[x1 - x0, z1 - z0]} />
+      <meshStandardMaterial map={map} color={color} roughness={1} />
+    </mesh>
+  );
+}
+
+/** A low fabric cubicle partition running north to south, with a coloured top rail. */
+function Partition({ x, z0, z1, height = 1.2, rail = "#71717a" }: { x: number; z0: number; z1: number; height?: number; rail?: string }) {
+  return (
+    <group position={[x, 0, (z0 + z1) / 2]}>
+      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.06, height, z1 - z0]} />
+        <meshStandardMaterial color="#a1a1aa" roughness={1} />
+      </mesh>
+      <mesh position={[0, height + 0.015, 0]}>
+        <boxGeometry args={[0.075, 0.03, z1 - z0]} />
+        <meshStandardMaterial color={rail} roughness={0.5} />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * The open team areas: the content studio along the east wing's north wall, and the web and
+ * engineering teams along its south side. The agents' own desks are drawn with each agent.
+ */
+function TeamAreas() {
+  const studioW = cubicleWidth(STUDIO);
+  const farmW = cubicleWidth(FARM);
+  return (
+    <group>
+      {/* content studio */}
+      <Carpet area={[STUDIO.x0, STUDIO.x1, IN_N, -5]} color="#d6d3d1" />
+      {[
+        [MID, 19],
+        [19, 23],
+        [23, 27],
+      ].map(([x0, x1]) => (
+        <GlassWall key={x0} from={[x0, -5]} to={[x1, -5]} door={2.6} />
+      ))}
+      {STUDIO.team.slice(1).map((id, index) => (
+        <Partition key={id} x={STUDIO.x0 + studioW * (index + 1)} z0={IN_N} z1={-7.45} />
+      ))}
+      <Nameplate position={[(STUDIO.x0 + STUDIO.x1) / 2, 2.75, -4.95]} text="Content studio" color="#60a5fa" />
+      {/* web team and engineering */}
+      <Carpet area={[FARM.x0, FARM.x1, 5, IN_S]} color="#d6d3d1" />
+      {[
+        [15, 19],
+        [19, 23],
+        [23, 27],
+        [27, 31],
+        [31, IN_E],
+      ].map(([x0, x1]) => (
+        <GlassWall key={x0} from={[x0, 5]} to={[x1, 5]} door={0.8} />
+      ))}
+      <GlassWall from={[15, 5]} to={[15, IN_S]} />
+      {FARM.team.slice(1).map((id, index) => (
+        // the partition between the two teams is taller, with a green rail
+        <Partition
+          key={id}
+          x={FARM.x0 + farmW * (index + 1)}
+          z0={6.1}
+          z1={IN_S - 0.2}
+          height={index + 1 === WEB_TEAM_SIZE ? 1.7 : 1.2}
+          rail={index + 1 === WEB_TEAM_SIZE ? "#10b981" : "#71717a"}
+        />
+      ))}
+      <Nameplate position={[FARM.x0 + farmW * (WEB_TEAM_SIZE / 2), 2.75, 5.05]} text="Web team" color="#a3e635" />
+      <Nameplate position={[FARM.x0 + farmW * ((WEB_TEAM_SIZE + FARM.team.length) / 2), 2.75, 5.05]} text="Engineering" color="#22d3ee" />
+    </group>
+  );
+}
+
+/** Rooms everyone shares: the meeting room, the library, the review station and the quiet room. */
+function SharedRooms() {
+  return (
+    <group>
+      {/* meeting room: where agents go over a piece of work together */}
+      <Carpet area={[8.5, MID, IN_N, -5]} color="#c8b8a0" />
+      <GlassWall from={[8.5, IN_N]} to={[8.5, -5]} />
+      <GlassWall from={[8.5, -5]} to={[MID, -5]} door={1.2} />
+      <GlassWall from={[MID, IN_N]} to={[MID, -5]} />
+      <Nameplate position={[12, 2.75, -4.95]} text="Meeting room" color="#f59e0b" />
+      <RoundedBox args={[2.4, 0.05, 1.2]} radius={0.02} position={[11.7, 0.74, -8]} castShadow receiveShadow>
+        <meshStandardMaterial color={OAK} roughness={0.45} />
+      </RoundedBox>
+      {[10.8, 12.6].map((x) => (
+        <mesh key={x} position={[x, 0.36, -8]} castShadow>
+          <boxGeometry args={[0.08, 0.72, 0.9]} />
+          <meshStandardMaterial color={STEEL} />
+        </mesh>
+      ))}
+      {[10.9, 11.7, 12.5].map((x) => (
+        <Chair key={x} position={[x, 0, -9.0]} color="#57534e" />
+      ))}
+      {[11.0, 12.4].map((x) => (
+        <Chair key={x} position={[x, 0, -7.0]} rotation={Math.PI} color="#57534e" />
+      ))}
+      <Screen position={[11.7, 1.9, IN_N + 0.05]} size={[2.2, 1.15]} text="PLANNING" color="#fbbf24" />
+      <Plant position={[9.1, 0, -10.3]} kind="tall" />
+      <Plant position={[14.3, 0, -10.3]} kind="bush" scale={1.2} />
+      <Plant position={[14.3, 0, -5.5]} kind="snake" pot="#f4f3f0" />
+      {/* library */}
+      <Carpet area={[IN_W, -9.5, -2, 3.5]} color="#cbbfae" />
+      <GlassWall from={[IN_W, -2]} to={[-9.5, -2]} />
+      <GlassWall from={[-9.5, -2]} to={[-9.5, 3.5]} door={4.4} />
+      <GlassWall from={[IN_W, 3.5]} to={[-9.5, 3.5]} />
+      <Nameplate position={[-9.45, 2.75, 0.75]} rotation={Math.PI / 2} text="Library" color="#c084fc" />
+      <Bookshelf position={[-12.2, 0, -1.8]} width={1.6} />
+      <Bookshelf position={[-10.5, 0, -1.8]} width={1.2} />
+      <Rug position={[-13.1, 0, 0.9]} size={[2.2, 2.6]} color="#b9a588" />
+      <Armchair position={[-13.8, 0, 0.2]} rotation={Math.PI / 2} color="#b4643c" />
+      <Armchair position={[-13.8, 0, 1.6]} rotation={Math.PI / 2} color="#3f4a5a" />
+      <CoffeeTable position={[-12.95, 0, 0.9]} size={[0.4, 0.6]} />
+      <FloorLamp position={[-14.4, 0, 2.6]} />
+      <Art position={[IN_W + 0.02, 1.9, -0.9]} rotation={Math.PI / 2} size={[0.8, 1]} colors={["#c2410c", "#0f766e"]} />
+      <Plant position={[-10, 0, 3.05]} kind="bush" />
+      <Plant position={[-14.4, 0, -1.5]} kind="snake" />
+      {/* review station: reviewers sit here while they review */}
+      <Carpet area={[10, MID, -1, 4.5]} color="#cfd8c4" />
+      <GlassWall from={[10, -1]} to={[MID, -1]} />
+      <GlassWall from={[10, -1]} to={[10, 4.5]} door={1} />
+      <GlassWall from={[10, 4.5]} to={[MID, 4.5]} />
+      <GlassWall from={[MID, -1]} to={[MID, 4.5]} />
+      <Nameplate position={[12.4, 2.75, 4.55]} text="Review station" color="#4ade80" />
+      {[0.3, 1.75, 3.2].map((z) => (
+        <group key={z}>
+          <Desk position={[14.25, 0, z]} rotation={Math.PI / 2} width={1.3} depth={0.75} />
+          <Monitor position={[14.35, 0.76, z]} rotation={-Math.PI / 2} color="#bbf7d0" />
+          <Chair position={[13.2, 0, z]} rotation={Math.PI / 2} color="#3f4a5a" />
+        </group>
+      ))}
+      <group position={[11.4, 0, -0.55]}>
+        <mesh position={[0, 0.6, 0]}>
+          <boxGeometry args={[0.06, 1.2, 0.06]} />
+          <meshStandardMaterial color="#27272a" />
+        </mesh>
+        <mesh position={[0, 0.02, 0]}>
+          <boxGeometry args={[0.6, 0.04, 0.3]} />
+          <meshStandardMaterial color="#27272a" />
+        </mesh>
+        <Screen position={[0, 1.55, 0.05]} size={[1.4, 0.8]} text="REVIEWS" color="#4ade80" />
+      </group>
+      <Plant position={[10.5, 0, 4.05]} kind="bush" pot="#f4f3f0" />
+      {/* quiet room */}
+      <Carpet area={[29.5, IN_E, 0.25, 4]} color="#c7cdd6" />
+      <GlassWall from={[29.5, 0.25]} to={[29.5, 4]} door={1.875} />
+      <GlassWall from={[29.5, 4]} to={[IN_E, 4]} />
+      <Nameplate position={[32.2, 2.75, 4.05]} text="Quiet room" color="#94a3b8" />
+      <Rug position={[33, 0, 2.1]} size={[2.2, 3]} color="#d8cbb6" />
+      <Armchair position={[33.7, 0, 1.0]} rotation={-Math.PI / 2} color="#6f7f62" />
+      <Armchair position={[33.7, 0, 3.2]} rotation={-Math.PI / 2} color="#6f7f62" />
+      <FloorLamp position={[34.4, 0, 2.1]} />
+      <Plant position={[30, 0, 3.55]} kind="bush" />
+      <Plant position={[30, 0, 0.7]} kind="snake" pot="#3f3f46" />
+    </group>
+  );
+}
+
 /** The open space in the middle of the east wing: a team table, a sofa nook and plenty of plants. */
 function WingCommons() {
   return (
@@ -3076,18 +3147,36 @@ function buildErrands({
     });
   }
 
-  // Reviewers on shift go and review; the technical reviewer first stops by the lesson writer.
+  // Reviewers on shift: first a meeting with the author of a pull request they review (if the author
+  // is in and free), then the folders in the review room, then the review station for the rest of
+  // the shift.
   if (prs.length) {
     for (const reviewer of ["technical-reviewer", "security", "qa-reviewer"] as AgentId[]) {
       if (!working(reviewer)) continue;
+      const key = `review-${shift(reviewer)}`;
       const steps: ErrandStep[] = [];
-      if (reviewer === "technical-reviewer" && prs.some((pr) => pr.author === "lesson-writer")) {
-        steps.push({ place: doorPlace("lesson-writer"), wait: 3, pose: "talk" });
+      const theirs = prs.filter((pr) => pr.missing.includes(reviewer) || pr.reviews.some((review) => review.agent === reviewer && !review.current));
+      const withAuthor = (theirs.length ? theirs : prs).find((pr) => pr.author && pr.author !== reviewer && present[pr.author] && !working(pr.author));
+      if (withAuthor?.author) {
+        steps.push({ place: MEETING_SPOTS[0], wait: 16, pose: "talk" });
+        errands[withAuthor.author].push({ key, steps: [{ place: MEETING_SPOTS[1], wait: 18, pose: "talk", holding: prColor(withAuthor) }] });
       }
-      steps.push({ place: reviewPlace(REVIEW_SLOT[reviewer] ?? 0), wait: 10, pose: "inspect" });
-      errands[reviewer].push({ key: `review-${shift(reviewer)}`, steps });
+      steps.push({ place: reviewPlace(REVIEW_SLOT[reviewer] ?? 0), wait: 4, pose: "inspect" });
+      steps.push({ place: stationPlace(REVIEW_SLOT[reviewer] ?? 0), wait: 4 * 3600, pose: "review", whileWorking: true });
+      errands[reviewer].push({ key, steps });
     }
   }
+
+  // A pull request ready to merge: its author drops by the owner's office now and then, waiting
+  // for approval.
+  prs
+    .filter((pr) => pr.ready && pr.author && present[pr.author] && !working(pr.author) && statuses[pr.author].state !== "failed")
+    .forEach((pr, slot) => {
+      errands[pr.author!].push({
+        key: `approval-${pr.number}-${Math.floor(liveNow / 1_200_000)}`,
+        steps: [{ place: approvalPlace(slot), wait: 40, pose: "stand", holding: prColor(pr) }],
+      });
+    });
 
   // Site health starts its morning round in the data center; the maintainer looks in on Mondays.
   for (const agent of ["site-health", "maintainer"] as AgentId[]) {
@@ -3151,6 +3240,8 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
           <OpenDesks />
           <CommonAreas />
           <WingCommons />
+          <TeamAreas />
+          <SharedRooms />
           <DataCenter />
         </StaticBatch>
         <ParkedCars worldRef={worldRef} />

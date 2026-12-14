@@ -3,7 +3,8 @@
 import { ExternalLink, Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
-import { AGENTS, agentInfo, agentLabel, type AgentId } from "@/lib/hq/agents";
+import { AGENTS, REVIEWERS, agentInfo, agentLabel, type AgentId } from "@/lib/hq/agents";
+import { inBuilding } from "@/lib/hq/life";
 import { STATE_LABEL, formatShift, formatStamp, formatTime, isLive, lastScheduled, reportsUrl, repoUrl, type AgentPr, type AgentStatus, type Backlog, type HqData, type LiveStatus, type RunLog } from "@/lib/hq/data";
 import { HQ_REPORTS_BRANCH } from "@/lib/hq/agents";
 import type { Selection } from "@/components/hq/office-scene";
@@ -29,12 +30,46 @@ function stripHeading(text: string) {
     .trim();
 }
 
+/** How far a pull request is through its reviews: passed reviews out of those it needs. */
+function ReviewProgress({ pr }: { pr: AgentPr }) {
+  const passed = pr.reviews.filter((review) => review.current && review.verdict === "PASS").length;
+  const needed = pr.reviews.length + pr.missing.length;
+  if (!needed) return null;
+  return (
+    <div className="mt-2 flex items-center gap-2 text-xs text-muted">
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised">
+        <div className={`h-full rounded-full ${pr.ready ? "bg-success" : "bg-accent"}`} style={{ width: `${(passed / needed) * 100}%` }} />
+      </div>
+      <span className="tabular-nums">
+        {passed}/{needed} reviews passed
+      </span>
+    </div>
+  );
+}
+
+/** Where the agent is and what it is doing in the office right now, by the same rules the scene uses. */
+function whereNow(id: AgentId, status: AgentStatus, data: HqData, now: number) {
+  const working = status.state === "working";
+  if (!inBuilding(id, now, working)) return `Off duty: gone home until its next shift, ${formatShift(status.nextRun, now)}.`;
+  if (working) {
+    if (REVIEWERS.includes(id) && data.prs.length) return "Reviewing pull requests at the review station.";
+    return "At its desk, working.";
+  }
+  if (status.state === "failed") return "At its desk. Its last shift failed.";
+  const ready = data.prs.filter((pr) => pr.author === id && pr.ready);
+  if (ready.length) {
+    return `Waiting on you: ${ready.map((pr) => `#${pr.number}`).join(", ")} ${ready.length === 1 ? "is" : "are"} ready to merge. It drops by your office now and then.`;
+  }
+  return "Off shift but still in the building: on a break, in the lounge or at its desk.";
+}
+
 function PrLine({ pr }: { pr: AgentPr }) {
   return (
     <li className="rounded-lg border border-line bg-surface p-3 text-sm">
       <a href={pr.url} target="_blank" rel="noreferrer" className={linkClass}>
         #{pr.number} {pr.title} <ExternalLink className="h-3 w-3" aria-hidden />
       </a>
+      <ReviewProgress pr={pr} />
       <div className="mt-2 flex flex-wrap gap-1.5">
         {pr.reviews.map((review) => (
           <span
@@ -149,6 +184,7 @@ function AgentDetail({ id, status, data, now }: { id: AgentId; status: AgentStat
     .sort((a, b) => (b.started ?? b.loggedAt ?? Date.parse(b.date)) - (a.started ?? a.loggedAt ?? Date.parse(a.date)))
     .slice(0, 7);
   const authored = data.prs.filter((pr) => pr.author === id);
+  const done = data.merged.filter((pr) => pr.author === id).slice(0, 8);
   const reviewing = data.prs.filter((pr) => pr.reviews.some((review) => review.agent === id) || pr.missing.includes(id));
   return (
     <>
@@ -172,6 +208,9 @@ function AgentDetail({ id, status, data, now }: { id: AgentId; status: AgentStat
           </p>
         </Section>
       )}
+      <Section title="Right now">
+        <p className="text-sm">{whereNow(id, status, data, now)}</p>
+      </Section>
       <Section title="Recent shifts">
         <ShiftLog runs={shifts} />
       </Section>
@@ -180,6 +219,20 @@ function AgentDetail({ id, status, data, now }: { id: AgentId; status: AgentStat
           <ul className="space-y-2">
             {authored.map((pr) => (
               <PrLine key={pr.number} pr={pr} />
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+      {done.length ? (
+        <Section title={`Merged work · ${done.length}`}>
+          <ul className="space-y-1.5 text-sm">
+            {done.map((pr) => (
+              <li key={pr.number} className="flex gap-2">
+                <span className="shrink-0 text-xs text-muted tabular-nums">{formatStamp(pr.mergedAt)}</span>
+                <a href={pr.url} target="_blank" rel="noreferrer" className={linkClass}>
+                  #{pr.number} {pr.title}
+                </a>
+              </li>
             ))}
           </ul>
         </Section>
