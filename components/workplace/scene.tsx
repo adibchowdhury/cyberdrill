@@ -9,9 +9,12 @@ import { CameraRig } from "@/components/workplace/camera-rig";
 import { Site } from "@/components/workplace/site";
 import { building } from "@/lib/workplace/building";
 import { Cables } from "@/components/workplace/cables";
+import { TrafficView } from "@/components/workplace/traffic-view";
 import { useWorkplace } from "@/components/workplace/context";
+import { usePress } from "@/components/workplace/press";
 import { DeviceMesh, MarkerField, RackMesh } from "@/components/workplace/hardware";
 import { DatacenterPopulation } from "@/components/workplace/population";
+import { EditWorld } from "@/components/workplace/edit-world";
 import { RoomOutline, WorkplaceRooms } from "@/components/workplace/rooms";
 import { peerOf } from "@/lib/workplace/environment";
 import { BUILDING_CENTER, deviceFrame, roomCenter } from "@/lib/workplace/placement";
@@ -21,7 +24,7 @@ function ProgressOverlay() {
   const { active, progress } = useProgress();
   if (!active) return null;
   return (
-    <Html center>
+    <Html center style={{ pointerEvents: "none" }} wrapperClass="pointer-events-none">
       <WorkplaceLoading progress={progress} />
     </Html>
   );
@@ -130,8 +133,35 @@ function KeyLight({ shadows }: { shadows: boolean }) {
   );
 }
 
+function RackHit({ rackId, position, rotationY, size }: { rackId: string; position: [number, number, number]; rotationY: number; size: [number, number, number] }) {
+  const { setHover, activateRack, editing, selectEdit } = useWorkplace();
+  const press = usePress(() => {
+    if (editing) {
+      selectEdit({ kind: "rack", id: rackId });
+      return;
+    }
+    activateRack(rackId);
+  });
+  return (
+    <mesh
+      position={position}
+      rotation={[0, rotationY, 0]}
+      onPointerDown={press.onPointerDown}
+      onPointerUp={press.onPointerUp}
+      onPointerOver={(event) => {
+        event.stopPropagation();
+        setHover({ kind: "rack", id: rackId });
+      }}
+      onPointerOut={() => setHover(null)}
+    >
+      <boxGeometry args={size} />
+      <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+    </mesh>
+  );
+}
+
 export function WorkplaceScene() {
-  const { env, level, room, device, openRackId, hover, setHover, quality, reduced, enterRoom, closeRack, activateRack } = useWorkplace();
+  const { env, level, room, device, openRackId, hover, setHover, quality, reduced, enterRoom, closeRack, editing } = useWorkplace();
   const shadows = quality === "high";
   const activeRack = device && isRackPlacement(device.placement) ? device.placement.rackId : null;
   return (
@@ -151,7 +181,7 @@ export function WorkplaceScene() {
       />
       <DatacenterPopulation />
       {env.config.racks.map((rack) => {
-        const interactive = level === "room" && rack.roomId === room?.id;
+        const interactive = (level === "room" && rack.roomId === room?.id) || editing;
         const closedCabinet = rack.roomId === "datacenter" && rack.kind === "four-post" && openRackId !== rack.id && activeRack !== rack.id;
         return (
           <group key={rack.id}>
@@ -163,22 +193,12 @@ export function WorkplaceScene() {
               </mesh>
             ) : null}
             {interactive ? (
-              <mesh
+              <RackHit
+                rackId={rack.id}
                 position={[rack.position[0], rack.kind === "wall" ? rack.position[1] + 0.35 : 1, rack.position[2]]}
-                rotation={[0, rack.rotationY, 0]}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  activateRack(rack.id);
-                }}
-                onPointerOver={(event) => {
-                  event.stopPropagation();
-                  setHover({ kind: "rack", id: rack.id });
-                }}
-                onPointerOut={() => setHover(null)}
-              >
-                <boxGeometry args={[0.62, rack.kind === "wall" ? 0.72 : 2, rack.kind === "two-post" ? 0.48 : 1.08]} />
-                <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-              </mesh>
+                rotationY={rack.rotationY}
+                size={[0.62, rack.kind === "wall" ? 0.72 : 2, rack.kind === "two-post" ? 0.48 : 1.08]}
+              />
             ) : null}
           </group>
         );
@@ -188,11 +208,13 @@ export function WorkplaceScene() {
       ))}
       <MarkerField />
       <Cables />
+      <TrafficView />
       {hover?.kind === "room"
         ? env.config.rooms
             .filter((item) => item.id === hover.id)
             .map((item) => <RoomOutline key={item.id} room={item} />)
         : null}
+      <EditWorld />
       <HoverLabel />
       <Effects />
       <CameraRig />

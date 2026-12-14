@@ -13,7 +13,7 @@ export type IndexedEnvironment = {
   ports: Map<string, { device: Device; port: Port }>;
 };
 
-function index(config: EnvironmentConfig): IndexedEnvironment {
+export function indexEnvironment(config: EnvironmentConfig): IndexedEnvironment {
   const racks = new Map(config.racks.map((rack) => [rack.id, rack]));
   const devices = new Map(config.devices.map((device) => [device.id, device]));
   const ports = new Map<string, { device: Device; port: Port }>();
@@ -24,7 +24,7 @@ function index(config: EnvironmentConfig): IndexedEnvironment {
 }
 
 const catalog: Record<string, IndexedEnvironment> = {
-  baseline: index(baseline),
+  baseline: indexEnvironment(baseline),
 };
 
 export function resolveEnvironment(id: string | null | undefined) {

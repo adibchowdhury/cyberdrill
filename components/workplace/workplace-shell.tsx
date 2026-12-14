@@ -1,15 +1,19 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { House, Minus, Plus, RotateCcw, RotateCw, X } from "lucide-react";
+import { EditChrome } from "@/components/workplace/edit-ui";
 import { WorkplaceProvider, useWorkplace, type Hover } from "@/components/workplace/context";
 import { WorkplaceLoading } from "@/components/workplace/loading";
 import { peerOf } from "@/lib/workplace/environment";
-import { DC_ROWS } from "@/lib/workplace/environments/facility";
-import { isRackPlacement, type Device, type InterfaceKind } from "@/lib/workplace/types";
+import { FLOW_COLOR, FLOW_LABEL, FLOW_TYPES } from "@/lib/workplace/traffic";
+import type { NetworkMode } from "@/components/workplace/context";
+import { interfaceKind, isRackPlacement, windowsDesk, type Device, type InterfaceKind } from "@/lib/workplace/types";
 
 const HINT_KEY = "cyberdrill:workplace-hint:v1";
+
+const WindowsServer = dynamic(() => import("@/components/sim/windows-server").then((mod) => mod.WindowsServer), { ssr: false });
 
 const WorkplaceCanvas = dynamic(() => import("@/components/workplace/workplace-canvas").then((mod) => mod.WorkplaceCanvas), {
   ssr: false,
@@ -21,7 +25,7 @@ const WorkplaceCanvas = dynamic(() => import("@/components/workplace/workplace-c
 });
 
 const controlButton =
-  "grid h-11 w-11 place-items-center rounded-lg border border-line bg-surface text-foreground shadow-sm outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent";
+  "pointer-events-auto grid h-11 w-11 place-items-center rounded-lg border border-line bg-surface text-foreground shadow-sm outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent";
 
 function subscribeNothing() {
   return () => undefined;
@@ -96,7 +100,8 @@ function WorkplaceView() {
   const storedHint = useSyncExternalStore(subscribeHint, readHint, () => false);
   const [dismissed, setDismissed] = useState(false);
   const hint = storedHint && !dismissed;
-  const panelDevice = state.level === "equipment" ? state.device : state.hover?.kind === "device" ? state.env.devices.get(state.hover.id) ?? null : null;
+  const panelDevice = state.using || state.editing ? null : state.level === "equipment" ? state.device : state.hover?.kind === "device" ? state.env.devices.get(state.hover.id) ?? null : null;
+  const shown = state.device ?? state.simDevice;
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -108,11 +113,13 @@ function WorkplaceView() {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
+      if (state.using) return;
+      if (state.editing && (state.placing || state.moving || state.dialog)) return;
       if (event.key === "Escape") goBack();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [goBack]);
+  }, [goBack, state]);
 
   function dismissHint() {
     setDismissed(true);
@@ -137,12 +144,20 @@ function WorkplaceView() {
         </div>
       )}
       <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse at center, transparent 55%, rgba(12,11,14,0.32) 100%)" }} />
-      <div className="pointer-events-none absolute inset-4">
-        <p className="absolute top-0 left-1/2 z-20 max-w-full -translate-x-1/2 rounded-full border border-line bg-surface/90 px-3 py-1 text-xs text-muted">
-          Experimental: Virtual Workplace preview
-        </p>
-        <div className="pointer-events-auto absolute top-0 right-0 left-0 z-10 flex min-w-0 flex-col items-start gap-2" style={panelDevice ? { right: "min(22rem, calc(100% - 1rem))" } : undefined}>
-          <nav aria-label="Workplace location" className="flex max-w-full min-w-0 flex-wrap items-center gap-1 rounded-lg border border-line bg-surface/90 px-2 py-1 text-sm text-foreground shadow-sm">
+      <div className="pointer-events-none absolute inset-4" inert={state.using || undefined}>
+        <div className="pointer-events-none absolute top-0 left-1/2 z-20 flex max-w-full -translate-x-1/2 items-center gap-2">
+          <p className="rounded-full border border-line bg-surface/90 px-3 py-1 text-xs text-muted">Experimental: Virtual Workplace preview</p>
+          <div className="pointer-events-auto flex overflow-hidden rounded-full border border-line bg-surface/90 text-xs font-semibold shadow-sm" role="group" aria-label="Workplace mode">
+            <button type="button" className={`h-7 px-3 outline-none focus-visible:ring-2 focus-visible:ring-accent ${state.editing ? "text-foreground" : "bg-selected text-accent"}`} aria-pressed={!state.editing} onClick={() => state.setEditing(false)}>
+              Explore
+            </button>
+            <button type="button" className={`h-7 px-3 outline-none focus-visible:ring-2 focus-visible:ring-accent ${state.editing ? "bg-selected text-accent" : "text-foreground"}`} aria-pressed={state.editing} onClick={() => state.setEditing(true)}>
+              Edit
+            </button>
+          </div>
+        </div>
+        <div className="pointer-events-none absolute top-0 left-0 z-10 flex min-w-0 max-w-full flex-col items-start gap-2" style={panelDevice ? { maxWidth: "calc(100% - 23rem)" } : undefined}>
+          <nav aria-label="Workplace location" className="pointer-events-auto flex max-w-full min-w-0 flex-wrap items-center gap-1 rounded-lg border border-line bg-surface/90 px-2 py-1 text-sm text-foreground shadow-sm">
             <button type="button" className="rounded px-1 outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent" onClick={state.enterWorkplace}>
               Workplace
             </button>
@@ -154,10 +169,10 @@ function WorkplaceView() {
                 </button>
               </>
             ) : null}
-            {state.device ? (
+            {shown ? (
               <>
                 <span className="text-muted">/</span>
-                <span className="px-1">{state.device.hostname}</span>
+                <span className="px-1">{shown.hostname}</span>
               </>
             ) : null}
             {state.level !== "workplace" ? (
@@ -166,58 +181,44 @@ function WorkplaceView() {
               </button>
             ) : null}
           </nav>
-          <div className="flex w-full min-w-0 flex-col gap-1">
-            {(
-              [
-                ["Departments", ["finance", "sales", "operations", "hr", "manager", "reception", "conference"]],
-                ["IT", ["it-operations", "network", "datacenter", "service-yard"]],
-              ] as const
-            ).map(([label, ids]) => (
-              <div key={label} className="flex w-full min-w-0 flex-wrap items-center gap-1">
-                <span className="px-1 text-xs font-semibold tracking-wide text-muted uppercase">{label}</span>
-                {ids.map((id) => {
-                  const room = state.env.config.rooms.find((item) => item.id === id);
-                  if (!room) return null;
-                  return (
-                    <button
-                      key={room.id}
-                      type="button"
-                      className="h-9 rounded-lg border border-line bg-surface/90 px-3 text-sm text-foreground shadow-sm outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
-                      aria-current={state.room?.id === room.id ? "page" : undefined}
-                      onClick={() => state.enterRoom(room.id)}
-                    >
-                      {room.name}
-                    </button>
-                  );
-                })}
-                {label === "IT"
-                  ? (Object.keys(DC_ROWS) as (keyof typeof DC_ROWS)[]).map((row) => (
-                      <button
-                        key={row}
-                        type="button"
-                        className="h-9 rounded-lg border border-line bg-surface/90 px-3 text-sm text-foreground shadow-sm outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
-                        onClick={() => {
-                          state.enterRoom("datacenter");
-                          state.issue({ type: "frame", bounds: DC_ROWS[row] });
-                        }}
-                      >
-                        Row {row}
-                      </button>
-                    ))
-                  : null}
-                {label === "IT" ? (
-                  <button
-                    type="button"
-                    className="h-9 rounded-lg border border-line bg-surface/90 px-3 text-sm text-foreground shadow-sm outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
-                    aria-pressed={state.topology}
-                    onClick={state.toggleTopology}
-                  >
-                    Topology
+          <div className="pointer-events-auto flex h-9 items-center overflow-hidden rounded-lg border border-line bg-surface/90 text-sm shadow-sm" role="group" aria-label="Network">
+            <span className="px-2 text-xs font-semibold tracking-wide text-muted uppercase">Network</span>
+            {(["off", "topology", "traffic"] as const satisfies readonly NetworkMode[]).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={`h-9 px-3 outline-none focus-visible:ring-2 focus-visible:ring-accent ${state.network === mode ? "bg-selected font-semibold text-accent" : "text-foreground hover:bg-raised"}`}
+                aria-pressed={state.network === mode}
+                onClick={() => state.setNetwork(mode)}
+              >
+                {mode === "off" ? "Off" : mode === "topology" ? "Topology" : "Traffic"}
+              </button>
+            ))}
+          </div>
+          {state.network === "traffic" ? (
+            <div className="pointer-events-auto mt-2 w-fit rounded-xl border border-line bg-surface p-2 text-sm text-foreground shadow-sm">
+              <div className="mb-1 flex gap-2">
+                <button type="button" className="rounded px-1 font-semibold text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => state.setFlowTypes(true)}>
+                  All
+                </button>
+                <button type="button" className="rounded px-1 font-semibold text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => state.setFlowTypes(false)}>
+                  None
+                </button>
+                {state.selectedFlowId ? (
+                  <button type="button" className="rounded px-1 font-semibold text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => state.selectFlow(null)}>
+                    Clear
                   </button>
                 ) : null}
               </div>
-            ))}
-          </div>
+              {FLOW_TYPES.map((type) => (
+                <label key={type} className="flex items-center gap-2 py-0.5">
+                  <input type="checkbox" checked={state.flowTypes[type]} onChange={() => state.toggleFlowType(type)} />
+                  <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: FLOW_COLOR[type] }} />
+                  {FLOW_LABEL[type]}
+                </label>
+              ))}
+            </div>
+          ) : null}
         </div>
         {hint ? (
           <div className="pointer-events-auto absolute bottom-0 left-0 max-w-[280px] rounded-xl border border-line bg-surface p-3 text-sm leading-6 text-muted shadow-sm">
@@ -227,7 +228,7 @@ function WorkplaceView() {
             </button>
           </div>
         ) : null}
-        <div className="pointer-events-auto absolute right-0 bottom-0 z-10 flex flex-col gap-2">
+        <div className="pointer-events-none absolute right-0 bottom-0 z-10 flex flex-col gap-2">
           <button type="button" className={controlButton} aria-label="Rotate left" onClick={() => state.issue({ type: "rotate", dir: -1 })}>
             <RotateCcw className="h-4 w-4" />
           </button>
@@ -245,25 +246,74 @@ function WorkplaceView() {
           </button>
           <button
             type="button"
-            className="h-9 rounded-lg border border-line bg-surface px-3 text-xs font-semibold tracking-wide text-foreground uppercase shadow-sm outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
+            className="pointer-events-auto h-9 rounded-lg border border-line bg-surface px-3 text-xs font-semibold tracking-wide text-foreground uppercase shadow-sm outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
             onClick={() => state.setQuality(state.quality === "high" ? "low" : "high")}
           >
             Quality: {state.quality === "high" ? "High" : "Low"}
           </button>
         </div>
         {panelDevice ? <DetailPanel device={panelDevice} /> : null}
+        <EditChrome />
       </div>
       <SelectorList />
+      {state.using && state.simDevice ? <DeskSession key={state.simDevice.id} device={state.simDevice} reduced={state.reduced} onReady={state.setSuspended} /> : null}
+    </div>
+  );
+}
+
+function DeskSession({ device, reduced, onReady }: { device: Device; reduced: boolean; onReady: (ready: boolean) => void }) {
+  const [show, setShow] = useState(false);
+  const leaveRef = useRef<HTMLButtonElement>(null);
+  const { enterRoom } = useWorkplace();
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setShow(true);
+      onReady(true);
+    }, reduced ? 0 : 600);
+    return () => window.clearTimeout(timer);
+  }, [device.id, onReady, reduced]);
+  useEffect(() => {
+    if (show) leaveRef.current?.focus();
+  }, [show]);
+  if (!show) return <div className="absolute inset-0 z-40" />;
+  return (
+    <div className="absolute inset-0 z-40 flex flex-col bg-[#111318]" role="region" aria-label={`${device.hostname} computer`} style={reduced ? undefined : { animation: "cyberdrill-desk-fade 180ms ease" }}>
+      <style>{`@keyframes cyberdrill-desk-fade{from{opacity:0}to{opacity:1}}`}</style>
+      <div className="flex h-12 shrink-0 items-center justify-end px-3">
+        <button
+          ref={leaveRef}
+          type="button"
+          className="h-9 rounded-lg border border-white/20 bg-[#1c1c1f] px-3 text-sm font-semibold text-white outline-none hover:bg-[#2a2a2e] focus-visible:ring-2 focus-visible:ring-white"
+          aria-label="Leave desk"
+          onClick={() => enterRoom(device.roomId)}
+        >
+          Leave desk
+        </button>
+      </div>
+      <div className="min-h-0 flex-1">
+        <WindowsServer
+          path="windows-administration"
+          phase="windows-server-infrastructure"
+          module="windows-server-deployment"
+          project="build-a-windows-server"
+          title={device.hostname}
+          eyebrow="IT Operations"
+          backHref={`/workplace?room=${device.roomId}`}
+          storeId={`workplace:${device.hostname}`}
+          hostname={device.hostname}
+          freePlay
+        />
+      </div>
     </div>
   );
 }
 
 function SelectorList() {
-  const { env, level, room, device, enterRoom, activateRack, activateDevice, setHover, highlightPort } = useWorkplace();
+  const { env, level, room, device, using, enterRoom, activateRack, activateDevice, setHover, highlightPort } = useWorkplace();
   const inRoom = env.config.devices.filter((item) => item.roomId === room?.id);
   const racks = env.config.racks.filter((item) => item.roomId === room?.id);
   return (
-    <ul className="sr-only">
+    <ul className="sr-only" inert={using || undefined}>
       {level === "workplace"
         ? env.config.rooms.filter((item) => item.kind !== "break").map((item) => (
             <li key={item.id}>
@@ -314,9 +364,10 @@ function SelectorList() {
 }
 
 function DetailPanel({ device }: { device: Device }) {
-  const { env, hover, setHover, highlightPort, coverOn, facing, toggleCover, toggleFacing, level, enterRoom } = useWorkplace();
+  const { env, hover, setHover, highlightPort, coverOn, facing, toggleCover, toggleFacing, level, enterRoom, openComputer } = useWorkplace();
   const [tabState, setTabState] = useState<{ deviceId: string; tab: InterfaceKind } | null>(null);
-  const tab = tabState?.deviceId === device.id && device.interfaces.includes(tabState.tab) ? tabState.tab : device.interfaces[0] ?? "physical";
+  const kinds = device.interfaces.map(interfaceKind);
+  const tab = tabState?.deviceId === device.id && kinds.includes(tabState.tab) ? tabState.tab : kinds[0] ?? "physical";
   const reversible = isRackPlacement(device.placement);
   const hasCover = device.components.length > 0;
   return (
@@ -369,7 +420,7 @@ function DetailPanel({ device }: { device: Device }) {
         </div>
       ) : null}
       <div className="mt-4 flex flex-wrap gap-1" role="tablist" aria-label="Device interfaces">
-        {device.interfaces.map((item) => (
+        {kinds.map((item) => (
           <button
             key={item}
             type="button"
@@ -384,6 +435,12 @@ function DetailPanel({ device }: { device: Device }) {
       </div>
       {tab === "physical" ? (
         <PhysicalList device={device} hover={hover} onHover={setHover} onPort={(portId) => highlightPort(device.id, portId)} env={env} />
+      ) : tab === "os" && windowsDesk(device) ? (
+        <div className="mt-4">
+          <button type="button" className="h-9 rounded-lg border border-line px-3 text-sm font-semibold text-foreground outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent" onClick={() => openComputer(device.id)}>
+            Use this computer
+          </button>
+        </div>
       ) : (
         <div className="mt-4 space-y-3">
           <span className="inline-flex rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-accent uppercase">Coming soon</span>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useThree } from "@react-three/fiber";
-import { CanvasTexture, Color, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Quaternion, SRGBColorSpace, Vector3 } from "three";
+import { BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Quaternion, Shape, SRGBColorSpace, Vector3 } from "three";
 import { useWorkplace } from "@/components/workplace/context";
 import { building, SITE_CENTER } from "@/lib/workplace/building";
 
@@ -190,6 +190,242 @@ function Road() {
   );
 }
 
+type Variant = "sedan" | "suv" | "hatchback";
+type Profile = { length: number; width: number; height: number; wheelR: number; wheelInset: number; hood: number; glass: number; roof: number; tail: number; belt: number; rear: number };
+type Parked = { position: [number, number, number]; rotationY: number; color: string; variant: Variant };
+type CarParts = { body: BufferGeometry; glass: BufferGeometry; tire: BufferGeometry; hub: BufferGeometry; head: BufferGeometry; tail: BufferGeometry; grille: BufferGeometry };
+
+const CAR_PROFILES: Record<Variant, Profile> = {
+  sedan: { length: 4.7, width: 1.8, height: 1.45, wheelR: 0.33, wheelInset: 0.85, hood: 0.78, glass: 0.62, roof: 0.34, tail: 0.18, belt: 0.48, rear: 0.44 },
+  suv: { length: 4.8, width: 1.95, height: 1.75, wheelR: 0.38, wheelInset: 0.92, hood: 0.82, glass: 0.68, roof: 0.18, tail: 0.08, belt: 0.52, rear: 0.72 },
+  hatchback: { length: 4.2, width: 1.8, height: 1.5, wheelR: 0.32, wheelInset: 0.78, hood: 0.76, glass: 0.6, roof: 0.3, tail: 0.12, belt: 0.5, rear: 0.55 },
+};
+
+function along(profile: Profile, t: number) {
+  return -profile.length / 2 + profile.length * t;
+}
+
+function mergeParts(parts: BufferGeometry[]) {
+  const opened = parts.map((part) => {
+    const geometry = part.index ? part.toNonIndexed() : part;
+    if (!geometry.getAttribute("normal")) geometry.computeVertexNormals();
+    return geometry;
+  });
+  let count = 0;
+  for (const geometry of opened) count += geometry.getAttribute("position").count;
+  const positions = new Float32Array(count * 3);
+  const normals = new Float32Array(count * 3);
+  let cursor = 0;
+  for (const geometry of opened) {
+    const positionAttr = geometry.getAttribute("position");
+    const normalAttr = geometry.getAttribute("normal");
+    for (let index = 0; index < positionAttr.count; index += 1) {
+      positions[cursor] = positionAttr.getX(index);
+      positions[cursor + 1] = positionAttr.getY(index);
+      positions[cursor + 2] = positionAttr.getZ(index);
+      normals[cursor] = normalAttr.getX(index);
+      normals[cursor + 1] = normalAttr.getY(index);
+      normals[cursor + 2] = normalAttr.getZ(index);
+      cursor += 3;
+    }
+  }
+  const merged = new BufferGeometry();
+  merged.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  merged.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+  for (const geometry of opened) geometry.dispose();
+  for (const part of parts) {
+    if (!opened.includes(part)) part.dispose();
+  }
+  return merged;
+}
+
+function bake(geometry: BufferGeometry, width: number) {
+  geometry.translate(0, 0, -width / 2);
+  geometry.rotateY(-Math.PI / 2);
+  return geometry;
+}
+
+function slopedPane(ax: number, ay: number, bx: number, by: number, span: number) {
+  const length = Math.max(Math.hypot(bx - ax, by - ay), 0.05);
+  const pane = new BoxGeometry(length, 0.016, span);
+  pane.rotateZ(Math.atan2(by - ay, bx - ax));
+  pane.translate((ax + bx) / 2, (ay + by) / 2, 0);
+  return pane;
+}
+
+function buildCar(profile: Profile): CarParts {
+  const yGround = profile.wheelR * 0.42;
+  const yBelt = profile.height * profile.belt;
+  const yRoof = profile.height * 0.97;
+  const yHood = profile.height * 0.46;
+  const yRear = profile.height * profile.rear;
+  const front = along(profile, 1);
+  const rearX = along(profile, 0);
+  const shape = new Shape();
+  shape.moveTo(along(profile, 0.02), yGround);
+  shape.lineTo(rearX, yGround + 0.1);
+  shape.lineTo(rearX, yRear * 0.7);
+  shape.lineTo(along(profile, profile.tail), yRear);
+  shape.lineTo(along(profile, profile.roof), yRoof);
+  shape.lineTo(along(profile, profile.glass), yRoof);
+  shape.lineTo(along(profile, profile.hood), yBelt);
+  shape.lineTo(along(profile, 0.96), yHood);
+  shape.lineTo(front, yGround + 0.22);
+  shape.lineTo(front, yGround);
+  const frontWheel = profile.length / 2 - profile.wheelInset;
+  const rearWheel = -profile.length / 2 + profile.wheelInset;
+  const arch = profile.length * 0.05;
+  shape.lineTo(frontWheel + arch, yGround);
+  shape.quadraticCurveTo(frontWheel, yGround + profile.wheelR * 0.72, frontWheel - arch, yGround);
+  shape.lineTo(rearWheel + arch, yGround);
+  shape.quadraticCurveTo(rearWheel, yGround + profile.wheelR * 0.72, rearWheel - arch, yGround);
+  shape.closePath();
+  const shell = new ExtrudeGeometry(shape, { depth: profile.width, bevelEnabled: true, bevelThickness: 0.028, bevelSize: 0.03, bevelSegments: 2, curveSegments: 8 });
+  const bumperSpan = profile.width * 0.9;
+  const frontBumper = new BoxGeometry(0.1, 0.16, bumperSpan);
+  frontBumper.translate(front + 0.02, yGround + 0.16, profile.width / 2);
+  const rearBumper = new BoxGeometry(0.1, 0.16, bumperSpan);
+  rearBumper.translate(rearX - 0.02, yGround + 0.16, profile.width / 2);
+  const mirrorA = new BoxGeometry(0.14, 0.08, 0.18);
+  mirrorA.translate(along(profile, profile.hood - 0.02), yBelt + 0.12, -0.05);
+  const mirrorB = new BoxGeometry(0.14, 0.08, 0.18);
+  mirrorB.translate(along(profile, profile.hood - 0.02), yBelt + 0.12, profile.width + 0.05);
+  const body = mergeParts([shell, frontBumper, rearBumper, mirrorA, mirrorB].map((geometry) => bake(geometry, profile.width)));
+  const windshield = slopedPane(along(profile, profile.glass), yRoof - 0.04, along(profile, profile.hood), yBelt + 0.04, profile.width * 0.86);
+  windshield.translate(-0.02, -0.03, profile.width / 2);
+  const rearGlass = slopedPane(along(profile, profile.tail), yRear + 0.04, along(profile, profile.roof), yRoof - 0.04, profile.width * 0.84);
+  rearGlass.translate(0.02, -0.03, profile.width / 2);
+  const cabinA = along(profile, profile.roof + 0.03);
+  const cabinB = along(profile, profile.hood - 0.04);
+  const sideA = new BoxGeometry(Math.max(cabinB - cabinA, 0.2), Math.max((yRoof - yBelt) * 0.62, 0.16), 0.014);
+  sideA.translate((cabinA + cabinB) / 2, yBelt + (yRoof - yBelt) * 0.4, 0.035);
+  const sideB = sideA.clone();
+  sideB.translate(0, 0, profile.width - 0.07);
+  const glass = mergeParts([windshield, rearGlass, sideA, sideB].map((geometry) => bake(geometry, profile.width)));
+  const tires: BufferGeometry[] = [];
+  const hubs: BufferGeometry[] = [];
+  for (const wheelX of [frontWheel, rearWheel]) {
+    for (const side of [0.02, profile.width - 0.02]) {
+      const tire = new CylinderGeometry(profile.wheelR, profile.wheelR, 0.22, 14);
+      tire.rotateX(Math.PI / 2);
+      tire.translate(wheelX, profile.wheelR, side);
+      tires.push(bake(tire, profile.width));
+      const hub = new CylinderGeometry(profile.wheelR * 0.42, profile.wheelR * 0.42, 0.24, 12);
+      hub.rotateX(Math.PI / 2);
+      hub.translate(wheelX, profile.wheelR, side);
+      hubs.push(bake(hub, profile.width));
+    }
+  }
+  const heads: BufferGeometry[] = [];
+  const tails: BufferGeometry[] = [];
+  for (const side of [profile.width * 0.22, profile.width * 0.78]) {
+    const head = new BoxGeometry(0.05, 0.1, 0.26);
+    head.translate(front - 0.01, yHood * 0.95, side);
+    heads.push(bake(head, profile.width));
+    const tail = new BoxGeometry(0.04, 0.08, 0.28);
+    tail.translate(rearX + 0.01, yRear * 0.72, side);
+    tails.push(bake(tail, profile.width));
+  }
+  const grille = new BoxGeometry(0.03, 0.16, profile.width * 0.34);
+  grille.translate(front + 0.03, yHood * 0.78, profile.width / 2);
+  return {
+    body,
+    glass,
+    tire: mergeParts(tires),
+    hub: mergeParts(hubs),
+    head: mergeParts(heads),
+    tail: mergeParts(tails),
+    grille: bake(grille, profile.width),
+  };
+}
+
+function unit(seed: string) {
+  let hash = 2166136261;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash ^= seed.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) / 4294967296;
+}
+
+function paintColor(seed: string) {
+  const roll = unit(seed);
+  if (roll > 0.95) return "#166534";
+  if (roll > 0.9) return "#b91c1c";
+  const common = ["#f4f5f7", "#e7e9ed", "#c5c9d0", "#8d939b", "#2b3138", "#1c3b63"];
+  return common[Math.floor(unit(`${seed}:tone`) * common.length)] ?? common[0];
+}
+
+function Fleet({ geometry, items, paint, castShadow, children }: { geometry: BufferGeometry; items: Parked[]; paint?: boolean; castShadow?: boolean; children: ReactNode }) {
+  const ref = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    items.forEach((item, index) => {
+      position.set(item.position[0], item.position[1], item.position[2]);
+      quaternion.setFromAxisAngle(up, item.rotationY);
+      scale.set(1, 1, 1);
+      matrix.compose(position, quaternion, scale);
+      mesh.setMatrixAt(index, matrix);
+      if (paint) mesh.setColorAt(index, tint.set(item.color));
+    });
+    mesh.count = items.length;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [items, paint]);
+  if (items.length === 0) return null;
+  return (
+    <instancedMesh ref={ref} args={[geometry, undefined, items.length]} frustumCulled={false} castShadow={castShadow} raycast={() => null}>
+      {children}
+    </instancedMesh>
+  );
+}
+
+function ParkedCars({ cars, castShadow }: { cars: Parked[]; castShadow: boolean }) {
+  const models = useMemo(() => ({ sedan: buildCar(CAR_PROFILES.sedan), suv: buildCar(CAR_PROFILES.suv), hatchback: buildCar(CAR_PROFILES.hatchback) }), []);
+  useEffect(
+    () => () => {
+      for (const model of Object.values(models)) {
+        for (const geometry of Object.values(model)) geometry.dispose();
+      }
+    },
+    [models],
+  );
+  return (
+    <group>
+      {(Object.keys(models) as Variant[]).map((variant) => {
+        const subset = cars.filter((car) => car.variant === variant);
+        const model = models[variant];
+        return (
+          <group key={variant}>
+            <Fleet geometry={model.body} items={subset} paint castShadow={castShadow}>
+              <meshPhysicalMaterial color="#ffffff" metalness={0.58} roughness={0.28} clearcoat={0.82} clearcoatRoughness={0.16} />
+            </Fleet>
+            <Fleet geometry={model.glass} items={subset}>
+              <meshStandardMaterial color="#1a2836" metalness={0.45} roughness={0.08} transparent opacity={0.62} depthWrite={false} />
+            </Fleet>
+            <Fleet geometry={model.tire} items={subset} castShadow={castShadow}>
+              <meshStandardMaterial color="#1a1c1f" roughness={0.86} metalness={0.05} />
+            </Fleet>
+            <Fleet geometry={model.hub} items={subset}>
+              <meshStandardMaterial color="#d5d8de" metalness={0.72} roughness={0.28} />
+            </Fleet>
+            <Fleet geometry={model.head} items={subset}>
+              <meshStandardMaterial color="#f8fafc" emissive="#f8fafc" emissiveIntensity={0.7} toneMapped={false} />
+            </Fleet>
+            <Fleet geometry={model.tail} items={subset}>
+              <meshStandardMaterial color="#7f1d1d" emissive="#ef4444" emissiveIntensity={0.45} toneMapped={false} />
+            </Fleet>
+            <Fleet geometry={model.grille} items={subset}>
+              <meshStandardMaterial color="#15181c" metalness={0.4} roughness={0.45} />
+            </Fleet>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
 const STALL = 2.6;
 const LOT_X = 3;
 
@@ -213,43 +449,22 @@ function Parking() {
     return items;
   }, []);
   const cars = useMemo(() => {
-    const colors = ["#6e7378", "#8a847c", "#4e5960", "#9a938a", "#3f4c55", "#7a6758"];
-    const bodies: Stamp[] = [];
-    const cabins: Stamp[] = [];
-    const seats: { row: "n" | "s"; index: number }[] = [
-      { row: "n", index: 2 },
-      { row: "n", index: 4 },
-      { row: "n", index: 6 },
-      { row: "n", index: 8 },
-      { row: "n", index: 10 },
-      { row: "n", index: 12 },
-      { row: "n", index: 14 },
-      { row: "s", index: 1 },
-      { row: "s", index: 3 },
-      { row: "s", index: 5 },
-      { row: "s", index: 7 },
-      { row: "s", index: 9 },
-      { row: "s", index: 11 },
-      { row: "s", index: 13 },
-    ];
-    const variants: [number, number, number][] = [
-      [1.75, 1.25, 4.1],
-      [1.65, 1.32, 3.65],
-      [1.85, 1.55, 4.3],
-    ];
-    seats.forEach((seat, order) => {
-      const variant = variants[order % variants.length] ?? variants[0];
-      const x = stallCenter(seat.index);
-      const z = seat.row === "n" ? -4.7 : -15.4;
-      const facing = seat.row === "n" ? Math.PI : 0;
-      bodies.push({ position: [x, variant[1] / 2 + 0.08, z], scale: variant, rotationY: facing, color: colors[order % colors.length] });
-      cabins.push({
-        position: [x, variant[1] + 0.22, z + (seat.row === "n" ? -0.25 : 0.25)],
-        scale: [variant[0] * 0.86, variant[1] * 0.55, variant[2] * 0.42],
-        rotationY: facing,
-      });
-    });
-    return { bodies, cabins };
+    const parked: Parked[] = [];
+    const variants: Variant[] = ["sedan", "suv", "hatchback"];
+    for (const row of ["n", "s"] as const) {
+      for (let index = 0; index < 15; index += 1) {
+        const seed = `${row}:${index}`;
+        if (unit(seed) < 0.3) continue;
+        const nose = row === "n" ? Math.PI : 0;
+        parked.push({
+          position: [stallCenter(index), 0.02, row === "n" ? -4.7 : -15.4],
+          rotationY: unit(`${seed}:dir`) > 0.5 ? nose + Math.PI : nose,
+          color: paintColor(seed),
+          variant: variants[Math.floor(unit(`${seed}:body`) * variants.length)] ?? "sedan",
+        });
+      }
+    }
+    return parked;
   }, []);
   const poles = useMemo(() => {
     const spots: [number, number][] = [
@@ -277,12 +492,7 @@ function Parking() {
         <planeGeometry args={[2.2, 4.2]} />
         <meshBasicMaterial map={access ?? undefined} toneMapped={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
-      {quality === "low" ? null : (
-        <group>
-          <InstancedBoxes items={cars.bodies} castShadow={quality === "high"} roughness={0.55} metalness={0.35} />
-          <InstancedBoxes items={cars.cabins} color="#9eb4c6" roughness={0.12} metalness={0.1} opacity={0.85} />
-        </group>
-      )}
+      <ParkedCars cars={cars} castShadow={quality === "high"} />
       <InstancedBoxes items={poles.shafts} color="#4b5158" metalness={0.45} roughness={0.4} />
       <InstancedBoxes items={poles.heads} color="#d9dde2" metalness={0.3} roughness={0.35} />
     </group>

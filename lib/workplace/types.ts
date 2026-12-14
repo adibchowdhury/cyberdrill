@@ -96,6 +96,16 @@ export type Port = {
 
 export type InterfaceKind = "physical" | "os" | "terminal" | "management";
 
+export type InterfaceSpec = InterfaceKind | { kind: InterfaceKind; simulator?: { kind: "windows" } };
+
+export function interfaceKind(item: InterfaceSpec): InterfaceKind {
+  return typeof item === "string" ? item : item.kind;
+}
+
+export function windowsDesk(device: { interfaces: InterfaceSpec[] }) {
+  return device.interfaces.some((item) => typeof item !== "string" && item.kind === "os" && item.simulator?.kind === "windows");
+}
+
 export type RackPlacement = {
   rackId: string;
   uPosition: number;
@@ -122,8 +132,9 @@ export type Device = {
   ip?: string;
   components: Component[];
   ports: Port[];
-  interfaces: InterfaceKind[];
+  interfaces: InterfaceSpec[];
   isPlayerDesk?: boolean;
+  notes?: string;
 };
 
 export type LinkMedium = "cat6" | "fiber" | "power";

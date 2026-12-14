@@ -5,9 +5,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CanvasTexture, CatmullRomCurve3, SRGBColorSpace, TubeGeometry, Vector3 } from "three";
 import { useWorkplace } from "@/components/workplace/context";
 import { useFloorMap, useRoomLabel } from "@/components/workplace/textures";
+import { usePress } from "@/components/workplace/press";
 import { building } from "@/lib/workplace/building";
-import { BUILDING, BUILDING_CENTER, COLD_AISLES, ROOM_TRAYS, TRAY_Y, deviceFrame, worldPoint } from "@/lib/workplace/placement";
+import { BUILDING, BUILDING_CENTER, COLD_AISLES, deviceFrame, worldPoint } from "@/lib/workplace/placement";
 import { isRackPlacement, type Device, type Room, type RoomKind } from "@/lib/workplace/types";
+import { WALLS, type WallSpec } from "@/lib/workplace/walls";
 
 const THICK = 0.15;
 const TALL = 1;
@@ -17,40 +19,6 @@ const EXTERIOR_TALL = building.wallHeight;
 const FACADE = "#f3e7d6";
 const CAP = "#2a2d32";
 const OPEN = (70 * Math.PI) / 180;
-
-type Opening = { center: number; width: number; kind: "door" | "window" | "double"; swing?: number };
-
-type WallSpec = {
-  axis: "x" | "z";
-  at: number;
-  from: number;
-  to: number;
-  exterior: boolean;
-  openings: Opening[];
-};
-
-const WALLS: WallSpec[] = [
-  { axis: "z", at: 0, from: 0, to: 34, exterior: true, openings: [{ center: 3.5, width: 4.4, kind: "window" }, { center: 10.4, width: 4.2, kind: "window" }, { center: 17.3, width: 4.6, kind: "window" }, { center: 23.65, width: 3.4, kind: "window" }, { center: 30.25, width: 5.2, kind: "window" }] },
-  { axis: "z", at: 22, from: 0, to: 34, exterior: true, openings: [{ center: 3.15, width: 2.4, kind: "window" }, { center: 10, width: 3.6, kind: "window" }, { center: 17.5, width: 3.2, kind: "window" }] },
-  { axis: "x", at: 0, from: 0, to: 22, exterior: true, openings: [{ center: 3.5, width: 3.6, kind: "window" }, { center: 11, width: 1.8, kind: "double", swing: 1 }, { center: 14.8, width: 2.4, kind: "window" }, { center: 19.2, width: 2.6, kind: "window" }] },
-  { axis: "x", at: 34, from: 0, to: 22, exterior: true, openings: [{ center: 3.5, width: 4.4, kind: "window" }] },
-  { axis: "z", at: 7, from: 0, to: 34, exterior: false, openings: [{ center: 3.5, width: 0.9, kind: "door", swing: 1 }, { center: 10.4, width: 0.9, kind: "door", swing: 1 }, { center: 17.3, width: 0.9, kind: "door", swing: 1 }, { center: 23.65, width: 0.9, kind: "door", swing: 1 }, { center: 30.25, width: 0.9, kind: "door", swing: 1 }] },
-  { axis: "z", at: 9, from: 6.3, to: 21.2, exterior: false, openings: [{ center: 18.7, width: 0.9, kind: "door", swing: -1 }] },
-  { axis: "z", at: 16.7, from: 6.3, to: 21.2, exterior: false, openings: [{ center: 11.25, width: 0.9, kind: "door", swing: 1 }] },
-  { axis: "z", at: 18.2, from: 6.3, to: 21.2, exterior: false, openings: [{ center: 10.05, width: 0.9, kind: "door", swing: -1 }, { center: 17.5, width: 0.9, kind: "door", swing: -1 }] },
-  { axis: "x", at: 7, from: 0, to: 7, exterior: false, openings: [] },
-  { axis: "x", at: 13.8, from: 0, to: 7, exterior: false, openings: [] },
-  { axis: "x", at: 20.8, from: 0, to: 7, exterior: false, openings: [] },
-  { axis: "x", at: 26.5, from: 0, to: 7, exterior: false, openings: [] },
-  { axis: "x", at: 6.3, from: 9, to: 16.7, exterior: false, openings: [] },
-  { axis: "x", at: 16.2, from: 9, to: 16.7, exterior: false, openings: [] },
-  { axis: "x", at: 21.2, from: 9, to: 22, exterior: false, openings: [{ center: 17.45, width: 0.9, kind: "door", swing: 1 }] },
-  { axis: "x", at: 23.3, from: 16.7, to: 18.2, exterior: false, openings: [{ center: 17.45, width: 0.9, kind: "door", swing: 1 }] },
-  { axis: "z", at: 16.7, from: 21.2, to: 23.3, exterior: false, openings: [] },
-  { axis: "z", at: 18.2, from: 21.2, to: 23.3, exterior: false, openings: [] },
-  { axis: "x", at: 6.3, from: 18.2, to: 22, exterior: false, openings: [] },
-  { axis: "x", at: 13.8, from: 18.2, to: 22, exterior: false, openings: [] },
-];
 
 function cut(from: number, to: number, gaps: { start: number; end: number }[]) {
   const ordered = gaps.filter((gap) => gap.end > from && gap.start < to).sort((a, b) => a.start - b.start);
@@ -102,12 +70,6 @@ function WallField({ lowX, lowZ }: { lowX: number; lowZ: number }) {
                 </group>
               );
             })}
-            {wall.exterior ? null : (
-              <mesh position={wall.axis === "z" ? [(wall.from + wall.to) / 2, 3.2, wall.at] : [wall.at, 3.2, (wall.from + wall.to) / 2]} raycast={() => null}>
-                <boxGeometry args={wall.axis === "z" ? [wall.to - wall.from, 0.02, 0.04] : [0.04, 0.02, wall.to - wall.from]} />
-                <meshStandardMaterial color="#c8c4bc" roughness={0.6} />
-              </mesh>
-            )}
             {openings.map((opening) => {
               const hinge = opening.center - opening.width / 2;
               if (opening.kind === "window") {
@@ -206,18 +168,6 @@ function DoorLeaf({ hinge, width, height, rotation, flip, glass }: { hinge: [num
         <meshStandardMaterial color={glass ? "#d5eaf6" : "#f4f1ea"} roughness={glass ? 0.08 : 0.72} metalness={glass ? 0.2 : 0} transparent={glass} opacity={glass ? 0.45 : 1} />
       </mesh>
     </group>
-  );
-}
-
-function Tray({ a, b }: { a: [number, number, number]; b: [number, number, number] }) {
-  const dx = b[0] - a[0];
-  const dz = b[2] - a[2];
-  const length = Math.hypot(dx, dz);
-  return (
-    <mesh position={[(a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2]} rotation={[0, Math.atan2(dx, dz), 0]} raycast={() => null}>
-      <boxGeometry args={[0.22, 0.04, Math.max(length, 0.2)]} />
-      <meshStandardMaterial color="#8b939c" metalness={0.78} roughness={0.34} />
-    </mesh>
   );
 }
 
@@ -566,7 +516,6 @@ export function WorkplaceRooms({
   onRoom: (roomId: string) => void;
   onHover: (roomId: string | null) => void;
 }) {
-  const { level, room: active } = useWorkplace();
   const [cutaway, setCutaway] = useState("34:22");
   const cutRef = useRef(cutaway);
   useFrame(({ camera }) => {
@@ -599,31 +548,38 @@ export function WorkplaceRooms({
           <group key={room.id}>
             <RoomFloor room={room} />
             <RoomDecal room={room} />
-            <mesh
+            <RoomHit
               position={[centerX, 0.05, centerZ]}
-              rotation={[-Math.PI / 2, 0, 0]}
-              onClick={(event) => {
-                event.stopPropagation();
-                onRoom(room.id);
-              }}
-              onPointerOver={(event) => {
-                event.stopPropagation();
-                onHover(room.id);
-              }}
-              onPointerOut={() => onHover(null)}
-            >
-              <planeGeometry args={[Math.max(roomWidth - 0.3, 0.4), Math.max(roomDepth - 0.3, 0.4)]} />
-              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-            </mesh>
+              onPress={() => onRoom(room.id)}
+              onOver={() => onHover(room.id)}
+              onOut={() => onHover(null)}
+              width={Math.max(roomWidth - 0.3, 0.4)}
+              depth={Math.max(roomDepth - 0.3, 0.4)}
+            />
           </group>
         );
       })}
-      {level === "room" && active
-        ? (ROOM_TRAYS[active.id] ?? []).map((segment) => (
-            <Tray key={segment.map((point) => point.join(",")).join("|")} a={segment[0] ?? [0, TRAY_Y, 0]} b={segment[1] ?? [0, TRAY_Y, 0]} />
-          ))
-        : null}
     </group>
+  );
+}
+
+function RoomHit({ position, onPress, onOver, onOut, width, depth }: { position: [number, number, number]; onPress: () => void; onOver: () => void; onOut: () => void; width: number; depth: number }) {
+  const press = usePress(onPress);
+  return (
+    <mesh
+      position={position}
+      rotation={[-Math.PI / 2, 0, 0]}
+      onPointerDown={press.onPointerDown}
+      onPointerUp={press.onPointerUp}
+      onPointerOver={(event) => {
+        event.stopPropagation();
+        onOver();
+      }}
+      onPointerOut={onOut}
+    >
+      <planeGeometry args={[width, depth]} />
+      <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+    </mesh>
   );
 }
 

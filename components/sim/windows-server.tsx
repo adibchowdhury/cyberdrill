@@ -56,6 +56,9 @@ export function WindowsServer({
   title,
   eyebrow,
   backHref,
+  storeId,
+  hostname,
+  freePlay = false,
 }: {
   path: string;
   phase: string;
@@ -64,6 +67,9 @@ export function WindowsServer({
   title: string;
   eyebrow: string;
   backHref: string;
+  storeId?: string;
+  hostname?: string;
+  freePlay?: boolean;
 }) {
   const definition = findSimProject(path, phase, module, project);
   useEffect(() => {
@@ -79,19 +85,41 @@ export function WindowsServer({
       <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center text-white min-[900px]:hidden">
         <p className="max-w-sm text-base">This simulation needs a larger screen. Open it on a laptop or desktop to continue.</p>
         <Link href={backHref} className="text-sm font-medium text-[#93c5fd] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#93c5fd]">
-          Back to learning path
+          {freePlay ? "Leave desk" : "Back to learning path"}
         </Link>
       </div>
       <div className="hidden h-full min-[900px]:block">
-        {definition ? <Machine definition={definition} title={title} eyebrow={eyebrow} backHref={backHref} /> : null}
+        {definition ? <Machine definition={definition} title={title} eyebrow={eyebrow} backHref={backHref} storeId={storeId} hostname={hostname} freePlay={freePlay} /> : null}
       </div>
     </div>
   );
 }
 
-function Machine({ definition, title, eyebrow, backHref }: { definition: SimProject; title: string; eyebrow: string; backHref: string }) {
+function Machine({
+  definition,
+  title,
+  eyebrow,
+  backHref,
+  storeId,
+  hostname,
+  freePlay = false,
+}: {
+  definition: SimProject;
+  title: string;
+  eyebrow: string;
+  backHref: string;
+  storeId?: string;
+  hostname?: string;
+  freePlay?: boolean;
+}) {
+  const persistId = storeId ?? definition.machine.id;
+  const createMachine = () => {
+    const next = definition.machine.create();
+    if (!hostname) return next;
+    return { ...next, hostname, env: { ...next.env, COMPUTERNAME: hostname } };
+  };
   const [ready, setReady] = useState(false);
-  const [state, rawDispatch] = useStateMachine(definition.machine.create);
+  const [state, rawDispatch] = useStateMachine(createMachine);
   const [phase, setPhase] = useState<"lock" | "signin" | "desktop" | "restarting" | "shutdown" | "off">("lock");
   const [status, setStatus] = useState("Progress saved");
   const [saveInfo, setSaveInfo] = useState<{ bytes: number; ms: number } | null>(null);
@@ -120,7 +148,7 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void store.load(definition.machine.id).then((saved) => {
+      void store.load(persistId).then((saved) => {
         if (saved) {
           stateRef.current = saved;
           rawDispatch({ action: { type: "replace", state: saved }, now: "" });
@@ -129,7 +157,7 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
       });
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [definition.machine.id, rawDispatch]);
+  }, [persistId, rawDispatch]);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -163,7 +191,7 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
     }
     const show = window.setTimeout(() => setStatus("Saving..."), 0);
     const timer = window.setTimeout(() => {
-      void store.save(definition.machine.id, state).then((info) => {
+      void store.save(persistId, state).then((info) => {
         setSaveInfo(info);
         setStatus("Progress saved");
       });
@@ -172,7 +200,7 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
       window.clearTimeout(show);
       window.clearTimeout(timer);
     };
-  }, [definition.machine.id, ready, state]);
+  }, [persistId, ready, state]);
 
   useEffect(() => {
     const onChange = () => setFull(document.fullscreenElement === rootRef.current);
@@ -243,8 +271,8 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
 
   function resetMachine() {
     skipSave.current = true;
-    void store.clear(definition.machine.id);
-    dispatch({ type: "replace", state: definition.machine.create() });
+    void store.clear(persistId);
+    dispatch({ type: "replace", state: createMachine() });
     setPhase("lock");
     setResetOpen(false);
   }
@@ -270,18 +298,22 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
           >
             {status}
           </span>
-          <button type="button" className={chromeButton} aria-pressed={!state.workspace.ticket.hidden} onClick={() => dispatch({ type: "workspace.ticket", patch: { hidden: !state.workspace.ticket.hidden } })}>
-            Ticket
-          </button>
+          {freePlay ? null : (
+            <button type="button" className={chromeButton} aria-pressed={!state.workspace.ticket.hidden} onClick={() => dispatch({ type: "workspace.ticket", patch: { hidden: !state.workspace.ticket.hidden } })}>
+              Ticket
+            </button>
+          )}
           <button type="button" className={chromeButton} onClick={() => setResetOpen(true)}>
             Reset
           </button>
           <button type="button" className={chromeButton} onClick={() => void toggleFull()}>
             {full ? "Exit full screen" : "Full screen"}
           </button>
-          <Link href={backHref} className={chromeButton}>
-            Exit
-          </Link>
+          {freePlay ? null : (
+            <Link href={backHref} className={chromeButton}>
+              Exit
+            </Link>
+          )}
         </header>
         <div ref={screenRef} className="relative min-h-0 flex-1" style={{ fontFamily: '"Segoe UI Variable", "Segoe UI", system-ui, sans-serif' }}>
           <Wallpaper src={definition.machine.wallpaper} />
@@ -294,18 +326,18 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
           {phase === "off" ? <OffScreen onStart={() => setPhase("lock")} /> : null}
           {phase === "lock" ? <LockScreen wallpaper={definition.machine.wallpaper} onContinue={() => setPhase("signin")} /> : null}
           {phase === "signin" ? <SignIn wallpaper={definition.machine.wallpaper} password={definition.machine.administratorPassword} onSuccess={enterDesktop} /> : null}
-          {phase === "lock" || phase === "signin" || phase === "desktop" ? <TicketPanel project={definition} backHref={backHref} /> : null}
+          {!freePlay && (phase === "lock" || phase === "signin" || phase === "desktop") ? <TicketPanel project={definition} backHref={backHref} /> : null}
         </div>
       </div>
       {resetOpen ? (
-        <Dialog title="Reset this project?" onClose={() => setResetOpen(false)}>
-          <p className="mt-3 text-sm">Your progress will be erased and the server will start fresh.</p>
+        <Dialog title={freePlay ? "Reset this computer?" : "Reset this project?"} onClose={() => setResetOpen(false)}>
+          <p className="mt-3 text-sm">{freePlay ? "The saved desktop will be erased and this computer will start fresh." : "Your progress will be erased and the server will start fresh."}</p>
           <div className={dialogFooter}>
             <button type="button" className={dialogButton} onClick={() => setResetOpen(false)}>
               Cancel
             </button>
             <button type="button" className="inline-flex h-8 items-center rounded bg-[#c42b1c] px-4 text-sm font-semibold text-white outline-none hover:bg-[#a4262c] focus-visible:ring-2 focus-visible:ring-[#c42b1c]" onClick={resetMachine}>
-              Reset project
+              {freePlay ? "Reset computer" : "Reset project"}
             </button>
           </div>
         </Dialog>

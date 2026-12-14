@@ -6,11 +6,12 @@ import { WorkplaceScene } from "@/components/workplace/scene";
 import { useWorkplace } from "@/components/workplace/context";
 
 export function WorkplaceCanvas({ visible }: { visible: boolean }) {
-  const { quality, closeRack, level } = useWorkplace();
+  const { quality, closeRack, level, network, reduced, suspended } = useWorkplace();
+  const frameloop = !visible || suspended ? "never" : network === "traffic" && !reduced ? "always" : "demand";
   return (
     <Canvas
       shadows={quality === "high"}
-      frameloop={visible ? "always" : "never"}
+      frameloop={frameloop}
       dpr={quality === "high" ? [1, 1.5] : 1}
       orthographic
       camera={{ zoom: 12, position: [48, 40, 48], near: 1, far: 400 }}

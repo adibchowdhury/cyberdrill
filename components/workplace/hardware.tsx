@@ -5,6 +5,7 @@ import { RoundedBox } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Color, Group, InstancedMesh, Object3D, SRGBColorSpace } from "three";
 import { useWorkplace } from "@/components/workplace/context";
+import { usePress } from "@/components/workplace/press";
 import { deviceFrame, portLocal, rackDepth, rackFootprint, rackHeight, rackStyle, rackWidth, worldPoint, type Frame } from "@/lib/workplace/placement";
 import { isRackPlacement, type Device, type Rack } from "@/lib/workplace/types";
 import { drawDashboard, usePerforation, type DashboardKind } from "@/components/workplace/textures";
@@ -21,11 +22,16 @@ function coat(base: string, metalness: number, roughness: number) {
 function RackDoor({ open, reduced, width, height, depth }: { open: boolean; reduced: boolean; width: number; height: number; depth: number }) {
   const hinge = useRef<Group>(null);
   const alpha = usePerforation();
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const node = hinge.current;
     if (!node) return;
     const target = open ? -1.15 : 0;
-    node.rotation.y = reduced ? target : node.rotation.y + (target - node.rotation.y) * (1 - Math.exp(-delta * 7));
+    if (reduced || Math.abs(target - node.rotation.y) < 0.001) {
+      node.rotation.y = target;
+      return;
+    }
+    node.rotation.y += (target - node.rotation.y) * (1 - Math.exp(-delta * 7));
+    state.invalidate();
   });
   return (
     <group ref={hinge} position={[-width / 2, height / 2, depth / 2 + 0.01]}>
@@ -157,14 +163,20 @@ export function RackMesh({ rack, open, reduced }: { rack: Rack; open: boolean; r
 
 function Cover({ open, reduced, width, depth }: { open: boolean; reduced: boolean; width: number; depth: number }) {
   const lid = useRef<Group>(null);
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const node = lid.current;
     if (!node) return;
     const lift = open ? 0.16 : 0;
     const tilt = open ? -0.9 : 0;
-    const blend = reduced ? 1 : 1 - Math.exp(-delta * 7);
+    if (reduced || (Math.abs(lift - node.position.y) < 0.001 && Math.abs(tilt - node.rotation.x) < 0.001)) {
+      node.position.y = lift;
+      node.rotation.x = tilt;
+      return;
+    }
+    const blend = 1 - Math.exp(-delta * 7);
     node.position.y += (lift - node.position.y) * blend;
     node.rotation.x += (tilt - node.rotation.x) * blend;
+    state.invalidate();
   });
   return (
     <group ref={lid} position={[0, 0.02, -depth * 0.15]}>
@@ -446,55 +458,102 @@ function Internals({ device, size }: { device: Device; size: [number, number, nu
   );
 }
 
+function PortHit({ device, port, local, lit }: { device: Device; port: Device["ports"][number]; local: [number, number, number]; lit: boolean }) {
+  const { setHover, highlightPort } = useWorkplace();
+  const press = usePress(() => highlightPort(device.id, port.id));
+  return (
+    <mesh
+      position={local}
+      onPointerDown={press.onPointerDown}
+      onPointerUp={press.onPointerUp}
+      onPointerOver={(event) => {
+        event.stopPropagation();
+        setHover({ kind: "port", deviceId: device.id, id: port.id });
+      }}
+      onPointerOut={() => setHover(null)}
+    >
+      <boxGeometry args={port.kind === "sfp" ? [0.018, 0.012, 0.02] : [0.014, 0.012, 0.016]} />
+      <meshStandardMaterial color={lit ? "#fbbf24" : port.kind === "power" ? "#111111" : "#1f2933"} emissive={lit ? "#fbbf24" : "#000000"} emissiveIntensity={lit ? 0.8 : 0} />
+    </mesh>
+  );
+}
+
 function PortHits({ device, size }: { device: Device; size: [number, number, number] }) {
-  const { setHover, highlightPort, hover } = useWorkplace();
+  const { hover } = useWorkplace();
   return (
     <group>
-      {device.ports.map((port) => {
-        const local = portLocal(device, port, size);
-        const lit = hover?.kind === "port" && hover.id === port.id;
-        return (
-          <mesh
-            key={port.id}
-            position={local}
-            onPointerOver={(event) => {
-              event.stopPropagation();
-              setHover({ kind: "port", deviceId: device.id, id: port.id });
-            }}
-            onPointerOut={() => setHover(null)}
-            onClick={(event) => {
-              event.stopPropagation();
-              highlightPort(device.id, port.id);
-            }}
-          >
-            <boxGeometry args={port.kind === "sfp" ? [0.018, 0.012, 0.02] : [0.014, 0.012, 0.016]} />
-            <meshStandardMaterial color={lit ? "#fbbf24" : port.kind === "power" ? "#111111" : "#1f2933"} emissive={lit ? "#fbbf24" : "#000000"} emissiveIntensity={lit ? 0.8 : 0} />
-          </mesh>
-        );
-      })}
+      {device.ports.map((port) => (
+        <PortHit key={port.id} device={device} port={port} local={portLocal(device, port, size)} lit={hover?.kind === "port" && hover.id === port.id} />
+      ))}
     </group>
   );
 }
 
+export function DeviceFigure({ device, size, reduced = true }: { device: Device; size: [number, number, number]; reduced?: boolean }) {
+  return (
+    <>
+      {device.kind === "workstation" || device.kind === "laptop" ? <Desk device={device} /> : null}
+      {device.kind === "employee" ? <Person seed={device.id} /> : null}
+      {device.kind === "printer" ? <Printer /> : null}
+      {device.kind === "access-point" ? <AccessPoint /> : null}
+      {device.kind === "laptop-cart" ? <LaptopCart /> : null}
+      {device.kind === "pdu" ? <Pdu /> : null}
+      {device.kind === "crac" ? <Crac reduced={reduced} /> : null}
+      {device.kind === "fiber-enclosure" ? <FiberBox /> : null}
+      {device.kind === "video-wall" ? <VideoWall /> : null}
+      {device.kind === "kiosk" ? <Kiosk /> : null}
+      {device.kind === "badge-reader" ? <BadgeReader /> : null}
+      {device.kind === "secure-storage" ? <SecureCabinet /> : null}
+      {device.kind === "phone" ? <DeskPhone /> : null}
+      {device.kind === "display" ? <WallDisplay /> : null}
+      {device.kind === "conference-bar" ? <ConferenceBar /> : null}
+      {device.kind === "presentation" ? <PresentationPuck /> : null}
+      {device.kind === "conference-table" ? <ConferenceTable /> : null}
+      {device.kind === "spare-equipment" ? <SpareGear device={device} /> : null}
+      {device.kind === "sensor" ? <SensorPanel role={device.role} /> : null}
+      {device.kind === "ups" && !isRackPlacement(device.placement) ? <UpsCabinet /> : null}
+      {device.kind === "cable-manager" && !isRackPlacement(device.placement) ? <VerticalManager /> : null}
+      {device.kind === "patch-panel" && !isRackPlacement(device.placement) ? <WallPatch /> : null}
+      {device.kind === "generator" ? <Generator /> : null}
+      {device.kind === "transfer-switch" ? <TransferSwitch /> : null}
+      {device.kind === "condenser" ? <Condenser /> : null}
+      {device.kind === "transformer" ? <Transformer /> : null}
+      {isRackPlacement(device.placement) ? <Chassis device={device} size={size} /> : null}
+    </>
+  );
+}
+
 export function DeviceMesh({ device }: { device: Device }) {
-  const { env, level, room, device: active, openRackId, coverOn, facing, reduced, hover, setHover, activateDevice } = useWorkplace();
+  const { env, level, room, device: active, openRackId, coverOn, facing, reduced, hover, setHover, activateDevice, editing, editSelection, selectEdit } = useWorkplace();
   const frame = deviceFrame(env.config, device);
   const group = useRef<Group>(null);
   const slide = useRef<Group>(null);
   const selected = active?.id === device.id;
   const rackId = isRackPlacement(device.placement) ? device.placement.rackId : null;
   const rackOpen = rackId !== null && openRackId === rackId;
-  const clickable = level === "room" && room?.id === device.roomId && (rackId === null || rackOpen);
+  const editable = device.kind !== "employee" && device.kind !== "conference-table";
+  const clickable = editing ? editable : level === "room" && room?.id === device.roomId && (rackId === null || rackOpen);
   const reversible = isRackPlacement(device.placement);
   const screen = device.kind === "workstation" || device.kind === "laptop" || device.kind === "kiosk" || device.kind === "display";
+  const picked = editing && editSelection?.kind === "device" && editSelection.id === device.id;
+  const press = usePress(() => {
+    if (editing) {
+      if (editable) selectEdit({ kind: "device", id: device.id });
+      return;
+    }
+    activateDevice(device.id);
+  });
 
   useFrame((state, delta) => {
     const node = group.current;
     const tray = slide.current;
     if (tray && rackId) {
       const target = selected ? 0.48 : 0;
-      const blend = reduced ? 1 : 1 - Math.exp(-delta * 7);
-      tray.position.z += (target - tray.position.z) * blend;
+      if (reduced || Math.abs(target - tray.position.z) < 0.001) tray.position.z = target;
+      else {
+        tray.position.z += (target - tray.position.z) * (1 - Math.exp(-delta * 7));
+        state.invalidate();
+      }
     }
     if (!node) return;
     let yaw = frame.rotationY;
@@ -515,43 +574,15 @@ export function DeviceMesh({ device }: { device: Device }) {
   return (
     <group ref={group} position={frame.position} rotation={[0, frame.rotationY, 0]}>
       <group ref={slide}>
-        {device.kind === "workstation" || device.kind === "laptop" ? <Desk device={device} /> : null}
-        {device.kind === "employee" ? <Person seed={device.id} /> : null}
-        {device.kind === "printer" ? <Printer /> : null}
-        {device.kind === "access-point" ? <AccessPoint /> : null}
-        {device.kind === "laptop-cart" ? <LaptopCart /> : null}
-        {device.kind === "pdu" ? <Pdu /> : null}
-        {device.kind === "crac" ? <Crac reduced={reduced} /> : null}
-        {device.kind === "fiber-enclosure" ? <FiberBox /> : null}
-        {device.kind === "video-wall" ? <VideoWall /> : null}
-        {device.kind === "kiosk" ? <Kiosk /> : null}
-        {device.kind === "badge-reader" ? <BadgeReader /> : null}
-        {device.kind === "secure-storage" ? <SecureCabinet /> : null}
-        {device.kind === "phone" ? <DeskPhone /> : null}
-        {device.kind === "display" ? <WallDisplay /> : null}
-        {device.kind === "conference-bar" ? <ConferenceBar /> : null}
-        {device.kind === "presentation" ? <PresentationPuck /> : null}
-        {device.kind === "conference-table" ? <ConferenceTable /> : null}
-        {device.kind === "spare-equipment" ? <SpareGear device={device} /> : null}
-        {device.kind === "sensor" ? <SensorPanel role={device.role} /> : null}
-        {device.kind === "ups" && !isRackPlacement(device.placement) ? <UpsCabinet /> : null}
-        {device.kind === "cable-manager" && !isRackPlacement(device.placement) ? <VerticalManager /> : null}
-        {device.kind === "patch-panel" && !isRackPlacement(device.placement) ? <WallPatch /> : null}
-        {device.kind === "generator" ? <Generator /> : null}
-        {device.kind === "transfer-switch" ? <TransferSwitch /> : null}
-        {device.kind === "condenser" ? <Condenser /> : null}
-        {device.kind === "transformer" ? <Transformer /> : null}
-        {isRackPlacement(device.placement) ? <Chassis device={device} size={frame.size} /> : null}
+        <DeviceFigure device={device} size={frame.size} reduced={reduced} />
         {selected && reversible ? <Cover open={!coverOn} reduced={reduced} width={frame.size[0]} depth={frame.size[2]} /> : null}
         {selected && !coverOn ? <Internals device={device} size={frame.size} /> : null}
         {selected ? <PortHits device={device} size={frame.size} /> : null}
-        {hovered ? <Outline size={frame.size} /> : null}
+        {hovered || picked ? <Outline size={frame.size} /> : null}
         {clickable ? (
           <mesh
-            onClick={(event) => {
-              event.stopPropagation();
-              activateDevice(device.id);
-            }}
+            onPointerDown={press.onPointerDown}
+            onPointerUp={press.onPointerUp}
             onPointerOver={(event) => {
               event.stopPropagation();
               setHover({ kind: "device", id: device.id });
@@ -1041,7 +1072,7 @@ function VideoWall() {
 }
 
 export function MarkerField() {
-  const { env, device, quality, reduced } = useWorkplace();
+  const { env, device, quality, reduced, suspended } = useWorkplace();
   const mesh = useRef<InstancedMesh>(null);
   const items = useMemo(() => {
     const leds: { position: [number, number, number]; color: string; phase: number; speed: number }[] = [];
@@ -1079,7 +1110,7 @@ export function MarkerField() {
 
   useFrame(({ clock }) => {
     const current = mesh.current;
-    if (!current?.instanceColor) return;
+    if (suspended || !current?.instanceColor) return;
     const blink = quality === "high" && !reduced;
     items.leds.forEach((led, index) => {
       const on = !blink || Math.sin(clock.elapsedTime * led.speed + led.phase) > 0.15;

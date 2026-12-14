@@ -1,5 +1,5 @@
 import { building } from "@/lib/workplace/building";
-import type { Component, Device, DeviceKind, InterfaceKind, Link, Port, PortKind, Rack } from "@/lib/workplace/types";
+import type { Component, Device, DeviceKind, InterfaceKind, InterfaceSpec, Link, Port, PortKind, Rack } from "@/lib/workplace/types";
 import { validateEnvironment } from "@/lib/workplace/validate";
 import { facilityDevices, facilityLinks, facilityRacks } from "@/lib/workplace/environments/facility";
 
@@ -35,7 +35,7 @@ function device(input: {
   ip?: string;
   components?: Component[];
   ports?: Port[];
-  interfaces: InterfaceKind[];
+  interfaces: InterfaceSpec[];
   isPlayerDesk?: boolean;
 }): Device {
   return {
@@ -110,6 +110,7 @@ function desk(input: {
   personRole: string;
   personId: string;
   player?: boolean;
+  windows?: boolean;
 }) {
   devices.push(
     device({
@@ -121,7 +122,7 @@ function desk(input: {
       role: input.player ? input.personRole : input.role,
       os: input.kind === "laptop" ? "Windows 11 (simulated)" : "Windows 11 (simulated)",
       ip: input.ip,
-      interfaces: ["physical", "os", "terminal"],
+      interfaces: input.windows ? ["physical", { kind: "os", simulator: { kind: "windows" } }, "terminal"] : ["physical", "os", "terminal"],
       ports: ports(input.id, [{ kind: "rj45", prefix: "GE", count: 1 }, { kind: "power", prefix: "PWR", count: 1 }]),
       components: parts(input.id, [
         { kind: "nic", slot: "NIC1", label: "NIC 1" },
@@ -156,7 +157,7 @@ function endpoint(input: { id: string; kind: DeviceKind; model: string; roomId: 
   if (input.wire !== false) homeRun(input.id);
 }
 
-function pod(roomId: string, prefix: string, kind: "workstation" | "laptop", xs: [number, number], zs: [number, number], subnet: string, people: [string, string, string][]) {
+function pod(roomId: string, prefix: string, kind: "workstation" | "laptop", xs: [number, number], zs: [number, number], subnet: string, people: [string, string, string][], windows = false) {
   const seats: [number, number, number][] = [
     [xs[0], zs[0], 0],
     [xs[1], zs[0], 0],
@@ -180,6 +181,7 @@ function pod(roomId: string, prefix: string, kind: "workstation" | "laptop", xs:
       personRole: person[1],
       personId: `${prefix}-EMP${number}`,
       player: person[2] === "player",
+      windows,
     });
   });
 }
@@ -244,7 +246,7 @@ pod("it-operations", "HL-IT", "workstation", [9.4, 12.2], [11.5, 14.2], "100", [
   ["Jordan Ellis", "Help Desk Technician", ""],
   ["Samir Patel", "Network Administrator", ""],
   ["Quinn Alvarez", "Security Analyst", ""],
-]);
+], true);
 endpoint({ id: "HL-IT-DSP01", kind: "video-wall", model: "Harborline Operations Display", roomId: "it-operations", position: [6.55, 1.2, 12.8], rotationY: Math.PI / 2, role: "Monitoring display", ip: "10.20.100.21" });
 endpoint({ id: "HL-IT-PRN01", kind: "printer", model: "CD-MFP Multifunction Printer", roomId: "it-operations", position: [14.9, 0.51, 15.6], rotationY: Math.PI, role: "Shared multifunction printer", ip: "10.20.100.22" });
 endpoint({ id: "HL-IT-AP01", kind: "access-point", model: "CD-AP360 Access Point", roomId: "it-operations", position: [11.2, 2.55, 12.8], role: "Wireless access point", os: "AP firmware", ip: "10.20.100.31" });

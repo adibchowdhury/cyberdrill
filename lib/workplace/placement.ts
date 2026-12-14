@@ -17,8 +17,6 @@ export type Frame = {
   size: [number, number, number];
 };
 
-export const TRAY_Y = 2.6;
-
 export const BUILDING = { minX: 0, maxX: 34, minZ: 0, maxZ: 22 };
 
 export const BUILDING_CENTER: [number, number] = [(BUILDING.minX + BUILDING.maxX) / 2, (BUILDING.minZ + BUILDING.maxZ) / 2];
@@ -31,8 +29,6 @@ export const COLD_AISLES = [
   { minX: 23.45, maxX: 24.6, minZ: 9.85, maxZ: 14.25 },
   { minX: 27.9, maxX: 29.05, minZ: 9.85, maxZ: 14.25 },
 ];
-
-const CORRIDOR_Z = [8, 17.45] as const;
 
 export function rackHeight(units: number) {
   if (units >= 40) return 2;
@@ -200,33 +196,6 @@ export function roomCenter(room: { bounds: { min: [number, number]; max: [number
   return [(room.bounds.min[0] + room.bounds.max[0]) / 2, (room.bounds.min[1] + room.bounds.max[1]) / 2];
 }
 
-export function nearestTrayPoint(x: number, z: number): [number, number, number] {
-  const cx = Math.min(Math.max(x, BUILDING.minX), BUILDING.maxX);
-  const edge = Math.abs(z - CORRIDOR_Z[0]) <= Math.abs(z - CORRIDOR_Z[1]) ? CORRIDOR_Z[0] : CORRIDOR_Z[1];
-  return [cx, TRAY_Y, edge];
-}
-
-function alongCorridor(from: [number, number, number], to: [number, number, number]): [number, number, number][] {
-  if (Math.abs(from[2] - to[2]) < 0.08) return [from, to];
-  return [from, [from[0], TRAY_Y, to[2]], to];
-}
-
-export const ROOM_TRAYS: Record<string, [number, number, number][][]> = {};
-
-export function linkRoute(config: EnvironmentConfig, link: Link): [number, number, number][] {
-  const fromDevice = config.devices.find((device) => device.id === link.from.deviceId);
-  const toDevice = config.devices.find((device) => device.id === link.to.deviceId);
-  const fromPort = fromDevice?.ports.find((port) => port.id === link.from.portId);
-  const toPort = toDevice?.ports.find((port) => port.id === link.to.portId);
-  if (!fromDevice || !toDevice || !fromPort || !toPort) return [];
-  const start = portWorld(config, fromDevice, fromPort);
-  const end = portWorld(config, toDevice, toPort);
-  const upStart: [number, number, number] = [start[0], TRAY_Y, start[2]];
-  const upEnd: [number, number, number] = [end[0], TRAY_Y, end[2]];
-  const tray = alongCorridor(nearestTrayPoint(start[0], start[2]), nearestTrayPoint(end[0], end[2]));
-  return [start, upStart, ...tray, upEnd, end];
-}
-
 export function inRackCable(config: EnvironmentConfig, link: Link) {
   const fromDevice = config.devices.find((device) => device.id === link.from.deviceId);
   const toDevice = config.devices.find((device) => device.id === link.to.deviceId);
@@ -244,15 +213,6 @@ export function inRackCable(config: EnvironmentConfig, link: Link) {
   return [start, lift, end];
 }
 
-export function dropRoute(config: EnvironmentConfig, deviceId: string) {
-  const device = config.devices.find((item) => item.id === deviceId);
-  const port = device?.ports[0];
-  if (!device || !port) return null;
-  const start = portWorld(config, device, port);
-  const top: [number, number, number] = [start[0], TRAY_Y, start[2]];
-  return [start, top, nearestTrayPoint(start[0], start[2])];
-}
-
 export function sameRoomCable(config: EnvironmentConfig, link: Link) {
   const local = inRackCable(config, link);
   if (local) return local;
@@ -265,27 +225,6 @@ export function sameRoomCable(config: EnvironmentConfig, link: Link) {
   const end = portWorld(config, toDevice, toPort);
   const mid: [number, number, number] = [(start[0] + end[0]) / 2, Math.max(start[1], end[1]) + 0.18, (start[2] + end[2]) / 2];
   return [start, mid, end];
-}
-
-export function externalDrops(config: EnvironmentConfig) {
-  const drops = new Map<string, { id: string; color: string; points: [number, number, number][] }>();
-  for (const link of config.links) {
-    if (inRackCable(config, link)) continue;
-    for (const end of [link.from.deviceId, link.to.deviceId]) {
-      const device = config.devices.find((item) => item.id === end);
-      if (!device) continue;
-      const rack = rackOf(config, device);
-      const key = rack?.id ?? device.id;
-      if (drops.has(key)) continue;
-      const frame = deviceFrame(config, device);
-      const x = rack ? rack.position[0] : frame.position[0];
-      const z = rack ? rack.position[2] : frame.position[2];
-      const y = rack ? rack.position[1] + rackHeight(rack.units) : frame.position[1] + frame.size[1] / 2;
-      const top: [number, number, number] = [x, TRAY_Y, z];
-      drops.set(key, { id: key, color: link.color, points: [[x, y, z], top] });
-    }
-  }
-  return [...drops.values()];
 }
 
 export function roomPairKey(roomA: string, roomB: string) {

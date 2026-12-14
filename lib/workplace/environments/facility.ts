@@ -11,13 +11,6 @@ const NET = ["physical", "terminal", "management"] as InterfaceKind[];
 const EDGE = ["physical", "management"] as InterfaceKind[];
 const BODY = ["physical"] as InterfaceKind[];
 
-export const DC_ROWS = {
-  A: { min: [24.55, 9.8] as [number, number], max: [25.75, 14.3] as [number, number] },
-  B: { min: [22.3, 9.8] as [number, number], max: [23.5, 14.3] as [number, number] },
-  C: { min: [26.75, 9.8] as [number, number], max: [27.95, 14.3] as [number, number] },
-  D: { min: [29.0, 9.8] as [number, number], max: [30.2, 14.3] as [number, number] },
-};
-
 const ROW_X = { A: 25.15, B: 22.9, C: 27.35, D: 29.6 } as const;
 const ROW_ROT = { A: -Math.PI / 2, B: Math.PI / 2, C: Math.PI / 2, D: -Math.PI / 2 } as const;
 const ZS = [10.15, 10.9, 11.65, 12.4, 13.15, 13.9];

@@ -7,7 +7,7 @@ import type { CameraControls as CameraControlsType } from "@react-three/drei";
 import { Box3, MathUtils, OrthographicCamera, Vector3 } from "three";
 import { useWorkplace } from "@/components/workplace/context";
 import { building } from "@/lib/workplace/building";
-import { BUILDING, BUILDING_CENTER, deviceFrame, roomCenter } from "@/lib/workplace/placement";
+import { BUILDING, BUILDING_CENTER, deviceFrame, roomCenter, worldPoint } from "@/lib/workplace/placement";
 
 const ISO_ELEVATION = Math.atan(1 / Math.SQRT2);
 const ISO_POLAR = Math.PI / 2 - ISO_ELEVATION;
@@ -81,28 +81,29 @@ function workplaceZoom(width: number, height: number, azimuth: number) {
 export function CameraRig() {
   const controls = useRef<CameraControlsType>(null);
   const viewport = useThree((state) => state.size);
-  const { level, room, device, env, reduced, command, commandId } = useWorkplace();
+  const invalidate = useThree((state) => state.invalidate);
+  const { level, room, device, simDevice, using, env, reduced, command, commandId } = useWorkplace();
   const seen = useRef(0);
   const pending = useRef(command);
   const reducedRef = useRef(reduced);
   const snap = useRef(HOME_AZIMUTH);
   const levelRef = useRef(level);
+  const usingRef = useRef(using);
   const keys = useRef(new Set<string>());
   const sizeRef = useRef(viewport);
-  const framed = useRef<{ min: [number, number]; max: [number, number] } | null>(null);
   const zoomAzimuth = useRef(HOME_AZIMUTH);
 
   useEffect(() => {
     reducedRef.current = reduced;
     levelRef.current = level;
+    usingRef.current = using;
     sizeRef.current = viewport;
-  }, [level, reduced, viewport]);
+  }, [level, reduced, using, viewport]);
 
   useEffect(() => {
     if (!command || commandId === seen.current) return;
     seen.current = commandId;
     pending.current = command;
-    if (command.type === "frame") framed.current = command.bounds;
   }, [command, commandId]);
 
   useEffect(() => {
@@ -156,15 +157,22 @@ export function CameraRig() {
       return;
     }
 
+    if (using && simDevice) {
+      const frame = deviceFrame(env.config, simDevice);
+      const look = worldPoint(frame, [0, 0.4, 0.29]);
+      const polar = MathUtils.degToRad(78);
+      const zoom = Math.min((width * 0.9) / 1.15, (height * 0.7) / 0.42);
+      current.smoothTime = smooth ? 0.6 : 0;
+      current.minPolarAngle = MathUtils.degToRad(70);
+      current.maxPolarAngle = MathUtils.degToRad(85);
+      current.maxZoom = Math.max(90, zoom);
+      pose(ISO_DISTANCE, frame.rotationY + Math.PI, polar, target.set(look[0], look[1], look[2]));
+      void current.setLookAt(eye.x, eye.y, eye.z, target.x, target.y, target.z, smooth);
+      void current.zoomTo(zoom, smooth);
+      return;
+    }
+
     if (room) {
-      const focus = room.id === "datacenter" ? framed.current : null;
-      framed.current = null;
-      if (focus) {
-        pose(ISO_DISTANCE, snap.current, ISO_POLAR, target.set((focus.min[0] + focus.max[0]) / 2, 1.1, (focus.min[1] + focus.max[1]) / 2));
-        void current.setLookAt(eye.x, eye.y, eye.z, target.x, target.y, target.z, smooth);
-        void current.zoomTo(fitZoom(width, height, focus.max[0] - focus.min[0] + 1.6, focus.max[1] - focus.min[1] + 1.6, 0.8, 2.2), smooth);
-        return;
-      }
       const [cx, cz] = roomCenter(room);
       const widthM = room.bounds.max[0] - room.bounds.min[0];
       const depthM = room.bounds.max[1] - room.bounds.min[1];
@@ -172,13 +180,15 @@ export function CameraRig() {
       void current.setLookAt(eye.x, eye.y, eye.z, target.x, target.y, target.z, smooth);
       void current.zoomTo(fitZoom(width, height, widthM + 1.4, depthM + 1.4, 0.78, 2.2), smooth);
     }
-  }, [device, env, level, room, viewport]);
+  }, [device, env, level, room, simDevice, using, viewport]);
 
   useEffect(() => {
     const current = controls.current;
     if (!current) return;
     const onRest = () => {
-      if (levelRef.current === "equipment") return;
+      if (levelRef.current === "equipment" || usingRef.current) return;
+      const turned = Math.atan2(Math.sin(current.azimuthAngle - snap.current), Math.cos(current.azimuthAngle - snap.current));
+      if (Math.abs(turned) > 0.08) return;
       current.minAzimuthAngle = current.azimuthAngle;
       current.maxAzimuthAngle = current.azimuthAngle;
       snap.current = current.azimuthAngle;
@@ -189,6 +199,7 @@ export function CameraRig() {
 
   useEffect(() => {
     function down(event: KeyboardEvent) {
+      if (usingRef.current) return;
       const tag = event.target instanceof HTMLElement ? event.target.tagName : "";
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       const key = event.key.toLowerCase();
@@ -198,10 +209,15 @@ export function CameraRig() {
       if ((key === "q" || key === "e") && !event.repeat) pending.current = { type: "rotate", dir: key === "e" ? 1 : -1 };
       if ((key === "+" || key === "=") && !event.repeat) pending.current = { type: "zoom", dir: 1 };
       if ((key === "-" || key === "_") && !event.repeat) pending.current = { type: "zoom", dir: -1 };
+      invalidate();
     }
     function press(event: KeyboardEvent) {
+      if (usingRef.current) return;
       const key = event.key.toLowerCase();
-      if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) keys.current.add(key);
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) {
+        keys.current.add(key);
+        invalidate();
+      }
     }
     function up(event: KeyboardEvent) {
       keys.current.delete(event.key.toLowerCase());
@@ -216,11 +232,16 @@ export function CameraRig() {
       window.removeEventListener("keyup", up);
       pressed.clear();
     };
-  }, []);
+  }, [invalidate]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const current = controls.current;
     if (!current) return;
+    if (usingRef.current) {
+      pending.current = null;
+      keys.current.clear();
+      return;
+    }
     const request = pending.current;
     if (request) {
       pending.current = null;
@@ -244,14 +265,6 @@ export function CameraRig() {
           current.maxAzimuthAngle = Infinity;
           void current.rotateTo(snap.current, ISO_POLAR, smooth);
         }
-      } else if (request.type === "frame") {
-        const { min, max } = request.bounds;
-        const { width, height } = sizeRef.current;
-        current.minAzimuthAngle = -Infinity;
-        current.maxAzimuthAngle = Infinity;
-        pose(ISO_DISTANCE, snap.current, ISO_POLAR, target.set((min[0] + max[0]) / 2, 1.1, (min[1] + max[1]) / 2));
-        void current.setLookAt(eye.x, eye.y, eye.z, target.x, target.y, target.z, smooth);
-        void current.zoomTo(fitZoom(width, height, max[0] - min[0] + 1.6, max[1] - min[1] + 1.6, 0.8, 2.2), smooth);
       } else if (camera instanceof OrthographicCamera) {
         const next = MathUtils.clamp(camera.zoom * (request.dir > 0 ? 1.18 : 0.84), current.minZoom, current.maxZoom);
         void current.zoomTo(next, smooth);
@@ -265,6 +278,7 @@ export function CameraRig() {
       if (pressed.has("s") || pressed.has("arrowdown")) void current.forward(-step, false);
       if (pressed.has("a") || pressed.has("arrowleft")) void current.truck(-step, 0, false);
       if (pressed.has("d") || pressed.has("arrowright")) void current.truck(step, 0, false);
+      state.invalidate();
     }
     if (levelRef.current === "workplace" && cam instanceof OrthographicCamera) {
       const { width, height } = sizeRef.current;
