@@ -45,6 +45,19 @@ function buffers(context: AudioContext) {
 
 const random = (low: number, high: number) => low + Math.random() * (high - low);
 
+/** Every level below is relative; this lifts the whole office to a normal listening volume. */
+const LOUD = 10;
+
+/** The steady beds for the time of day and the weather. */
+function bedLevels({ night, raining }: Settings) {
+  return {
+    rain: raining * 0.06,
+    murmur: night ? 0 : 0.012 * LOUD,
+    wind: night ? 0.01 * LOUD : 0,
+    hvac: (night ? 0.006 : 0.012) * LOUD,
+  };
+}
+
 /** A looping filtered noise bed, silent until its gain is raised. */
 function bed(base: Base, buffer: AudioBuffer, type: BiquadFilterType, frequency: number, q = 1) {
   const { context, master } = base;
@@ -73,7 +86,7 @@ function burst(base: Base, at: number, options: { frequency: number; type?: Biqu
   filter.Q.value = options.q ?? 1.2;
   const gain = context.createGain();
   gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(options.gain, at + 0.002);
+  gain.gain.exponentialRampToValueAtTime(Math.min(1, options.gain * LOUD), at + 0.002);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + options.length);
   const pan = context.createStereoPanner();
   pan.pan.value = options.pan ?? 0;
@@ -95,7 +108,7 @@ function tone(
   const gain = context.createGain();
   const attack = options.attack ?? 0.005;
   gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(options.gain, at + attack);
+  gain.gain.exponentialRampToValueAtTime(Math.min(1, options.gain * LOUD), at + attack);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + options.length);
   const pan = context.createStereoPanner();
   pan.pan.value = options.pan ?? 0;
@@ -127,10 +140,11 @@ export function useHqSound({ enabled, ready, typing, night, raining, printing }:
     const current = engine.current;
     if (!current) return;
     const now = current.context.currentTime;
-    current.rain.gain.setTargetAtTime(raining * 0.05, now, 1);
-    current.murmur.gain.setTargetAtTime(night ? 0 : 0.012, now, 2);
-    current.wind.gain.setTargetAtTime(night ? 0.01 : 0, now, 2);
-    current.hvac.gain.setTargetAtTime(night ? 0.006 : 0.012, now, 2);
+    const level = bedLevels(latest.current);
+    current.rain.gain.setTargetAtTime(level.rain, now, 1);
+    current.murmur.gain.setTargetAtTime(level.murmur, now, 2);
+    current.wind.gain.setTargetAtTime(level.wind, now, 2);
+    current.hvac.gain.setTargetAtTime(level.hvac, now, 2);
   }, [typing, night, raining, printing]);
 
   useEffect(() => {
@@ -138,7 +152,14 @@ export function useHqSound({ enabled, ready, typing, night, raining, printing }:
     const context = new AudioContext();
     const master = context.createGain();
     master.gain.value = 0.9;
-    master.connect(context.destination);
+    // A gentle limiter, so a phone ring over typing over rain never gets harsh.
+    const limiter = context.createDynamicsCompressor();
+    limiter.threshold.value = -14;
+    limiter.knee.value = 8;
+    limiter.ratio.value = 6;
+    master.connect(limiter).connect(context.destination);
+    // Started by a click, but some browsers still start audio paused.
+    void context.resume();
     const base: Base = { context, master, ...buffers(context) };
     const start = latest.current;
     const sound: Engine = {
@@ -148,11 +169,14 @@ export function useHqSound({ enabled, ready, typing, night, raining, printing }:
       wind: bed(base, base.brown, "bandpass", 300, 0.5),
       hvac: bed(base, base.brown, "lowpass", 110),
     };
-    sound.rain.gain.value = start.raining * 0.05;
-    sound.murmur.gain.value = start.night ? 0 : 0.012;
-    sound.wind.gain.value = start.night ? 0.01 : 0;
-    sound.hvac.gain.value = start.night ? 0.006 : 0.012;
+    const level = bedLevels(start);
+    sound.rain.gain.value = level.rain;
+    sound.murmur.gain.value = level.murmur;
+    sound.wind.gain.value = level.wind;
+    sound.hvac.gain.value = level.hvac;
     engine.current = sound;
+    // A soft blip so it is clear the sound came on.
+    tone(sound, context.currentTime + 0.05, { frequency: 660, gain: 0.006, length: 0.25, attack: 0.01 });
 
     const timers = new Set<number>();
     let alive = true;
@@ -277,8 +301,8 @@ export function useHqSound({ enabled, ready, typing, night, raining, printing }:
     const current = engine.current;
     if (current && ready > lastReady.current) {
       const at = current.context.currentTime;
-      tone(current, at, { frequency: 880, gain: 0.1, length: 1.2, attack: 0.02 });
-      tone(current, at + 0.18, { frequency: 1320, gain: 0.1, length: 1.2, attack: 0.02 });
+      tone(current, at, { frequency: 880, gain: 0.012, length: 1.2, attack: 0.02 });
+      tone(current, at + 0.18, { frequency: 1320, gain: 0.012, length: 1.2, attack: 0.02 });
     }
     lastReady.current = ready;
   }, [ready]);
