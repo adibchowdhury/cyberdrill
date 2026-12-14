@@ -1,9 +1,9 @@
 "use client";
 
-import { MapControls, RoundedBox, useCursor } from "@react-three/drei";
+import { MapControls, RoundedBox, useCursor, useGLTF } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { EffectComposer, N8AO } from "@react-three/postprocessing";
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { Suspense, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
   CanvasTexture,
   Color,
@@ -12,7 +12,7 @@ import {
   type DirectionalLight,
   type Group,
   type Mesh,
-  type MeshStandardMaterial,
+  type Object3D,
   type OrthographicCamera,
 } from "three";
 import { AGENTS, agentInfo, type AgentId } from "@/lib/hq/agents";
@@ -80,14 +80,30 @@ const STATE_COLOR: Record<AgentState, string> = {
   waiting: "#71717a",
 };
 
-function SleepMark() {
-  const texture = useTextTexture("z Z", "#f4f4f5", null, 140, 100);
-  const sprite = useRef<Group>(null);
+function prColor(pr: AgentPr) {
+  if (pr.ready) return "#22c55e";
+  if (pr.reviews.some((review) => review.current && review.verdict === "CHANGES NEEDED")) return "#ef4444";
+  return "#f59e0b";
+}
+
+/** The agent's figure model in public/models/agents, one per agent. */
+function figureUrl(id: AgentId) {
+  return `/models/agents/${id.replace(/-/g, "_")}.glb`;
+}
+
+AGENTS.forEach((agent) => useGLTF.preload(figureUrl(agent.id)));
+
+type FigureParts = Partial<Record<"Hips" | "Torso" | "Head" | "Arm_L" | "Arm_R" | "Hand_L" | "Hand_R" | "Leg_L" | "Leg_R", Object3D>>;
+
+/** A small floating mark over the figure: "z Z" while asleep, "!" after a failed run. */
+function StatusMark({ text, color, height }: { text: string; color: string; height: number }) {
+  const texture = useTextTexture(text, color, null, 140, 100);
+  const mark = useRef<Group>(null);
   useFrame(({ clock }) => {
-    if (sprite.current) sprite.current.position.y = 2.35 + Math.sin(clock.elapsedTime * 1.5) * 0.08;
+    if (mark.current) mark.current.position.y = height + Math.sin(clock.elapsedTime * 1.5) * 0.08;
   });
   return (
-    <group ref={sprite} position={[0.45, 2.35, 0]}>
+    <group ref={mark} position={[0.45, height, 0]}>
       <sprite scale={[0.7, 0.5, 1]}>
         <spriteMaterial map={texture} transparent depthWrite={false} />
       </sprite>
@@ -95,14 +111,13 @@ function SleepMark() {
   );
 }
 
-function prColor(pr: AgentPr) {
-  if (pr.ready) return "#22c55e";
-  if (pr.reviews.some((review) => review.current && review.verdict === "CHANGES NEEDED")) return "#ef4444";
-  return "#f59e0b";
-}
-
-/** A small robot worker. Its pose and the beacon above it show the agent's state. */
-function Worker({
+/**
+ * An agent's block-toy figure. Its joints are posed every frame from the agent's state:
+ * typing while working, cheering when its shift is done, slumped while waiting, head in its
+ * hands after a failed run.
+ */
+function Figure({
+  id,
   color,
   state,
   position,
@@ -111,6 +126,7 @@ function Worker({
   active,
   onClick,
 }: {
+  id: AgentId;
   color: string;
   state: AgentState;
   position: [number, number, number];
@@ -119,35 +135,80 @@ function Worker({
   active: boolean;
   onClick: () => void;
 }) {
-  const body = useRef<Group>(null);
-  const left = useRef<Group>(null);
-  const right = useRef<Group>(null);
-  const beacon = useRef<Mesh>(null);
-  const beaconMaterial = useRef<MeshStandardMaterial>(null);
+  const { scene } = useGLTF(figureUrl(id));
+  const model = useMemo(() => scene.clone(true), [scene]);
+  // The jointed parts, found once the model is ready; posed every frame below.
+  const parts = useRef<FigureParts>({});
+  const restHips = useRef(0);
+  useLayoutEffect(() => {
+    const found: FigureParts = {};
+    model.traverse((object) => {
+      if ((object as Mesh).isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+      if (object.name in { Hips: 1, Torso: 1, Head: 1, Arm_L: 1, Arm_R: 1, Hand_L: 1, Hand_R: 1, Leg_L: 1, Leg_R: 1 }) {
+        found[object.name as keyof FigureParts] = object;
+      }
+    });
+    parts.current = found;
+    restHips.current = found.Hips?.position.y ?? 0;
+  }, [model]);
   const seed = position[0] * 1.7 + position[2];
   const asleep = state === "missed" || state === "waiting";
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime + seed;
-    if (body.current) {
-      body.current.position.y = state === "working" ? Math.abs(Math.sin(t * 6)) * 0.05 : asleep ? -0.08 : Math.sin(t * 1.5) * 0.015;
-      body.current.rotation.x = asleep ? 0.35 : 0;
+    const { Hips, Torso, Head, Arm_L, Arm_R, Hand_L, Hand_R } = parts.current;
+    let armL = 0;
+    let armR = 0;
+    let head = 0;
+    let headTurn = 0;
+    let lean = 0;
+    let bounce = 0;
+    if (state === "working") {
+      // Arms forward over the keyboard, tapping.
+      armL = -1.15 + Math.sin(t * 16) * 0.12;
+      armR = -1.15 + Math.sin(t * 16 + 1.7) * 0.12;
+      head = 0.18 + Math.sin(t * 0.7) * 0.05;
+      headTurn = Math.sin(t * 0.4) * 0.15;
+    } else if (state === "done") {
+      // A cheer every few seconds, otherwise relaxed.
+      const cheer = Math.max(0, Math.sin(t * 0.9));
+      armL = -2.7 * cheer;
+      armR = -2.7 * cheer;
+      bounce = Math.abs(Math.sin(t * 6)) * 0.08 * cheer;
+      head = -0.15 * cheer;
+    } else if (state === "failed") {
+      // Hands up to the head, shaking it.
+      armL = -2.2;
+      armR = -2.2;
+      head = 0.2;
+      headTurn = Math.sin(t * 5) * 0.35;
+    } else if (asleep) {
+      // Slumped and dozing.
+      armL = 0.12;
+      armR = 0.12;
+      head = 0.45 + Math.sin(t * 1.2) * 0.04;
+      lean = 0.12;
+    } else {
+      // Idle: breathing, a look around now and then.
+      armL = Math.sin(t * 1.3) * 0.05;
+      armR = -Math.sin(t * 1.3) * 0.05;
+      headTurn = Math.sin(t * 0.35) * 0.5 * Math.max(0, Math.sin(t * 0.2));
     }
-    const swing = state === "working" ? Math.sin(t * 14) * 0.6 : state === "done" ? Math.sin(t * 2) * 0.1 - 0.15 : 0;
-    if (left.current) left.current.rotation.x = -0.9 + swing;
-    if (right.current) right.current.rotation.x = -0.9 - swing;
-    if (asleep && left.current && right.current) {
-      left.current.rotation.x = 0.1;
-      right.current.rotation.x = 0.1;
+    if (Arm_L) Arm_L.rotation.x = armL;
+    if (Arm_R) Arm_R.rotation.x = armR;
+    if (Hand_L) Hand_L.rotation.z = state === "working" ? 0.4 : 0;
+    if (Hand_R) Hand_R.rotation.z = state === "working" ? -0.4 : 0;
+    if (Head) {
+      Head.rotation.x = head;
+      Head.rotation.y = headTurn;
     }
-    if (beacon.current) {
-      beacon.current.rotation.y += 0.04;
-      const pulse = state === "failed" ? (Math.sin(t * 8) > 0 ? 1 : 0.2) : state === "working" ? 0.6 + Math.sin(t * 4) * 0.4 : 0.6;
-      if (beaconMaterial.current) beaconMaterial.current.emissiveIntensity = pulse;
-    }
+    if (Torso) Torso.rotation.x = lean;
+    if (Hips) Hips.position.y = restHips.current + bounce + (state === "idle" ? Math.sin(t * 1.3) * 0.01 : 0);
   });
 
-  const stateColor = STATE_COLOR[state];
   return (
     <Clickable onClick={onClick} hover={hover}>
       <group position={position} rotation-y={facing}>
@@ -157,46 +218,9 @@ function Worker({
             <meshBasicMaterial color={color} />
           </mesh>
         ) : null}
-        <group ref={body}>
-          {/* legs */}
-          {[-0.14, 0.14].map((x) => (
-            <mesh key={x} position={[x, 0.3, 0]} castShadow>
-              <boxGeometry args={[0.16, 0.6, 0.2]} />
-              <meshStandardMaterial color="#3f3f46" />
-            </mesh>
-          ))}
-          {/* torso */}
-          <RoundedBox args={[0.6, 0.7, 0.4]} radius={0.08} position={[0, 0.95, 0]} castShadow>
-            <meshStandardMaterial color={color} roughness={0.5} />
-          </RoundedBox>
-          {/* arms */}
-          <group ref={left} position={[-0.38, 1.2, 0]}>
-            <mesh position={[0, -0.25, 0]} castShadow>
-              <boxGeometry args={[0.14, 0.5, 0.14]} />
-              <meshStandardMaterial color={color} />
-            </mesh>
-          </group>
-          <group ref={right} position={[0.38, 1.2, 0]}>
-            <mesh position={[0, -0.25, 0]} castShadow>
-              <boxGeometry args={[0.14, 0.5, 0.14]} />
-              <meshStandardMaterial color={color} />
-            </mesh>
-          </group>
-          {/* head and visor */}
-          <RoundedBox args={[0.46, 0.38, 0.4]} radius={0.08} position={[0, 1.55, 0]} castShadow>
-            <meshStandardMaterial color="#e4e4e7" />
-          </RoundedBox>
-          <mesh position={[0, 1.57, 0.205]}>
-            <planeGeometry args={[0.34, 0.12]} />
-            <meshBasicMaterial color={asleep ? "#3f3f46" : color} />
-          </mesh>
-          {/* status beacon */}
-          <mesh ref={beacon} position={[0, 2.0, 0]}>
-            <octahedronGeometry args={[0.13]} />
-            <meshStandardMaterial ref={beaconMaterial} color={stateColor} emissive={stateColor} emissiveIntensity={0.6} />
-          </mesh>
-        </group>
-        {asleep ? <SleepMark /> : null}
+        <primitive object={model} scale={0.5} />
+        {asleep ? <StatusMark text="z Z" color="#f4f4f5" height={2.35} /> : null}
+        {state === "failed" ? <StatusMark text="!" color="#ef4444" height={2.35} /> : null}
       </group>
     </Clickable>
   );
@@ -1781,11 +1805,13 @@ export function OfficeScene({ statuses, prs, backlog, selection, onSelect, onHov
       <BacklogBoard items={backlog} active={selection?.kind === "backlog"} onClick={() => onSelect({ kind: "backlog" })} />
       <OpenDesks />
       <CommonAreas />
+      <Suspense fallback={null}>
       {AGENTS.map((agent) => {
         const office = OFFICES.find((spec) => spec.id === agent.id)!;
         return (
-          <Worker
+          <Figure
             key={agent.id}
+            id={agent.id}
             color={agent.color}
             hover={agentHover(agent.id, statuses[agent.id])}
             state={statuses[agent.id].state}
@@ -1796,6 +1822,7 @@ export function OfficeScene({ statuses, prs, backlog, selection, onSelect, onHov
           />
         );
       })}
+      </Suspense>
       <PanControls />
       <EffectComposer multisampling={4}>
         <N8AO halfRes aoRadius={0.8} intensity={1.6} distanceFalloff={0.6} quality="medium" color="#2a2420" />
