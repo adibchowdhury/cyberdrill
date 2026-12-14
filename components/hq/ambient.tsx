@@ -124,11 +124,11 @@ export function DeskLamp({ position, rotation, on }: { position: [number, number
 
 /* ---------- outside ---------- */
 
-const SOUTH = 11;
+const SOUTH = 13.5;
 
 /** Lamp posts along the far side of the parking lot; they come on at night. */
 export function StreetLamps({ night }: { night: number }) {
-  const posts = [-8, 6, 20, 34];
+  const posts = [-20, -8, 8, 20];
   const pool = glowTexture();
   return (
     <group>
@@ -160,7 +160,7 @@ export function StreetLamps({ night }: { night: number }) {
 /** The road beyond the lot (still: only the inside of the building moves). */
 export function Road() {
   return (
-    <mesh rotation-x={-Math.PI / 2} position={[10, -0.02, SOUTH + 14]} receiveShadow>
+    <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, SOUTH + 14]} receiveShadow>
       <planeGeometry args={[150, 4.2]} />
       <meshStandardMaterial color="#3f3f46" roughness={1} />
     </mesh>

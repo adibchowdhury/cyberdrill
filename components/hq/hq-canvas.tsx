@@ -11,7 +11,7 @@ export function HqCanvas(props: ComponentProps<typeof OfficeScene>) {
       shadows
       orthographic
       dpr={[1, 1.25]}
-      camera={{ zoom: 24, position: [36, 24, 24], near: 1, far: 300 }}
+      camera={{ zoom: 24, position: [26, 24, 25], near: 1, far: 300 }}
       onPointerMissed={() => props.onSelect(null)}
       onCreated={({ gl }) => {
         gl.shadowMap.type = PCFShadowMap;
