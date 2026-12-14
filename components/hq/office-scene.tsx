@@ -39,7 +39,9 @@ import {
   POD_SEATS,
   POD_X,
   POD_Z,
-  REVIEW_SEATS_Z,
+  RECEPTION,
+  REVIEW_SEATS_X,
+  REVIEW_SEAT_Z,
   ROW_N,
   SEATS,
   SOFAS,
@@ -897,6 +899,8 @@ const WALL_COLOR = "#f1eee8";
 const FRAME = "#2c2c30";
 const OAK = "#c49a6c";
 const WHITE = "#f4f3f0";
+/** Desk tops everywhere but the founder's and operations offices are white, as in the plan. */
+const DESK_WHITE = "#eeeeec";
 const STEEL = "#3f3f46";
 
 /** Objects on this layer cast shadows but are never drawn: the roof and the walls cut away for the view. */
@@ -1001,6 +1005,40 @@ function drawOak(context: CanvasRenderingContext2D, size: number) {
     context.fillStyle = "rgba(90,60,30,0.28)";
     context.fillRect(0, row * rowHeight, size, 1.5);
   }
+}
+
+/** Pale polished stone tiles, 1 m square; one canvas tile is 4 m square. */
+function drawStone(context: CanvasRenderingContext2D, size: number) {
+  const random = seeded(7);
+  const tiles = 4;
+  const step = size / tiles;
+  for (let row = 0; row < tiles; row += 1)
+    for (let column = 0; column < tiles; column += 1) {
+      const tone = 0.95 + random() * 0.05;
+      context.fillStyle = `rgb(${Math.round(226 * tone)},${Math.round(223 * tone)},${Math.round(217 * tone)})`;
+      context.fillRect(column * step, row * step, step, step);
+      for (let fleck = 0; fleck < 40; fleck += 1) {
+        context.fillStyle = `rgba(120,115,105,${0.04 + random() * 0.05})`;
+        context.fillRect(column * step + random() * step, row * step + random() * step, 2, 2);
+      }
+    }
+  context.fillStyle = "rgba(140,135,125,0.45)";
+  for (let line = 0; line <= tiles; line += 1) {
+    context.fillRect(line * step - 1, 0, 2, size);
+    context.fillRect(0, line * step - 1, size, 2);
+  }
+}
+
+/** Oak planks over part of the floor, for the founder's and operations offices. */
+function WoodFloor({ area }: { area: [number, number, number, number] }) {
+  const [x0, x1, z0, z1] = area;
+  const map = useCanvasTexture(drawOak, [(x1 - x0) / 4, (z1 - z0) / 4]);
+  return (
+    <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.005, (z0 + z1) / 2]} receiveShadow>
+      <planeGeometry args={[x1 - x0, z1 - z0]} />
+      <meshStandardMaterial map={map} roughness={0.5} />
+    </mesh>
+  );
 }
 
 /** Soft carpet tiles: a pale speckle the colour tints. One canvas tile is 2 m square. */
@@ -1181,13 +1219,13 @@ function OuterWall({
 
 /** Outside walls, roof, floors. North is -z; the south and east walls are cut away for the view. */
 function Building({ onFloorClick }: { onFloorClick: () => void }) {
-  const oak = useCanvasTexture(drawOak, [FLOOR.w / 4, FLOOR.d / 4]);
+  const stone = useCanvasTexture(drawStone, [FLOOR.w / 4, FLOOR.d / 4]);
   const tile = useCanvasTexture(drawTile, [8 / 2.4, (IN_S - BLOCK_S) / 2.4], 512);
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[CX, 0, 0]} receiveShadow onClick={(event) => stop(event, onFloorClick)}>
         <planeGeometry args={[FLOOR.w, FLOOR.d]} />
-        <meshStandardMaterial map={oak} roughness={0.5} />
+        <meshStandardMaterial map={stone} roughness={0.35} />
       </mesh>
       {/* break room tiles */}
       <mesh rotation-x={-Math.PI / 2} position={[-7.5, 0.006, (BLOCK_S + IN_S) / 2]} receiveShadow>
@@ -1309,11 +1347,36 @@ function Grounds({ day, wet }: { day: number; wet: boolean }) {
           <meshBasicMaterial color={day > 0.3 ? "#f4f4f5" : "#52525b"} />
         </mesh>
       ))}
-      {/* low hedge along the south front, open at the door */}
+      {/* planting beds along the front, open at the door: a low hedge with round shrubs in front */}
       {[-19, -14, -9, -4.5, 4.5, 9, 14, 19].map((x) => (
-        <RoundedBox key={x} args={[3.2, 0.5, 0.6]} radius={0.2} position={[x, 0.25, SOUTH + 1.4]} castShadow>
-          <meshStandardMaterial color={leaves} roughness={1} />
-        </RoundedBox>
+        <group key={x}>
+          <mesh position={[x, 0.08, SOUTH + 1.35]} receiveShadow>
+            <boxGeometry args={[3.8, 0.16, 1.6]} />
+            <meshStandardMaterial color={paving} roughness={0.9} />
+          </mesh>
+          <RoundedBox args={[3.4, 0.55, 0.55]} radius={0.2} position={[x, 0.35, SOUTH + 1.0]} castShadow>
+            <meshStandardMaterial color={leaves} roughness={1} />
+          </RoundedBox>
+          {[-1.1, 0, 1.1].map((dx) => (
+            <mesh key={dx} position={[x + dx, 0.42, SOUTH + 1.7]} castShadow>
+              <icosahedronGeometry args={[0.32, 1]} />
+              <meshStandardMaterial color={leaves} roughness={0.9} flatShading />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* path lights along the front and either side of the walk to the door */}
+      {[-21, -16.5, -11.5, -6.8, -2.4, 2.4, 6.8, 11.5, 16.5, 21, -2.4, 2.4, -2.4, 2.4].map((x, index) => (
+        <group key={index} position={[x, 0, index < 10 ? SOUTH + 2.4 : SOUTH + 4.4 + (index - 10 < 2 ? 0 : 2.6)]}>
+          <mesh position={[0, 0.3, 0]}>
+            <cylinderGeometry args={[0.06, 0.07, 0.6, 8]} />
+            <meshStandardMaterial color="#27272a" />
+          </mesh>
+          <mesh position={[0, 0.58, 0]}>
+            <cylinderGeometry args={[0.075, 0.075, 0.08, 8]} />
+            <meshStandardMaterial color="#fde68a" emissive="#fbbf24" emissiveIntensity={0.3 + (1 - day) * 1.6} toneMapped={false} />
+          </mesh>
+        </group>
       ))}
       {trees.map(([x, z, scale]) => (
         <group key={`${x}${z}`} position={[x, 0, z]} scale={scale}>
@@ -1508,31 +1571,24 @@ function Plant({
   );
 }
 
-/** A long planter box with a row of bushes. */
-function Planter({ position, length, rotation = 0 }: { position: [number, number, number]; length: number; rotation?: number }) {
-  const count = Math.max(2, Math.round(length / 0.45));
-  return (
-    <group position={position} rotation-y={rotation}>
-      <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
-        <boxGeometry args={[length, 0.6, 0.5]} />
-        <meshStandardMaterial color={OAK} roughness={0.7} />
-      </mesh>
-      {Array.from({ length: count }, (_, index) => (
-        <mesh key={index} position={[-length / 2 + (index + 0.5) * (length / count), 0.75 + (index % 2) * 0.08, (index % 3) * 0.05 - 0.05]} castShadow>
-          <icosahedronGeometry args={[0.26, 1]} />
-          <meshStandardMaterial color={GREENS[index % GREENS.length]} roughness={0.85} flatShading />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function Desk({ position, rotation = 0, width = 1.6, depth = 0.8 }: { position: [number, number, number]; rotation?: number; width?: number; depth?: number }) {
+function Desk({
+  position,
+  rotation = 0,
+  width = 1.6,
+  depth = 0.8,
+  color = OAK,
+}: {
+  position: [number, number, number];
+  rotation?: number;
+  width?: number;
+  depth?: number;
+  color?: string;
+}) {
   return (
     <group position={position} rotation-y={rotation}>
       <mesh position={[0, 0.74, 0]} castShadow receiveShadow>
         <boxGeometry args={[width, 0.04, depth]} />
-        <meshStandardMaterial color={OAK} roughness={0.55} />
+        <meshStandardMaterial color={color} roughness={0.55} />
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side} position={[(side * (width - 0.12)) / 2, 0, 0]}>
@@ -1849,8 +1905,8 @@ const OFFICES: OfficeSpec[] = [
       { from: [IN_W, -0.5], to: [COL_W, -0.5] },
       { from: [COL_W, -0.5], to: [COL_W, 5.5], door: 3 },
     ],
-    seat: [-18.5, 2.0],
-    facing: Math.PI / 2,
+    seat: [-17.4, 1.65],
+    facing: 0,
     sign: [-17.4, 2.75, -0.5 + 0.08],
   },
   // Security Ops (SOC), the north-east corner
@@ -2052,7 +2108,7 @@ function MachineRooms() {
         <Nameplate position={[-5, 2.75, ROW_N + 0.05]} text="Network room" color="#38bdf8" />
         {[-9.2, -8.5, -7.8, -6.2, -5.5, -4.8].map((x, index) => (index % 3 === 1 ? <NetworkRack key={x} position={[x, 0, IN_N + 0.45]} /> : <ServerRack key={x} position={[x, 0, IN_N + 0.45]} />))}
         {/* patch panel desk and a laptop on a cart */}
-        <Desk position={[-4.4, 0, -9.6]} rotation={Math.PI / 2} width={1.4} depth={0.7} />
+        <Desk position={[-4.4, 0, -9.6]} rotation={Math.PI / 2} width={1.4} depth={0.7} color={DESK_WHITE} />
         <Monitor position={[-4.3, 0.76, -9.6]} rotation={-Math.PI / 2} color="#bae6fd" />
         <Chair position={[-5.3, 0, -9.6]} rotation={Math.PI / 2} color="#3f3f46" />
         <CableTray x0={-9.6} x1={-4.4} z={IN_N + 0.45} />
@@ -2117,7 +2173,7 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
   const deskWidth = spec.id === "manager" ? 2.2 : 1.7;
   const common = (
     <>
-      <Desk position={desk} rotation={spec.facing} width={deskWidth} depth={spec.id === "manager" ? 1 : 0.8} />
+      <Desk position={desk} rotation={spec.facing} width={deskWidth} depth={spec.id === "manager" ? 1 : 0.8} color={spec.id === "manager" ? OAK : DESK_WHITE} />
       <Monitor position={[monitor[0], 0.76, monitor[2]]} rotation={spec.facing + Math.PI} color={tint(color, "#e0f2fe", 0.4)} screen={working ? code : null} />
       {/* trophies on the desk's right-hand corner, one per merged pull request */}
       <Trophies
@@ -2158,16 +2214,21 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
       // Operations: the daily report screen and printer are on the west wall (drawn by the scene)
       return (
         <group>
+          <WoodFloor area={[IN_W, COL_W, -0.5, 5.5]} />
           {common}
-          <mesh position={[IN_W + 0.3, 0.36, 2.2]} castShadow receiveShadow>
-            <boxGeometry args={[0.45, 0.72, 2.6]} />
+          <Monitor position={[-16.75, 0.76, 2.5]} rotation={Math.PI - 0.25} color="#bfdbfe" />
+          <FloorLamp position={[-15.4, 0, 0.1]} />
+          <Chair position={[-17.95, 0, 3.75]} rotation={Math.PI} color="#a8a29e" />
+          <Chair position={[-16.85, 0, 3.75]} rotation={Math.PI} color="#a8a29e" />
+          <Rug position={[-17.4, 0, 2.7]} size={[3.4, 2.8]} color="#b9a588" />
+          <Bookshelf position={[-15.6, 0, -0.3]} width={1.4} />
+          <Cabinet position={[IN_W + 0.35, 0, 1.0]} rotation={Math.PI / 2} />
+          {/* the printer's stand */}
+          <mesh position={[IN_W + 0.3, 0.36, 3.1]} castShadow receiveShadow>
+            <boxGeometry args={[0.45, 0.72, 1.0]} />
             <meshStandardMaterial color={OAK} roughness={0.6} />
           </mesh>
-          <Chair position={[-16.2, 0, 1.4]} rotation={-Math.PI / 2} color="#a8a29e" />
-          <Chair position={[-16.2, 0, 2.6]} rotation={-Math.PI / 2} color="#a8a29e" />
-          <Rug position={[-17.2, 0, 2.0]} size={[3.2, 2.6]} color="#b9a588" />
-          <Bookshelf position={[-16.0, 0, -0.3]} width={1.6} />
-          <Plant position={[-14, 0, 0.1]} kind="tall" scale={1.1} />
+          <Plant position={[-14, 0, 0.3]} kind="tall" scale={1.1} />
           <Plant position={[IN_W + 0.5, 0, 5.0]} kind="palm" pot="#f4f3f0" />
           <Plant position={[-13.6, 0, 5.0]} kind="snake" pot="#3f3f46" />
         </group>
@@ -2198,7 +2259,7 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
           )}
           {[12.4, 18.6].map((x) => (
             <group key={x}>
-              <Desk position={[x, 0, -10.55]} rotation={Math.PI} width={1.7} />
+              <Desk position={[x, 0, -10.55]} rotation={Math.PI} width={1.7} color={DESK_WHITE} />
               <Monitor position={[x - 0.4, 0.76, -10.65]} color="#fecaca" />
               <Monitor position={[x + 0.4, 0.76, -10.65]} color="#fecaca" />
               <Chair position={[x, 0, -9.5]} rotation={Math.PI} color="#3f3f46" />
@@ -2215,7 +2276,7 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
         <group>
           {common}
           <Screen position={[-16, 2.0, IN_N + 0.05]} size={[2.6, 1.2]} text="SYSTEMS" color="#34d399" />
-          <Desk position={[-19.6, 0, -10.55]} rotation={Math.PI} width={2.0} />
+          <Desk position={[-19.6, 0, -10.55]} rotation={Math.PI} width={2.0} color={DESK_WHITE} />
           {[-20.25, -19.6, -18.95].map((x) => (
             <Monitor key={x} position={[x, 0.76, -10.65]} color="#a7f3d0" />
           ))}
@@ -2306,15 +2367,20 @@ function Office({
   });
   const info = agentInfo(spec.id);
   const carpetMap = useCanvasTexture(drawCarpet, [(spec.area[1] - spec.area[0]) / 2, (spec.area[3] - spec.area[2]) / 2], 512);
-  const carpet = useMemo(() => tint(info.color, "#a8a29e", selected ? 0.45 : 0.68), [info.color, selected]);
+  // a pale floor with a hint of the agent's colour, as in the plan; stronger while selected
+  const carpet = useMemo(() => tint(info.color, "#d6d3d1", selected ? 0.55 : 0.84), [info.color, selected]);
+  // operations has an oak floor, and pod desks stand on the open floor
+  const carpeted = !spec.cubicle && spec.id !== "manager";
   const [x0, x1, z0, z1] = spec.area;
 
   return (
     <Clickable onClick={onSelect} hover={hover}>
-      <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.008, (z0 + z1) / 2]} receiveShadow>
-        <planeGeometry args={[x1 - x0, z1 - z0]} />
-        <meshStandardMaterial map={carpetMap} color={carpet} roughness={1} />
-      </mesh>
+      {carpeted ? (
+        <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.008, (z0 + z1) / 2]} receiveShadow>
+          <planeGeometry args={[x1 - x0, z1 - z0]} />
+          <meshStandardMaterial map={carpetMap} color={carpet} roughness={1} />
+        </mesh>
+      ) : null}
       {spec.walls.map((wall) => (
         <GlassWall key={`${wall.from}${wall.to}`} from={wall.from} to={wall.to} door={wall.door} />
       ))}
@@ -2396,25 +2462,26 @@ function ReviewRoom({
         <RoundedBox args={[table.w, 0.05, table.d]} radius={0.02} position={[table.x, 0.74, table.z]} castShadow receiveShadow>
           <meshStandardMaterial color={OAK} roughness={0.45} />
         </RoundedBox>
-        {[-1.2, 1.2].map((dz) => (
-          <mesh key={dz} position={[table.x, 0.36, table.z + dz]} castShadow>
-            <boxGeometry args={[0.9, 0.72, 0.08]} />
+        {[-1.3, 1.3].map((dx) => (
+          <mesh key={dx} position={[table.x + dx, 0.36, table.z]} castShadow>
+            <boxGeometry args={[0.08, 0.72, 0.9]} />
             <meshStandardMaterial color={STEEL} />
           </mesh>
         ))}
-        {/* reviewers sit along the west side; the east side is for standing over the folders */}
-        {REVIEW_SEATS_Z.map((z) => (
-          <Chair key={z} position={[table.x - 1.55, 0, z]} rotation={Math.PI / 2} color="#57534e" />
+        {/* reviewers sit along the north side; one chair on the south side, the rest is room to stand */}
+        {REVIEW_SEATS_X.map((x) => (
+          <Chair key={x} position={[x, 0, REVIEW_SEAT_Z - 0.15]} color="#27272a" />
         ))}
-        <Screen position={[-19.4, 1.75, 5.5 + 0.1]} size={[1.9, 1.0]} text={`${prs.length} OPEN PR${prs.length === 1 ? "" : "S"}`} color="#e2e8f0" />
+        <Chair position={[-18.6, 0, 11.1]} rotation={Math.PI} color="#27272a" />
+        <Screen position={[table.x, 1.75, 5.5 + 0.1]} size={[2.4, 1.2]} text={`${prs.length} OPEN PR${prs.length === 1 ? "" : "S"}`} color="#e2e8f0" />
         <Plant position={[IN_W + 0.5, 0, 6.0]} kind="tall" />
         <Plant position={[-13.5, 0, 6.0]} kind="bush" pot="#f4f3f0" />
         <Plant position={[IN_W + 0.5, 0, IN_S - 0.5]} kind="palm" />
       </Clickable>
       {prs.map((pr, index) => {
         const active = selection?.kind === "pr" && selection.number === pr.number;
-        const x = table.x - 0.33 + (index % 2) * 0.66;
-        const z = table.z - 1.45 + Math.floor(index / 2) * 0.58;
+        const x = table.x - 1.35 + (index % 4) * 0.9;
+        const z = table.z - 0.3 + (Math.floor(index / 4) % 2) * 0.6;
         return (
           <Clickable key={pr.number} onClick={() => onSelect({ kind: "pr", number: pr.number })} hover={{ title: `#${pr.number}`, detail: pr.title, color: prColor(pr) }}>
             <group
@@ -2592,20 +2659,42 @@ function Carpet({ area, color }: { area: [number, number, number, number]; color
   );
 }
 
-/** A low fabric cubicle panel between two floor points, with a coloured top rail. */
-function Panel({ from, to, height = 1.2, rail = "#71717a" }: { from: Point; to: Point; height?: number; rail?: string }) {
+/** A low white cubicle panel between two floor points, topped with a strip of frosted glass. */
+function Panel({ from, to, height = 1.05, rail = "#a1a1aa" }: { from: Point; to: Point; height?: number; rail?: string }) {
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
   const angle = -Math.atan2(to[1] - from[1], to[0] - from[0]);
   return (
     <group position={[(from[0] + to[0]) / 2, 0, (from[1] + to[1]) / 2]} rotation-y={angle}>
       <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[length, height, 0.06]} />
-        <meshStandardMaterial color="#a1a1aa" roughness={1} />
+        <meshStandardMaterial color="#e7e7e4" roughness={0.9} />
       </mesh>
-      <mesh position={[0, height + 0.015, 0]}>
-        <boxGeometry args={[length, 0.03, 0.075]} />
+      <mesh position={[0, height + 0.15, 0]}>
+        <boxGeometry args={[length, 0.3, 0.025]} />
+        <meshStandardMaterial color="#dbeafe" transparent opacity={0.35} roughness={0.2} />
+      </mesh>
+      <mesh position={[0, height + 0.305, 0]}>
+        <boxGeometry args={[length, 0.02, 0.05]} />
         <meshStandardMaterial color={rail} roughness={0.5} />
       </mesh>
+    </group>
+  );
+}
+
+/** A tall oak planter box full of shrubs, standing on end between the pods. */
+function TallPlanter({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.7, 0.9, 2.2]} />
+        <meshStandardMaterial color={OAK} roughness={0.7} />
+      </mesh>
+      {[-0.75, -0.25, 0.25, 0.75].map((z, index) => (
+        <mesh key={z} position={[(index % 2) * 0.1 - 0.05, 1.15 + (index % 2) * 0.12, z]} castShadow>
+          <icosahedronGeometry args={[0.36, 1]} />
+          <meshStandardMaterial color={GREENS[index % GREENS.length]} roughness={0.85} flatShading />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -2637,9 +2726,9 @@ function Workspace() {
                   const facing = half === -1 ? 0 : Math.PI;
                   return (
                     <group key={`${side}${half}`}>
-                      <Desk position={[x, 0, pz + half * 0.45]} rotation={facing} width={1.5} depth={0.75} />
+                      <Desk position={[x, 0, pz + half * 0.45]} rotation={facing} width={1.5} depth={0.75} color={DESK_WHITE} />
                       <Monitor position={[x, 0.76, pz + half * 0.35]} rotation={facing + Math.PI} color="#cbd5e1" />
-                      <Chair position={[x, 0, pz + half * 1.5]} rotation={facing} color="#52525b" />
+                      <Chair position={[x, 0, pz + half * 1.5]} rotation={facing} color="#1f1f23" />
                     </group>
                   );
                 }),
@@ -2647,16 +2736,12 @@ function Workspace() {
           </group>
         )),
       )}
-      {POD_Z.flatMap((pz) => [-3.5, 3.5].map((x) => <Planter key={`${x}${pz}`} position={[x, 0, pz]} length={2.4} rotation={Math.PI / 2} />))}
-      <Plant position={[-10.6, 0, -5.4]} kind="tall" scale={1.1} />
-      <Plant position={[10.6, 0, -5.4]} kind="palm" />
-      <Plant position={[-10.6, 0, 3.0]} kind="bush" scale={1.2} />
-      <Plant position={[10.6, 0, 3.0]} kind="tall" />
+      {POD_Z.flatMap((pz) => [-10.4, -3.5, 3.5, 10.4].map((x) => <TallPlanter key={`${x}${pz}`} position={[x, 0, pz]} />))}
     </group>
   );
 }
 
-/** The break room: kitchen counter, coffee, vending machines and café tables. */
+/** The break room: kitchen counter and vending machines along the back, round café tables in front. */
 function BreakRoom() {
   return (
     <group>
@@ -2664,103 +2749,167 @@ function BreakRoom() {
       <GlassWall from={[-11.5, BLOCK_S]} to={[-11.5, IN_S]} />
       <GlassWall from={[-3.5, BLOCK_S]} to={[-3.5, IN_S]} />
       <Nameplate position={[-9.5, 2.75, BLOCK_S + 0.05]} text="Break room" color="#f59e0b" />
-      {/* counter along the west wall, coffee machine on it, fridge at the end */}
-      <mesh position={[-11.1, 0.46, 8.6]} castShadow receiveShadow>
-        <boxGeometry args={[0.65, 0.92, 4.6]} />
+      {/* tall cabinets and fridge, then the counter, along the back */}
+      <mesh position={[-11.0, 1.0, 5.45]} castShadow receiveShadow>
+        <boxGeometry args={[0.8, 2.0, 0.7]} />
+        <meshStandardMaterial color="#e7e5e4" roughness={0.5} />
+      </mesh>
+      <mesh position={[-9.35, 0.46, 5.4]} castShadow receiveShadow>
+        <boxGeometry args={[2.5, 0.92, 0.65]} />
         <meshStandardMaterial color="#e2ddd3" />
       </mesh>
-      <mesh position={[-11.1, 0.94, 8.6]}>
-        <boxGeometry args={[0.68, 0.04, 4.6]} />
-        <meshStandardMaterial color="#d6d3d1" roughness={0.3} />
+      <mesh position={[-9.35, 0.94, 5.4]}>
+        <boxGeometry args={[2.5, 0.04, 0.68]} />
+        <meshStandardMaterial color="#57534e" roughness={0.3} />
       </mesh>
-      <mesh position={[-11.15, 1.15, 8.0]} castShadow>
-        <boxGeometry args={[0.4, 0.42, 0.45]} />
-        <meshStandardMaterial color="#3f3f46" metalness={0.6} roughness={0.3} />
+      {/* upper cupboards over the counter */}
+      <mesh position={[-9.35, 2.0, 5.25]} castShadow>
+        <boxGeometry args={[2.5, 0.7, 0.35]} />
+        <meshStandardMaterial color="#a8a29e" roughness={0.6} />
       </mesh>
-      <mesh position={[-11.05, 1, 11.8]} castShadow>
-        <boxGeometry args={[0.75, 2, 0.8]} />
-        <meshStandardMaterial color="#d4d4d8" metalness={0.5} roughness={0.3} />
-      </mesh>
-      {/* vending machines against the east glass, facing west */}
+      {/* coffee machines on the counter */}
+      {[-9.9, -9.2].map((x) => (
+        <mesh key={x} position={[x, 1.17, 5.35]} castShadow>
+          <boxGeometry args={[0.4, 0.42, 0.4]} />
+          <meshStandardMaterial color="#27272a" metalness={0.6} roughness={0.3} />
+        </mesh>
+      ))}
+      {/* vending machines against the back glass, east of the door, facing the room */}
       {[
-        [6.0, "#dc2626"],
-        [6.85, "#2563eb"],
-      ].map(([z, colour]) => (
-        <group key={z as number} position={[-3.95, 0, z as number]}>
+        [-5.1, "#1d4ed8"],
+        [-4.25, "#dc2626"],
+      ].map(([x, colour]) => (
+        <group key={x as number} position={[x as number, 0, 5.5]}>
           <mesh position={[0, 0.95, 0]} castShadow>
-            <boxGeometry args={[0.7, 1.9, 0.78]} />
+            <boxGeometry args={[0.78, 1.9, 0.7]} />
             <meshStandardMaterial color={colour as string} roughness={0.5} />
           </mesh>
-          <mesh position={[-0.36, 1.15, 0]} rotation-y={-Math.PI / 2}>
-            <planeGeometry args={[0.6, 1.1]} />
+          <mesh position={[-0.08, 1.15, 0.36]}>
+            <planeGeometry args={[0.5, 1.1]} />
             <meshBasicMaterial color="#e0f2fe" toneMapped={false} />
           </mesh>
         </group>
       ))}
       {CAFE_TABLES.map(([x, z]) => (
         <group key={`${x}${z}`}>
-          <CoffeeTable position={[x, 0.32, z]} round size={[0.8, 0.8]} />
-          <Chair position={[x - 0.9, 0, z]} rotation={Math.PI / 2} color="#e7e5e4" />
-          <Chair position={[x + 0.9, 0, z]} rotation={-Math.PI / 2} color="#e7e5e4" />
+          <mesh position={[x, 0.72, z]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.45, 0.45, 0.04, 24]} />
+            <meshStandardMaterial color={WHITE} roughness={0.4} />
+          </mesh>
+          <mesh position={[x, 0.36, z]}>
+            <cylinderGeometry args={[0.04, 0.2, 0.72, 10]} />
+            <meshStandardMaterial color="#27272a" />
+          </mesh>
+          <Chair position={[x - 0.75, 0, z]} rotation={Math.PI / 2} color="#292524" />
+          <Chair position={[x + 0.75, 0, z]} rotation={-Math.PI / 2} color="#292524" />
+          <Chair position={[x, 0, z - 0.75]} color="#292524" />
+          <Chair position={[x, 0, z + 0.75]} rotation={Math.PI} color="#292524" />
         </group>
       ))}
       <Plant position={[-4.0, 0, IN_S - 0.5]} kind="tall" />
-      <Plant position={[-10.9, 0, 5.5]} kind="bush" scale={1.1} />
+      <Plant position={[-11.0, 0, IN_S - 0.5]} kind="bush" scale={1.1} />
     </group>
   );
 }
 
-/** Reception, inside the front door: the logo wall and the front desk. */
+/** Draws the company's shield with a check mark, on a transparent canvas. */
+function drawShield(context: CanvasRenderingContext2D, size: number) {
+  const s = size;
+  context.clearRect(0, 0, s, s);
+  const shield = () => {
+    context.beginPath();
+    context.moveTo(s * 0.5, s * 0.06);
+    context.lineTo(s * 0.88, s * 0.2);
+    context.lineTo(s * 0.86, s * 0.52);
+    context.quadraticCurveTo(s * 0.8, s * 0.82, s * 0.5, s * 0.95);
+    context.quadraticCurveTo(s * 0.2, s * 0.82, s * 0.14, s * 0.52);
+    context.lineTo(s * 0.12, s * 0.2);
+    context.closePath();
+  };
+  shield();
+  context.fillStyle = "#f8fafc";
+  context.fill();
+  context.lineWidth = s * 0.05;
+  context.strokeStyle = "#2563eb";
+  context.stroke();
+  context.beginPath();
+  context.moveTo(s * 0.33, s * 0.5);
+  context.lineTo(s * 0.46, s * 0.63);
+  context.lineTo(s * 0.69, s * 0.37);
+  context.lineWidth = s * 0.075;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.strokeStyle = "#1e3a8a";
+  context.stroke();
+}
+
+/** Reception, inside the front door: a dark wall with oak slats and the shield, and the front desk. */
 function ReceptionArea() {
-  const sign = useTextTexture("CyberDrill", "#1c1917", null, 512, 110);
+  const shield = useCanvasTexture(drawShield, [1, 1], 256);
+  const { wallZ, wallHalf, deskZ, deskHalf } = RECEPTION;
   return (
     <group>
-      <mesh position={[-1.8, 1.3, 5.4]} castShadow receiveShadow>
-        <boxGeometry args={[2.8, 2.6, 0.2]} />
-        <meshStandardMaterial color="#3b2f2a" roughness={0.6} />
+      <mesh position={[0, 1.6, wallZ]} castShadow receiveShadow>
+        <boxGeometry args={[wallHalf * 2, 3.2, 0.25]} />
+        <meshStandardMaterial color="#2b2b30" roughness={0.6} />
       </mesh>
-      <Screen position={[-1.8, 1.75, 5.52]} size={[1.7, 0.7]} text="CYBERDRILL" color="#60a5fa" />
-      <group position={[-1.8, 0, 7.0]}>
-        <RoundedBox args={[3, 1.05, 0.8]} radius={0.06} position={[0, 0.525, 0]} castShadow receiveShadow>
+      {/* oak slats either side of the shield */}
+      {[-1, 1].flatMap((side) =>
+        [0, 1, 2, 3, 4, 5].map((index) => (
+          <mesh key={`${side}${index}`} position={[side * (1.1 + index * 0.17), 1.6, wallZ + 0.14]}>
+            <boxGeometry args={[0.08, 3.2, 0.05]} />
+            <meshStandardMaterial color="#a0703f" roughness={0.6} />
+          </mesh>
+        )),
+      )}
+      <mesh position={[0, 1.9, wallZ + 0.14]}>
+        <planeGeometry args={[1.1, 1.1]} />
+        <meshBasicMaterial map={shield} transparent toneMapped={false} />
+      </mesh>
+      {/* the front desk: white, with an oak top, and the logo on its face */}
+      <group position={[0, 0, deskZ]}>
+        <RoundedBox args={[deskHalf * 2, 1.05, 0.8]} radius={0.06} position={[0, 0.525, 0]} castShadow receiveShadow>
           <meshStandardMaterial color={WHITE} roughness={0.5} />
         </RoundedBox>
         <mesh position={[0, 1.08, -0.05]} castShadow>
-          <boxGeometry args={[3.1, 0.05, 0.95]} />
+          <boxGeometry args={[deskHalf * 2 + 0.1, 0.05, 0.95]} />
           <meshStandardMaterial color={OAK} roughness={0.45} />
         </mesh>
-        <mesh position={[0, 0.62, 0.41]}>
-          <planeGeometry args={[2, 0.42]} />
-          <meshBasicMaterial map={sign} transparent toneMapped={false} />
+        <mesh position={[0, 0.55, 0.41]}>
+          <planeGeometry args={[0.45, 0.45]} />
+          <meshBasicMaterial map={shield} transparent toneMapped={false} />
         </mesh>
-        <Monitor position={[0.6, 1.1, -0.15]} rotation={Math.PI} />
-        <Plant position={[-1.15, 1.1, -0.1]} kind="bush" scale={0.45} pot="#f4f3f0" />
+        <Monitor position={[0.5, 1.1, -0.15]} rotation={Math.PI} />
+        <Monitor position={[-0.5, 1.1, -0.15]} rotation={Math.PI} />
+        <Chair position={[0, 0, -0.95]} color="#1c1917" />
       </group>
-      <Rug position={[0.4, 0, 12.2]} size={[2.6, 1.4]} color="#57534e" />
-      <Plant position={[-3.0, 0, 12.8]} kind="palm" />
+      <Plant position={[-2.9, 0, 6.0]} kind="palm" scale={1.1} />
+      <Plant position={[2.0, 0, 6.0]} kind="tall" />
+      <Plant position={[-2.9, 0, 12.8]} kind="palm" />
       <Plant position={[3.0, 0, 12.8]} kind="palm" />
-      <Plant position={[-3.0, 0, 6.2]} kind="tall" />
+      <Rug position={[0.4, 0, 12.2]} size={[2.6, 1.4]} color="#3f3f46" />
     </group>
   );
 }
 
-/** The collaboration area: sofas facing each other, an armchair and the backlog board. */
+/** The collaboration area: a whiteboard on a stand, two sofas facing across a round table. */
 function Collaboration() {
   return (
     <group>
-      <Carpet area={[3.5, 11.5, BLOCK_S, IN_S]} color="#d8cbb6" />
       <GlassWall from={[3.5, BLOCK_S]} to={[11.5, BLOCK_S]} door={COLLAB_DOOR - 3.5} />
       <GlassWall from={[3.5, BLOCK_S]} to={[3.5, IN_S]} />
       <GlassWall from={[11.5, BLOCK_S]} to={[11.5, IN_S]} />
       <Nameplate position={[8.2, 2.75, BLOCK_S + 0.05]} text="Collaboration" color="#34d399" />
-      <Rug position={[8, 0, 10.2]} size={[4.4, 3]} color="#b9a588" />
+      <Rug position={[8, 0, 10.2]} size={[4.6, 3.2]} color="#a8a29e" />
       {SOFAS.map((sofa) => (
-        <Sofa key={sofa.x} position={[sofa.x, 0, sofa.z]} rotation={sofa.rotation} color="#3f4a5a" length={2.2} />
+        <Sofa key={sofa.x} position={[sofa.x, 0, sofa.z]} rotation={sofa.rotation} color="#3f3f46" length={2.2} />
       ))}
-      <CoffeeTable position={[8, 0, 10.2]} size={[0.8, 1.4]} />
-      <Armchair position={[8, 0, 12.3]} rotation={Math.PI} color="#b4643c" />
-      <FloorLamp position={[11.0, 0, 12.8]} />
+      <CoffeeTable position={[8, 0, 10.2]} round size={[1.1, 1.1]} />
+      <Armchair position={[8, 0, 12.3]} rotation={Math.PI} color="#57534e" />
+      <FloorLamp position={[11.0, 0, 5.6]} />
       <Plant position={[4.0, 0, IN_S - 0.5]} kind="tall" scale={1.1} />
-      <Plant position={[11.0, 0, 5.5]} kind="bush" />
+      <Plant position={[11.0, 0, IN_S - 0.5]} kind="bush" />
+      <Plant position={[4.0, 0, 5.6]} kind="snake" pot="#f4f3f0" />
     </group>
   );
 }
@@ -2774,29 +2923,42 @@ function OwnerOffice({ todoCount, readyCount, selected, onSelect }: { todoCount:
   };
   return (
     <Clickable onClick={onSelect} hover={hover}>
-      <Carpet area={[IN_W, COL_W, ROW_N, -0.5]} color={selected ? "#d6b98a" : "#c9b59a"} />
+      <WoodFloor area={[IN_W, COL_W, ROW_N, -0.5]} />
       <GlassWall from={[COL_W, ROW_N]} to={[COL_W, -0.5]} door={3.5} />
       <Nameplate position={[-17.4, 2.75, ROW_N + 0.08]} text="Founder · You" color="#f59e0b" />
-      {/* the wall of screens on the north side, facing the front */}
-      <Screen position={[-17.4, 1.75, ROW_N + 0.1]} size={[2.2, 1.05]} text="COMMAND CENTER" color={selected ? "#fde68a" : "#fbbf24"} />
-      <Screen position={[-20.3, 1.65, ROW_N + 0.1]} size={[1.3, 0.8]} text={`TO DO: ${todoCount}`} color={todoCount ? "#fb923c" : "#4ade80"} />
-      <Screen position={[-14.5, 1.65, ROW_N + 0.1]} size={[1.3, 0.8]} text={`READY: ${readyCount}`} color={readyCount ? "#4ade80" : "#cbd5e1"} />
-      <mesh position={[IN_W + 0.3, 0.36, -4]} castShadow receiveShadow>
-        <boxGeometry args={[0.5, 0.72, 3.2]} />
-        <meshStandardMaterial color="#3f3a36" roughness={0.6} />
+      {/* the wall of screens on the north side, over a credenza with lamps */}
+      <Screen position={[-17.4, 1.8, ROW_N + 0.1]} size={[2.2, 1.0]} text="COMMAND CENTER" color={selected ? "#fde68a" : "#fbbf24"} />
+      <Screen position={[-20.3, 1.65, ROW_N + 0.1]} size={[1.2, 0.75]} text={`TO DO: ${todoCount}`} color={todoCount ? "#fb923c" : "#4ade80"} />
+      <Screen position={[-14.5, 1.65, ROW_N + 0.1]} size={[1.2, 0.75]} text={`READY: ${readyCount}`} color={readyCount ? "#4ade80" : "#cbd5e1"} />
+      <mesh position={[-17.4, 0.38, ROW_N + 0.35]} castShadow receiveShadow>
+        <boxGeometry args={[3.4, 0.76, 0.5]} />
+        <meshStandardMaterial color="#6b4a2f" roughness={0.6} />
       </mesh>
-      <Rug position={[-17.6, 0, -4]} size={[3.6, 4.2]} color="#b9a588" />
-      <Desk position={[-18.4, 0, -4]} rotation={Math.PI / 2} width={2.6} depth={1.1} />
-      <Monitor position={[-18.25, 0.76, -4.55]} rotation={-Math.PI / 2} color="#fde68a" />
-      <Monitor position={[-18.25, 0.76, -3.45]} rotation={-Math.PI / 2} color="#fde68a" />
-      <Chair position={[-19.5, 0, -4]} rotation={Math.PI / 2} color="#1c1917" />
-      <Chair position={[-17.1, 0, -4.7]} rotation={-Math.PI / 2} color="#a8a29e" />
-      <Chair position={[-17.1, 0, -3.3]} rotation={-Math.PI / 2} color="#a8a29e" />
-      <Sofa position={[-17.6, 0, -1.05]} rotation={Math.PI} color="#6f7f62" length={2.4} />
-      <Bookshelf position={[IN_W + 0.25, 0, -2.2]} rotation={Math.PI / 2} width={1.4} />
-      <FloorLamp position={[IN_W + 0.5, 0, -1.0]} />
-      <Plant position={[IN_W + 0.5, 0, ROW_N + 0.5]} kind="palm" scale={1.1} />
-      <Plant position={[-13.5, 0, -1.0]} kind="bush" scale={1.2} pot="#f4f3f0" />
+      {[-18.8, -16.0].map((x) => (
+        <group key={x} position={[x, 0.76, ROW_N + 0.35]}>
+          <mesh position={[0, 0.18, 0]}>
+            <cylinderGeometry args={[0.05, 0.08, 0.36, 8]} />
+            <meshStandardMaterial color="#d6d3d1" />
+          </mesh>
+          <mesh position={[0, 0.42, 0]}>
+            <cylinderGeometry args={[0.12, 0.17, 0.2, 12]} />
+            <meshStandardMaterial color="#fef3c7" emissive="#fde68a" emissiveIntensity={0.6} />
+          </mesh>
+        </group>
+      ))}
+      <Rug position={[-17.4, 0, -4.0]} size={[4.0, 3.4]} color={selected ? "#d6b98a" : "#b9a588"} />
+      {/* the founder's desk faces the front: chair behind it, two guest chairs in front */}
+      <Desk position={[-17.4, 0, -4.4]} width={2.6} depth={1.1} color="#5b4030" />
+      <Monitor position={[-17.85, 0.76, -4.65]} color="#fde68a" />
+      <Monitor position={[-16.95, 0.76, -4.65]} color="#fde68a" />
+      <Chair position={[-17.4, 0, -5.35]} color="#1c1917" />
+      <Chair position={[-18.0, 0, -3.15]} rotation={Math.PI} color="#a8a29e" />
+      <Chair position={[-16.8, 0, -3.15]} rotation={Math.PI} color="#a8a29e" />
+      <Bookshelf position={[-13.45, 0, -6.2]} rotation={-Math.PI / 2} width={1.6} />
+      <Armchair position={[-20.6, 0, -1.6]} rotation={Math.PI / 4} color="#57534e" />
+      <FloorLamp position={[IN_W + 0.45, 0, -0.95]} />
+      <Plant position={[IN_W + 0.5, 0, ROW_N + 0.9]} kind="palm" scale={1.1} />
+      <Plant position={[-13.6, 0, -1.0]} kind="bush" scale={1.2} pot="#f4f3f0" />
     </Clickable>
   );
 }
