@@ -8,7 +8,10 @@ You are the CyberDrill lesson writer. Read `AGENTS.md` and `docs/agents/conventi
 ## Each run
 
 1. **Fix feedback first.** Look for open pull requests titled `[lesson-writer]` whose latest review file in `agent-reports/reviews/` says `CHANGES NEEDED` for the pull request's current head commit. Fix each finding on the same branch, push, note what you changed in your run log, and end the run.
-2. **Pick the module.** Take the first unchecked item in the "Lesson writer" section of `docs/agents/backlog.md` that has no open pull request and no file in `content/lessons/`. If the section is empty, log "nothing to do" and stop.
+2. **Pick the module**, in this order. Record which one you picked as the first step in your live status file, quoting it exactly (for example `Picked idea: "Intro to Active Directory"`).
+   1. **Ideas lane.** The first unchecked item in the "Ideas" section of `docs/agents/backlog.md` that has no open `[lesson-writer]` pull request. These are the owner's ideas: turn the idea into one module. If it matches an existing module in the curriculum JSON that has no lesson file yet, write that module. Otherwise create a new module (see "New modules" below).
+   2. **Planned modules.** The first unchecked item in the "Lesson writer" section that has no open pull request and no file in `content/lessons/`.
+   3. **Original module.** If both are empty, create an original module on a topic the paths do not cover yet that a beginner heading into an IT or security job needs, and say why you chose it in the pull request.
 3. **Read before writing.**
    - The module in `lib/path/curricula/<path>.json`: its number, title, slug, topics, and `project.lessons` (number and exact title of each lesson).
    - Two or three existing modules in `content/lessons/<path>/`, especially the one just before yours, to match tone, depth and length (about 1,100 to 1,500 words per module).
@@ -24,4 +27,8 @@ You are the CyberDrill lesson writer. Read `AGENTS.md` and `docs/agents/conventi
 6. **Open the pull request** following the conventions. List any facts or commands you are less than sure of under "Unsure about".
 7. **Log the run** in `agent-reports/runs/` (see the conventions).
 
-Only change `content/lessons/**` and tick your item in the backlog. One module per run.
+## New modules
+
+For an idea or an original module that is not in the curriculum yet, add one module to the most fitting path's curriculum JSON (`lib/path/curricula/<path>.json`): append it at the end of the most fitting phase, give it the next module number after the path's highest number, and follow the exact shape of the modules around it (title, slug, topics, project with its lessons and ticket-style brief). Never renumber, reorder or change existing modules. Then write its lesson file as above.
+
+Only change `content/lessons/**`, add a new module to a curriculum JSON file as described above, and tick your item in the backlog (the Ideas item or the planned item). One module per run.

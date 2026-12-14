@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HqPanel } from "@/components/hq/hq-panel";
 import type { HoverInfo, Selection } from "@/components/hq/office-scene";
 import { AGENTS, type AgentId } from "@/lib/hq/agents";
+import { ownerTodos } from "@/lib/hq/todos";
 import { agentStatus, formatClock, formatMinutes, loadHqData, minuteOfDay, type AgentStatus, type HqData } from "@/lib/hq/data";
 
 const HqCanvas = dynamic(() => import("@/components/hq/hq-canvas").then((mod) => mod.HqCanvas), {
@@ -55,7 +56,7 @@ export function HqShell() {
 
   const statuses = useMemo(() => {
     const runs = data?.runs ?? [];
-    return Object.fromEntries(AGENTS.map((agent) => [agent.id, agentStatus(agent.id, agent.hour, runs, now, data?.live[agent.id])])) as Record<AgentId, AgentStatus>;
+    return Object.fromEntries(AGENTS.map((agent) => [agent.id, agentStatus(agent.id, runs, now, data?.live[agent.id])])) as Record<AgentId, AgentStatus>;
   }, [data, now]);
 
   // The light follows the slider when it has been moved: today's date at the picked time.
@@ -64,7 +65,8 @@ export function HqShell() {
   const sceneNow = preview === null ? clock : clock + (preview - liveMinute) * 60_000;
   const shownMinute = preview ?? liveMinute;
 
-  const backlog = useMemo(() => Object.values(data?.backlog ?? {}).flat(), [data]);
+  const backlog = useMemo(() => data?.backlog ?? {}, [data]);
+  const todoCount = useMemo(() => ownerTodos(data, statuses).length, [data, statuses]);
   const ready = data?.prs.filter((pr) => pr.ready).length ?? 0;
 
   return (
@@ -75,6 +77,9 @@ export function HqShell() {
           <p className="text-xs text-muted">{now ? `Arlington, TX · ${formatClock(now)}` : "Connecting to GitHub…"}</p>
         </div>
         <div className="ml-auto flex items-center gap-3 text-xs">
+          <button type="button" onClick={() => setSelection({ kind: "owner" })} className="font-medium text-accent hover:underline">
+            Command center{todoCount ? ` · ${todoCount} to do` : ""}
+          </button>
           <button type="button" onClick={() => setSelection({ kind: "report" })} className="text-accent hover:underline">
             Daily report
           </button>
@@ -105,6 +110,7 @@ export function HqShell() {
           statuses={statuses}
           prs={data?.prs ?? []}
           backlog={backlog}
+          todoCount={todoCount}
           selection={selection}
           onSelect={setSelection}
           onHover={setHovered}
@@ -128,10 +134,10 @@ export function HqShell() {
           </p>
         ) : (
           <p className="pointer-events-none absolute bottom-3 left-3 text-xs text-muted">
-            Hover over an office for its agent&apos;s status; click for details. Drag to move around, scroll to zoom.
+            Hover over an office for its agent&apos;s status; click for details. Your office is the gold one in the north-east corner. Drag to move around, scroll to zoom.
           </p>
         )}
-        {selection && data ? <HqPanel selection={selection} data={data} statuses={statuses} now={now} onClose={() => setSelection(null)} /> : null}
+        {selection && data ? <HqPanel selection={selection} data={data} statuses={statuses} now={now} onClose={() => setSelection(null)} onSelect={setSelection} /> : null}
       </div>
     </div>
   );

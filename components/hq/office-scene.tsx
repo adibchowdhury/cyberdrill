@@ -3,7 +3,7 @@
 import { MapControls, RoundedBox, useCursor, useGLTF } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { EffectComposer, N8AO } from "@react-three/postprocessing";
-import { Suspense, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { Suspense, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject, type ReactNode } from "react";
 import {
   CanvasTexture,
   Color,
@@ -12,17 +12,19 @@ import {
   type DirectionalLight,
   type Group,
   type Mesh,
+  type MeshStandardMaterial,
   type Object3D,
   type OrthographicCamera,
 } from "three";
 import { AGENTS, agentInfo, type AgentId } from "@/lib/hq/agents";
-import { STATE_LABEL, formatClock, sunPosition, type AgentPr, type AgentState, type AgentStatus, type BacklogItem } from "@/lib/hq/data";
+import { STATE_LABEL, formatClock, sunPosition, type AgentPr, type AgentState, type AgentStatus, type Backlog } from "@/lib/hq/data";
 
 export type Selection =
   | { kind: "agent"; id: AgentId }
   | { kind: "backlog" }
   | { kind: "pr"; number: number }
-  | { kind: "report" };
+  | { kind: "report" }
+  | { kind: "owner" };
 
 /** What the page shows next to the pointer while something in the scene is hovered. */
 export type HoverInfo = { title: string; detail?: string; color?: string };
@@ -30,7 +32,9 @@ export type HoverInfo = { title: string; detail?: string; color?: string };
 type SceneProps = {
   statuses: Record<AgentId, AgentStatus>;
   prs: AgentPr[];
-  backlog: BacklogItem[];
+  backlog: Backlog;
+  /** How many things are waiting on the owner; shown in the owner's office. */
+  todoCount: number;
   selection: Selection | null;
   onSelect: (selection: Selection | null) => void;
   onHover: (info: HoverInfo | null) => void;
@@ -86,9 +90,11 @@ function prColor(pr: AgentPr) {
   return "#f59e0b";
 }
 
-/** The agent's figure model in public/models/agents, one per agent. */
+/** Agents with their own figure model in public/models/agents; the rest wear the base figure in their colour. */
+const OWN_MODEL = new Set<AgentId>(["lesson-writer", "technical-reviewer", "security", "qa-reviewer", "manager"]);
+
 function figureUrl(id: AgentId) {
-  return `/models/agents/${id.replace(/-/g, "_")}.glb`;
+  return OWN_MODEL.has(id) ? `/models/agents/${id.replace(/-/g, "_")}.glb` : "/models/agents/base_figure.glb";
 }
 
 AGENTS.forEach((agent) => useGLTF.preload(figureUrl(agent.id)));
@@ -111,10 +117,40 @@ function StatusMark({ text, color, height }: { text: string; color: string; heig
   );
 }
 
+const WALK_SPEED = 1.6;
+const PICK_SECONDS = 3;
+
+/** Length of a walk along floor waypoints. */
+function pathLength(points: [number, number][]) {
+  let total = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    total += Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]);
+  }
+  return total;
+}
+
+/** The point and heading a given distance along floor waypoints. */
+function alongPath(points: [number, number][], distance: number) {
+  let left = distance;
+  for (let index = 1; index < points.length; index += 1) {
+    const [ax, az] = points[index - 1];
+    const [bx, bz] = points[index];
+    const length = Math.hypot(bx - ax, bz - az);
+    if (left <= length || index === points.length - 1) {
+      const t = length ? Math.min(1, left / length) : 1;
+      return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, heading: Math.atan2(bx - ax, bz - az) };
+    }
+    left -= length;
+  }
+  const [x, z] = points[points.length - 1];
+  return { x, z, heading: 0 };
+}
+
 /**
  * An agent's block-toy figure. Its joints are posed every frame from the agent's state:
  * typing while working, cheering when its shift is done, slumped while waiting, head in its
- * hands after a failed run.
+ * hands after a failed run. With a trip, it first walks that path when its shift starts
+ * (the lesson writer fetching the first idea from the board), then comes back to work.
  */
 function Figure({
   id,
@@ -125,6 +161,8 @@ function Figure({
   hover,
   active,
   onClick,
+  trip,
+  pickedRef,
 }: {
   id: AgentId;
   color: string;
@@ -134,18 +172,35 @@ function Figure({
   hover: HoverInfo;
   active: boolean;
   onClick: () => void;
+  /** Floor waypoints from the desk to a spot, walked out and back at the start of a shift. */
+  trip?: [number, number][];
+  /** Set while the figure has taken a note from the board, so the board can hide it. */
+  pickedRef?: RefObject<boolean>;
 }) {
   const { scene } = useGLTF(figureUrl(id));
   const model = useMemo(() => scene.clone(true), [scene]);
+  const root = useRef<Group>(null);
+  const note = useRef<Mesh>(null);
   // The jointed parts, found once the model is ready; posed every frame below.
   const parts = useRef<FigureParts>({});
   const restHips = useRef(0);
   useLayoutEffect(() => {
     const found: FigureParts = {};
+    const ownModel = OWN_MODEL.has(id);
     model.traverse((object) => {
-      if ((object as Mesh).isMesh) {
-        object.castShadow = true;
-        object.receiveShadow = true;
+      const mesh = object as Mesh;
+      if (mesh.isMesh) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        if (!ownModel) {
+          // Dress the plain base figure in the agent's colours.
+          const material = (mesh.material as MeshStandardMaterial).clone();
+          const name = material.name.toLowerCase();
+          if (name.includes("torso") || name.includes("arm")) material.color.set(color);
+          else if (name.includes("hips") || name.includes("leg")) material.color.set(tint(color, "#1f2937", 0.6));
+          else if (name.includes("head") || name.includes("hand")) material.color.set("#f2c94c");
+          mesh.material = material;
+        }
       }
       if (object.name in { Hips: 1, Torso: 1, Head: 1, Arm_L: 1, Arm_R: 1, Hand_L: 1, Hand_R: 1, Leg_L: 1, Leg_R: 1 }) {
         found[object.name as keyof FigureParts] = object;
@@ -153,20 +208,81 @@ function Figure({
     });
     parts.current = found;
     restHips.current = found.Hips?.position.y ?? 0;
-  }, [model]);
+  }, [model, id, color]);
+
+  // The trip starts when the shift does (or when the page opens mid-shift).
+  const tripStart = useRef<number | null>(null);
+  const tripPending = useRef(false);
+  useEffect(() => {
+    tripPending.current = Boolean(trip) && state === "working";
+    if (state !== "working") {
+      tripStart.current = null;
+      if (pickedRef) pickedRef.current = false;
+    }
+  }, [state, trip, pickedRef]);
+
   const seed = position[0] * 1.7 + position[2];
   const asleep = state === "missed" || state === "waiting";
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime + seed;
-    const { Hips, Torso, Head, Arm_L, Arm_R, Hand_L, Hand_R } = parts.current;
+    const { Hips, Torso, Head, Arm_L, Arm_R, Hand_L, Hand_R, Leg_L, Leg_R } = parts.current;
     let armL = 0;
     let armR = 0;
     let head = 0;
     let headTurn = 0;
     let lean = 0;
     let bounce = 0;
-    if (state === "working") {
+    let stride = 0;
+
+    // Walking to the board and back.
+    let walking = false;
+    let picking = false;
+    if (tripPending.current) {
+      tripStart.current = clock.elapsedTime;
+      tripPending.current = false;
+    }
+    if (trip && tripStart.current !== null && root.current) {
+      const length = pathLength(trip);
+      const elapsed = clock.elapsedTime - tripStart.current;
+      const out = length / WALK_SPEED;
+      let spot: { x: number; z: number; heading: number } | null = null;
+      if (elapsed < out) {
+        spot = alongPath(trip, elapsed * WALK_SPEED);
+        walking = true;
+      } else if (elapsed < out + PICK_SECONDS) {
+        const end = alongPath(trip, length);
+        spot = { x: end.x, z: end.z, heading: Math.PI };
+        picking = true;
+        if (pickedRef && elapsed > out + PICK_SECONDS / 2) pickedRef.current = true;
+      } else if (elapsed < out * 2 + PICK_SECONDS) {
+        const back = [...trip].reverse();
+        spot = alongPath(back, (elapsed - out - PICK_SECONDS) * WALK_SPEED);
+        walking = true;
+      } else {
+        tripStart.current = null;
+      }
+      if (spot) {
+        root.current.position.set(spot.x, 0, spot.z);
+        root.current.rotation.y = spot.heading;
+      }
+    }
+    if (trip && tripStart.current === null && root.current) {
+      root.current.position.set(position[0], position[1], position[2]);
+      root.current.rotation.y = facing;
+    }
+
+    if (walking) {
+      stride = Math.sin(t * 9) * 0.5;
+      armL = -stride * 0.8;
+      armR = stride * 0.8;
+      bounce = Math.abs(Math.sin(t * 9)) * 0.04;
+    } else if (picking) {
+      // Reaching up to take the note off the board.
+      armR = -2.5 + Math.sin(t * 3) * 0.1;
+      armL = -0.3;
+      head = -0.2;
+    } else if (state === "working") {
       // Arms forward over the keyboard, tapping.
       armL = -1.15 + Math.sin(t * 16) * 0.12;
       armR = -1.15 + Math.sin(t * 16 + 1.7) * 0.12;
@@ -197,10 +313,14 @@ function Figure({
       armR = -Math.sin(t * 1.3) * 0.05;
       headTurn = Math.sin(t * 0.35) * 0.5 * Math.max(0, Math.sin(t * 0.2));
     }
+    if (note.current) note.current.visible = Boolean(pickedRef?.current) && (walking || picking);
+    const typing = state === "working" && !walking && !picking;
     if (Arm_L) Arm_L.rotation.x = armL;
     if (Arm_R) Arm_R.rotation.x = armR;
-    if (Hand_L) Hand_L.rotation.z = state === "working" ? 0.4 : 0;
-    if (Hand_R) Hand_R.rotation.z = state === "working" ? -0.4 : 0;
+    if (Hand_L) Hand_L.rotation.z = typing ? 0.4 : 0;
+    if (Hand_R) Hand_R.rotation.z = typing ? -0.4 : 0;
+    if (Leg_L) Leg_L.rotation.x = stride;
+    if (Leg_R) Leg_R.rotation.x = -stride;
     if (Head) {
       Head.rotation.x = head;
       Head.rotation.y = headTurn;
@@ -211,7 +331,7 @@ function Figure({
 
   return (
     <Clickable onClick={onClick} hover={hover}>
-      <group position={position} rotation-y={facing}>
+      <group ref={root} position={position} rotation-y={facing}>
         {active ? (
           <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, 0]}>
             <ringGeometry args={[0.55, 0.7, 32]} />
@@ -219,6 +339,11 @@ function Figure({
           </mesh>
         ) : null}
         <primitive object={model} scale={0.5} />
+        {/* the sticky note it carries back from the board */}
+        <mesh ref={note} visible={false} position={[0.12, 1.05, 0.34]} rotation-x={-0.3}>
+          <planeGeometry args={[0.22, 0.18]} />
+          <meshStandardMaterial color="#fde047" side={2} />
+        </mesh>
         {asleep ? <StatusMark text="z Z" color="#f4f4f5" height={2.35} /> : null}
         {state === "failed" ? <StatusMark text="!" color="#ef4444" height={2.35} /> : null}
       </group>
@@ -228,9 +353,11 @@ function Figure({
 
 /* ---------- dimensions and palette ---------- */
 
-const FLOOR = { w: 30, d: 22 };
-const WEST = -FLOOR.w / 2;
-const EAST = FLOOR.w / 2;
+/** The floor runs from x = -15 to 35: the original floor plus the east wing. */
+const FLOOR = { w: 50, d: 22 };
+const CX = 10;
+const WEST = CX - FLOOR.w / 2;
+const EAST = CX + FLOOR.w / 2;
 const NORTH = -FLOOR.d / 2;
 const SOUTH = FLOOR.d / 2;
 /** Floor to ceiling. Interior glass walls run the full height. */
@@ -240,6 +367,8 @@ const IN_W = WEST + WALL_T / 2;
 const IN_N = NORTH + WALL_T / 2;
 const IN_S = SOUTH - WALL_T / 2;
 const IN_E = EAST - WALL_T / 2;
+/** Where the original floor's east wall stood: the line between the old floor and the east wing. */
+const MID = 14.85;
 const SILL = 0.6;
 const HEAD = 3.2;
 const DOOR_HEAD = 2.4;
@@ -536,7 +665,7 @@ function Building({ onFloorClick }: { onFloorClick: () => void }) {
   const tile = useCanvasTexture(drawTile, [10 / 2.4, 4.85 / 2.4], 512);
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} receiveShadow onClick={(event) => stop(event, onFloorClick)}>
+      <mesh rotation-x={-Math.PI / 2} position={[CX, 0, 0]} receiveShadow onClick={(event) => stop(event, onFloorClick)}>
         <planeGeometry args={[FLOOR.w, FLOOR.d]} />
         <meshStandardMaterial map={oak} roughness={0.5} />
       </mesh>
@@ -547,7 +676,7 @@ function Building({ onFloorClick }: { onFloorClick: () => void }) {
       </mesh>
       <OuterWall
         length={FLOOR.w + WALL_T}
-        position={[0, 0, NORTH]}
+        position={[CX, 0, NORTH]}
         rotation={0}
         openings={[
           { at: -14, width: 1.3 },
@@ -559,7 +688,12 @@ function Building({ onFloorClick }: { onFloorClick: () => void }) {
           { at: 6.8, width: 2 },
           { at: 10, width: 1.8 },
           { at: 13.6, width: 1.8 },
-        ]}
+          { at: 17, width: 1.8 },
+          { at: 21, width: 1.8 },
+          { at: 25, width: 1.8 },
+          { at: 29, width: 2.2 },
+          { at: 32.8, width: 2.2 },
+        ].map((opening) => ({ ...opening, at: opening.at - CX }))}
       />
       {/* the west wall's local x runs from south to north */}
       <OuterWall
@@ -568,20 +702,25 @@ function Building({ onFloorClick }: { onFloorClick: () => void }) {
         rotation={Math.PI / 2}
         openings={[7.8, 3.5, -0.75, -4.75, -10.1].map((at, index) => ({ at, width: index === 4 ? 1.2 : index === 2 ? 2 : 1.6 }))}
       />
-      {/* south wall, local x runs east to west; the main entrance is at x = 10 */}
+      {/* south wall, local x runs east to west (given here as world x); the main entrance is at x = 10 */}
       <OuterWall
         length={FLOOR.w + WALL_T}
-        position={[0, 0, SOUTH]}
+        position={[CX, 0, SOUTH]}
         rotation={Math.PI}
         cutaway
         openings={[
-          { at: 13, width: 2.4 },
-          { at: 8, width: 2.4 },
-          { at: 3, width: 2.4 },
-          { at: -2, width: 2.4 },
-          { at: -10, width: 2, door: true },
-          { at: -13.4, width: 2 },
-        ]}
+          { at: -13, width: 2.4 },
+          { at: -8, width: 2.4 },
+          { at: -3, width: 2.4 },
+          { at: 2, width: 2.4 },
+          { at: 10, width: 2, door: true },
+          { at: 13.4, width: 2 },
+          { at: 17, width: 2.2 },
+          { at: 21, width: 2.2 },
+          { at: 25, width: 2.2 },
+          { at: 29, width: 2.2 },
+          { at: 33, width: 2.2 },
+        ].map((opening) => ({ ...opening, at: CX - opening.at }))}
       />
       {/* east wall, local x runs north to south */}
       <OuterWall
@@ -592,7 +731,7 @@ function Building({ onFloorClick }: { onFloorClick: () => void }) {
         openings={[-8, -3, 1.75, 6, 9.5].map((at) => ({ at, width: 2 }))}
       />
       <ShadowOnly>
-        <mesh position={[0, WALL_H + 0.15, 0]}>
+        <mesh position={[CX, WALL_H + 0.15, 0]}>
           <boxGeometry args={[FLOOR.w + 0.6, 0.3, FLOOR.d + 0.6]} />
           <meshStandardMaterial />
         </mesh>
@@ -610,25 +749,27 @@ function Grounds({ day }: { day: number }) {
   const trees: [number, number, number][] = [
     [-20, -15, 1.2], [-13, -16, 1], [-6, -15.5, 1.3], [1, -16.5, 1.1], [8, -15, 1.2], [15, -16, 1], [21, -15.5, 1.1],
     [-20, -8, 1.1], [-21, -1, 1.3], [-19.5, 6, 1], [-21, 12, 1.2],
+    [27, -16, 1.2], [33, -15.5, 1], [39, -16.5, 1.3],
   ];
   const cars: [number, string][] = [
     [-11, "#e5e7eb"], [-5.5, "#1e3a8a"], [2.5, "#b91c1c"], [8, "#3f3f46"], [13.5, "#f5f5f4"],
+    [20.5, "#0f766e"], [24, "#e5e7eb"], [31, "#52525b"],
   ];
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.04, 0]} receiveShadow>
-        <planeGeometry args={[120, 100]} />
+      <mesh rotation-x={-Math.PI / 2} position={[CX, -0.04, 0]} receiveShadow>
+        <planeGeometry args={[150, 100]} />
         <meshStandardMaterial color={grass} roughness={1} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.03, 0]} receiveShadow>
+      <mesh rotation-x={-Math.PI / 2} position={[CX, -0.03, 0]} receiveShadow>
         <planeGeometry args={[FLOOR.w + 4, FLOOR.d + 4]} />
         <meshStandardMaterial color={paving} roughness={0.95} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.025, SOUTH + 6]} receiveShadow>
+      <mesh rotation-x={-Math.PI / 2} position={[CX, -0.025, SOUTH + 6]} receiveShadow>
         <planeGeometry args={[FLOOR.w, 7]} />
         <meshStandardMaterial color={asphalt} roughness={1} />
       </mesh>
-      {Array.from({ length: 9 }, (_, index) => (
+      {Array.from({ length: 14 }, (_, index) => (
         <mesh key={index} rotation-x={-Math.PI / 2} position={[-14 + index * 3.5, -0.02, SOUTH + 6.6]}>
           <planeGeometry args={[0.08, 3.6]} />
           <meshBasicMaterial color={day > 0.3 ? "#f4f4f5" : "#52525b"} />
@@ -645,7 +786,7 @@ function Grounds({ day }: { day: number }) {
         </group>
       ))}
       {/* low hedge along the south front */}
-      {[-13, -7, 1, 6, 12].map((x) => (
+      {[-13, -7, 1, 6, 12, 18, 24, 30].map((x) => (
         <RoundedBox key={x} args={[3.2, 0.5, 0.6]} radius={0.2} position={[x, 0.25, SOUTH + 1.4]} castShadow>
           <meshStandardMaterial color={leaves} roughness={1} />
         </RoundedBox>
@@ -1133,7 +1274,74 @@ type OfficeSpec = {
   /** Where the nameplate hangs, and its rotation. */
   sign: [number, number, number];
   signRotation?: number;
+  /** East-wing offices: where the agent's display stands, its plants and its cabinet. */
+  display?: [number, number];
+  plants?: [number, number, PlantKind][];
+  cabinet?: [number, number, number];
 };
+
+type Wall = OfficeSpec["walls"][number];
+
+/** An office along the east wing's north wall: glass to the south with a door, and glass to the east. */
+function northRoom(id: AgentId, x0: number, x1: number, eastWall = true): OfficeSpec {
+  const walls: Wall[] = [{ from: [x0, -5], to: [x1, -5], door: 2.6 }];
+  if (eastWall) walls.push({ from: [x1, IN_N], to: [x1, -5] });
+  return {
+    id,
+    area: [x0, x1, IN_N, -5],
+    walls,
+    seat: [x0 + 1.6, -9],
+    facing: 0,
+    sign: [x0 + 2, 2.75, -4.95],
+    display: [x1 - 0.65, IN_N + 0.45],
+    plants: [
+      [x0 + 0.45, -5.5, "tall"],
+      [x1 - 0.45, -5.5, "bush"],
+    ],
+    cabinet: [x0 + 0.35, -10.3, Math.PI / 2],
+  };
+}
+
+/** An office along the east wing's south wall (cut away for the view): glass to the north with a door. */
+function southRoom(id: AgentId, x0: number, x1: number, westWall: boolean, eastWall: boolean): OfficeSpec {
+  const walls: Wall[] = [{ from: [x0, 5], to: [x1, 5], door: 0.8 }];
+  if (westWall) walls.push({ from: [x0, 5], to: [x0, IN_S] });
+  if (eastWall) walls.push({ from: [x1, 5], to: [x1, IN_S] });
+  return {
+    id,
+    area: [x0, x1, 5, IN_S],
+    walls,
+    seat: [x0 + 2.3, 6.8],
+    facing: 0,
+    sign: [x0 + 2.2, 2.75, 5.05],
+    display: [x1 - 0.6, 5.5],
+    plants: [
+      [x0 + 0.45, IN_S - 0.45, "tall"],
+      [x1 - 0.45, IN_S - 0.45, "snake"],
+    ],
+    cabinet: [x0 + 0.35, 8.6, Math.PI / 2],
+  };
+}
+
+/** A small office against the east wing's east wall (cut away for the view); the agent faces the camera. */
+function eastRoom(id: AgentId, z0: number, z1: number): OfficeSpec {
+  return {
+    id,
+    area: [29.5, IN_E, z0, z1],
+    walls: [
+      { from: [29.5, z0], to: [29.5, z1], door: (z1 - z0) / 2 },
+      { from: [29.5, z1], to: [IN_E, z1] },
+    ],
+    seat: [31, (z0 + z1) / 2],
+    facing: Math.PI / 2,
+    sign: [32.2, 2.75, z1 + 0.05],
+    display: [34.1, z0 + 0.45],
+    plants: [
+      [30, z0 + 0.45, "bush"],
+      [34.4, z1 - 0.45, "palm"],
+    ],
+  };
+}
 
 const OFFICES: OfficeSpec[] = [
   {
@@ -1149,10 +1357,11 @@ const OFFICES: OfficeSpec[] = [
   },
   {
     id: "lesson-writer",
-    area: [8.5, IN_E, IN_N, -5],
+    area: [8.5, MID, IN_N, -5],
     walls: [
       { from: [8.5, IN_N], to: [8.5, -5] },
-      { from: [8.5, -5], to: [IN_E, -5], door: 1.2 },
+      { from: [8.5, -5], to: [MID, -5], door: 1.2 },
+      { from: [MID, IN_N], to: [MID, -5] },
     ],
     seat: [11.8, -9.1],
     facing: 0,
@@ -1185,17 +1394,116 @@ const OFFICES: OfficeSpec[] = [
   },
   {
     id: "qa-reviewer",
-    area: [10, IN_E, -1, 4.5],
+    area: [10, MID, -1, 4.5],
     walls: [
-      { from: [10, -1], to: [IN_E, -1] },
+      { from: [10, -1], to: [MID, -1] },
       { from: [10, -1], to: [10, 4.5], door: 1 },
-      { from: [10, 4.5], to: [IN_E, 4.5] },
+      { from: [10, 4.5], to: [MID, 4.5] },
+      { from: [MID, -1], to: [MID, 4.5] },
     ],
     seat: [11.4, 2.5],
     facing: Math.PI / 2,
     sign: [12.4, 2.75, 4.55],
   },
+  northRoom("sim-engineer", MID, 19),
+  northRoom("visuals-builder", 19, 23),
+  northRoom("content-editor", 23, 27, false),
+  eastRoom("visionary", -3.5, 0.25),
+  eastRoom("site-health", 0.25, 4),
+  southRoom("seo", 15, 19, true, true),
+  southRoom("accessibility", 19, 23, false, true),
+  southRoom("performance", 23, 27, false, true),
+  southRoom("e2e-tester", 27, 31, false, true),
+  southRoom("maintainer", 31, IN_E, false, false),
 ];
+
+/** What each east-wing agent's display says. */
+const DISPLAY_TEXT: Partial<Record<AgentId, string>> = {
+  "sim-engineer": "SIM LAB",
+  "visuals-builder": "VISUALS",
+  "content-editor": "EDITING",
+  visionary: "VISION",
+  "site-health": "HEALTH",
+  seo: "SEARCH",
+  accessibility: "WCAG AA",
+  performance: "SPEED",
+  "e2e-tester": "TESTS",
+  maintainer: "UPDATES",
+};
+
+/** A screen on a floor stand. */
+function StandScreen({ position, text, color }: { position: [number, number, number]; text: string; color: string }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.6, 0]} castShadow>
+        <boxGeometry args={[0.06, 1.2, 0.06]} />
+        <meshStandardMaterial color={STEEL} metalness={0.5} />
+      </mesh>
+      <mesh position={[0, 0.03, 0]}>
+        <boxGeometry args={[0.5, 0.06, 0.4]} />
+        <meshStandardMaterial color={STEEL} />
+      </mesh>
+      <Screen position={[0, 1.55, 0]} size={[0.95, 0.55]} text={text} color={color} />
+    </group>
+  );
+}
+
+/** A server rack with blinking lights. */
+function ServerRack({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
+  const lights = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    lights.current?.children.forEach((child, index) => {
+      child.visible = Math.sin(clock.elapsedTime * (2 + (index % 3)) + index * 1.7) > -0.3;
+    });
+  });
+  return (
+    <group position={position} rotation-y={rotation}>
+      <mesh position={[0, 0.95, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.6, 1.9, 0.7]} />
+        <meshStandardMaterial color="#18181b" roughness={0.4} />
+      </mesh>
+      <group ref={lights}>
+        {Array.from({ length: 12 }, (_, index) => (
+          <mesh key={index} position={[-0.18 + (index % 3) * 0.12, 0.35 + Math.floor(index / 3) * 0.38, 0.36]}>
+            <planeGeometry args={[0.05, 0.03]} />
+            <meshBasicMaterial color={index % 4 === 0 ? "#f59e0b" : "#22c55e"} toneMapped={false} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** Furniture for the east-wing offices: the shared desk set, a display, plants and something of their own. */
+function WingFurniture({ spec, color, common }: { spec: OfficeSpec; color: string; common: ReactNode }) {
+  const [x0, x1, z0, z1] = spec.area;
+  const north = z1 < 0 || spec.id === "content-editor";
+  return (
+    <group>
+      {common}
+      <Rug position={[(x0 + x1) / 2, 0, (z0 + z1) / 2]} size={[(x1 - x0) * 0.55, (z1 - z0) * 0.45]} color={tint(color, "#e7e5e4", 0.7)} />
+      {spec.display ? <StandScreen position={[spec.display[0], 0, spec.display[1]]} text={DISPLAY_TEXT[spec.id] ?? ""} color={tint(color, "#ffffff", 0.3)} /> : null}
+      {spec.plants?.map(([x, z, kind]) => <Plant key={`${x}${z}`} position={[x, 0, z]} kind={kind} />)}
+      {spec.cabinet ? (
+        spec.id === "sim-engineer" || spec.id === "maintainer" ? (
+          <ServerRack position={[spec.cabinet[0] + 0.05, 0, spec.cabinet[1]]} rotation={spec.cabinet[2]} />
+        ) : (
+          <Cabinet position={[spec.cabinet[0], 0, spec.cabinet[1]]} rotation={spec.cabinet[2]} />
+        )
+      ) : null}
+      {spec.id === "content-editor" || spec.id === "seo" ? (
+        <Bookshelf position={[(x0 + x1) / 2 + 0.3, 0, north ? IN_N + 0.2 : IN_S - 0.25]} rotation={north ? 0 : Math.PI} width={1.3} />
+      ) : null}
+      {spec.id === "visionary" ? (
+        <>
+          <Armchair position={[33.9, 0, -0.6]} rotation={-Math.PI / 2 - 0.5} color="#7c3aed" />
+          <FloorLamp position={[34.4, 0, -1.6]} />
+        </>
+      ) : null}
+      {spec.id === "visuals-builder" ? <Art position={[x0 + 1.4, 1.9, IN_N + 0.03]} size={[1.2, 0.8]} colors={["#f472b6", "#60a5fa", "#fde047"]} /> : null}
+    </group>
+  );
+}
 
 function tint(color: string, toward: string, amount: number) {
   return `#${new Color(color).lerp(new Color(toward), amount).getHexString()}`;
@@ -1345,6 +1653,8 @@ function OfficeFurniture({ spec, color }: { spec: OfficeSpec; color: string }) {
           <Plant position={[14.4, 0, 4.1]} kind="palm" scale={0.9} />
         </group>
       );
+    default:
+      return <WingFurniture spec={spec} color={color} common={common} />;
   }
 }
 
@@ -1441,54 +1751,143 @@ function ReviewRoom({ prs, selection, onSelect }: { prs: AgentPr[]; selection: S
   );
 }
 
-/** Rolling whiteboard: one sticky note per backlog item, with finished items in the Done column. */
-function BacklogBoard({ items, active, onClick }: { items: BacklogItem[]; active: boolean; onClick: () => void }) {
-  const header = useTextTexture("BACKLOG", "#1c1917", "#fde047", 512, 80);
-  const todo = items.filter((item) => !item.done);
-  const done = items.filter((item) => item.done);
+type LaneName = "Ideas" | "Lessons" | "Launch" | "Security" | "Done";
+
+/** The board's lanes, from the backlog's sections. Ideas first: the lesson writer takes the first one. */
+export function boardLanes(backlog: Backlog): { name: LaneName; color: string; items: string[] }[] {
+  const open = (section: string) => (backlog[section] ?? []).filter((item) => !item.done).map((item) => item.text);
+  const launch = Object.keys(backlog).filter((section) => !["Ideas", "Lesson writer", "Security"].includes(section));
+  return [
+    { name: "Ideas", color: "#fde047", items: open("Ideas") },
+    { name: "Lessons", color: "#93c5fd", items: open("Lesson writer") },
+    { name: "Launch", color: "#f9a8d4", items: launch.flatMap(open) },
+    { name: "Security", color: "#fca5a5", items: open("Security") },
+    {
+      name: "Done",
+      color: "#86efac",
+      items: Object.values(backlog)
+        .flat()
+        .filter((item) => item.done)
+        .map((item) => item.text),
+    },
+  ];
+}
+
+const BOARD: [number, number, number] = [-1.5, 0, -4.55];
+const BOARD_W = 4.4;
+const LANE_W = BOARD_W / 5;
+
+/** World x of a lane's middle. */
+function laneX(index: number) {
+  return BOARD[0] - BOARD_W / 2 + LANE_W * (index + 0.5);
+}
+
+function laneHover(name: LaneName, items: string[]): HoverInfo {
+  if (name === "Ideas") {
+    return items.length
+      ? { title: `Ideas · ${items.length} waiting`, detail: `Next for the lesson writer: ${items[0]}`, color: "#eab308" }
+      : { title: "Ideas · empty", detail: "Add an idea from the backlog panel. Until then the lesson writer takes the next planned module.", color: "#eab308" };
+  }
+  const labels: Record<LaneName, string> = {
+    Ideas: "",
+    Lessons: "Planned lesson modules",
+    Launch: "Launch work: simulator, visuals, accessibility, SEO, speed, tests, editing, site health",
+    Security: "Security work",
+    Done: "Finished items",
+  };
+  return { title: `${name} · ${items.length}`, detail: items[0] ? `${labels[name]}. Next: ${items[0]}` : labels[name] };
+}
+
+function LaneLabel({ text, x }: { text: string; x: number }) {
+  const texture = useTextTexture(text.toUpperCase(), "#1c1917", null, 256, 56);
   return (
-    <Clickable onClick={onClick} hover={{ title: "Backlog board", detail: `${todo.length} to do, ${done.length} done` }}>
-      <group position={[-1.5, 0, -4.55]}>
-        {[-1.3, 1.3].map((x) => (
-          <group key={x}>
-            <mesh position={[x, 0.95, 0]} castShadow>
-              <boxGeometry args={[0.05, 1.9, 0.05]} />
+    <mesh position={[x, 2.0, 0.026]}>
+      <planeGeometry args={[LANE_W * 0.9, 0.17]} />
+      <meshBasicMaterial map={texture} transparent toneMapped={false} />
+    </mesh>
+  );
+}
+
+/**
+ * Rolling scrum board with a lane per kind of work; one sticky note per open item. The first note in
+ * the Ideas lane (or, with no ideas, the Lessons lane) is the one the lesson writer comes to take.
+ */
+function BacklogBoard({
+  backlog,
+  active,
+  onClick,
+  pickedRef,
+}: {
+  backlog: Backlog;
+  active: boolean;
+  onClick: () => void;
+  pickedRef: RefObject<boolean>;
+}) {
+  const lanes = boardLanes(backlog);
+  const taken = useRef<Mesh>(null);
+  const takenLane = lanes[0].items.length ? 0 : lanes[1].items.length ? 1 : -1;
+  useFrame(() => {
+    if (taken.current) taken.current.visible = !pickedRef.current;
+  });
+  const [bx, , bz] = BOARD;
+  return (
+    <Clickable onClick={onClick} hover={{ title: "Backlog board", detail: "Click to see every lane and add an idea" }}>
+      <group position={[0, 0, bz]}>
+        {[-BOARD_W / 2 - 0.05, BOARD_W / 2 + 0.05].map((x) => (
+          <group key={x} position={[bx + x, 0, 0]}>
+            <mesh position={[0, 1.05, 0]} castShadow>
+              <boxGeometry args={[0.05, 2.1, 0.05]} />
               <meshStandardMaterial color="#a1a1aa" metalness={0.6} />
             </mesh>
-            <mesh position={[x, 0.04, 0]}>
+            <mesh position={[0, 0.04, 0]}>
               <boxGeometry args={[0.06, 0.06, 0.6]} />
               <meshStandardMaterial color="#52525b" />
             </mesh>
           </group>
         ))}
-        <mesh position={[0, 1.45, 0]} castShadow>
-          <boxGeometry args={[2.6, 1.2, 0.04]} />
+        <mesh position={[bx, 1.45, 0]} castShadow>
+          <boxGeometry args={[BOARD_W, 1.35, 0.04]} />
           <meshStandardMaterial color={active ? "#fefce8" : "#ffffff"} roughness={0.25} />
         </mesh>
-        <mesh position={[0, 1.45, -0.005]}>
-          <boxGeometry args={[2.66, 1.26, 0.03]} />
+        <mesh position={[bx, 1.45, -0.005]}>
+          <boxGeometry args={[BOARD_W + 0.06, 1.41, 0.03]} />
           <meshStandardMaterial color="#d4d4d8" metalness={0.5} />
         </mesh>
-        <mesh position={[-0.55, 1.92, 0.025]}>
-          <planeGeometry args={[0.9, 0.14]} />
-          <meshBasicMaterial map={header} toneMapped={false} />
-        </mesh>
-        <mesh position={[0.62, 1.45, 0.025]}>
-          <planeGeometry args={[0.015, 1.05]} />
-          <meshBasicMaterial color="#a8a29e" />
-        </mesh>
-        {todo.slice(0, 20).map((item, index) => (
-          <mesh key={item.text} position={[-1.1 + (index % 5) * 0.32, 1.7 - Math.floor(index / 5) * 0.24, 0.026]} rotation-z={((index * 37) % 9) * 0.01 - 0.04}>
-            <planeGeometry args={[0.24, 0.2]} />
-            <meshStandardMaterial color={["#fde047", "#f9a8d4", "#93c5fd", "#fdba74"][index % 4]} />
-          </mesh>
-        ))}
-        {done.slice(0, 8).map((item, index) => (
-          <mesh key={item.text} position={[0.82 + (index % 2) * 0.3, 1.7 - Math.floor(index / 2) * 0.24, 0.026]}>
-            <planeGeometry args={[0.24, 0.2]} />
-            <meshStandardMaterial color="#86efac" />
-          </mesh>
-        ))}
+        {lanes.map((lane, index) => {
+          const x = laneX(index);
+          return (
+            <group key={lane.name}>
+              <LaneLabel text={lane.name} x={x} />
+              {index > 0 ? (
+                <mesh position={[x - LANE_W / 2, 1.42, 0.025]}>
+                  <planeGeometry args={[0.012, 1.22]} />
+                  <meshBasicMaterial color="#d6d3d1" />
+                </mesh>
+              ) : null}
+              <mesh position={[x, 1.88, 0.024]}>
+                <planeGeometry args={[LANE_W * 0.8, 0.012]} />
+                <meshBasicMaterial color={lane.color} />
+              </mesh>
+              <Clickable onClick={onClick} hover={laneHover(lane.name, lane.items)}>
+                <mesh position={[x, 1.42, 0.03]}>
+                  <planeGeometry args={[LANE_W, 1.3]} />
+                  <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+                </mesh>
+              </Clickable>
+              {lane.items.slice(0, 12).map((text, note) => (
+                <mesh
+                  key={`${text}${note}`}
+                  ref={index === takenLane && note === 0 ? taken : undefined}
+                  position={[x - 0.2 + (note % 2) * 0.4, 1.76 - Math.floor(note / 2) * 0.17, 0.027]}
+                  rotation-z={((note * 37 + index * 11) % 9) * 0.01 - 0.04}
+                >
+                  <planeGeometry args={[0.3, 0.14]} />
+                  <meshStandardMaterial color={lane.color} />
+                </mesh>
+              ))}
+            </group>
+          );
+        })}
       </group>
     </Clickable>
   );
@@ -1668,11 +2067,93 @@ function Reception() {
   );
 }
 
+/* ---------- the owner's office and the east wing's shared space ---------- */
+
+const OWNER_AREA: [number, number, number, number] = [27, IN_E, IN_N, -3.5];
+
+/** The owner's corner office. Clicking it opens the command center. */
+function OwnerOffice({ todoCount, readyCount, selected, onSelect }: { todoCount: number; readyCount: number; selected: boolean; onSelect: () => void }) {
+  const [x0, x1, z0, z1] = OWNER_AREA;
+  const cx = (x0 + x1) / 2;
+  const carpetMap = useCanvasTexture(drawCarpet, [(x1 - x0) / 2, (z1 - z0) / 2], 512);
+  const hover: HoverInfo = {
+    title: "Your office",
+    detail: `${todoCount ? `${todoCount} thing${todoCount === 1 ? "" : "s"} for you to do` : "Nothing waiting on you"} · ${readyCount} ready to merge. Click for the command center.`,
+    color: todoCount ? "#f59e0b" : "#22c55e",
+  };
+  return (
+    <Clickable onClick={onSelect} hover={hover}>
+      <mesh rotation-x={-Math.PI / 2} position={[cx, 0.008, (z0 + z1) / 2]} receiveShadow>
+        <planeGeometry args={[x1 - x0, z1 - z0]} />
+        <meshStandardMaterial map={carpetMap} color={selected ? "#d6b98a" : "#c9b59a"} roughness={1} />
+      </mesh>
+      <GlassWall from={[x0, z0]} to={[x0, z1]} />
+      <GlassWall from={[x0, z1]} to={[x1, z1]} door={1.2} />
+      <Nameplate position={[cx + 0.6, 2.75, z1 + 0.05]} text="Your office" color="#f59e0b" />
+      {/* the wall of screens */}
+      <Screen position={[cx, 2.05, IN_N + 0.05]} size={[2.4, 1.2]} text="COMMAND CENTER" color={selected ? "#fde68a" : "#fbbf24"} />
+      <Screen position={[cx - 2.2, 1.85, IN_N + 0.05]} size={[1.5, 0.85]} text={`TO DO: ${todoCount}`} color={todoCount ? "#fb923c" : "#4ade80"} />
+      <Screen position={[cx + 2.2, 1.85, IN_N + 0.05]} size={[1.5, 0.85]} text={`READY: ${readyCount}`} color={readyCount ? "#4ade80" : "#cbd5e1"} />
+      <mesh position={[cx, 0.36, IN_N + 0.3]} castShadow receiveShadow>
+        <boxGeometry args={[3.2, 0.72, 0.5]} />
+        <meshStandardMaterial color="#3f3a36" roughness={0.6} />
+      </mesh>
+      <Rug position={[cx, 0, -7.4]} size={[4.6, 3.4]} color="#b9a588" />
+      <Desk position={[cx, 0, -8.2]} width={2.6} depth={1.1} />
+      <Monitor position={[cx - 0.55, 0.76, -8.35]} rotation={Math.PI} color="#fde68a" />
+      <Monitor position={[cx + 0.55, 0.76, -8.35]} rotation={Math.PI} color="#fde68a" />
+      <Chair position={[cx, 0, -9.2]} color="#1c1917" />
+      <Chair position={[cx - 0.7, 0, -7.1]} rotation={Math.PI} color="#a8a29e" />
+      <Chair position={[cx + 0.7, 0, -7.1]} rotation={Math.PI} color="#a8a29e" />
+      <Sofa position={[34.2, 0, -6.6]} rotation={-Math.PI / 2} color="#6f7f62" length={2.4} />
+      <CoffeeTable position={[33.1, 0, -6.6]} size={[0.6, 1.1]} />
+      <Armchair position={[33.1, 0, -4.6]} rotation={Math.PI} color="#b4643c" />
+      <FloorLamp position={[34.4, 0, -8.3]} />
+      <Plant position={[x0 + 0.5, 0, IN_N + 0.5]} kind="palm" scale={1.1} />
+      <Plant position={[x1 - 0.5, 0, IN_N + 0.5]} kind="tall" scale={1.2} />
+      <Plant position={[x0 + 0.5, 0, z1 - 0.5]} kind="snake" pot="#3f3f46" />
+      <Plant position={[x1 - 0.45, 0, z1 - 0.45]} kind="bush" scale={1.2} pot="#f4f3f0" />
+    </Clickable>
+  );
+}
+
+/** The open space in the middle of the east wing: a team table, a sofa nook and plenty of plants. */
+function WingCommons() {
+  return (
+    <group>
+      <RoundedBox args={[3.8, 0.05, 1.4]} radius={0.02} position={[21.5, 0.74, -0.6]} castShadow receiveShadow>
+        <meshStandardMaterial color={OAK} roughness={0.45} />
+      </RoundedBox>
+      {[19.9, 23.1].map((x) => (
+        <mesh key={x} position={[x, 0.36, -0.6]} castShadow>
+          <boxGeometry args={[0.08, 0.72, 1]} />
+          <meshStandardMaterial color={STEEL} />
+        </mesh>
+      ))}
+      {[20.2, 21.5, 22.8].flatMap((x) => [
+        <Chair key={`n${x}`} position={[x, 0, -1.7]} color="#57534e" />,
+        <Chair key={`s${x}`} position={[x, 0, 0.5]} rotation={Math.PI} color="#57534e" />,
+      ])}
+      <Rug position={[26.3, 0, 2.3]} size={[3, 2.4]} color="#d8cbb6" />
+      <Sofa position={[26.3, 0, 3.4]} rotation={Math.PI} color="#3f4a5a" length={2.2} />
+      <Armchair position={[24.9, 0, 2]} rotation={Math.PI / 2} color="#b4643c" />
+      <CoffeeTable position={[26.3, 0, 2.2]} round size={[0.8, 0.8]} />
+      <Planter position={[17, 0, 2.6]} length={2.4} />
+      <Planter position={[26, 0, -2.6]} length={2.2} />
+      <Plant position={[16.2, 0, -3.9]} kind="tall" scale={1.2} />
+      <Plant position={[28.6, 0, 3.9]} kind="palm" />
+      <Plant position={[28.7, 0, -2.6]} kind="tall" />
+      <Plant position={[18.6, 0, 4.2]} kind="bush" scale={1.1} pot="#f4f3f0" />
+    </group>
+  );
+}
+
 /* ---------- light ---------- */
 
 /** Sunlight (or moonlight at night) placed from the real sun position, plus the office lights. */
 function Lighting({ now }: { now: number }) {
   const sun = useRef<DirectionalLight>(null);
+  const aim = useRef<Object3D>(null);
   const sky = useMemo(() => {
     const { altitude, azimuth } = sunPosition(now);
     const height = Math.sin(altitude);
@@ -1684,18 +2165,21 @@ function Lighting({ now }: { now: number }) {
     const warmth = Math.min(1, Math.max(0, height / 0.5));
     return {
       day,
-      position: direction.map((value) => value * 40) as [number, number, number],
+      position: direction.map((value, index) => value * 45 + (index === 0 ? CX : 0)) as [number, number, number],
       intensity: height > 0 ? 3.4 * day : 0.35,
       color: height > 0 ? `#${new Color("#ffb070").lerp(new Color("#fff4e2"), warmth).getHexString()}` : "#9fb3ff",
     };
   }, [now]);
   useEffect(() => {
-    sun.current?.shadow.camera.layers.enableAll();
+    if (!sun.current) return;
+    sun.current.shadow.camera.layers.enableAll();
+    if (aim.current) sun.current.target = aim.current;
   }, []);
   const night = 1 - sky.day;
   const lamps: [number, number][] = [
     [-11.7, -8], [-1.5, -8.2], [5.2, -8.4], [11.7, -8], [-12.2, 0.75], [-12, 8.4], [12.4, 1.8],
     [-2, 0.5], [5, 2.5], [-2.4, 8.4], [10.5, 8.4], [-6.7, -8.6], [-6.5, 4.5], [7, -2],
+    [17, -8], [21, -8], [25, -8], [30.9, -7.4], [32, -0.2], [17, 8], [21, 8], [25, 8], [29, 8], [33, 8], [21.5, 0], [26, 2.5],
   ];
   return (
     <>
@@ -1708,15 +2192,16 @@ function Lighting({ now }: { now: number }) {
         color={sky.color}
         castShadow
         shadow-mapSize={[4096, 4096]}
-        shadow-camera-left={-24}
-        shadow-camera-right={24}
-        shadow-camera-top={24}
-        shadow-camera-bottom={-24}
+        shadow-camera-left={-32}
+        shadow-camera-right={32}
+        shadow-camera-top={32}
+        shadow-camera-bottom={-32}
         shadow-camera-near={1}
-        shadow-camera-far={90}
+        shadow-camera-far={100}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
       />
+      <object3D ref={aim} position={[CX, 0, 0]} />
       {lamps.map(([x, z]) => (
         <pointLight key={`${x}${z}`} position={[x, 3.4, z]} intensity={1.2 + night * 9} distance={8} decay={1.7} color="#ffe6c4" />
       ))}
@@ -1732,7 +2217,7 @@ function FitCamera() {
   const get = useThree((state) => state.get);
   useEffect(() => {
     const ortho = get().camera as OrthographicCamera;
-    ortho.zoom = Math.min(42, Math.max(14, Math.min(size.width / 34, size.height / 20)));
+    ortho.zoom = Math.min(42, Math.max(10, Math.min(size.width / 50, size.height / 22)));
     ortho.updateProjectionMatrix();
   }, [get, size.width, size.height]);
   return null;
@@ -1745,7 +2230,7 @@ function PanControls() {
     const current = controls.current;
     if (!current) return;
     const { target, object } = current;
-    const x = Math.min(11, Math.max(-11, target.x));
+    const x = Math.min(EAST - 4, Math.max(WEST + 4, target.x));
     const z = Math.min(8, Math.max(-8, target.z));
     const dx = x - target.x;
     const dz = z - target.z;
@@ -1759,12 +2244,12 @@ function PanControls() {
     <MapControls
       ref={controls}
       makeDefault
-      target={[0, 0, -1]}
+      target={[CX, 0, -1]}
       enableRotate={false}
       enableDamping
       dampingFactor={0.12}
       screenSpacePanning={false}
-      minZoom={12}
+      minZoom={9}
       maxZoom={90}
       onChange={keepInside}
     />
@@ -1773,7 +2258,22 @@ function PanControls() {
 
 /* ---------- scene ---------- */
 
-export function OfficeScene({ statuses, prs, backlog, selection, onSelect, onHover, now }: SceneProps) {
+/** The lesson writer's walk from its desk, out of its door and along to the board. */
+function boardTrip(lane: number): [number, number][] {
+  return [
+    [11.8, -9.1],
+    [10.2, -8.9],
+    [9.7, -6.2],
+    [9.7, -3.7],
+    [laneX(lane), -3.7],
+  ];
+}
+
+export function OfficeScene({ statuses, prs, backlog, todoCount, selection, onSelect, onHover, now }: SceneProps) {
+  const pickedRef = useRef(false);
+  const lanes = boardLanes(backlog);
+  const tripLane = lanes[0].items.length || !lanes[1].items.length ? 0 : 1;
+  const trip = useMemo(() => boardTrip(tripLane), [tripLane]);
   const sunDay = useMemo(() => {
     const height = Math.sin(sunPosition(now).altitude);
     return Math.min(1, Math.max(0, (height + 0.03) / 0.25));
@@ -1802,9 +2302,11 @@ export function OfficeScene({ statuses, prs, backlog, selection, onSelect, onHov
         />
       </Clickable>
       <ReviewRoom prs={prs} selection={selection} onSelect={onSelect} />
-      <BacklogBoard items={backlog} active={selection?.kind === "backlog"} onClick={() => onSelect({ kind: "backlog" })} />
+      <BacklogBoard backlog={backlog} active={selection?.kind === "backlog"} onClick={() => onSelect({ kind: "backlog" })} pickedRef={pickedRef} />
       <OpenDesks />
       <CommonAreas />
+      <OwnerOffice todoCount={todoCount} readyCount={prs.filter((pr) => pr.ready).length} selected={selection?.kind === "owner"} onSelect={() => onSelect({ kind: "owner" })} />
+      <WingCommons />
       <Suspense fallback={null}>
       {AGENTS.map((agent) => {
         const office = OFFICES.find((spec) => spec.id === agent.id)!;
@@ -1819,6 +2321,8 @@ export function OfficeScene({ statuses, prs, backlog, selection, onSelect, onHov
             facing={office.facing}
             active={selection?.kind === "agent" && selection.id === agent.id}
             onClick={() => onSelect({ kind: "agent", id: agent.id })}
+            trip={agent.id === "lesson-writer" ? trip : undefined}
+            pickedRef={agent.id === "lesson-writer" ? pickedRef : undefined}
           />
         );
       })}

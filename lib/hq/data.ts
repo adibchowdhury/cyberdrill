@@ -1,4 +1,4 @@
-import { AGENTS, HQ_REPO, HQ_REPORTS_BRANCH, HQ_TIME_ZONE, REVIEWERS, isAgentId, type AgentId } from "@/lib/hq/agents";
+import { AGENTS, CONTENT_AUTHORS, HQ_REPO, HQ_REPORTS_BRANCH, HQ_TIME_ZONE, REVIEWERS, agentInfo, isAgentId, type AgentId } from "@/lib/hq/agents";
 
 export type Outcome = "did work" | "nothing to do" | "failed" | "unknown";
 export type Verdict = "PASS" | "CHANGES NEEDED" | "unknown";
@@ -51,6 +51,8 @@ export type HqData = {
   prs: AgentPr[];
   backlog: Backlog;
   report: { date: string; text: string; url: string } | null;
+  /** The visionary's latest memo. */
+  vision: { date: string; text: string; url: string } | null;
   live: Partial<Record<AgentId, LiveStatus>>;
   errors: string[];
 };
@@ -204,13 +206,15 @@ export async function loadHqData(): Promise<HqData> {
     return match && openNumbers.has(Number(match[1]));
   });
   const reportPath = files.filter((path) => path.startsWith("agent-reports/daily/")).sort().at(-1) ?? null;
+  const visionPath = files.filter((path) => path.startsWith("agent-reports/vision/")).sort().at(-1) ?? null;
 
   const statusPaths = files.filter((path) => /^agent-reports\/status\/[a-z-]+\.md$/.test(path));
-  const [runTexts, reviewTexts, reportText, statusTexts] = await Promise.all([
+  const [runTexts, reviewTexts, reportText, statusTexts, visionText] = await Promise.all([
     Promise.all(latestRunPaths.map(raw)),
     Promise.all(reviewPaths.map(raw)),
     reportPath ? raw(reportPath) : Promise.resolve(null),
     Promise.all(statusPaths.map(raw)),
+    visionPath ? raw(visionPath) : Promise.resolve(null),
   ]);
 
   const pushes = (commits ?? []).map((entry) => ({ message: entry.commit.message, at: Date.parse(entry.commit.committer.date) }));
@@ -234,7 +238,7 @@ export async function loadHqData(): Promise<HqData> {
 
   const prs: AgentPr[] = openPrs.map((pull) => {
     const author = agentFromTitle(pull.title);
-    const required: AgentId[] = author === "lesson-writer" ? [...REVIEWERS] : ["security", "qa-reviewer"];
+    const required: AgentId[] = author && CONTENT_AUTHORS.includes(author) ? [...REVIEWERS] : ["security", "qa-reviewer"];
     const prReviews = reviews
       .filter((review) => review.pr === pull.number)
       .map((review) => ({
@@ -270,6 +274,14 @@ export async function loadHqData(): Promise<HqData> {
             date: reportPath.replace(/^.*\/(\d{4}-\d{2}-\d{2})\.md$/, "$1"),
             text: reportText,
             url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${reportPath}`,
+          }
+        : null,
+    vision:
+      visionPath && visionText
+        ? {
+            date: visionPath.replace(/^.*\/(\d{4}-\d{2}-\d{2})\.md$/, "$1"),
+            text: visionText,
+            url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${visionPath}`,
           }
         : null,
     live,
@@ -308,22 +320,32 @@ function zoned(y: number, m: number, d: number, hour: number) {
   return instant;
 }
 
-export function lastScheduled(hour: number, now: number) {
-  const today = zoneDate(now);
-  const todayRun = zoned(today.y, today.m, today.d, hour);
-  if (todayRun <= now) return todayRun;
-  return zoned(today.y, today.m, today.d - 1, hour);
+function runsOn(days: number[] | undefined, y: number, m: number, d: number) {
+  return !days || days.includes(new Date(Date.UTC(y, m, d)).getUTCDay());
 }
 
-export function nextScheduled(hour: number, now: number) {
+/** The most recent scheduled run at or before now (looking back up to a week). */
+export function lastScheduled(hour: number, now: number, days?: number[]) {
   const today = zoneDate(now);
-  const todayRun = zoned(today.y, today.m, today.d, hour);
-  if (todayRun > now) return todayRun;
-  return zoned(today.y, today.m, today.d + 1, hour);
+  for (let back = 0; back <= 7; back += 1) {
+    if (!runsOn(days, today.y, today.m, today.d - back)) continue;
+    const run = zoned(today.y, today.m, today.d - back, hour);
+    if (run <= now) return run;
+  }
+  return zoned(today.y, today.m, today.d - 7, hour);
 }
 
-/** The agents were first scheduled for this night; earlier missing runs are not failures. */
-const FIRST_SCHEDULED_DAY = Date.UTC(2026, 11, 14, 0, 0, 0);
+/** The next scheduled run after now. */
+export function nextScheduled(hour: number, now: number, days?: number[]) {
+  const today = zoneDate(now);
+  for (let ahead = 0; ahead <= 7; ahead += 1) {
+    if (!runsOn(days, today.y, today.m, today.d + ahead)) continue;
+    const run = zoned(today.y, today.m, today.d + ahead, hour);
+    if (run > now) return run;
+  }
+  return zoned(today.y, today.m, today.d + 7, hour);
+}
+
 const RUN_WINDOW_MS = 45 * 60 * 1000;
 
 export type AgentState = "working" | "done" | "idle" | "failed" | "missed" | "waiting";
@@ -334,11 +356,12 @@ export type AgentStatus = {
   nextRun: number;
 };
 
-export function agentStatus(agent: AgentId, hour: number, runs: RunLog[], now: number, live?: LiveStatus): AgentStatus {
+export function agentStatus(agent: AgentId, runs: RunLog[], now: number, live?: LiveStatus): AgentStatus {
+  const { hour, days, since } = agentInfo(agent);
   const mine = runs.filter((run) => run.agent === agent).sort((a, b) => a.date.localeCompare(b.date));
   const lastRun = mine.at(-1) ?? null;
-  const scheduled = lastScheduled(hour, now);
-  const nextRun = nextScheduled(hour, now);
+  const scheduled = lastScheduled(hour, now, days);
+  const nextRun = nextScheduled(hour, now, days);
   const cycleDate = new Date(scheduled).toISOString().slice(0, 10);
   const thisCycle = mine.filter((run) => run.date >= cycleDate).at(-1) ?? null;
 
@@ -347,9 +370,9 @@ export function agentStatus(agent: AgentId, hour: number, runs: RunLog[], now: n
     state = "working";
   } else if (thisCycle) {
     state = thisCycle.outcome === "failed" ? "failed" : thisCycle.outcome === "did work" ? "done" : "idle";
-  } else if (now - scheduled < RUN_WINDOW_MS && scheduled >= FIRST_SCHEDULED_DAY) {
+  } else if (now - scheduled < RUN_WINDOW_MS && scheduled >= since) {
     state = "working";
-  } else if (scheduled < FIRST_SCHEDULED_DAY) {
+  } else if (scheduled < since) {
     state = lastRun ? (lastRun.outcome === "failed" ? "failed" : "idle") : "waiting";
   } else {
     state = "missed";
@@ -437,4 +460,27 @@ export function sunPosition(instant: number) {
     Math.tan(declination) * Math.cos(latitude) - Math.sin(latitude) * Math.cos(hourAngle),
   );
   return { altitude, azimuth: (azimuth + 2 * Math.PI) % (2 * Math.PI) };
+}
+
+/** The lines of a markdown section (by its "## " heading), or an empty list. */
+export function markdownSection(text: string, heading: string) {
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim().toLowerCase() === `## ${heading.toLowerCase()}`);
+  if (start < 0) return [];
+  const end = lines.findIndex((line, index) => index > start && line.startsWith("## "));
+  return lines.slice(start + 1, end < 0 ? undefined : end).filter((line) => line.trim());
+}
+
+/** The owner's to-do items from the daily report: unchecked list items under "Your to-do". */
+export function reportTodos(text: string) {
+  return markdownSection(text, "Your to-do")
+    .map((line) => /^\s*-\s+(?:\[( |x|X)\]\s+)?(.+)$/.exec(line))
+    .filter((match): match is RegExpExecArray => Boolean(match) && match![1] !== "x" && match![1] !== "X")
+    .map((match) => match[2].trim());
+}
+
+/** The site health verdict from a site health run log, if it has one. */
+export function healthVerdict(text: string): "green" | "amber" | "red" | null {
+  const match = /health:\s*(green|amber|red)/i.exec(text);
+  return match ? (match[1].toLowerCase() as "green" | "amber" | "red") : null;
 }

@@ -11,10 +11,26 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 | Technical reviewer | `.claude/agents/technical-reviewer.md` | Fact-checks lesson pull requests. |
 | QA reviewer | `.claude/agents/qa-reviewer.md` | Checks CI and reviews the code in every agent pull request. |
 | Security | `.claude/agents/security.md` | Reviews pull requests for security problems, audits the repo, fixes vulnerabilities. |
+| Sim engineer | `.claude/agents/sim-engineer.md` | Builds working simulations for projects, with tests. |
+| Visuals builder | `.claude/agents/visuals-builder.md` | Builds interactive lesson diagrams and embeds them. |
+| Maintainer | `.claude/agents/maintainer.md` | Keeps dependencies current and the code tidy. |
+| Accessibility | `.claude/agents/accessibility.md` | Audits and fixes accessibility problems. |
+| SEO | `.claude/agents/seo.md` | Improves search and sharing: metadata, sitemap, structured data. |
+| Performance | `.claude/agents/performance.md` | Measures and improves page speed and bundle size. |
+| End-to-end tester | `.claude/agents/e2e-tester.md` | Writes and runs browser tests of the key user journeys. |
+| Content editor | `.claude/agents/content-editor.md` | Edits published lessons for consistency, clarity and cross-links. |
+| Site health | `.claude/agents/site-health.md` | Checks builds, deploys, broken links and routes; fixes small problems. |
+| Visionary | `.claude/agents/visionary.md` | Writes a weekly memo of ideas to grow the business, content and customer experience. |
+
+Schedule (US Central time): 1am SEO daily, maintainer Mondays; 2am lesson writer and accessibility daily; 3am sim engineer and end-to-end tester daily, visuals builder Mon/Wed/Fri, performance Tue/Thu/Sat, content editor Sundays; 4am technical reviewer; 5am security; 6am QA reviewer; 7am site health; 8am manager; 9am visionary on Mondays.
 
 ## Work comes from the backlog
 
-`docs/agents/backlog.md` is written by the owner. Take the first unchecked item in your section that has no open pull request. Never edit the backlog in your pull request except to tick off the item that pull request completes.
+`docs/agents/backlog.md` is written by the owner. Take the first unchecked item in your section that has no open pull request. Never edit the backlog in your pull request except to tick off the item that pull request completes. The "Ideas" section is the owner's idea lane for the lesson writer (see its definition).
+
+## Reviews needed before the owner merges
+
+Every agent pull request needs a PASS from security and the QA reviewer. Pull requests from the lesson writer, content editor and visuals builder also need a PASS from the technical reviewer.
 
 ## Branches and pull requests
 
@@ -33,6 +49,7 @@ agent-reports/
   daily/YYYY-MM-DD.md                  manager's daily report
   runs/YYYY-MM-DD-<agent>.md           one run log entry per agent per day
   status/<agent>.md                    your live status while you work (overwritten each run)
+  vision/YYYY-MM-DD.md                 the visionary's weekly memo
   reviews/pr-<number>-<agent>.md       latest review verdict for a pull request
 ```
 
@@ -47,7 +64,7 @@ else
   (cd /tmp/reports && git checkout --orphan agent-reports && git rm -rqf .)
 fi
 cd /tmp/reports
-mkdir -p agent-reports/daily agent-reports/runs agent-reports/reviews agent-reports/status
+mkdir -p agent-reports/daily agent-reports/runs agent-reports/reviews agent-reports/status agent-reports/vision
 # write or overwrite your file under agent-reports/, then:
 git add agent-reports && git commit -m "[<agent>] <what>" && git push origin agent-reports
 ```
@@ -112,7 +129,8 @@ Do this even when there was nothing to do. A missing entry tells the manager the
 |---|---|
 | Lesson writer | `content/lessons/**`, and ticking its item in `docs/agents/backlog.md` |
 | Security | `package.json`, `package-lock.json`, and the files a specific security fix needs |
-| Reviewers and manager | Nothing on `main` or work branches. Only their own records on `agent-reports`. |
+| Others | What their definition's "May change" line says |
+| Reviewers, manager and visionary | Nothing on `main` or work branches. Only their own records on `agent-reports`. |
 
 Nobody changes `.env*`, Supabase settings or data, `.github/`, `.claude/`, `AGENTS.md` or `docs/agents/conventions.md`. Those belong to the owner.
 
