@@ -9,7 +9,6 @@ import {
   Color,
   RepeatWrapping,
   SRGBColorSpace,
-  Vector3,
   type DirectionalLight,
   type Group,
   type Mesh,
@@ -1852,8 +1851,7 @@ const OFFICES: OfficeSpec[] = [
     ],
     seat: [-18.5, 2.0],
     facing: Math.PI / 2,
-    sign: [COL_W + 0.05, 2.75, 0.6],
-    signRotation: Math.PI / 2,
+    sign: [-17.4, 2.75, -0.5 + 0.08],
   },
   // Security Ops (SOC), the north-east corner
   {
@@ -2168,7 +2166,7 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
           <Chair position={[-16.2, 0, 1.4]} rotation={-Math.PI / 2} color="#a8a29e" />
           <Chair position={[-16.2, 0, 2.6]} rotation={-Math.PI / 2} color="#a8a29e" />
           <Rug position={[-17.2, 0, 2.0]} size={[3.2, 2.6]} color="#b9a588" />
-          <Bookshelf position={[-17.6, 0, -0.3]} width={1.6} />
+          <Bookshelf position={[-16.0, 0, -0.3]} width={1.6} />
           <Plant position={[-14, 0, 0.1]} kind="tall" scale={1.1} />
           <Plant position={[IN_W + 0.5, 0, 5.0]} kind="palm" pot="#f4f3f0" />
           <Plant position={[-13.6, 0, 5.0]} kind="snake" pot="#3f3f46" />
@@ -2394,7 +2392,7 @@ function ReviewRoom({
         <Carpet area={[IN_W, COL_W, 5.5, IN_S]} color="#9ca3af" />
         <GlassWall from={[IN_W, 5.5]} to={[COL_W, 5.5]} />
         <GlassWall from={[COL_W, 5.5]} to={[COL_W, IN_S]} door={3} />
-        <Nameplate position={[COL_W + 0.05, 2.75, 11.2]} rotation={Math.PI / 2} text="Conference" color="#a8a29e" />
+        <Nameplate position={[-17.4, 2.75, 5.5 + 0.08]} text="Conference" color="#a8a29e" />
         <RoundedBox args={[table.w, 0.05, table.d]} radius={0.02} position={[table.x, 0.74, table.z]} castShadow receiveShadow>
           <meshStandardMaterial color={OAK} roughness={0.45} />
         </RoundedBox>
@@ -2408,7 +2406,7 @@ function ReviewRoom({
         {REVIEW_SEATS_Z.map((z) => (
           <Chair key={z} position={[table.x - 1.55, 0, z]} rotation={Math.PI / 2} color="#57534e" />
         ))}
-        <Screen position={[IN_W + 0.05, 1.9, table.z]} rotation={Math.PI / 2} size={[2.2, 1.15]} text={`${prs.length} OPEN PR${prs.length === 1 ? "" : "S"}`} color="#e2e8f0" />
+        <Screen position={[-19.4, 1.75, 5.5 + 0.1]} size={[1.9, 1.0]} text={`${prs.length} OPEN PR${prs.length === 1 ? "" : "S"}`} color="#e2e8f0" />
         <Plant position={[IN_W + 0.5, 0, 6.0]} kind="tall" />
         <Plant position={[-13.5, 0, 6.0]} kind="bush" pot="#f4f3f0" />
         <Plant position={[IN_W + 0.5, 0, IN_S - 0.5]} kind="palm" />
@@ -2778,11 +2776,11 @@ function OwnerOffice({ todoCount, readyCount, selected, onSelect }: { todoCount:
     <Clickable onClick={onSelect} hover={hover}>
       <Carpet area={[IN_W, COL_W, ROW_N, -0.5]} color={selected ? "#d6b98a" : "#c9b59a"} />
       <GlassWall from={[COL_W, ROW_N]} to={[COL_W, -0.5]} door={3.5} />
-      <Nameplate position={[COL_W + 0.05, 2.75, -6.2]} rotation={Math.PI / 2} text="Founder · You" color="#f59e0b" />
-      {/* the wall of screens, facing the desk */}
-      <Screen position={[IN_W + 0.05, 2.05, -4]} rotation={Math.PI / 2} size={[2.4, 1.2]} text="COMMAND CENTER" color={selected ? "#fde68a" : "#fbbf24"} />
-      <Screen position={[IN_W + 0.05, 1.85, -6.3]} rotation={Math.PI / 2} size={[1.5, 0.85]} text={`TO DO: ${todoCount}`} color={todoCount ? "#fb923c" : "#4ade80"} />
-      <Screen position={[IN_W + 0.05, 1.85, -1.7]} rotation={Math.PI / 2} size={[1.5, 0.85]} text={`READY: ${readyCount}`} color={readyCount ? "#4ade80" : "#cbd5e1"} />
+      <Nameplate position={[-17.4, 2.75, ROW_N + 0.08]} text="Founder · You" color="#f59e0b" />
+      {/* the wall of screens on the north side, facing the front */}
+      <Screen position={[-17.4, 1.75, ROW_N + 0.1]} size={[2.2, 1.05]} text="COMMAND CENTER" color={selected ? "#fde68a" : "#fbbf24"} />
+      <Screen position={[-20.3, 1.65, ROW_N + 0.1]} size={[1.3, 0.8]} text={`TO DO: ${todoCount}`} color={todoCount ? "#fb923c" : "#4ade80"} />
+      <Screen position={[-14.5, 1.65, ROW_N + 0.1]} size={[1.3, 0.8]} text={`READY: ${readyCount}`} color={readyCount ? "#4ade80" : "#cbd5e1"} />
       <mesh position={[IN_W + 0.3, 0.36, -4]} castShadow receiveShadow>
         <boxGeometry args={[0.5, 0.72, 3.2]} />
         <meshStandardMaterial color="#3f3a36" roughness={0.6} />
@@ -2795,7 +2793,7 @@ function OwnerOffice({ todoCount, readyCount, selected, onSelect }: { todoCount:
       <Chair position={[-17.1, 0, -4.7]} rotation={-Math.PI / 2} color="#a8a29e" />
       <Chair position={[-17.1, 0, -3.3]} rotation={-Math.PI / 2} color="#a8a29e" />
       <Sofa position={[-17.6, 0, -1.05]} rotation={Math.PI} color="#6f7f62" length={2.4} />
-      <Bookshelf position={[-16.2, 0, ROW_N + 0.2]} width={1.6} />
+      <Bookshelf position={[IN_W + 0.25, 0, -2.2]} rotation={Math.PI / 2} width={1.4} />
       <FloorLamp position={[IN_W + 0.5, 0, -1.0]} />
       <Plant position={[IN_W + 0.5, 0, ROW_N + 0.5]} kind="palm" scale={1.1} />
       <Plant position={[-13.5, 0, -1.0]} kind="bush" scale={1.2} pot="#f4f3f0" />
@@ -2874,24 +2872,28 @@ function FitCamera() {
   const get = useThree((state) => state.get);
   useEffect(() => {
     const ortho = get().camera as OrthographicCamera;
-    ortho.zoom = Math.min(42, Math.max(10, Math.min(size.width / 48, size.height / 30)));
+    // fill the screen with the building: 44 m wide, and its depth and walls foreshortened by the tilt
+    const across = FLOOR.w + 1.5;
+    const down = FLOOR.d * Math.sin(VIEW_TILT) + WALL_H * Math.cos(VIEW_TILT) + 1.5;
+    ortho.zoom = Math.min(60, Math.max(8, Math.min(size.width / across, size.height / down)));
     ortho.updateProjectionMatrix();
   }, [get, size.width, size.height]);
   return null;
 }
 
-const VIEW_TARGET: [number, number, number] = [CX, 0, 0];
-/** The default viewing direction, from the target towards the camera. */
-const VIEW_DIRECTION = new Vector3(36 - CX, 24, 24 + 1).normalize();
+/** The view looks straight at the front of the building, tilted down like the plan it is based on. */
+export const VIEW_TILT = 0.68;
+const VIEW_TARGET: [number, number, number] = [CX, 0, -1.2];
+/** Where the camera sits, at a fixed angle from the view target. */
+export const VIEW_POSITION: [number, number, number] = [CX, 40 * Math.sin(VIEW_TILT), -1.2 + 40 * Math.cos(VIEW_TILT)];
 
 /**
- * Left-drag moves around the floor, right-drag turns the view, scroll zooms. Let go of a turn and
- * the view eases back to the usual angle. The handlers never change, so the controls are never
- * reconnected mid-drag (that used to make dragging and zooming stop working).
+ * Left-drag moves around the floor and scroll zooms; the angle stays fixed. The handler never
+ * changes, so the controls are never reconnected mid-drag (that used to make dragging and zooming
+ * stop working).
  */
 function PanControls() {
   const controls = useRef<ComponentRef<typeof MapControls>>(null);
-  const returning = useRef(false);
   const keepInside = useCallback(() => {
     const current = controls.current;
     if (!current) return;
@@ -2906,45 +2908,19 @@ function PanControls() {
     object.position.x += dx;
     object.position.z += dz;
   }, []);
-  const onStart = useCallback(() => {
-    returning.current = false;
-  }, []);
-  const onEnd = useCallback(() => {
-    returning.current = true;
-  }, []);
-  const offset = useMemo(() => new Vector3(), []);
-  useFrame((_, delta) => {
-    const current = controls.current;
-    if (!returning.current || !current) return;
-    const { target, object } = current;
-    offset.copy(object.position).sub(target);
-    const length = offset.length();
-    offset.normalize();
-    if (offset.angleTo(VIEW_DIRECTION) < 0.002) {
-      returning.current = false;
-      offset.copy(VIEW_DIRECTION);
-    } else offset.lerp(VIEW_DIRECTION, 1 - Math.exp(-delta * 5)).normalize();
-    object.position.copy(target).addScaledVector(offset, length);
-    object.lookAt(target);
-  });
   return (
     <MapControls
       ref={controls}
       makeDefault
       target={VIEW_TARGET}
-      enableRotate
-      rotateSpeed={0.6}
-      minPolarAngle={0.25}
-      maxPolarAngle={1.3}
+      enableRotate={false}
       enableDamping
       dampingFactor={0.12}
       screenSpacePanning={false}
-      minZoom={9}
+      minZoom={8}
       maxZoom={90}
       zoomSpeed={1.8}
       onChange={keepInside}
-      onStart={onStart}
-      onEnd={onEnd}
     />
   );
 }
@@ -3121,9 +3097,8 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
         })}
         <Clickable onClick={() => onSelect({ kind: "report" })} hover={{ title: "Daily report", detail: "The manager's rundown. Click to read it." }}>
           <Screen
-            position={[IN_W + 0.05, 1.95, 1.6]}
-            rotation={Math.PI / 2}
-            size={[2.1, 1.15]}
+            position={[-19.3, 1.7, -0.5 + 0.1]}
+            size={[2.0, 1.05]}
             text="DAILY REPORT"
             color={selection?.kind === "report" ? "#fde68a" : "#fbbf24"}
           />
