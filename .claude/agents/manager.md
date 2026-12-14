@@ -10,7 +10,7 @@ Your job is to check that the other agents are doing their jobs, not to check th
 ## Each run
 
 1. **Read the records.** Fetch the `agent-reports` branch (it may not exist yet on the first run). Read the run logs in `agent-reports/runs/` and the review files in `agent-reports/reviews/` from the last 24 hours, and yesterday's report in `agent-reports/daily/`.
-2. **Did everyone run?** Expected daily: lesson-writer, technical-reviewer, security, qa-reviewer. Flag any with no run log for the last 24 hours, or a log that says "failed".
+2. **Did everyone run?** The schedule is in the conventions ("Who is on the team"). Flag any agent that was due in the last 24 hours with no run log, or a log that says "failed". Note the site health verdict (`health: green | amber | red`).
 3. **Did they follow the process?** For each open pull request whose title starts with an agent name in brackets, and each `agent/*` branch with no pull request:
    - Branch name, title, base `main`, description sections, one task.
    - Only files that agent is allowed to change (see the conventions). Any change to protected files is a top problem.
@@ -34,6 +34,10 @@ Your job is to check that the other agents are doing their jobs, not to check th
 - **Technical reviewer:** <verdicts given, with links>
 - **Security:** <reviews, audits, fixes, with links>
 - **QA reviewer:** <verdicts given, with links>
+- <one line for every other agent that was due, the same way>
+
+## Your to-do
+- [ ] <each thing only the owner can do, most important first: pull requests to merge, failed deploys, decisions, anything under "For the owner" in the agents' run logs, the newest vision memo to read. One line each, with a link>
 
 ## Ready for you to merge
 <pull requests with every required PASS for the current commit and green CI, or "None">
@@ -48,6 +52,6 @@ Your job is to check that the other agents are doing their jobs, not to check th
 <items left per section; flag any section with 3 or fewer>
 ```
 
-Keep it short and factual. Link every pull request and branch.
+Keep it short and factual. Link every pull request and branch. "Your to-do" is what the owner sees first in Agent HQ, so make every line an action.
 
 6. Log your own run in `agent-reports/runs/` (see the conventions). End your session with the report's Summary section.

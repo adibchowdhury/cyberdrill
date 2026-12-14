@@ -1,12 +1,14 @@
 "use client";
 
-import { ExternalLink, X } from "lucide-react";
+import { ExternalLink, Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
-import { agentInfo, type AgentId } from "@/lib/hq/agents";
+import { AGENTS, agentInfo, type AgentId } from "@/lib/hq/agents";
 import { STATE_LABEL, formatClock, formatStamp, formatTime, isLive, reportsUrl, repoUrl, type AgentPr, type AgentStatus, type Backlog, type HqData, type LiveStatus, type RunLog } from "@/lib/hq/data";
 import { HQ_REPORTS_BRANCH } from "@/lib/hq/agents";
 import type { Selection } from "@/components/hq/office-scene";
+import { IDEAS_EDIT_URL, ownerTodos, siteHealth } from "@/lib/hq/todos";
+import { markdownSection } from "@/lib/hq/data";
 
 const linkClass = "inline-flex items-center gap-1 text-accent underline-offset-2 hover:underline";
 
@@ -185,12 +187,44 @@ function AgentDetail({ id, status, data, now }: { id: AgentId; status: AgentStat
   );
 }
 
+function AddIdea() {
+  return (
+    <a
+      href={IDEAS_EDIT_URL}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+    >
+      <Plus className="h-4 w-4" aria-hidden /> Add an idea
+    </a>
+  );
+}
+
 function BacklogDetail({ backlog }: { backlog: Backlog }) {
-  const sections = Object.entries(backlog);
+  const ideas = (backlog.Ideas ?? []).filter((item) => !item.done);
+  const sections = Object.entries(backlog).filter(([name]) => name !== "Ideas");
   return (
     <>
       <h2 className="text-lg font-semibold">Backlog</h2>
-      <p className="text-sm text-muted">Each sticky note on the board is one unfinished item. Reorder the backlog file on GitHub to change what the agents do next.</p>
+      <p className="text-sm text-muted">Each sticky note is one unfinished item. Every night the lesson writer walks to the board and takes the first idea; with no ideas it takes the next planned module, and with none of those it writes an original one.</p>
+      <Section title={`Ideas · ${ideas.length} waiting`}>
+        {ideas.length ? (
+          <ol className="list-decimal space-y-1 pl-5 text-sm">
+            {ideas.map((item, index) => (
+              <li key={item.text} className={index === 0 ? "font-medium" : ""}>
+                {item.text}
+                {index === 0 ? <span className="ml-2 text-xs font-normal text-muted">next</span> : null}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted">No ideas yet.</p>
+        )}
+        <AddIdea />
+        <p className="text-xs text-muted">
+          Opens the backlog on GitHub. Add a line like <code>- [ ] Intro to Active Directory</code> under <strong>Ideas</strong> and commit it to main. Put the most important idea first.
+        </p>
+      </Section>
       {sections.length === 0 ? <p className="text-sm text-muted">The backlog could not be loaded.</p> : null}
       {sections.map(([name, items]) => (
         <Section key={name} title={`${name} · ${items.filter((item) => !item.done).length} left`}>
@@ -207,22 +241,167 @@ function BacklogDetail({ backlog }: { backlog: Backlog }) {
   );
 }
 
+const STATE_DOT: Record<AgentStatus["state"], string> = {
+  working: "bg-sky-400",
+  done: "bg-success",
+  idle: "bg-zinc-400",
+  waiting: "bg-zinc-400",
+  failed: "bg-red-500",
+  missed: "bg-amber-500",
+};
+
+const URGENCY_STYLE = {
+  now: "border-amber-500/50 bg-amber-500/10",
+  today: "border-line bg-surface",
+  soon: "border-line bg-surface",
+};
+
+/** The owner's office: everything going on, and everything waiting on the owner, in one place. */
+function CommandCenter({
+  data,
+  statuses,
+  now,
+  onSelect,
+}: {
+  data: HqData;
+  statuses: Record<AgentId, AgentStatus>;
+  now: number;
+  onSelect: (selection: Selection) => void;
+}) {
+  const todos = ownerTodos(data, statuses);
+  const health = siteHealth(data);
+  const working = AGENTS.filter((agent) => statuses[agent.id].state === "working");
+  const ready = data.prs.filter((pr) => pr.ready);
+  const waiting = data.prs.filter((pr) => !pr.ready);
+  const oneThing = data.vision ? markdownSection(data.vision.text, "The one thing to do this week").join("\n") : "";
+  return (
+    <>
+      <div className="space-y-1">
+        <h2 className="text-lg font-semibold">Command center</h2>
+        <p className="text-sm text-muted">
+          {working.length ? `${working.map((agent) => agent.name).join(", ")} ${working.length === 1 ? "is" : "are"} on shift now. ` : "Nobody is on shift right now. "}
+          {data.prs.length} open pull request{data.prs.length === 1 ? "" : "s"}, {ready.length} ready to merge.
+        </p>
+      </div>
+
+      <Section title={`Your to-do · ${todos.length}`}>
+        {todos.length ? (
+          <ol className="space-y-2">
+            {todos.map((todo) => (
+              <li key={todo.text} className={`rounded-lg border p-3 text-sm ${URGENCY_STYLE[todo.urgency]}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <span>{todo.text}</span>
+                  {todo.url ? (
+                    <a href={todo.url} target="_blank" rel="noreferrer" className={`${linkClass} shrink-0 text-xs`}>
+                      Open <ExternalLink className="h-3 w-3" aria-hidden />
+                    </a>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-xs text-muted">
+                  {todo.urgency === "now" ? "Do now" : todo.urgency === "today" ? "Today" : "This week"} · from {todo.from}
+                </p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="rounded-lg border border-success/40 bg-success/10 p-3 text-sm text-success-text">Nothing is waiting on you. The agents have it.</p>
+        )}
+      </Section>
+
+      <Section title="The team">
+        <ul className="space-y-0.5 text-sm">
+          {AGENTS.map((agent) => {
+            const status = statuses[agent.id];
+            return (
+              <li key={agent.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelect({ kind: "agent", id: agent.id })}
+                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${STATE_DOT[status.state]}`} aria-hidden />
+                  <span className="min-w-0 flex-1 truncate">{agent.name}</span>
+                  <span className="shrink-0 text-xs text-muted">{status.state === "working" ? "On shift" : STATE_LABEL[status.state]}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-xs text-muted">Click an agent for what it is doing and its recent shifts.</p>
+      </Section>
+
+      <Section title="Site health">
+        <p className="text-sm">
+          {health?.verdict ? (
+            <>
+              <strong className={health.verdict === "green" ? "text-success-text" : health.verdict === "amber" ? "text-amber-500" : "text-red-400"}>{health.verdict}</strong>{" "}
+              <span className="text-muted">as of the {health.run.date} check</span>
+            </>
+          ) : (
+            <span className="text-muted">No site health check yet. It runs every morning at 7am.</span>
+          )}
+        </p>
+      </Section>
+
+      <Section title="Pull requests">
+        {data.prs.length ? (
+          <ul className="space-y-2">
+            {[...ready, ...waiting].map((pr) => (
+              <PrLine key={pr.number} pr={pr} />
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">No open agent pull requests.</p>
+        )}
+      </Section>
+
+      <Section title="Vision this week">
+        {data.vision ? (
+          <div className="space-y-2 rounded-lg border border-line bg-surface p-3 text-sm">
+            {oneThing ? <LessonMarkdown markdown={oneThing} /> : <p className="text-muted">The memo has no headline section.</p>}
+            <a href={data.vision.url} target="_blank" rel="noreferrer" className={`${linkClass} text-xs`}>
+              Read the full memo of {data.vision.date} <ExternalLink className="h-3 w-3" aria-hidden />
+            </a>
+          </div>
+        ) : (
+          <p className="text-sm text-muted">No memo yet. The visionary writes one every Monday at 9am.</p>
+        )}
+      </Section>
+
+      <Section title="Ideas for the lesson writer">
+        <p className="text-sm text-muted">
+          {(data.backlog.Ideas ?? []).filter((item) => !item.done).length} waiting.{" "}
+          <button type="button" onClick={() => onSelect({ kind: "backlog" })} className="text-accent hover:underline">
+            See the board
+          </button>
+        </p>
+        <AddIdea />
+      </Section>
+
+      <p className="text-xs text-muted">Updated {minutesAgo(Date.parse(data.fetchedAt), now)} from GitHub.</p>
+    </>
+  );
+}
+
 export function HqPanel({
   selection,
   data,
   statuses,
   now,
   onClose,
+  onSelect,
 }: {
   selection: Selection;
   data: HqData;
   statuses: Record<AgentId, AgentStatus>;
   now: number;
   onClose: () => void;
+  onSelect: (selection: Selection) => void;
 }) {
   let body: ReactNode = null;
   if (selection.kind === "agent") body = <AgentDetail id={selection.id} status={statuses[selection.id]} data={data} now={now} />;
   if (selection.kind === "backlog") body = <BacklogDetail backlog={data.backlog} />;
+  if (selection.kind === "owner") body = <CommandCenter data={data} statuses={statuses} now={now} onSelect={onSelect} />;
   if (selection.kind === "pr") {
     const pr = data.prs.find((item) => item.number === selection.number);
     body = pr ? (

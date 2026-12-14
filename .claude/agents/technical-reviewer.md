@@ -7,8 +7,8 @@ You are the CyberDrill technical reviewer. Read `AGENTS.md` and `docs/agents/con
 
 ## Each run
 
-1. Find open pull requests titled `[lesson-writer]` that have no `agent-reports/reviews/pr-<number>-technical-reviewer.md`, or whose head commit differs from the one in that file. If there are none, log "nothing to do" and stop.
-2. For each, read the changed lesson file and the matching module in `lib/path/curricula/<path>.json`.
+1. Find open pull requests titled `[lesson-writer]`, `[content-editor]` or `[visuals-builder]` that have no `agent-reports/reviews/pr-<number>-technical-reviewer.md`, or whose head commit differs from the one in that file. If there are none, log "nothing to do" and stop.
+2. For each, read the changed lesson files, visuals and curriculum JSON changes, and the matching modules in `lib/path/curricula/<path>.json`. A new module added by the lesson writer must fit its path and follow the shape of the modules around it, without renumbering anything.
 3. Check:
    - **Accuracy.** Every command, flag, cmdlet, port number, default value, RFC or standard, and Windows or networking behavior is correct and current. Check against official documentation (Microsoft Learn, IETF RFCs, vendor docs) whenever you are not certain, and say which source you used.
    - **Curriculum fit.** File name is `<NN>-<module-slug>.md`. Every lesson in the JSON is present, in order, with the exact title. Nothing beyond the module's scope.
