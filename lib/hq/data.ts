@@ -42,6 +42,8 @@ export type AgentPr = {
   ready: boolean;
 };
 
+export type MergedPr = { number: number; title: string; url: string; author: AgentId; mergedAt: number };
+
 export type BacklogItem = { text: string; done: boolean };
 export type Backlog = Record<string, BacklogItem[]>;
 
@@ -54,6 +56,8 @@ export type HqData = {
   /** The visionary's latest memo. */
   vision: { date: string; text: string; url: string } | null;
   live: Partial<Record<AgentId, LiveStatus>>;
+  /** Agent pull requests merged recently (from the last 50 closed), newest first. */
+  merged: MergedPr[];
   errors: string[];
 };
 
@@ -171,11 +175,18 @@ function agentFromTitle(title: string): AgentId | null {
 type TreeResponse = { tree: { path: string; type: string }[] };
 type CommitResponse = { commit: { message: string; committer: { date: string } } }[];
 
-type PullResponse = { number: number; title: string; html_url: string; created_at: string; head: { ref: string; sha: string } }[];
+type PullResponse = {
+  number: number;
+  title: string;
+  html_url: string;
+  created_at: string;
+  merged_at?: string | null;
+  head: { ref: string; sha: string };
+}[];
 
 export async function loadHqData(): Promise<HqData> {
   const errors: string[] = [];
-  const [tree, pulls, backlogText, commits] = await Promise.all([
+  const [tree, pulls, backlogText, commits, closed] = await Promise.all([
     getJson<TreeResponse>(`${API}/git/trees/${HQ_REPORTS_BRANCH}?recursive=1`).catch((error: Error) => {
       errors.push(error.message);
       return null;
@@ -187,7 +198,13 @@ export async function loadHqData(): Promise<HqData> {
     getText(`${RAW}/main/docs/agents/backlog.md`),
     // Recent pushes to the records branch: the time each record was saved.
     getJson<CommitResponse>(`${API}/commits?sha=${HQ_REPORTS_BRANCH}&per_page=100`).catch(() => null),
+    // Recently closed pull requests: merges are celebrated in the office and count as trophies.
+    getJson<PullResponse>(`${API}/pulls?state=closed&sort=updated&direction=desc&per_page=50`).catch(() => null),
   ]);
+  const merged: MergedPr[] = (closed ?? []).flatMap((pull) => {
+    const author = agentFromTitle(pull.title);
+    return author && pull.merged_at ? [{ number: pull.number, title: pull.title, url: pull.html_url, author, mergedAt: Date.parse(pull.merged_at) }] : [];
+  });
 
   const files = (tree?.tree ?? []).filter((item) => item.type === "blob").map((item) => item.path);
   const raw = (path: string) => getText(`${RAW}/${HQ_REPORTS_BRANCH}/${path}`);
@@ -285,6 +302,7 @@ export async function loadHqData(): Promise<HqData> {
           }
         : null,
     live,
+    merged,
     errors,
   };
 }

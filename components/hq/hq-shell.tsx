@@ -1,20 +1,23 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Moon, RefreshCw, Sun } from "lucide-react";
+import { CloudRain, Moon, RefreshCw, Sun, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HqPanel } from "@/components/hq/hq-panel";
 import type { HoverInfo, Selection } from "@/components/hq/office-scene";
 import { AGENTS, type AgentId } from "@/lib/hq/agents";
 import { ownerTodos } from "@/lib/hq/todos";
-import { agentStatus, formatClock, formatMinutes, loadHqData, minuteOfDay, type AgentStatus, type HqData } from "@/lib/hq/data";
+import { CLEAR_WEATHER, loadWeather, type Weather } from "@/components/hq/ambient";
+import { useHqSound } from "@/components/hq/hq-sound";
+import { agentStatus, isLive, formatClock, formatMinutes, loadHqData, minuteOfDay, type AgentStatus, type HqData } from "@/lib/hq/data";
 
 const HqCanvas = dynamic(() => import("@/components/hq/hq-canvas").then((mod) => mod.HqCanvas), {
   ssr: false,
   loading: () => <div className="grid h-full place-items-center text-sm text-muted">Opening the office…</div>,
 });
 
-const REFRESH_MS = 5 * 60 * 1000;
+/** Each refresh makes four GitHub API calls; unauthenticated callers get 60 an hour. */
+const REFRESH_MS = 6 * 60 * 1000;
 /** Shown until the clock starts on the client: a fixed midday, so the first frame is daylight. */
 const NOON_TODAY = Date.UTC(2026, 5, 21, 18);
 
@@ -28,6 +31,8 @@ export function HqShell() {
   const [selection, setSelection] = useState<Selection | null>(null);
   const [hovered, setHovered] = useState<HoverInfo | null>(null);
   const tooltip = useRef<HTMLDivElement>(null);
+  const [weather, setWeather] = useState<Weather>(CLEAR_WEATHER);
+  const [sound, setSound] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -54,6 +59,23 @@ export function HqShell() {
     };
   }, [refresh]);
 
+  // Arlington's weather, every 15 minutes; the office stays clear if it cannot be reached.
+  useEffect(() => {
+    let cancelled = false;
+    const update = () =>
+      loadWeather()
+        .then((next) => {
+          if (!cancelled) setWeather(next);
+        })
+        .catch(() => undefined);
+    void update();
+    const timer = window.setInterval(update, 15 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
   const statuses = useMemo(() => {
     const runs = data?.runs ?? [];
     return Object.fromEntries(AGENTS.map((agent) => [agent.id, agentStatus(agent.id, runs, now, data?.live[agent.id])])) as Record<AgentId, AgentStatus>;
@@ -66,15 +88,35 @@ export function HqShell() {
   const shownMinute = preview ?? liveMinute;
 
   const backlog = useMemo(() => data?.backlog ?? {}, [data]);
-  const todoCount = useMemo(() => ownerTodos(data, statuses).length, [data, statuses]);
   const ready = data?.prs.filter((pr) => pr.ready).length ?? 0;
+  const todoCount = useMemo(() => ownerTodos(data, statuses).length, [data, statuses]);
+  // What each working agent says it is doing: the newest step of its live status.
+  const bubbles = useMemo(() => {
+    const result: Partial<Record<AgentId, string>> = {};
+    for (const agent of AGENTS) {
+      const live = data?.live[agent.id];
+      if (isLive(live, now)) result[agent.id] = live.steps.at(-1)?.text ?? live.task;
+    }
+    return result;
+  }, [data, now]);
+  const working = AGENTS.filter((agent) => statuses[agent.id].state === "working").length;
+  const raining = weather.kind === "rain" || weather.kind === "storm" ? weather.intensity : 0;
+  useHqSound({ enabled: sound, typing: working, raining, ready });
 
   return (
     <div className="fixed inset-x-0 top-16 bottom-0 flex flex-col bg-background">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-4 py-2">
         <div>
           <h1 className="text-base font-semibold">Agent HQ</h1>
-          <p className="text-xs text-muted">{now ? `Arlington, TX · ${formatClock(now)}` : "Connecting to GitHub…"}</p>
+          <p className="flex items-center gap-1 text-xs text-muted">
+            {now ? `Arlington, TX · ${formatClock(now)}` : "Connecting to GitHub…"}
+            {weather.temperature !== null ? (
+              <span className="inline-flex items-center gap-1">
+                · {weather.kind === "rain" || weather.kind === "storm" ? <CloudRain className="h-3 w-3" aria-hidden /> : null}
+                {Math.round(weather.temperature)}°F {weather.kind === "clear" ? "" : weather.kind}
+              </span>
+            ) : null}
+          </p>
         </div>
         <div className="ml-auto flex items-center gap-3 text-xs">
           <button type="button" onClick={() => setSelection({ kind: "owner" })} className="font-medium text-accent hover:underline">
@@ -84,6 +126,15 @@ export function HqShell() {
             Daily report
           </button>
           <span className={ready ? "font-medium text-success-text" : "text-muted"}>{ready} ready to merge</span>
+          <button
+            type="button"
+            onClick={() => setSound((on) => !on)}
+            aria-label={sound ? "Turn office sound off" : "Turn office sound on"}
+            aria-pressed={sound}
+            className="grid h-8 w-8 place-items-center rounded-lg border border-line outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {sound ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+          </button>
           <button
             type="button"
             onClick={() => void refresh()}
@@ -111,6 +162,10 @@ export function HqShell() {
           prs={data?.prs ?? []}
           backlog={backlog}
           todoCount={todoCount}
+          liveNow={now || NOON_TODAY}
+          weather={weather}
+          bubbles={bubbles}
+          merged={data?.merged ?? []}
           selection={selection}
           onSelect={setSelection}
           onHover={setHovered}
