@@ -14,7 +14,7 @@ import {
   type Mesh,
   type MeshStandardMaterial,
   type Object3D,
-  type OrthographicCamera,
+  type PerspectiveCamera,
   type MeshBasicMaterial,
   type Texture,
 } from "three";
@@ -2866,26 +2866,45 @@ function Lighting({ now, weather }: { now: number; weather: Weather }) {
 
 /* ---------- camera ---------- */
 
-/** Fits the orthographic zoom to the canvas so the whole floor shows on any screen. */
+/** The view looks at the front of the building from above the car park, like the plan it is based on. */
+export const VIEW_TILT = 0.9;
+/** The lens: a narrow-ish vertical field of view keeps the perspective gentle. */
+export const VIEW_FOV = 32;
+const VIEW_TARGET: [number, number, number] = [CX, 0, -0.6];
+/** From the view target towards the camera. */
+const VIEW_DIRECTION: [number, number, number] = [0, Math.sin(VIEW_TILT), Math.cos(VIEW_TILT)];
+const viewAt = (distance: number): [number, number, number] => [
+  VIEW_TARGET[0] + VIEW_DIRECTION[0] * distance,
+  VIEW_TARGET[1] + VIEW_DIRECTION[1] * distance,
+  VIEW_TARGET[2] + VIEW_DIRECTION[2] * distance,
+];
+/** Where the camera starts, before it is fitted to the screen. */
+export const VIEW_POSITION = viewAt(55);
+
+/** Moves the camera back just far enough for the whole building to fill the screen, on any screen. */
 function FitCamera() {
   const size = useThree((state) => state.size);
   const get = useThree((state) => state.get);
   useEffect(() => {
-    const ortho = get().camera as OrthographicCamera;
-    // fill the screen with the building: 44 m wide, and its depth and walls foreshortened by the tilt
-    const across = FLOOR.w + 1.5;
-    const down = FLOOR.d * Math.sin(VIEW_TILT) + WALL_H * Math.cos(VIEW_TILT) + 1.5;
-    ortho.zoom = Math.min(60, Math.max(8, Math.min(size.width / across, size.height / down)));
-    ortho.updateProjectionMatrix();
+    const { camera, controls } = get();
+    const lens = camera as PerspectiveCamera;
+    const halfV = Math.tan(((VIEW_FOV / 2) * Math.PI) / 180);
+    const halfH = halfV * (size.width / size.height);
+    // the building is 44 m wide; its depth and walls are foreshortened by the tilt
+    const across = (FLOOR.w + 1) / 2 / halfH;
+    const down = (FLOOR.d * Math.sin(VIEW_TILT) + WALL_H * Math.cos(VIEW_TILT) + 2) / 2 / halfV;
+    // the near (south) edge is closer and looks wider than the middle, so leave a little room
+    const distance = Math.min(140, Math.max(across, down) * 1.16);
+    lens.fov = VIEW_FOV;
+    lens.position.set(...viewAt(distance));
+    lens.lookAt(...VIEW_TARGET);
+    lens.updateProjectionMatrix();
+    const map = controls as unknown as { target?: { set: (x: number, y: number, z: number) => void }; update?: () => void } | null;
+    map?.target?.set(...VIEW_TARGET);
+    map?.update?.();
   }, [get, size.width, size.height]);
   return null;
 }
-
-/** The view looks straight at the front of the building, tilted down like the plan it is based on. */
-export const VIEW_TILT = 0.52;
-const VIEW_TARGET: [number, number, number] = [CX, 0, -1.2];
-/** Where the camera sits, at a fixed angle from the view target. */
-export const VIEW_POSITION: [number, number, number] = [CX, 40 * Math.sin(VIEW_TILT), -1.2 + 40 * Math.cos(VIEW_TILT)];
 
 /**
  * Left-drag moves around the floor and scroll zooms; the angle stays fixed. The handler never
@@ -2917,9 +2936,9 @@ function PanControls() {
       enableDamping
       dampingFactor={0.12}
       screenSpacePanning={false}
-      minZoom={8}
-      maxZoom={90}
-      zoomSpeed={1.8}
+      minDistance={8}
+      maxDistance={140}
+      zoomSpeed={1.2}
       onChange={keepInside}
     />
   );
