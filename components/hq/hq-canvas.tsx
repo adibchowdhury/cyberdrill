@@ -2,15 +2,16 @@
 
 import { Canvas } from "@react-three/fiber";
 import { ACESFilmicToneMapping, PCFSoftShadowMap, SRGBColorSpace } from "three";
-import { WarehouseScene } from "@/components/hq/warehouse-scene";
+import { OfficeScene } from "@/components/hq/office-scene";
 import type { ComponentProps } from "react";
 
-export function HqCanvas(props: ComponentProps<typeof WarehouseScene>) {
+export function HqCanvas(props: ComponentProps<typeof OfficeScene>) {
   return (
     <Canvas
       shadows
+      orthographic
       dpr={[1, 1.5]}
-      camera={{ fov: 62, position: [7.8, 5.6, 6.2], near: 0.1, far: 900 }}
+      camera={{ zoom: 30, position: [26, 24, 25], near: 1, far: 300 }}
       onPointerMissed={() => props.onSelect(null)}
       onCreated={({ gl }) => {
         gl.shadowMap.type = PCFSoftShadowMap;
@@ -19,7 +20,7 @@ export function HqCanvas(props: ComponentProps<typeof WarehouseScene>) {
         gl.toneMappingExposure = 1.25;
       }}
     >
-      <WarehouseScene {...props} />
+      <OfficeScene {...props} />
     </Canvas>
   );
 }

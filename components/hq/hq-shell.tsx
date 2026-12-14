@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { HqPanel } from "@/components/hq/hq-panel";
-import type { Selection } from "@/components/hq/warehouse-scene";
+import type { Selection } from "@/components/hq/office-scene";
 import { AGENTS, type AgentId } from "@/lib/hq/agents";
 import { STATE_LABEL, agentStatus, formatClock, isDaylight, loadHqData, type AgentStatus, type HqData } from "@/lib/hq/data";
 
@@ -118,7 +118,7 @@ export function HqShell() {
           </p>
         ) : (
           <p className="pointer-events-none absolute bottom-3 left-3 text-xs text-muted">
-            Click a worker, a crate on the belt, the shelves or the office. Drag to look around.
+            Click an agent or its office, a folder on the review table, the backlog board or the report screen. Drag to move around.
           </p>
         )}
         {selection && data ? <HqPanel selection={selection} data={data} statuses={statuses} onClose={() => setSelection(null)} /> : null}

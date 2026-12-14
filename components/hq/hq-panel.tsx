@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
 import { agentInfo, type AgentId } from "@/lib/hq/agents";
 import { STATE_LABEL, formatClock, reportsUrl, type AgentPr, type AgentStatus, type Backlog, type HqData } from "@/lib/hq/data";
-import type { Selection } from "@/components/hq/warehouse-scene";
+import type { Selection } from "@/components/hq/office-scene";
 
 const linkClass = "inline-flex items-center gap-1 text-accent underline-offset-2 hover:underline";
 
@@ -111,7 +111,7 @@ function BacklogDetail({ backlog }: { backlog: Backlog }) {
   return (
     <>
       <h2 className="text-lg font-semibold">Backlog</h2>
-      <p className="text-sm text-muted">Each box on the shelves is one unfinished item. Reorder the backlog file on GitHub to change what the agents do next.</p>
+      <p className="text-sm text-muted">Each sticky note on the board is one unfinished item. Reorder the backlog file on GitHub to change what the agents do next.</p>
       {sections.length === 0 ? <p className="text-sm text-muted">The backlog could not be loaded.</p> : null}
       {sections.map(([name, items]) => (
         <Section key={name} title={`${name} · ${items.filter((item) => !item.done).length} left`}>
