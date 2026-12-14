@@ -61,7 +61,8 @@ if git fetch origin agent-reports; then
 else
   # first record ever: start the branch with no history
   git worktree add --detach /tmp/reports
-  (cd /tmp/reports && git checkout --orphan agent-reports && git rm -rqf .)
+  (cd /tmp/reports && git checkout --orphan agent-reports && git rm -rqf . \
+    && printf '{ "git": { "deploymentEnabled": false } }\n' > vercel.json && git add vercel.json)
 fi
 cd /tmp/reports
 mkdir -p agent-reports/daily agent-reports/runs agent-reports/reviews agent-reports/status agent-reports/vision
@@ -69,7 +70,7 @@ mkdir -p agent-reports/daily agent-reports/runs agent-reports/reviews agent-repo
 git add agent-reports && git commit -m "[<agent>] <what>" && git push origin agent-reports
 ```
 
-If the push is rejected, run `git pull --rebase origin agent-reports` and push again. Only ever add or change your own files on this branch. Pushing to `agent-reports` is the one exception to "never push outside your own work branch".
+If the push is rejected, run `git pull --rebase origin agent-reports` and push again. Only ever add or change your own files on this branch. Never change or remove `vercel.json` at the branch root: it stops Vercel from trying to deploy this branch, which has no site in it. Pushing to `agent-reports` is the one exception to "never push outside your own work branch".
 
 ## Reviews
 
