@@ -55,7 +55,7 @@ export function HqShell() {
 
   const statuses = useMemo(() => {
     const runs = data?.runs ?? [];
-    return Object.fromEntries(AGENTS.map((agent) => [agent.id, agentStatus(agent.id, agent.hour, runs, now)])) as Record<AgentId, AgentStatus>;
+    return Object.fromEntries(AGENTS.map((agent) => [agent.id, agentStatus(agent.id, agent.hour, runs, now, data?.live[agent.id])])) as Record<AgentId, AgentStatus>;
   }, [data, now]);
 
   // The light follows the slider when it has been moved: today's date at the picked time.
@@ -131,7 +131,7 @@ export function HqShell() {
             Hover over an office for its agent&apos;s status; click for details. Drag to move around, scroll to zoom.
           </p>
         )}
-        {selection && data ? <HqPanel selection={selection} data={data} statuses={statuses} onClose={() => setSelection(null)} /> : null}
+        {selection && data ? <HqPanel selection={selection} data={data} statuses={statuses} now={now} onClose={() => setSelection(null)} /> : null}
       </div>
     </div>
   );

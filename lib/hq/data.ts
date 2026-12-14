@@ -3,7 +3,29 @@ import { AGENTS, HQ_REPO, HQ_REPORTS_BRANCH, HQ_TIME_ZONE, REVIEWERS, isAgentId,
 export type Outcome = "did work" | "nothing to do" | "failed" | "unknown";
 export type Verdict = "PASS" | "CHANGES NEEDED" | "unknown";
 
-export type RunLog = { agent: AgentId; date: string; outcome: Outcome; text: string; path: string };
+export type RunLog = {
+  agent: AgentId;
+  date: string;
+  outcome: Outcome;
+  text: string;
+  path: string;
+  /** When the run started and finished, if the log records it. */
+  started?: number;
+  finished?: number;
+  /** When the log was pushed to GitHub: the fallback time for older logs. */
+  loggedAt?: number;
+};
+
+/** An agent's live status file, which it keeps current while it works. */
+export type LiveStatus = {
+  agent: AgentId;
+  state: "working" | "finished" | "failed";
+  started?: number;
+  updated?: number;
+  finished?: number;
+  task: string;
+  steps: { at: number | null; text: string }[];
+};
 
 export type Review = { pr: number; agent: AgentId; verdict: Verdict; commit: string; text: string };
 
@@ -29,8 +51,16 @@ export type HqData = {
   prs: AgentPr[];
   backlog: Backlog;
   report: { date: string; text: string; url: string } | null;
+  live: Partial<Record<AgentId, LiveStatus>>;
   errors: string[];
 };
+
+/** A live status counts as live only if it was updated this recently; older ones are runs that died. */
+const LIVE_STALE_MS = 90 * 60 * 1000;
+
+export function isLive(live: LiveStatus | undefined, now: number): live is LiveStatus {
+  return Boolean(live && live.state === "working" && now - (live.updated ?? live.started ?? 0) < LIVE_STALE_MS);
+}
 
 const API = `https://api.github.com/repos/${HQ_REPO}`;
 const RAW = `https://raw.githubusercontent.com/${HQ_REPO}`;
@@ -63,7 +93,47 @@ export function parseRunLog(path: string, text: string): RunLog | null {
       : lower.includes("did work")
         ? "did work"
         : "unknown";
-  return { agent: match[2], date: match[1], outcome, text, path };
+  return {
+    agent: match[2],
+    date: match[1],
+    outcome,
+    text: text
+      .split(/\r?\n/)
+      .filter((line) => !/^(started|finished):/i.test(line.trim()))
+      .join("\n"),
+    path,
+    started: field(text, "started"),
+    finished: field(text, "finished"),
+  };
+}
+
+function field(text: string, name: string) {
+  const match = new RegExp(`^${name}:\\s*(\\S+)`, "im").exec(text);
+  const time = match ? Date.parse(match[1]) : NaN;
+  return Number.isNaN(time) ? undefined : time;
+}
+
+export function parseStatus(path: string, text: string): LiveStatus | null {
+  const match = /status\/([a-z-]+)\.md$/.exec(path);
+  if (!match || !isAgentId(match[1])) return null;
+  const heading = (text.split(/\r?\n/).find((line) => line.startsWith("#")) ?? "").toLowerCase();
+  const state = heading.includes("failed") ? "failed" : heading.includes("finished") ? "finished" : "working";
+  const steps = text
+    .split(/\r?\n/)
+    .filter((line) => line.trim().startsWith("- "))
+    .map((line) => {
+      const step = /^-\s+(\d{4}-\d{2}-\d{2}T[\d:.]+Z)\s+(.*)$/.exec(line.trim());
+      return step ? { at: Date.parse(step[1]), text: step[2] } : { at: null, text: line.trim().slice(2) };
+    });
+  return {
+    agent: match[1],
+    state,
+    started: field(text, "started"),
+    updated: field(text, "updated"),
+    finished: field(text, "finished"),
+    task: /^task:\s*(.+)$/im.exec(text)?.[1].trim() ?? "",
+    steps,
+  };
 }
 
 export function parseReview(path: string, text: string): Review | null {
@@ -97,11 +167,13 @@ function agentFromTitle(title: string): AgentId | null {
 }
 
 type TreeResponse = { tree: { path: string; type: string }[] };
+type CommitResponse = { commit: { message: string; committer: { date: string } } }[];
+
 type PullResponse = { number: number; title: string; html_url: string; created_at: string; head: { ref: string; sha: string } }[];
 
 export async function loadHqData(): Promise<HqData> {
   const errors: string[] = [];
-  const [tree, pulls, backlogText] = await Promise.all([
+  const [tree, pulls, backlogText, commits] = await Promise.all([
     getJson<TreeResponse>(`${API}/git/trees/${HQ_REPORTS_BRANCH}?recursive=1`).catch((error: Error) => {
       errors.push(error.message);
       return null;
@@ -111,6 +183,8 @@ export async function loadHqData(): Promise<HqData> {
       return null;
     }),
     getText(`${RAW}/main/docs/agents/backlog.md`),
+    // Recent pushes to the records branch: the time each record was saved.
+    getJson<CommitResponse>(`${API}/commits?sha=${HQ_REPORTS_BRANCH}&per_page=100`).catch(() => null),
   ]);
 
   const files = (tree?.tree ?? []).filter((item) => item.type === "blob").map((item) => item.path);
@@ -120,7 +194,7 @@ export async function loadHqData(): Promise<HqData> {
     files
       .filter((path) => path.startsWith("agent-reports/runs/") && path.endsWith(`-${agent.id}.md`))
       .sort()
-      .slice(-3),
+      .slice(-7),
   ).flat();
 
   const openPrs = (pulls ?? []).filter((pull) => agentFromTitle(pull.title));
@@ -131,15 +205,29 @@ export async function loadHqData(): Promise<HqData> {
   });
   const reportPath = files.filter((path) => path.startsWith("agent-reports/daily/")).sort().at(-1) ?? null;
 
-  const [runTexts, reviewTexts, reportText] = await Promise.all([
+  const statusPaths = files.filter((path) => /^agent-reports\/status\/[a-z-]+\.md$/.test(path));
+  const [runTexts, reviewTexts, reportText, statusTexts] = await Promise.all([
     Promise.all(latestRunPaths.map(raw)),
     Promise.all(reviewPaths.map(raw)),
     reportPath ? raw(reportPath) : Promise.resolve(null),
+    Promise.all(statusPaths.map(raw)),
   ]);
+
+  const pushes = (commits ?? []).map((entry) => ({ message: entry.commit.message, at: Date.parse(entry.commit.committer.date) }));
+  const live: Partial<Record<AgentId, LiveStatus>> = {};
+  statusPaths.forEach((path, index) => {
+    const parsed = statusTexts[index] ? parseStatus(path, statusTexts[index]!) : null;
+    if (parsed) live[parsed.agent] = parsed;
+  });
 
   const runs = latestRunPaths
     .map((path, index) => (runTexts[index] ? parseRunLog(path, runTexts[index]!) : null))
-    .filter((run): run is RunLog => run !== null);
+    .filter((run): run is RunLog => run !== null)
+    .map((run) => {
+      // The latest push by this agent on the log's UTC date.
+      const pushed = pushes.filter((push) => push.message.startsWith(`[${run.agent}]`) && new Date(push.at).toISOString().startsWith(run.date));
+      return pushed.length ? { ...run, loggedAt: Math.max(...pushed.map((push) => push.at)) } : run;
+    });
   const reviews = reviewPaths
     .map((path, index) => (reviewTexts[index] ? parseReview(path, reviewTexts[index]!) : null))
     .filter((review): review is Review => review !== null);
@@ -184,6 +272,7 @@ export async function loadHqData(): Promise<HqData> {
             url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${reportPath}`,
           }
         : null,
+    live,
     errors,
   };
 }
@@ -245,7 +334,7 @@ export type AgentStatus = {
   nextRun: number;
 };
 
-export function agentStatus(agent: AgentId, hour: number, runs: RunLog[], now: number): AgentStatus {
+export function agentStatus(agent: AgentId, hour: number, runs: RunLog[], now: number, live?: LiveStatus): AgentStatus {
   const mine = runs.filter((run) => run.agent === agent).sort((a, b) => a.date.localeCompare(b.date));
   const lastRun = mine.at(-1) ?? null;
   const scheduled = lastScheduled(hour, now);
@@ -254,7 +343,9 @@ export function agentStatus(agent: AgentId, hour: number, runs: RunLog[], now: n
   const thisCycle = mine.filter((run) => run.date >= cycleDate).at(-1) ?? null;
 
   let state: AgentState;
-  if (thisCycle) {
+  if (isLive(live, now)) {
+    state = "working";
+  } else if (thisCycle) {
     state = thisCycle.outcome === "failed" ? "failed" : thisCycle.outcome === "did work" ? "done" : "idle";
   } else if (now - scheduled < RUN_WINDOW_MS && scheduled >= FIRST_SCHEDULED_DAY) {
     state = "working";
@@ -282,6 +373,23 @@ export function formatClock(instant: number) {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(instant));
+}
+
+/** A date and time in HQ_TIME_ZONE, like "Mon, Dec 14, 2:03 AM". */
+export function formatStamp(instant: number) {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: HQ_TIME_ZONE,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(instant));
+}
+
+/** A time of day in HQ_TIME_ZONE, like "2:03 AM". */
+export function formatTime(instant: number) {
+  return new Intl.DateTimeFormat("en-US", { timeZone: HQ_TIME_ZONE, hour: "numeric", minute: "2-digit" }).format(new Date(instant));
 }
 
 /** Minutes since midnight in HQ_TIME_ZONE at an instant. */

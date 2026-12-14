@@ -32,6 +32,7 @@ All agent records live as files on a separate branch called `agent-reports`, nev
 agent-reports/
   daily/YYYY-MM-DD.md                  manager's daily report
   runs/YYYY-MM-DD-<agent>.md           one run log entry per agent per day
+  status/<agent>.md                    your live status while you work (overwritten each run)
   reviews/pr-<number>-<agent>.md       latest review verdict for a pull request
 ```
 
@@ -46,7 +47,7 @@ else
   (cd /tmp/reports && git checkout --orphan agent-reports && git rm -rqf .)
 fi
 cd /tmp/reports
-mkdir -p agent-reports/daily agent-reports/runs agent-reports/reviews
+mkdir -p agent-reports/daily agent-reports/runs agent-reports/reviews agent-reports/status
 # write or overwrite your file under agent-reports/, then:
 git add agent-reports && git commit -m "[<agent>] <what>" && git push origin agent-reports
 ```
@@ -71,12 +72,34 @@ Required verdicts before the owner merges:
 - Lesson pull requests: technical-reviewer, qa-reviewer, security.
 - Every other pull request: qa-reviewer, security.
 
+## Live status
+
+The owner watches the agents live in Agent HQ, which reads `agent-reports/status/<agent>.md`. Keep it current while you work. Get timestamps with `date -u +%Y-%m-%dT%H:%M:%SZ`.
+
+1. **As soon as you start**, before any other work, overwrite the file and push it:
+
+   ```
+   # [<agent>] working
+   started: 2026-12-15T08:02:10Z
+   updated: 2026-12-15T08:02:10Z
+   task: one short line saying what you are doing this run
+
+   - 2026-12-15T08:02:10Z Started the run
+   ```
+
+2. **At each real step** (picked a task, finished a draft, opened or updated a pull request, wrote a review), add one `- <timestamp> <what happened>` line, set `updated:`, and push. Keep lines short and plain; at most 15 steps.
+3. **When you finish**, change the heading to `# [<agent>] finished` (or `# [<agent>] failed`), add `finished: <timestamp>`, and push it together with your run log.
+
+Never put secrets, tokens or personal data in the status file.
+
 ## Run log
 
 At the end of every run, write `agent-reports/runs/YYYY-MM-DD-<agent>.md` (use the UTC date; if it exists from an earlier run that day, add a new section below it):
 
 ```
 # [<agent>] <date> <outcome: did work | nothing to do | failed>
+started: <UTC timestamp, from your status file>
+finished: <UTC timestamp>
 - what you did, with pull request or branch links
 - anything that went wrong
 ```
