@@ -284,6 +284,22 @@ export function formatClock(instant: number) {
   }).format(new Date(instant));
 }
 
+/** Minutes since midnight in HQ_TIME_ZONE at an instant. */
+export function minuteOfDay(instant: number) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: HQ_TIME_ZONE, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(
+    new Date(instant),
+  );
+  const part = (type: string) => Number(parts.find((entry) => entry.type === type)?.value ?? 0);
+  return part("hour") * 60 + part("minute");
+}
+
+/** A minute of the day as a clock time, like "6:30 AM". */
+export function formatMinutes(minutes: number) {
+  const hour = Math.floor(minutes / 60) % 24;
+  const minute = String(minutes % 60).padStart(2, "0");
+  return `${hour % 12 || 12}:${minute} ${hour < 12 ? "AM" : "PM"}`;
+}
+
 /** Arlington, Texas: where the owner is, and where the HQ's sun is placed. */
 const HQ_LATITUDE = 32.7357;
 const HQ_LONGITUDE = -97.1081;

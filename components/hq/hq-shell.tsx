@@ -1,12 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { RefreshCw } from "lucide-react";
+import { Moon, RefreshCw, Sun } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HqPanel } from "@/components/hq/hq-panel";
 import type { HoverInfo, Selection } from "@/components/hq/office-scene";
 import { AGENTS, type AgentId } from "@/lib/hq/agents";
-import { agentStatus, formatClock, loadHqData, type AgentStatus, type HqData } from "@/lib/hq/data";
+import { agentStatus, formatClock, formatMinutes, loadHqData, minuteOfDay, type AgentStatus, type HqData } from "@/lib/hq/data";
 
 const HqCanvas = dynamic(() => import("@/components/hq/hq-canvas").then((mod) => mod.HqCanvas), {
   ssr: false,
@@ -22,6 +22,8 @@ export function HqShell() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [now, setNow] = useState(0);
+  /** A time of day picked on the slider to preview the light, in minutes since midnight; null follows the clock. */
+  const [preview, setPreview] = useState<number | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [hovered, setHovered] = useState<HoverInfo | null>(null);
   const tooltip = useRef<HTMLDivElement>(null);
@@ -55,6 +57,12 @@ export function HqShell() {
     const runs = data?.runs ?? [];
     return Object.fromEntries(AGENTS.map((agent) => [agent.id, agentStatus(agent.id, agent.hour, runs, now)])) as Record<AgentId, AgentStatus>;
   }, [data, now]);
+
+  // The light follows the slider when it has been moved: today's date at the picked time.
+  const clock = now || NOON_TODAY;
+  const liveMinute = minuteOfDay(clock);
+  const sceneNow = preview === null ? clock : clock + (preview - liveMinute) * 60_000;
+  const shownMinute = preview ?? liveMinute;
 
   const backlog = useMemo(() => Object.values(data?.backlog ?? {}).flat(), [data]);
   const ready = data?.prs.filter((pr) => pr.ready).length ?? 0;
@@ -100,8 +108,9 @@ export function HqShell() {
           selection={selection}
           onSelect={setSelection}
           onHover={setHovered}
-          now={now || NOON_TODAY}
+          now={sceneNow}
         />
+        <TimeSlider minute={shownMinute} live={preview === null} onChange={setPreview} />
         <div ref={tooltip} className="pointer-events-none absolute top-0 left-0 z-10">
           {hovered ? (
             <div className="max-w-72 rounded-lg border border-line bg-background/95 px-3 py-2 text-xs shadow-lg">
@@ -123,6 +132,45 @@ export function HqShell() {
           </p>
         )}
         {selection && data ? <HqPanel selection={selection} data={data} statuses={statuses} onClose={() => setSelection(null)} /> : null}
+      </div>
+    </div>
+  );
+}
+
+/** Drag to preview the office at any time of day; Live returns to the real time. */
+function TimeSlider({ minute, live, onChange }: { minute: number; live: boolean; onChange: (minute: number | null) => void }) {
+  const daytime = minute >= 7 * 60 && minute < 18 * 60;
+  return (
+    <div className="absolute top-3 left-3 z-10 flex w-72 flex-col gap-1.5 rounded-lg border border-line bg-background/90 px-3 py-2 text-xs shadow-lg backdrop-blur">
+      <div className="flex items-center gap-2">
+        {daytime ? <Sun className="h-3.5 w-3.5 text-warning-text" /> : <Moon className="h-3.5 w-3.5 text-accent" />}
+        <span className="font-medium tabular-nums">{formatMinutes(minute)}</span>
+        <span className="text-muted">{live ? "Live" : "Preview"}</span>
+        <button
+          type="button"
+          onClick={() => onChange(null)}
+          disabled={live}
+          className="ml-auto rounded-md border border-line px-2 py-0.5 outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
+        >
+          Back to live
+        </button>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={1439}
+        step={5}
+        value={minute}
+        onChange={(event) => onChange(Number(event.target.value))}
+        aria-label="Time of day"
+        className="w-full accent-amber-400"
+      />
+      <div className="flex justify-between text-[10px] text-muted">
+        <span>12 AM</span>
+        <span>6 AM</span>
+        <span>12 PM</span>
+        <span>6 PM</span>
+        <span>12 AM</span>
       </div>
     </div>
   );
