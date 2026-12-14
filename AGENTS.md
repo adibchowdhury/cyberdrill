@@ -29,16 +29,50 @@ Before the final response, run one reporting pass. If candidates remain, from th
 
 <!-- END:nextjs-agent-feedback -->
 
-## CyberDrill V2
+## CyberDrill
 
-The product is one journey: choose a target job, identify skill gaps, train, then demonstrate. Job and pathway content lives in `lib/journey/`. Shared journey UI lives in `components/journey/`. Site chrome lives in `components/layout/`.
+CyberDrill teaches IT and cybersecurity through lessons, a simulated Windows Server, and realistic IT tickets. The model is Learn, Practice, Projects. Homepage copy lives in `lib/home-content.ts`. Site chrome lives in `components/layout/`.
 
 Unfinished features stay honest. Use Coming Soon, an empty state, or planned-task copy. Do not invent scores, completion, certificates, or a working simulation.
 
-The previous Linux lesson and lab product lives in git tag `legacy-linux-v1`.
+The previous Linux product lives in git tag `legacy-linux-v1`.
+
+## Product areas
+
+**Learning paths** (`/path`, `app/path/`, `components/path/`, `lib/path/`)
+- Paths are listed in `lib/path/paths.ts`. Windows Administration and Network Engineering are available; the others are Coming Soon.
+- Each curriculum is JSON in `lib/path/curricula/`: phases, then modules, then one project per module with its lessons and a ticket-style brief.
+- Module numbers run across the whole path (Windows module 21 is in phase 3).
+- Lesson text is markdown in `content/lessons/<path-slug>/<NN>-<module-slug>.md`, where `NN` is the module number. The file starts with `# Module N: Title`, then one `## Lesson N: Title` per lesson. Lesson numbers and titles must match the curriculum JSON; `lib/path/lessons.ts` skips anything that does not.
+- Each lesson uses the sections in the existing files: intro, Key ideas, In practice, Common mistakes, Key terms.
+- Interactive diagrams are embedded with `{{visual:<id>}}`. Ids are registered in `components/visuals/registry.ts`.
+
+**Windows Server simulator** (`components/sim/`, `lib/sim/`)
+- A browser-based Windows Server 2025 desktop: NTFS-style file system, PowerShell and cmd, Explorer, Notepad, Server Manager and settings windows.
+- `lib/sim/engine.ts` applies actions to machine state. Projects check the learner's work through the ticket panel.
+- Tests live in `lib/sim/run-sim-tests.ts`. Add tests for every new command or behavior.
+- Only "Build a Windows Server" (Windows module 21) has a working simulation.
+
+**Interview Academy** (`/interview-academy`, `components/academy/`, `lib/academy/`)
+- Interview stages, modules and lessons are in `lib/path/curricula/interview-academy.json`. Some pages require sign-in (`lib/academy/access.ts`).
+
+**Virtual Workplace** (`/workplace`, `components/workplace/`, `lib/workplace/`)
+- Experimental 3D office and data center built with React Three Fiber. Changes here need a human to look at the result.
+
+**Accounts**
+- Supabase handles sign-in (`lib/supabase/`, `proxy.ts`, `app/auth/`). Progress is saved in the browser (localStorage and IndexedDB), keyed by user id.
 
 ## Routes
 
-Public pages: `/`, `/careers`, `/careers/match`, `/careers/insights`, `/careers/[slug]`, `/how-it-works`, `/pricing`, `/about`, `/contact`, `/privacy`, `/terms`.
+Public pages: `/`, `/path`, `/projects`, `/learn`, `/interview-academy`, `/workplace`, `/about`, `/contact`, `/privacy`, `/terms`. Account pages: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/dashboard`.
 
-`/jobs` redirects to `/careers`. The journey steps after a role is chosen are `/assessment`, `/training`, and `/demonstrate`. Homepage copy lives in `lib/home-content.ts`.
+Old routes (`/careers`, `/jobs`, `/assessment`, `/training`, `/demonstrate`, `/how-it-works`, `/pricing` and others) are redirects in `next.config.ts`.
+
+## Rules for automated agents
+
+- Work on a new branch and open a pull request. Never commit or push to `main`, and never merge.
+- One task per pull request. Stay in the files your task needs.
+- Do not edit `.env*` files, `next.config.ts`, `proxy.ts`, `lib/supabase/`, or `app/auth/` unless the task is specifically about them.
+- Never change Supabase settings, data or policies.
+- Before opening a pull request, `npm run lint` and `npm run build` must pass.
+- Keep content technically accurate. If unsure about a command or fact, say so in the pull request instead of guessing.
