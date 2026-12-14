@@ -283,3 +283,9 @@ export function formatClock(instant: number) {
     minute: "2-digit",
   }).format(new Date(instant));
 }
+
+/** Whether the sun is up in HQ_TIME_ZONE, roughly: 7am to 6pm. */
+export function isDaylight(instant: number) {
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: HQ_TIME_ZONE, hour: "numeric", hourCycle: "h23" }).format(new Date(instant)));
+  return hour >= 7 && hour < 18;
+}

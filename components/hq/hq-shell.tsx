@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { HqPanel } from "@/components/hq/hq-panel";
 import type { Selection } from "@/components/hq/warehouse-scene";
 import { AGENTS, type AgentId } from "@/lib/hq/agents";
-import { STATE_LABEL, agentStatus, formatClock, loadHqData, type AgentStatus, type HqData } from "@/lib/hq/data";
+import { STATE_LABEL, agentStatus, formatClock, isDaylight, loadHqData, type AgentStatus, type HqData } from "@/lib/hq/data";
 
 const HqCanvas = dynamic(() => import("@/components/hq/hq-canvas").then((mod) => mod.HqCanvas), {
   ssr: false,
@@ -107,7 +107,7 @@ export function HqShell() {
         </div>
       </header>
       <div className="relative min-h-0 flex-1">
-        <HqCanvas statuses={statuses} prs={data?.prs ?? []} backlog={backlog} selection={selection} onSelect={setSelection} onHover={setHovered} />
+        <HqCanvas statuses={statuses} prs={data?.prs ?? []} backlog={backlog} selection={selection} onSelect={setSelection} onHover={setHovered} daylight={now ? isDaylight(now) : true} />
         {error || data?.errors.length ? (
           <p className="absolute bottom-3 left-3 max-w-sm rounded-lg border border-warning/40 bg-background/90 px-3 py-2 text-xs text-warning-text">
             Some live data could not be loaded: {error ?? data?.errors.join("; ")}

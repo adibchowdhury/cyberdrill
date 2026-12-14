@@ -9,9 +9,8 @@ export function HqCanvas(props: ComponentProps<typeof WarehouseScene>) {
   return (
     <Canvas
       shadows
-      orthographic
       dpr={[1, 1.5]}
-      camera={{ zoom: 30, position: [26, 24, 26], near: 1, far: 300 }}
+      camera={{ fov: 62, position: [7.8, 5.6, 6.2], near: 0.1, far: 900 }}
       onPointerMissed={() => props.onSelect(null)}
       onCreated={({ gl }) => {
         gl.shadowMap.type = PCFSoftShadowMap;

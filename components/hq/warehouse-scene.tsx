@@ -1,9 +1,9 @@
 "use client";
 
-import { OrbitControls, RoundedBox, useCursor } from "@react-three/drei";
-import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { OrbitControls, RoundedBox, Sky, useCursor } from "@react-three/drei";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CanvasTexture, SRGBColorSpace, type Group, type Mesh, type MeshStandardMaterial, type OrthographicCamera } from "three";
+import { CanvasTexture, SRGBColorSpace, type Group, type Mesh, type MeshStandardMaterial } from "three";
 import { AGENTS, type AgentId } from "@/lib/hq/agents";
 import type { AgentPr, AgentState, AgentStatus, BacklogItem } from "@/lib/hq/data";
 
@@ -20,6 +20,8 @@ type SceneProps = {
   selection: Selection | null;
   onSelect: (selection: Selection | null) => void;
   onHover: (label: string | null) => void;
+  /** True between sunrise and sunset in Chicago: drives the sky and the lighting. */
+  daylight: boolean;
 };
 
 const HoverContext = createContext<(label: string | null) => void>(() => undefined);
@@ -46,18 +48,6 @@ function useTextTexture(text: string, color: string, background: string | null, 
   }, [text, color, background, width, height]);
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;
-}
-
-/** Fits the orthographic zoom to the canvas width so the whole floor shows on any screen. */
-function FitCamera() {
-  const size = useThree((state) => state.size);
-  const get = useThree((state) => state.get);
-  useEffect(() => {
-    const ortho = get().camera as OrthographicCamera;
-    ortho.zoom = Math.min(42, Math.max(14, Math.min(size.width / 34, size.height / 20)));
-    ortho.updateProjectionMatrix();
-  }, [get, size.width, size.height]);
-  return null;
 }
 
 const STATE_COLOR: Record<AgentState, string> = {
@@ -111,12 +101,180 @@ function Clickable({
   );
 }
 
-function Building({ onFloorClick }: { onFloorClick: () => void }) {
+const WALL_HEIGHT = 6.5;
+const WALL_THICKNESS = 0.3;
+
+type WindowSpec = { at: number; width: number };
+
+/**
+ * A wall built around its window openings, with glass and frames.
+ * Local x runs along the wall; the wall is placed and turned by position and rotation.
+ */
+function WindowWall({
+  length,
+  windows,
+  sill,
+  top,
+  position,
+  rotation = 0,
+  color = "#5f5f68",
+}: {
+  length: number;
+  windows: WindowSpec[];
+  sill: number;
+  top: number;
+  position: [number, number, number];
+  rotation?: number;
+  color?: string;
+}) {
+  const sorted = [...windows].sort((a, b) => a.at - b.at);
+  const piers: { from: number; to: number }[] = [];
+  let cursor = -length / 2;
+  for (const window of sorted) {
+    piers.push({ from: cursor, to: window.at - window.width / 2 });
+    cursor = window.at + window.width / 2;
+  }
+  piers.push({ from: cursor, to: length / 2 });
+  const band = top - sill;
+  return (
+    <group position={position} rotation-y={rotation}>
+      <mesh position={[0, sill / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[length, sill, WALL_THICKNESS]} />
+        <meshStandardMaterial color={color} roughness={0.9} />
+      </mesh>
+      <mesh position={[0, top + (WALL_HEIGHT - top) / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[length, WALL_HEIGHT - top, WALL_THICKNESS]} />
+        <meshStandardMaterial color={color} roughness={0.9} />
+      </mesh>
+      {piers
+        .filter((pier) => pier.to - pier.from > 0.01)
+        .map((pier) => (
+          <mesh key={pier.from} position={[(pier.from + pier.to) / 2, sill + band / 2, 0]} castShadow receiveShadow>
+            <boxGeometry args={[pier.to - pier.from, band, WALL_THICKNESS]} />
+            <meshStandardMaterial color={color} roughness={0.9} />
+          </mesh>
+        ))}
+      {sorted.map((window) => (
+        <group key={window.at} position={[window.at, sill + band / 2, 0]}>
+          <mesh>
+            <planeGeometry args={[window.width, band]} />
+            <meshPhysicalMaterial color="#cfe8ff" transparent opacity={0.16} roughness={0.05} side={2} depthWrite={false} />
+          </mesh>
+          {/* frame and mullions */}
+          {[-1, 1].map((side) => (
+            <mesh key={`v${side}`} position={[(side * window.width) / 2, 0, 0]}>
+              <boxGeometry args={[0.08, band, WALL_THICKNESS + 0.04]} />
+              <meshStandardMaterial color="#27272a" />
+            </mesh>
+          ))}
+          {[-1, 1].map((side) => (
+            <mesh key={`h${side}`} position={[0, (side * band) / 2, 0]}>
+              <boxGeometry args={[window.width, 0.08, WALL_THICKNESS + 0.04]} />
+              <meshStandardMaterial color="#27272a" />
+            </mesh>
+          ))}
+          <mesh>
+            <boxGeometry args={[0.05, band, 0.06]} />
+            <meshStandardMaterial color="#27272a" />
+          </mesh>
+          <mesh>
+            <boxGeometry args={[window.width, 0.05, 0.06]} />
+            <meshStandardMaterial color="#27272a" />
+          </mesh>
+          {/* sill ledge on the inside */}
+          <mesh position={[0, -band / 2 - 0.04, 0.22]} castShadow>
+            <boxGeometry args={[window.width + 0.2, 0.06, 0.18]} />
+            <meshStandardMaterial color="#a1a1aa" />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** What you see through the windows: ground, a road, trees and neighbouring buildings. */
+function Outside({ daylight }: { daylight: boolean }) {
+  const trees: [number, number, number][] = [
+    [-22, 0, -16], [-12, 0, -19], [4, 0, -18], [18, 0, -17], [24, 0, -6], [23, 0, 8], [-24, 0, 4], [-21, 0, 16], [-6, 0, 19], [12, 0, 20],
+  ];
+  const buildings: [number, number, number, number][] = [
+    [-30, -38, 10, 9], [-8, -42, 14, 14], [16, -40, 9, 7], [40, -10, 8, 12], [42, 14, 10, 8], [-40, 10, 9, 10], [6, 40, 12, 9], [-22, 38, 8, 13],
+  ];
+  const facade = daylight ? "#94a3b8" : "#1e293b";
+  return (
+    <group>
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.03, 0]} receiveShadow>
+        <planeGeometry args={[240, 240]} />
+        <meshStandardMaterial color={daylight ? "#5b7f4a" : "#1a2a1a"} roughness={1} />
+      </mesh>
+      {/* car park and road around the warehouse */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 0]} receiveShadow>
+        <planeGeometry args={[44, 36]} />
+        <meshStandardMaterial color={daylight ? "#52525b" : "#18181b"} roughness={1} />
+      </mesh>
+      {trees.map(([x, y, z]) => (
+        <group key={`${x}${z}`} position={[x, y, z]}>
+          <mesh position={[0, 0.8, 0]} castShadow>
+            <cylinderGeometry args={[0.18, 0.25, 1.6, 6]} />
+            <meshStandardMaterial color="#5b3a1e" />
+          </mesh>
+          <mesh position={[0, 2.6, 0]} castShadow>
+            <coneGeometry args={[1.3, 3, 7]} />
+            <meshStandardMaterial color={daylight ? "#2f6b3a" : "#14301b"} />
+          </mesh>
+        </group>
+      ))}
+      {buildings.map(([x, z, w, h]) => (
+        <mesh key={`${x}${z}`} position={[x, h / 2, z]}>
+          <boxGeometry args={[w, h, w * 0.8]} />
+          <meshStandardMaterial color={facade} emissive={daylight ? "#000000" : "#fde68a"} emissiveIntensity={daylight ? 0 : 0.06} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function Ceiling({ daylight }: { daylight: boolean }) {
+  return (
+    <group position={[0, WALL_HEIGHT, 0]}>
+      <mesh rotation-x={Math.PI / 2}>
+        <planeGeometry args={[FLOOR.w, FLOOR.d]} />
+        <meshStandardMaterial color="#3f3f46" roughness={1} side={2} />
+      </mesh>
+      {/* steel roof trusses */}
+      {[-10, -5, 0, 5, 10].map((x) => (
+        <mesh key={x} position={[x, -0.25, 0]}>
+          <boxGeometry args={[0.25, 0.5, FLOOR.d]} />
+          <meshStandardMaterial color="#27272a" />
+        </mesh>
+      ))}
+      {/* hanging light fixtures */}
+      {[-9, 0, 9].flatMap((x) =>
+        [-5.5, 3].map((z) => (
+          <group key={`${x}${z}`} position={[x, -0.9, z]}>
+            <mesh position={[0, 0.45, 0]}>
+              <cylinderGeometry args={[0.02, 0.02, 0.9, 4]} />
+              <meshStandardMaterial color="#18181b" />
+            </mesh>
+            <mesh>
+              <boxGeometry args={[2.4, 0.12, 0.35]} />
+              <meshStandardMaterial color="#e4e4e7" emissive="#fff7ed" emissiveIntensity={daylight ? 0.4 : 1.6} toneMapped={false} />
+            </mesh>
+          </group>
+        )),
+      )}
+    </group>
+  );
+}
+
+function Building({ onFloorClick, daylight }: { onFloorClick: () => void; daylight: boolean }) {
+  const high = { sill: 4.4, top: 5.9 };
+  const tall = { sill: 1.1, top: 4.9 };
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} receiveShadow onClick={(event) => stop(event, onFloorClick)}>
         <planeGeometry args={[FLOOR.w, FLOOR.d]} />
-        <meshStandardMaterial color="#45454d" roughness={0.95} />
+        <meshStandardMaterial color="#55555d" roughness={0.85} />
       </mesh>
       {/* painted walkway and safety lines */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 6.2]}>
@@ -127,15 +285,37 @@ function Building({ onFloorClick }: { onFloorClick: () => void }) {
         <planeGeometry args={[FLOOR.w - 2, 0.12]} />
         <meshBasicMaterial color="#facc15" />
       </mesh>
-      {/* back and left walls (cutaway) */}
-      <mesh position={[0, 3, -FLOOR.d / 2]} receiveShadow>
-        <boxGeometry args={[FLOOR.w, 6, 0.3]} />
-        <meshStandardMaterial color="#55555e" />
-      </mesh>
-      <mesh position={[-FLOOR.w / 2, 3, 0]} receiveShadow>
-        <boxGeometry args={[0.3, 6, FLOOR.d]} />
-        <meshStandardMaterial color="#4b4b54" />
-      </mesh>
+      {/* back wall: high windows, dock door below the right end */}
+      <WindowWall
+        length={FLOOR.w}
+        position={[0, 0, -FLOOR.d / 2]}
+        windows={[-11, -6, -1, 4].map((at) => ({ at, width: 3.2 }))}
+        {...high}
+      />
+      {/* left wall: high windows above the shelving */}
+      <WindowWall
+        length={FLOOR.d}
+        position={[-FLOOR.w / 2, 0, 0]}
+        rotation={Math.PI / 2}
+        windows={[-7, -2, 3, 8].map((at) => ({ at, width: 3.2 }))}
+        {...high}
+        color="#595962"
+      />
+      {/* right and front walls: tall office windows */}
+      <WindowWall
+        length={FLOOR.d}
+        position={[FLOOR.w / 2, 0, 0]}
+        rotation={Math.PI / 2}
+        windows={[-6.5, -1, 4.5].map((at) => ({ at, width: 3.6 }))}
+        {...tall}
+        color="#595962"
+      />
+      <WindowWall
+        length={FLOOR.w}
+        position={[0, 0, FLOOR.d / 2]}
+        windows={[-10, -4, 2, 8].map((at) => ({ at, width: 3.6 }))}
+        {...tall}
+      />
       {/* loading dock roll-up door */}
       <mesh position={[10, 2, -FLOOR.d / 2 + 0.2]}>
         <boxGeometry args={[5, 4, 0.1]} />
@@ -148,6 +328,8 @@ function Building({ onFloorClick }: { onFloorClick: () => void }) {
         </mesh>
       ))}
       <DockSign />
+      <Ceiling daylight={daylight} />
+      <Outside daylight={daylight} />
     </group>
   );
 }
@@ -155,8 +337,8 @@ function Building({ onFloorClick }: { onFloorClick: () => void }) {
 function DockSign() {
   const texture = useTextTexture("DOCK", "#111111", "#facc15");
   return (
-    <mesh position={[10, 4.6, -FLOOR.d / 2 + 0.2]}>
-      <planeGeometry args={[1.8, 0.68]} />
+    <mesh position={[10, 4.12, -FLOOR.d / 2 + 0.2]}>
+      <planeGeometry args={[1.4, 0.5]} />
       <meshBasicMaterial map={texture} toneMapped={false} />
     </mesh>
   );
@@ -170,7 +352,7 @@ function SleepMark() {
   });
   return (
     <group ref={sprite} position={[0.45, 2.35, 0]}>
-      <sprite scale={[1.1, 0.8, 1]}>
+      <sprite scale={[0.7, 0.5, 1]}>
         <spriteMaterial map={texture} transparent depthWrite={false} />
       </sprite>
     </group>
@@ -487,27 +669,36 @@ const WORKER_POSE: Record<AgentId, { position: [number, number, number]; facing:
   manager: { position: [-0.4, 1.5, -9], facing: 0 },
 };
 
-export function WarehouseScene({ statuses, prs, backlog, selection, onSelect, onHover }: SceneProps) {
+export function WarehouseScene({ statuses, prs, backlog, selection, onSelect, onHover, daylight }: SceneProps) {
   return (
     <HoverContext.Provider value={onHover}>
-      <FitCamera />
-      <color attach="background" args={["#18181b"]} />
-      <hemisphereLight args={["#e0e7ff", "#3f3f46", 1.6]} />
+      {daylight ? (
+        <Sky distance={400} sunPosition={[60, 40, 30]} turbidity={6} rayleigh={1.2} />
+      ) : (
+        <color attach="background" args={["#0b1020"]} />
+      )}
+      <hemisphereLight args={[daylight ? "#e0f2fe" : "#334155", "#52525b", daylight ? 1.6 : 0.55]} />
+      {/* sun or moon, shining in through the windows */}
       <directionalLight
-        position={[12, 20, 10]}
-        intensity={1.6}
+        position={daylight ? [30, 22, 18] : [-20, 25, 15]}
+        intensity={daylight ? 2.4 : 0.35}
+        color={daylight ? "#fff7e6" : "#a5b4fc"}
         castShadow
         shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-18}
-        shadow-camera-right={18}
-        shadow-camera-top={18}
-        shadow-camera-bottom={-18}
+        shadow-camera-left={-22}
+        shadow-camera-right={22}
+        shadow-camera-top={22}
+        shadow-camera-bottom={-22}
+        shadow-camera-far={120}
+        shadow-bias={-0.0005}
       />
-      {[-8, 0, 8].map((x) => (
-        <pointLight key={x} position={[x, 5.5, -1]} intensity={8} distance={12} color="#fff7ed" />
-      ))}
+      {[-9, 0, 9].flatMap((x) =>
+        [-5.5, 3].map((z) => (
+          <pointLight key={`${x}${z}`} position={[x, 5.2, z]} intensity={daylight ? 6 : 14} distance={14} decay={1.6} color="#fff7ed" />
+        )),
+      )}
       <group>
-        <Building onFloorClick={() => onSelect(null)} />
+        <Building onFloorClick={() => onSelect(null)} daylight={daylight} />
         <Shelves items={backlog} active={selection?.kind === "backlog"} onClick={() => onSelect({ kind: "backlog" })} />
         <Conveyor prs={prs} selection={selection} onSelect={onSelect} />
         <Stations selection={selection} onSelect={onSelect} />
@@ -524,17 +715,18 @@ export function WarehouseScene({ statuses, prs, backlog, selection, onSelect, on
           />
         ))}
       </group>
+      {/* the camera stays inside the building: limited distance and no panning */}
       <OrbitControls
         makeDefault
-        target={[0, 0.5, -1]}
+        target={[0, 1.4, 0]}
         enableDamping
-        minZoom={18}
-        maxZoom={80}
-        minPolarAngle={0.35}
-        maxPolarAngle={1.25}
-        minAzimuthAngle={-0.2}
-        maxAzimuthAngle={1.75}
-        screenSpacePanning
+        enablePan={false}
+        minDistance={4}
+        maxDistance={10.8}
+        minPolarAngle={0.75}
+        maxPolarAngle={1.45}
+        minAzimuthAngle={-1.6}
+        maxAzimuthAngle={1.6}
       />
     </HoverContext.Provider>
   );
