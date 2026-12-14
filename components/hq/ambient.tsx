@@ -2,8 +2,8 @@
 
 import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
-import { CanvasTexture, Color, InstancedMesh, Object3D, SRGBColorSpace, type Group, type Mesh, type MeshStandardMaterial, type Texture } from "three";
+import { createContext, useContext, useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { AdditiveBlending, CanvasTexture, Color, InstancedMesh, Object3D, SRGBColorSpace, type Group, type Mesh, type MeshStandardMaterial, type Texture } from "three";
 import { AGENTS } from "@/lib/hq/agents";
 import { ROBOT_LOOP, parkingX, type Point } from "@/lib/hq/life";
 import type { World } from "@/components/hq/office-scene";
@@ -67,48 +67,6 @@ export function skyColor(altitude: number, cloud: number) {
   return `#${color.lerp(new Color(degrees > -4 ? "#9aa3ad" : "#151821"), cloud * 0.6).getHexString()}`;
 }
 
-/** Rain or snow falling around the building (not through the roof). */
-export function Precipitation({ weather }: { weather: Weather }) {
-  const snow = weather.kind === "snow";
-  const count = Math.round((snow ? 700 : 1400) * Math.max(0.3, weather.intensity));
-  const mesh = useRef<InstancedMesh>(null);
-  const made = useMemo(() => {
-    const random = seededRandom(count + (snow ? 7 : 3));
-    const list: { x: number; y: number; z: number; speed: number }[] = [];
-    while (list.length < count) {
-      const x = -32 + random() * 84;
-      const z = -26 + random() * 56;
-      if (x > -16 && x < 36 && z > -12 && z < 12) continue;
-      list.push({ x, y: random() * 16, z, speed: snow ? 1.2 + random() : 16 + random() * 6 });
-    }
-    return list;
-  }, [count, snow]);
-  const drops = useRef(made);
-  useEffect(() => {
-    drops.current = made;
-  }, [made]);
-  const dummy = useMemo(() => new Object3D(), []);
-  useFrame(({ clock }, delta) => {
-    const current = mesh.current;
-    if (!current) return;
-    drops.current.forEach((drop, index) => {
-      drop.y -= drop.speed * delta;
-      if (drop.y < 0) drop.y += 16;
-      const sway = snow ? Math.sin(clock.elapsedTime + index) * 0.3 : 0;
-      dummy.position.set(drop.x + sway, drop.y, drop.z);
-      dummy.updateMatrix();
-      current.setMatrixAt(index, dummy.matrix);
-    });
-    current.instanceMatrix.needsUpdate = true;
-  });
-  return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, count]} frustumCulled={false}>
-      {snow ? <sphereGeometry args={[0.05, 5, 4]} /> : <boxGeometry args={[0.02, 0.45, 0.02]} />}
-      <meshBasicMaterial color={snow ? "#ffffff" : "#a5b4c8"} transparent opacity={snow ? 0.9 : 0.5} />
-    </instancedMesh>
-  );
-}
-
 /* ---------- outside ---------- */
 
 const SOUTH = 11;
@@ -116,6 +74,21 @@ const SOUTH = 11;
 /** Lamp posts along the far side of the parking lot; they come on at night. */
 export function StreetLamps({ night }: { night: number }) {
   const posts = [-8, 6, 20, 34];
+  // A soft pool of light: bright under the lamp, fading to nothing at the edge.
+  const pool = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    const context = canvas.getContext("2d")!;
+    const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gradient.addColorStop(0, "rgba(255,255,255,1)");
+    gradient.addColorStop(0.5, "rgba(255,255,255,0.35)");
+    gradient.addColorStop(1, "rgba(255,255,255,0)");
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 128, 128);
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    return texture;
+  }, []);
   return (
     <group>
       {posts.map((x) => (
@@ -132,50 +105,24 @@ export function StreetLamps({ night }: { night: number }) {
             <boxGeometry args={[0.2, 0.03, 0.35]} />
             <meshBasicMaterial color={night > 0.4 ? "#fff1c1" : "#d4d4d8"} toneMapped={night <= 0.4} />
           </mesh>
-          <pointLight position={[0, 3.7, -0.6]} intensity={night > 0.4 ? 9 * night : 0} distance={10} decay={1.6} color="#ffd89b" />
+          {/* a painted pool of light on the ground instead of a real light, which would cost every frame */}
+          <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, -0.6]} visible={night > 0.4}>
+            <planeGeometry args={[6, 6]} />
+            <meshBasicMaterial map={pool} color="#ffd89b" transparent opacity={0.22 * night} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+          </mesh>
         </group>
       ))}
     </group>
   );
 }
 
-/** The road beyond the lot. Now and then a car drives past, lights on after dark. */
-export function PassingCar({ night }: { night: number }) {
-  const car = useRef<Group>(null);
-  const colors = ["#b91c1c", "#1e3a8a", "#e5e7eb", "#0f766e", "#27272a"];
-  const body = useRef<MeshStandardMaterial>(null);
-  useFrame(({ clock }) => {
-    const group = car.current;
-    if (!group) return;
-    const cycle = Math.floor(clock.elapsedTime / 26);
-    const phase = (clock.elapsedTime % 26) / 7;
-    const eastbound = cycle % 2 === 0;
-    group.visible = phase < 1;
-    group.position.x = eastbound ? -45 + phase * 110 : 65 - phase * 110;
-    group.rotation.y = eastbound ? Math.PI / 2 : -Math.PI / 2;
-    body.current?.color.set(colors[cycle % colors.length]);
-  });
+/** The road beyond the lot (still: only the inside of the building moves). */
+export function Road() {
   return (
-    <group>
-      <mesh rotation-x={-Math.PI / 2} position={[10, -0.02, SOUTH + 14]} receiveShadow>
-        <planeGeometry args={[150, 4.2]} />
-        <meshStandardMaterial color="#3f3f46" roughness={1} />
-      </mesh>
-      <group ref={car} position={[0, 0, SOUTH + 14]} visible={false}>
-        <RoundedBox args={[1.8, 0.6, 4]} radius={0.15} position={[0, 0.5, 0]} castShadow>
-          <meshStandardMaterial ref={body} color="#b91c1c" metalness={0.4} roughness={0.35} />
-        </RoundedBox>
-        <RoundedBox args={[1.6, 0.5, 2]} radius={0.15} position={[0, 1, -0.2]} castShadow>
-          <meshStandardMaterial color="#1f2937" metalness={0.5} roughness={0.2} />
-        </RoundedBox>
-        {[-0.55, 0.55].map((x) => (
-          <mesh key={x} position={[x, 0.55, 2.01]}>
-            <planeGeometry args={[0.35, 0.15]} />
-            <meshBasicMaterial color={night > 0.4 ? "#fffbe6" : "#e5e7eb"} toneMapped={night <= 0.4} />
-          </mesh>
-        ))}
-      </group>
-    </group>
+    <mesh rotation-x={-Math.PI / 2} position={[10, -0.02, SOUTH + 14]} receiveShadow>
+      <planeGeometry args={[150, 4.2]} />
+      <meshStandardMaterial color="#3f3f46" roughness={1} />
+    </mesh>
   );
 }
 

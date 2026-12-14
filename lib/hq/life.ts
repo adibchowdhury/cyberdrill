@@ -226,8 +226,9 @@ export function parkingX(id: AgentId) {
 }
 
 export function carPlace(id: AgentId): Place {
-  const x = parkingX(id);
-  return spot(`car:${id}`, "e_walk", [[x + 1.1, 13.2], [x + 1.1, 15.1]], 0);
+  // Agents appear and leave just inside the front door: nothing moves outside the building.
+  const x = 10 + ((parkingX(id) % 3) - 1) * 0.4;
+  return spot(`car:${id}`, "e_rcp", [[x, 9.6]], Math.PI);
 }
 
 /** The full walk from one place to another, as floor points. */

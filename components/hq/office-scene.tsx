@@ -2,32 +2,31 @@
 
 import { MapControls, RoundedBox, useCursor, useGLTF } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { EffectComposer, N8AO } from "@react-three/postprocessing";
 import { Suspense, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject, type ReactNode } from "react";
 import {
+  AdditiveBlending,
   CanvasTexture,
   Color,
   RepeatWrapping,
   SRGBColorSpace,
   type DirectionalLight,
-  type HemisphereLight,
   type Group,
   type Mesh,
   type MeshStandardMaterial,
   type Object3D,
   type OrthographicCamera,
-  type PointLight,
+  type MeshBasicMaterial,
   type Texture,
 } from "three";
 import { AGENTS, agentInfo, type AgentId } from "@/lib/hq/agents";
+import { LIVE, StaticBatch } from "@/components/hq/static-batch";
 import { IDLE_SPOTS, boardPlace, carPlace, deskPlace, doorPlace, inBuilding, isNight, reviewPlace, route, seatOf, spot, standupPlace, type Place, type Point } from "@/lib/hq/life";
 import {
   CleaningRobot,
   CodeScreens,
   Confetti,
   ParkedCars,
-  PassingCar,
-  Precipitation,
+  Road,
   Printer,
   Steam,
   StreetLamps,
@@ -955,7 +954,7 @@ function OuterWall({
             return (
               <mesh key={`g${opening.at}`} position={[opening.at, (bottom + top) / 2, 0]} raycast={noRaycast}>
                 <planeGeometry args={[opening.width, top - bottom]} />
-                <meshPhysicalMaterial color="#cfe3f0" transparent opacity={0.12} roughness={0.05} side={2} depthWrite={false} />
+                <meshStandardMaterial color="#cfe3f0" transparent opacity={0.12} roughness={0.05} side={2} depthWrite={false} />
               </mesh>
             );
           })}
@@ -1136,7 +1135,7 @@ function GlassWall({ from, to, door }: { from: [number, number]; to: [number, nu
         <group key={a}>
           <mesh position={[(a + b) / 2, WALL_H / 2, 0]} raycast={noRaycast}>
             <boxGeometry args={[b - a, WALL_H, 0.02]} />
-            <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.1} roughness={0.05} depthWrite={false} />
+            <meshStandardMaterial color="#dbeafe" transparent opacity={0.1} roughness={0.05} depthWrite={false} />
           </mesh>
           {/* frosted privacy band */}
           <mesh position={[(a + b) / 2, 1.3, 0]} raycast={noRaycast}>
@@ -1168,12 +1167,12 @@ function GlassWall({ from, to, door }: { from: [number, number]; to: [number, nu
           </mesh>
           <mesh position={[door, (DOOR_HEAD + WALL_H) / 2, 0]} raycast={noRaycast}>
             <boxGeometry args={[doorWidth, WALL_H - DOOR_HEAD, 0.02]} />
-            <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.1} roughness={0.05} depthWrite={false} />
+            <meshStandardMaterial color="#dbeafe" transparent opacity={0.1} roughness={0.05} depthWrite={false} />
           </mesh>
           <group position={[door - doorWidth / 2, 0, 0]} rotation-y={-1.15}>
             <mesh position={[doorWidth / 2, DOOR_HEAD / 2, 0]} raycast={noRaycast}>
               <boxGeometry args={[doorWidth - 0.04, DOOR_HEAD - 0.04, 0.03]} />
-              <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.16} roughness={0.05} depthWrite={false} />
+              <meshStandardMaterial color="#dbeafe" transparent opacity={0.16} roughness={0.05} depthWrite={false} />
             </mesh>
             <mesh position={[doorWidth - 0.12, 1.05, 0.04]}>
               <boxGeometry args={[0.03, 0.5, 0.03]} />
@@ -1771,7 +1770,7 @@ function ServerRack({ position, rotation = 0 }: { position: [number, number, num
         <boxGeometry args={[0.6, 1.9, 0.7]} />
         <meshStandardMaterial color="#18181b" roughness={0.4} />
       </mesh>
-      <group ref={lights}>
+      <group ref={lights} userData={LIVE}>
         {Array.from({ length: 12 }, (_, index) => (
           <mesh key={index} position={[-0.18 + (index % 3) * 0.12, 0.35 + Math.floor(index / 3) * 0.38, 0.36]}>
             <planeGeometry args={[0.05, 0.03]} />
@@ -2015,16 +2014,15 @@ function Office({
   night: number;
   trophies: number;
 }) {
-  const light = useRef<PointLight>(null);
+  // The office light is a glow on the carpet, not a real light: real lights slow every frame.
+  const glow = useRef<MeshBasicMaterial>(null);
   const failed = status.state === "failed";
+  const steady = lit ? 0.05 + night * 0.17 : 0;
   useFrame(({ clock }) => {
-    if (!light.current) return;
-    if (failed) {
-      // A faulty red light: mostly on, with a stutter now and then.
-      const t = clock.elapsedTime;
-      const flicker = Math.sin(t * 23) > 0.6 || Math.sin(t * 3.1) > 0.85 ? 0.15 : 1;
-      light.current.intensity = (2.5 + night * 6) * flicker;
-    } else light.current.intensity = lit ? 1.2 + night * 9 : 0;
+    if (!glow.current || !failed) return;
+    // A faulty red light: mostly on, with a stutter now and then.
+    const t = clock.elapsedTime;
+    glow.current.opacity = Math.sin(t * 23) > 0.6 || Math.sin(t * 3.1) > 0.85 ? 0.04 : 0.16 + night * 0.12;
   });
   const info = agentInfo(spec.id);
   const carpetMap = useCanvasTexture(drawCarpet, [(spec.area[1] - spec.area[0]) / 2, (spec.area[3] - spec.area[2]) / 2], 512);
@@ -2042,7 +2040,18 @@ function Office({
       ))}
       <Nameplate position={spec.sign} rotation={spec.signRotation} text={info.name} color={info.color} />
       <OfficeFurniture spec={spec} color={info.color} working={status.state === "working"} trophies={trophies} />
-      <pointLight ref={light} position={[(x0 + x1) / 2, 3.4, (z0 + z1) / 2]} distance={8} decay={1.7} color={failed ? "#ff3b3b" : "#ffe6c4"} />
+      <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.012, (z0 + z1) / 2]} raycast={() => null} userData={LIVE}>
+        <planeGeometry args={[x1 - x0, z1 - z0]} />
+        <meshBasicMaterial
+          ref={glow}
+          color={failed ? "#ff2a2a" : "#ffcf8a"}
+          transparent
+          opacity={failed ? 0.16 : steady}
+          blending={AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
     </Clickable>
   );
 }
@@ -2117,6 +2126,7 @@ function ReviewRoom({
         return (
           <Clickable key={pr.number} onClick={() => onSelect({ kind: "pr", number: pr.number })} hover={{ title: `#${pr.number}`, detail: pr.title, color: prColor(pr) }}>
             <group
+              userData={LIVE}
               ref={(group) => {
                 folders.current[pr.number] = group;
               }}
@@ -2262,6 +2272,7 @@ function BacklogBoard({
                 <mesh
                   key={`${text}${note}`}
                   ref={index === takenLane && note === 0 ? taken : undefined}
+                  userData={index === takenLane && note === 0 ? LIVE : undefined}
                   position={[x - 0.2 + (note % 2) * 0.4, 1.76 - Math.floor(note / 2) * 0.17, 0.027]}
                   rotation-z={((note * 37 + index * 11) % 9) * 0.01 - 0.04}
                 >
@@ -2537,7 +2548,6 @@ function WingCommons() {
 /** Sunlight (or moonlight at night) placed from the real sun position, plus the office lights. */
 function Lighting({ now, weather }: { now: number; weather: Weather }) {
   const sun = useRef<DirectionalLight>(null);
-  const ambient = useRef<HemisphereLight>(null);
   const aim = useRef<Object3D>(null);
   const sky = useMemo(() => {
     const { altitude, azimuth } = sunPosition(now);
@@ -2557,34 +2567,28 @@ function Lighting({ now, weather }: { now: number; weather: Weather }) {
     };
   }, [now, weather.cloud]);
   const hemisphere = 0.5 + sky.day * (1.1 - weather.cloud * 0.3);
-  // Lightning: a few bright flashes a minute in a thunderstorm.
-  useFrame(({ clock }) => {
-    if (!ambient.current) return;
-    const t = clock.elapsedTime;
-    const flash = weather.kind === "storm" && Math.sin(t * 0.7) > 0.985 && Math.sin(t * 31) > 0 ? 4 : 0;
-    ambient.current.intensity = hemisphere + flash;
-  });
   useEffect(() => {
     if (!sun.current) return;
-    sun.current.shadow.camera.layers.enableAll();
+    // The shadow pass sees drawn things and shadow-only things, not the hidden originals of merged meshes.
+    sun.current.shadow.camera.layers.enable(SHADOW_LAYER);
     if (aim.current) sun.current.target = aim.current;
   }, []);
   const night = 1 - sky.day;
   // Shared spaces only; each office has its own light, on while its agent is in.
   const lamps: [number, number][] = [
-    [-1.5, -8.2], [5.2, -8.4], [-2, 0.5], [5, 2.5], [-2.4, 8.4], [10.5, 8.4], [-6.7, -8.6], [-6.5, 4.5], [7, -2], [30.9, -7.4], [21.5, 0], [26, 2.5],
+    [1.5, -8.2], [-2, 1.5], [6, 2.5], [-3, 8.4], [10.5, 8.4], [23.5, 1],
   ];
   return (
     <>
       <color attach="background" args={[sky.background]} />
-      <hemisphereLight ref={ambient} args={[sky.day > 0 ? "#eef5ff" : "#64748b", "#d6c3a5", hemisphere]} />
+      <hemisphereLight args={[sky.day > 0 ? "#eef5ff" : "#64748b", "#d6c3a5", hemisphere]} />
       <directionalLight
         ref={sun}
         position={sky.position}
         intensity={sky.intensity}
         color={sky.color}
         castShadow
-        shadow-mapSize={[4096, 4096]}
+        shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-32}
         shadow-camera-right={32}
         shadow-camera-top={32}
@@ -2596,7 +2600,7 @@ function Lighting({ now, weather }: { now: number; weather: Weather }) {
       />
       <object3D ref={aim} position={[CX, 0, 0]} />
       {lamps.map(([x, z]) => (
-        <pointLight key={`${x}${z}`} position={[x, 3.4, z]} intensity={1.2 + night * 9} distance={8} decay={1.7} color="#ffe6c4" />
+        <pointLight key={`${x}${z}`} position={[x, 3.4, z]} intensity={1.5 + night * 12} distance={11} decay={1.7} color="#ffe6c4" />
       ))}
     </>
   );
@@ -2752,28 +2756,37 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
   const trophies = (id: AgentId) => merged.filter((pr) => pr.author === id).length;
   const celebrations = merged.filter((pr) => liveNow - pr.mergedAt < 15 * 60_000);
   const wet = weather.kind === "rain" || weather.kind === "storm" || weather.kind === "snow";
+  const readyCount = prs.filter((pr) => pr.ready).length;
   return (
     <HoverContext.Provider value={onHover}>
       <CodeScreens>
         <FitCamera />
         <Lighting now={now} weather={weather} />
-        <Building onFloorClick={() => onSelect(null)} />
-        <Grounds day={sunDay} wet={wet} />
-        <StreetLamps night={night} />
-        <PassingCar night={night} />
+        <StaticBatch version={`${Math.round(sunDay * 12)}|${wet}`}>
+          <Building onFloorClick={() => onSelect(null)} />
+          <Grounds day={sunDay} wet={wet} />
+          <StreetLamps night={night} />
+          <Road />
+          <OpenDesks />
+          <CommonAreas />
+          <WingCommons />
+        </StaticBatch>
         <ParkedCars worldRef={worldRef} />
-        {wet ? <Precipitation weather={weather} /> : null}
         {OFFICES.map((office) => (
-          <Office
+          <StaticBatch
             key={office.id}
-            spec={office}
-            status={statuses[office.id]}
-            selected={selection?.kind === "agent" && selection.id === office.id}
-            onSelect={() => onSelect({ kind: "agent", id: office.id })}
-            lit={present[office.id]}
-            night={night}
-            trophies={trophies(office.id)}
-          />
+            version={`${selection?.kind === "agent" && selection.id === office.id}|${statuses[office.id].state}|${trophies(office.id)}`}
+          >
+            <Office
+              spec={office}
+              status={statuses[office.id]}
+              selected={selection?.kind === "agent" && selection.id === office.id}
+              onSelect={() => onSelect({ kind: "agent", id: office.id })}
+              lit={present[office.id]}
+              night={night}
+              trophies={trophies(office.id)}
+            />
+          </StaticBatch>
         ))}
         {celebrations.map((pr) => {
           const office = OFFICES.find((spec) => spec.id === pr.author)!;
@@ -2791,12 +2804,15 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
         <Printer position={[-12.6, 0.72, IN_N + 0.3]} printing={statuses.manager.state === "working"} />
         <Steam position={[-1.7, 1.38, IN_S - 0.45]} />
         <CleaningRobot active={isNight(now)} />
-        <ReviewRoom prs={prs} selection={selection} onSelect={onSelect} arriving={arriving} worldRef={worldRef} />
-        <BacklogBoard backlog={backlog} active={selection?.kind === "backlog"} onClick={() => onSelect({ kind: "backlog" })} worldRef={worldRef} />
-        <OpenDesks />
-        <CommonAreas />
-        <OwnerOffice todoCount={todoCount} readyCount={prs.filter((pr) => pr.ready).length} selected={selection?.kind === "owner"} onSelect={() => onSelect({ kind: "owner" })} />
-        <WingCommons />
+        <StaticBatch version={`${prs.map((pr) => `${pr.number}${pr.ready}${prColor(pr)}`).join(",")}|${selection?.kind}`}>
+          <ReviewRoom prs={prs} selection={selection} onSelect={onSelect} arriving={arriving} worldRef={worldRef} />
+        </StaticBatch>
+        <StaticBatch version={`${JSON.stringify(backlog)}|${selection?.kind === "backlog"}`}>
+          <BacklogBoard backlog={backlog} active={selection?.kind === "backlog"} onClick={() => onSelect({ kind: "backlog" })} worldRef={worldRef} />
+        </StaticBatch>
+        <StaticBatch version={`${todoCount}|${readyCount}|${selection?.kind === "owner"}`}>
+          <OwnerOffice todoCount={todoCount} readyCount={readyCount} selected={selection?.kind === "owner"} onSelect={() => onSelect({ kind: "owner" })} />
+        </StaticBatch>
         <Suspense fallback={null}>
           {AGENTS.map((agent) => (
             <Figure
@@ -2815,9 +2831,6 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
           ))}
         </Suspense>
         <PanControls />
-        <EffectComposer multisampling={4}>
-          <N8AO halfRes aoRadius={0.8} intensity={1.6} distanceFalloff={0.6} quality="medium" color="#2a2420" />
-        </EffectComposer>
       </CodeScreens>
     </HoverContext.Provider>
   );
