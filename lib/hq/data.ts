@@ -284,8 +284,33 @@ export function formatClock(instant: number) {
   }).format(new Date(instant));
 }
 
-/** Whether the sun is up in HQ_TIME_ZONE, roughly: 7am to 6pm. */
-export function isDaylight(instant: number) {
-  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: HQ_TIME_ZONE, hour: "numeric", hourCycle: "h23" }).format(new Date(instant)));
-  return hour >= 7 && hour < 18;
+/** Arlington, Texas: where the owner is, and where the HQ's sun is placed. */
+const HQ_LATITUDE = 32.7357;
+const HQ_LONGITUDE = -97.1081;
+
+/**
+ * Where the sun is in the sky over HQ at an instant (a low-precision solar position, good to
+ * well under a degree). Altitude is above the horizon and azimuth is clockwise from north, both
+ * in radians.
+ */
+export function sunPosition(instant: number) {
+  const rad = Math.PI / 180;
+  const days = instant / 86_400_000 - 10_957.5; // days since 2000-01-01 12:00 UTC
+  const anomaly = (357.529 + 0.98560028 * days) * rad;
+  const meanLongitude = 280.459 + 0.98564736 * days;
+  const longitude = (meanLongitude + 1.915 * Math.sin(anomaly) + 0.02 * Math.sin(2 * anomaly)) * rad;
+  const obliquity = (23.439 - 0.00000036 * days) * rad;
+  const rightAscension = Math.atan2(Math.cos(obliquity) * Math.sin(longitude), Math.cos(longitude));
+  const declination = Math.asin(Math.sin(obliquity) * Math.sin(longitude));
+  const siderealHours = (18.697374558 + 24.06570982441908 * days) % 24;
+  const hourAngle = (siderealHours * 15 + HQ_LONGITUDE) * rad - rightAscension;
+  const latitude = HQ_LATITUDE * rad;
+  const altitude = Math.asin(
+    Math.sin(latitude) * Math.sin(declination) + Math.cos(latitude) * Math.cos(declination) * Math.cos(hourAngle),
+  );
+  const azimuth = Math.atan2(
+    -Math.sin(hourAngle),
+    Math.tan(declination) * Math.cos(latitude) - Math.sin(latitude) * Math.cos(hourAngle),
+  );
+  return { altitude, azimuth: (azimuth + 2 * Math.PI) % (2 * Math.PI) };
 }

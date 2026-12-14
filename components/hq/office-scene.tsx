@@ -2,10 +2,21 @@
 
 import { MapControls, RoundedBox, useCursor } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { CanvasTexture, Color, SRGBColorSpace, type Group, type Mesh, type MeshStandardMaterial, type OrthographicCamera } from "three";
+import { EffectComposer, N8AO } from "@react-three/postprocessing";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import {
+  CanvasTexture,
+  Color,
+  RepeatWrapping,
+  SRGBColorSpace,
+  type DirectionalLight,
+  type Group,
+  type Mesh,
+  type MeshStandardMaterial,
+  type OrthographicCamera,
+} from "three";
 import { AGENTS, agentInfo, type AgentId } from "@/lib/hq/agents";
-import type { AgentPr, AgentState, AgentStatus, BacklogItem } from "@/lib/hq/data";
+import { STATE_LABEL, formatClock, sunPosition, type AgentPr, type AgentState, type AgentStatus, type BacklogItem } from "@/lib/hq/data";
 
 export type Selection =
   | { kind: "agent"; id: AgentId }
@@ -13,18 +24,21 @@ export type Selection =
   | { kind: "pr"; number: number }
   | { kind: "report" };
 
+/** What the page shows next to the pointer while something in the scene is hovered. */
+export type HoverInfo = { title: string; detail?: string; color?: string };
+
 type SceneProps = {
   statuses: Record<AgentId, AgentStatus>;
   prs: AgentPr[];
   backlog: BacklogItem[];
   selection: Selection | null;
   onSelect: (selection: Selection | null) => void;
-  onHover: (label: string | null) => void;
-  /** True between sunrise and sunset in Chicago: drives the sky and the lighting. */
-  daylight: boolean;
+  onHover: (info: HoverInfo | null) => void;
+  /** The current time. The sun is placed where it really is over Arlington, Texas at this instant. */
+  now: number;
 };
 
-const HoverContext = createContext<(label: string | null) => void>(() => undefined);
+const HoverContext = createContext<(info: HoverInfo | null) => void>(() => undefined);
 
 /** A flat text texture drawn on a 2D canvas, so labels live inside the 3D scene. */
 function useTextTexture(text: string, color: string, background: string | null, width = 256, height = 96) {
@@ -66,140 +80,6 @@ const STATE_COLOR: Record<AgentState, string> = {
   waiting: "#71717a",
 };
 
-const FLOOR = { w: 30, d: 22 };
-const STEEL = "#3f3f46";
-const WOOD = "#8b5e34";
-const WALL_HEIGHT = 3.8;
-const WALL_THICKNESS = 0.3;
-const BACK = -FLOOR.d / 2;
-const LEFT = -FLOOR.w / 2;
-
-type WindowSpec = { at: number; width: number };
-
-function stop(event: ThreeEvent<MouseEvent>, run: () => void) {
-  event.stopPropagation();
-  run();
-}
-
-/** Click target: shows a pointer cursor and reports its label to the page while hovered. */
-function Clickable({
-  children,
-  onClick,
-  label,
-}: {
-  children: ReactNode;
-  onClick: () => void;
-  /** Whether this item is selected. Selected styling is drawn by the caller. */
-  active: boolean;
-  label: string;
-}) {
-  const [hovered, setHovered] = useState(false);
-  const onHover = useContext(HoverContext);
-  useCursor(hovered);
-  return (
-    <group
-      onClick={(event) => stop(event, onClick)}
-      onPointerOver={(event) => {
-        event.stopPropagation();
-        setHovered(true);
-        onHover(label);
-      }}
-      onPointerOut={() => {
-        setHovered(false);
-        onHover(null);
-      }}
-    >
-      {children}
-    </group>
-  );
-}
-
-/**
- * A wall built around its window openings, with glass and frames.
- * Local x runs along the wall; the wall is placed and turned by position and rotation.
- */
-function WindowWall({
-  length,
-  windows,
-  sill,
-  top,
-  position,
-  rotation = 0,
-  color = "#5f5f68",
-}: {
-  length: number;
-  windows: WindowSpec[];
-  sill: number;
-  top: number;
-  position: [number, number, number];
-  rotation?: number;
-  color?: string;
-}) {
-  const sorted = [...windows].sort((a, b) => a.at - b.at);
-  const piers: { from: number; to: number }[] = [];
-  let cursor = -length / 2;
-  for (const window of sorted) {
-    piers.push({ from: cursor, to: window.at - window.width / 2 });
-    cursor = window.at + window.width / 2;
-  }
-  piers.push({ from: cursor, to: length / 2 });
-  const band = top - sill;
-  return (
-    <group position={position} rotation-y={rotation}>
-      <mesh position={[0, sill / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[length, sill, WALL_THICKNESS]} />
-        <meshStandardMaterial color={color} roughness={0.9} />
-      </mesh>
-      <mesh position={[0, top + (WALL_HEIGHT - top) / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[length, WALL_HEIGHT - top, WALL_THICKNESS]} />
-        <meshStandardMaterial color={color} roughness={0.9} />
-      </mesh>
-      {piers
-        .filter((pier) => pier.to - pier.from > 0.01)
-        .map((pier) => (
-          <mesh key={pier.from} position={[(pier.from + pier.to) / 2, sill + band / 2, 0]} castShadow receiveShadow>
-            <boxGeometry args={[pier.to - pier.from, band, WALL_THICKNESS]} />
-            <meshStandardMaterial color={color} roughness={0.9} />
-          </mesh>
-        ))}
-      {sorted.map((window) => (
-        <group key={window.at} position={[window.at, sill + band / 2, 0]}>
-          <mesh>
-            <planeGeometry args={[window.width, band]} />
-            <meshPhysicalMaterial color="#cfe8ff" transparent opacity={0.16} roughness={0.05} side={2} depthWrite={false} />
-          </mesh>
-          {/* frame and mullions */}
-          {[-1, 1].map((side) => (
-            <mesh key={`v${side}`} position={[(side * window.width) / 2, 0, 0]}>
-              <boxGeometry args={[0.08, band, WALL_THICKNESS + 0.04]} />
-              <meshStandardMaterial color="#27272a" />
-            </mesh>
-          ))}
-          {[-1, 1].map((side) => (
-            <mesh key={`h${side}`} position={[0, (side * band) / 2, 0]}>
-              <boxGeometry args={[window.width, 0.08, WALL_THICKNESS + 0.04]} />
-              <meshStandardMaterial color="#27272a" />
-            </mesh>
-          ))}
-          <mesh>
-            <boxGeometry args={[0.05, band, 0.06]} />
-            <meshStandardMaterial color="#27272a" />
-          </mesh>
-          <mesh>
-            <boxGeometry args={[window.width, 0.05, 0.06]} />
-            <meshStandardMaterial color="#27272a" />
-          </mesh>
-          {/* sill ledge on the inside */}
-          <mesh position={[0, -band / 2 - 0.04, 0.22]} castShadow>
-            <boxGeometry args={[window.width + 0.2, 0.06, 0.18]} />
-            <meshStandardMaterial color="#a1a1aa" />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
-}
-
 function SleepMark() {
   const texture = useTextTexture("z Z", "#f4f4f5", null, 140, 100);
   const sprite = useRef<Group>(null);
@@ -221,49 +101,13 @@ function prColor(pr: AgentPr) {
   return "#f59e0b";
 }
 
-function Desk({ position, rotation = 0, width = 2.2 }: { position: [number, number, number]; rotation?: number; width?: number }) {
-  return (
-    <group position={position} rotation-y={rotation}>
-      <mesh position={[0, 0.9, 0]} castShadow receiveShadow>
-        <boxGeometry args={[width, 0.08, 1]} />
-        <meshStandardMaterial color="#52525b" />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[(side * (width - 0.2)) / 2, 0.45, 0]} castShadow>
-          <boxGeometry args={[0.08, 0.9, 0.9]} />
-          <meshStandardMaterial color={STEEL} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function Monitor({ position, color }: { position: [number, number, number]; color: string }) {
-  return (
-    <group position={position}>
-      <mesh position={[0, 0.35, 0]} castShadow>
-        <boxGeometry args={[0.9, 0.55, 0.05]} />
-        <meshStandardMaterial color="#09090b" />
-      </mesh>
-      <mesh position={[0, 0.35, 0.03]}>
-        <planeGeometry args={[0.82, 0.47]} />
-        <meshBasicMaterial color={color} transparent opacity={0.55} />
-      </mesh>
-      <mesh position={[0, 0.04, 0]}>
-        <boxGeometry args={[0.3, 0.08, 0.2]} />
-        <meshStandardMaterial color="#27272a" />
-      </mesh>
-    </group>
-  );
-}
-
 /** A small robot worker. Its pose and the beacon above it show the agent's state. */
 function Worker({
   color,
   state,
   position,
   facing,
-  name,
+  hover,
   active,
   onClick,
 }: {
@@ -271,7 +115,7 @@ function Worker({
   state: AgentState;
   position: [number, number, number];
   facing: number;
-  name: string;
+  hover: HoverInfo;
   active: boolean;
   onClick: () => void;
 }) {
@@ -305,7 +149,7 @@ function Worker({
 
   const stateColor = STATE_COLOR[state];
   return (
-    <Clickable onClick={onClick} active={active} label={name}>
+    <Clickable onClick={onClick} hover={hover}>
       <group position={position} rotation-y={facing}>
         {active ? (
           <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, 0]}>
@@ -358,31 +202,654 @@ function Worker({
   );
 }
 
+/* ---------- dimensions and palette ---------- */
+
+const FLOOR = { w: 30, d: 22 };
+const WEST = -FLOOR.w / 2;
+const EAST = FLOOR.w / 2;
+const NORTH = -FLOOR.d / 2;
+const SOUTH = FLOOR.d / 2;
+/** Floor to ceiling. Interior glass walls run the full height. */
+const WALL_H = 3.8;
+const WALL_T = 0.3;
+const IN_W = WEST + WALL_T / 2;
+const IN_N = NORTH + WALL_T / 2;
+const IN_S = SOUTH - WALL_T / 2;
+const IN_E = EAST - WALL_T / 2;
+const SILL = 0.6;
+const HEAD = 3.2;
+const DOOR_HEAD = 2.4;
+
+const WALL_COLOR = "#f1eee8";
+const FRAME = "#2c2c30";
+const OAK = "#c49a6c";
+const WHITE = "#f4f3f0";
+const STEEL = "#3f3f46";
+
+/** Objects on this layer cast shadows but are never drawn: the roof and the walls cut away for the view. */
+const SHADOW_LAYER = 1;
+const noRaycast = () => undefined;
+
+function stop(event: ThreeEvent<MouseEvent>, run: () => void) {
+  event.stopPropagation();
+  run();
+}
+
+function seeded(seed: number) {
+  let state = Math.abs(Math.floor(seed * 9973)) % 2147483646 || 1;
+  return () => {
+    state = (state * 16807) % 2147483647;
+    return state / 2147483647;
+  };
+}
+
+/** Hover and click target: shows a pointer and reports what it is to the page while hovered. */
+function Clickable({ children, onClick, hover }: { children: ReactNode; onClick: () => void; hover: HoverInfo }) {
+  const [hovered, setHovered] = useState(false);
+  const onHover = useContext(HoverContext);
+  useCursor(hovered);
+  return (
+    <group
+      onClick={(event) => stop(event, onClick)}
+      onPointerOver={(event) => {
+        event.stopPropagation();
+        setHovered(true);
+        onHover(hover);
+      }}
+      onPointerOut={() => {
+        setHovered(false);
+        onHover(null);
+      }}
+    >
+      {children}
+    </group>
+  );
+}
+
+/** Children cast shadows (so sunlight only comes in through the windows) but are not drawn. */
+function ShadowOnly({ children }: { children: ReactNode }) {
+  const group = useRef<Group>(null);
+  useLayoutEffect(() => {
+    group.current?.traverse((object) => {
+      object.layers.set(SHADOW_LAYER);
+      if ((object as Mesh).isMesh) object.castShadow = true;
+    });
+  });
+  return <group ref={group}>{children}</group>;
+}
+
+/* ---------- textures ---------- */
+
+function useCanvasTexture(draw: (context: CanvasRenderingContext2D, size: number) => void, repeat: [number, number], size = 1024) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    draw(canvas.getContext("2d")!, size);
+    const result = new CanvasTexture(canvas);
+    result.wrapS = RepeatWrapping;
+    result.wrapT = RepeatWrapping;
+    result.repeat.set(repeat[0], repeat[1]);
+    result.colorSpace = SRGBColorSpace;
+    result.anisotropy = 8;
+    return result;
+    // draw is a module-level function; repeat values are stable numbers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repeat[0], repeat[1], size]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return texture;
+}
+
+/** Light oak planks; one canvas tile is 4 m square. */
+function drawOak(context: CanvasRenderingContext2D, size: number) {
+  const random = seeded(3);
+  const rows = 20;
+  const rowHeight = size / rows;
+  for (let row = 0; row < rows; row += 1) {
+    let x = -random() * 500;
+    while (x < size) {
+      const length = 300 + random() * 380;
+      const tone = 0.9 + random() * 0.14;
+      context.fillStyle = `rgb(${Math.round(214 * tone)},${Math.round(182 * tone)},${Math.round(140 * tone)})`;
+      context.fillRect(x, row * rowHeight, length, rowHeight);
+      context.strokeStyle = "rgba(130,90,50,0.12)";
+      context.lineWidth = 1;
+      for (let grain = 0; grain < 5; grain += 1) {
+        const y = row * rowHeight + random() * rowHeight;
+        context.beginPath();
+        context.moveTo(x, y);
+        context.bezierCurveTo(x + length / 3, y + (random() - 0.5) * 6, x + (2 * length) / 3, y + (random() - 0.5) * 6, x + length, y);
+        context.stroke();
+      }
+      context.fillStyle = "rgba(90,60,30,0.35)";
+      context.fillRect(x, row * rowHeight, 2, rowHeight);
+      x += length;
+    }
+    context.fillStyle = "rgba(90,60,30,0.28)";
+    context.fillRect(0, row * rowHeight, size, 1.5);
+  }
+}
+
+/** Soft carpet tiles: a pale speckle the colour tints. One canvas tile is 2 m square. */
+function drawCarpet(context: CanvasRenderingContext2D, size: number) {
+  const random = seeded(11);
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, size, size);
+  for (let dot = 0; dot < 26000; dot += 1) {
+    const shade = 200 + Math.floor(random() * 55);
+    context.fillStyle = `rgb(${shade},${shade},${shade})`;
+    context.fillRect(random() * size, random() * size, 2, 2);
+  }
+  context.strokeStyle = "rgba(0,0,0,0.06)";
+  context.lineWidth = 2;
+  for (let line = 0; line <= 4; line += 1) {
+    const at = (line * size) / 4;
+    context.beginPath();
+    context.moveTo(at, 0);
+    context.lineTo(at, size);
+    context.moveTo(0, at);
+    context.lineTo(size, at);
+    context.stroke();
+  }
+}
+
+/** Large pale porcelain tiles for the kitchen. One canvas tile is 2.4 m square. */
+function drawTile(context: CanvasRenderingContext2D, size: number) {
+  const random = seeded(5);
+  const tiles = 4;
+  const step = size / tiles;
+  for (let row = 0; row < tiles; row += 1) {
+    for (let column = 0; column < tiles; column += 1) {
+      const shade = 226 + Math.floor(random() * 14);
+      context.fillStyle = `rgb(${shade},${shade - 3},${shade - 8})`;
+      context.fillRect(column * step, row * step, step, step);
+    }
+  }
+  context.fillStyle = "#b8b2a8";
+  for (let line = 0; line <= tiles; line += 1) {
+    context.fillRect(line * step - 2, 0, 4, size);
+    context.fillRect(0, line * step - 2, size, 4);
+  }
+}
+
 /* ---------- building shell ---------- */
 
-function Outside({ daylight }: { daylight: boolean }) {
-  const trees: [number, number][] = [
-    [-19, -14], [-11, -15], [-2, -14.5], [7, -15], [16, -14], [-19, -5], [-19.5, 4], [-18.5, 12], [19, 3], [19.5, 12], [-6, 15], [9, 15.5],
+/** An opening in an outside wall: a window (sill to head) or a door (floor to door head). */
+type Opening = { at: number; width: number; door?: boolean };
+
+/**
+ * An outside wall built around its openings. Local x runs along the wall and local +z faces into
+ * the building. A cut-away wall is drawn only up to the window sills, so you can see in, while its
+ * full height still blocks the sun.
+ */
+function OuterWall({
+  length,
+  openings,
+  position,
+  rotation,
+  cutaway = false,
+}: {
+  length: number;
+  openings: Opening[];
+  position: [number, number, number];
+  rotation: number;
+  cutaway?: boolean;
+}) {
+  const sorted = [...openings].sort((a, b) => a.at - b.at);
+  const piers: [number, number][] = [];
+  let cursor = -length / 2;
+  for (const opening of sorted) {
+    piers.push([cursor, opening.at - opening.width / 2]);
+    cursor = opening.at + opening.width / 2;
+  }
+  piers.push([cursor, length / 2]);
+  const solid = piers.filter(([from, to]) => to - from > 0.01);
+  const wall = <meshStandardMaterial color={WALL_COLOR} roughness={0.92} />;
+
+  const lower = (
+    <group>
+      {solid.map(([from, to]) => (
+        <mesh key={from} position={[(from + to) / 2, SILL / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[to - from, SILL, WALL_T]} />
+          {wall}
+        </mesh>
+      ))}
+      {sorted
+        .filter((opening) => !opening.door)
+        .map((opening) => (
+          <group key={opening.at}>
+            <mesh position={[opening.at, SILL / 2, 0]} castShadow receiveShadow>
+              <boxGeometry args={[opening.width, SILL, WALL_T]} />
+              {wall}
+            </mesh>
+            <mesh position={[opening.at, SILL + 0.02, WALL_T / 2 + 0.06]} castShadow receiveShadow>
+              <boxGeometry args={[opening.width + 0.16, 0.04, 0.16]} />
+              <meshStandardMaterial color="#e7e2da" roughness={0.6} />
+            </mesh>
+          </group>
+        ))}
+    </group>
+  );
+
+  const upper = (
+    <group>
+      {solid.map(([from, to]) => (
+        <mesh key={from} position={[(from + to) / 2, SILL + (WALL_H - SILL) / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[to - from, WALL_H - SILL, WALL_T]} />
+          {wall}
+        </mesh>
+      ))}
+      {sorted.map((opening) => {
+        const top = opening.door ? DOOR_HEAD : HEAD;
+        return (
+          <mesh key={opening.at} position={[opening.at, top + (WALL_H - top) / 2, 0]} castShadow receiveShadow>
+            <boxGeometry args={[opening.width, WALL_H - top, WALL_T]} />
+            {wall}
+          </mesh>
+        );
+      })}
+      {/* window frames: outer frame, a centre mullion and a transom */}
+      {sorted.map((opening) => {
+        const bottom = opening.door ? 0 : SILL;
+        const top = opening.door ? DOOR_HEAD : HEAD;
+        const height = top - bottom;
+        const frame = <meshStandardMaterial color={FRAME} roughness={0.5} metalness={0.3} />;
+        return (
+          <group key={`f${opening.at}`} position={[opening.at, bottom, 0]}>
+            {[-1, 1].map((side) => (
+              <mesh key={side} position={[(side * opening.width) / 2, height / 2, 0]} castShadow>
+                <boxGeometry args={[0.07, height, WALL_T + 0.02]} />
+                {frame}
+              </mesh>
+            ))}
+            <mesh position={[0, height - 0.035, 0]} castShadow>
+              <boxGeometry args={[opening.width, 0.07, WALL_T + 0.02]} />
+              {frame}
+            </mesh>
+            <mesh position={[0, height / 2, 0]} castShadow>
+              <boxGeometry args={[0.05, height, 0.08]} />
+              {frame}
+            </mesh>
+            {opening.door ? null : (
+              <mesh position={[0, height * 0.78, 0]} castShadow>
+                <boxGeometry args={[opening.width, 0.05, 0.08]} />
+                {frame}
+              </mesh>
+            )}
+          </group>
+        );
+      })}
+    </group>
+  );
+
+  return (
+    <group position={position} rotation-y={rotation}>
+      {lower}
+      {cutaway ? (
+        <ShadowOnly>{upper}</ShadowOnly>
+      ) : (
+        <>
+          {upper}
+          {sorted.map((opening) => {
+            const bottom = opening.door ? 0 : SILL;
+            const top = opening.door ? DOOR_HEAD : HEAD;
+            return (
+              <mesh key={`g${opening.at}`} position={[opening.at, (bottom + top) / 2, 0]} raycast={noRaycast}>
+                <planeGeometry args={[opening.width, top - bottom]} />
+                <meshPhysicalMaterial color="#cfe3f0" transparent opacity={0.12} roughness={0.05} side={2} depthWrite={false} />
+              </mesh>
+            );
+          })}
+        </>
+      )}
+    </group>
+  );
+}
+
+/** Outside walls, roof, floors. North is -z; the south and east walls are cut away for the view. */
+function Building({ onFloorClick }: { onFloorClick: () => void }) {
+  const oak = useCanvasTexture(drawOak, [FLOOR.w / 4, FLOOR.d / 4]);
+  const tile = useCanvasTexture(drawTile, [10 / 2.4, 4.85 / 2.4], 512);
+  return (
+    <group>
+      <mesh rotation-x={-Math.PI / 2} receiveShadow onClick={(event) => stop(event, onFloorClick)}>
+        <planeGeometry args={[FLOOR.w, FLOOR.d]} />
+        <meshStandardMaterial map={oak} roughness={0.5} />
+      </mesh>
+      {/* kitchen tiles */}
+      <mesh rotation-x={-Math.PI / 2} position={[-2, 0.006, (6 + IN_S) / 2]} receiveShadow>
+        <planeGeometry args={[10, IN_S - 6]} />
+        <meshStandardMaterial map={tile} roughness={0.35} />
+      </mesh>
+      <OuterWall
+        length={FLOOR.w + WALL_T}
+        position={[0, 0, NORTH]}
+        rotation={0}
+        openings={[
+          { at: -14, width: 1.3 },
+          { at: -9.6, width: 1.6 },
+          { at: -6.75, width: 2 },
+          { at: -4, width: 1.6 },
+          { at: 1, width: 1.6 },
+          { at: 3.8, width: 2 },
+          { at: 6.8, width: 2 },
+          { at: 10, width: 1.8 },
+          { at: 13.6, width: 1.8 },
+        ]}
+      />
+      {/* the west wall's local x runs from south to north */}
+      <OuterWall
+        length={FLOOR.d + WALL_T}
+        position={[WEST, 0, 0]}
+        rotation={Math.PI / 2}
+        openings={[7.8, 3.5, -0.75, -4.75, -10.1].map((at, index) => ({ at, width: index === 4 ? 1.2 : index === 2 ? 2 : 1.6 }))}
+      />
+      {/* south wall, local x runs east to west; the main entrance is at x = 10 */}
+      <OuterWall
+        length={FLOOR.w + WALL_T}
+        position={[0, 0, SOUTH]}
+        rotation={Math.PI}
+        cutaway
+        openings={[
+          { at: 13, width: 2.4 },
+          { at: 8, width: 2.4 },
+          { at: 3, width: 2.4 },
+          { at: -2, width: 2.4 },
+          { at: -10, width: 2, door: true },
+          { at: -13.4, width: 2 },
+        ]}
+      />
+      {/* east wall, local x runs north to south */}
+      <OuterWall
+        length={FLOOR.d + WALL_T}
+        position={[EAST, 0, 0]}
+        rotation={-Math.PI / 2}
+        cutaway
+        openings={[-8, -3, 1.75, 6, 9.5].map((at) => ({ at, width: 2 }))}
+      />
+      <ShadowOnly>
+        <mesh position={[0, WALL_H + 0.15, 0]}>
+          <boxGeometry args={[FLOOR.w + 0.6, 0.3, FLOOR.d + 0.6]} />
+          <meshStandardMaterial />
+        </mesh>
+      </ShadowOnly>
+    </group>
+  );
+}
+
+/** Grounds around the building. Trees stand only to the north and west, behind it from the camera. */
+function Grounds({ day }: { day: number }) {
+  const grass = useMemo(() => `#${new Color("#1d2a1c").lerp(new Color("#7c9c5b"), day).getHexString()}`, [day]);
+  const paving = useMemo(() => `#${new Color("#2a2a2c").lerp(new Color("#c9c4ba"), day).getHexString()}`, [day]);
+  const asphalt = useMemo(() => `#${new Color("#18181b").lerp(new Color("#55555b"), day).getHexString()}`, [day]);
+  const leaves = useMemo(() => `#${new Color("#14291a").lerp(new Color("#4f8a45"), day).getHexString()}`, [day]);
+  const trees: [number, number, number][] = [
+    [-20, -15, 1.2], [-13, -16, 1], [-6, -15.5, 1.3], [1, -16.5, 1.1], [8, -15, 1.2], [15, -16, 1], [21, -15.5, 1.1],
+    [-20, -8, 1.1], [-21, -1, 1.3], [-19.5, 6, 1], [-21, 12, 1.2],
+  ];
+  const cars: [number, string][] = [
+    [-11, "#e5e7eb"], [-5.5, "#1e3a8a"], [2.5, "#b91c1c"], [8, "#3f3f46"], [13.5, "#f5f5f4"],
   ];
   return (
     <group>
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.04, 0]} receiveShadow>
+        <planeGeometry args={[120, 100]} />
+        <meshStandardMaterial color={grass} roughness={1} />
+      </mesh>
       <mesh rotation-x={-Math.PI / 2} position={[0, -0.03, 0]} receiveShadow>
-        <planeGeometry args={[80, 70]} />
-        <meshStandardMaterial color={daylight ? "#4d6b40" : "#1b2a1c"} roughness={1} />
+        <planeGeometry args={[FLOOR.w + 4, FLOOR.d + 4]} />
+        <meshStandardMaterial color={paving} roughness={0.95} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 0]} receiveShadow>
-        <planeGeometry args={[34, 26]} />
-        <meshStandardMaterial color={daylight ? "#71717a" : "#27272a"} roughness={1} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.025, SOUTH + 6]} receiveShadow>
+        <planeGeometry args={[FLOOR.w, 7]} />
+        <meshStandardMaterial color={asphalt} roughness={1} />
       </mesh>
-      {trees.map(([x, z]) => (
-        <group key={`${x}${z}`} position={[x, 0, z]}>
-          <mesh position={[0, 0.7, 0]} castShadow>
-            <cylinderGeometry args={[0.15, 0.22, 1.4, 6]} />
-            <meshStandardMaterial color="#5b3a1e" />
+      {Array.from({ length: 9 }, (_, index) => (
+        <mesh key={index} rotation-x={-Math.PI / 2} position={[-14 + index * 3.5, -0.02, SOUTH + 6.6]}>
+          <planeGeometry args={[0.08, 3.6]} />
+          <meshBasicMaterial color={day > 0.3 ? "#f4f4f5" : "#52525b"} />
+        </mesh>
+      ))}
+      {cars.map(([x, color]) => (
+        <group key={x} position={[x, 0, SOUTH + 6.6]}>
+          <RoundedBox args={[1.8, 0.6, 4]} radius={0.15} position={[0, 0.5, 0]} castShadow>
+            <meshStandardMaterial color={color} metalness={0.4} roughness={0.35} />
+          </RoundedBox>
+          <RoundedBox args={[1.6, 0.5, 2]} radius={0.15} position={[0, 1, -0.2]} castShadow>
+            <meshStandardMaterial color="#1f2937" metalness={0.5} roughness={0.2} />
+          </RoundedBox>
+        </group>
+      ))}
+      {/* low hedge along the south front */}
+      {[-13, -7, 1, 6, 12].map((x) => (
+        <RoundedBox key={x} args={[3.2, 0.5, 0.6]} radius={0.2} position={[x, 0.25, SOUTH + 1.4]} castShadow>
+          <meshStandardMaterial color={leaves} roughness={1} />
+        </RoundedBox>
+      ))}
+      {trees.map(([x, z, scale]) => (
+        <group key={`${x}${z}`} position={[x, 0, z]} scale={scale}>
+          <mesh position={[0, 1, 0]} castShadow>
+            <cylinderGeometry args={[0.14, 0.22, 2, 7]} />
+            <meshStandardMaterial color="#5b3a1e" roughness={1} />
           </mesh>
-          <mesh position={[0, 2.1, 0]} castShadow>
-            <icosahedronGeometry args={[1.1, 0]} />
-            <meshStandardMaterial color={daylight ? "#3f7a46" : "#16311c"} flatShading />
+          {[
+            [0, 2.8, 0, 1.4],
+            [0.7, 2.4, 0.3, 1],
+            [-0.6, 2.5, -0.3, 1.05],
+            [0.1, 3.6, -0.1, 0.95],
+          ].map(([cx, cy, cz, radius]) => (
+            <mesh key={`${cx}${cy}`} position={[cx, cy, cz]} castShadow>
+              <icosahedronGeometry args={[radius, 1]} />
+              <meshStandardMaterial color={leaves} roughness={0.95} flatShading />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/* ---------- interior building blocks ---------- */
+
+/** A floor-to-ceiling glass wall from one floor point to another, with an optional door (distance along the wall). */
+function GlassWall({ from, to, door }: { from: [number, number]; to: [number, number]; door?: number }) {
+  const dx = to[0] - from[0];
+  const dz = to[1] - from[1];
+  const length = Math.hypot(dx, dz);
+  const angle = -Math.atan2(dz, dx);
+  const doorWidth = 1;
+  const segments: [number, number][] =
+    door === undefined
+      ? [[0, length]]
+      : [
+          [0, door - doorWidth / 2],
+          [door + doorWidth / 2, length],
+        ];
+  const panes = segments.filter(([a, b]) => b - a > 0.05);
+  const posts = panes.flatMap(([a, b]) => {
+    const count = Math.max(1, Math.round((b - a) / 1.4));
+    return Array.from({ length: count + 1 }, (_, index) => a + ((b - a) * index) / count);
+  });
+  const frame = <meshStandardMaterial color={FRAME} roughness={0.5} metalness={0.3} />;
+  return (
+    <group position={[from[0], 0, from[1]]} rotation-y={angle}>
+      {panes.map(([a, b]) => (
+        <group key={a}>
+          <mesh position={[(a + b) / 2, WALL_H / 2, 0]} raycast={noRaycast}>
+            <boxGeometry args={[b - a, WALL_H, 0.02]} />
+            <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.1} roughness={0.05} depthWrite={false} />
+          </mesh>
+          {/* frosted privacy band */}
+          <mesh position={[(a + b) / 2, 1.3, 0]} raycast={noRaycast}>
+            <boxGeometry args={[b - a, 0.32, 0.025]} />
+            <meshStandardMaterial color="#ffffff" transparent opacity={0.55} depthWrite={false} />
+          </mesh>
+          <mesh position={[(a + b) / 2, 0.04, 0]} castShadow receiveShadow>
+            <boxGeometry args={[b - a, 0.08, 0.08]} />
+            {frame}
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[length / 2, WALL_H - 0.04, 0]} castShadow>
+        <boxGeometry args={[length, 0.08, 0.08]} />
+        {frame}
+      </mesh>
+      {posts.map((x) => (
+        <mesh key={x} position={[x, WALL_H / 2, 0]} castShadow>
+          <boxGeometry args={[0.05, WALL_H, 0.07]} />
+          {frame}
+        </mesh>
+      ))}
+      {door === undefined ? null : (
+        <group>
+          {/* glass above the door and the door itself, standing open */}
+          <mesh position={[door, DOOR_HEAD, 0]} castShadow>
+            <boxGeometry args={[doorWidth, 0.06, 0.07]} />
+            {frame}
+          </mesh>
+          <mesh position={[door, (DOOR_HEAD + WALL_H) / 2, 0]} raycast={noRaycast}>
+            <boxGeometry args={[doorWidth, WALL_H - DOOR_HEAD, 0.02]} />
+            <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.1} roughness={0.05} depthWrite={false} />
+          </mesh>
+          <group position={[door - doorWidth / 2, 0, 0]} rotation-y={-1.15}>
+            <mesh position={[doorWidth / 2, DOOR_HEAD / 2, 0]} raycast={noRaycast}>
+              <boxGeometry args={[doorWidth - 0.04, DOOR_HEAD - 0.04, 0.03]} />
+              <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.16} roughness={0.05} depthWrite={false} />
+            </mesh>
+            <mesh position={[doorWidth - 0.12, 1.05, 0.04]}>
+              <boxGeometry args={[0.03, 0.5, 0.03]} />
+              <meshStandardMaterial color="#d4d4d8" metalness={0.8} roughness={0.25} />
+            </mesh>
+          </group>
+        </group>
+      )}
+    </group>
+  );
+}
+
+const GREENS = ["#3e7d3c", "#4d8f45", "#2f6b36", "#5a9a4c", "#36753f"];
+
+type PlantKind = "bush" | "tall" | "snake" | "palm";
+
+function Plant({
+  position,
+  kind = "bush",
+  scale = 1,
+  pot = "#c0704a",
+}: {
+  position: [number, number, number];
+  kind?: PlantKind;
+  scale?: number;
+  pot?: string;
+}) {
+  const parts = useMemo(() => {
+    const random = seeded(position[0] * 3.1 + position[2] * 7.7 + 1);
+    return Array.from({ length: 10 }, () => [random(), random(), random(), random()]);
+  }, [position]);
+  const potHeight = kind === "tall" || kind === "palm" ? 0.5 : 0.4;
+  return (
+    <group position={position} scale={scale}>
+      <mesh position={[0, potHeight / 2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.24, 0.18, potHeight, 16]} />
+        <meshStandardMaterial color={pot} roughness={0.8} />
+      </mesh>
+      <mesh position={[0, potHeight - 0.02, 0]}>
+        <cylinderGeometry args={[0.22, 0.22, 0.03, 16]} />
+        <meshStandardMaterial color="#3b2a1d" roughness={1} />
+      </mesh>
+      {kind === "bush"
+        ? parts.slice(0, 5).map(([a, b, c, d], index) => (
+            <mesh key={index} position={[(a - 0.5) * 0.3, potHeight + 0.2 + b * 0.3, (c - 0.5) * 0.3]} castShadow>
+              <icosahedronGeometry args={[0.2 + d * 0.1, 1]} />
+              <meshStandardMaterial color={GREENS[index % GREENS.length]} roughness={0.85} flatShading />
+            </mesh>
+          ))
+        : null}
+      {kind === "tall" ? (
+        <>
+          <mesh position={[0, potHeight + 0.7, 0]} castShadow>
+            <cylinderGeometry args={[0.025, 0.035, 1.4, 6]} />
+            <meshStandardMaterial color="#6b4a2b" />
+          </mesh>
+          {parts.map(([a, b, c, d], index) => {
+            const angle = a * Math.PI * 2;
+            const height = potHeight + 0.6 + b * 1.1;
+            return (
+              <mesh
+                key={index}
+                position={[Math.cos(angle) * (0.12 + d * 0.12), height, Math.sin(angle) * (0.12 + d * 0.12)]}
+                rotation={[c - 0.5, angle, 0.6]}
+                scale={[1, 0.35, 0.7]}
+                castShadow
+              >
+                <sphereGeometry args={[0.2, 8, 6]} />
+                <meshStandardMaterial color={GREENS[index % GREENS.length]} roughness={0.7} />
+              </mesh>
+            );
+          })}
+        </>
+      ) : null}
+      {kind === "snake"
+        ? parts.slice(0, 8).map(([a, b, c], index) => (
+            <mesh
+              key={index}
+              position={[(a - 0.5) * 0.22, potHeight + 0.3 + b * 0.1, (c - 0.5) * 0.22]}
+              rotation={[(c - 0.5) * 0.3, a * 3, (a - 0.5) * 0.3]}
+              castShadow
+            >
+              <boxGeometry args={[0.07, 0.6 + b * 0.35, 0.015]} />
+              <meshStandardMaterial color={index % 2 ? "#3f6b2e" : "#557d3a"} roughness={0.7} />
+            </mesh>
+          ))
+        : null}
+      {kind === "palm"
+        ? parts.map(([a, b], index) => {
+            const angle = (index / parts.length) * Math.PI * 2 + a;
+            return (
+              <group key={index} position={[0, potHeight + 0.1, 0]} rotation={[0, angle, 0]}>
+                <mesh position={[0, 0.55 + b * 0.25, 0.25]} rotation-x={0.55 + b * 0.3} castShadow>
+                  <boxGeometry args={[0.16, 1.1 + b * 0.3, 0.015]} />
+                  <meshStandardMaterial color={GREENS[index % GREENS.length]} roughness={0.75} />
+                </mesh>
+              </group>
+            );
+          })
+        : null}
+    </group>
+  );
+}
+
+/** A long planter box with a row of bushes. */
+function Planter({ position, length, rotation = 0 }: { position: [number, number, number]; length: number; rotation?: number }) {
+  const count = Math.max(2, Math.round(length / 0.45));
+  return (
+    <group position={position} rotation-y={rotation}>
+      <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
+        <boxGeometry args={[length, 0.6, 0.5]} />
+        <meshStandardMaterial color={OAK} roughness={0.7} />
+      </mesh>
+      {Array.from({ length: count }, (_, index) => (
+        <mesh key={index} position={[-length / 2 + (index + 0.5) * (length / count), 0.75 + (index % 2) * 0.08, (index % 3) * 0.05 - 0.05]} castShadow>
+          <icosahedronGeometry args={[0.26, 1]} />
+          <meshStandardMaterial color={GREENS[index % GREENS.length]} roughness={0.85} flatShading />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function Desk({ position, rotation = 0, width = 1.6, depth = 0.8 }: { position: [number, number, number]; rotation?: number; width?: number; depth?: number }) {
+  return (
+    <group position={position} rotation-y={rotation}>
+      <mesh position={[0, 0.74, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, 0.04, depth]} />
+        <meshStandardMaterial color={OAK} roughness={0.55} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <group key={side} position={[(side * (width - 0.12)) / 2, 0, 0]}>
+          <mesh position={[0, 0.36, 0]} castShadow>
+            <boxGeometry args={[0.04, 0.72, depth - 0.1]} />
+            <meshStandardMaterial color={WHITE} roughness={0.5} />
           </mesh>
         </group>
       ))}
@@ -390,176 +857,203 @@ function Outside({ daylight }: { daylight: boolean }) {
   );
 }
 
-function Shell({ onFloorClick, daylight }: { onFloorClick: () => void; daylight: boolean }) {
+/** A monitor whose screen faces local +z. */
+function Monitor({ position, rotation = 0, color = "#93c5fd" }: { position: [number, number, number]; rotation?: number; color?: string }) {
   return (
-    <group>
-      {/* polished open-plan floor */}
-      <mesh rotation-x={-Math.PI / 2} receiveShadow onClick={(event) => stop(event, onFloorClick)}>
-        <planeGeometry args={[FLOOR.w, FLOOR.d]} />
-        <meshStandardMaterial color="#5c5853" roughness={0.55} />
+    <group position={position} rotation-y={rotation}>
+      <mesh position={[0, 0.3, 0]} castShadow>
+        <boxGeometry args={[0.62, 0.38, 0.03]} />
+        <meshStandardMaterial color="#111113" roughness={0.4} />
       </mesh>
-      {/* back and left walls with windows; the front and right are cut away so you can see in */}
-      <WindowWall length={FLOOR.w} position={[0, 0, BACK]} windows={[-12, -6, 0, 6, 12].map((at) => ({ at, width: 3.4 }))} sill={1.1} top={3.1} color="#6b6b74" />
-      <WindowWall
-        length={FLOOR.d}
-        position={[LEFT, 0, 0]}
-        rotation={Math.PI / 2}
-        windows={[-7, -1, 5].map((at) => ({ at, width: 3.4 }))}
-        sill={1.1}
-        top={3.1}
-        color="#62626b"
-      />
-      {/* a low skirting edge where the cutaway walls would be */}
-      <mesh position={[0, 0.06, FLOOR.d / 2]} receiveShadow>
-        <boxGeometry args={[FLOOR.w, 0.12, 0.2]} />
-        <meshStandardMaterial color="#3f3f46" />
+      <mesh position={[0, 0.3, 0.017]}>
+        <planeGeometry args={[0.58, 0.34]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.35} roughness={0.3} />
       </mesh>
-      <mesh position={[FLOOR.w / 2, 0.06, 0]} receiveShadow>
-        <boxGeometry args={[0.2, 0.12, FLOOR.d]} />
-        <meshStandardMaterial color="#3f3f46" />
+      <mesh position={[0, 0.07, -0.03]}>
+        <boxGeometry args={[0.04, 0.14, 0.04]} />
+        <meshStandardMaterial color="#a1a1aa" metalness={0.6} roughness={0.3} />
       </mesh>
-      <Outside daylight={daylight} />
+      <mesh position={[0, 0.005, -0.02]}>
+        <boxGeometry args={[0.22, 0.01, 0.16]} />
+        <meshStandardMaterial color="#a1a1aa" metalness={0.6} roughness={0.3} />
+      </mesh>
     </group>
   );
 }
 
-/* ---------- office building blocks ---------- */
-
-/** A glass partition with a solid lower panel, running from one floor point to another, with an optional door gap. */
-function GlassWall({ from, to, door }: { from: [number, number]; to: [number, number]; door?: { at: number; width: number } }) {
-  const dx = to[0] - from[0];
-  const dz = to[1] - from[1];
-  const length = Math.hypot(dx, dz);
-  const angle = -Math.atan2(dz, dx);
-  const pieces: [number, number][] = door
-    ? [
-        [0, door.at],
-        [door.at + door.width, length],
-      ]
-    : [[0, length]];
+/** An office chair whose seat faces local +z. */
+function Chair({ position, rotation = 0, color = "#4b5563" }: { position: [number, number, number]; rotation?: number; color?: string }) {
   return (
-    <group position={[from[0], 0, from[1]]} rotation-y={angle}>
-      {pieces
-        .filter(([start, end]) => end - start > 0.05)
-        .map(([start, end]) => {
-          const mid = (start + end) / 2;
-          const size = end - start;
-          return (
-            <group key={start}>
-              <mesh position={[mid, 0.45, 0]} castShadow receiveShadow>
-                <boxGeometry args={[size, 0.9, 0.1]} />
-                <meshStandardMaterial color="#e4e4e7" roughness={0.6} />
-              </mesh>
-              <mesh position={[mid, 1.7, 0]}>
-                <boxGeometry args={[size, 1.6, 0.03]} />
-                <meshPhysicalMaterial color="#bfdbfe" transparent opacity={0.18} roughness={0.05} depthWrite={false} />
-              </mesh>
-              <mesh position={[mid, 2.53, 0]} castShadow>
-                <boxGeometry args={[size, 0.06, 0.1]} />
-                <meshStandardMaterial color="#27272a" />
-              </mesh>
-              {[start, end].map((x) => (
-                <mesh key={x} position={[x, 1.27, 0]} castShadow>
-                  <boxGeometry args={[0.07, 2.54, 0.1]} />
-                  <meshStandardMaterial color="#27272a" />
-                </mesh>
-              ))}
-            </group>
-          );
-        })}
-    </group>
-  );
-}
-
-function Plant({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
-  return (
-    <group position={position} scale={scale}>
-      <mesh position={[0, 0.25, 0]} castShadow>
-        <cylinderGeometry args={[0.24, 0.18, 0.5, 10]} />
-        <meshStandardMaterial color="#e7e5e4" />
+    <group position={position} rotation-y={rotation}>
+      <RoundedBox args={[0.5, 0.08, 0.48]} radius={0.03} position={[0, 0.48, 0]} castShadow>
+        <meshStandardMaterial color={color} roughness={0.9} />
+      </RoundedBox>
+      <RoundedBox args={[0.48, 0.55, 0.06]} radius={0.03} position={[0, 0.82, -0.24]} rotation-x={-0.1} castShadow>
+        <meshStandardMaterial color={color} roughness={0.9} />
+      </RoundedBox>
+      <mesh position={[0, 0.25, 0]}>
+        <cylinderGeometry args={[0.025, 0.025, 0.44, 6]} />
+        <meshStandardMaterial color="#9ca3af" metalness={0.7} roughness={0.3} />
       </mesh>
-      {[0, 1, 2, 3, 4].map((leaf) => (
-        <mesh key={leaf} position={[Math.cos(leaf * 1.3) * 0.15, 0.75 + leaf * 0.08, Math.sin(leaf * 1.3) * 0.15]} rotation={[0.4, leaf * 1.3, 0.3]} castShadow>
-          <coneGeometry args={[0.16, 0.7, 5]} />
-          <meshStandardMaterial color={leaf % 2 ? "#3f8f4f" : "#2f7a40"} flatShading />
+      {[0, 1, 2, 3, 4].map((leg) => (
+        <mesh key={leg} position={[Math.cos((leg * Math.PI * 2) / 5) * 0.15, 0.04, Math.sin((leg * Math.PI * 2) / 5) * 0.15]} rotation-y={(-leg * Math.PI * 2) / 5}>
+          <boxGeometry args={[0.3, 0.03, 0.04]} />
+          <meshStandardMaterial color="#27272a" />
         </mesh>
       ))}
     </group>
   );
 }
 
-function Chair({ position, rotation = 0, color = "#18181b" }: { position: [number, number, number]; rotation?: number; color?: string }) {
+/** A sofa facing local +z. */
+function Sofa({ position, rotation = 0, color, length = 2.1 }: { position: [number, number, number]; rotation?: number; color: string; length?: number }) {
   return (
     <group position={position} rotation-y={rotation}>
-      <mesh position={[0, 0.5, 0]} castShadow>
-        <boxGeometry args={[0.55, 0.1, 0.55]} />
-        <meshStandardMaterial color={color} />
-      </mesh>
-      <mesh position={[0, 0.85, -0.25]} castShadow>
-        <boxGeometry args={[0.55, 0.6, 0.08]} />
-        <meshStandardMaterial color={color} />
-      </mesh>
-      <mesh position={[0, 0.25, 0]}>
-        <cylinderGeometry args={[0.04, 0.04, 0.5, 6]} />
-        <meshStandardMaterial color="#71717a" />
-      </mesh>
-      <mesh position={[0, 0.03, 0]}>
-        <cylinderGeometry args={[0.28, 0.28, 0.05, 10]} />
-        <meshStandardMaterial color="#3f3f46" />
-      </mesh>
-    </group>
-  );
-}
-
-function Sofa({ position, rotation = 0, color }: { position: [number, number, number]; rotation?: number; color: string }) {
-  return (
-    <group position={position} rotation-y={rotation}>
-      <RoundedBox args={[2.2, 0.4, 0.9]} radius={0.08} position={[0, 0.3, 0]} castShadow>
-        <meshStandardMaterial color={color} roughness={0.9} />
+      <RoundedBox args={[length, 0.42, 0.9]} radius={0.08} position={[0, 0.3, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color={color} roughness={0.95} />
       </RoundedBox>
-      <RoundedBox args={[2.2, 0.6, 0.25]} radius={0.08} position={[0, 0.65, -0.35]} castShadow>
-        <meshStandardMaterial color={color} roughness={0.9} />
+      <RoundedBox args={[length, 0.5, 0.22]} radius={0.08} position={[0, 0.7, -0.34]} castShadow>
+        <meshStandardMaterial color={color} roughness={0.95} />
       </RoundedBox>
       {[-1, 1].map((side) => (
-        <RoundedBox key={side} args={[0.22, 0.5, 0.9]} radius={0.06} position={[side * 1.1, 0.5, 0]} castShadow>
-          <meshStandardMaterial color={color} roughness={0.9} />
+        <RoundedBox key={side} args={[0.2, 0.36, 0.9]} radius={0.06} position={[side * (length / 2 - 0.1), 0.6, 0]} castShadow>
+          <meshStandardMaterial color={color} roughness={0.95} />
+        </RoundedBox>
+      ))}
+      {[-0.45, 0.45].map((x) => (
+        <RoundedBox key={x} args={[0.4, 0.34, 0.12]} radius={0.05} position={[x * (length / 2.1), 0.68, -0.2]} rotation-x={-0.25} castShadow>
+          <meshStandardMaterial color="#f5efe6" roughness={1} />
         </RoundedBox>
       ))}
     </group>
   );
 }
 
+function Armchair({ position, rotation = 0, color }: { position: [number, number, number]; rotation?: number; color: string }) {
+  return <Sofa position={position} rotation={rotation} color={color} length={0.95} />;
+}
+
+function CoffeeTable({ position, round = false, size = [1.1, 0.6] }: { position: [number, number, number]; round?: boolean; size?: [number, number] }) {
+  return (
+    <group position={position}>
+      {round ? (
+        <mesh position={[0, 0.4, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[size[0] / 2, size[0] / 2, 0.04, 28]} />
+          <meshStandardMaterial color={OAK} roughness={0.5} />
+        </mesh>
+      ) : (
+        <RoundedBox args={[size[0], 0.04, size[1]]} radius={0.015} position={[0, 0.4, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color={OAK} roughness={0.5} />
+        </RoundedBox>
+      )}
+      <mesh position={[0, 0.2, 0]}>
+        <cylinderGeometry args={[0.04, 0.12, 0.4, 10]} />
+        <meshStandardMaterial color="#27272a" />
+      </mesh>
+    </group>
+  );
+}
+
 function Rug({ position, size, color }: { position: [number, number, number]; size: [number, number]; color: string }) {
   return (
-    <mesh rotation-x={-Math.PI / 2} position={[position[0], 0.015, position[2]]} receiveShadow>
+    <mesh rotation-x={-Math.PI / 2} position={[position[0], 0.012, position[2]]} receiveShadow>
       <planeGeometry args={size} />
       <meshStandardMaterial color={color} roughness={1} />
     </mesh>
   );
 }
 
-/** A flat screen on a wall or stand; the text is drawn onto it. */
-function Screen({
-  position,
-  rotation = 0,
-  size,
-  text,
-  color,
-}: {
-  position: [number, number, number];
-  rotation?: number;
-  size: [number, number];
-  text: string;
-  color: string;
-}) {
-  const texture = useTextTexture(text, color, "#0b1220", 512, Math.round((512 * size[1]) / size[0]));
+function FloorLamp({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.02, 0]}>
+        <cylinderGeometry args={[0.16, 0.16, 0.03, 14]} />
+        <meshStandardMaterial color="#27272a" />
+      </mesh>
+      <mesh position={[0, 0.8, 0]}>
+        <cylinderGeometry args={[0.015, 0.015, 1.6, 6]} />
+        <meshStandardMaterial color="#27272a" />
+      </mesh>
+      <mesh position={[0, 1.62, 0]} castShadow>
+        <cylinderGeometry args={[0.14, 0.22, 0.26, 16, 1, true]} />
+        <meshStandardMaterial color="#f3e8d2" emissive="#fde7b0" emissiveIntensity={0.5} side={2} />
+      </mesh>
+    </group>
+  );
+}
+
+/** A framed print on a wall, facing local +z. */
+function Art({ position, rotation = 0, size = [1, 0.7], colors }: { position: [number, number, number]; rotation?: number; size?: [number, number]; colors: string[] }) {
   return (
     <group position={position} rotation-y={rotation}>
-      <mesh>
-        <boxGeometry args={[size[0] + 0.1, size[1] + 0.1, 0.06]} />
+      <mesh castShadow>
+        <boxGeometry args={[size[0] + 0.08, size[1] + 0.08, 0.03]} />
+        <meshStandardMaterial color="#1c1917" />
+      </mesh>
+      <mesh position={[0, 0, 0.017]}>
+        <planeGeometry args={size} />
+        <meshStandardMaterial color="#f5f0e8" />
+      </mesh>
+      {colors.map((color, index) => (
+        <mesh key={index} position={[(index - (colors.length - 1) / 2) * (size[0] / (colors.length + 0.5)), (index % 2 ? 0.08 : -0.06) * size[1], 0.02]}>
+          <circleGeometry args={[size[1] * (0.22 + (index % 3) * 0.05), 24]} />
+          <meshStandardMaterial color={color} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function Bookshelf({ position, rotation = 0, width = 1.6 }: { position: [number, number, number]; rotation?: number; width?: number }) {
+  const books = useMemo(() => {
+    const random = seeded(position[0] + position[2] * 2 + 5);
+    const result: { shelf: number; x: number; h: number; w: number; color: string }[] = [];
+    for (let shelf = 0; shelf < 4; shelf += 1) {
+      let x = -width / 2 + 0.08;
+      while (x < width / 2 - 0.2) {
+        const w = 0.05 + random() * 0.05;
+        if (random() > 0.15) {
+          result.push({ shelf, x: x + w / 2, h: 0.24 + random() * 0.1, w, color: ["#7c2d12", "#1e3a8a", "#365314", "#a16207", "#57534e", "#9f1239", "#e7e5e4"][Math.floor(random() * 7)] });
+        }
+        x += w + 0.01;
+      }
+    }
+    return result;
+  }, [position, width]);
+  return (
+    <group position={position} rotation-y={rotation}>
+      {[0, 1, 2, 3, 4].map((shelf) => (
+        <mesh key={shelf} position={[0, 0.04 + shelf * 0.48, 0]} castShadow receiveShadow>
+          <boxGeometry args={[width, 0.03, 0.35]} />
+          <meshStandardMaterial color={WHITE} />
+        </mesh>
+      ))}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[(side * width) / 2, 1, 0]} castShadow>
+          <boxGeometry args={[0.03, 2, 0.35]} />
+          <meshStandardMaterial color={WHITE} />
+        </mesh>
+      ))}
+      {books.map((book, index) => (
+        <mesh key={index} position={[book.x, 0.06 + book.shelf * 0.48 + book.h / 2, 0.02]} castShadow>
+          <boxGeometry args={[book.w, book.h, 0.24]} />
+          <meshStandardMaterial color={book.color} roughness={0.8} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** A flat screen facing local +z with text drawn on it. */
+function Screen({ position, rotation = 0, size, text, color }: { position: [number, number, number]; rotation?: number; size: [number, number]; text: string; color: string }) {
+  const texture = useTextTexture(text, color, "#0f172a", 512, Math.round((512 * size[1]) / size[0]));
+  return (
+    <group position={position} rotation-y={rotation}>
+      <mesh castShadow>
+        <boxGeometry args={[size[0] + 0.08, size[1] + 0.08, 0.05]} />
         <meshStandardMaterial color="#09090b" />
       </mesh>
-      <mesh position={[0, 0, 0.035]}>
+      <mesh position={[0, 0, 0.027]}>
         <planeGeometry args={size} />
         <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
@@ -567,295 +1061,353 @@ function Screen({
   );
 }
 
-function Nameplate({ position, text, color }: { position: [number, number, number]; text: string; color: string }) {
-  const texture = useTextTexture(text, color, "#18181b", 512, 96);
+/** A name sign hung on the outside of an office's glass wall, facing local +z. */
+function Nameplate({ position, rotation = 0, text, color }: { position: [number, number, number]; rotation?: number; text: string; color: string }) {
+  const texture = useTextTexture(text, "#1c1917", "#ffffff", 512, 88);
   return (
-    <mesh position={position}>
-      <planeGeometry args={[3, 0.56]} />
-      <meshBasicMaterial map={texture} toneMapped={false} />
-    </mesh>
+    <group position={position} rotation-y={rotation}>
+      <mesh>
+        <boxGeometry args={[1.9, 0.34, 0.03]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+      <mesh position={[0, 0, 0.017]}>
+        <planeGeometry args={[1.8, 0.28]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+function Cabinet({ position, rotation = 0, height = 1.2 }: { position: [number, number, number]; rotation?: number; height?: number }) {
+  return (
+    <group position={position} rotation-y={rotation}>
+      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.5, height, 0.6]} />
+        <meshStandardMaterial color="#d4d4d8" metalness={0.2} roughness={0.5} />
+      </mesh>
+      {Array.from({ length: Math.round(height / 0.4) }, (_, index) => (
+        <mesh key={index} position={[0, 0.25 + index * 0.4, 0.305]}>
+          <boxGeometry args={[0.16, 0.025, 0.02]} />
+          <meshStandardMaterial color="#71717a" metalness={0.7} />
+        </mesh>
+      ))}
+    </group>
   );
 }
 
 /* ---------- agent offices ---------- */
 
-type OfficeSpec = { id: AgentId; x0: number; x1: number; z1: number };
+type OfficeSpec = {
+  id: AgentId;
+  /** Floor area: x from x0 to x1, z from z0 to z1. */
+  area: [number, number, number, number];
+  /** The glass walls, each with an optional door. */
+  walls: { from: [number, number]; to: [number, number]; door?: number }[];
+  /** Where the agent stands at its desk, and which way it faces (0 = south, towards the camera). */
+  seat: [number, number];
+  facing: number;
+  /** Where the nameplate hangs, and its rotation. */
+  sign: [number, number, number];
+  signRotation?: number;
+};
 
 const OFFICES: OfficeSpec[] = [
-  { id: "lesson-writer", x0: -15, x1: -9, z1: -5 },
-  { id: "technical-reviewer", x0: -9, x1: -3, z1: -5 },
-  { id: "qa-reviewer", x0: -3, x1: 3, z1: -5 },
-  { id: "security", x0: 3, x1: 9, z1: -5 },
-  { id: "manager", x0: 9, x1: 15, z1: -2.5 },
+  {
+    id: "manager",
+    area: [IN_W, -8.5, IN_N, -5],
+    walls: [
+      { from: [IN_W, -5], to: [-8.5, -5], door: 5.2 },
+      { from: [-8.5, IN_N], to: [-8.5, -5] },
+    ],
+    seat: [-11.6, -9.2],
+    facing: 0,
+    sign: [-11.3, 2.75, -4.95],
+  },
+  {
+    id: "lesson-writer",
+    area: [8.5, IN_E, IN_N, -5],
+    walls: [
+      { from: [8.5, IN_N], to: [8.5, -5] },
+      { from: [8.5, -5], to: [IN_E, -5], door: 1.2 },
+    ],
+    seat: [11.8, -9.1],
+    facing: 0,
+    sign: [12, 2.75, -4.95],
+  },
+  {
+    id: "technical-reviewer",
+    area: [IN_W, -9.5, -2, 3.5],
+    walls: [
+      { from: [IN_W, -2], to: [-9.5, -2] },
+      { from: [-9.5, -2], to: [-9.5, 3.5], door: 4.4 },
+      { from: [IN_W, 3.5], to: [-9.5, 3.5] },
+    ],
+    seat: [-13.6, 0.75],
+    facing: Math.PI / 2,
+    sign: [-9.45, 2.75, 0.75],
+    signRotation: Math.PI / 2,
+  },
+  {
+    id: "security",
+    area: [IN_W, -9, 6, IN_S],
+    walls: [
+      { from: [IN_W, 6], to: [-9, 6] },
+      { from: [-9, 6], to: [-9, IN_S], door: 1 },
+    ],
+    seat: [-12.9, 8.6],
+    facing: Math.PI / 2,
+    sign: [-8.95, 2.75, 8.6],
+    signRotation: Math.PI / 2,
+  },
+  {
+    id: "qa-reviewer",
+    area: [10, IN_E, -1, 4.5],
+    walls: [
+      { from: [10, -1], to: [IN_E, -1] },
+      { from: [10, -1], to: [10, 4.5], door: 1 },
+      { from: [10, 4.5], to: [IN_E, 4.5] },
+    ],
+    seat: [11.4, 2.5],
+    facing: Math.PI / 2,
+    sign: [12.4, 2.75, 4.55],
+  },
 ];
 
-function tint(color: string, amount: number) {
-  return `#${new Color(color).lerp(new Color("#26262b"), amount).getHexString()}`;
+function tint(color: string, toward: string, amount: number) {
+  return `#${new Color(color).lerp(new Color(toward), amount).getHexString()}`;
 }
 
-function Bookshelf({ position }: { position: [number, number, number] }) {
-  const books = useMemo(
-    () =>
-      Array.from({ length: 30 }, (_, index) => ({
-        shelf: index % 3,
-        x: -0.8 + (Math.floor(index / 3) % 10) * 0.17,
-        h: 0.32 + ((index * 7) % 5) * 0.03,
-        color: ["#2563eb", "#dc2626", "#16a34a", "#ca8a04", "#9333ea", "#0891b2"][index % 6],
-      })),
-    [],
+/** The furniture and decoration particular to each agent's office. */
+function OfficeFurniture({ spec, color }: { spec: OfficeSpec; color: string }) {
+  const [sx, sz] = spec.seat;
+  // The desk sits in front of the agent, and the monitor on it faces the agent.
+  const ahead = (distance: number): [number, number, number] => [sx + Math.sin(spec.facing) * distance, 0, sz + Math.cos(spec.facing) * distance];
+  const desk = ahead(0.95);
+  const monitor = ahead(1.05);
+  const deskWidth = spec.id === "manager" ? 2.2 : 1.7;
+  const common = (
+    <>
+      <Desk position={desk} rotation={spec.facing} width={deskWidth} depth={spec.id === "manager" ? 1 : 0.8} />
+      <Monitor position={[monitor[0], 0.76, monitor[2]]} rotation={spec.facing + Math.PI} color={tint(color, "#e0f2fe", 0.4)} />
+      <Chair position={[sx - Math.sin(spec.facing) * 0.45, 0, sz - Math.cos(spec.facing) * 0.45]} rotation={spec.facing} color={tint(color, "#3f3f46", 0.55)} />
+    </>
   );
-  return (
-    <group position={position}>
-      <mesh position={[0, 1, 0]} castShadow>
-        <boxGeometry args={[1.9, 2, 0.4]} />
-        <meshStandardMaterial color={WOOD} />
-      </mesh>
-      {books.map((book, index) => (
-        <mesh key={index} position={[book.x, 0.35 + book.shelf * 0.6 + book.h / 2, 0.12]} castShadow>
-          <boxGeometry args={[0.13, book.h, 0.3]} />
-          <meshStandardMaterial color={book.color} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function OfficeProps({ id, cx }: { id: AgentId; cx: number }) {
-  if (id === "lesson-writer") {
-    return (
-      <group>
-        <Bookshelf position={[cx - 1.6, 0, BACK + 0.45]} />
-        {[0, 1, 2].map((stack) => (
-          <mesh key={stack} position={[cx + 0.7, 0.94 + stack * 0.04, -7.9]} castShadow>
-            <boxGeometry args={[0.45, 0.04 + stack * 0.06, 0.6]} />
-            <meshStandardMaterial color="#f4f4f5" />
+  switch (spec.id) {
+    case "manager":
+      return (
+        <group>
+          {common}
+          <Chair position={[-12.2, 0, -7.2]} rotation={Math.PI} color="#a8a29e" />
+          <Chair position={[-11, 0, -7.2]} rotation={Math.PI} color="#a8a29e" />
+          <Rug position={[-13.4, 0, -6.6]} size={[2.4, 2.6]} color="#b9a588" />
+          <Sofa position={[-14.25, 0, -6.6]} rotation={Math.PI / 2} color="#6f7f62" />
+          <CoffeeTable position={[-13.1, 0, -6.6]} size={[0.6, 1]} />
+          <FloorLamp position={[-14.3, 0, -8.2]} />
+          {/* credenza under the report screen */}
+          <mesh position={[-11.7, 0.36, IN_N + 0.25]} castShadow receiveShadow>
+            <boxGeometry args={[2.4, 0.72, 0.45]} />
+            <meshStandardMaterial color={OAK} roughness={0.6} />
           </mesh>
-        ))}
-        <Plant position={[cx + 2.3, 0, BACK + 0.6]} />
-      </group>
-    );
-  }
-  if (id === "technical-reviewer") {
-    return (
-      <group>
-        {[0, 1].map((cabinet) => (
-          <mesh key={cabinet} position={[cx - 2 + cabinet * 0.8, 0.65, BACK + 0.45]} castShadow>
-            <boxGeometry args={[0.7, 1.3, 0.6]} />
-            <meshStandardMaterial color="#a1a1aa" metalness={0.3} roughness={0.5} />
-          </mesh>
-        ))}
-        {/* magnifying glass on the desk */}
-        <group position={[cx + 0.7, 0.96, -7.9]} rotation-x={-Math.PI / 2}>
-          <mesh>
-            <torusGeometry args={[0.14, 0.025, 8, 20]} />
-            <meshStandardMaterial color="#27272a" />
-          </mesh>
-          <mesh position={[0.2, -0.2, 0]} rotation-z={Math.PI / 4}>
-            <boxGeometry args={[0.05, 0.28, 0.04]} />
-            <meshStandardMaterial color={WOOD} />
-          </mesh>
+          <Plant position={[-14.3, 0, -10.3]} kind="tall" scale={1.15} />
+          <Plant position={[-9.1, 0, -10.3]} kind="palm" pot="#f4f3f0" />
+          <Plant position={[-9.05, 0, -5.5]} kind="snake" pot="#3f3f46" />
+          <Plant position={[-10.6, 0.74, IN_N + 0.25]} kind="bush" scale={0.45} pot="#f4f3f0" />
         </group>
-        <Plant position={[cx + 2.3, 0, BACK + 0.6]} scale={1.2} />
-      </group>
-    );
-  }
-  if (id === "qa-reviewer") {
-    return (
-      <group>
-        <Screen position={[cx, 1.7, BACK + 0.2]} size={[2.6, 1.2]} text="CHECKS ✓" color="#4ade80" />
-        <Plant position={[cx - 2.3, 0, BACK + 0.6]} />
-        <Plant position={[cx + 2.3, 0, BACK + 0.6]} scale={0.8} />
-      </group>
-    );
-  }
-  if (id === "security") {
-    return (
-      <group>
-        {/* camera wall */}
-        {[0, 1, 2].flatMap((col) =>
-          [0, 1].map((row) => (
-            <group key={`${col}${row}`} position={[cx - 1.4 + col * 0.95, 1.35 + row * 0.62, BACK + 0.2]}>
-              <mesh>
-                <boxGeometry args={[0.88, 0.55, 0.05]} />
-                <meshStandardMaterial color="#09090b" />
-              </mesh>
-              <mesh position={[0, 0, 0.03]}>
-                <planeGeometry args={[0.8, 0.47]} />
-                <meshBasicMaterial color={(col + row) % 2 ? "#1e3a5f" : "#14532d"} toneMapped={false} />
-              </mesh>
-            </group>
-          )),
-        )}
-        {/* server rack with status lights */}
-        <group position={[cx + 2.2, 0, BACK + 0.5]}>
-          <mesh position={[0, 1, 0]} castShadow>
-            <boxGeometry args={[0.7, 2, 0.7]} />
-            <meshStandardMaterial color="#18181b" />
-          </mesh>
-          {[0, 1, 2, 3, 4, 5].map((light) => (
-            <mesh key={light} position={[0.2, 0.4 + light * 0.28, 0.36]}>
-              <boxGeometry args={[0.06, 0.04, 0.02]} />
-              <meshBasicMaterial color={light % 3 ? "#22c55e" : "#f59e0b"} toneMapped={false} />
+      );
+    case "lesson-writer":
+      return (
+        <group>
+          {common}
+          <Bookshelf position={[11.8, 0, IN_N + 0.2]} />
+          {[0, 1, 2].map((stack) => (
+            <mesh key={stack} position={[12.45, 0.79 + stack * 0.025, -8.15 + stack * 0.02]} rotation-y={stack * 0.2} castShadow>
+              <boxGeometry args={[0.3, 0.02, 0.4]} />
+              <meshStandardMaterial color="#fafaf9" />
             </mesh>
           ))}
+          <Rug position={[13.6, 0, -6.4]} size={[2, 1.8]} color="#c8b8a0" />
+          <Armchair position={[14, 0, -6.4]} rotation={-Math.PI / 2} color="#b4643c" />
+          <FloorLamp position={[14.3, 0, -7.4]} />
+          <Plant position={[9.1, 0, -10.3]} kind="bush" scale={1.2} />
+          <Plant position={[14.3, 0, -10.3]} kind="tall" />
+          <Plant position={[9.1, 0, -5.5]} kind="snake" pot="#f4f3f0" />
         </group>
-      </group>
-    );
+      );
+    case "technical-reviewer":
+      return (
+        <group>
+          {common}
+          <Cabinet position={[-13.9, 0, 3.1]} rotation={Math.PI} />
+          <Cabinet position={[-13.35, 0, 3.1]} rotation={Math.PI} />
+          <Bookshelf position={[-12, 0, -1.8]} width={1.4} />
+          {/* magnifying glass on the desk */}
+          <group position={[-12.6, 0.78, 1.3]} rotation-x={-Math.PI / 2}>
+            <mesh>
+              <torusGeometry args={[0.08, 0.015, 8, 20]} />
+              <meshStandardMaterial color="#27272a" />
+            </mesh>
+            <mesh position={[0.11, -0.11, 0]} rotation-z={Math.PI / 4}>
+              <boxGeometry args={[0.03, 0.16, 0.02]} />
+              <meshStandardMaterial color="#6b4a2b" />
+            </mesh>
+          </group>
+          <Art position={[IN_W + 0.02, 1.9, 2.4]} rotation={Math.PI / 2} size={[0.8, 1]} colors={["#c2410c", "#0f766e"]} />
+          <Plant position={[-10, 0, -1.5]} kind="tall" scale={1.1} />
+          <Plant position={[-14.4, 0, -1.5]} kind="snake" />
+          <Plant position={[-10, 0, 3.05]} kind="bush" />
+        </group>
+      );
+    case "security":
+      return (
+        <group>
+          {common}
+          {/* wall of camera feeds behind the desk */}
+          {[0, 1, 2].flatMap((column) =>
+            [0, 1].map((row) => (
+              <group key={`${column}${row}`} position={[IN_W + 0.04, 1.45 + row * 0.62, 7.6 + column * 0.95]} rotation-y={Math.PI / 2}>
+                <mesh>
+                  <boxGeometry args={[0.9, 0.56, 0.04]} />
+                  <meshStandardMaterial color="#09090b" />
+                </mesh>
+                <mesh position={[0, 0, 0.022]}>
+                  <planeGeometry args={[0.84, 0.5]} />
+                  <meshStandardMaterial
+                    color={(column + row) % 2 ? "#1e3a5f" : "#1f4d3a"}
+                    emissive={(column + row) % 2 ? "#1e3a5f" : "#1f4d3a"}
+                    emissiveIntensity={0.8}
+                  />
+                </mesh>
+              </group>
+            )),
+          )}
+          {[-10.2, -10.95].map((x) => (
+            <group key={x} position={[x, 0, IN_S - 0.5]}>
+              <mesh position={[0, 1, 0]} castShadow>
+                <boxGeometry args={[0.7, 2, 0.8]} />
+                <meshStandardMaterial color="#18181b" roughness={0.4} />
+              </mesh>
+              {Array.from({ length: 8 }, (_, light) => (
+                <mesh key={light} position={[0.22 - (light % 2) * 0.1, 0.3 + light * 0.2, -0.41]}>
+                  <boxGeometry args={[0.04, 0.03, 0.01]} />
+                  <meshBasicMaterial color={light % 3 ? "#22c55e" : "#f59e0b"} toneMapped={false} />
+                </mesh>
+              ))}
+            </group>
+          ))}
+          <Plant position={[-9.5, 0, 6.5]} kind="snake" scale={1.1} pot="#3f3f46" />
+          <Plant position={[-14.4, 0, 6.5]} kind="bush" />
+        </group>
+      );
+    case "qa-reviewer":
+      return (
+        <group>
+          {common}
+          {/* status screen on a stand */}
+          <group position={[12.4, 0, -0.6]}>
+            <mesh position={[0, 0.6, 0]}>
+              <boxGeometry args={[0.06, 1.2, 0.06]} />
+              <meshStandardMaterial color="#27272a" />
+            </mesh>
+            <mesh position={[0, 0.02, 0]}>
+              <boxGeometry args={[0.6, 0.04, 0.4]} />
+              <meshStandardMaterial color="#27272a" />
+            </mesh>
+            <Screen position={[0, 1.55, 0.05]} size={[1.5, 0.85]} text="CHECKS ✓" color="#4ade80" />
+          </group>
+          <Rug position={[13.2, 0, 3.2]} size={[2.4, 1.8]} color="#cfd8c4" />
+          <Armchair position={[14.1, 0, 3.4]} rotation={-Math.PI / 2} color="#3f4a5a" />
+          <Plant position={[14.4, 0, -0.5]} kind="tall" />
+          <Plant position={[10.5, 0, 4.05]} kind="bush" pot="#f4f3f0" />
+          <Plant position={[14.4, 0, 4.1]} kind="palm" scale={0.9} />
+        </group>
+      );
   }
-  return null;
-}
-
-function ManagerExtras({ selection, onSelect }: { selection: Selection | null; onSelect: SceneProps["onSelect"] }) {
-  const active = selection?.kind === "report";
-  return (
-    <group>
-      <Rug position={[12.6, 0, -5]} size={[4.2, 3]} color="#78350f" />
-      <Sofa position={[14.1, 0, -5]} rotation={-Math.PI / 2} color="#57534e" />
-      <mesh position={[12.7, 0.25, -5]} castShadow>
-        <cylinderGeometry args={[0.5, 0.5, 0.06, 16]} />
-        <meshStandardMaterial color={WOOD} />
-      </mesh>
-      <mesh position={[12.7, 0.12, -5]}>
-        <cylinderGeometry args={[0.05, 0.05, 0.24, 6]} />
-        <meshStandardMaterial color="#27272a" />
-      </mesh>
-      <Plant position={[14.4, 0, BACK + 0.6]} scale={1.3} />
-      <Plant position={[14.4, 0, -3.1]} />
-      <Clickable onClick={() => onSelect({ kind: "report" })} active={active} label="Daily report">
-        <Screen position={[9.12, 1.7, -6.8]} rotation={Math.PI / 2} size={[2.4, 1.3]} text="DAILY REPORT" color={active ? "#fde68a" : "#fbbf24"} />
-      </Clickable>
-    </group>
-  );
 }
 
 function Office({
   spec,
-  previousZ1,
+  status,
   selected,
   onSelect,
 }: {
   spec: OfficeSpec;
-  previousZ1: number | null;
+  status: AgentStatus;
   selected: boolean;
   onSelect: () => void;
 }) {
   const info = agentInfo(spec.id);
-  const cx = (spec.x0 + spec.x1) / 2;
-  const width = spec.x1 - spec.x0;
-  const depth = spec.z1 - BACK;
-  const carpet = useMemo(() => tint(info.color, selected ? 0.55 : 0.78), [info.color, selected]);
-  const isManager = spec.id === "manager";
+  const carpetMap = useCanvasTexture(drawCarpet, [(spec.area[1] - spec.area[0]) / 2, (spec.area[3] - spec.area[2]) / 2], 512);
+  const carpet = useMemo(() => tint(info.color, "#a8a29e", selected ? 0.45 : 0.68), [info.color, selected]);
+  const [x0, x1, z0, z1] = spec.area;
+  const hover = agentHover(spec.id, status);
   return (
-    <group>
-      <Clickable onClick={onSelect} active={selected} label={`${info.name}'s office`}>
-        <mesh rotation-x={-Math.PI / 2} position={[cx, 0.012, (BACK + spec.z1) / 2]} receiveShadow>
-          <planeGeometry args={[width - 0.1, depth - 0.1]} />
-          <meshStandardMaterial color={carpet} roughness={1} />
-        </mesh>
-      </Clickable>
-      {/* front glass wall with a door near its right end, and the partition on its left */}
-      <GlassWall from={[spec.x0, spec.z1]} to={[spec.x1, spec.z1]} door={{ at: width - 1.7, width: 1.2 }} />
-      {spec.x0 > LEFT ? <GlassWall from={[spec.x0, BACK]} to={[spec.x0, Math.max(spec.z1, previousZ1 ?? spec.z1)]} /> : null}
-      <Nameplate position={[cx - 1.1, 2.3, spec.z1 + 0.07]} text={info.name.toUpperCase()} color={info.color} />
-      {/* desk, monitor, lamp and chair */}
-      <Desk position={[cx, 0, isManager ? -8.4 : -7.9]} width={isManager ? 2.8 : 2.2} />
-      <group position={[cx - 0.35, 0.94, isManager ? -8.55 : -8.05]} rotation-y={Math.PI}>
-        <Monitor position={[0, 0, 0]} color={info.color} />
-      </group>
-      <mesh position={[cx + (isManager ? 1.1 : 0.85), 1.2, isManager ? -8.6 : -8.1]}>
-        <sphereGeometry args={[0.1, 10, 10]} />
-        <meshStandardMaterial color="#fef3c7" emissive="#fde68a" emissiveIntensity={1.2} toneMapped={false} />
+    <Clickable onClick={onSelect} hover={hover}>
+      <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.008, (z0 + z1) / 2]} receiveShadow>
+        <planeGeometry args={[x1 - x0, z1 - z0]} />
+        <meshStandardMaterial map={carpetMap} color={carpet} roughness={1} />
       </mesh>
-      <mesh position={[cx + (isManager ? 1.1 : 0.85), 1.05, isManager ? -8.6 : -8.1]}>
-        <cylinderGeometry args={[0.02, 0.06, 0.3, 6]} />
-        <meshStandardMaterial color="#27272a" />
-      </mesh>
-      <Chair position={[cx, 0, isManager ? -9.9 : -9.4]} color={tint(info.color, 0.5)} />
-      <OfficeProps id={spec.id} cx={cx} />
-    </group>
-  );
-}
-
-/* ---------- shared spaces with live data ---------- */
-
-/** Free-standing board: one sticky note per backlog item, with finished items in the Done column. */
-function BacklogBoard({ items, active, onClick }: { items: BacklogItem[]; active: boolean; onClick: () => void }) {
-  const header = useTextTexture("BACKLOG", "#18181b", "#fde047", 512, 80);
-  const todo = items.filter((item) => !item.done);
-  const done = items.filter((item) => item.done);
-  const note = (index: number, column: number) => [-2.55 + column * 0.42 + (index % 4) * 0.42, 2.05 - Math.floor(index / 4) * 0.36] as const;
-  return (
-    <Clickable onClick={onClick} active={active} label={`Backlog board: ${todo.length} to do`}>
-      <group position={[-13.4, 0, 1]} rotation-y={Math.PI / 2}>
-        {[-2.9, 2.9].map((x) => (
-          <mesh key={x} position={[x, 0.9, 0]} castShadow>
-            <boxGeometry args={[0.08, 1.8, 0.08]} />
-            <meshStandardMaterial color="#3f3f46" />
-          </mesh>
-        ))}
-        <mesh position={[0, 1.55, 0]} castShadow>
-          <boxGeometry args={[6, 1.9, 0.08]} />
-          <meshStandardMaterial color={active ? "#fef9c3" : "#f5f5f4"} />
-        </mesh>
-        <mesh position={[0, 2.35, 0.05]}>
-          <planeGeometry args={[1.6, 0.25]} />
-          <meshBasicMaterial map={header} toneMapped={false} />
-        </mesh>
-        <mesh position={[1.25, 1.5, 0.05]}>
-          <planeGeometry args={[0.03, 1.6]} />
-          <meshBasicMaterial color="#a8a29e" />
-        </mesh>
-        {todo.slice(0, 16).map((item, index) => {
-          const [x, y] = note(index, 0);
-          return (
-            <mesh key={item.text} position={[x, y, 0.06]} rotation-z={((index * 37) % 9) * 0.01 - 0.04}>
-              <planeGeometry args={[0.34, 0.3]} />
-              <meshStandardMaterial color={["#fde047", "#f9a8d4", "#93c5fd", "#fdba74"][index % 4]} />
-            </mesh>
-          );
-        })}
-        {done.slice(0, 8).map((item, index) => {
-          const x = 1.55 + (index % 3) * 0.42;
-          const y = 2.05 - Math.floor(index / 3) * 0.36;
-          return (
-            <mesh key={item.text} position={[x, y, 0.06]}>
-              <planeGeometry args={[0.34, 0.3]} />
-              <meshStandardMaterial color="#86efac" />
-            </mesh>
-          );
-        })}
-      </group>
+      {spec.walls.map((wall) => (
+        <GlassWall key={`${wall.from}${wall.to}`} from={wall.from} to={wall.to} door={wall.door} />
+      ))}
+      <Nameplate position={spec.sign} rotation={spec.signRotation} text={info.name} color={info.color} />
+      <OfficeFurniture spec={spec} color={info.color} />
     </Clickable>
   );
 }
 
-/** Meeting table in the middle of the floor. Each folder on it is an open agent pull request. */
-function ReviewTable({ prs, selection, onSelect }: { prs: AgentPr[]; selection: Selection | null; onSelect: SceneProps["onSelect"] }) {
+function agentHover(id: AgentId, status: AgentStatus): HoverInfo {
+  const info = agentInfo(id);
+  const next = status.state === "working" ? "On shift now" : `Next shift ${formatClock(status.nextRun)}`;
+  return { title: info.name, detail: `${STATE_LABEL[status.state]} · ${next}`, color: STATE_COLOR[status.state] };
+}
+
+/* ---------- shared spaces ---------- */
+
+/** Conference room. Each folder on its table is an open agent pull request. */
+function ReviewRoom({ prs, selection, onSelect }: { prs: AgentPr[]; selection: Selection | null; onSelect: SceneProps["onSelect"] }) {
+  const carpetMap = useCanvasTexture(drawCarpet, [3.5, 2.7], 512);
+  const ready = prs.filter((pr) => pr.ready).length;
   return (
-    <group position={[-3, 0, 2]}>
-      <RoundedBox args={[6, 0.1, 2]} radius={0.04} position={[0, 0.78, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#d6d3d1" roughness={0.4} />
-      </RoundedBox>
-      {[-2.6, 2.6].map((x) => (
-        <mesh key={x} position={[x, 0.38, 0]} castShadow>
-          <boxGeometry args={[0.1, 0.76, 1.6]} />
-          <meshStandardMaterial color="#27272a" />
+    <group>
+      <Clickable
+        onClick={() => onSelect(null)}
+        hover={{ title: "Review room", detail: prs.length ? `${prs.length} open pull request${prs.length === 1 ? "" : "s"}, ${ready} ready to merge` : "No open pull requests" }}
+      >
+        <mesh rotation-x={-Math.PI / 2} position={[-1.5, 0.008, (IN_N - 5.5) / 2]} receiveShadow>
+          <planeGeometry args={[7, -5.5 - IN_N]} />
+          <meshStandardMaterial map={carpetMap} color="#9ca3af" roughness={1} />
         </mesh>
-      ))}
-      {[-2, -0.7, 0.6, 1.9].flatMap((x) => [
-        <Chair key={`b${x}`} position={[x, 0, -1.4]} color="#3f3f46" />,
-        <Chair key={`f${x}`} position={[x, 0, 1.4]} rotation={Math.PI} color="#3f3f46" />,
-      ])}
+        <GlassWall from={[-5, IN_N]} to={[-5, -5.5]} />
+        <GlassWall from={[-5, -5.5]} to={[2, -5.5]} door={5.9} />
+        <GlassWall from={[2, IN_N]} to={[2, -5.5]} />
+        <Nameplate position={[-3, 2.75, -5.45]} text="Review room" color="#a8a29e" />
+        <RoundedBox args={[4.2, 0.05, 1.3]} radius={0.02} position={[-1.5, 0.74, -8.1]} castShadow receiveShadow>
+          <meshStandardMaterial color={OAK} roughness={0.45} />
+        </RoundedBox>
+        {[-3.1, 0.1].map((x) => (
+          <mesh key={x} position={[x, 0.36, -8.1]} castShadow>
+            <boxGeometry args={[0.08, 0.72, 0.9]} />
+            <meshStandardMaterial color={STEEL} />
+          </mesh>
+        ))}
+        {[-2.9, -1.5, -0.1].flatMap((x) => [
+          <Chair key={`n${x}`} position={[x, 0, -9.15]} color="#57534e" />,
+          <Chair key={`s${x}`} position={[x, 0, -7.05]} rotation={Math.PI} color="#57534e" />,
+        ])}
+        <Screen position={[-1.5, 1.9, IN_N + 0.05]} size={[1.8, 1]} text={`${prs.length} OPEN PR${prs.length === 1 ? "" : "S"}`} color="#e2e8f0" />
+        <Plant position={[-4.5, 0, -10.35]} kind="tall" />
+        <Plant position={[1.5, 0, -6]} kind="bush" pot="#f4f3f0" />
+      </Clickable>
       {prs.map((pr, index) => {
         const active = selection?.kind === "pr" && selection.number === pr.number;
-        const x = -2.3 + (index % 6) * 0.9;
-        const z = index < 6 ? -0.4 : 0.4;
+        const x = -3.1 + (index % 6) * 0.65;
+        const z = index < 6 ? -8.35 : -7.85;
         return (
-          <Clickable key={pr.number} onClick={() => onSelect({ kind: "pr", number: pr.number })} active={active} label={`#${pr.number} ${pr.title}`}>
-            <group position={[x, 0.86, z]} rotation-y={((index * 13) % 7) * 0.05 - 0.15}>
+          <Clickable key={pr.number} onClick={() => onSelect({ kind: "pr", number: pr.number })} hover={{ title: `#${pr.number}`, detail: pr.title, color: prColor(pr) }}>
+            <group position={[x, 0.79, z]} rotation-y={((index * 13) % 7) * 0.04 - 0.12}>
               <mesh castShadow>
-                <boxGeometry args={[0.6, active ? 0.12 : 0.05, 0.75]} />
-                <meshStandardMaterial color={prColor(pr)} emissive={prColor(pr)} emissiveIntensity={active ? 0.5 : 0.15} />
+                <boxGeometry args={[0.42, active ? 0.08 : 0.03, 0.55]} />
+                <meshStandardMaterial color={prColor(pr)} emissive={prColor(pr)} emissiveIntensity={active ? 0.5 : 0.1} />
               </mesh>
             </group>
           </Clickable>
@@ -865,45 +1417,286 @@ function ReviewTable({ prs, selection, onSelect }: { prs: AgentPr[]; selection: 
   );
 }
 
-function Lounge() {
+/** Rolling whiteboard: one sticky note per backlog item, with finished items in the Done column. */
+function BacklogBoard({ items, active, onClick }: { items: BacklogItem[]; active: boolean; onClick: () => void }) {
+  const header = useTextTexture("BACKLOG", "#1c1917", "#fde047", 512, 80);
+  const todo = items.filter((item) => !item.done);
+  const done = items.filter((item) => item.done);
   return (
-    <group>
-      <Rug position={[7.5, 0, 4]} size={[5.5, 4]} color="#3b3b45" />
-      <Sofa position={[7.5, 0, 2.6]} color="#1e3a8a" />
-      <Sofa position={[5.4, 0, 4.4]} rotation={Math.PI / 2} color="#1e3a8a" />
-      <RoundedBox args={[1.4, 0.08, 0.8]} radius={0.03} position={[7.6, 0.4, 4.3]} castShadow>
-        <meshStandardMaterial color={WOOD} />
-      </RoundedBox>
-      <mesh position={[7.6, 0.2, 4.3]}>
-        <boxGeometry args={[1.2, 0.4, 0.6]} />
-        <meshStandardMaterial color="#27272a" />
-      </mesh>
-      {/* coffee bar along the right edge */}
-      <group position={[13.3, 0, 4]}>
-        <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
-          <boxGeometry args={[1, 1, 4]} />
-          <meshStandardMaterial color="#292524" />
+    <Clickable onClick={onClick} hover={{ title: "Backlog board", detail: `${todo.length} to do, ${done.length} done` }}>
+      <group position={[-1.5, 0, -4.55]}>
+        {[-1.3, 1.3].map((x) => (
+          <group key={x}>
+            <mesh position={[x, 0.95, 0]} castShadow>
+              <boxGeometry args={[0.05, 1.9, 0.05]} />
+              <meshStandardMaterial color="#a1a1aa" metalness={0.6} />
+            </mesh>
+            <mesh position={[x, 0.04, 0]}>
+              <boxGeometry args={[0.06, 0.06, 0.6]} />
+              <meshStandardMaterial color="#52525b" />
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[0, 1.45, 0]} castShadow>
+          <boxGeometry args={[2.6, 1.2, 0.04]} />
+          <meshStandardMaterial color={active ? "#fefce8" : "#ffffff"} roughness={0.25} />
         </mesh>
-        <mesh position={[0, 1.02, 0]} castShadow>
-          <boxGeometry args={[1.1, 0.05, 4.1]} />
-          <meshStandardMaterial color="#e7e5e4" />
+        <mesh position={[0, 1.45, -0.005]}>
+          <boxGeometry args={[2.66, 1.26, 0.03]} />
+          <meshStandardMaterial color="#d4d4d8" metalness={0.5} />
         </mesh>
-        <mesh position={[0, 1.3, -1.2]} castShadow>
-          <boxGeometry args={[0.5, 0.5, 0.45]} />
-          <meshStandardMaterial color="#52525b" metalness={0.6} roughness={0.3} />
+        <mesh position={[-0.55, 1.92, 0.025]}>
+          <planeGeometry args={[0.9, 0.14]} />
+          <meshBasicMaterial map={header} toneMapped={false} />
         </mesh>
-        {[0.2, 0.6, 1].map((z) => (
-          <mesh key={z} position={[0, 1.1, z]} castShadow>
-            <cylinderGeometry args={[0.07, 0.06, 0.14, 10]} />
-            <meshStandardMaterial color="#fafaf9" />
+        <mesh position={[0.62, 1.45, 0.025]}>
+          <planeGeometry args={[0.015, 1.05]} />
+          <meshBasicMaterial color="#a8a29e" />
+        </mesh>
+        {todo.slice(0, 20).map((item, index) => (
+          <mesh key={item.text} position={[-1.1 + (index % 5) * 0.32, 1.7 - Math.floor(index / 5) * 0.24, 0.026]} rotation-z={((index * 37) % 9) * 0.01 - 0.04}>
+            <planeGeometry args={[0.24, 0.2]} />
+            <meshStandardMaterial color={["#fde047", "#f9a8d4", "#93c5fd", "#fdba74"][index % 4]} />
+          </mesh>
+        ))}
+        {done.slice(0, 8).map((item, index) => (
+          <mesh key={item.text} position={[0.82 + (index % 2) * 0.3, 1.7 - Math.floor(index / 2) * 0.24, 0.026]}>
+            <planeGeometry args={[0.24, 0.2]} />
+            <meshStandardMaterial color="#86efac" />
           </mesh>
         ))}
       </group>
-      <Plant position={[10.4, 0, 6.2]} scale={1.3} />
-      <Plant position={[-14.2, 0, 9.8]} scale={1.4} />
-      <Plant position={[3.6, 0, 9.6]} scale={1.2} />
-      <Plant position={[-7.5, 0, 9.6]} />
+    </Clickable>
+  );
+}
+
+/** Open-plan hot desks in the middle of the floor. */
+function OpenDesks() {
+  const desks = [-4.4, -2.75, -1.1, 0.55];
+  return (
+    <group>
+      {desks.flatMap((x) => [
+        <Desk key={`n${x}`} position={[x, 0, 0.15]} width={1.6} />,
+        <Desk key={`s${x}`} position={[x, 0, 0.95]} width={1.6} />,
+        <Monitor key={`mn${x}`} position={[x, 0.76, 0.32]} rotation={Math.PI} />,
+        <Monitor key={`ms${x}`} position={[x, 0.76, 0.78]} />,
+        <Chair key={`cn${x}`} position={[x + 0.1, 0, -0.55]} rotation={0.15} />,
+        <Chair key={`cs${x}`} position={[x - 0.1, 0, 1.65]} rotation={Math.PI - 0.2} />,
+      ])}
+      {/* fabric divider between the rows */}
+      <mesh position={[-1.9, 1.0, 0.55]} castShadow>
+        <boxGeometry args={[6.4, 0.5, 0.04]} />
+        <meshStandardMaterial color="#9ca3af" roughness={1} />
+      </mesh>
+      <Planter position={[-6, 0, 0.55]} length={2.6} rotation={Math.PI / 2} />
+      <Planter position={[2.2, 0, 0.55]} length={2.6} rotation={Math.PI / 2} />
+      {/* a second, smaller cluster */}
+      {[4.4, 6].flatMap((x) => [
+        <Desk key={`b${x}`} position={[x, 0, 2.6]} width={1.5} />,
+        <Monitor key={`bm${x}`} position={[x, 0.76, 2.75]} rotation={Math.PI} />,
+        <Chair key={`bc${x}`} position={[x, 0, 2]} />,
+      ])}
+      <Plant position={[7.3, 0, 2.6]} kind="tall" />
+      <Plant position={[3.4, 0, 3.6]} kind="bush" pot="#f4f3f0" />
     </group>
+  );
+}
+
+/** Lounge by the north windows, the corridor nook, the kitchen and the reception. */
+function CommonAreas() {
+  return (
+    <group>
+      {/* lounge */}
+      <Rug position={[5.2, 0, -8.6]} size={[4.6, 3.6]} color="#d8cbb6" />
+      <Sofa position={[5.2, 0, -9.95]} color="#6f7f62" length={2.4} />
+      <Armchair position={[3.3, 0, -8.3]} rotation={Math.PI / 2} color="#b4643c" />
+      <Armchair position={[7.1, 0, -8.3]} rotation={-Math.PI / 2} color="#b4643c" />
+      <CoffeeTable position={[5.2, 0, -8.4]} round size={[0.9, 0.9]} />
+      <Plant position={[2.6, 0, -10.4]} kind="tall" scale={1.2} />
+      <Plant position={[7.9, 0, -10.4]} kind="palm" />
+      <Plant position={[7.9, 0, -6.4]} kind="bush" scale={1.2} />
+      <FloorLamp position={[3.1, 0, -10.3]} />
+
+      {/* nook between the manager and the review room: printer, water and plants */}
+      <mesh position={[-6.1, 0.4, IN_N + 0.35]} castShadow receiveShadow>
+        <boxGeometry args={[1.4, 0.8, 0.6]} />
+        <meshStandardMaterial color={WHITE} />
+      </mesh>
+      <mesh position={[-6.1, 0.98, IN_N + 0.35]} castShadow>
+        <boxGeometry args={[0.7, 0.36, 0.5]} />
+        <meshStandardMaterial color="#e4e4e7" />
+      </mesh>
+      <group position={[-7.8, 0, IN_N + 0.4]}>
+        <mesh position={[0, 0.5, 0]} castShadow>
+          <boxGeometry args={[0.36, 1, 0.36]} />
+          <meshStandardMaterial color={WHITE} />
+        </mesh>
+        <mesh position={[0, 1.2, 0]} castShadow>
+          <cylinderGeometry args={[0.15, 0.15, 0.42, 16]} />
+          <meshPhysicalMaterial color="#93c5fd" transparent opacity={0.6} roughness={0.1} />
+        </mesh>
+      </group>
+      <Plant position={[-5.5, 0, -6.2]} kind="tall" scale={1.2} />
+      <Plant position={[-8, 0, -6.2]} kind="palm" pot="#3f3f46" />
+
+      {/* corridor planting */}
+      <Planter position={[-7.5, 0, -3.6]} length={2.2} />
+      <Plant position={[-9, 0, 4.3]} kind="tall" />
+      <Plant position={[4.5, 0, -4.4]} kind="palm" pot="#f4f3f0" />
+      <Plant position={[9.5, 0, 0]} kind="snake" />
+      <Art position={[IN_W + 0.02, 1.8, 4.8]} rotation={Math.PI / 2} size={[1.3, 0.9]} colors={["#0f766e", "#f59e0b", "#be123c"]} />
+
+      {/* kitchen and café */}
+      <group position={[-2.4, 0, 8.3]}>
+        <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+          <boxGeometry args={[3.4, 0.9, 0.9]} />
+          <meshStandardMaterial color={WHITE} />
+        </mesh>
+        <mesh position={[0, 0.92, 0]} castShadow receiveShadow>
+          <boxGeometry args={[3.6, 0.05, 1.05]} />
+          <meshStandardMaterial color="#e7e5e4" roughness={0.25} />
+        </mesh>
+        {[-1.2, -0.4, 0.4, 1.2].map((x) => (
+          <group key={x} position={[x, 0, -0.85]}>
+            <mesh position={[0, 0.65, 0]} castShadow>
+              <cylinderGeometry args={[0.18, 0.18, 0.05, 16]} />
+              <meshStandardMaterial color={OAK} />
+            </mesh>
+            <mesh position={[0, 0.32, 0]}>
+              <cylinderGeometry args={[0.02, 0.02, 0.64, 6]} />
+              <meshStandardMaterial color="#27272a" />
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[0.9, 0.99, 0.1]} castShadow>
+          <cylinderGeometry args={[0.18, 0.12, 0.1, 16]} />
+          <meshStandardMaterial color="#e7e5e4" />
+        </mesh>
+        {[0, 1, 2].map((fruit) => (
+          <mesh key={fruit} position={[0.85 + fruit * 0.06, 1.07, 0.08 + (fruit % 2) * 0.05]}>
+            <sphereGeometry args={[0.05, 10, 8]} />
+            <meshStandardMaterial color={["#dc2626", "#f59e0b", "#65a30d"][fruit]} />
+          </mesh>
+        ))}
+      </group>
+      {/* back counter, cupboards and fridge along the south wall */}
+      <mesh position={[-3.4, 0.46, IN_S - 0.35]} castShadow receiveShadow>
+        <boxGeometry args={[4.6, 0.92, 0.65]} />
+        <meshStandardMaterial color="#e2ddd3" />
+      </mesh>
+      <mesh position={[-3.4, 0.94, IN_S - 0.35]}>
+        <boxGeometry args={[4.6, 0.04, 0.68]} />
+        <meshStandardMaterial color="#d6d3d1" roughness={0.3} />
+      </mesh>
+      <mesh position={[-1.7, 1.15, IN_S - 0.4]} castShadow>
+        <boxGeometry args={[0.45, 0.42, 0.4]} />
+        <meshStandardMaterial color="#3f3f46" metalness={0.6} roughness={0.3} />
+      </mesh>
+      <mesh position={[-6.1, 1, IN_S - 0.4]} castShadow>
+        <boxGeometry args={[0.8, 2, 0.75]} />
+        <meshStandardMaterial color="#d4d4d8" metalness={0.5} roughness={0.3} />
+      </mesh>
+      {[
+        [1.4, 7.2],
+        [1.4, 9.6],
+      ].map(([x, z]) => (
+        <group key={z}>
+          <CoffeeTable position={[x, 0.32, z]} round size={[0.8, 0.8]} />
+          <Chair position={[x - 0.65, 0, z]} rotation={Math.PI / 2} color="#e7e5e4" />
+          <Chair position={[x + 0.65, 0, z]} rotation={-Math.PI / 2} color="#e7e5e4" />
+        </group>
+      ))}
+      <Plant position={[3.1, 0, 6.6]} kind="tall" />
+      <Plant position={[-6.6, 0, 6.6]} kind="bush" scale={1.2} />
+
+      {/* reception and waiting area by the entrance */}
+      <Reception />
+      <Rug position={[10.2, 0, 10]} size={[2.2, 1.4]} color="#57534e" />
+      <Sofa position={[13.9, 0, 8.4]} rotation={-Math.PI / 2} color="#3f4a5a" />
+      <CoffeeTable position={[12.8, 0, 8.4]} size={[0.6, 1]} />
+      <Plant position={[14.3, 0, 6.6]} kind="tall" scale={1.25} />
+      <Plant position={[14.3, 0, 10.3]} kind="palm" />
+      <Plant position={[7.4, 0, 10.3]} kind="bush" scale={1.3} />
+      <Plant position={[5.6, 0, 6.6]} kind="snake" pot="#f4f3f0" />
+      <Planter position={[6.2, 0, 8.6]} length={2.2} rotation={Math.PI / 2} />
+    </group>
+  );
+}
+
+function Reception() {
+  const sign = useTextTexture("CyberDrill", "#1c1917", null, 512, 110);
+  return (
+    <group position={[10, 0, 8]}>
+      <RoundedBox args={[3, 1.05, 0.8]} radius={0.06} position={[0, 0.525, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color={WHITE} roughness={0.5} />
+      </RoundedBox>
+      <mesh position={[0, 1.08, -0.05]} castShadow>
+        <boxGeometry args={[3.1, 0.05, 0.95]} />
+        <meshStandardMaterial color={OAK} roughness={0.45} />
+      </mesh>
+      <mesh position={[0, 0.62, 0.41]}>
+        <planeGeometry args={[2, 0.42]} />
+        <meshBasicMaterial map={sign} transparent toneMapped={false} />
+      </mesh>
+      <Monitor position={[0.6, 1.1, -0.15]} rotation={Math.PI} />
+      <Plant position={[-1.15, 1.1, -0.1]} kind="bush" scale={0.45} pot="#f4f3f0" />
+    </group>
+  );
+}
+
+/* ---------- light ---------- */
+
+/** Sunlight (or moonlight at night) placed from the real sun position, plus the office lights. */
+function Lighting({ now }: { now: number }) {
+  const sun = useRef<DirectionalLight>(null);
+  const sky = useMemo(() => {
+    const { altitude, azimuth } = sunPosition(now);
+    const height = Math.sin(altitude);
+    const day = Math.min(1, Math.max(0, (height + 0.03) / 0.25));
+    // North is -z and east is +x.
+    const up = height > 0 ? altitude : 0.7;
+    const around = height > 0 ? azimuth : 3.6;
+    const direction: [number, number, number] = [Math.sin(around) * Math.cos(up), Math.sin(up), -Math.cos(around) * Math.cos(up)];
+    const warmth = Math.min(1, Math.max(0, height / 0.5));
+    return {
+      day,
+      position: direction.map((value) => value * 40) as [number, number, number],
+      intensity: height > 0 ? 3.4 * day : 0.35,
+      color: height > 0 ? `#${new Color("#ffb070").lerp(new Color("#fff4e2"), warmth).getHexString()}` : "#9fb3ff",
+    };
+  }, [now]);
+  useEffect(() => {
+    sun.current?.shadow.camera.layers.enableAll();
+  }, []);
+  const night = 1 - sky.day;
+  const lamps: [number, number][] = [
+    [-11.7, -8], [-1.5, -8.2], [5.2, -8.4], [11.7, -8], [-12.2, 0.75], [-12, 8.4], [12.4, 1.8],
+    [-2, 0.5], [5, 2.5], [-2.4, 8.4], [10.5, 8.4], [-6.7, -8.6], [-6.5, 4.5], [7, -2],
+  ];
+  return (
+    <>
+      <color attach="background" args={[sky.day > 0.3 ? "#cfdde8" : "#0b1020"]} />
+      <hemisphereLight args={[sky.day > 0 ? "#eef5ff" : "#64748b", "#d6c3a5", 0.5 + sky.day * 1.1]} />
+      <directionalLight
+        ref={sun}
+        position={sky.position}
+        intensity={sky.intensity}
+        color={sky.color}
+        castShadow
+        shadow-mapSize={[4096, 4096]}
+        shadow-camera-left={-24}
+        shadow-camera-right={24}
+        shadow-camera-top={24}
+        shadow-camera-bottom={-24}
+        shadow-camera-near={1}
+        shadow-camera-far={90}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
+      />
+      {lamps.map(([x, z]) => (
+        <pointLight key={`${x}${z}`} position={[x, 3.4, z]} intensity={1.2 + night * 9} distance={8} decay={1.7} color="#ffe6c4" />
+      ))}
+    </>
   );
 }
 
@@ -956,75 +1749,57 @@ function PanControls() {
 
 /* ---------- scene ---------- */
 
-const WORKER_POSE: Record<AgentId, { position: [number, number, number]; facing: number }> = {
-  "lesson-writer": { position: [-12, 0, -8.8], facing: 0 },
-  "technical-reviewer": { position: [-6, 0, -8.8], facing: 0 },
-  "qa-reviewer": { position: [0, 0, -8.8], facing: 0 },
-  security: { position: [6, 0, -8.8], facing: 0 },
-  manager: { position: [12, 0, -9.3], facing: 0 },
-};
-
-export function OfficeScene({ statuses, prs, backlog, selection, onSelect, onHover, daylight }: SceneProps) {
+export function OfficeScene({ statuses, prs, backlog, selection, onSelect, onHover, now }: SceneProps) {
+  const sunDay = useMemo(() => {
+    const height = Math.sin(sunPosition(now).altitude);
+    return Math.min(1, Math.max(0, (height + 0.03) / 0.25));
+  }, [now]);
   return (
     <HoverContext.Provider value={onHover}>
       <FitCamera />
-      <color attach="background" args={[daylight ? "#1f2937" : "#0b1020"]} />
-      <hemisphereLight args={[daylight ? "#e0f2fe" : "#64748b", "#3f3f46", daylight ? 1.5 : 1.15]} />
-      <directionalLight
-        position={daylight ? [18, 26, 14] : [-14, 24, 12]}
-        intensity={daylight ? 2.2 : 0.45}
-        color={daylight ? "#fff7e6" : "#a5b4fc"}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-22}
-        shadow-camera-right={22}
-        shadow-camera-top={22}
-        shadow-camera-bottom={-22}
-        shadow-bias={-0.0005}
-      />
-      {/* warm lights inside each office and over the open floor */}
+      <Lighting now={now} />
+      <Building onFloorClick={() => onSelect(null)} />
+      <Grounds day={sunDay} />
       {OFFICES.map((office) => (
-        <pointLight
+        <Office
           key={office.id}
-          position={[(office.x0 + office.x1) / 2, 2.6, (BACK + office.z1) / 2]}
-          intensity={daylight ? 3 : 12}
-          distance={8}
-          decay={1.6}
-          color="#ffedd5"
+          spec={office}
+          status={statuses[office.id]}
+          selected={selection?.kind === "agent" && selection.id === office.id}
+          onSelect={() => onSelect({ kind: "agent", id: office.id })}
         />
       ))}
-      {[-8, 0, 8].map((x) => (
-        <pointLight key={x} position={[x, 3.2, 3]} intensity={daylight ? 4 : 16} distance={13} decay={1.5} color="#fff7ed" />
-      ))}
-      <group>
-        <Shell onFloorClick={() => onSelect(null)} daylight={daylight} />
-        {OFFICES.map((office, index) => (
-          <Office
-            key={office.id}
-            spec={office}
-            previousZ1={index > 0 ? OFFICES[index - 1].z1 : null}
-            selected={selection?.kind === "agent" && selection.id === office.id}
-            onSelect={() => onSelect({ kind: "agent", id: office.id })}
-          />
-        ))}
-        <ManagerExtras selection={selection} onSelect={onSelect} />
-        <BacklogBoard items={backlog} active={selection?.kind === "backlog"} onClick={() => onSelect({ kind: "backlog" })} />
-        <ReviewTable prs={prs} selection={selection} onSelect={onSelect} />
-        <Lounge />
-        {AGENTS.map((agent) => (
+      <Clickable onClick={() => onSelect({ kind: "report" })} hover={{ title: "Daily report", detail: "The manager's rundown. Click to read it." }}>
+        <Screen
+          position={[-11.7, 1.95, IN_N + 0.05]}
+          size={[2.1, 1.15]}
+          text="DAILY REPORT"
+          color={selection?.kind === "report" ? "#fde68a" : "#fbbf24"}
+        />
+      </Clickable>
+      <ReviewRoom prs={prs} selection={selection} onSelect={onSelect} />
+      <BacklogBoard items={backlog} active={selection?.kind === "backlog"} onClick={() => onSelect({ kind: "backlog" })} />
+      <OpenDesks />
+      <CommonAreas />
+      {AGENTS.map((agent) => {
+        const office = OFFICES.find((spec) => spec.id === agent.id)!;
+        return (
           <Worker
             key={agent.id}
             color={agent.color}
-            name={agent.name}
+            hover={agentHover(agent.id, statuses[agent.id])}
             state={statuses[agent.id].state}
-            position={WORKER_POSE[agent.id].position}
-            facing={WORKER_POSE[agent.id].facing}
+            position={[office.seat[0], 0, office.seat[1]]}
+            facing={office.facing}
             active={selection?.kind === "agent" && selection.id === agent.id}
             onClick={() => onSelect({ kind: "agent", id: agent.id })}
           />
-        ))}
-      </group>
+        );
+      })}
       <PanControls />
+      <EffectComposer multisampling={4}>
+        <N8AO halfRes aoRadius={0.8} intensity={1.6} distanceFalloff={0.6} quality="medium" color="#2a2420" />
+      </EffectComposer>
     </HoverContext.Provider>
   );
 }

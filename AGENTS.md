@@ -66,7 +66,7 @@ The previous Linux product lives in git tag `legacy-linux-v1`.
 
 Public pages: `/`, `/path`, `/projects`, `/learn`, `/interview-academy`, `/workplace`, `/about`, `/contact`, `/privacy`, `/terms`. Account pages: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/dashboard`.
 
-`/hq` is the owner's Agent HQ: a 3D warehouse showing the automated agents' live status, read from GitHub (`app/hq/`, `components/hq/`, `lib/hq/`). It is not linked, not in the sitemap and not indexed. Agents do not change it.
+`/hq` is the owner's Agent HQ: a 3D office showing the automated agents' live status, read from GitHub (`app/hq/`, `components/hq/`, `lib/hq/`). It is not linked, not in the sitemap and not indexed. Agents do not change it.
 
 Old routes (`/careers`, `/jobs`, `/assessment`, `/training`, `/demonstrate`, `/how-it-works`, `/pricing` and others) are redirects in `next.config.ts`.
 
