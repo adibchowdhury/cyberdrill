@@ -1,0 +1,285 @@
+import { AGENTS, HQ_REPO, HQ_REPORTS_BRANCH, HQ_TIME_ZONE, REVIEWERS, isAgentId, type AgentId } from "@/lib/hq/agents";
+
+export type Outcome = "did work" | "nothing to do" | "failed" | "unknown";
+export type Verdict = "PASS" | "CHANGES NEEDED" | "unknown";
+
+export type RunLog = { agent: AgentId; date: string; outcome: Outcome; text: string; path: string };
+
+export type Review = { pr: number; agent: AgentId; verdict: Verdict; commit: string; text: string };
+
+export type AgentPr = {
+  number: number;
+  title: string;
+  url: string;
+  branch: string;
+  headSha: string;
+  createdAt: string;
+  author: AgentId | null;
+  reviews: { agent: AgentId; verdict: Verdict; current: boolean; text: string }[];
+  missing: AgentId[];
+  ready: boolean;
+};
+
+export type BacklogItem = { text: string; done: boolean };
+export type Backlog = Record<string, BacklogItem[]>;
+
+export type HqData = {
+  fetchedAt: string;
+  runs: RunLog[];
+  prs: AgentPr[];
+  backlog: Backlog;
+  report: { date: string; text: string; url: string } | null;
+  errors: string[];
+};
+
+const API = `https://api.github.com/repos/${HQ_REPO}`;
+const RAW = `https://raw.githubusercontent.com/${HQ_REPO}`;
+
+export const repoUrl = `https://github.com/${HQ_REPO}`;
+export const reportsUrl = `${repoUrl}/tree/${HQ_REPORTS_BRANCH}/agent-reports`;
+
+async function getJson<T>(url: string): Promise<T | null> {
+  const response = await fetch(url, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`GitHub returned ${response.status} for ${url.replace(API, "")}`);
+  return (await response.json()) as T;
+}
+
+async function getText(url: string) {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) return null;
+  return response.text();
+}
+
+export function parseRunLog(path: string, text: string): RunLog | null {
+  const match = /runs\/(\d{4}-\d{2}-\d{2})-([a-z-]+)\.md$/.exec(path);
+  if (!match || !isAgentId(match[2])) return null;
+  const heading = text.split(/\r?\n/).find((line) => line.startsWith("#")) ?? "";
+  const lower = heading.toLowerCase();
+  const outcome: Outcome = lower.includes("failed")
+    ? "failed"
+    : lower.includes("nothing to do")
+      ? "nothing to do"
+      : lower.includes("did work")
+        ? "did work"
+        : "unknown";
+  return { agent: match[2], date: match[1], outcome, text, path };
+}
+
+export function parseReview(path: string, text: string): Review | null {
+  const match = /reviews\/pr-(\d+)-([a-z-]+)\.md$/.exec(path);
+  if (!match || !isAgentId(match[2])) return null;
+  const verdictLine = /verdict:\s*(PASS|CHANGES NEEDED)/i.exec(text);
+  const commitLine = /commit:\s*([0-9a-f]{7,40})/i.exec(text);
+  const verdict: Verdict = verdictLine ? (verdictLine[1].toUpperCase() as Verdict) : "unknown";
+  return { pr: Number(match[1]), agent: match[2], verdict, commit: commitLine?.[1] ?? "", text };
+}
+
+export function parseBacklog(text: string): Backlog {
+  const backlog: Backlog = {};
+  let section = "";
+  for (const line of text.split(/\r?\n/)) {
+    const heading = /^##\s+(.+)$/.exec(line);
+    if (heading) {
+      section = heading[1].trim();
+      backlog[section] = [];
+      continue;
+    }
+    const item = /^\s*-\s+\[( |x|X)\]\s+(.+)$/.exec(line);
+    if (item && section) backlog[section].push({ text: item[2].replace(/\s*\(`[^)]*`\)\s*$/, ""), done: item[1] !== " " });
+  }
+  return backlog;
+}
+
+function agentFromTitle(title: string): AgentId | null {
+  const match = /^\[([a-z-]+)\]/.exec(title.trim());
+  return match && isAgentId(match[1]) ? match[1] : null;
+}
+
+type TreeResponse = { tree: { path: string; type: string }[] };
+type PullResponse = { number: number; title: string; html_url: string; created_at: string; head: { ref: string; sha: string } }[];
+
+export async function loadHqData(): Promise<HqData> {
+  const errors: string[] = [];
+  const [tree, pulls, backlogText] = await Promise.all([
+    getJson<TreeResponse>(`${API}/git/trees/${HQ_REPORTS_BRANCH}?recursive=1`).catch((error: Error) => {
+      errors.push(error.message);
+      return null;
+    }),
+    getJson<PullResponse>(`${API}/pulls?state=open&per_page=50`).catch((error: Error) => {
+      errors.push(error.message);
+      return null;
+    }),
+    getText(`${RAW}/main/docs/agents/backlog.md`),
+  ]);
+
+  const files = (tree?.tree ?? []).filter((item) => item.type === "blob").map((item) => item.path);
+  const raw = (path: string) => getText(`${RAW}/${HQ_REPORTS_BRANCH}/${path}`);
+
+  const latestRunPaths = AGENTS.map((agent) =>
+    files
+      .filter((path) => path.startsWith("agent-reports/runs/") && path.endsWith(`-${agent.id}.md`))
+      .sort()
+      .slice(-3),
+  ).flat();
+
+  const openPrs = (pulls ?? []).filter((pull) => agentFromTitle(pull.title));
+  const openNumbers = new Set(openPrs.map((pull) => pull.number));
+  const reviewPaths = files.filter((path) => {
+    const match = /^agent-reports\/reviews\/pr-(\d+)-/.exec(path);
+    return match && openNumbers.has(Number(match[1]));
+  });
+  const reportPath = files.filter((path) => path.startsWith("agent-reports/daily/")).sort().at(-1) ?? null;
+
+  const [runTexts, reviewTexts, reportText] = await Promise.all([
+    Promise.all(latestRunPaths.map(raw)),
+    Promise.all(reviewPaths.map(raw)),
+    reportPath ? raw(reportPath) : Promise.resolve(null),
+  ]);
+
+  const runs = latestRunPaths
+    .map((path, index) => (runTexts[index] ? parseRunLog(path, runTexts[index]!) : null))
+    .filter((run): run is RunLog => run !== null);
+  const reviews = reviewPaths
+    .map((path, index) => (reviewTexts[index] ? parseReview(path, reviewTexts[index]!) : null))
+    .filter((review): review is Review => review !== null);
+
+  const prs: AgentPr[] = openPrs.map((pull) => {
+    const author = agentFromTitle(pull.title);
+    const required: AgentId[] = author === "lesson-writer" ? [...REVIEWERS] : ["security", "qa-reviewer"];
+    const prReviews = reviews
+      .filter((review) => review.pr === pull.number)
+      .map((review) => ({
+        agent: review.agent,
+        verdict: review.verdict,
+        current: Boolean(review.commit) && pull.head.sha.startsWith(review.commit),
+        text: review.text,
+      }));
+    const missing = required.filter((agent) => !prReviews.some((review) => review.agent === agent && review.current));
+    const ready = missing.length === 0 && prReviews.every((review) => !review.current || review.verdict === "PASS");
+    return {
+      number: pull.number,
+      title: pull.title,
+      url: pull.html_url,
+      branch: pull.head.ref,
+      headSha: pull.head.sha,
+      createdAt: pull.created_at,
+      author,
+      reviews: prReviews,
+      missing,
+      ready,
+    };
+  });
+
+  return {
+    fetchedAt: new Date().toISOString(),
+    runs,
+    prs,
+    backlog: backlogText ? parseBacklog(backlogText) : {},
+    report:
+      reportPath && reportText
+        ? {
+            date: reportPath.replace(/^.*\/(\d{4}-\d{2}-\d{2})\.md$/, "$1"),
+            text: reportText,
+            url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${reportPath}`,
+          }
+        : null,
+    errors,
+  };
+}
+
+/* ---------- schedule and status ---------- */
+
+function zoneOffset(instant: number) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: HQ_TIME_ZONE,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(new Date(instant));
+  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  const wall = Date.UTC(value("year"), value("month") - 1, value("day"), value("hour"), value("minute"), value("second"));
+  return wall - instant;
+}
+
+function zoneDate(instant: number) {
+  const shifted = new Date(instant + zoneOffset(instant));
+  return { y: shifted.getUTCFullYear(), m: shifted.getUTCMonth(), d: shifted.getUTCDate() };
+}
+
+/** The instant a given wall-clock hour happens on a given day in HQ_TIME_ZONE. */
+function zoned(y: number, m: number, d: number, hour: number) {
+  let instant = Date.UTC(y, m, d, hour);
+  instant -= zoneOffset(instant);
+  instant = Date.UTC(y, m, d, hour) - zoneOffset(instant);
+  return instant;
+}
+
+export function lastScheduled(hour: number, now: number) {
+  const today = zoneDate(now);
+  const todayRun = zoned(today.y, today.m, today.d, hour);
+  if (todayRun <= now) return todayRun;
+  return zoned(today.y, today.m, today.d - 1, hour);
+}
+
+export function nextScheduled(hour: number, now: number) {
+  const today = zoneDate(now);
+  const todayRun = zoned(today.y, today.m, today.d, hour);
+  if (todayRun > now) return todayRun;
+  return zoned(today.y, today.m, today.d + 1, hour);
+}
+
+/** The agents were first scheduled for this night; earlier missing runs are not failures. */
+const FIRST_SCHEDULED_DAY = Date.UTC(2026, 11, 14, 0, 0, 0);
+const RUN_WINDOW_MS = 45 * 60 * 1000;
+
+export type AgentState = "working" | "done" | "idle" | "failed" | "missed" | "waiting";
+
+export type AgentStatus = {
+  state: AgentState;
+  lastRun: RunLog | null;
+  nextRun: number;
+};
+
+export function agentStatus(agent: AgentId, hour: number, runs: RunLog[], now: number): AgentStatus {
+  const mine = runs.filter((run) => run.agent === agent).sort((a, b) => a.date.localeCompare(b.date));
+  const lastRun = mine.at(-1) ?? null;
+  const scheduled = lastScheduled(hour, now);
+  const nextRun = nextScheduled(hour, now);
+  const cycleDate = new Date(scheduled).toISOString().slice(0, 10);
+  const thisCycle = mine.filter((run) => run.date >= cycleDate).at(-1) ?? null;
+
+  let state: AgentState;
+  if (thisCycle) {
+    state = thisCycle.outcome === "failed" ? "failed" : thisCycle.outcome === "did work" ? "done" : "idle";
+  } else if (now - scheduled < RUN_WINDOW_MS && scheduled >= FIRST_SCHEDULED_DAY) {
+    state = "working";
+  } else if (scheduled < FIRST_SCHEDULED_DAY) {
+    state = lastRun ? (lastRun.outcome === "failed" ? "failed" : "idle") : "waiting";
+  } else {
+    state = "missed";
+  }
+  return { state, lastRun, nextRun };
+}
+
+export const STATE_LABEL: Record<AgentState, string> = {
+  working: "Working now",
+  done: "Finished its shift",
+  idle: "Nothing to do",
+  failed: "Last run failed",
+  missed: "Missed its shift",
+  waiting: "Waiting for first shift",
+};
+
+export function formatClock(instant: number) {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: HQ_TIME_ZONE,
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(instant));
+}
