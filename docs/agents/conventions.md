@@ -22,7 +22,7 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 | Site health | `.claude/agents/site-health.md` | Checks builds, deploys, broken links and routes; fixes small problems. |
 | Visionary | `.claude/agents/visionary.md` | Writes a weekly memo of ideas to grow the business, content and customer experience. |
 
-Schedule (US Central time): 1am SEO daily, maintainer Mondays; 2am lesson writer and accessibility daily; 3am sim engineer and end-to-end tester daily, visuals builder Mon/Wed/Fri, performance Tue/Thu/Sat, content editor Sundays; 4am technical reviewer; 5am security; 6am QA reviewer; 7am site health; 8am manager; 9am visionary on Mondays.
+Schedule (US Central time), in three shifts so no 5-hour usage window carries too many runs and the owner's evenings stay free: night shift (writers): midnight lesson writer, 1am sim engineer, 2am visuals builder Mon/Wed/Fri, performance Tue/Thu/Sat and content editor Sundays, 3am maintainer Mondays; morning shift (reviews and report): 5am technical reviewer, 6am security, 7am QA reviewer, 8am site health, 9am manager; midday shift (audits): 10am accessibility, 11am end-to-end tester, noon SEO, 1pm visionary on Mondays. Pull requests opened after the reviewers' shift are reviewed the next morning.
 
 ## Work comes from the backlog
 

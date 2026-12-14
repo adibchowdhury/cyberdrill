@@ -515,7 +515,7 @@ function CommandCenter({
               <span className="text-muted">as of the {health.run.date} check</span>
             </>
           ) : (
-            <span className="text-muted">No site health check yet. It runs every morning at 7am.</span>
+            <span className="text-muted">No site health check yet. It runs every morning at 8am.</span>
           )}
         </p>
       </Section>
@@ -617,7 +617,7 @@ export function HqPanel({
         </a>
       </>
     ) : (
-      <p className="text-sm text-muted">No daily report yet. The manager writes one every morning at 8am.</p>
+      <p className="text-sm text-muted">No daily report yet. The manager writes one every morning at 9am.</p>
     );
   }
 

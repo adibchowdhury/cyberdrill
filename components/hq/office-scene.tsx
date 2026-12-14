@@ -3274,7 +3274,7 @@ function buildErrands({
   if (working("manager")) {
     const key = `standup-${shift("manager")}`;
     errands.manager.push({ key, steps: [{ place: standupLeadPlace(), wait: 16, pose: "talk" }] });
-    const attendees = AGENTS.filter((agent) => agent.id !== "manager" && agent.hour < 8 && statuses[agent.id].state === "done" && present[agent.id]);
+    const attendees = AGENTS.filter((agent) => agent.id !== "manager" && agent.hour < agentInfo("manager").hour && statuses[agent.id].state === "done" && present[agent.id]);
     attendees.forEach((agent, index) => {
       errands[agent.id].push({ key, steps: [{ place: standupPlace(index, attendees.length), wait: 14, pose: "stand" }] });
     });
