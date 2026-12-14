@@ -65,7 +65,7 @@ export type ParsedCommand = {
   switches: Set<string>;
 };
 
-const SWITCH_NAMES = new Set(["force", "recurse", "restart", "includemanagementtools", "resetserveraddresses", "all", "confirm", "file", "directory", "hidden"]);
+const SWITCH_NAMES = new Set(["force", "recurse", "restart", "includemanagementtools", "resetserveraddresses", "all", "confirm", "file", "directory", "hidden", "nopassword", "accountneverexpires", "passwordneverexpires", "asplaintext"]);
 
 function isSwitchToken(token: string) {
   return (token.startsWith("-") && token.length > 1 && !/^-\d/.test(token)) || token.startsWith("/");

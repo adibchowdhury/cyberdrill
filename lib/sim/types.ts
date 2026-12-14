@@ -264,6 +264,27 @@ export function defaultWorkspace(): WorkspaceState {
   return { ticket: { x: null, y: null, collapsed: false, hidden: false, completedAt: null } };
 }
 
+export type LocalUser = {
+  name: string;
+  rid: number;
+  fullName: string;
+  description: string;
+  enabled: boolean;
+  passwordLength: number;
+};
+
+export type LocalGroup = {
+  name: string;
+  description: string;
+  members: string[];
+};
+
+export type LocalAccounts = {
+  users: LocalUser[];
+  groups: LocalGroup[];
+  minPasswordLength: number;
+};
+
 export type MachineState = {
   version: number;
   hostname: string;
@@ -285,6 +306,7 @@ export type MachineState = {
     cascade: number;
   };
   workspace: WorkspaceState;
+  accounts?: LocalAccounts;
 };
 
 export type FsCreate = {
