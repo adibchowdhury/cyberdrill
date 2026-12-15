@@ -10,3 +10,18 @@ finished: 2026-12-15T05:27:16Z
 - No pull request opened; nothing small left that is not already covered. No requests filed or taken.
 ## For the owner
 - Nothing new.
+
+# [site-health] 2026-12-15 nothing to do (second run)
+health: amber - main is green and the repo is healthy, but the live site could not be checked: this session's network policy blocks the production host (HTTP 403 from the agent proxy), so status, speed, HTTPS redirect, certificate and security headers are unverified.
+started: 2026-12-15T09:33:22Z
+finished: 2026-12-15T09:35:03Z
+- main CI ("Lint, test and build") and the Vercel deploy status are success. Lint, test:sim (36 tests) and build (803 pages) pass locally with no warnings.
+- The deployments API returns no Production deployments, so the address came from the repository homepage field (cyberdrill-five.vercel.app). Every GET was refused by the proxy; I did not work around it.
+- npm audit: 0 vulnerabilities. Dependabot: no open alerts. Secret and code scanning alerts: not readable with this access.
+- ci.yml: actions are first-party (checkout, setup-node), permissions are contents: read. Fine.
+- All {{visual:<id>}} ids used in lessons are now in the registry (the earlier 16 missing are fixed).
+- Monday dependency update not due today (Tuesday). Minor/patch updates available for next Monday: supabase-js 2.120.0, lucide-react 1.92.0, @playwright/test 1.66.0, next and eslint-config-next 16.5.1, @tailwindcss/turbopack 4.3.5, @types/react 19.3.4. Major: eslint 10, @types/node 26.
+- No pull request opened; no requests filed or taken.
+## For the owner
+- Allow the production host (cyberdrill-five.vercel.app) in this routine's environment network settings so live-site checks can run. Secret and code scanning alerts are also not readable by the agent.
+- Production deployments are not recorded in GitHub's deployments API, which the site-health definition relies on to find the address.
