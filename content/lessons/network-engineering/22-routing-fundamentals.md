@@ -21,7 +21,7 @@ C:\> tracert 10.20.0.10
 $ traceroute 10.20.0.10
 ```
 
-- To ask a Linux or Windows host which route it would use for one destination:
+- To ask a Linux host which route it would use for one destination, or to print a Windows host's whole routing table:
 
 ```
 $ ip route get 10.20.0.10
@@ -62,9 +62,9 @@ A routing table is dense but regular. Once you know the columns, you can read on
 R1# show ip route
 Codes: L - local, C - connected, S - static, O - OSPF
 
-Gateway of last resort is 192.0.2.1 to network 0.0.0.0
+Gateway of last resort is 10.1.1.254 to network 0.0.0.0
 
-S*    0.0.0.0/0 [1/0] via 192.0.2.1
+S*    0.0.0.0/0 [1/0] via 10.1.1.254
       10.0.0.0/8 is variably subnetted, 4 subnets, 3 masks
 C        10.1.1.0/24 is directly connected, GigabitEthernet0/0
 L        10.1.1.1/32 is directly connected, GigabitEthernet0/0
@@ -142,7 +142,7 @@ Two different numbers decide between routes that match equally well. Do not mix 
 - Set an AD on a static route as its last argument:
 
 ```
-R1(config)# ip route 10.2.0.0 255.255.0.0 192.0.2.9 130
+R1(config)# ip route 10.2.0.0 255.255.0.0 10.1.1.4 130
 ```
 
 - With OSPF at 110, this static route (AD 130) is hidden while OSPF has the prefix and appears when OSPF loses it.
