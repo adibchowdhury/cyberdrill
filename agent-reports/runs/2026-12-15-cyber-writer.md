@@ -81,3 +81,12 @@ finished: 2026-12-15T22:25:19Z
 - Module 9 Social Engineering and Insider Threats: https://github.com/adibchowdhury/cyberdrill/pull/116
 - Module 10 Physical Security (completes phase 1, sets path available): https://github.com/adibchowdhury/cyberdrill/pull/117 - merge after #116.
 - Stopped at two tasks; next run starts module 11.
+
+# [cyber-writer] 2026-12-15 did work
+started: 2026-12-15T23:20:44Z
+finished: 2026-12-15T23:26:01Z
+- Curriculum merged and phase 1 complete (modules 1-10 merged); no open feedback or requests.
+- Module 11 Hardening Windows: https://github.com/adibchowdhury/cyberdrill/pull/125
+- Module 12 Hardening Linux: https://github.com/adibchowdhury/cyberdrill/pull/126
+- Module 13 Malware and Ransomware Defence: https://github.com/adibchowdhury/cyberdrill/pull/127
+- Note: gh pr create is blocked (GraphQL); opened PRs with gh api REST.
