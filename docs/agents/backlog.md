@@ -30,7 +30,7 @@ One module per item. Lesson titles come from the curriculum JSON.
 
 - [ ] Fix the dependency vulnerabilities reported by `npm audit` and GitHub Dependabot (1 critical, 2 high, 1 low at last count).
 - [ ] Review the password reset and recovery flow (`app/auth/`, `lib/auth/recovery.ts`, `components/reset-password-form.tsx`) and report findings in the run log.
-- [ ] Review the `next` redirect parameter handling (`lib/auth/next.ts`) for open redirects and report findings in the run log.
+- [x] Review the `next` redirect parameter handling (`lib/auth/next.ts`) for open redirects and report findings in the run log.
 - [ ] Propose security headers (Content-Security-Policy, frame options, referrer policy) for `next.config.ts` in a pull request. This item allows changing `next.config.ts`.
 
 ## Simulator
