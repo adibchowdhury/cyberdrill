@@ -36,7 +36,7 @@ One module per item. Lesson titles come from the curriculum JSON.
 ## Simulator
 
 - [x] Windows module 12 project (Local Users & Groups): a working simulation where the learner creates local users and groups and sets membership with PowerShell and cmd, checked by the ticket panel.
-- [ ] Windows module 13 project (Access Control): NTFS permissions on folders, with `icacls` and the Security tab, checked by the ticket panel.
+- [x] Windows module 13 project (Access Control): NTFS permissions on folders, with `icacls` and the Security tab, checked by the ticket panel.
 
 ## Web engineer
 

@@ -1153,7 +1153,7 @@
             "slug": "fix-the-department-folder-permissions",
             "title": "Fix the Department Folder Permissions",
             "scenario": "Some staff get access denied while others see folders they should not. Redesign access and prove it works.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
