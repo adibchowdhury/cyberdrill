@@ -77,7 +77,7 @@ export function TcpHandshake() {
             <Show from={2} to={LOOP}>
               <Tag x={mid} y={rows[1] - 30} text="RST: connection refused" color={COLORS.red} size={13} />
             </Show>
-            {narrow ? null : <Label x={mid} y={rows[1] + 62} text="No reply at all instead? Something, often a firewall, is dropping the SYN." size={11.5} color={INK.muted} />}
+            {narrow ? null : <Label x={mid} y={rows[1] + 82} text="No reply at all instead? Something, often a firewall, is dropping the SYN." size={11.5} color={INK.muted} />}
           </>
         );
       }}
