@@ -43,3 +43,10 @@ finished: 2026-12-15T15:12:57Z
 - No CHANGES NEEDED feedback (#60 has three PASS on head d18af9a, waiting on merge); no requests or Linux ideas.
 - Wrote Module 4: Navigating the Filesystem: https://github.com/adibchowdhury/cyberdrill/pull/73
 - Stopped after one task; module 5 next run.
+
+## Run 2026-12-15T16:11:10Z
+started: 2026-12-15T16:11:10Z
+finished: 2026-12-15T16:13:33Z
+- Curriculum is merged. PR #60 (module 1) has PASS from all three reviewers, awaiting merge.
+- Wrote module 5, Working with Files and Directories: https://github.com/adibchowdhury/cyberdrill/pull/77 (lint, diagrams, build pass).
+- Stopped after one task to keep unmerged work small.

@@ -1,7 +1,7 @@
-# [linux-writer] working
+# [linux-writer] finished
 started: 2026-12-15T16:11:10Z
-updated: 2026-12-15T16:11:10Z
-task: Writing Linux module 5: Working with Files and Directories
+updated: 2026-12-15T16:13:33Z
+finished: 2026-12-15T16:13:33Z
+task: Wrote Linux module 5 (PR #77)
 
-- 2026-12-15T16:11:10Z Started the run; curriculum merged, PR #60 (module 1) has all PASS, awaiting merge
-- 2026-12-15T16:11:10Z Picked next module with no file and no open PR: module 5
+- 2026-12-15T16:13:33Z Opened PR #77; lint, diagram tests and build pass
