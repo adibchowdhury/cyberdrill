@@ -23,14 +23,14 @@ function diagramLessons() {
       const number = Number(file.match(/^(\d+)-/)?.[1]);
       if (!number) continue;
       const phase = curriculum.phases.find((p) => p.modules.some((m) => m.number === number));
-      const module = phase?.modules.find((m) => m.number === number);
-      if (!phase || !module) continue;
+      const mod = phase?.modules.find((m) => m.number === number);
+      if (!phase || !mod) continue;
       let lesson = 0;
       for (const line of readFileSync(join(lessonsDir, pathSlug, file), "utf8").split(/\r?\n/)) {
         const heading = line.match(/^## Lesson (\d+):/);
         if (heading) lesson = Number(heading[1]);
         const visual = line.match(/^\s*\{\{visual:([a-z0-9-]+)\}\}\s*$/);
-        if (visual && lesson) found.push({ url: `/path/${pathSlug}/${phase.slug}/${module.slug}/lessons/lesson-${lesson}`, id: visual[1] });
+        if (visual && lesson) found.push({ url: `/path/${pathSlug}/${phase.slug}/${mod.slug}/lessons/lesson-${lesson}`, id: visual[1] });
       }
     }
   }
