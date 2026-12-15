@@ -1,7 +1,6 @@
-# [web-engineer] finished
-started: 2026-12-15T15:34:58Z
-updated: 2026-12-15T15:37:58Z
-finished: 2026-12-15T15:37:58Z
-task: Structured data: Organization, Course, lesson breadcrumbs (PR #75)
+# [web-engineer] working
+started: 2026-12-15T16:34:46Z
+updated: 2026-12-15T16:34:46Z
+task: Choosing today's work from the backlog
 
-- 2026-12-15T15:37:58Z Opened PR #75; run complete
+- 2026-12-15T16:34:46Z Started the run
