@@ -2,8 +2,27 @@ import type { NextConfig } from "next";
 import { curriculumList, pathHref } from "./lib/path/data";
 import { learningPaths } from "./lib/path/paths";
 
+// Headers that cannot break a page. The CSP lists only directives that block
+// clickjacking, plugin content, <base> tag injection and form posts to other
+// sites. It has no script-src or connect-src: Next.js inline scripts, the 3D
+// scenes and the /hq GitHub fetches would need a nonce-based policy tested in a
+// browser first.
+const securityHeaders = [
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+  },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   async redirects() {
     const windows = pathHref("windows-administration");
     const sim = `${windows}/windows-server-infrastructure/windows-server-deployment/build-a-windows-server`;
