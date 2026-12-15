@@ -2,9 +2,26 @@
 
 The owner writes and orders this file. Agents take the first unchecked item in their section that has no open pull request (see `docs/agents/conventions.md`). To change priorities, reorder or add items here and merge the change to `main`.
 
+## Launch
+
+The target for the first paid version of CyberDrill, set by the owner on 2026-12-15. Every agent works on launch items in its own section before anything else; the sections below are already ordered that way. Target: mid-to-late January 2027.
+
+**In the first version**
+- Windows Administration phases 1 to 3 (modules 1 to 35) and Network Engineering phases 1 and 2 (modules 1 to 14): every lesson written, with its diagram, fact-checked.
+- A working simulation for every Windows project in modules 1 to 35 that can honestly be done in the simulated Windows Server (listed in the Simulator section). Projects that cannot (choosing an edition, installing Windows, imaging laptops, Remote Desktop Services) and the Network projects stay as planned tasks with honest copy.
+- Everything after those phases, and the other paths, stays Coming Soon.
+- Accessibility, page titles, sitemap and security reviews of sign-in done.
+
+**Only the owner (with Claude) can do these.** No agent takes them.
+- [ ] Choose the plans and prices, and what free visitors can see.
+- [ ] Set up the payment provider account and keys.
+- [ ] Save learner progress to the account (Supabase), not only the browser, so it follows a subscriber to every device.
+- [ ] Build sign-up to subscription, the paywall on paid lessons and simulations, and managing or cancelling a subscription.
+- [ ] Update the Terms and Privacy pages for paid subscriptions.
+
 ## Ideas
 
-Your idea lane for the lesson writer. Add one line per idea, like `- [ ] Intro to Active Directory for help desk staff`. Every night the lesson writer takes the first unchecked idea and turns it into a module. When this lane is empty it works through the planned modules below, and when those run out it invents an original module.
+Your idea lane for the lesson writer. Add one line per idea, like `- [ ] Intro to Active Directory for help desk staff`. Each run the lesson writer takes the first unchecked idea and turns it into a module. When this lane is empty it works through the planned modules below, and when those run out it invents an original module.
 
 ## Lesson writer
 
@@ -25,6 +42,23 @@ One module per item. Lesson titles come from the curriculum JSON.
 - [ ] Windows module 18: File & Printer Sharing (`windows-administration`, `18-file-and-printer-sharing.md`)
 - [ ] Windows module 19: Remote Administration (`windows-administration`, `19-remote-administration.md`)
 - [ ] Windows module 20: PowerShell Automation (`windows-administration`, `20-powershell-automation.md`)
+- [ ] Windows module 21: Windows Server Deployment (`windows-administration`, `21-windows-server-deployment.md`)
+- [ ] Windows module 22: Server Roles & Features (`windows-administration`, `22-server-roles-and-features.md`)
+- [ ] Windows module 23: Active Directory Fundamentals (`windows-administration`, `23-active-directory-fundamentals.md`)
+- [ ] Windows module 24: Active Directory Administration (`windows-administration`, `24-active-directory-administration.md`)
+- [ ] Windows module 25: Advanced Active Directory (`windows-administration`, `25-advanced-active-directory.md`)
+- [ ] Windows module 26: Group Policy Management (`windows-administration`, `26-group-policy-management.md`)
+- [ ] Windows module 27: DNS Administration (`windows-administration`, `27-dns-administration.md`)
+- [ ] Windows module 28: DHCP Administration (`windows-administration`, `28-dhcp-administration.md`)
+- [ ] Windows module 29: File Server Administration (`windows-administration`, `29-file-server-administration.md`)
+- [ ] Windows module 30: Print Server Administration (`windows-administration`, `30-print-server-administration.md`)
+- [ ] Windows module 31: Certificate Services (`windows-administration`, `31-certificate-services.md`)
+- [ ] Windows module 32: IIS Administration (`windows-administration`, `32-iis-administration.md`)
+- [ ] Windows module 33: Remote Desktop Services (`windows-administration`, `33-remote-desktop-services.md`)
+- [ ] Windows module 34: Windows Deployment (`windows-administration`, `34-windows-deployment.md`)
+- [ ] Windows module 35: Time Synchronization (`windows-administration`, `35-time-synchronization.md`)
+
+Everything above this line is in the launch. After it, continue with the next modules of each path in order.
 
 ## Security
 
@@ -38,6 +72,36 @@ Taken by security (Rosa): the security of the site's own code. Dependencies are 
 
 - [x] Windows module 12 project (Local Users & Groups): a working simulation where the learner creates local users and groups and sets membership with PowerShell and cmd, checked by the ticket panel.
 - [x] Windows module 13 project (Access Control): NTFS permissions on folders, with `icacls` and the Security tab, checked by the ticket panel.
+- [ ] Windows module 2 project (Prepare a PC for Windows 11): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 4 project (Configure a Workstation to Standard): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 5 project (Build a System Inventory Report): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 6 project (Organize a Department Drive): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 7 project (Add Storage to a Server): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 8 project (Fix a Setting Through the Registry): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 9 project (Find What Is Slowing the Server): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 10 project (Fix a Service That Will Not Start): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 11 project (Automate Nightly Maintenance): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 14 project (Roll Out a Business Application): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 15 project (Recover From a Bad Driver Update): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 16 project (Configure Networking for a New Office): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 17 project (Restore Connectivity for a Department): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 18 project (Set Up Shared Files and Printing): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 19 project (Manage Servers Without Leaving Your Desk): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 20 project (Automate New-Hire Setup): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 22 project (Prepare a Server for Its New Roles): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 23 project (Build the Company's First Domain): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 24 project (Onboard and Offboard Employees): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 25 project (Add a Branch Office Domain Controller): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 26 project (Standardize Workstations With Group Policy): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 27 project (Fix Name Resolution Across the Company): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 28 project (Set Up DHCP for a New Floor): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 29 project (Build a Departmental File Server): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 30 project (Centralize the Office Printers): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 31 project (Issue Certificates for Internal Services): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 32 project (Host the Company Intranet): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 35 project (Fix Time Drift Breaking Logons): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+
+All of these are in the launch. If a project cannot be done honestly in the simulator, say so in your run log and skip it; never fake a check.
 
 ## Web engineer
 
@@ -53,7 +117,7 @@ Taken by the lesson writer (curriculum developer). Every item follows `docs/agen
 
 ## Accessibility
 
-Taken by the web engineer, after the Web engineer section.
+Taken by the web engineer, after the Web engineer section. In the launch.
 
 - [ ] Audit and fix the homepage, `/path` and a path page.
 - [ ] Audit and fix a lesson page, including embedded visuals.
@@ -62,7 +126,7 @@ Taken by the web engineer, after the Web engineer section.
 
 ## SEO
 
-Paused: no SEO agent right now. These wait until SEO comes back closer to launch.
+Taken by the web engineer, after the Accessibility section. In the launch.
 
 - [ ] Give every public page a unique, truthful title and description, and canonical URLs.
 - [ ] Make `app/sitemap.ts` list every public page and published lesson; make sure `app/robots.ts` blocks account pages and `/hq`.

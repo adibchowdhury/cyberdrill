@@ -55,6 +55,9 @@ First follow "One run at a time" in the conventions.
 ## Requests
 <requests filed, taken and done in the last 24 hours, and open ones by agent, with links; flag stuck ones>
 
+## Launch
+<progress toward the "Launch" section of the backlog: launch modules written and merged out of the total, launch simulations merged out of the total, the other launch items, and the owner's launch items still open. Say whether the target date still looks reachable at today's pace, and why>
+
 ## Backlog
 <items left per section; flag any section with 3 or fewer>
 ```

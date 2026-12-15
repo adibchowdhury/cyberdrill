@@ -40,6 +40,8 @@ Only the owner merges. A builder with **three or more open pull requests** of it
 - **Everyone else** does one task a run.
 - When you tick a backlog item in several pull requests, a later one can conflict with `main` once an earlier one is merged. At the start of your next run, rebase any of your open pull requests that conflict with `main`, and push (this counts as fixing feedback).
 
+**The launch comes first.** The "Launch" section at the top of the backlog is the owner's target for the first paid version. Your section is ordered so launch work comes first; do not skip ahead to work outside the launch while launch items in your section are open. Never take an item in the Launch section's owner list.
+
 `docs/agents/backlog.md` is written by the owner. Never edit the backlog in your pull request except to tick off the item that pull request completes. The "Ideas" section is the owner's idea lane for the lesson writer (see its definition).
 
 ## Requests between agents
