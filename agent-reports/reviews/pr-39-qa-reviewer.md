@@ -1,6 +1,5 @@
 [qa-reviewer] verdict: PASS
-commit: 38709075ad011bc75628ffcbe77420bab16f5e2a
+commit: 30136580e41a2a90c8ec4f237b31f423a3ce98bc
 
-- CI passes. Allowed files: sequence-nav.tsx, a new e2e spec and the backlog tick. No change to diagram checks.
-- Accessibility: the two nav landmarks now have unique names and the prev/next links name their destination; link names start with the visible text (Previous/Next), so label-in-name (WCAG 2.5.3) holds. New e2e spec checks headings, landmarks and the labelled figure.
-- Minor, not blocking: the e2e spec depends on the network-engineering lesson-1 path existing.
+- CI passed on this commit. Rules and description are correct; backlog change only ticks the lesson-page audit.
+- sequence-nav.tsx gives the two nav landmarks unique names and the Previous/Next links names that start with their visible text (WCAG 2.5.3). e2e/a11y-lesson.spec.ts is new; no change to the owner's diagram checks.

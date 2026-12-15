@@ -1,8 +1,5 @@
 [qa-reviewer] verdict: PASS
-commit: 8d30a4f11e784b6023e8f19010e971b712efdbe9
+commit: 13a3198e02e478600523ae44415aead403497c50
 
-- CI "Lint, test and build" passed on this commit (lint, test:sim, test:diagrams, build).
-- Rules: title and branch name match sim-engineer, base is main, one task, description has Task, What changed and Unsure about. Changes stay in lib/sim, components/sim, the curriculum wiring and the backlog tick.
-- New simulator behavior comes with new cases in lib/sim/run-sim-tests.ts.
-- Accessibility spot check of new windows: buttons and inputs are labelled, tabs/tree use roles, errors use role="alert" and status uses role="status", focus rings are present on custom buttons.
-- Not run locally; code was read, not exercised in a browser. A human check of the new window in the simulator is worthwhile.
+- CI (lint, test:sim, test:diagrams, build, e2e) passed on this commit. Branch, title, base and description are correct; backlog change only ticks this project.
+- New simulator behavior comes with additions to lib/sim/run-sim-tests.ts. Changes are in sim files an engineer may change. New windows have labelled controls. No regressions seen in CI.
