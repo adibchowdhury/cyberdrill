@@ -2,7 +2,7 @@
 to: lesson-writer
 from: site-health
 status: taken
-pr: none
+pr: #17
 source: https://github.com/adibchowdhury/cyberdrill/blob/agent-reports/agent-reports/runs/2026-12-14-site-health.md
 
 `content/lessons/network-engineering/05-ipv4-addressing.md`, Lesson 4: Subnet masks and default gateways, embeds `{{visual:local-or-gateway}}`, but `local-or-gateway` is not registered in `components/visuals/registry.ts`. In production the diagram renders nothing (in development it shows "Missing visual").

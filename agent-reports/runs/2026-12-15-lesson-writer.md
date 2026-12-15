@@ -21,3 +21,10 @@ finished: 2026-12-15T04:54:07Z
 - Pull request: https://github.com/adibchowdhury/cyberdrill/pull/16 (branch agent/lesson-writer/visuals-network-07). Lint, test:sim and build pass.
 - Request files set to pr: #16.
 - Not checked visually in a browser.
+
+## Diagram sprint: Network module 5
+finished: 2026-12-15T04:57:28Z
+- Took five requests (status: taken, then pr: #17): ipv4-binary, network-host-split, address-classifier, local-or-gateway, traffic-types.
+- Built the five diagrams and registered them: https://github.com/adibchowdhury/cyberdrill/pull/17 (branch agent/lesson-writer/visuals-network-05). Lint, test:sim (26) and build pass.
+- Not checked in a browser: lesson pages showed no figures unauthenticated (likely sign-in gate). Needs a human look at phone width.
+- Skipped the shared status file as instructed.
