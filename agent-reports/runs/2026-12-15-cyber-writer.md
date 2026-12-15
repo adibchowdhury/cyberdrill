@@ -73,3 +73,11 @@ started: 2026-12-15T20:20:28Z
 finished: 2026-12-15T20:23:18Z
 - No feedback or requests. Wrote Cybersecurity module 5, Cryptography Basics (5 lessons): https://github.com/adibchowdhury/cyberdrill/pull/103
 - No diagrams embedded. Lint, diagram tests and build pass. One task this run.
+
+# [cyber-writer] 2026-12-15 did work
+started: 2026-12-15T22:20:44Z
+finished: 2026-12-15T22:25:19Z
+- Curriculum already merged; no open cyber-writer PRs, no feedback to fix.
+- Module 9 Social Engineering and Insider Threats: https://github.com/adibchowdhury/cyberdrill/pull/116
+- Module 10 Physical Security (completes phase 1, sets path available): https://github.com/adibchowdhury/cyberdrill/pull/117 - merge after #116.
+- Stopped at two tasks; next run starts module 11.
