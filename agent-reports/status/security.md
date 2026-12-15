@@ -1,8 +1,6 @@
-# [security] finished
-started: 2026-12-15T16:47:34Z
-updated: 2026-12-15T16:48:22Z
-finished: 2026-12-15T16:48:22Z
-task: Reviewed PRs 52, 72, 76, 77, 78, 80, 81
+# [security] working
+started: 2026-12-15T17:48:00Z
+updated: 2026-12-15T17:48:00Z
+task: Choosing which open PRs need a security review
 
-- 2026-12-15T16:47:34Z Started the run
-- 2026-12-15T16:48:22Z Reviews and run log written
+- 2026-12-15T17:48:00Z Started the run
