@@ -1935,6 +1935,214 @@ test("the other machines have no workstation settings", () => {
   assert.equal(createFrontDeskPc().registry[CRASH_KEY], undefined);
 });
 
+// ---------------------------------------------------------------- Software management project
+
+const SOFTWARE_PROJECT = ["windows-administration", "windows-foundations", "software-management", "roll-out-a-business-application"] as const;
+
+function softwareMachine() {
+  const project = findSimProject(...SOFTWARE_PROJECT);
+  assert.ok(project);
+  return { project, state: project.machine.create() };
+}
+
+function softwareStates(project: NonNullable<ReturnType<typeof findSimProject>>, state: MachineState) {
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function psRun(state: MachineState, line: string) {
+  const result = ps(state, "C:\\Users\\Administrator", line);
+  return { state: result.state, text: textOf(result.lines) };
+}
+
+const OLD_MSI = "C:\\Deploy\\Archive\\ExpenseTrack-2.4.1.msi";
+const NEW_MSI = "C:\\Deploy\\ExpenseTrack-3.2.msi";
+
+test("software project starts with old ExpenseTrack on two PCs and nothing done", () => {
+  const { project, state } = softwareMachine();
+  assert.equal(state.hostname, "FIN-PC01");
+  assert.deepEqual(softwareStates(project, state), { uninstall: false, install: false, winget: false, deploy: false, verify: false, document: false });
+  const listed = psRun(state, "Get-Package -Name ExpenseTrack");
+  assert.match(listed.text, /Name\s+Version\s+Source\s+ProviderName/);
+  assert.match(listed.text, /ExpenseTrack\s+2\.4\.1\s+msi/);
+  assert.match(psRun(state, "Get-Package -Name Nothing*").text, /No package found for 'Nothing\*'/);
+  assert.equal(lookup(state.fs, NEW_MSI).node?.type, "file");
+});
+
+test("msiexec /x removes the old version by package file or by product code", () => {
+  const { state } = softwareMachine();
+  const byFile = cmd(state, "C:\\", `msiexec /x ${OLD_MSI} /qn`);
+  assert.deepEqual(byFile.lines, []);
+  assert.equal(psRun(byFile.state, "Get-Package -Name ExpenseTrack*").text.includes("No package found"), true);
+  const byCode = psRun(state, "msiexec /x {7F3C2A10-5B6D-4E21-9A8C-1D2E3F405162} /qn");
+  assert.equal(byCode.text, "");
+  assert.equal(byCode.state.software?.programs.some((item) => item.name === "ExpenseTrack"), false);
+  const again = psRun(byCode.state, "msiexec /x {7F3C2A10-5B6D-4E21-9A8C-1D2E3F405162} /qn");
+  assert.equal(again.state.software?.programs.length, byCode.state.software?.programs.length);
+});
+
+test("msiexec /i installs ExpenseTrack 3.2 and a wizard install is not silent", () => {
+  const { project, state } = softwareMachine();
+  const removed = psRun(state, `msiexec /x ${OLD_MSI} /qn`).state;
+  const wizard = psRun(removed, `msiexec /i ${NEW_MSI}`);
+  assert.equal(softwareStates(project, wizard.state).install, false);
+  assert.equal(wizard.state.software?.programs.find((item) => item.name === "ExpenseTrack")?.interactive, true);
+  const quiet = psRun(removed, `msiexec /i ${NEW_MSI} /qn /norestart`);
+  assert.equal(quiet.text, "");
+  assert.deepEqual(softwareStates(project, quiet.state), { uninstall: true, install: true, winget: false, deploy: false, verify: false, document: false });
+  assert.match(psRun(quiet.state, "Get-Package -Name ExpenseTrack").text, /ExpenseTrack\s+3\.2\.0\s+msi/);
+});
+
+test("msiexec keeps both versions when the old one is not removed, and a missing file installs nothing", () => {
+  const { project, state } = softwareMachine();
+  const both = psRun(state, `msiexec /i ${NEW_MSI} /qn`).state;
+  assert.equal(both.software?.programs.filter((item) => item.name === "ExpenseTrack").length, 2);
+  assert.equal(softwareStates(project, both).uninstall, false);
+  assert.equal(softwareStates(project, both).install, false);
+  const missing = psRun(state, "msiexec /i C:\\Deploy\\Nope.msi /qn");
+  assert.equal(missing.state.software?.programs.length, state.software?.programs.length);
+  const process = psRun(state, "$p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/i C:\\Deploy\\Nope.msi /qn'");
+  assert.equal(psRun(process.state, "$p.ExitCode").text, "1619");
+  const ok = psRun(state, `$p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/i ${NEW_MSI} /qn /norestart'`);
+  assert.equal(psRun(ok.state, "$p.ExitCode").text, "0");
+  assert.equal(ok.state.software?.programs.some((item) => item.version === "3.2.0"), true);
+});
+
+test("msiexec writes a verbose log when asked", () => {
+  const { state } = softwareMachine();
+  const done = psRun(state, `msiexec /i ${NEW_MSI} /qn /l*v C:\\Deploy\\install.log`);
+  const log = lookup(done.state.fs, "C:\\Deploy\\install.log").node;
+  assert.equal(log?.type, "file");
+  assert.match(log?.type === "file" ? log.content ?? "" : "", /Installation completed successfully/);
+});
+
+test("winget installs, lists and refuses ambiguous or missing packages", () => {
+  const { project, state } = softwareMachine();
+  const found = psRun(state, "winget search sumatra");
+  assert.match(found.text, /Name\s+Id\s+Version\s+Source/);
+  assert.match(found.text, /SumatraPDF\s+SumatraPDF\.SumatraPDF/);
+  const installed = psRun(state, "winget install --id SumatraPDF.SumatraPDF --exact --silent --accept-package-agreements --accept-source-agreements");
+  assert.match(installed.text, /Found SumatraPDF \[SumatraPDF\.SumatraPDF\] Version/);
+  assert.match(installed.text, /Successfully installed$/);
+  assert.equal(softwareStates(project, installed.state).winget, true);
+  assert.match(psRun(installed.state, "winget list --id SumatraPDF.SumatraPDF").text, /SumatraPDF\s+SumatraPDF\.SumatraPDF\s+3\.5\.2\s+winget/);
+  assert.match(psRun(installed.state, "winget install --id SumatraPDF.SumatraPDF -e").text, /No available upgrade found/);
+  assert.equal(psRun(state, "winget install --id Nothing.Here -e").text, "No package found matching input criteria.");
+  assert.match(psRun(state, "winget install 7").text, /Found 7-Zip|Multiple packages/);
+  assert.match(psRun(state, "winget install a").text, /Multiple packages found matching input criteria/);
+  const removed = psRun(installed.state, "winget uninstall --id SumatraPDF.SumatraPDF");
+  assert.match(removed.text, /Successfully uninstalled/);
+  assert.equal(softwareStates(project, removed.state).winget, false);
+  assert.match(psRun(removed.state, "winget uninstall --id SumatraPDF.SumatraPDF").text, /No installed package found/);
+  assert.match(cmd(state, "C:\\", "winget source list").lines.join("\n"), /winget\s+https:\/\/cdn\.winget\.microsoft\.com\/cache/);
+  assert.equal(cmd(state, "C:\\", "winget --version").lines[0], "v1.9.25200");
+});
+
+test("Get-Package output can be filtered and Win32_Product lists MSI products", () => {
+  const { state } = softwareMachine();
+  assert.match(psRun(state, "Get-Package | Where-Object { $_.Name -like 'Expense*' } | Select-Object Name, Version").text, /ExpenseTrack\s+2\.4\.1/);
+  const products = psRun(state, "Get-CimInstance Win32_Product").text;
+  assert.match(products, /7F3C2A10-5B6D-4E21-9A8C-1D2E3F405162/);
+  assert.equal(products.includes("Microsoft Edge"), false);
+});
+
+test("Get-Package piped to Uninstall-Package removes an MSI program", () => {
+  const { state } = softwareMachine();
+  const removed = psRun(state, "Get-Package -Name ExpenseTrack | Uninstall-Package");
+  assert.equal(removed.state.software?.programs.some((item) => item.name === "ExpenseTrack"), false);
+  assert.match(removed.text, /ExpenseTrack\s+2\.4\.1/);
+});
+
+test("Invoke-Command runs on other PCs and results name the PC", () => {
+  const { state } = softwareMachine();
+  const names = psRun(state, "Invoke-Command -ComputerName FIN-PC02, FIN-PC03 -ScriptBlock { $env:COMPUTERNAME }");
+  assert.deepEqual(names.text.split("\n"), ["FIN-PC02", "FIN-PC03"]);
+  const listed = psRun(state, "Invoke-Command -ComputerName FIN-PC02,FIN-PC03 -ScriptBlock { Get-Package -Name 'ExpenseTrack*' }").text;
+  assert.match(listed, /PSComputerName/);
+  assert.match(listed, /PSComputerName\s*: FIN-PC02/);
+  assert.equal(listed.includes("FIN-PC03"), false);
+  assert.match(psRun(state, "Invoke-Command -ComputerName FIN-PC99 -ScriptBlock { hostname }").text, /\[FIN-PC99\] Connecting to remote server FIN-PC99 failed/);
+  assert.equal(psRun(state, "$env:COMPUTERNAME").text, "FIN-PC01");
+});
+
+test("remote installs need the installer staged, a share path fails and winget is not available", () => {
+  const { state } = softwareMachine();
+  const local = psRun(state, `Invoke-Command -ComputerName FIN-PC03 -ScriptBlock { msiexec /i ${NEW_MSI} /qn }`);
+  assert.equal(local.state.software?.pcs.find((pc) => pc.name === "FIN-PC03")?.programs.some((item) => item.name === "ExpenseTrack"), false);
+  const share = psRun(state, "Invoke-Command -ComputerName FIN-PC03 -ScriptBlock { msiexec /i \\\\FIN-PC01\\Deploy\\ExpenseTrack-3.2.msi /qn }");
+  assert.equal(share.state.software?.pcs.find((pc) => pc.name === "FIN-PC03")?.programs.some((item) => item.name === "ExpenseTrack"), false);
+  const winget = psRun(state, "Invoke-Command -ComputerName FIN-PC03 -ScriptBlock { winget list }");
+  assert.match(winget.text, /The term 'winget' is not recognized/);
+  const missing = psRun(state, "Copy-Item C:\\Deploy\\Nope.msi -Destination \\\\FIN-PC03\\C$\\Temp\\");
+  assert.match(missing.text, /Cannot find path/);
+  assert.match(psRun(state, `Copy-Item ${NEW_MSI} -Destination \\\\FIN-PC77\\C$\\Temp\\`).text, /network path was not found/);
+  const staged = psRun(state, `Copy-Item ${NEW_MSI} -Destination \\\\FIN-PC03\\C$\\Temp\\`);
+  assert.equal(staged.text, "");
+  const noUi = psRun(staged.state, "Invoke-Command -ComputerName FIN-PC03 -ScriptBlock { msiexec /i C:\\Temp\\ExpenseTrack-3.2.msi }");
+  assert.equal(noUi.state.software?.pcs.find((pc) => pc.name === "FIN-PC03")?.programs.some((item) => item.name === "ExpenseTrack"), false);
+  const installed = psRun(staged.state, "Invoke-Command -ComputerName FIN-PC03 -ScriptBlock { msiexec /i C:\\Temp\\ExpenseTrack-3.2.msi /qn /norestart }");
+  assert.equal(installed.state.software?.pcs.find((pc) => pc.name === "FIN-PC03")?.programs.some((item) => item.version === "3.2.0"), true);
+  assert.equal(installed.state.software?.programs.some((item) => item.version === "3.2.0"), false);
+  assert.equal(installed.state.hostname, "FIN-PC01");
+});
+
+test("a learner completes the roll out", () => {
+  const { project, state: start } = softwareMachine();
+  let state = start;
+  const step = (line: string) => {
+    const result = psRun(state, line);
+    state = result.state;
+    return result.text;
+  };
+  step(`msiexec /x ${OLD_MSI} /qn`);
+  assert.equal(softwareStates(project, state).uninstall, true);
+  step(`msiexec /i ${NEW_MSI} /qn /norestart`);
+  step("winget install --id SumatraPDF.SumatraPDF --exact --silent --accept-package-agreements --accept-source-agreements");
+  step("$pcs = Get-Content C:\\Deploy\\finance-pcs.txt");
+  assert.equal(state.psVars?.pcs?.items.length, 3);
+  const others = ["FIN-PC02", "FIN-PC03"];
+  for (const pc of others) step(`Copy-Item ${NEW_MSI} -Destination \\\\${pc}\\C$\\Temp\\`);
+  step("Invoke-Command -ComputerName FIN-PC02 -ScriptBlock { msiexec /x {7F3C2A10-5B6D-4E21-9A8C-1D2E3F405162} /qn }");
+  assert.equal(softwareStates(project, state).deploy, false);
+  step("Invoke-Command -ComputerName FIN-PC02, FIN-PC03 -ScriptBlock { msiexec /i C:\\Temp\\ExpenseTrack-3.2.msi /qn /norestart }");
+  assert.equal(softwareStates(project, state).deploy, true);
+  assert.equal(softwareStates(project, state).verify, false);
+  step("Get-Package -Name ExpenseTrack");
+  step("Invoke-Command -ComputerName FIN-PC02, FIN-PC03 -ScriptBlock { Get-Package -Name ExpenseTrack }");
+  assert.equal(softwareStates(project, state).verify, true);
+  assert.equal(softwareStates(project, state).document, false);
+  state = applyFs(state, { type: "fs.create", path: "C:\\Deploy\\install-notes.txt", cwd: "C:\\", item: "file", content: `msiexec /i ${NEW_MSI} /qn /norestart` }, now.toISOString()).state;
+  assert.deepEqual(softwareStates(project, state), { uninstall: true, install: true, winget: true, deploy: true, verify: true, document: true });
+});
+
+test("software project common mistakes do not pass", () => {
+  const { project, state } = softwareMachine();
+  // Notes without a silent switch do not count as documentation.
+  const loose = applyFs(state, { type: "fs.create", path: "C:\\Deploy\\install-notes.txt", cwd: "C:\\", item: "file", content: "I ran the installer." }, now.toISOString()).state;
+  assert.equal(softwareStates(project, loose).document, false);
+  // Installing a second time does not duplicate the program.
+  const once = psRun(state, `msiexec /i ${NEW_MSI} /qn`).state;
+  const twice = psRun(once, `msiexec /i ${NEW_MSI} /qn`).state;
+  assert.equal(twice.software?.programs.length, once.software?.programs.length);
+  // Checking the version before the last change does not count as confirming.
+  let late = psRun(state, `msiexec /x ${OLD_MSI} /qn`).state;
+  late = psRun(late, `msiexec /i ${NEW_MSI} /qn`).state;
+  late = psRun(late, "Get-Package -Name ExpenseTrack").state;
+  assert.equal(isVerifiedOn(late, "FIN-PC01"), true);
+  late = psRun(late, `msiexec /x ${NEW_MSI} /qn`).state;
+  assert.equal(isVerifiedOn(late, "FIN-PC01"), false);
+  assert.match(psRun(state, "msiexec /i").text, /^$/);
+});
+
+function isVerifiedOn(state: MachineState, host: string) {
+  return Boolean(state.software?.verified.includes(host));
+}
+
+test("software commands do nothing on machines without software state", () => {
+  const state = createWindowsServer2025();
+  assert.match(psRun(state, "winget list").text, /not recognized/);
+  assert.match(psRun(state, "Get-Package").text, /not recognized|Get-Package/);
+});
+
 void Promise.all(pending).then(() => {
   if (process.exitCode) process.exit(process.exitCode);
   console.log(`${passed} tests passed`);

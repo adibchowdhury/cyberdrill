@@ -11,6 +11,7 @@ import { storageCommand } from "./storage";
 import { netAccountCommand, psAccountCommand } from "./accounts";
 import { execCmd } from "./cmd";
 import { isTaskStatement, runTaskCmdlet, TASK_CMDLET_HELP } from "./tasks";
+import { enterRemote, findRemote, isInvokeCommand, isSoftwareStatement, leaveRemote, markVerified, parseInvoke, REMOTE_CWD, runSoftwareStatement, unreachable } from "./software";
 import { findService, psStartFailure, startService, stopService } from "./services";
 import { dotNetEnvironment, setxCommand } from "./regcmd";
 import type { Action, ConsoleLaunch, FsNode, MachineState, ShellContext, ShellResult, StartupType } from "./types";
@@ -241,6 +242,11 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (/^\$env:[A-Za-z_][A-Za-z0-9_]*$/i.test(raw) && tokenize(statement).length === 1) {
     return { state, cwd: ctx.cwd, lines: [envValue(state, raw.slice(5))], actions: [] };
   }
+  if (state.software) {
+    const soft = softwareStep(state, ctx, statement);
+    if (soft) return soft;
+    if (/^(?:\$[A-Za-z_]\w*\s*=\s*)?get-package\b/i.test(statement.trim())) state = markVerified(state);
+  }
   if (isTaskStatement(statement)) {
     const result = runTaskCmdlet(state, ctx, statement);
     return { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] };
@@ -292,6 +298,37 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
     return { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] };
   }
   return dispatch(canonical, label, parsed, state, ctx, raw);
+}
+
+function softwareStep(state: MachineState, ctx: ShellContext, statement: string): Step | null {
+  if (isInvokeCommand(state, statement)) {
+    const request = parseInvoke(state, statement);
+    if (typeof request === "string") return { state, cwd: ctx.cwd, lines: [request], actions: [] };
+    let current = state;
+    const lines: string[] = [];
+    for (const computer of request.computers) {
+      const pc = findRemote(current, computer);
+      if (!pc) {
+        lines.push(...unreachable(computer));
+        continue;
+      }
+      const remote = execPowerShell(enterRemote(current, pc), { ...ctx, cwd: REMOTE_CWD }, request.block);
+      current = leaveRemote(current, remote.state);
+      lines.push(...remote.lines);
+    }
+    if (request.assign) {
+      const next = structuredClone(current);
+      next.psVars = { ...(next.psVars ?? {}) };
+      next.psVars[request.assign] = { type: "scalar", items: lines.map((line) => (/^-?\d+$/.test(line) ? Number(line) : line)) };
+      return { state: next, cwd: ctx.cwd, lines: [], actions: [] };
+    }
+    return { state: current, cwd: ctx.cwd, lines, actions: [] };
+  }
+  if (isSoftwareStatement(state, statement)) {
+    const result = runSoftwareStatement(state, statement, ctx.cwd, ctx.now.toISOString());
+    return { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] };
+  }
+  return null;
 }
 
 function envValue(state: MachineState, name: string) {

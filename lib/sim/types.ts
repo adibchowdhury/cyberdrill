@@ -393,6 +393,31 @@ export type ScheduledTask = {
 
 export type TaskEvent = { time: string; id: number; task: string; title: string; message: string; result?: number };
 
+export type InstalledProgram = {
+  name: string;
+  version: string;
+  publisher: string;
+  // The MSI product code, for programs installed from an MSI package.
+  code: string | null;
+  provider: "msi" | "Programs";
+  wingetId: string | null;
+  // True when the installer ran with its wizard instead of silently.
+  interactive: boolean;
+};
+
+export type RemotePc = { name: string; programs: InstalledProgram[]; staged: string[] };
+
+export type SoftwareState = {
+  // Programs installed on this machine.
+  programs: InstalledProgram[];
+  // Other PCs reachable with PowerShell remoting.
+  pcs: RemotePc[];
+  // The PC a remote script block is running on, or null on this machine.
+  remote: string | null;
+  // PCs where the learner has listed the installed software since the last install or removal there.
+  verified: string[];
+};
+
 export type FirmwarePayload = { app: "firmware"; pc: string | null; tab: "main" | "boot" | "security" };
 
 export type MachineState = {
@@ -427,6 +452,7 @@ export type MachineState = {
   // The "All Tasks History" switch: the Task Scheduler operational log is off by default.
   taskHistory?: boolean;
   taskEvents?: TaskEvent[];
+  software?: SoftwareState;
 };
 
 export type FsCreate = {

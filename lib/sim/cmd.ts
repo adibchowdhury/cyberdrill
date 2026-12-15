@@ -8,6 +8,7 @@ import { regCommand } from "./registry";
 import { icaclsAce } from "./security";
 import { runNet, runSc } from "./services";
 import { runSchtasks, runWevtutil } from "./tasks";
+import { markVerified, msiexec, winget } from "./software";
 import { canReach, ipconfigLines, netshLines, pingLines } from "./network";
 import { parseCommand, splitStatements, tokenize } from "./parse";
 import { OS_BUILD } from "./types";
@@ -118,6 +119,15 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
   }
   if (command === "schtasks" || command === "schtasks.exe") {
     const result = runSchtasks(state, statement.trim(), stamp);
+    return { cwd, lines: result.lines, actions, clear: false, exit: false, state: result.state };
+  }
+  if (state.software && (command === "msiexec" || command === "msiexec.exe")) {
+    const result = msiexec(state, tokenize(statement).slice(1), cwd, stamp);
+    return { cwd, lines: [], actions, clear: false, exit: false, state: result.state };
+  }
+  if (state.software && (command === "winget" || command === "winget.exe")) {
+    const args = tokenize(statement).slice(1);
+    const result = winget(args[0]?.toLowerCase() === "list" ? markVerified(state) : state, args);
     return { cwd, lines: result.lines, actions, clear: false, exit: false, state: result.state };
   }
   if (command === "wevtutil" || command === "wevtutil.exe") {
@@ -413,6 +423,8 @@ function helpLines() {
     "PING       Sends ICMP echo requests.",
     "NETSH      Shows IPv4 interface configuration.",
     "SC         Queries and configures services.",
+    "MSIEXEC    Installs and removes Windows Installer (MSI) packages.",
+    "WINGET     Installs and manages software with the Windows Package Manager.",
     "SCHTASKS   Creates, runs, queries and deletes scheduled tasks.",
     "WEVTUTIL   Reads and configures event logs.",
     "NET        Manages services, users, local groups and account policy.",
