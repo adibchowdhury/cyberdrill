@@ -71,3 +71,10 @@ finished: 2026-12-15T19:13:30Z
 - Curriculum and modules 1-7 merged; no open PRs of mine, no feedback.
 - Wrote module 8, Pipes, Redirection and Text Tools (last of phase 1; set path to available): https://github.com/adibchowdhury/cyberdrill/pull/96 (lint, diagrams, build pass).
 - Stopped after one task to keep unmerged work small.
+
+# [linux-writer] 2026-12-15 did work
+started: 2026-12-15T20:10:47Z
+finished: 2026-12-15T20:14:30Z
+- No open PRs, feedback or requests. Wrote module 9 (Users and Groups): PR #101.
+- Wrote module 10 (File Permissions and Ownership): branch agent/linux-writer/linux-10-file-permissions-and-ownership.
+- Lint, test:diagrams, test:sim and build passed for both. Nothing went wrong.
