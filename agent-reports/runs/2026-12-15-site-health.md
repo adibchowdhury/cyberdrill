@@ -25,3 +25,13 @@ finished: 2026-12-15T09:35:03Z
 ## For the owner
 - Allow the production host (cyberdrill-five.vercel.app) in this routine's environment network settings so live-site checks can run. Secret and code scanning alerts are also not readable by the agent.
 - Production deployments are not recorded in GitHub's deployments API, which the site-health definition relies on to find the address.
+
+# [site-health] 2026-12-15 nothing to do (third run)
+health: amber - main is green (CI and Vercel deploy succeeded) and lint, test:sim (36) and build (803 pages) pass, but the live site is still unverified: the agent proxy refuses cyberdrill-five.vercel.app (HTTP 403), so status, speed, HTTPS redirect, certificate and headers could not be checked.
+started: 2026-12-15T09:45:50Z
+finished: 2026-12-15T09:47:02Z
+- main has not changed since the previous run. npm audit: 0 vulnerabilities. No open [site-health] pull requests, so no feedback to fix.
+- Made one GET to the live site; refused by the proxy. I did not work around it and made no further requests.
+- No pull request opened; no requests filed or taken. Dependency update is for Monday.
+## For the owner
+- Allow cyberdrill-five.vercel.app in this routine's environment network settings so live-site checks can run (same as the earlier run today).
