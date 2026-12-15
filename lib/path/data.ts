@@ -1,3 +1,6 @@
+import cloudCurriculumFile from "./curricula/cloud-administration.json";
+import cybersecurityCurriculumFile from "./curricula/cybersecurity.json";
+import linuxCurriculumFile from "./curricula/linux-administration.json";
 import networkCurriculumFile from "./curricula/network-engineering.json";
 import windowsCurriculumFile from "./curricula/windows-administration.json";
 
@@ -220,7 +223,8 @@ function toCurriculum(file: RawCurriculum): Curriculum {
 }
 
 const registry = new Map<string, Curriculum>(
-  [windowsCurriculumFile, networkCurriculumFile].map((file) => {
+  // Linux, Cybersecurity and Cloud start empty: their curriculum developers design them.
+  [windowsCurriculumFile, networkCurriculumFile, linuxCurriculumFile, cybersecurityCurriculumFile, cloudCurriculumFile].map((file) => {
     const curriculum = toCurriculum(file as RawCurriculum);
     return [curriculum.slug, curriculum];
   }),

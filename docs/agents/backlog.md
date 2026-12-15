@@ -16,12 +16,15 @@ The target for the first paid version of CyberDrill, set by the owner on 2026-12
 | Mon Jan 18 | **Public release** |
 
 **In the first version**
-- Windows Administration phases 1 to 3 (modules 1 to 35) and Network Engineering phases 1 and 2 (modules 1 to 14): every lesson written, with its diagram, fact-checked.
-- A working simulation for every Windows project in modules 1 to 35 that can honestly be done in the simulated Windows Server (listed in the Simulator section). Projects that cannot (choosing an edition, installing Windows, imaging laptops, Remote Desktop Services) and the Network projects stay as planned tasks with honest copy.
+- All five paths, each with its own curriculum developer:
+  - Windows Administration phases 1 to 3 (modules 1 to 35) and Network Engineering phases 1 and 2 (modules 1 to 14): every lesson written, with its diagrams, fact-checked.
+  - Linux Administration, Cybersecurity and Cloud Administration: the curriculum designed and approved by the owner, then at least phase 1 written in full. Each developer keeps going into phase 2 if the pace allows.
+- A working simulation for every Windows project in modules 1 to 35 that can honestly be done in the simulated Windows Server (listed in the Simulator section). Projects that cannot (choosing an edition, installing Windows, imaging laptops, Remote Desktop Services) and the projects of the other four paths stay as planned tasks with honest copy: there is no network, Linux or cloud simulator yet.
 - Everything after those phases, and the other paths, stays Coming Soon.
 - Accessibility, page titles, sitemap and security reviews of sign-in done.
 
 **Only the owner (with Claude) can do these.** No agent takes them.
+- [ ] Review and merge the Linux Administration, Cybersecurity and Cloud Administration curricula as soon as they are opened (their developers write no lessons until then).
 - [ ] Choose the plans and prices, and what free visitors can see.
 - [ ] Set up the payment provider account and keys.
 - [ ] Save learner progress to the account (Supabase), not only the browser, so it follows a subscriber to every device.
@@ -30,24 +33,18 @@ The target for the first paid version of CyberDrill, set by the owner on 2026-12
 
 ## Ideas
 
-Your idea lane for the lesson writer. Add one line per idea, like `- [ ] Intro to Active Directory for help desk staff`. Each run the lesson writer takes the first unchecked idea and turns it into a module. When this lane is empty it works through the planned modules below, and when those run out it invents an original module.
+Your idea lane for the curriculum developers. Add one line per idea, tagged with its path: `[windows]`, `[network]`, `[linux]`, `[cybersecurity]` or `[cloud]`, like `- [ ] [windows] Intro to Active Directory for help desk staff`. That path's developer takes it on its next run and turns it into a module; an untagged idea goes to the Windows developer.
 
 ## Lesson writer
 
-One module per item. Lesson titles come from the curriculum JSON.
+Windows Administration, taken by Maya (`lesson-writer`). One module per item. Lesson titles come from the curriculum JSON.
 
 - [x] Windows module 12: Local Users & Groups (`windows-administration`, `12-local-users-and-groups.md`)
-- [x] Network module 9: DNS (`network-engineering`, `09-dns.md`)
 - [ ] Windows module 13: Access Control (`windows-administration`, `13-access-control.md`)
-- [ ] Network module 10: DHCP (`network-engineering`, `10-dhcp.md`)
 - [ ] Windows module 14: Software Management (`windows-administration`, `14-software-management.md`)
-- [ ] Network module 11: NAT and PAT (`network-engineering`, `11-nat-and-pat.md`)
 - [ ] Windows module 15: Driver Management (`windows-administration`, `15-driver-management.md`)
-- [ ] Network module 12: Time and Network Management Protocols (`network-engineering`, `12-time-and-network-management-protocols.md`)
 - [ ] Windows module 16: Windows Networking (`windows-administration`, `16-windows-networking.md`)
-- [ ] Network module 13: Application Protocols (`network-engineering`, `13-application-protocols.md`)
 - [ ] Windows module 17: Network Troubleshooting (`windows-administration`, `17-network-troubleshooting.md`)
-- [ ] Network module 14: Network Device Fundamentals (`network-engineering`, `14-network-device-fundamentals.md`)
 - [ ] Windows module 18: File & Printer Sharing (`windows-administration`, `18-file-and-printer-sharing.md`)
 - [ ] Windows module 19: Remote Administration (`windows-administration`, `19-remote-administration.md`)
 - [ ] Windows module 20: PowerShell Automation (`windows-administration`, `20-powershell-automation.md`)
@@ -67,7 +64,44 @@ One module per item. Lesson titles come from the curriculum JSON.
 - [ ] Windows module 34: Windows Deployment (`windows-administration`, `34-windows-deployment.md`)
 - [ ] Windows module 35: Time Synchronization (`windows-administration`, `35-time-synchronization.md`)
 
-Everything above this line is in the launch. After it, continue with the next modules of each path in order.
+Everything above this line is in the launch. After it, continue with the next Windows modules in order.
+
+## Network writer
+
+Network Engineering, taken by Diego (`network-writer`). One module per item.
+
+- [x] Network module 9: DNS (`network-engineering`, `09-dns.md`)
+- [ ] Network module 10: DHCP (`network-engineering`, `10-dhcp.md`)
+- [ ] Network module 11: NAT and PAT (`network-engineering`, `11-nat-and-pat.md`)
+- [ ] Network module 12: Time and Network Management Protocols (`network-engineering`, `12-time-and-network-management-protocols.md`)
+- [ ] Network module 13: Application Protocols (`network-engineering`, `13-application-protocols.md`)
+- [ ] Network module 14: Network Device Fundamentals (`network-engineering`, `14-network-device-fundamentals.md`)
+
+Everything above this line is in the launch. After it, continue with the next Network modules in order.
+
+## Linux writer
+
+Linux Administration, taken by Priya (`linux-writer`).
+
+- [ ] Design the Linux Administration curriculum in `lib/path/curricula/linux-administration.json` (see "A new path" in `.claude/agents/linux-writer.md`). The owner approves it by merging.
+
+After the curriculum is merged, write its modules in order, lowest number first. Phase 1 is in the launch, and finishing it makes the path live.
+
+## Cyber writer
+
+Cybersecurity, taken by Omar (`cyber-writer`).
+
+- [ ] Design the Cybersecurity curriculum in `lib/path/curricula/cybersecurity.json` (see "A new path" in `.claude/agents/cyber-writer.md`). The owner approves it by merging.
+
+After the curriculum is merged, write its modules in order, lowest number first. Phase 1 is in the launch, and finishing it makes the path live.
+
+## Cloud writer
+
+Cloud Administration, taken by Lena (`cloud-writer`).
+
+- [ ] Design the Cloud Administration curriculum in `lib/path/curricula/cloud-administration.json` (see "A new path" in `.claude/agents/cloud-writer.md`). The owner approves it by merging.
+
+After the curriculum is merged, write its modules in order, lowest number first. Phase 1 is in the launch, and finishing it makes the path live.
 
 ## Security
 
@@ -118,7 +152,7 @@ All of these are in the launch. If a project cannot be done honestly in the simu
 
 ## Visuals
 
-Taken by the lesson writer (curriculum developer). Every item follows `docs/agents/diagram-standard.md`; the reference is the Network module 1 lesson 1 diagram, "An office network at work". The owner and Claude are rebuilding the existing Network diagrams in this style; do not rebuild an existing diagram. Take only the new diagrams below. One pull request per item.
+Each item is taken by the curriculum developer of its path (these three are Network Engineering, for `network-writer`). Every item follows `docs/agents/diagram-standard.md`; the reference is the Network module 1 lesson 1 diagram, "An office network at work". The owner and Claude are rebuilding the existing Network diagrams in this style; do not rebuild an existing diagram. Take only the new diagrams below. One pull request per item.
 
 - [ ] DNS resolution: a query going from client to resolver, root, TLD and authoritative server (Network module 9).
 - [ ] DHCP DORA exchange: Discover, Offer, Request, Acknowledge between a client and server (Network module 10).
@@ -160,7 +194,7 @@ Taken by the web engineer (the end-to-end tester retired on 2026-12-15).
 
 ## Content editing
 
-Taken by the lesson writer on Sundays.
+Taken on Sundays by the curriculum developer of each item's path.
 
 - [ ] Edit Windows Administration modules 1 to 5 for consistency and cross-links.
 - [ ] Edit Network Engineering modules 1 to 5 for consistency and cross-links.
