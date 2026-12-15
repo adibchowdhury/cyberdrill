@@ -7,3 +7,9 @@ finished: 2026-12-15T04:11:53Z
 
 ## For the owner
 - PR #3 needs re-review by technical-reviewer, qa-reviewer and security on the new commit.
+
+## Diagram sprint: Network module 8
+finished: 2026-12-15T04:53:50Z
+- Took requests 2026-12-15-visuals-builder-tcp-vs-udp, -sockets-connections and -traceroute-ttl (status taken, then pr: #15).
+- Built tcp-vs-udp, sockets-connections and traceroute-ttl in components/visuals/ and registered them. PR: https://github.com/adibchowdhury/cyberdrill/pull/15
+- lint, test:sim and build passed. Nothing went wrong.
