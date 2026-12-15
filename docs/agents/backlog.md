@@ -79,7 +79,7 @@ Paused: no performance agent right now. The web engineer fixes slow pages when s
 
 The end-to-end tester's last assignment. When it is done, the tester retires.
 
-- [ ] Set up Playwright with a smoke test that every public page loads without errors.
+- [x] Set up Playwright with a smoke test that every public page loads without errors.
 - [ ] Test opening a path, a module and a lesson, and that lesson progress saves.
 - [ ] Test sign up, log in and reset password forms: validation and error messages, without a real account.
 - [ ] Test that the simulator loads and accepts a PowerShell command.
