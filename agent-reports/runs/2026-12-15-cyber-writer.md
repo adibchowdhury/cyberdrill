@@ -6,3 +6,12 @@ finished: 2026-12-15T09:38:08Z
 
 ## For the owner
 - Review and merge PR #42 so lesson writing can start.
+
+# [cyber-writer] 2026-12-15 did work
+started: 2026-12-15T10:20:53Z
+finished: 2026-12-15T10:23:12Z
+- Fixed CHANGES NEEDED from technical-reviewer on PR #42 (https://github.com/adibchowdhury/cyberdrill/pull/42): renamed 4 clashing slugs, added modules for social engineering/insider, physical security, IoT/OT, SOAR and scripting (now 68 modules), softened the SC-900 claim, rebased on main. Lint and build pass.
+- No lessons written: the curriculum is not merged yet.
+
+## For the owner
+- PR #42 needs fresh reviews on the new head commit, then a merge.
