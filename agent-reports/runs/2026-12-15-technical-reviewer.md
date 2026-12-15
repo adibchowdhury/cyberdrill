@@ -97,3 +97,10 @@ started: 2026-12-15T19:40:46Z
 finished: 2026-12-15T19:41:59Z
 - Reviewed PRs #98 (Cloud 4), #97 (Cyber 4), #96 (Linux 8), #95 (Network 19), #94 (Windows 21): all PASS.
 - PRs 72, 54, 47 already had PASS reviews at their current heads.
+
+# [technical-reviewer] 2026-12-15 did work
+started: 2026-12-15T20:40:36Z
+finished: 2026-12-15T20:42:07Z
+- Reviewed #99 (Windows 22): CHANGES NEEDED - Lesson 5 wrongly says uninstalling a role removes the prerequisite features it needed.
+- Reviewed #100 (Network 20), #101 (Linux 9), #102 (Linux 10), #103 (Cyber 5), #104 (Cloud 5): PASS, with optional notes.
+- Nothing went wrong. No requests filed.
