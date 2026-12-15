@@ -150,9 +150,9 @@ The manager merges, so finished work does not wait for the owner. Each run it go
 
 - The title starts with an agent name in brackets, the branch is `agent/<that agent>/...` and the base is `main`.
 - Every required verdict (above) is `PASS` and names the pull request's current head commit.
-- CI passes on that head commit, and GitHub reports the pull request mergeable with no conflicts.
+- CI ("Lint, test and build") passes on that head commit, and GitHub reports the pull request mergeable with no conflicts. Agent branches get no Vercel preview (`vercel.json` turns them off to stay inside Vercel's daily deployment limit), so ignore a missing or failing Vercel status on a pull request; CI's build is the check that counts. A failing Vercel status on `main` is not a reason to stop merging, but put it in the report.
 - Every changed file is one its author may change (see "Which files each agent may change").
-- It changes none of the **owner-only files**: `.github/`, `.claude/`, `AGENTS.md`, `docs/agents/conventions.md`, `.env*`, `next.config.ts`, `proxy.ts`, `lib/supabase/`, `app/auth/`, `package.json`, `package-lock.json`, or anything about payments, subscriptions or accounts. Those stay under "Ready for you to merge" in the report for the owner.
+- It changes none of the **owner-only files**: `.github/`, `.claude/`, `AGENTS.md`, `docs/agents/conventions.md`, `.env*`, `next.config.ts`, `vercel.json`, `proxy.ts`, `lib/supabase/`, `app/auth/`, `package.json`, `package-lock.json`, or anything about payments, subscriptions or accounts. Those stay under "Ready for you to merge" in the report for the owner.
 - `main` itself is green: if CI failed on the latest commit of `main`, merge nothing, and put the failure at the top of the owner's to-do.
 
 Merge with a squash merge and delete the branch (`gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`). After each merge, look again before the next one: an earlier merge can leave the next pull request conflicting, which its author rebases on its next run. Never merge with a failing or missing check, never bypass a check, never push to `main`, never close a pull request. If the merge is refused (permissions, conflicts), leave it for the owner and say why in the report.
