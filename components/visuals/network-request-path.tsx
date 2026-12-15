@@ -1,6 +1,6 @@
 "use client";
 
-import { NetworkMap, type MapFlow, type MapLink, type MapNode, type MapZone } from "@/components/visuals/network-map";
+import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapZone } from "@/components/visuals/network-map";
 
 // An office network at work: the four things lesson 1 says networks are for.
 const nodes: MapNode[] = [
@@ -19,8 +19,8 @@ const nodes: MapNode[] = [
 ];
 
 const links: MapLink[] = [
-  { from: "laptop", to: "ap", wireless: true },
-  { from: "phone", to: "ap", wireless: true },
+  { from: "laptop", to: "ap", kind: "wireless" },
+  { from: "phone", to: "ap", kind: "wireless" },
   { from: "ap", to: "switch" },
   { from: "pc", to: "switch" },
   { from: "printer", to: "switch" },
@@ -38,10 +38,12 @@ const zones: MapZone[] = [
 ];
 
 const flows: MapFlow[] = [
-  { path: ["laptop", "ap", "switch", "router", "firewall", "internet", "web"], roundTrip: true, color: "#60a5fa", label: "Opening a website", delay: 0 },
-  { path: ["pc", "switch", "printer"], color: "#fbbf24", label: "Printing", delay: 1.2 },
-  { path: ["pc", "switch", "files"], roundTrip: true, color: "#4ade80", label: "Opening a shared file", delay: 2.6 },
-  { path: ["phone", "ap", "switch", "router", "firewall", "internet", "call"], roundTrip: true, color: "#e879f9", label: "A video call", delay: 3.4 },
+  { path: ["laptop", "ap", "switch", "router", "firewall", "internet", "web"], roundTrip: true, speed: 210, color: COLORS.blue, label: "Opening a website", at: 0 },
+  { path: ["pc", "switch", "printer"], color: COLORS.amber, label: "Printing", at: 1.2, count: 3 },
+  { path: ["pc", "switch", "files"], roundTrip: true, color: COLORS.green, label: "Opening a shared file", at: 3 },
+  { path: ["phone", "ap", "switch", "router", "firewall", "internet", "call"], roundTrip: true, speed: 210, color: COLORS.pink, label: "A video call", at: 4.2 },
+  { path: ["pc", "switch", "printer"], color: COLORS.amber, label: "Printing", at: 7.4, count: 3 },
+  { path: ["pc", "switch", "files"], roundTrip: true, color: COLORS.green, label: "Opening a shared file", at: 9 },
 ];
 
 export function NetworkRequestPath() {

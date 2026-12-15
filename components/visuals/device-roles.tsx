@@ -1,113 +1,60 @@
 "use client";
 
-import { useState } from "react";
-import { Detail, VisualFrame } from "@/components/visuals/frame";
-import { Glyph, type GlyphName } from "@/components/visuals/glyphs";
+import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapZone } from "@/components/visuals/network-map";
 
-const devices: { id: string; name: string; glyph: GlyphName; job: string; layer: string; checks: string }[] = [
-  {
-    id: "switch",
-    name: "Switch",
-    glyph: "switch",
-    job: "Connects devices within a LAN and forwards frames using MAC addresses.",
-    layer: "Layer 2",
-    checks: "Forwards each frame by its destination MAC address.",
-  },
-  {
-    id: "router",
-    name: "Router",
-    glyph: "router",
-    job: "Connects different networks and forwards packets using IP addresses. The default gateway is a router.",
-    layer: "Layer 3",
-    checks: "Forwards each packet by its destination IP address.",
-  },
-  {
-    id: "firewall",
-    name: "Firewall",
-    glyph: "firewall",
-    job: "Filters traffic between networks according to security rules.",
-    layer: "Layers 3 and 4",
-    checks: "Checks the traffic against its security rules.",
-  },
-  {
-    id: "ap",
-    name: "Access point",
-    glyph: "ap",
-    job: "Connects Wi-Fi devices to the wired network.",
-    layer: "Layer 2",
-    checks: "Bridges Wi-Fi clients onto the wired LAN.",
-  },
-  {
-    id: "wlc",
-    name: "Wireless controller",
-    glyph: "controller",
-    job: "Centrally manages many access points.",
-    layer: "Manages the layer 2 access points",
-    checks: "Checks and pushes configuration to the access points.",
-  },
-  {
-    id: "modem",
-    name: "Modem / ONT",
-    glyph: "modem",
-    job: "Connects to the service provider line: cable, DSL, or fiber.",
-    layer: "Layer 1",
-    checks: "Converts the provider signal for the local network.",
-  },
-  {
-    id: "lb",
-    name: "Load balancer",
-    glyph: "balancer",
-    job: "Spreads traffic across several servers.",
-    layer: "Layer 4",
-    checks: "Forwards each request to one of the servers.",
-  },
+// Every common device in its place, with its job written underneath.
+const nodes: MapNode[] = [
+  { id: "laptop", glyph: "laptop", label: "Laptop", wide: { x: 70, y: 95 }, narrow: { x: 40, y: 560 } },
+  { id: "ap", glyph: "ap", label: "Access point", detail: "Wi-Fi to wired", wide: { x: 200, y: 95 }, narrow: { x: 150, y: 560 } },
+  { id: "pc", glyph: "host", label: "PC", wide: { x: 70, y: 215 }, narrow: { x: 40, y: 460 } },
+  { id: "switch", glyph: "switch", label: "Switch", detail: "forwards by MAC", wide: { x: 200, y: 215 }, narrow: { x: 150, y: 460 } },
+  { id: "wlc", glyph: "controller", label: "WLAN controller", detail: "manages APs", wide: { x: 200, y: 330 }, narrow: { x: 268, y: 560 } },
+  { id: "router", glyph: "router", label: "Router", detail: "forwards by IP", wide: { x: 330, y: 215 }, narrow: { x: 268, y: 460 } },
+  { id: "firewall", glyph: "firewall", label: "Firewall", detail: "filters traffic", wide: { x: 450, y: 215 }, narrow: { x: 268, y: 352 } },
+  { id: "modem", glyph: "modem", label: "Modem / ONT", detail: "provider's line", wide: { x: 545, y: 110 }, narrow: { x: 268, y: 254 } },
+  { id: "inet", glyph: "cloud", label: "Internet", wide: { x: 683, y: 100 }, narrow: { x: 72, y: 254 } },
+  { id: "lb", glyph: "balancer", label: "Load balancer", detail: "spreads traffic", wide: { x: 680, y: 250 }, narrow: { x: 170, y: 126 } },
+  { id: "s1", glyph: "server", label: "Web server", wide: { x: 625, y: 345 }, narrow: { x: 70, y: 46 } },
+  { id: "s2", glyph: "server", label: "Web server", wide: { x: 735, y: 345 }, narrow: { x: 270, y: 46 } },
+];
+
+const links: MapLink[] = [
+  { from: "laptop", to: "ap", kind: "wireless" },
+  { from: "ap", to: "switch" },
+  { from: "pc", to: "switch" },
+  { from: "wlc", to: "switch" },
+  { from: "switch", to: "router" },
+  { from: "router", to: "firewall" },
+  { from: "firewall", to: "modem" },
+  { from: "modem", to: "inet" },
+  { from: "inet", to: "lb" },
+  { from: "lb", to: "s1" },
+  { from: "lb", to: "s2" },
+];
+
+const zones: MapZone[] = [
+  { label: "Office", tone: "lan", wide: { x: 14, y: 14, w: 382, h: 384 }, narrow: { x: 8, y: 408, w: 324, h: 214 } },
+  { label: "Internet", tone: "internet", wide: { x: 600, y: 14, w: 166, h: 150 }, narrow: { x: 8, y: 206, w: 132, h: 96 } },
+  { label: "Data center", tone: "lan2", wide: { x: 580, y: 186, w: 196, h: 212 }, narrow: { x: 8, y: 8, w: 324, h: 188 } },
+];
+
+const out = ["switch", "router", "firewall", "modem", "inet", "lb"];
+const flows: MapFlow[] = [
+  { path: ["laptop", "ap", ...out, "s1"], roundTrip: true, speed: 200, color: COLORS.blue, label: "A request, shared between two servers", at: 0 },
+  { path: ["inet", "modem", "firewall"], color: COLORS.red, label: "Unwanted traffic, blocked by the firewall", at: 3, drop: true },
+  { path: ["pc", ...out, "s2"], roundTrip: true, speed: 200, color: COLORS.blue, label: "A request, shared between two servers", at: 5 },
 ];
 
 export function DeviceRoles() {
-  const [selected, setSelected] = useState(devices[0].id);
-  const device = devices.find((item) => item.id === selected) ?? devices[0];
-
   return (
-    <VisualFrame
+    <NetworkMap
       title="What each device does"
-      caption="The role tells you what a device forwards or checks, and which layer to test."
-      description="A grid of network devices. Choosing one shows its job, the OSI layer it mainly works at, and what it forwards or checks."
-    >
-      <div className="grid grid-cols-2 gap-2 min-[720px]:grid-cols-4">
-        {devices.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={item.id === selected}
-            onClick={() => setSelected(item.id)}
-            className={`cursor-pointer rounded-lg border px-2 py-2 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface min-h-11 ${
-              item.id === selected ? "border-accent bg-selected" : "border-line bg-background hover:border-accent"
-            }`}
-          >
-            <span className="mx-auto flex justify-center">
-              <Glyph name={item.glyph} />
-            </span>
-            <span className="mt-1 block text-[13px] font-medium text-foreground">{item.name}</span>
-          </button>
-        ))}
-      </div>
-      <div className="mt-3" aria-live="polite">
-        <Detail>
-          <p className="font-semibold">{device.name}</p>
-          <p className="mt-1">
-            <span className="text-muted">Job. </span>
-            {device.job}
-          </p>
-          <p className="mt-1">
-            <span className="text-muted">OSI layer. </span>
-            {device.layer}
-          </p>
-          <p className="mt-1">
-            <span className="text-muted">Forwards or checks. </span>
-            {device.checks}
-          </p>
-        </Detail>
-      </div>
-    </VisualFrame>
+      description="An office network with an access point, switch, WLAN controller, router, firewall and modem, connected through the internet to a load balancer in front of two web servers. Requests are shared between the servers, and unwanted traffic is blocked at the firewall."
+      nodes={nodes}
+      links={links}
+      zones={zones}
+      flows={flows}
+      size={{ wide: [780, 410], narrow: [340, 632] }}
+    />
   );
 }
