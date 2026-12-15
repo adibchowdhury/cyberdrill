@@ -44,7 +44,19 @@ One module per item. Lesson titles come from the curriculum JSON.
 
 ## Visuals
 
-Taken by the lesson writer (curriculum developer).
+Taken by the lesson writer (curriculum developer). Every item follows `docs/agents/diagram-standard.md`; the reference is the Network module 1 lesson 1 diagram. Rebuilds replace the old component in place, keeping its id, so the lesson needs no change. One pull request per item.
+
+- [ ] Rebuild `arp-exchange` (Network module 3) as a NetworkScene: a host broadcasts "Who has 192.168.1.1?" to every device on the switch, only the router replies, and the host's ARP cache fills in.
+- [ ] Rebuild `switch-mac-learning` (Network module 3) as a NetworkScene: frames arrive on switch ports, the MAC table fills in row by row, the first frame floods and later frames go to one port.
+- [ ] Rebuild `local-or-gateway` (Network module 5) as a NetworkScene: two scenarios side by side in steps, one where the packet goes straight to a host on the same subnet and one where it goes to the default gateway; keep the address check as an optional extra below the picture.
+- [ ] Rebuild `tcp-handshake` (Network module 8) as a NetworkScene: SYN, SYN-ACK and ACK travel between client and server, with sequence and acknowledgement numbers changing in the packet panel.
+- [ ] Rebuild `traceroute-ttl` (Network module 8) as a NetworkScene: probes with TTL 1, 2, 3 die at each router in turn, each router sends back "time exceeded", and the trace output builds up line by line.
+- [ ] Rebuild `slaac-sequence` (Network module 7) as a NetworkScene: router advertisement, the host building its address, then duplicate address detection.
+- [ ] Rebuild `traffic-types` (Network module 5) as a NetworkScene: the same network shown three times, with unicast going to one host, broadcast to all and multicast to a group.
+- [ ] Rebuild `broadcast-domains` (Network module 3) as a NetworkScene: a broadcast spreads through switches and stops at the router.
+- [ ] Rebuild `lan-wan-map` and `device-roles` (Network module 1) as pictures: an office LAN joined to a branch over a WAN, and each device's job shown in place on the network.
+- [ ] Rebuild `packetization` and `encapsulation-stepper` (Network modules 1 and 2) as drawings: data split into numbered packets that travel and reassemble, and headers wrapping the data layer by layer.
+- [ ] Review the calculator-style diagrams (`ipv4-binary`, `network-host-split`, `address-classifier`, `prefix-size`, `subnet-splitter`, `block-size-finder`, `vlsm-allocator`, `summarization-bits`, `ipv6-shortener`, `ipv6-address-types`) and redraw each so the picture comes first: address blocks as bars split into subnets, bits as tiles that flip. Inputs may stay below the picture. One pull request per module.
 
 - [ ] DNS resolution: a step-through of a query going from client to resolver, root, TLD and authoritative server (Network module 9).
 - [ ] DHCP DORA exchange: Discover, Offer, Request, Acknowledge between a client and server (Network module 10).

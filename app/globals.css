@@ -540,3 +540,21 @@ html {
     animation: none;
   }
 }
+
+/* NetworkScene: the cable a packet is travelling on. */
+.scene-flow {
+  stroke-dasharray: 8 6;
+  animation: scene-flow 0.7s linear infinite;
+}
+
+@keyframes scene-flow {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-flow {
+    animation: none;
+  }
+}
