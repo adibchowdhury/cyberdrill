@@ -88,3 +88,4 @@ finished: 2026-12-15T15:05:36Z
 - Fixed feedback: none (PRs #52, #63, #68 all PASS).
 - Wrote Windows module 18: File & Printer Sharing: https://github.com/adibchowdhury/cyberdrill/pull/72
 - Unsure items (printer share cmdlet syntax, New-PSDrive -Persist) listed in the PR.
+- Technical review of PR #72 said CHANGES NEEDED (share default permissions wording; redundant Everyone revoke). Fix commit 76338f6 is on the branch and covers both; waiting on re-review and CI.
