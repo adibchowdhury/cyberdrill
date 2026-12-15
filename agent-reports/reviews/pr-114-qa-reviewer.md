@@ -1,5 +1,7 @@
 [qa-reviewer] verdict: PASS
-commit: 5c739a94e7dd61c5b9ed3c81d42b15607555ed0e
+commit: 1f900ddfc18cb81f9d9ccbc2344131e4c4b3ecec
 
-- Rules: title, branch, base main, Task/What changed/Unsure about present, files within author scope.
-- Lesson markdown only. CI green; headings and fences fine.
+- Re-reviewed: head commit changed since the earlier review. CI passed on this commit; mergeable, base main.
+- Rules: branch, title, description and the one added lesson file in the network path are correct.
+- Lesson markdown: `# Module 22` heading, five `## Lesson` headings match the curriculum JSON, fences closed, no visual ids.
+- No code changes, so no accessibility review needed.
