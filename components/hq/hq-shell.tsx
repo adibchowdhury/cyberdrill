@@ -1,14 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ChevronDown, CloudRain, Moon, RefreshCw, Sun, Volume2, VolumeX } from "lucide-react";
+import { ChevronDown, CloudRain, Moon, RefreshCw, SlidersHorizontal, Sun, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HqPanel } from "@/components/hq/hq-panel";
 import type { HoverInfo, Selection } from "@/components/hq/office-scene";
 import { AGENTS, type AgentId } from "@/lib/hq/agents";
 import { ownerTodos } from "@/lib/hq/todos";
 import { CLEAR_WEATHER, loadWeather, type Weather } from "@/components/hq/ambient";
-import { useHqSound } from "@/components/hq/hq-sound";
+import { DEFAULT_SOUNDS, loadSoundChoices, saveSoundChoices, useHqSound, type SoundChoices } from "@/components/hq/hq-sound";
+import { SoundPanel } from "@/components/hq/sound-panel";
 import { agentStatus, isLive, formatClock, formatMinutes, loadHqData, minuteOfDay, sunPosition, type AgentStatus, type HqData } from "@/lib/hq/data";
 
 const HqCanvas = dynamic(() => import("@/components/hq/hq-canvas").then((mod) => mod.HqCanvas), {
@@ -33,6 +34,11 @@ export function HqShell() {
   const tooltip = useRef<HTMLDivElement>(null);
   const [weather, setWeather] = useState<Weather>(CLEAR_WEATHER);
   const [sound, setSound] = useState(false);
+  // Which sounds are on and how loud, as the owner last left them (only read in the browser; the panel starts closed).
+  const [soundChoices, setSoundChoices] = useState<{ choices: SoundChoices; volume: number }>(() =>
+    typeof window === "undefined" ? { choices: DEFAULT_SOUNDS, volume: 1 } : loadSoundChoices(),
+  );
+  const [soundsOpen, setSoundsOpen] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -105,7 +111,21 @@ export function HqShell() {
   // Night by the sun (or by the time slider), for crickets instead of phones.
   const night = sceneNow ? sunPosition(sceneNow).altitude < -0.05 : false;
   // At night someone off shift is always tapping away on a laptop in the lounge, on top of whoever is working.
-  useHqSound({ enabled: sound, typing: working + (night ? 1 : 0), night, sleeping: night ? AGENTS.length - working : 0, raining, printing: statuses.manager.state === "working", ready });
+  const previewSound = useHqSound({
+    enabled: sound,
+    typing: working + (night ? 1 : 0),
+    night,
+    sleeping: night ? AGENTS.length - working : 0,
+    raining,
+    printing: statuses.manager.state === "working",
+    ready,
+    choices: soundChoices.choices,
+    volume: soundChoices.volume,
+  });
+  const updateSounds = (next: { choices: SoundChoices; volume: number }) => {
+    setSoundChoices(next);
+    saveSoundChoices(next.choices, next.volume);
+  };
 
   return (
     <div className="fixed inset-x-0 top-16 bottom-0 flex flex-col bg-background">
@@ -195,6 +215,18 @@ export function HqShell() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setSoundsOpen((open) => !open)}
+                  aria-label="Choose which sounds play"
+                  aria-expanded={soundsOpen}
+                  title="Sounds"
+                  className={`grid h-7 w-7 place-items-center rounded-md border border-line outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent ${
+                    soundsOpen ? "bg-raised" : ""
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
                   onClick={() => void refresh()}
                   disabled={loading}
                   aria-label="Refresh from GitHub"
@@ -203,6 +235,22 @@ export function HqShell() {
                   <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
                 </button>
               </div>
+              {soundsOpen ? (
+                <SoundPanel
+                  enabled={sound}
+                  choices={soundChoices.choices}
+                  volume={soundChoices.volume}
+                  onToggle={() => setSound((on) => !on)}
+                  onChoose={(id, on) => updateSounds({ ...soundChoices, choices: { ...soundChoices.choices, [id]: on } })}
+                  onVolume={(volume) => updateSounds({ ...soundChoices, volume })}
+                  onPreview={(id) => {
+                    // Playing one turns the sound on, so the owner hears it.
+                    setSound(true);
+                    previewSound(id);
+                  }}
+                  onReset={() => updateSounds({ choices: { ...DEFAULT_SOUNDS }, volume: 1 })}
+                />
+              ) : null}
             </div>
           ) : null}
         </div>
