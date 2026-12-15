@@ -81,7 +81,7 @@ The end-to-end tester's last assignment. When it is done, the tester retires.
 
 - [x] Set up Playwright with a smoke test that every public page loads without errors.
 - [x] Test opening a path, a module and a lesson, and that lesson progress saves.
-- [ ] Test sign up, log in and reset password forms: validation and error messages, without a real account.
+- [x] Test sign up, log in and reset password forms: validation and error messages, without a real account.
 - [ ] Test that the simulator loads and accepts a PowerShell command.
 
 ## Content editing
