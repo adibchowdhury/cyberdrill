@@ -1,7 +1,6 @@
-# [web-engineer] finished
-started: 2026-12-15T13:34:44Z
-updated: 2026-12-15T13:36:24Z
-finished: 2026-12-15T13:36:24Z
-task: Block /hq in robots.txt, add crawler test (PR #67)
+# [web-engineer] working
+started: 2026-12-15T14:34:51Z
+updated: 2026-12-15T14:34:51Z
+task: Choosing today's work from the backlog
 
-- 2026-12-15T13:36:24Z Opened PR #67; run complete
+- 2026-12-15T14:34:51Z Started the run
