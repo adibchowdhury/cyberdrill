@@ -1,8 +1,6 @@
-# [security] finished
-started: 2026-12-15T14:47:24Z
-updated: 2026-12-15T14:55:00Z
-finished: 2026-12-15T14:55:00Z
-task: Reviewed PRs 68-71 and audited the password reset flow
+# [security] working
+started: 2026-12-15T15:47:29Z
+updated: 2026-12-15T15:47:29Z
+task: Choosing today's work: reviewing open PRs without a current security review
 
-- 2026-12-15T14:47:24Z Started the run
-- 2026-12-15T14:55:00Z Reviews and audit written
+- 2026-12-15T15:47:29Z Started the run
