@@ -376,6 +376,7 @@ export type FsAcl = {
   cwd: string;
   grant?: string;
   deny?: string;
+  replace?: boolean;
   removePrincipal?: string;
   inheritance?: "e" | "d" | "r";
   reset?: boolean;

@@ -10,8 +10,8 @@ Your idea lane for the lesson writer. Add one line per idea, like `- [ ] Intro t
 
 One module per item. Lesson titles come from the curriculum JSON.
 
-- [ ] Windows module 12: Local Users & Groups (`windows-administration`, `12-local-users-and-groups.md`)
-- [ ] Network module 9: DNS (`network-engineering`, `09-dns.md`)
+- [x] Windows module 12: Local Users & Groups (`windows-administration`, `12-local-users-and-groups.md`)
+- [x] Network module 9: DNS (`network-engineering`, `09-dns.md`)
 - [ ] Windows module 13: Access Control (`windows-administration`, `13-access-control.md`)
 - [ ] Network module 10: DHCP (`network-engineering`, `10-dhcp.md`)
 - [ ] Windows module 14: Software Management (`windows-administration`, `14-software-management.md`)
@@ -36,11 +36,11 @@ One module per item. Lesson titles come from the curriculum JSON.
 ## Simulator
 
 - [x] Windows module 12 project (Local Users & Groups): a working simulation where the learner creates local users and groups and sets membership with PowerShell and cmd, checked by the ticket panel.
-- [ ] Windows module 13 project (Access Control): NTFS permissions on folders, with `icacls` and the Security tab, checked by the ticket panel.
+- [x] Windows module 13 project (Access Control): NTFS permissions on folders, with `icacls` and the Security tab, checked by the ticket panel.
 
 ## Web engineer
 
-- [ ] Build the About page (`app/about/page.tsx`, now a placeholder) from the facts in `AGENTS.md` and `lib/home-content.ts`: what CyberDrill teaches and how (Learn, Practice, Projects). No invented team, history, numbers or testimonials.
+- [x] Build the About page (`app/about/page.tsx`, now a placeholder) from the facts in `AGENTS.md` and `lib/home-content.ts`: what CyberDrill teaches and how (Learn, Practice, Projects). No invented team, history, numbers or testimonials.
 
 ## Visuals
 
