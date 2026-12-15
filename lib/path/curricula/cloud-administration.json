@@ -1,4 +1,5347 @@
 {
-  "domain": { "slug": "cloud-administration", "title": "Cloud Administration" },
-  "phases": []
+  "domain": {
+    "slug": "cloud-administration",
+    "title": "Cloud Administration"
+  },
+  "phases": [
+    {
+      "number": 1,
+      "title": "Cloud Foundations",
+      "slug": "cloud-foundations",
+      "shortName": "Foundations",
+      "icon": "Cloud",
+      "modules": [
+        {
+          "number": 1,
+          "title": "What Is Cloud Computing",
+          "slug": "what-is-cloud-computing",
+          "topics": [
+            "On-demand self-service",
+            "elasticity",
+            "IaaS, PaaS and SaaS",
+            "public, private and hybrid cloud",
+            "Azure and AWS at a glance"
+          ],
+          "launch": true,
+          "tier": "free",
+          "project": {
+            "slug": "explain-the-cloud-to-the-board",
+            "title": "Explain the Cloud to the Board",
+            "scenario": "A manager asks what moving to the cloud really means. Classify five services as IaaS, PaaS or SaaS and write a one-page explanation.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Cloud computing in plain terms"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "IaaS, PaaS and SaaS"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Public, private and hybrid cloud"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Elasticity, scale and pay-as-you-go"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "How Azure and AWS compare"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3001",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Hannah Brooks, Operations Director",
+                "request": "The board keeps saying 'move to the cloud' but nobody can say what we would actually buy. Can you explain the service models using systems we already run?"
+              },
+              "requirements": [
+                "Cover IaaS, PaaS and SaaS",
+                "Use five of our current systems as examples",
+                "Plain language, no jargon",
+                "Recommend one model per system"
+              ],
+              "tasks": [
+                {
+                  "title": "Classify each system as IaaS, PaaS or SaaS",
+                  "lesson": 1
+                },
+                {
+                  "title": "Explain who manages what in each model",
+                  "lesson": 2
+                },
+                {
+                  "title": "Describe public, private and hybrid cloud",
+                  "lesson": 3
+                },
+                {
+                  "title": "Explain pay-as-you-go to a non-technical reader",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A one-page explanation with a table classifying each system."
+            }
+          }
+        },
+        {
+          "number": 2,
+          "title": "Shared Responsibility and Cloud Security Basics",
+          "slug": "shared-responsibility-and-cloud-security-basics",
+          "topics": [
+            "Shared responsibility model",
+            "provider vs customer duties",
+            "data ownership",
+            "compliance basics",
+            "trust and the provider's controls"
+          ],
+          "launch": true,
+          "tier": "free",
+          "project": {
+            "slug": "map-who-secures-what",
+            "title": "Map Who Secures What",
+            "scenario": "A customer asks who is responsible if a database is breached. Draw the responsibility line for a VM, a managed database and a SaaS mailbox.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The shared responsibility model"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "What the provider secures"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "What you always secure"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Responsibility by service model"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Compliance and where your data lives"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3002",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Nair, Compliance Lead",
+                "request": "Our auditors want to know which security tasks stay with us once we move to the cloud. Please list them for a VM, a managed database and SaaS email."
+              },
+              "requirements": [
+                "Cover three service types",
+                "Name the provider's tasks and ours",
+                "Flag the tasks people commonly forget",
+                "Keep it to one page"
+              ],
+              "tasks": [
+                {
+                  "title": "Draw the responsibility line for a virtual machine",
+                  "lesson": 1
+                },
+                {
+                  "title": "Draw it for a managed database",
+                  "lesson": 2
+                },
+                {
+                  "title": "Draw it for SaaS email",
+                  "lesson": 3
+                },
+                {
+                  "title": "List the tasks that always stay with the customer",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A responsibility table the auditors can use."
+            }
+          }
+        },
+        {
+          "number": 3,
+          "title": "Cloud Accounts, Tenants and Subscriptions",
+          "slug": "cloud-accounts-tenants-and-subscriptions",
+          "topics": [
+            "Azure tenants and subscriptions",
+            "AWS accounts and organizations",
+            "management groups",
+            "billing accounts",
+            "account hierarchy"
+          ],
+          "launch": true,
+          "tier": "free",
+          "project": {
+            "slug": "set-up-the-first-subscriptions",
+            "title": "Set Up the First Subscriptions",
+            "scenario": "A new company needs separate production and development environments. Design the account hierarchy and protect the root identity.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Tenants, subscriptions and accounts"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Azure management groups and subscriptions"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "AWS Organizations and member accounts"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Why companies use several subscriptions or accounts"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Creating and securing the first account"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3003",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Marcus Webb, IT Manager",
+                "request": "We are starting in the cloud. How many subscriptions should we have, and how do we stop one person owning everything?"
+              },
+              "requirements": [
+                "Separate production from development",
+                "Describe the hierarchy",
+                "Protect the first administrator account",
+                "Explain the reasons"
+              ],
+              "tasks": [
+                {
+                  "title": "Sketch the tenant, management group and subscription layout",
+                  "lesson": 1
+                },
+                {
+                  "title": "Explain why production and development are split",
+                  "lesson": 2
+                },
+                {
+                  "title": "Secure the first administrator account",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write the hierarchy up for the manager",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A hierarchy diagram description and a short setup checklist."
+            }
+          }
+        },
+        {
+          "number": 4,
+          "title": "Regions, Availability Zones and Global Infrastructure",
+          "slug": "regions-and-availability-zones",
+          "topics": [
+            "Regions and region pairs",
+            "availability zones",
+            "edge locations",
+            "latency and data residency",
+            "service availability by region"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "choose-a-region-for-a-new-app",
+            "title": "Choose a Region for a New App",
+            "scenario": "A UK retailer is launching a web app. Choose a region and zone layout that meets latency, cost and data-residency needs.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What a region is"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Availability zones and fault isolation"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Region pairs and disaster recovery"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Choosing a region: latency, cost and law"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Edge locations and content delivery"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3004",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Olivia Grant, Head of E-commerce",
+                "request": "We are launching a shop for UK and Irish customers. Where should we host it, and what happens if a data centre goes down?"
+              },
+              "requirements": [
+                "Customer data must stay in the UK or EU",
+                "Survive one data centre failing",
+                "Low latency for UK customers",
+                "Document the trade-offs"
+              ],
+              "tasks": [
+                {
+                  "title": "Compare candidate regions",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose a region and justify it",
+                  "lesson": 2
+                },
+                {
+                  "title": "Place the app across availability zones",
+                  "lesson": 3
+                },
+                {
+                  "title": "Describe what happens in a zone outage",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A region recommendation with a zone layout."
+            }
+          }
+        },
+        {
+          "number": 5,
+          "title": "Networking and Command-Line Essentials for the Cloud",
+          "slug": "networking-and-linux-essentials-for-cloud",
+          "topics": [
+            "IP addresses and CIDR",
+            "ports and DNS",
+            "SSH and RDP",
+            "Linux and PowerShell basics",
+            "reading JSON"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "connect-to-a-new-server",
+            "title": "Connect to a New Server",
+            "scenario": "A developer cannot reach their new cloud server. Work out the address, port and tool they need and write them a short guide.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "IP addresses, CIDR and ports"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "DNS in one page"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Connecting with SSH and RDP"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Linux and PowerShell basics you will use daily"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reading JSON and YAML"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3005",
+                "type": "INC",
+                "priority": "Normal",
+                "requester": "Jamal Okafor, Developer",
+                "request": "I created a server in the cloud but I cannot get on it. I have an IP address and nothing else. What do I do?"
+              },
+              "requirements": [
+                "Explain public and private addresses",
+                "Pick SSH or RDP correctly",
+                "Mention the firewall port",
+                "Include a working connection example"
+              ],
+              "tasks": [
+                {
+                  "title": "Identify the server's address and operating system",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose the right connection tool",
+                  "lesson": 2
+                },
+                {
+                  "title": "List the port that must be open",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write a connection guide",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A short connection guide for the developer."
+            }
+          }
+        },
+        {
+          "number": 6,
+          "title": "The Portal, the CLI and PowerShell",
+          "slug": "portal-cli-and-powershell",
+          "topics": [
+            "Azure portal",
+            "Azure CLI",
+            "Azure PowerShell",
+            "AWS Console and AWS CLI",
+            "Cloud Shell"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "list-resources-without-the-portal",
+            "title": "List Resources Without the Portal",
+            "scenario": "A manager wants a weekly inventory of all resources. Produce it with the CLI and PowerShell instead of clicking through the portal.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Working in the web portal"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Azure CLI basics"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Azure PowerShell basics"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "The AWS Console and AWS CLI"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Cloud Shell and choosing the right tool"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3006",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Daniel Reyes, Finance Analyst",
+                "request": "I need a list of everything running in our subscription each Monday, with its location. Clicking through the portal takes me an hour."
+              },
+              "requirements": [
+                "Use the CLI or PowerShell",
+                "Include name, type and location",
+                "Output must be easy to open in a spreadsheet",
+                "Explain the command used"
+              ],
+              "tasks": [
+                {
+                  "title": "Sign in with the CLI",
+                  "lesson": 1
+                },
+                {
+                  "title": "List resource groups and resources",
+                  "lesson": 2
+                },
+                {
+                  "title": "Format the output as a table or CSV",
+                  "lesson": 3
+                },
+                {
+                  "title": "Document the commands for the weekly task",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A documented command that exports the resource inventory."
+            }
+          }
+        },
+        {
+          "number": 7,
+          "title": "Resource Organization and Tagging",
+          "slug": "resource-groups-and-tagging",
+          "topics": [
+            "Resource groups",
+            "naming conventions",
+            "tags",
+            "resource locks",
+            "AWS tags and resource groups"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "tidy-an-untagged-subscription",
+            "title": "Tidy an Untagged Subscription",
+            "scenario": "Finance cannot tell who owns which resources. Define a naming and tagging standard and apply it to a messy subscription.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Resource groups and how to use them"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Naming conventions that scale"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Tags for ownership and cost"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Resource locks"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Finding and fixing untagged resources"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3007",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Sofia Patel, Cloud Finance Lead",
+                "request": "Half our resources have no owner and nobody knows which team to bill. Please set a tagging standard and fix the existing ones."
+              },
+              "requirements": [
+                "Tags: owner, environment, cost centre",
+                "A naming convention for new resources",
+                "Locks on production",
+                "Report resources that cannot be identified"
+              ],
+              "tasks": [
+                {
+                  "title": "Write the naming convention",
+                  "lesson": 1
+                },
+                {
+                  "title": "Define the required tags",
+                  "lesson": 2
+                },
+                {
+                  "title": "Apply tags to the existing resources",
+                  "lesson": 3
+                },
+                {
+                  "title": "Add a lock to the production group",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A tagging standard and a list of resources fixed."
+            }
+          }
+        },
+        {
+          "number": 8,
+          "title": "Cloud Pricing and Billing Basics",
+          "slug": "cloud-pricing-and-billing-basics",
+          "topics": [
+            "Pay-as-you-go",
+            "reserved capacity",
+            "free tiers",
+            "pricing calculators",
+            "reading an invoice"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "estimate-the-monthly-cost",
+            "title": "Estimate the Monthly Cost",
+            "scenario": "A team wants to host a small web app. Estimate its monthly cost with the pricing calculator and explain what drives it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How cloud pricing works"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Pay-as-you-go, reservations and spot capacity"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Free tiers and trials"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Using the pricing calculators"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reading a cloud bill"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3008",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Tom Fischer, Project Manager",
+                "request": "Before I ask for budget: roughly what will this web app cost per month, and what could make that number go up?"
+              },
+              "requirements": [
+                "Use the official pricing calculator",
+                "Include compute, storage and bandwidth",
+                "State your assumptions",
+                "Name three cost risks"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose the services and sizes",
+                  "lesson": 1
+                },
+                {
+                  "title": "Build the estimate in the calculator",
+                  "lesson": 2
+                },
+                {
+                  "title": "List the assumptions behind it",
+                  "lesson": 3
+                },
+                {
+                  "title": "Explain what would raise the bill",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A cost estimate with assumptions and risks."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Identity and Access",
+      "slug": "identity-and-access",
+      "shortName": "Identity",
+      "icon": "ShieldCheck",
+      "modules": [
+        {
+          "number": 9,
+          "title": "Identity and Access Fundamentals",
+          "slug": "identity-and-access-fundamentals",
+          "topics": [
+            "Authentication vs authorization",
+            "least privilege",
+            "single sign-on",
+            "tokens and directories",
+            "identity as the new perimeter"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "explain-the-access-model",
+            "title": "Explain the Access Model",
+            "scenario": "Auditors ask how access is controlled. Describe authentication, authorization and least privilege using the company's own apps.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Authentication, authorization and accounting"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Least privilege and separation of duties"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Directories and single sign-on"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Tokens, OAuth and OpenID Connect in plain terms"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Why identity is the new perimeter"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3009",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Nair, Compliance Lead",
+                "request": "Please write up how someone proves who they are and how we decide what they can do in our cloud apps."
+              },
+              "requirements": [
+                "Separate authentication from authorization",
+                "Explain least privilege with two examples",
+                "Describe single sign-on",
+                "Keep it audit-ready"
+              ],
+              "tasks": [
+                {
+                  "title": "Define authentication and authorization",
+                  "lesson": 1
+                },
+                {
+                  "title": "Give two least-privilege examples",
+                  "lesson": 2
+                },
+                {
+                  "title": "Describe how single sign-on works here",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write the access model summary",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A one-page access model summary."
+            }
+          }
+        },
+        {
+          "number": 10,
+          "title": "Microsoft Entra ID: Users, Groups and Tenants",
+          "slug": "microsoft-entra-id-tenants-users-and-groups",
+          "topics": [
+            "Entra ID tenant",
+            "users and guests",
+            "groups",
+            "licenses",
+            "custom domains"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "onboard-the-new-starters",
+            "title": "Onboard the New Starters",
+            "scenario": "Five new employees start Monday. Create their cloud identities, put them in the right groups and give the contractor guest access.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What Microsoft Entra ID is"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Creating and managing users"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Groups and dynamic membership"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Guest users and external collaboration"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Licenses and custom domains"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3010",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Grace Liu, HR Coordinator",
+                "request": "Five people start Monday and a contractor joins for a month. They need accounts and the right access to Finance apps."
+              },
+              "requirements": [
+                "Create five users",
+                "Add them to the Finance group",
+                "Invite the contractor as a guest",
+                "Assign licenses"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the users",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create and populate the group",
+                  "lesson": 2
+                },
+                {
+                  "title": "Invite the guest user",
+                  "lesson": 3
+                },
+                {
+                  "title": "Assign the required licenses",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "identity-console",
+                "notepad"
+              ],
+              "deliverable": "Accounts and groups created, with a short record of the access granted."
+            }
+          }
+        },
+        {
+          "number": 11,
+          "title": "Azure RBAC: Roles and Scopes",
+          "slug": "azure-rbac-roles-and-scopes",
+          "topics": [
+            "Role-based access control",
+            "built-in roles",
+            "scopes and inheritance",
+            "role assignments",
+            "deny assignments"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-excess-permissions",
+            "title": "Fix Excess Permissions",
+            "scenario": "A review finds three people with Owner on the whole subscription. Replace those with least-privilege role assignments.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Azure RBAC in plain terms"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Owner, Contributor, Reader and other built-in roles"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Scopes and inheritance"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Assigning and removing roles"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Custom roles and reading effective access"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3011",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Marcus Webb, IT Manager",
+                "request": "Our security review found too many Owners. Please reduce access without stopping anyone doing their job."
+              },
+              "requirements": [
+                "Remove unnecessary Owner assignments",
+                "Use the narrowest scope that works",
+                "Use groups, not individuals",
+                "Record every change"
+              ],
+              "tasks": [
+                {
+                  "title": "List current role assignments",
+                  "lesson": 1
+                },
+                {
+                  "title": "Decide the minimum role and scope for each person",
+                  "lesson": 2
+                },
+                {
+                  "title": "Replace Owner with narrower roles",
+                  "lesson": 3
+                },
+                {
+                  "title": "Document the change",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "identity-console",
+                "cloud-console"
+              ],
+              "deliverable": "A before-and-after list of role assignments."
+            }
+          }
+        },
+        {
+          "number": 12,
+          "title": "AWS IAM: Users, Roles and Policies",
+          "slug": "aws-iam-users-roles-and-policies",
+          "topics": [
+            "IAM users and groups",
+            "roles",
+            "policies as JSON",
+            "the root account",
+            "AWS IAM Identity Center"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "lock-down-the-aws-root-account",
+            "title": "Lock Down the AWS Account",
+            "scenario": "A new AWS account is used with the root login. Secure the root user and replace daily use with least-privilege access.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "IAM users, groups and the root user"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "IAM policies as JSON"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Roles and temporary credentials"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Permission boundaries and policy evaluation"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "IAM Identity Center for single sign-on"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3012",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Nina Haas, Security Analyst",
+                "request": "Developers are using the root login on our AWS account. Fix it today."
+              },
+              "requirements": [
+                "Enable MFA on root",
+                "Stop using root for daily work",
+                "Create a role for developers",
+                "Explain the policy you wrote"
+              ],
+              "tasks": [
+                {
+                  "title": "Secure the root user",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create an administrator group with limited rights",
+                  "lesson": 2
+                },
+                {
+                  "title": "Write a read-only policy for developers",
+                  "lesson": 3
+                },
+                {
+                  "title": "Document the new sign-in process",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A secured account and a short procedure."
+            }
+          }
+        },
+        {
+          "number": 13,
+          "title": "MFA and Conditional Access",
+          "slug": "multi-factor-authentication-and-conditional-access",
+          "topics": [
+            "MFA methods",
+            "passwordless",
+            "conditional access policies",
+            "named locations",
+            "legacy authentication"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "require-mfa-for-admins",
+            "title": "Require MFA for Administrators",
+            "scenario": "Leadership wants MFA for administrators first. Design the policy, an emergency access plan and the rollout.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why passwords alone fail"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "MFA methods and which are strongest"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Conditional access policies"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Passwordless sign-in"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Rolling out MFA without locking everyone out"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3013",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Hannah Brooks, Operations Director",
+                "request": "After the phishing attempt last week, I want every admin on MFA by Friday. What is the safest way to do that?"
+              },
+              "requirements": [
+                "Target administrator roles first",
+                "Exclude two emergency accounts",
+                "Test in report-only mode",
+                "Communicate the change"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose the MFA methods",
+                  "lesson": 1
+                },
+                {
+                  "title": "Design the conditional access policy",
+                  "lesson": 2
+                },
+                {
+                  "title": "Plan emergency access accounts",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write the rollout steps",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "identity-console",
+                "notepad"
+              ],
+              "deliverable": "A tested policy design and rollout plan."
+            }
+          }
+        },
+        {
+          "number": 14,
+          "title": "Service Principals and Managed Identities",
+          "slug": "service-principals-and-managed-identities",
+          "topics": [
+            "App registrations",
+            "service principals",
+            "managed identities",
+            "secrets and certificates",
+            "IAM roles for services"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "remove-a-password-from-a-script",
+            "title": "Remove a Password from a Script",
+            "scenario": "A script stores a database password in plain text. Replace it with a managed identity.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why applications need identities"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "App registrations and service principals"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Managed identities"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Secrets, certificates and rotating them"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "AWS roles for EC2 and Lambda"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3014",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Nina Haas, Security Analyst",
+                "request": "I found a password inside a deployment script on a shared drive. How do we stop doing this?"
+              },
+              "requirements": [
+                "No credentials in code",
+                "Use a managed identity",
+                "Grant only the permissions needed",
+                "Rotate the exposed password"
+              ],
+              "tasks": [
+                {
+                  "title": "Identify the credential in the script",
+                  "lesson": 1
+                },
+                {
+                  "title": "Enable a managed identity on the resource",
+                  "lesson": 2
+                },
+                {
+                  "title": "Assign it the narrowest role",
+                  "lesson": 3
+                },
+                {
+                  "title": "Remove and rotate the old password",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "identity-console",
+                "cloud-console"
+              ],
+              "deliverable": "A fixed script design with the exposed secret rotated."
+            }
+          }
+        },
+        {
+          "number": 15,
+          "title": "Privileged Access and Just-in-Time Access",
+          "slug": "privileged-access-and-just-in-time-access",
+          "topics": [
+            "Privileged roles",
+            "Privileged Identity Management",
+            "just-in-time elevation",
+            "access reviews",
+            "break-glass accounts"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "replace-standing-admin-rights",
+            "title": "Replace Standing Admin Rights",
+            "scenario": "Five administrators hold permanent global admin. Move them to time-limited, approved elevation.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What makes an account privileged"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Just-in-time access with PIM"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Approval workflows and time limits"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Access reviews"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Break-glass accounts"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3015",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Marcus Webb, IT Manager",
+                "request": "Our auditors dislike permanent admin accounts. Can people get admin only when they need it?"
+              },
+              "requirements": [
+                "Eligible not permanent assignments",
+                "Time limits and justification",
+                "Approval for the highest roles",
+                "An access review every quarter"
+              ],
+              "tasks": [
+                {
+                  "title": "List current privileged assignments",
+                  "lesson": 1
+                },
+                {
+                  "title": "Convert them to eligible assignments",
+                  "lesson": 2
+                },
+                {
+                  "title": "Configure the activation rules",
+                  "lesson": 3
+                },
+                {
+                  "title": "Schedule access reviews",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "identity-console",
+                "notepad"
+              ],
+              "deliverable": "A change record with the new activation rules."
+            }
+          }
+        },
+        {
+          "number": 16,
+          "title": "Hybrid Identity and Directory Sync",
+          "slug": "hybrid-identity-and-directory-sync",
+          "topics": [
+            "On-premises Active Directory",
+            "Entra Connect and Entra Cloud Sync",
+            "password hash sync",
+            "pass-through authentication",
+            "federation"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-a-user-who-cannot-sign-in",
+            "title": "Fix a User Who Cannot Sign In to the Cloud",
+            "scenario": "A user changed jobs on-premises, but the cloud account still has the old details. Find the sync issue and fix it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why hybrid identity exists"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Syncing with Entra Connect and Cloud Sync"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Password hash sync, pass-through authentication and federation"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Seamless sign-in"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshooting sync problems"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3016",
+                "type": "INC",
+                "priority": "Normal",
+                "requester": "Grace Liu, HR Coordinator",
+                "request": "Chris moved to Finance yesterday but still cannot reach the Finance apps in the cloud."
+              },
+              "requirements": [
+                "Find where the change did not sync",
+                "Explain the sync cycle",
+                "Fix without recreating the account",
+                "Tell the user when it is done"
+              ],
+              "tasks": [
+                {
+                  "title": "Check the on-premises account",
+                  "lesson": 1
+                },
+                {
+                  "title": "Check the sync status",
+                  "lesson": 2
+                },
+                {
+                  "title": "Force or wait for a sync",
+                  "lesson": 3
+                },
+                {
+                  "title": "Confirm the user's cloud access",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "identity-console",
+                "notepad"
+              ],
+              "deliverable": "A resolution note with the cause."
+            }
+          }
+        },
+        {
+          "number": 17,
+          "title": "Identity Governance and Sign-In Monitoring",
+          "slug": "identity-governance-and-monitoring",
+          "topics": [
+            "Sign-in logs",
+            "risky sign-ins",
+            "access reviews",
+            "entitlement management",
+            "audit logs"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "investigate-a-suspicious-sign-in",
+            "title": "Investigate a Suspicious Sign-In",
+            "scenario": "An alert shows a sign-in from another country. Check the logs and decide whether it is an attack.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Reading sign-in and audit logs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Risky users and risky sign-ins"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Access packages and entitlement management"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Reviewing access regularly"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Investigating a suspicious sign-in"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3017",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Nina Haas, Security Analyst",
+                "request": "We got a risky sign-in alert for the finance director. Was that really her?"
+              },
+              "requirements": [
+                "Review sign-in and audit logs",
+                "Check the location and device",
+                "Decide: genuine or compromised",
+                "Take the safe action"
+              ],
+              "tasks": [
+                {
+                  "title": "Find the alert and the sign-in record",
+                  "lesson": 1
+                },
+                {
+                  "title": "Compare the location and device with normal",
+                  "lesson": 2
+                },
+                {
+                  "title": "Decide the risk",
+                  "lesson": 3
+                },
+                {
+                  "title": "Reset credentials and sessions if needed",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "identity-console",
+                "notepad"
+              ],
+              "deliverable": "An incident note with evidence and a decision."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Compute",
+      "slug": "compute",
+      "shortName": "Compute",
+      "icon": "Server",
+      "modules": [
+        {
+          "number": 18,
+          "title": "Virtual Machine Fundamentals",
+          "slug": "virtual-machine-fundamentals",
+          "topics": [
+            "Virtual machines",
+            "hypervisors",
+            "images",
+            "sizes",
+            "VM states and billing"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "choose-a-vm-size-for-a-workload",
+            "title": "Choose a VM Size for a Workload",
+            "scenario": "Three workloads need servers. Match each to a VM family and size, and justify the cost.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What a cloud VM is"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "VM sizes and families"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Images and the marketplace"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "VM states and what you pay for"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Choosing the right size"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3018",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Tom Fischer, Project Manager",
+                "request": "We have a web server, a database and a batch job. What size servers should each one be?"
+              },
+              "requirements": [
+                "Match each workload to a family",
+                "State CPU and memory needed",
+                "Compare monthly cost",
+                "Explain over-sizing risks"
+              ],
+              "tasks": [
+                {
+                  "title": "Describe each workload's needs",
+                  "lesson": 1
+                },
+                {
+                  "title": "Pick a size for each",
+                  "lesson": 2
+                },
+                {
+                  "title": "Estimate the cost",
+                  "lesson": 3
+                },
+                {
+                  "title": "Record the reasoning",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A sizing table with costs and reasons."
+            }
+          }
+        },
+        {
+          "number": 19,
+          "title": "Deploying Windows Virtual Machines in Azure",
+          "slug": "deploying-windows-virtual-machines",
+          "topics": [
+            "Azure VMs",
+            "images",
+            "RDP access",
+            "domain join",
+            "Windows licensing and hybrid benefit"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "deploy-a-windows-file-server-vm",
+            "title": "Deploy a Windows Server VM",
+            "scenario": "The office needs a Windows server in the cloud for a finance application. Deploy it securely and give the team access.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Creating a Windows VM"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Connecting with RDP and Bastion"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Disks and networking defaults"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Joining the VM to a domain"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Licensing and the Azure Hybrid Benefit"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3019",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Sofia Patel, Cloud Finance Lead",
+                "request": "We need a Windows server for the finance application, reachable only by the finance team."
+              },
+              "requirements": [
+                "Windows Server 2022 or later",
+                "No public RDP port",
+                "Reachable by finance only",
+                "Tagged with owner and cost centre"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the VM",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose secure remote access",
+                  "lesson": 2
+                },
+                {
+                  "title": "Apply tags",
+                  "lesson": 3
+                },
+                {
+                  "title": "Confirm access for the finance team",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "powershell"
+              ],
+              "deliverable": "A running VM with a record of its configuration."
+            }
+          }
+        },
+        {
+          "number": 20,
+          "title": "Deploying Linux Virtual Machines",
+          "slug": "deploying-linux-virtual-machines",
+          "topics": [
+            "Linux images",
+            "SSH keys",
+            "cloud-init",
+            "users and sudo",
+            "package updates"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "launch-a-linux-vm-with-ssh-keys",
+            "title": "Launch a Linux VM with SSH Keys",
+            "scenario": "A developer needs a Linux server for a test. Deploy it with key-based access only.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Creating a Linux VM"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "SSH keys instead of passwords"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Cloud-init and custom data"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Users, sudo and updates"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Connecting from Windows"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3020",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Jamal Okafor, Developer",
+                "request": "I need an Ubuntu server for testing, and I want to log in with my key rather than a password."
+              },
+              "requirements": [
+                "SSH key login only",
+                "Password login disabled",
+                "Updates applied",
+                "Tagged"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the VM with an SSH key",
+                  "lesson": 1
+                },
+                {
+                  "title": "Disable password login",
+                  "lesson": 2
+                },
+                {
+                  "title": "Apply updates",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test the connection",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A running Linux VM and connection notes."
+            }
+          }
+        },
+        {
+          "number": 21,
+          "title": "VM Disks, Snapshots and Custom Images",
+          "slug": "vm-storage-disks-and-images",
+          "topics": [
+            "Managed disks",
+            "disk types",
+            "snapshots",
+            "custom images",
+            "Azure Compute Gallery"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "add-disk-space-to-a-vm",
+            "title": "Add Disk Space to a VM",
+            "scenario": "A server's data disk is almost full. Expand it safely without data loss and take a snapshot first.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Managed disks and disk types"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Adding and resizing disks"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Snapshots"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Capturing a custom image"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Standardizing builds with an image gallery"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3021",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Daniel Reyes, Finance Analyst",
+                "request": "The reporting server says the data drive is 95% full. Reports will stop soon."
+              },
+              "requirements": [
+                "Snapshot before changing",
+                "Resize without downtime if possible",
+                "Extend the volume inside the OS",
+                "Record the change"
+              ],
+              "tasks": [
+                {
+                  "title": "Check current disk usage",
+                  "lesson": 1
+                },
+                {
+                  "title": "Take a snapshot",
+                  "lesson": 2
+                },
+                {
+                  "title": "Resize the managed disk",
+                  "lesson": 3
+                },
+                {
+                  "title": "Extend the partition in the OS",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "powershell"
+              ],
+              "deliverable": "A resized disk and a change record."
+            }
+          }
+        },
+        {
+          "number": 22,
+          "title": "High Availability: Zones, Availability Sets and Scale Sets",
+          "slug": "availability-sets-zones-and-scale-sets",
+          "topics": [
+            "Availability sets",
+            "availability zones",
+            "scale sets",
+            "SLAs",
+            "fault and update domains"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "remove-the-single-point-of-failure",
+            "title": "Remove the Single Point of Failure",
+            "scenario": "A web app runs on one VM. Redesign it to survive a host or data centre failure.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why a single VM is a risk"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Availability sets and fault domains"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Availability zones"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Scale sets"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reading a service level agreement"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3022",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Olivia Grant, Head of E-commerce",
+                "request": "The shop went down for two hours when one server was restarted. It must not happen again."
+              },
+              "requirements": [
+                "Survive one VM failing",
+                "Survive a zone outage if affordable",
+                "State the expected SLA",
+                "Estimate the extra cost"
+              ],
+              "tasks": [
+                {
+                  "title": "Identify the single points of failure",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose zones or an availability set",
+                  "lesson": 2
+                },
+                {
+                  "title": "Design the load-balanced layout",
+                  "lesson": 3
+                },
+                {
+                  "title": "Calculate cost and SLA",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A redesign with SLA and cost impact."
+            }
+          }
+        },
+        {
+          "number": 23,
+          "title": "Autoscaling and Elasticity",
+          "slug": "autoscaling-and-elasticity",
+          "topics": [
+            "Scale up and out",
+            "autoscale rules",
+            "metrics",
+            "cool-down",
+            "AWS Auto Scaling"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "handle-the-sale-day-traffic",
+            "title": "Handle the Sale-Day Traffic",
+            "scenario": "The shop crashes every sale day. Add autoscaling so capacity follows demand and costs stay low overnight.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Scaling up versus scaling out"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Autoscale rules and metrics"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Schedules and cool-down periods"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Scale sets and AWS Auto Scaling groups"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing a scaling policy"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3023",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Olivia Grant, Head of E-commerce",
+                "request": "Black Friday is coming and last year we crashed at 9am. But I do not want to pay for lots of servers all year."
+              },
+              "requirements": [
+                "Scale out on CPU or requests",
+                "Minimum two instances",
+                "A maximum to cap cost",
+                "Scale in slowly"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose the metric",
+                  "lesson": 1
+                },
+                {
+                  "title": "Set the minimum, maximum and thresholds",
+                  "lesson": 2
+                },
+                {
+                  "title": "Add cool-down",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test and explain the result",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "An autoscale policy with test results."
+            }
+          }
+        },
+        {
+          "number": 24,
+          "title": "Containers in the Cloud",
+          "slug": "containers-fundamentals",
+          "topics": [
+            "Containers vs VMs",
+            "images and registries",
+            "Azure Container Instances and Azure Container Apps",
+            "Azure Kubernetes Service",
+            "Amazon ECS and EKS"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "run-a-container-instead-of-a-vm",
+            "title": "Run a Container Instead of a VM",
+            "scenario": "A small API runs on a VM that is mostly idle. Move it to a container service and compare cost and effort.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Containers versus virtual machines"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Images and container registries"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Running a container: Container Instances and Container Apps"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Kubernetes in one lesson"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Choosing a container service"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3024",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Jamal Okafor, Developer",
+                "request": "Our little API sits on a VM we barely use. Could it be a container instead?"
+              },
+              "requirements": [
+                "Run the container from a registry image",
+                "Expose it on HTTPS",
+                "Estimate the cost difference",
+                "List what we give up"
+              ],
+              "tasks": [
+                {
+                  "title": "Pick the container service",
+                  "lesson": 1
+                },
+                {
+                  "title": "Deploy the image",
+                  "lesson": 2
+                },
+                {
+                  "title": "Test the endpoint",
+                  "lesson": 3
+                },
+                {
+                  "title": "Compare it with the VM",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A deployed container and a comparison note."
+            }
+          }
+        },
+        {
+          "number": 25,
+          "title": "App Services and Serverless",
+          "slug": "app-services-and-serverless",
+          "topics": [
+            "Azure App Service",
+            "Azure Functions",
+            "AWS Lambda and Elastic Beanstalk",
+            "deployment slots",
+            "triggers and bindings"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "host-the-intranet-on-app-service",
+            "title": "Host the Intranet on App Service",
+            "scenario": "The intranet runs on an aging VM. Move it to a managed app service with a custom domain and a staging slot.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Platform as a service for web apps"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Deployment slots and settings"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Serverless functions"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Triggers and pricing models"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Choosing between VMs, containers and serverless"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3025",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Marcus Webb, IT Manager",
+                "request": "Patching the intranet server takes us a weekend. Could the cloud do that for us?"
+              },
+              "requirements": [
+                "Use a managed web app",
+                "Custom domain and HTTPS",
+                "A staging slot for testing",
+                "Explain what the provider now manages"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the app and plan",
+                  "lesson": 1
+                },
+                {
+                  "title": "Deploy the site to staging",
+                  "lesson": 2
+                },
+                {
+                  "title": "Swap into production",
+                  "lesson": 3
+                },
+                {
+                  "title": "Set up the domain and certificate",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A migrated intranet and a record of the steps."
+            }
+          }
+        },
+        {
+          "number": 26,
+          "title": "Messaging, Queues and Event-Driven Design",
+          "slug": "messaging-queues-and-events",
+          "topics": [
+            "Why decouple services",
+            "queues: Azure Queue Storage, Service Bus and Amazon SQS",
+            "topics and fan-out: SNS and Event Grid",
+            "events and EventBridge",
+            "retries and dead-letter queues"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "decouple-the-order-processor",
+            "title": "Decouple the Order Processor",
+            "scenario": "Orders are lost whenever the processing app restarts. Put a queue between the web front end and the processor so no order is dropped.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why decouple services"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Queues: Storage queues, Service Bus and SQS"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Topics and publish/subscribe"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Events with Event Grid and EventBridge"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Retries and dead-letter queues"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3026",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Jordan Reyes, E-commerce Manager",
+                "request": "Orders disappear when the processing app restarts during a deployment. We need to stop losing orders."
+              },
+              "requirements": [
+                "No order is lost during a restart",
+                "The web front end keeps accepting orders",
+                "Failed orders are kept for review",
+                "Explain the design in one page"
+              ],
+              "tasks": [
+                {
+                  "title": "Find where orders are lost",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose a queue service",
+                  "lesson": 2
+                },
+                {
+                  "title": "Design the message flow",
+                  "lesson": 3
+                },
+                {
+                  "title": "Plan retries and a dead-letter queue",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A one-page design showing the queue, the processor and the dead-letter queue."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Cloud Networking",
+      "slug": "cloud-networking",
+      "shortName": "Networking",
+      "icon": "Network",
+      "modules": [
+        {
+          "number": 27,
+          "title": "Virtual Networks and Subnets",
+          "slug": "virtual-networks-and-subnets",
+          "topics": [
+            "VNets and VPCs",
+            "address spaces",
+            "subnets",
+            "private IP addressing",
+            "reserved addresses"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "design-the-first-virtual-network",
+            "title": "Design the First Virtual Network",
+            "scenario": "Design an address plan for web, app and database tiers that will not clash with the office network.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Virtual networks and VPCs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Planning address spaces with CIDR"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Creating subnets"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Private and public IP addresses"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Avoiding overlapping ranges"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3027",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Marcus Webb, IT Manager",
+                "request": "The office uses 10.20.0.0/16. We need a cloud network for three tiers that can connect to it later."
+              },
+              "requirements": [
+                "No overlap with 10.20.0.0/16",
+                "Three subnets",
+                "Room to grow",
+                "Document the address plan"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose an address space",
+                  "lesson": 1
+                },
+                {
+                  "title": "Split it into three subnets",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check for overlap",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write the plan",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "An address plan table."
+            }
+          }
+        },
+        {
+          "number": 28,
+          "title": "Network Security Groups and Cloud Firewalls",
+          "slug": "network-security-groups-and-firewalls",
+          "topics": [
+            "Network security groups",
+            "security groups and NACLs",
+            "rule priority",
+            "application security groups",
+            "Azure Firewall"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "close-the-open-management-ports",
+            "title": "Close the Open Management Ports",
+            "scenario": "A scan shows RDP and SSH open to the whole internet. Restrict them without breaking admin access.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Network security groups and rules"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Priority and default rules"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Application security groups and service tags"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "AWS security groups and NACLs"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Cloud firewalls"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3028",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Nina Haas, Security Analyst",
+                "request": "Our external scan shows ports 3389 and 22 open to everyone. Please fix today."
+              },
+              "requirements": [
+                "No management ports open to the internet",
+                "Admins still able to connect",
+                "Document each rule changed",
+                "Verify with a test"
+              ],
+              "tasks": [
+                {
+                  "title": "Find the offending rules",
+                  "lesson": 1
+                },
+                {
+                  "title": "Replace them with restricted rules or Bastion",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check admin access still works",
+                  "lesson": 3
+                },
+                {
+                  "title": "Record the change",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A corrected rule set and a verification note."
+            }
+          }
+        },
+        {
+          "number": 29,
+          "title": "Routing, Peering and Network Connectivity",
+          "slug": "routing-peering-and-vnet-connectivity",
+          "topics": [
+            "System routes",
+            "user-defined routes",
+            "virtual network peering",
+            "transit and hub-and-spoke",
+            "VPC peering"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "connect-two-virtual-networks",
+            "title": "Connect Two Virtual Networks",
+            "scenario": "The finance and sales networks must reach a shared services network but not each other. Design the peering.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How routing works in a virtual network"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "User-defined routes"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Peering two networks"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Hub-and-spoke design"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshooting a route"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3029",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Marcus Webb, IT Manager",
+                "request": "Both departments need the shared services network, but Sales must not reach Finance."
+              },
+              "requirements": [
+                "Hub-and-spoke",
+                "No spoke-to-spoke traffic",
+                "Non-overlapping ranges",
+                "Document the routes"
+              ],
+              "tasks": [
+                {
+                  "title": "Draw the topology",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create the peerings",
+                  "lesson": 2
+                },
+                {
+                  "title": "Verify finance cannot reach sales",
+                  "lesson": 3
+                },
+                {
+                  "title": "Record test results",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A topology and a connectivity test record."
+            }
+          }
+        },
+        {
+          "number": 30,
+          "title": "Public IPs, DNS and Name Resolution",
+          "slug": "public-ips-dns-and-name-resolution",
+          "topics": [
+            "Public IP addresses",
+            "Azure DNS",
+            "Route 53",
+            "private DNS zones",
+            "CNAME and A records"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "point-the-domain-at-the-new-app",
+            "title": "Point the Domain at the New App",
+            "scenario": "The shop's domain still points to the old server. Update DNS safely and plan for propagation.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Public and private IP addresses"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Hosting a DNS zone"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Records for a web app"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Private DNS zones"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshooting name resolution"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3030",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Olivia Grant, Head of E-commerce",
+                "request": "We moved the shop to the cloud. When can we switch shop.example.com over?"
+              },
+              "requirements": [
+                "Lower the TTL before the change",
+                "Add the correct record",
+                "Keep the old server until switchover",
+                "Test from outside"
+              ],
+              "tasks": [
+                {
+                  "title": "Plan the change window",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create the DNS record",
+                  "lesson": 2
+                },
+                {
+                  "title": "Verify resolution",
+                  "lesson": 3
+                },
+                {
+                  "title": "Roll back if needed",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A change plan with rollback."
+            }
+          }
+        },
+        {
+          "number": 31,
+          "title": "Load Balancers, Application Gateways and CDN",
+          "slug": "load-balancers-and-application-gateways",
+          "topics": [
+            "Layer 4 and layer 7",
+            "health probes",
+            "Azure Load Balancer",
+            "Application Gateway",
+            "AWS ELB",
+            "content delivery networks",
+            "Azure Front Door and Amazon CloudFront"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "balance-traffic-across-two-web-servers",
+            "title": "Balance Traffic Across Two Web Servers",
+            "scenario": "The website runs on two VMs but users connect to one. Add a load balancer with health checks.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why load balancing matters"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Layer 4 and layer 7 compared"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Health probes"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Application gateways and web firewalls"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Content delivery and choosing the right front door"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3031",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Olivia Grant, Head of E-commerce",
+                "request": "If one server dies, visitors should still see the site."
+              },
+              "requirements": [
+                "One public address",
+                "Health probe on the site",
+                "Both servers in the pool",
+                "Test failover"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the load balancer",
+                  "lesson": 1
+                },
+                {
+                  "title": "Add the backend pool",
+                  "lesson": 2
+                },
+                {
+                  "title": "Configure the health probe",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test with one server stopped",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A working balanced site and a failover test result."
+            }
+          }
+        },
+        {
+          "number": 32,
+          "title": "VPN and Private Connectivity",
+          "slug": "vpn-and-private-connectivity",
+          "topics": [
+            "Site-to-site VPN",
+            "point-to-site VPN",
+            "ExpressRoute and Direct Connect",
+            "gateways",
+            "BGP basics"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "cloud-connect-the-office-to-the-cloud",
+            "title": "Connect the Office to the Cloud",
+            "scenario": "The head office needs private access to cloud servers. Choose a connection type and plan the VPN.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Connecting the office to the cloud"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Site-to-site VPN"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Point-to-site VPN for remote users"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "ExpressRoute and Direct Connect"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Choosing and sizing a connection"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3032",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Marcus Webb, IT Manager",
+                "request": "Staff at the office need to reach cloud servers without them being on the internet."
+              },
+              "requirements": [
+                "Encrypted connection",
+                "Works with one office firewall",
+                "Cost estimate",
+                "Plan for failure"
+              ],
+              "tasks": [
+                {
+                  "title": "Compare VPN and private circuits",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose one",
+                  "lesson": 2
+                },
+                {
+                  "title": "Plan addressing and gateways",
+                  "lesson": 3
+                },
+                {
+                  "title": "Document the steps",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A connection design and plan."
+            }
+          }
+        },
+        {
+          "number": 33,
+          "title": "Private Endpoints and Securing PaaS Access",
+          "slug": "private-endpoints-and-service-endpoints",
+          "topics": [
+            "Service endpoints",
+            "private endpoints",
+            "Private Link",
+            "PrivateLink in AWS",
+            "disabling public access"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "stop-the-database-being-public",
+            "title": "Stop the Database Being Reachable from the Internet",
+            "scenario": "A managed database accepts connections from anywhere. Make it reachable only from the app network.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why PaaS services have public endpoints"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Service endpoints"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Private endpoints and Private Link"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Private DNS for private endpoints"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Disabling public access"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3033",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Nina Haas, Security Analyst",
+                "request": "Our SQL database answers on the public internet. Lock it down but keep the app working."
+              },
+              "requirements": [
+                "No public access",
+                "App still connects",
+                "Private DNS resolves correctly",
+                "Test and document"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the private endpoint",
+                  "lesson": 1
+                },
+                {
+                  "title": "Link the private DNS zone",
+                  "lesson": 2
+                },
+                {
+                  "title": "Disable public access",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test the app",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A locked-down database and a test record."
+            }
+          }
+        },
+        {
+          "number": 34,
+          "title": "Cloud Network Troubleshooting",
+          "slug": "cloud-network-troubleshooting",
+          "topics": [
+            "Network Watcher",
+            "flow logs",
+            "effective routes and rules",
+            "connection troubleshoot",
+            "packet capture"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "find-why-the-app-cannot-reach-the-database",
+            "title": "Find Why the App Cannot Reach the Database",
+            "scenario": "The web tier cannot connect to the database after a change. Find the blocking rule and fix it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "A method for network problems"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Effective security rules and routes"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Connection troubleshooting tools"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Flow logs"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Common mistakes"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3034",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Jamal Okafor, Developer",
+                "request": "Since yesterday's deployment the app cannot reach the database. Nothing in the code changed."
+              },
+              "requirements": [
+                "Find the cause using diagnostics",
+                "Fix with the narrowest rule",
+                "Do not open the database to everyone",
+                "Write up the root cause"
+              ],
+              "tasks": [
+                {
+                  "title": "Test the connection",
+                  "lesson": 1
+                },
+                {
+                  "title": "Check effective rules and routes",
+                  "lesson": 2
+                },
+                {
+                  "title": "Fix the rule",
+                  "lesson": 3
+                },
+                {
+                  "title": "Retest and document",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A root-cause note and a verified fix."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Storage and Data",
+      "slug": "storage-and-data",
+      "shortName": "Storage",
+      "icon": "GitBranch",
+      "modules": [
+        {
+          "number": 35,
+          "title": "Storage Accounts and Object Storage",
+          "slug": "storage-accounts-and-object-storage",
+          "topics": [
+            "Blob storage",
+            "Amazon S3",
+            "storage account types",
+            "containers",
+            "redundancy options"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "set-up-storage-for-company-documents",
+            "title": "Set Up Storage for Company Documents",
+            "scenario": "A team needs cloud storage for scanned documents. Choose the redundancy and create the account.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Object, file and block storage"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Storage accounts and containers or buckets"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Redundancy options: LRS, ZRS, GRS"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Uploading and managing data"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Choosing a storage type"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3035",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Grace Liu, HR Coordinator",
+                "request": "We scan contracts and need somewhere safe to keep them for seven years."
+              },
+              "requirements": [
+                "Survive a data centre loss",
+                "Private by default",
+                "Tagged",
+                "Explain the redundancy choice"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose the storage type",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose redundancy",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create the account and container",
+                  "lesson": 3
+                },
+                {
+                  "title": "Check no public access",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A configured storage account."
+            }
+          }
+        },
+        {
+          "number": 36,
+          "title": "File Shares and Block Storage",
+          "slug": "azure-files-and-managed-disks",
+          "topics": [
+            "Azure Files",
+            "Amazon EFS and FSx",
+            "SMB and NFS",
+            "managed disks",
+            "Azure File Sync"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "replace-the-office-file-server-share",
+            "title": "Replace an Office File Share",
+            "scenario": "The old file server is failing. Move the department share to a cloud file share and map it for users.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Block, file and object storage compared"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Cloud file shares"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Mounting a share on Windows and Linux"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Azure File Sync"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Choosing storage for each workload"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3036",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Daniel Reyes, Finance Analyst",
+                "request": "The Finance share is on an old server. Can we use the cloud and keep the same drive letter?"
+              },
+              "requirements": [
+                "SMB share",
+                "Same drive letter",
+                "Access by Finance group only",
+                "Document the migration"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the file share",
+                  "lesson": 1
+                },
+                {
+                  "title": "Set permissions",
+                  "lesson": 2
+                },
+                {
+                  "title": "Map the drive",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test with a user",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "powershell"
+              ],
+              "deliverable": "A working share and a mapping guide."
+            }
+          }
+        },
+        {
+          "number": 37,
+          "title": "Storage Security and Encryption",
+          "slug": "storage-security-and-encryption",
+          "topics": [
+            "Encryption at rest and in transit",
+            "customer-managed keys",
+            "shared access signatures",
+            "public access",
+            "storage firewalls"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-a-publicly-readable-bucket",
+            "title": "Fix a Publicly Readable Bucket",
+            "scenario": "A bucket of customer files is world-readable. Close it, check the damage and prevent a repeat.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Encryption at rest and in transit"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Keys: platform-managed and customer-managed"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Shared access signatures"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Network restrictions"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Finding public exposure"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3037",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Nina Haas, Security Analyst",
+                "request": "A researcher says they can read our customer files without logging in. Fix it now."
+              },
+              "requirements": [
+                "Remove public access immediately",
+                "Find what was exposed",
+                "Check access logs",
+                "Block public access at account level"
+              ],
+              "tasks": [
+                {
+                  "title": "Disable public access",
+                  "lesson": 1
+                },
+                {
+                  "title": "Review what was readable",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check logs for outside access",
+                  "lesson": 3
+                },
+                {
+                  "title": "Set a guardrail",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "An incident report with the fix."
+            }
+          }
+        },
+        {
+          "number": 38,
+          "title": "Data Lifecycle, Tiering and Redundancy",
+          "slug": "storage-lifecycle-and-data-tiering",
+          "topics": [
+            "Hot, cool and archive tiers",
+            "lifecycle rules",
+            "versioning and soft delete",
+            "retention",
+            "redundancy: LRS, ZRS, GRS and S3 replication"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "cut-the-storage-bill",
+            "title": "Cut the Storage Bill",
+            "scenario": "Storage costs grew 40% this year. Introduce tiering and lifecycle rules for old data.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Access tiers: hot, cool and archive"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Lifecycle management rules"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Versioning and soft delete"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Retention and legal hold"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Redundancy options and cost comparison"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3038",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Sofia Patel, Cloud Finance Lead",
+                "request": "We keep everything in the most expensive tier. Please reduce the cost without losing data."
+              },
+              "requirements": [
+                "Move cold data automatically",
+                "Keep recent data fast",
+                "Keep seven years of records",
+                "Estimate the savings"
+              ],
+              "tasks": [
+                {
+                  "title": "Analyze what is stored",
+                  "lesson": 1
+                },
+                {
+                  "title": "Define the tiers and ages",
+                  "lesson": 2
+                },
+                {
+                  "title": "Write the lifecycle rule",
+                  "lesson": 3
+                },
+                {
+                  "title": "Estimate the saving",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A lifecycle rule and a savings estimate."
+            }
+          }
+        },
+        {
+          "number": 39,
+          "title": "Managed Databases: Relational and NoSQL",
+          "slug": "managed-databases",
+          "topics": [
+            "Azure SQL",
+            "Amazon RDS",
+            "PaaS databases",
+            "backups and replicas",
+            "connection security",
+            "Azure Cosmos DB and Amazon DynamoDB"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "move-the-database-to-a-managed-service",
+            "title": "Move the Database to a Managed Service",
+            "scenario": "A SQL Server on a VM needs patching every month. Plan a move to a managed database.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Databases as a service"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Azure SQL, RDS and sizing"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "NoSQL databases: Cosmos DB and DynamoDB"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Backups, restore and replicas"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Securing connections"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3039",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Marcus Webb, IT Manager",
+                "request": "The database VM is a patching burden. Is there a service that handles that?"
+              },
+              "requirements": [
+                "Managed SQL service",
+                "Point-in-time restore",
+                "Private access only",
+                "List compatibility issues"
+              ],
+              "tasks": [
+                {
+                  "title": "Compare VM and managed options",
+                  "lesson": 1
+                },
+                {
+                  "title": "Pick the service tier",
+                  "lesson": 2
+                },
+                {
+                  "title": "Plan the migration",
+                  "lesson": 3
+                },
+                {
+                  "title": "List risks",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A migration plan with risks."
+            }
+          }
+        },
+        {
+          "number": 40,
+          "title": "Backup and Recovery in the Cloud",
+          "slug": "cloud-backup-and-restore-services",
+          "topics": [
+            "Azure Backup",
+            "AWS Backup",
+            "recovery vaults",
+            "retention policies",
+            "restore testing"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "set-up-vm-backup-and-test-a-restore",
+            "title": "Set Up VM Backup and Test a Restore",
+            "scenario": "Servers have no backup. Configure daily backups and prove a restore works.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What to back up in the cloud"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Recovery vaults and policies"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Backing up VMs and databases"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Restoring files and whole VMs"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing restores"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3040",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Hannah Brooks, Operations Director",
+                "request": "If someone deletes a file or a server fails, can we get it back?"
+              },
+              "requirements": [
+                "Daily backup, 30 days kept",
+                "Backups stored separately from the VM",
+                "Test a restore",
+                "Document RPO and RTO"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the vault and policy",
+                  "lesson": 1
+                },
+                {
+                  "title": "Enable backup",
+                  "lesson": 2
+                },
+                {
+                  "title": "Restore a file",
+                  "lesson": 3
+                },
+                {
+                  "title": "Record the results",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A backup configuration and a restore test report."
+            }
+          }
+        },
+        {
+          "number": 41,
+          "title": "Disaster Recovery and Business Continuity",
+          "slug": "disaster-recovery-and-business-continuity",
+          "topics": [
+            "RPO and RTO",
+            "Azure Site Recovery",
+            "cross-region replication",
+            "DR strategies",
+            "failover testing"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "plan-recovery-for-the-order-system",
+            "title": "Plan Recovery for the Order System",
+            "scenario": "The order system must recover within 4 hours with at most 15 minutes of data loss. Design the DR approach.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "RPO, RTO and business impact"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "DR strategies from backup to active-active"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Replicating VMs to another region"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Failover and failback"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing DR plans"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3041",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Hannah Brooks, Operations Director",
+                "request": "If the region fails, how fast are we back, and how much data do we lose?"
+              },
+              "requirements": [
+                "RTO 4 hours",
+                "RPO 15 minutes",
+                "Cost estimate",
+                "A test plan"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose the DR strategy",
+                  "lesson": 1
+                },
+                {
+                  "title": "Select replication",
+                  "lesson": 2
+                },
+                {
+                  "title": "Write the failover steps",
+                  "lesson": 3
+                },
+                {
+                  "title": "Plan a test",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A DR plan with a test schedule."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "title": "Operations and Automation",
+      "slug": "operations-and-automation",
+      "shortName": "Operations",
+      "icon": "Settings",
+      "modules": [
+        {
+          "number": 42,
+          "title": "Monitoring with Azure Monitor and CloudWatch",
+          "slug": "monitoring-with-azure-monitor-and-cloudwatch",
+          "topics": [
+            "Metrics",
+            "logs",
+            "Azure Monitor",
+            "Amazon CloudWatch",
+            "dashboards"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "build-a-health-dashboard",
+            "title": "Build a Health Dashboard",
+            "scenario": "Management wants one screen showing whether the servers are healthy. Build it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Metrics versus logs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Azure Monitor and CloudWatch"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Collecting VM metrics"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Dashboards"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "What to monitor first"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3042",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Hannah Brooks, Operations Director",
+                "request": "I want to look at one page and know if anything is wrong."
+              },
+              "requirements": [
+                "CPU, memory, disk and availability",
+                "One dashboard",
+                "Clear thresholds",
+                "Shared with the team"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose the metrics",
+                  "lesson": 1
+                },
+                {
+                  "title": "Collect them from the VMs",
+                  "lesson": 2
+                },
+                {
+                  "title": "Build the dashboard",
+                  "lesson": 3
+                },
+                {
+                  "title": "Share it",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "monitoring-console"
+              ],
+              "deliverable": "A working dashboard."
+            }
+          }
+        },
+        {
+          "number": 43,
+          "title": "Alerts and Action Groups",
+          "slug": "alerts-and-action-groups",
+          "topics": [
+            "Metric alerts",
+            "log alerts",
+            "action groups",
+            "severity",
+            "alert fatigue"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "get-alerted-before-the-disk-fills",
+            "title": "Get Alerted Before the Disk Fills",
+            "scenario": "A server ran out of disk and nobody knew. Create alerts that warn early and reach the on-call person.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Alert rules"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Metric and log alerts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Action groups and notifications"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Severity and routing"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reducing noisy alerts"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3043",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Daniel Reyes, Finance Analyst",
+                "request": "The reporting server died overnight and we only found out at 9am."
+              },
+              "requirements": [
+                "Alert at 80% and 90%",
+                "Email and SMS on-call",
+                "No duplicate noise",
+                "Test the alert"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the alert rules",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create the action group",
+                  "lesson": 2
+                },
+                {
+                  "title": "Set severity",
+                  "lesson": 3
+                },
+                {
+                  "title": "Trigger and verify",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "monitoring-console",
+                "notepad"
+              ],
+              "deliverable": "Alert rules proven by a test."
+            }
+          }
+        },
+        {
+          "number": 44,
+          "title": "Log Analytics and Querying",
+          "slug": "log-analytics-and-querying",
+          "topics": [
+            "Log Analytics workspaces",
+            "Kusto Query Language",
+            "CloudWatch Logs Insights",
+            "diagnostic settings",
+            "retention"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "find-who-restarted-the-server",
+            "title": "Find Who Restarted the Server",
+            "scenario": "A production VM restarted at 2am. Use the logs to find out who or what did it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Workspaces and diagnostic settings"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Writing basic KQL queries"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "CloudWatch Logs Insights"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Finding failed sign-ins and errors"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Retention and cost"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3044",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Marcus Webb, IT Manager",
+                "request": "The ERP server went down at 2am. Was it us, Windows updates, or the platform?"
+              },
+              "requirements": [
+                "Use the activity log and OS logs",
+                "Give the exact time and cause",
+                "Include the query used",
+                "Recommend a fix"
+              ],
+              "tasks": [
+                {
+                  "title": "Find the activity log entry",
+                  "lesson": 1
+                },
+                {
+                  "title": "Check the guest OS logs",
+                  "lesson": 2
+                },
+                {
+                  "title": "Write a query",
+                  "lesson": 3
+                },
+                {
+                  "title": "Explain the cause",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "monitoring-console",
+                "notepad"
+              ],
+              "deliverable": "A short root-cause report with the query."
+            }
+          }
+        },
+        {
+          "number": 45,
+          "title": "Infrastructure as Code with Bicep, ARM and CloudFormation",
+          "slug": "infrastructure-as-code-with-arm-and-bicep",
+          "topics": [
+            "Declarative templates",
+            "Bicep",
+            "ARM templates",
+            "parameters",
+            "deployments",
+            "AWS CloudFormation"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "rebuild-the-environment-from-a-template",
+            "title": "Rebuild an Environment from a Template",
+            "scenario": "The test environment is rebuilt by hand every time. Write a Bicep template so it can be deployed in minutes.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why infrastructure as code"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Bicep syntax"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Parameters and variables"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Deploying a template: Bicep and CloudFormation"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reading a deployment error"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3045",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Jamal Okafor, Developer",
+                "request": "Can we deploy the test environment with one command instead of two hours of clicking?"
+              },
+              "requirements": [
+                "Storage account and VM",
+                "Parameters for names",
+                "Repeatable",
+                "Stored in version control"
+              ],
+              "tasks": [
+                {
+                  "title": "Write the template",
+                  "lesson": 1
+                },
+                {
+                  "title": "Add parameters",
+                  "lesson": 2
+                },
+                {
+                  "title": "Deploy to a test group",
+                  "lesson": 3
+                },
+                {
+                  "title": "Redeploy to confirm it is repeatable",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "powershell"
+              ],
+              "deliverable": "A working template and a deployment log."
+            }
+          }
+        },
+        {
+          "number": 46,
+          "title": "Terraform Fundamentals",
+          "slug": "terraform-fundamentals",
+          "topics": [
+            "Terraform workflow",
+            "providers",
+            "state",
+            "variables and modules",
+            "plan and apply"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "deploy-a-network-with-terraform",
+            "title": "Deploy a Network with Terraform",
+            "scenario": "Define a virtual network and subnets in Terraform, review the plan and apply it safely.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What Terraform does"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Providers, resources and variables"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "State and why it matters"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Plan, apply and destroy"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Modules"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3046",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Marcus Webb, IT Manager",
+                "request": "We want to build networks the same way every time. Our developers use Terraform. Can you do the same?"
+              },
+              "requirements": [
+                "Terraform configuration",
+                "Remote state",
+                "Review the plan before apply",
+                "No secrets in code"
+              ],
+              "tasks": [
+                {
+                  "title": "Write the configuration",
+                  "lesson": 1
+                },
+                {
+                  "title": "Initialize and plan",
+                  "lesson": 2
+                },
+                {
+                  "title": "Apply",
+                  "lesson": 3
+                },
+                {
+                  "title": "Store state safely",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A configuration and an annotated plan."
+            }
+          }
+        },
+        {
+          "number": 47,
+          "title": "Scripting and Automation with the CLI and PowerShell",
+          "slug": "scripting-and-automation-with-cli-and-powershell",
+          "topics": [
+            "Az PowerShell",
+            "Azure CLI scripts",
+            "loops and parameters",
+            "error handling",
+            "scheduled automation"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "stop-dev-vms-every-evening",
+            "title": "Stop Dev VMs Every Evening",
+            "scenario": "Development VMs run all night. Write and schedule a script to stop them outside working hours.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Scripting basics for cloud admins"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Loops, variables and parameters"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Error handling"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Scheduling with Automation or Functions"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing before running"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3047",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Sofia Patel, Cloud Finance Lead",
+                "request": "Dev VMs cost us money overnight and weekends. Can they shut down by themselves?"
+              },
+              "requirements": [
+                "Stop VMs tagged environment=dev",
+                "Run at 19:00 on weekdays",
+                "Log what it stopped",
+                "Safe to run twice"
+              ],
+              "tasks": [
+                {
+                  "title": "Write the script",
+                  "lesson": 1
+                },
+                {
+                  "title": "Filter by tag",
+                  "lesson": 2
+                },
+                {
+                  "title": "Schedule it",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test and log",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "powershell",
+                "notepad"
+              ],
+              "deliverable": "A tested, scheduled script."
+            }
+          }
+        },
+        {
+          "number": 48,
+          "title": "Git and CI/CD for Cloud Administrators",
+          "slug": "devops-git-and-cicd-for-admins",
+          "topics": [
+            "Git basics",
+            "branches and pull requests",
+            "pipelines",
+            "GitHub Actions and Azure Pipelines",
+            "deployment approvals"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "deploy-from-a-pipeline",
+            "title": "Deploy Infrastructure from a Pipeline",
+            "scenario": "Template changes are made by hand in the portal. Put them in Git and deploy through a pipeline with approval.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Version control with Git"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Branches and pull requests"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "What a pipeline is"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "GitHub Actions and Azure Pipelines"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Approvals and secrets in pipelines"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3048",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Jamal Okafor, Developer",
+                "request": "Someone changed production in the portal last week and we cannot tell what. Can changes go through Git?"
+              },
+              "requirements": [
+                "Templates in a repository",
+                "A pipeline that validates",
+                "Approval for production",
+                "No credentials in the repo"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the repository",
+                  "lesson": 1
+                },
+                {
+                  "title": "Add the pipeline",
+                  "lesson": 2
+                },
+                {
+                  "title": "Add an approval step",
+                  "lesson": 3
+                },
+                {
+                  "title": "Run a change end to end",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "git",
+                "notepad"
+              ],
+              "deliverable": "A working pipeline and a sample change."
+            }
+          }
+        },
+        {
+          "number": 49,
+          "title": "Azure Policy and Governance",
+          "slug": "azure-policy-and-governance",
+          "topics": [
+            "Azure Policy",
+            "initiatives",
+            "management groups",
+            "blueprints and landing zones",
+            "AWS Config and SCPs"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "enforce-required-tags-and-regions",
+            "title": "Enforce Required Tags and Regions",
+            "scenario": "Teams keep creating untagged resources in the wrong regions. Enforce the rules with policy.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What governance means"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Policies, initiatives and effects"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Assigning and remediating"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "AWS Organizations SCPs and Config"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Measuring compliance"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3049",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Sofia Patel, Cloud Finance Lead",
+                "request": "Guidelines are ignored. Can the platform stop untagged or out-of-region resources?"
+              },
+              "requirements": [
+                "Require owner tag",
+                "Allow only two regions",
+                "Audit before deny",
+                "Report compliance"
+              ],
+              "tasks": [
+                {
+                  "title": "Select the policies",
+                  "lesson": 1
+                },
+                {
+                  "title": "Assign in audit mode",
+                  "lesson": 2
+                },
+                {
+                  "title": "Review results",
+                  "lesson": 3
+                },
+                {
+                  "title": "Switch to deny",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A policy assignment and a compliance report."
+            }
+          }
+        },
+        {
+          "number": 50,
+          "title": "Patching and Update Management",
+          "slug": "patching-and-update-management",
+          "topics": [
+            "Update management",
+            "maintenance windows",
+            "AWS Systems Manager Patch Manager",
+            "patch baselines",
+            "reporting"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "patch-the-servers-monthly",
+            "title": "Patch the Servers Monthly",
+            "scenario": "Servers are patched by hand and some are months behind. Set up scheduled patching with a test ring.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why patching matters"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Update management for Windows and Linux"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Maintenance windows"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Patch baselines and compliance"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing and rollback"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3050",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Nina Haas, Security Analyst",
+                "request": "Three servers are 4 months behind on patches. Please fix, and make it routine."
+              },
+              "requirements": [
+                "Monthly window",
+                "Test group first",
+                "Report non-compliant servers",
+                "Reboot rules"
+              ],
+              "tasks": [
+                {
+                  "title": "Assess current patch state",
+                  "lesson": 1
+                },
+                {
+                  "title": "Define groups and a window",
+                  "lesson": 2
+                },
+                {
+                  "title": "Schedule updates",
+                  "lesson": 3
+                },
+                {
+                  "title": "Review compliance",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A patch schedule and compliance report."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "title": "Security and Cost Management",
+      "slug": "security-and-cost",
+      "shortName": "Security & Cost",
+      "icon": "ClipboardList",
+      "modules": [
+        {
+          "number": 51,
+          "title": "Cloud Security Posture Management",
+          "slug": "cloud-security-posture-management",
+          "topics": [
+            "Microsoft Defender for Cloud",
+            "secure score",
+            "AWS Security Hub",
+            "misconfigurations",
+            "security recommendations"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "raise-the-secure-score",
+            "title": "Raise the Secure Score",
+            "scenario": "A review shows a low secure score. Triage the recommendations and fix the five that matter most.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What posture management is"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Reading secure score and recommendations"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Prioritizing findings"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Fixing common misconfigurations"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Tracking progress"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3051",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Nina Haas, Security Analyst",
+                "request": "Our security score is 38%. Which fixes help most, and can you do the quick ones?"
+              },
+              "requirements": [
+                "Rank by risk and effort",
+                "Fix five items",
+                "Explain each",
+                "Report the new score"
+              ],
+              "tasks": [
+                {
+                  "title": "Review the recommendations",
+                  "lesson": 1
+                },
+                {
+                  "title": "Rank them",
+                  "lesson": 2
+                },
+                {
+                  "title": "Apply five fixes",
+                  "lesson": 3
+                },
+                {
+                  "title": "Record the new score",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A ranked list and a record of the fixes."
+            }
+          }
+        },
+        {
+          "number": 52,
+          "title": "Key Vault and Secrets Management",
+          "slug": "key-vault-and-secrets-management",
+          "topics": [
+            "Azure Key Vault",
+            "AWS Secrets Manager and KMS",
+            "secrets, keys and certificates",
+            "access policies and RBAC",
+            "rotation"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "move-secrets-out-of-config-files",
+            "title": "Move Secrets out of Config Files",
+            "scenario": "Connection strings sit in app config files. Move them into a key vault with managed identity access.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Secrets, keys and certificates"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Creating and securing a key vault"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Giving apps access"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Rotation and expiry"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Auditing access"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3052",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Nina Haas, Security Analyst",
+                "request": "Connection strings are checked into the repository. Please move them somewhere safe."
+              },
+              "requirements": [
+                "Secrets in a vault",
+                "App reads with a managed identity",
+                "Old secrets rotated",
+                "Logging on"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the vault",
+                  "lesson": 1
+                },
+                {
+                  "title": "Store the secrets",
+                  "lesson": 2
+                },
+                {
+                  "title": "Grant the identity access",
+                  "lesson": 3
+                },
+                {
+                  "title": "Rotate the old secrets",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A vault configuration and a rotation record."
+            }
+          }
+        },
+        {
+          "number": 53,
+          "title": "Data Protection and Encryption in the Cloud",
+          "slug": "data-protection-and-encryption-in-the-cloud",
+          "topics": [
+            "Encryption in transit and at rest",
+            "TLS certificates",
+            "customer-managed keys",
+            "data classification",
+            "sensitivity labels"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "protect-customer-data-at-rest",
+            "title": "Protect Customer Data at Rest",
+            "scenario": "Customer records must be encrypted with keys the company controls. Plan and apply this.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Classifying data"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Encryption at rest and in transit"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Managing TLS certificates"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Customer-managed keys and rotation"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Data loss prevention basics"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3053",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Priya Nair, Compliance Lead",
+                "request": "A customer's contract says we must control our own encryption keys. Can we?"
+              },
+              "requirements": [
+                "Customer-managed keys",
+                "Key rotation yearly",
+                "Recovery plan if a key is lost",
+                "Document the design"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose where the keys live",
+                  "lesson": 1
+                },
+                {
+                  "title": "Enable encryption with the key",
+                  "lesson": 2
+                },
+                {
+                  "title": "Set rotation",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write the recovery steps",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "An encryption design and its evidence."
+            }
+          }
+        },
+        {
+          "number": 54,
+          "title": "Compliance, Auditing and Regulation",
+          "slug": "cloud-compliance-and-auditing",
+          "topics": [
+            "GDPR and data residency",
+            "ISO 27001 and SOC 2",
+            "compliance manager",
+            "audit logs",
+            "evidence collection"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "prepare-evidence-for-the-audit",
+            "title": "Prepare Evidence for the Audit",
+            "scenario": "An auditor requests proof of access control and logging in the cloud. Collect the evidence.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Common regulations and frameworks"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Provider compliance reports"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Audit logs and activity logs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Collecting evidence"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Retention"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3054",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Nair, Compliance Lead",
+                "request": "The auditors arrive in two weeks. Which cloud records prove that we control access and keep logs?"
+              },
+              "requirements": [
+                "Access control evidence",
+                "Logging evidence",
+                "Provider certifications",
+                "A tidy evidence pack"
+              ],
+              "tasks": [
+                {
+                  "title": "List the audit requests",
+                  "lesson": 1
+                },
+                {
+                  "title": "Locate evidence in the cloud",
+                  "lesson": 2
+                },
+                {
+                  "title": "Export logs and screenshots",
+                  "lesson": 3
+                },
+                {
+                  "title": "Assemble the pack",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "An evidence pack with an index."
+            }
+          }
+        },
+        {
+          "number": 55,
+          "title": "Cost Management and FinOps",
+          "slug": "finops-and-cost-management",
+          "topics": [
+            "Cost analysis",
+            "budgets and alerts",
+            "showback and chargeback",
+            "anomaly detection",
+            "AWS Cost Explorer"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "explain-the-cost-spike",
+            "title": "Explain the Cost Spike",
+            "scenario": "The cloud bill doubled this month. Find which resources caused it and set up budgets so it cannot surprise anyone again.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Reading cost analysis"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Budgets and alerts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Allocating costs with tags"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Showback and chargeback"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Investigating a cost spike"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3055",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Sofia Patel, Cloud Finance Lead",
+                "request": "The bill is double last month's. What happened?"
+              },
+              "requirements": [
+                "Find the biggest changes",
+                "Name the owners",
+                "Create a budget with alerts",
+                "Recommend actions"
+              ],
+              "tasks": [
+                {
+                  "title": "Open cost analysis by service and tag",
+                  "lesson": 1
+                },
+                {
+                  "title": "Identify the cause",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create budget alerts",
+                  "lesson": 3
+                },
+                {
+                  "title": "Report to finance",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A cost explanation and budget alerts."
+            }
+          }
+        },
+        {
+          "number": 56,
+          "title": "Cost Optimization and Rightsizing",
+          "slug": "cost-optimization-and-rightsizing",
+          "topics": [
+            "Rightsizing",
+            "reservations and savings plans",
+            "Spot capacity",
+            "idle resources",
+            "Azure Advisor"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "cut-the-compute-bill-by-a-fifth",
+            "title": "Cut the Compute Bill",
+            "scenario": "Finance wants compute costs down 20% without risking production. Find and propose savings.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Finding waste"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Rightsizing VMs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Reservations and savings plans"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Spot capacity and when to use it"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Making optimization routine"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3056",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Sofia Patel, Cloud Finance Lead",
+                "request": "Please find ways to cut our compute cost by 20% without hurting anything important."
+              },
+              "requirements": [
+                "Use measured utilization",
+                "Rightsize before reserving",
+                "Propose three savings",
+                "Rank by risk"
+              ],
+              "tasks": [
+                {
+                  "title": "Review utilization",
+                  "lesson": 1
+                },
+                {
+                  "title": "Identify idle and oversized VMs",
+                  "lesson": 2
+                },
+                {
+                  "title": "Compare reservations",
+                  "lesson": 3
+                },
+                {
+                  "title": "Present the proposals",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A savings proposal with estimates."
+            }
+          }
+        },
+        {
+          "number": 57,
+          "title": "Cloud Security Incident Response",
+          "slug": "cloud-incident-response",
+          "topics": [
+            "Detection and triage",
+            "containment",
+            "evidence preservation",
+            "Defender for Cloud and GuardDuty",
+            "post-incident review"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "respond-to-a-compromised-vm",
+            "title": "Respond to a Compromised VM",
+            "scenario": "An alert shows a VM mining cryptocurrency. Contain it, preserve evidence and find how it got in.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Incident response in the cloud"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Detecting a compromise"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Containing a VM or account"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Preserving evidence"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Post-incident review"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3057",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Nina Haas, Security Analyst",
+                "request": "We have an alert for cryptomining on a production VM. What do we do first?"
+              },
+              "requirements": [
+                "Contain without destroying evidence",
+                "Revoke exposed credentials",
+                "Find the entry point",
+                "Write the timeline"
+              ],
+              "tasks": [
+                {
+                  "title": "Isolate the VM",
+                  "lesson": 1
+                },
+                {
+                  "title": "Snapshot the disk",
+                  "lesson": 2
+                },
+                {
+                  "title": "Review logs for the entry point",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write the incident report",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "An incident report with a timeline."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "title": "Architecture, Migration and Certification",
+      "slug": "architecture-and-migration",
+      "shortName": "Architecture",
+      "icon": "Route",
+      "modules": [
+        {
+          "number": 58,
+          "title": "Designing Reliable and Well-Architected Solutions",
+          "slug": "well-architected-design",
+          "topics": [
+            "Well-Architected Framework",
+            "reliability",
+            "performance",
+            "cost and security pillars",
+            "design trade-offs"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "review-an-existing-architecture",
+            "title": "Review an Existing Architecture",
+            "scenario": "Review a proposed three-tier architecture against the well-architected pillars and list the improvements.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The Azure and AWS Well-Architected frameworks"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Reliability and performance"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Security and cost pillars"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Operational excellence"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reviewing an architecture"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3058",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Marcus Webb, IT Manager",
+                "request": "A contractor gave us this design. Is it any good?"
+              },
+              "requirements": [
+                "Review all five pillars",
+                "Find three risks",
+                "Suggest fixes",
+                "Rank by importance"
+              ],
+              "tasks": [
+                {
+                  "title": "Read the design",
+                  "lesson": 1
+                },
+                {
+                  "title": "Assess each pillar",
+                  "lesson": 2
+                },
+                {
+                  "title": "List risks and fixes",
+                  "lesson": 3
+                },
+                {
+                  "title": "Summarize",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A written architecture review."
+            }
+          }
+        },
+        {
+          "number": 59,
+          "title": "Cloud Migration Strategies",
+          "slug": "cloud-migration-strategies",
+          "topics": [
+            "The 6 Rs: rehost, replatform, refactor",
+            "assessment and discovery",
+            "Azure Migrate",
+            "migration waves",
+            "cutover and rollback"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "plan-the-first-migration-wave",
+            "title": "Plan the First Migration Wave",
+            "scenario": "Choose which five servers move first and plan the cutover and rollback.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why and how companies migrate"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The migration strategies"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Assessing and discovering workloads"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Planning waves and cutover"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Rollback and validation"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3059",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Hannah Brooks, Operations Director",
+                "request": "Which servers should we move first, and what if it goes wrong?"
+              },
+              "requirements": [
+                "Low-risk systems first",
+                "Dependencies mapped",
+                "Cutover and rollback plans",
+                "Downtime window"
+              ],
+              "tasks": [
+                {
+                  "title": "List the servers and dependencies",
+                  "lesson": 1
+                },
+                {
+                  "title": "Pick the strategy for each",
+                  "lesson": 2
+                },
+                {
+                  "title": "Plan the cutover",
+                  "lesson": 3
+                },
+                {
+                  "title": "Plan rollback",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A migration wave plan."
+            }
+          }
+        },
+        {
+          "number": 60,
+          "title": "Hybrid Cloud and Azure Arc",
+          "slug": "hybrid-cloud-and-azure-arc",
+          "topics": [
+            "Hybrid architectures",
+            "Azure Arc",
+            "Azure Stack",
+            "AWS Outposts",
+            "managing on-premises servers from the cloud"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "cloud-manage-on-premises-servers-from-azure",
+            "title": "Manage On-Premises Servers from Azure",
+            "scenario": "The company keeps some servers on-premises. Onboard them to Azure Arc for monitoring and policy.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What hybrid cloud means"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Azure Arc"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Governing on-premises servers"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Hybrid networking and identity"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Choosing between hybrid and full migration"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3060",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Marcus Webb, IT Manager",
+                "request": "Two servers cannot move to the cloud yet. Can we still manage and monitor them from one place?"
+              },
+              "requirements": [
+                "Onboard two servers",
+                "Apply policy",
+                "Enable monitoring",
+                "Explain what Arc does not do"
+              ],
+              "tasks": [
+                {
+                  "title": "Plan the onboarding",
+                  "lesson": 1
+                },
+                {
+                  "title": "Install the agent",
+                  "lesson": 2
+                },
+                {
+                  "title": "Assign a policy",
+                  "lesson": 3
+                },
+                {
+                  "title": "Check monitoring",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "Onboarded servers and a configuration note."
+            }
+          }
+        },
+        {
+          "number": 61,
+          "title": "Multi-Cloud and Vendor Strategy",
+          "slug": "multi-cloud-and-vendor-strategy",
+          "topics": [
+            "Azure, AWS and Google Cloud compared",
+            "lock-in",
+            "portability",
+            "multi-cloud tools",
+            "service mapping"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "translate-an-azure-design-to-aws",
+            "title": "Translate an Azure Design to AWS",
+            "scenario": "A new customer uses AWS. Map the existing Azure design to AWS equivalents.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Azure, AWS and Google Cloud compared"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Mapping equivalent services"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Lock-in and portability"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "When multi-cloud makes sense"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Skills and tooling"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3061",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Olivia Grant, Head of E-commerce",
+                "request": "The partner we are merging with is on AWS. How do our services map across?"
+              },
+              "requirements": [
+                "Map compute, network, storage and identity",
+                "Note differences",
+                "Flag gaps",
+                "One table"
+              ],
+              "tasks": [
+                {
+                  "title": "List the Azure services",
+                  "lesson": 1
+                },
+                {
+                  "title": "Find the AWS equivalents",
+                  "lesson": 2
+                },
+                {
+                  "title": "Note differences",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write the table",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A service mapping table."
+            }
+          }
+        },
+        {
+          "number": 62,
+          "title": "Cloud Certification and Career Readiness",
+          "slug": "cloud-certification-and-career-readiness",
+          "topics": [
+            "AZ-900, AZ-104 and SAA-C03",
+            "exam objectives",
+            "hands-on labs",
+            "interviews",
+            "career paths"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "plan-a-cloud-career-path",
+            "title": "Plan Your Cloud Career Path",
+            "scenario": "Create a study and portfolio plan for the first cloud administrator job.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Cloud certifications and what they prove"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Reading an exam skills outline"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Hands-on practice and labs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Cloud administrator interviews"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Building your portfolio"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3062",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Grace Liu, HR Coordinator",
+                "request": "We would like to hire a junior cloud administrator and need to know what skills to ask for."
+              },
+              "requirements": [
+                "Map skills to a certification",
+                "Study plan",
+                "Three portfolio projects",
+                "Interview topics"
+              ],
+              "tasks": [
+                {
+                  "title": "Review the exam outlines",
+                  "lesson": 1
+                },
+                {
+                  "title": "Map this path's modules to them",
+                  "lesson": 2
+                },
+                {
+                  "title": "Plan the study timetable",
+                  "lesson": 3
+                },
+                {
+                  "title": "List the portfolio pieces",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A study plan and portfolio list."
+            }
+          }
+        }
+      ]
+    }
+  ]
 }
