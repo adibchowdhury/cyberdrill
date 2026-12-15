@@ -30,4 +30,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "structured-cabling": load(() => import("./structured-cabling").then((mod) => mod.StructuredCabling)),
   "poe-budget": load(() => import("./poe-budget").then((mod) => mod.PoeBudget)),
   "tcp-handshake": load(() => import("./tcp-handshake").then((mod) => mod.TcpHandshake)),
+  "ipv6-shortener": load(() => import("./ipv6-shortener").then((mod) => mod.Ipv6Shortener)),
+  "ipv6-address-types": load(() => import("./ipv6-address-types").then((mod) => mod.Ipv6AddressTypes)),
+  "slaac-sequence": load(() => import("./slaac-sequence").then((mod) => mod.SlaacSequence)),
 };
