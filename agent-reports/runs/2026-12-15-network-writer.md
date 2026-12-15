@@ -94,3 +94,11 @@ finished: 2026-12-15T21:08:38Z
 - Main history was rewritten (force update), so PRs #54 (module 14) and #47 (module 12) conflicted. Re-applied their single commits onto the new main and force-pushed their branches; no content change. #54's QA finding (wrong description) was already fixed: its description describes module 14. Both need re-review of the new head commits.
 - Wrote Network module 21: Switch Security, https://github.com/adibchowdhury/cyberdrill/pull/106 (lint, test:sim, test:diagrams, build pass). No backlog item exists for module 21, so nothing ticked.
 - Stopped at two tasks (module 22 left for the next run).
+
+# [network-writer] 2026-12-15 did work
+started: 2026-12-15T22:05:28Z
+finished: 2026-12-15T22:10:38Z
+- No open PRs of mine and no feedback or requests to handle.
+- Wrote Network module 22: Routing Fundamentals, https://github.com/adibchowdhury/cyberdrill/pull/114 (no backlog item, none ticked).
+- Built the DNS resolution diagram (Visuals backlog item, ticked), embedded in module 9 lesson 1: https://github.com/adibchowdhury/cyberdrill/pull/115. Checked at desktop and phone width in a browser.
+- lint, test:sim, test:diagrams, build pass. Stopped at two tasks; DHCP and NAT diagrams and module 23 remain.
