@@ -1,100 +1,70 @@
 "use client";
 
-import { useState } from "react";
-import { ChoiceButton, Detail, buttonClass, VisualFrame } from "@/components/visuals/frame";
+import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapTable, type MapTag } from "@/components/visuals/network-map";
 
-type Conn = { id: string; client: string; port: number; note: string };
+// One server, many conversations: each connection is a unique pair of sockets.
+const nodes: MapNode[] = [
+  { id: "laptop", glyph: "laptop", label: "Laptop", detail: "10.0.10.57", mono: true, wide: { x: 80, y: 70 }, narrow: { x: 60, y: 56 } },
+  { id: "pc", glyph: "host", label: "PC", detail: "10.0.10.58", mono: true, wide: { x: 80, y: 290 }, narrow: { x: 280, y: 56 } },
+  { id: "switch", glyph: "switch", label: "Switch", wide: { x: 240, y: 180 }, narrow: { x: 170, y: 160 } },
+  { id: "server", glyph: "server", label: "Server", detail: "10.0.20.10", mono: true, wide: { x: 420, y: 180 }, narrow: { x: 170, y: 290 } },
+];
 
-const server = "203.0.113.10";
-const serverPort = 443;
+const links: MapLink[] = [
+  { from: "laptop", to: "switch" },
+  { from: "pc", to: "switch" },
+  { from: "switch", to: "server" },
+];
 
-const base: Conn[] = [
-  { id: "a1", client: "198.51.100.7", port: 50312, note: "Laptop A, browser tab 1" },
-  { id: "a2", client: "198.51.100.7", port: 50313, note: "Laptop A, browser tab 2" },
-  { id: "b1", client: "192.0.2.44", port: 51877, note: "Laptop B, browser" },
+const flows: MapFlow[] = [
+  { path: ["laptop", "switch", "server"], color: COLORS.blue, label: "Web (HTTPS) to port 443", at: 0, roundTrip: true },
+  { path: ["pc", "switch", "server"], color: COLORS.blue, at: 1.6, roundTrip: true },
+  { path: ["laptop", "switch", "server"], color: COLORS.green, label: "Remote shell (SSH) to port 22", at: 4.4, roundTrip: true },
+];
+
+const tags: MapTag[] = [
+  { node: "laptop", text: "from port 50123", mono: true, color: COLORS.blue, place: "right", from: 0, to: 3.6 },
+  { node: "pc", text: "from port 50999", mono: true, color: COLORS.blue, place: "right", from: 1.6, to: 5.2 },
+  { node: "laptop", text: "from port 50124", mono: true, color: COLORS.green, place: "right", from: 4.4, to: 8 },
+];
+
+const tables: MapTable[] = [
+  {
+    node: "server",
+    title: "Listening",
+    place: "right",
+    width: 120,
+    shift: { x: 0, y: -50 },
+    narrowShift: { x: -120, y: 108 },
+    rows: [{ text: "TCP 443 HTTPS" }, { text: "TCP 22 SSH" }],
+  },
+  {
+    node: "server",
+    title: "Open connections",
+    place: "right",
+    width: 260,
+    shift: { x: 0, y: 50 },
+    narrowShift: { x: -100, y: 190 },
+    rows: [
+      { text: "10.0.10.57:50123 ↔ 10.0.20.10:443", from: 1.6 },
+      { text: "10.0.10.58:50999 ↔ 10.0.20.10:443", from: 3.2 },
+      { text: "10.0.10.57:50124 ↔ 10.0.20.10:22", from: 6 },
+    ],
+  },
 ];
 
 export function SocketsConnections() {
-  const [extra, setExtra] = useState(0);
-  const [selected, setSelected] = useState("a1");
-  const conns: Conn[] = [
-    ...base,
-    ...Array.from({ length: extra }, (_, i) => ({
-      id: `x${i}`,
-      client: "198.51.100.7",
-      port: 50314 + i,
-      note: "Laptop A, another new connection",
-    })),
-  ];
-  const current = conns.find((conn) => conn.id === selected) ?? conns[0];
-  const sameClient = conns.filter((conn) => conn.client === current.client && conn.id !== current.id);
-
   return (
-    <VisualFrame
-      title="One server port, many connections"
-      caption="The server's address and port never change. The client's address and port tell the connections apart."
-      description="A server listens on 203.0.113.10 port 443. Several TCP connections from two client addresses are listed, each with its own client port. Each connection is identified by five values: protocol, source IP, source port, destination IP and destination port. Selecting a connection shows its five values, and a button opens another connection that differs only by client port."
-    >
-      <div className="rounded-lg border border-line bg-background px-3 py-2 text-[13px]">
-        <p className="font-semibold text-foreground">Server listening</p>
-        <p className="font-mono text-foreground">
-          TCP {server}:{serverPort}
-        </p>
-      </div>
-      <p className="mt-3 text-[13px] font-semibold text-foreground">Connections to that one port (choose one)</p>
-      <div className="mt-2 grid gap-2 min-[720px]:grid-cols-2">
-        {conns.map((conn) => (
-          <ChoiceButton key={conn.id} pressed={selected === conn.id} onClick={() => setSelected(conn.id)} className="w-full">
-            <span className="block font-mono text-[13px]">
-              {conn.client}:{conn.port}
-            </span>
-            <span className="block text-[12px] font-normal text-muted">{conn.note}</span>
-          </ChoiceButton>
-        ))}
-      </div>
-      <table className="mt-3 w-full text-left text-[13px]">
-        <caption className="mb-1 text-left font-semibold text-foreground">The five values that identify the selected connection</caption>
-        <tbody>
-          {[
-            ["Protocol", "TCP"],
-            ["Source IP", current.client],
-            ["Source port", String(current.port)],
-            ["Destination IP", server],
-            ["Destination port", String(serverPort)],
-          ].map(([name, value]) => (
-            <tr key={name} className="border-t border-line">
-              <th scope="row" className="py-1 pr-3 font-medium text-muted">
-                {name}
-              </th>
-              <td className="py-1 font-mono text-foreground">{value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="mt-3" aria-live="polite">
-        <Detail>
-          {sameClient.length > 0
-            ? `${current.client} has ${sameClient.length + 1} connections to the same server port. Only the source port differs, and that is enough to keep each conversation separate.`
-            : `${current.client} has just this one connection. A second one from the same address would get a different ephemeral source port.`}{" "}
-          The server answers each one on port {serverPort}, so one listening port serves many clients.
-        </Detail>
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" className={buttonClass} disabled={extra >= 4} onClick={() => setExtra(extra + 1)}>
-          Open another connection from 198.51.100.7
-        </button>
-        <button
-          type="button"
-          className={buttonClass}
-          disabled={extra === 0}
-          onClick={() => {
-            setExtra(0);
-            if (selected.startsWith("x")) setSelected("a1");
-          }}
-        >
-          Reset
-        </button>
-      </div>
-    </VisualFrame>
+    <NetworkMap
+      title="Ports and sockets"
+      description="A server at 10.0.20.10 listens on TCP port 443 for HTTPS and port 22 for SSH. A laptop and a PC both connect to port 443, each from its own temporary port, and the laptop opens a second connection to port 22. The server keeps every connection apart by its pair of sockets: source address and port, destination address and port."
+      nodes={nodes}
+      links={links}
+      flows={flows}
+      tags={tags}
+      tables={tables}
+      loop={8.6}
+      size={{ wide: [740, 360], narrow: [340, 560] }}
+    />
   );
 }

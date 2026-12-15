@@ -1,95 +1,86 @@
 "use client";
 
-import { useState } from "react";
-import { ChoiceButton, Detail, StepControls, VisualFrame } from "@/components/visuals/frame";
+import { AnimatedFigure, COLORS, Device, INK, Label, Packet, Pulse, Show, Tag } from "@/components/visuals/anim";
 
-type Step = {
-  arrow: "none" | "right" | "left" | "lost";
-  label: string;
-  client: string;
-  server: string;
-  text: string;
-  tone?: "neutral" | "danger" | "success" | "warning";
-};
+// SYN → SYN-ACK → ACK, then data. Below it, a closed port answers the SYN with RST.
+const TRAVEL = 1.5;
+const LOOP = 10;
 
-const scenarios: Record<string, { label: string; steps: Step[] }> = {
-  open: {
-    label: "Port is open",
-    steps: [
-      { arrow: "none", label: "Start", client: "CLOSED", server: "LISTEN", text: "The server has a service listening on port 443. The client has no connection yet." },
-      { arrow: "right", label: "SYN", client: "SYN-SENT", server: "LISTEN", text: "The client sends SYN from an ephemeral port to port 443: it asks to open a connection." },
-      { arrow: "left", label: "SYN-ACK", client: "SYN-SENT", server: "SYN-RECEIVED", text: "The server agrees. SYN-ACK acknowledges the client's SYN and offers the server's own." },
-      { arrow: "right", label: "ACK", client: "ESTABLISHED", server: "ESTABLISHED", text: "The client confirms. The connection is established and data can flow.", tone: "success" },
-      { arrow: "right", label: "FIN", client: "FIN-WAIT", server: "ESTABLISHED", text: "To close gracefully, one side sends FIN. The other side acknowledges and later sends its own FIN." },
-      { arrow: "none", label: "Closed", client: "CLOSED", server: "CLOSED", text: "Both sides have closed the connection. A graceful close ends with FIN, not RST." },
-    ],
-  },
-  refused: {
-    label: "Nothing listening (refused)",
-    steps: [
-      { arrow: "none", label: "Start", client: "CLOSED", server: "No listener", text: "The server is reachable, but no service is listening on the port." },
-      { arrow: "right", label: "SYN", client: "SYN-SENT", server: "No listener", text: "The client sends SYN to the port." },
-      { arrow: "left", label: "RST", client: "CLOSED", server: "No listener", text: "The host answers with RST, an immediate reset. The test fails fast with \"connection refused\".", tone: "danger" },
-      { arrow: "none", label: "Diagnosis", client: "CLOSED", server: "No listener", text: "A reply came back, so the network path works. Check that the service is running and bound to the right port.", tone: "warning" },
-    ],
-  },
-  dropped: {
-    label: "Traffic dropped (timeout)",
-    steps: [
-      { arrow: "none", label: "Start", client: "CLOSED", server: "Unknown", text: "A firewall sits in the path, or the host is unreachable." },
-      { arrow: "right", label: "SYN", client: "SYN-SENT", server: "Unknown", text: "The client sends SYN." },
-      { arrow: "lost", label: "SYN (retry)", client: "SYN-SENT", server: "Unknown", text: "No reply arrives. The client retries the SYN a few times, waiting longer each time.", tone: "danger" },
-      { arrow: "none", label: "Timed out", client: "CLOSED", server: "Unknown", text: "The attempt times out. Silence points to something dropping the traffic. Check firewalls, routes and whether the host is up.", tone: "warning" },
-    ],
-  },
-};
+const OPEN = [
+  { name: "SYN", at: 0.3, forward: true, color: COLORS.blue },
+  { name: "SYN-ACK", at: 2, forward: false, color: COLORS.green },
+  { name: "ACK", at: 3.7, forward: true, color: COLORS.blue },
+];
 
 export function TcpHandshake() {
-  const [scenario, setScenario] = useState<keyof typeof scenarios>("open");
-  const [step, setStep] = useState(0);
-  const story = scenarios[scenario];
-  const current = story.steps[step];
-  const arrowText = { none: "", right: "→", left: "←", lost: "→ ✕" }[current.arrow];
-
   return (
-    <VisualFrame
-      title="TCP three-way handshake"
-      caption="What each outcome looks like: an answer (SYN-ACK or RST) versus silence."
-      description="A client and server step through the TCP handshake in three cases: the port is open and the connection is established then closed with FIN, nothing is listening and the server replies with RST, and a firewall drops the SYN so the attempt times out."
+    <AnimatedFigure
+      title="The TCP three-way handshake"
+      description="The client sends SYN, the server answers SYN-ACK and the client confirms with ACK; the connection is open and data flows both ways. In the second row the client sends SYN to a port where nothing is listening, and the server answers at once with RST: connection refused."
+      legend={[
+        { color: COLORS.blue, label: "Client to server" },
+        { color: COLORS.green, label: "Server to client" },
+        { color: COLORS.red, label: "Reset" },
+      ]}
+      size={{ wide: [720, 330], narrow: [340, 380] }}
+      loop={LOOP}
     >
-      <div className="flex flex-wrap gap-2">
-        {Object.entries(scenarios).map(([id, item]) => (
-          <ChoiceButton
-            key={id}
-            pressed={scenario === id}
-            onClick={() => {
-              setScenario(id);
-              setStep(0);
-            }}
-          >
-            {item.label}
-          </ChoiceButton>
-        ))}
-      </div>
-      <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-[13px]">
-        <div className="rounded-lg border border-line bg-background px-2 py-2">
-          <p className="font-semibold text-foreground">Client</p>
-          <p className="font-mono text-muted">{current.client}</p>
-        </div>
-        <p className="min-w-16 text-center font-mono text-foreground">
-          <span aria-hidden="true">{arrowText}</span> {current.label}
-        </p>
-        <div className="rounded-lg border border-line bg-background px-2 py-2">
-          <p className="font-semibold text-foreground">Server</p>
-          <p className="font-mono text-muted">{current.server}</p>
-        </div>
-      </div>
-      <div className="mt-3" aria-live="polite">
-        <Detail tone={current.tone}>{current.text}</Detail>
-      </div>
-      <div className="mt-3">
-        <StepControls step={step} total={story.steps.length} onBack={() => setStep(step - 1)} onNext={() => setStep(step + 1)} />
-      </div>
-    </VisualFrame>
+      {(narrow) => {
+        const a = narrow ? 40 : 110;
+        const b = narrow ? 300 : 610;
+        const mid = (a + b) / 2;
+        const rows = narrow ? [100, 270] : [90, 240];
+        const go = (y: number, forward: boolean) =>
+          forward
+            ? [
+                { x: a, y },
+                { x: b, y },
+              ]
+            : [
+                { x: b, y },
+                { x: a, y },
+              ];
+        return (
+          <>
+            {rows.map((y, i) => (
+              <g key={y}>
+                <line x1={a} y1={y} x2={b} y2={y} stroke={INK.faint} strokeOpacity={0.6} strokeWidth={2.5} />
+                <Device x={a} y={y} glyph="laptop" label="Client" />
+                <Device x={b} y={y} glyph="server" label="Server" detail={i === 0 ? "port 443 open" : "port 8443 closed"} />
+              </g>
+            ))}
+            {OPEN.map((step) => (
+              <g key={step.name}>
+                <Packet points={go(rows[0], step.forward)} from={step.at} to={step.at + TRAVEL} color={step.color} />
+                <Pulse x={step.forward ? b : a} y={rows[0]} at={step.at + TRAVEL} color={step.color} />
+                <Show from={step.at} to={step.at + TRAVEL}>
+                  <Tag x={mid} y={rows[0] - 30} text={step.name} color={step.color} size={13} />
+                </Show>
+              </g>
+            ))}
+            <Show from={5.2} to={LOOP}>
+              <Tag x={mid} y={rows[0] - 30} text="Connected: data flows" color={COLORS.violet} size={13} />
+            </Show>
+            {[5.4, 6.4, 7.4].map((at) => (
+              <g key={at}>
+                <Packet points={go(rows[0] - 5, true)} from={at} to={at + TRAVEL} color={COLORS.violet} />
+                <Packet points={go(rows[0] + 5, false)} from={at + 0.4} to={at + 0.4 + TRAVEL} color={COLORS.violet} />
+              </g>
+            ))}
+
+            <Packet points={go(rows[1], true)} from={0.3} to={0.3 + TRAVEL} color={COLORS.blue} />
+            <Show from={0.3} to={0.3 + TRAVEL}>
+              <Tag x={mid} y={rows[1] - 30} text="SYN" color={COLORS.blue} size={13} />
+            </Show>
+            <Packet points={go(rows[1], false)} from={2} to={2 + TRAVEL} color={COLORS.red} />
+            <Pulse x={a} y={rows[1]} at={2 + TRAVEL} color={COLORS.red} />
+            <Show from={2} to={LOOP}>
+              <Tag x={mid} y={rows[1] - 30} text="RST: connection refused" color={COLORS.red} size={13} />
+            </Show>
+            {narrow ? null : <Label x={mid} y={rows[1] + 62} text="No reply at all instead? Something, often a firewall, is dropping the SYN." size={11.5} color={INK.muted} />}
+          </>
+        );
+      }}
+    </AnimatedFigure>
   );
 }

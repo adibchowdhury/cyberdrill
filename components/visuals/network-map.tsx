@@ -87,6 +87,8 @@ export type MapTag = {
   /** Nudge on desktop / phones. */
   shift?: Point;
   narrowShift?: Point;
+  /** Draw only in one layout. */
+  only?: "wide" | "narrow";
 };
 
 export type MapTable = {
@@ -97,6 +99,8 @@ export type MapTable = {
   width?: number;
   shift?: Point;
   narrowShift?: Point;
+  /** Draw only in one layout. */
+  only?: "wide" | "narrow";
 };
 
 const ZONES: Record<ZoneTone, { fill: string; stroke: string; text: string }> = {
@@ -239,7 +243,7 @@ export function NetworkMap({
                 return <Device key={node.id} x={x} y={y} glyph={node.glyph} label={node.label} detail={node.detail} mono={node.mono} />;
               })}
 
-            {tables.map((table) => {
+            {tables.filter((table) => !table.only || table.only === (narrow ? "narrow" : "wide")).map((table) => {
               const p = at(table.node);
               const width = table.width ?? 150;
               const height = 24 + table.rows.length * 17;
@@ -290,6 +294,7 @@ export function NetworkMap({
             })}
 
             {tags.map((tag, i) => {
+              if (tag.only && tag.only !== (narrow ? "narrow" : "wide")) return null;
               const node = byId.get(tag.node);
               const spot = placeAt(at(tag.node), tag.place ?? "above", Boolean(node?.detail));
               const shift = (narrow ? tag.narrowShift : tag.shift) ?? { x: 0, y: 0 };
