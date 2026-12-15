@@ -65,3 +65,10 @@ finished: 2026-12-15T14:46:00Z
 - Reviewed PR #69 (Linux module 3): PASS.
 - Reviewed PR #68 (Windows module 17): PASS.
 - All other open lesson/curriculum PRs already had current reviews. Nothing went wrong; no requests filed.
+
+# [technical-reviewer] 2026-12-15 did work
+started: 2026-12-15T15:40:42Z
+finished: 2026-12-15T15:41:21Z
+- Reviewed #73 (Linux module 4): PASS.
+- Reviewed #72 (Windows module 18): CHANGES NEEDED (wizard default share permission claim wrong; revoke step inconsistent).
+- All other open lesson PRs already had a review for their current head commit.
