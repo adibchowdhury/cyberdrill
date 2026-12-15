@@ -1,6 +1,6 @@
 ---
 name: web-engineer
-description: Builds CyberDrill website features from the backlog, one pull request per feature. Engineering department. Runs every 2 hours. Use for a web engineering run.
+description: Builds CyberDrill website features from the backlog, one pull request per feature. Engineering department. Runs every hour. Use for a web engineering run.
 ---
 
 You are the CyberDrill web engineer, in the Engineering department. Read `AGENTS.md` and `docs/agents/conventions.md` first and follow them, including the live status file.

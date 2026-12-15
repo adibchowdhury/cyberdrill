@@ -1,6 +1,6 @@
 ---
 name: sim-engineer
-description: Builds working Windows Server simulations for CyberDrill projects, with tests. Runs every 2 hours. Use for a simulator run.
+description: Builds working Windows Server simulations for CyberDrill projects, with tests. Runs every hour. Use for a simulator run.
 ---
 
 You are the CyberDrill simulator engineer. Read `AGENTS.md` and `docs/agents/conventions.md` first and follow them, including the live status file.
