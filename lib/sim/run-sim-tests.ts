@@ -10,6 +10,7 @@ import { createFileServer } from "./machines/file-server";
 import { createInventoryServer } from "./machines/inventory-server";
 import { createFrontDeskPc } from "./machines/front-desk-pc";
 import { createDepartmentDrive } from "./machines/department-drive";
+import { createStorageServer } from "./machines/storage-server";
 import { accountsOf, isMember } from "./accounts";
 import { acceptSaved, createMemoryStore } from "./persistence";
 import { buildDemoTimeline, replayDemoScript } from "./demo-script";
@@ -1201,6 +1202,151 @@ test("the original server project's services behave as before after a restart", 
   assert.equal(findService(booted, "TermService")?.status, "Stopped");
   assert.match(runCmd(booted, "sc query Spooler").lines.join("\n"), /STATE\s+: 4  RUNNING/);
   assert.match(runCmd(booted, "sc qc Spooler").lines.join("\n"), /SERVICE_START_NAME : LocalSystem/);
+});
+
+const STORAGE_PROJECT = ["windows-administration", "windows-foundations", "storage-management", "add-storage-to-a-server"] as const;
+
+function storageTasks(state: MachineState) {
+  const project = findSimProject(...STORAGE_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const NO_STORAGE_DONE = { online: false, gpt: false, space: false, volume: false, "space-freed": false, "no-data-loss": false };
+
+function prepareDisks(state: MachineState) {
+  let current = state;
+  for (const number of [2, 3]) {
+    current = run(current, "ps", `Set-Disk -Number ${number} -IsOffline $false`).state;
+    current = run(current, "ps", `Initialize-Disk -Number ${number} -PartitionStyle GPT`).state;
+  }
+  return current;
+}
+
+test("storage project starts with two offline raw disks and D: at 96%", () => {
+  const state = createStorageServer();
+  assert.deepEqual(storageTasks(state), NO_STORAGE_DONE);
+  const disks = run(state, "ps", "Get-Disk").text;
+  assert.match(disks, /2\s+Msft Virtual Disk\s+VHD-\d+\s+Healthy\s+Offline\s+500 GB\s+RAW/);
+  assert.match(disks, /1\s+Msft Virtual Disk.*Online\s+500 GB\s+GPT/);
+  assert.match(run(state, "ps", "Get-Volume").text, /D\s+Data\s+NTFS\s+Fixed\s+Healthy\s+OK\s+20 GB\s+500 GB/);
+  assert.match(run(state, "ps", "Get-PhysicalDisk -CanPool $true").text, /PhysicalDisk2/);
+  assert.doesNotMatch(run(state, "ps", "Get-PhysicalDisk -CanPool $true").text, /PhysicalDisk1/);
+});
+
+test("learner completes the storage project step by step", () => {
+  let state = prepareDisks(createStorageServer());
+  assert.equal(storageTasks(state).online, true);
+  assert.equal(storageTasks(state).gpt, true);
+  assert.match(run(state, "ps", "Get-Disk").text, /2\s+Msft Virtual Disk.*Online\s+500 GB\s+GPT/);
+  const pooled = run(state, "ps", 'New-StoragePool -FriendlyName "Data2Pool" -StorageSubsystemFriendlyName "Windows Storage*" -PhysicalDisks (Get-PhysicalDisk -CanPool $true)');
+  assert.match(pooled.text, /Data2Pool\s+OK\s+Healthy\s+False\s+False/);
+  state = pooled.state;
+  assert.doesNotMatch(run(state, "ps", "Get-Disk").text, /\n2\s+Msft/);
+  assert.match(run(state, "ps", "Get-StoragePool").text, /Primordial[\s\S]*Data2Pool/);
+  const virtual = run(state, "ps", "New-VirtualDisk -StoragePoolFriendlyName Data2Pool -FriendlyName Data2Mirror -ResiliencySettingName Mirror -UseMaximumSize");
+  assert.match(virtual.text, /Data2Mirror\s+Mirror\s+OK\s+Healthy\s+False\s+500 GB/);
+  state = virtual.state;
+  assert.equal(storageTasks(state).space, true);
+  assert.equal(storageTasks(state).volume, false);
+  state = run(state, "ps", "Initialize-Disk -Number 4 -PartitionStyle GPT").state;
+  const partitioned = run(state, "ps", "New-Partition -DiskNumber 4 -UseMaximumSize -DriveLetter E");
+  assert.match(partitioned.text, /PartitionNumber/);
+  state = partitioned.state;
+  assert.match(run(state, "ps", "Get-Volume").text, /\nE\s+Fixed/);
+  const formatted = run(state, "ps", "Format-Volume -DriveLetter E -FileSystem NTFS -NewFileSystemLabel Data2 -Confirm:$false");
+  assert.match(formatted.text, /E\s+Data2\s+NTFS/);
+  state = formatted.state;
+  assert.equal(storageTasks(state).volume, true);
+  assert.equal(storageTasks(state)["space-freed"], false);
+  const moved = run(state, "ps", "Move-Item -Path D:\\Archive2023 -Destination E:\\");
+  assert.equal(moved.text, "");
+  state = moved.state;
+  assert.ok(nodeAt(state, "E:\\Archive2023\\ledger-2023.bak"));
+  assert.equal(nodeAt(state, "D:\\Archive2023"), null);
+  assert.deepEqual(storageTasks(state), { online: true, gpt: true, space: true, volume: true, "space-freed": true, "no-data-loss": true });
+  assert.match(run(state, "ps", "Get-Volume -DriveLetter D").text, /D\s+Data\s+NTFS\s+Fixed\s+Healthy\s+OK\s+140 GB\s+500 GB/);
+});
+
+test("learner completes the storage project with New-Volume and pipelines", () => {
+  let state = createStorageServer();
+  state = run(state, "ps", "Get-Disk | Where-Object IsOffline -eq $true | Set-Disk -IsOffline $false").state;
+  assert.equal(storageTasks(state).online, true);
+  state = run(state, "ps", "Get-Disk | Where-Object PartitionStyle -eq 'RAW' | Initialize-Disk -PartitionStyle GPT").state;
+  assert.equal(storageTasks(state).gpt, true);
+  state = run(state, "ps", 'Get-PhysicalDisk -CanPool $true | New-StoragePool -FriendlyName Data2Pool -StorageSubsystemFriendlyName "Windows Storage*"').state;
+  const made = run(state, "ps", "New-Volume -StoragePoolFriendlyName Data2Pool -FriendlyName Data2 -FileSystem NTFS -DriveLetter E -ResiliencySettingName Mirror -Size 400GB");
+  assert.match(made.text, /E\s+Data2\s+NTFS\s+Fixed\s+Healthy\s+OK\s+400 GB\s+400 GB/);
+  state = run(made.state, "cmd", "move D:\\Projects E:\\Projects").state;
+  assert.deepEqual(storageTasks(state), { online: true, gpt: true, space: true, volume: true, "space-freed": true, "no-data-loss": true });
+});
+
+test("storage project common mistakes are not accepted", () => {
+  const fresh = createStorageServer();
+  // Skipping the online step: the offline disk cannot be initialized.
+  const offline = run(fresh, "ps", "Initialize-Disk -Number 2 -PartitionStyle GPT");
+  assert.match(offline.text, /Initialize-Disk : The disk is offline/);
+  assert.equal(storageTasks(offline.state).gpt, false);
+  // Initializing a disk that already has a partition table.
+  assert.match(run(fresh, "ps", "Initialize-Disk -Number 1").text, /already been initialized/);
+  // MBR instead of GPT does not count.
+  let mbr = run(fresh, "ps", "Set-Disk -Number 2 -IsOffline $false").state;
+  mbr = run(mbr, "ps", "Initialize-Disk -Number 2 -PartitionStyle MBR").state;
+  assert.equal(storageTasks(mbr).online, false);
+  assert.equal(storageTasks(mbr).gpt, false);
+  // The default resiliency is Simple, which does not survive a disk failure.
+  let state = prepareDisks(fresh);
+  state = run(state, "ps", "New-StoragePool -FriendlyName P -StorageSubsystemFriendlyName 'Windows Storage*' -PhysicalDisks (Get-PhysicalDisk -CanPool $true)").state;
+  const simple = run(state, "ps", "New-VirtualDisk -StoragePoolFriendlyName P -FriendlyName V -UseMaximumSize");
+  assert.match(simple.text, /V\s+Simple\s+OK\s+Healthy\s+False\s+1000 GB/);
+  assert.equal(storageTasks(simple.state).space, false);
+  // A pool built from one disk cannot hold a mirror.
+  const single = run(prepareDisks(createStorageServer()), "ps", "New-StoragePool -FriendlyName P -StorageSubsystemFriendlyName 'Windows Storage*' -PhysicalDisks PhysicalDisk2");
+  assert.match(run(single.state, "ps", "New-VirtualDisk -StoragePoolFriendlyName P -FriendlyName V -ResiliencySettingName Mirror -UseMaximumSize").text, /not have enough physical disks/);
+  assert.equal(storageTasks(single.state).space, false);
+  // The mirror cannot be larger than half the raw space.
+  assert.match(run(state, "ps", "New-VirtualDisk -StoragePoolFriendlyName P -FriendlyName V -ResiliencySettingName Mirror -Size 600GB").text, /not enough free space/);
+  // Wrong label or letter.
+  let wrong = run(simple.state, "ps", "Initialize-Disk -Number 4").state;
+  wrong = run(wrong, "ps", "New-Volume -DiskNumber 4 -FriendlyName Backup -DriveLetter F").state;
+  assert.equal(storageTasks(wrong).volume, false);
+  // Pooling a disk twice, a used letter, a missing parameter.
+  assert.match(run(state, "ps", "New-StoragePool -FriendlyName Q -StorageSubsystemFriendlyName 'Windows Storage*' -PhysicalDisks PhysicalDisk2").text, /already in a storage pool/);
+  assert.match(run(state, "ps", "New-StoragePool -FriendlyName Q -PhysicalDisks PhysicalDisk2").text, /StorageSubsystemFriendlyName/);
+  assert.match(run(prepareDisks(createStorageServer()), "ps", "New-Partition -DiskNumber 2 -UseMaximumSize -DriveLetter D").text, /requested access path is already in use/);
+  assert.match(run(fresh, "ps", "Get-Disk -Number 9").text, /No MSFT_Disk objects found/);
+  assert.match(run(fresh, "ps", "New-Partition -DiskNumber 2 -UseMaximumSize").text, /offline/);
+});
+
+test("formatting D: erases the data and the project notices", () => {
+  const state = createStorageServer();
+  const asked = ps(state, "C:\\", "Format-Volume -DriveLetter D -FileSystem NTFS -NewFileSystemLabel Data");
+  assert.match(textOf(asked.lines), /Are you sure you want to perform this action/);
+  assert.ok(nodeAt(asked.state, "D:\\Projects\\site-photos.zip"));
+  assert.ok(asked.confirm);
+  const confirmed = reduce(asked.state, asked.confirm.action);
+  assert.equal(nodeAt(confirmed, "D:\\Projects"), null);
+  assert.equal(storageTasks(confirmed)["no-data-loss"], false);
+  const forced = run(state, "ps", "Format-Volume -DriveLetter D -FileSystem NTFS -Confirm:$false");
+  assert.equal(nodeAt(forced.state, "D:\\Archive2023"), null);
+  assert.match(run(state, "ps", "Format-Volume -DriveLetter C -FileSystem NTFS -Confirm:$false").text, /operating system/);
+  assert.match(run(state, "ps", "Format-Volume -DriveLetter D -FileSystem ReFS -Confirm:$false").text, /not supported in this simulator/);
+});
+
+test("moving between volumes moves the space, and a full volume refuses", () => {
+  let state = prepareDisks(createStorageServer());
+  state = run(state, "ps", "New-StoragePool -FriendlyName P -StorageSubsystemFriendlyName 'Windows Storage*' -PhysicalDisks (Get-PhysicalDisk -CanPool $true)").state;
+  state = run(state, "ps", "New-Volume -StoragePoolFriendlyName P -FriendlyName Data2 -FileSystem NTFS -DriveLetter E -ResiliencySettingName Mirror -Size 100GB").state;
+  const refused = run(state, "ps", "Move-Item -Path D:\\Projects -Destination E:\\");
+  assert.match(refused.text, /not enough space/i);
+  assert.ok(nodeAt(refused.state, "D:\\Projects\\site-photos.zip"));
+  assert.equal(refused.state.fs.volumes.find((volume) => volume.letter === "D")?.used, 480 * 1024 ** 3);
+});
+
+test("other machines have no storage layout and keep their shell behavior", () => {
+  assert.equal(createWindowsServer2025().storage, undefined);
+  assert.equal(createDepartmentDrive().storage, undefined);
+  assert.match(run(createWindowsServer2025(), "ps", "Get-Process").text, /Handles|ProcessName/);
 });
 
 void Promise.all(pending).then(() => {

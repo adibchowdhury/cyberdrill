@@ -6,6 +6,7 @@ import { canReach, ipconfigLines, pingLines } from "./network";
 import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
 import { resolveConsoleCommand } from "./admin";
 import { isPipelineStatement, runPipeline } from "./pipeline";
+import { storageCommand } from "./storage";
 import { netAccountCommand, psAccountCommand } from "./accounts";
 import { execCmd } from "./cmd";
 import { findService, psStartFailure, startService, stopService } from "./services";
@@ -229,6 +230,8 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (/^\$env:[A-Za-z_][A-Za-z0-9_]*$/i.test(raw) && tokenize(statement).length === 1) {
     return { state, cwd: ctx.cwd, lines: [envValue(state, raw.slice(5))], actions: [] };
   }
+  const storage = state.storage ? storageCommand(state, statement) : null;
+  if (storage) return { state: storage.state, cwd: ctx.cwd, lines: storage.lines, actions: [], confirm: storage.confirm };
   if (isPipelineStatement(statement)) {
     const piped = runPipeline(state, ctx, statement);
     return { state: piped.state, cwd: ctx.cwd, lines: piped.lines, actions: [] };

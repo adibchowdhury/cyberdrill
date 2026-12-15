@@ -321,6 +321,28 @@ export type PsVariable = {
   type: string;
   items: PsObject[] | PsScalar[];
 };
+export type DiskPartition = { number: number; letter?: string; size: number; formatted: boolean };
+
+export type SimDisk = {
+  number: number;
+  friendlyName: string;
+  size: number;
+  online: boolean;
+  readOnly: boolean;
+  style: "RAW" | "GPT" | "MBR";
+  boot: boolean;
+  partitions: DiskPartition[];
+  // Physical disks that were added to a storage pool; they leave Get-Disk and Disk Management.
+  pool?: string;
+  // Virtual disks made by a storage space.
+  virtualOf?: string;
+};
+
+export type StoragePool = { name: string; diskNumbers: number[] };
+
+export type VirtualDisk = { name: string; pool: string; resiliency: "Simple" | "Mirror" | "Parity"; size: number; diskNumber: number };
+
+export type StorageState = { disks: SimDisk[]; pools: StoragePool[]; virtualDisks: VirtualDisk[] };
 
 export type MachineState = {
   version: number;
@@ -348,6 +370,7 @@ export type MachineState = {
   accounts?: LocalAccounts;
   hotfixes?: HotFix[];
   psVars?: Record<string, PsVariable>;
+  storage?: StorageState;
 };
 
 export type FsCreate = {

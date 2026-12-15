@@ -580,7 +580,7 @@
             "slug": "add-storage-to-a-server",
             "title": "Add Storage to a Server",
             "scenario": "A server is running out of space. Add disks, build resilient storage and extend the data volume without losing data.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
