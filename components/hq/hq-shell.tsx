@@ -104,7 +104,8 @@ export function HqShell() {
   const raining = weather.kind === "rain" || weather.kind === "storm" ? weather.intensity : 0;
   // Night by the sun (or by the time slider), for crickets instead of phones.
   const night = sceneNow ? sunPosition(sceneNow).altitude < -0.05 : false;
-  useHqSound({ enabled: sound, typing: working, night, raining, printing: statuses.manager.state === "working", ready });
+  // At night someone off shift is always tapping away on a laptop in the lounge, on top of whoever is working.
+  useHqSound({ enabled: sound, typing: working + (night ? 1 : 0), night, sleeping: night ? AGENTS.length - working : 0, raining, printing: statuses.manager.state === "working", ready });
 
   return (
     <div className="fixed inset-x-0 top-16 bottom-0 flex flex-col bg-background">

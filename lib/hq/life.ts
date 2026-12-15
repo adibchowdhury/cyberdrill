@@ -1,4 +1,4 @@
-import { AGENTS, HQ_TIME_ZONE, agentInfo, type AgentId } from "@/lib/hq/agents";
+import { AGENTS, type AgentId } from "@/lib/hq/agents";
 import { minuteOfDay } from "@/lib/hq/data";
 
 /*
@@ -378,32 +378,12 @@ export function route(from: Place, to: Place): Point[] {
 
 /* ---------- the daily routine ---------- */
 
-function weekday(instant: number) {
-  const name = new Intl.DateTimeFormat("en-US", { timeZone: HQ_TIME_ZONE, weekday: "short" }).format(new Date(instant));
-  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(name);
-}
-
-function hash(text: string) {
-  let value = 0;
-  for (const char of text) value = (value * 31 + char.charCodeAt(0)) % 9973;
-  return value;
-}
-
 /**
- * Whether an agent is in the building at a given time. On days it runs it comes in shortly before
- * its shift; otherwise it keeps office hours. Everyone goes home in the early evening, so the
- * office is dark late at night until the first shift.
+ * Whether an agent is in the building. Nobody goes home: off shift, agents rest in the office,
+ * dozing at their desks or napping on the sofas at night and taking breaks by day.
  */
-export function inBuilding(id: AgentId, now: number, working: boolean) {
-  if (working) return true;
-  const { hour, days } = agentInfo(id);
-  const minute = minuteOfDay(now);
-  const stagger = hash(id) % 60;
-  const runsToday = !days || days.includes(weekday(now));
-  const officeHours = 480 + stagger / 2;
-  const arrive = runsToday ? Math.min(officeHours, hour * 60 - 40) : officeHours;
-  const leave = 1020 + stagger;
-  return minute >= arrive && minute < leave;
+export function inBuilding() {
+  return true;
 }
 
 /** The hour of the day in the office's time zone, with minutes as a fraction. */

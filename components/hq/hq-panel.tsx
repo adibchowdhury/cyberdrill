@@ -5,9 +5,8 @@ import { useState, useTransition, type ReactNode } from "react";
 import { mergePullRequest, type MergeResult } from "@/app/hq/actions";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
 import { AGENTS, DEPARTMENTS, REVIEWERS, agentInfo, agentLabel, departmentOf, type AgentId } from "@/lib/hq/agents";
-import { inBuilding } from "@/lib/hq/life";
 import { STATE_LABEL, formatShift, formatStamp, formatTime, isLive, lastScheduled, reportsUrl, repoUrl, type AgentPr, type AgentStatus, type Backlog, type HqData, type LiveStatus, type RunLog } from "@/lib/hq/data";
-import { HQ_REPORTS_BRANCH } from "@/lib/hq/agents";
+import { HQ_REPORTS_BRANCH, HQ_TIME_ZONE } from "@/lib/hq/agents";
 import type { Selection } from "@/components/hq/office-scene";
 import { IDEAS_EDIT_URL, ownerTodos, siteHealth, type OwnerTodo } from "@/lib/hq/todos";
 import { markdownSection } from "@/lib/hq/data";
@@ -51,7 +50,6 @@ function ReviewProgress({ pr }: { pr: AgentPr }) {
 /** Where the agent is and what it is doing in the office right now, by the same rules the scene uses. */
 function whereNow(id: AgentId, status: AgentStatus, data: HqData, now: number) {
   const working = status.state === "working";
-  if (!inBuilding(id, now, working)) return `Off duty: gone home until its next shift, ${formatShift(status.nextRun, now)}.`;
   if (working) {
     if (REVIEWERS.includes(id) && data.prs.length) return "Reviewing pull requests at the review station.";
     return "At its desk, working.";
@@ -61,7 +59,11 @@ function whereNow(id: AgentId, status: AgentStatus, data: HqData, now: number) {
   if (ready.length) {
     return `Waiting on you: ${ready.map((pr) => `#${pr.number}`).join(", ")} ${ready.length === 1 ? "is" : "are"} ready to merge. It drops by your office now and then.`;
   }
-  return "Off shift but still in the building: on a break, in the lounge or at its desk.";
+  const hour = new Date(now).toLocaleString("en-US", { timeZone: HQ_TIME_ZONE, hour: "numeric", hourCycle: "h23" });
+  const night = Number(hour) >= 22 || Number(hour) < 6;
+  return night
+    ? `Off shift and asleep in the office: dozing at its desk or napping on a sofa until its next shift, ${formatShift(status.nextRun, now)}.`
+    : `Off shift and taking it easy in the office: on a break, in the lounge or at its desk until its next shift, ${formatShift(status.nextRun, now)}.`;
 }
 
 function PrLine({ pr }: { pr: AgentPr }) {

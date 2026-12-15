@@ -171,6 +171,9 @@ function figureUrl(id: AgentId) {
 
 AGENTS.forEach((agent) => useGLTF.preload(figureUrl(agent.id)));
 
+/** Who is in the building: everyone, always. Off shift, agents rest in the office instead of going home. */
+const EVERYONE = Object.fromEntries(AGENTS.map((agent) => [agent.id, inBuilding()])) as Record<AgentId, boolean>;
+
 type FigureParts = Partial<Record<"Hips" | "Torso" | "Head" | "Arm_L" | "Arm_R" | "Hand_L" | "Hand_R" | "Leg_L" | "Leg_R", Object3D>>;
 
 /** A small floating mark over the figure: "z Z" while asleep, "!" after a failed run. */
@@ -587,13 +590,13 @@ function Figure({
           };
           // What a person might do with a spare half hour, weighted by the time of day.
           const menu: [number, () => boolean][] = [
-            [night ? 3 : afternoon ? 0.8 : 0.3, atDesk("doze", 40, 90)],
-            [night ? 2.5 : afternoon ? 1 : 0.3, seat("lie", "lie", 60, 120)],
+            [night ? 8 : afternoon ? 0.8 : 0.3, atDesk("doze", 90, 240)],
+            [night ? 6 : afternoon ? 1 : 0.3, seat("lie", "lie", 120, 300)],
             [2, seat("sit", "sit-laptop", 40, 90)],
             [night ? 0.8 : 1.2, seat("sit", "sit-read", 30, 70)],
             [night ? 0.5 : 0.8, seat("sit", "sit", 20, 40)],
             [night ? 1.5 : 2.5, stand(["coffee"], 15, 25)],
-            [night ? 0.4 : 2, chat],
+            [night ? 0.2 : 2, chat],
             [1.5, atDesk("desk-phone", 20, 45)],
             [night ? 0.6 : 1, stand(["window", "island", "lounge", "team-table"], 12, 25)],
             [0.8, atDesk("stretch", 5, 9)],
@@ -3303,10 +3306,7 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
     return Math.min(1, Math.max(0, (height + 0.03) / 0.25));
   }, [now]);
   const night = 1 - sunDay;
-  const present = useMemo(
-    () => Object.fromEntries(AGENTS.map((agent) => [agent.id, inBuilding(agent.id, now, statuses[agent.id].state === "working")])) as Record<AgentId, boolean>,
-    [now, statuses],
-  );
+  const present = EVERYONE;
   const errands = useMemo(() => buildErrands({ statuses, prs, backlog, present, now, liveNow }), [statuses, prs, backlog, present, now, liveNow]);
   const arriving = prs.filter((pr) => pr.author && liveNow - Date.parse(pr.createdAt) <= 45 * 60_000).map((pr) => pr.number);
   const trophies = (id: AgentId) => merged.filter((pr) => pr.author === id).length;

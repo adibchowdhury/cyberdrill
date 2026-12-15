@@ -8,6 +8,8 @@ type Settings = {
   typing: number;
   /** After dark: crickets and the odd owl instead of office noise. */
   night: boolean;
+  /** Agents asleep in the office: now and then one of them snores. */
+  sleeping: number;
   /** 0 to 1. */
   raining: number;
   /** The manager's printer is printing the daily report. */
@@ -18,29 +20,17 @@ type Engine = {
   context: AudioContext;
   master: GainNode;
   white: AudioBuffer;
-  brown: AudioBuffer;
   rain: GainNode;
-  murmur: GainNode;
-  wind: GainNode;
-  hvac: GainNode;
 };
 
-type Base = Pick<Engine, "context" | "master" | "white" | "brown">;
+type Base = Pick<Engine, "context" | "master" | "white">;
 
 function buffers(context: AudioContext) {
   const length = context.sampleRate * 2;
   const white = context.createBuffer(1, length, context.sampleRate);
-  const brown = context.createBuffer(1, length, context.sampleRate);
   const w = white.getChannelData(0);
-  const b = brown.getChannelData(0);
-  let last = 0;
-  for (let index = 0; index < length; index += 1) {
-    const value = Math.random() * 2 - 1;
-    w[index] = value;
-    last = (last + 0.02 * value) / 1.02;
-    b[index] = last * 3.5;
-  }
-  return { white, brown };
+  for (let index = 0; index < length; index += 1) w[index] = Math.random() * 2 - 1;
+  return { white };
 }
 
 const random = (low: number, high: number) => low + Math.random() * (high - low);
@@ -48,14 +38,9 @@ const random = (low: number, high: number) => low + Math.random() * (high - low)
 /** Every level below is relative; this lifts the whole office to a normal listening volume. */
 const LOUD = 10;
 
-/** The steady beds for the time of day and the weather. */
-function bedLevels({ night, raining }: Settings) {
-  return {
-    rain: raining * 0.06,
-    murmur: night ? 0 : 0.012 * LOUD,
-    wind: night ? 0.01 * LOUD : 0,
-    hvac: (night ? 0.006 : 0.012) * LOUD,
-  };
+/** The only steady sound is rain, when it rains: no hum or hiss under everything else. */
+function bedLevels({ raining }: Settings) {
+  return { rain: raining * 0.06 };
 }
 
 /** A looping filtered noise bed, silent until its gain is raised. */
@@ -94,6 +79,37 @@ function burst(base: Base, at: number, options: { frequency: number; type?: Biqu
   source.start(at, Math.random() * 1.5, options.length + 0.02);
 }
 
+/** One snore: a slow, low breath in that swells and fades, and a softer breath out. */
+function snore(base: Base, at: number, pan: number) {
+  const { context, master, white } = base;
+  const breath = (start: number, length: number, frequency: number, level: number) => {
+    const source = context.createBufferSource();
+    source.buffer = white;
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = frequency;
+    filter.Q.value = 4;
+    // The rattle of a snore: the filter flutters about 30 times a second.
+    const flutter = context.createOscillator();
+    flutter.frequency.value = random(24, 34);
+    const depth = context.createGain();
+    depth.gain.value = frequency * 0.35;
+    flutter.connect(depth).connect(filter.frequency);
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(level * LOUD, start + length * 0.6);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    const panner = context.createStereoPanner();
+    panner.pan.value = pan;
+    source.connect(filter).connect(gain).connect(panner).connect(master);
+    source.start(start, Math.random() * 0.5, length + 0.05);
+    flutter.start(start);
+    flutter.stop(start + length + 0.05);
+  };
+  breath(at, random(1.1, 1.5), random(160, 220), 0.004);
+  breath(at + random(1.9, 2.4), random(0.9, 1.2), random(260, 340), 0.0015);
+}
+
 /** A soft tone: chirps, rings, hoots, chimes. */
 function tone(
   base: Base,
@@ -125,27 +141,22 @@ function tone(
 }
 
 /**
- * The office's sound, generated in the browser (no audio files). By day: air conditioning, a murmur of
- * voices, phones ringing now and then, the printer and the coffee grinder. At night: crickets, a
- * breeze and the odd owl. Whoever is working is heard typing and clicking. Rain when it rains, and a
+ * The office's sound, generated in the browser (no audio files). By day: phones ringing now and
+ * then, the printer and the coffee grinder. At night: crickets, the odd owl and agents snoring at
+ * their desks. Whoever is working is heard typing and clicking. Rain when it rains, and a
  * chime when a pull request becomes ready to merge. Off until the owner turns it on.
  */
-export function useHqSound({ enabled, ready, typing, night, raining, printing }: Settings & { enabled: boolean; ready: number }) {
+export function useHqSound({ enabled, ready, typing, night, sleeping, raining, printing }: Settings & { enabled: boolean; ready: number }) {
   const engine = useRef<Engine | null>(null);
-  const latest = useRef<Settings>({ typing, night, raining, printing });
+  const latest = useRef<Settings>({ typing, night, sleeping, raining, printing });
   const lastReady = useRef(ready);
 
   useEffect(() => {
-    latest.current = { typing, night, raining, printing };
+    latest.current = { typing, night, sleeping, raining, printing };
     const current = engine.current;
     if (!current) return;
-    const now = current.context.currentTime;
-    const level = bedLevels(latest.current);
-    current.rain.gain.setTargetAtTime(level.rain, now, 1);
-    current.murmur.gain.setTargetAtTime(level.murmur, now, 2);
-    current.wind.gain.setTargetAtTime(level.wind, now, 2);
-    current.hvac.gain.setTargetAtTime(level.hvac, now, 2);
-  }, [typing, night, raining, printing]);
+    current.rain.gain.setTargetAtTime(bedLevels(latest.current).rain, current.context.currentTime, 1);
+  }, [typing, night, sleeping, raining, printing]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -165,15 +176,8 @@ export function useHqSound({ enabled, ready, typing, night, raining, printing }:
     const sound: Engine = {
       ...base,
       rain: bed(base, base.white, "bandpass", 1300, 0.6),
-      murmur: bed(base, base.brown, "bandpass", 450, 0.7),
-      wind: bed(base, base.brown, "bandpass", 300, 0.5),
-      hvac: bed(base, base.brown, "lowpass", 110),
     };
-    const level = bedLevels(start);
-    sound.rain.gain.value = level.rain;
-    sound.murmur.gain.value = level.murmur;
-    sound.wind.gain.value = level.wind;
-    sound.hvac.gain.value = level.hvac;
+    sound.rain.gain.value = bedLevels(start).rain;
     engine.current = sound;
     // A soft blip so it is clear the sound came on.
     tone(sound, context.currentTime + 0.05, { frequency: 660, gain: 0.006, length: 0.25, attack: 0.01 });
@@ -231,6 +235,19 @@ export function useHqSound({ enabled, ready, typing, night, raining, printing }:
     cricket(4300, -0.7);
     later(0.8, () => cricket(4750, 0.6));
     later(1.7, () => cricket(5150, 0.1));
+
+    // At night, whoever is asleep in the office snores now and then: more sleepers, more often.
+    const snorer = () => {
+      const { night: dark, sleeping: asleep } = now();
+      if (dark && asleep > 0) {
+        const at = context.currentTime + 0.1;
+        const pan = random(-0.7, 0.7);
+        const run = Math.round(random(2, 4));
+        for (let breath = 0; breath < run; breath += 1) snore(sound, at + breath * random(3.6, 4.4), pan);
+      }
+      later(asleep > 0 ? random(18, 45) / Math.min(3, 1 + asleep / 6) : 6, snorer);
+    };
+    later(random(4, 12), snorer);
 
     // Now and then an owl, far off.
     const owl = () => {
