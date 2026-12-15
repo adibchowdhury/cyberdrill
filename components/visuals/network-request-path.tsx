@@ -1,153 +1,59 @@
 "use client";
 
-import { NetworkScene, type SceneField, type SceneLink, type SceneNode, type SceneStep } from "@/components/visuals/scene";
+import { NetworkMap, type MapFlow, type MapLink, type MapNode, type MapZone } from "@/components/visuals/network-map";
 
-// Addresses come from the private range (192.168.1.0/24) and the
-// documentation ranges (203.0.113.0/24, 198.51.100.0/24), so none is real.
-const LAPTOP_IP = "192.168.1.20";
-const PUBLIC_IP = "203.0.113.10";
-const SERVER_IP = "198.51.100.20";
-
-const nodes: SceneNode[] = [
-  { id: "laptop", glyph: "laptop", label: "Laptop", detail: LAPTOP_IP, wide: { x: 45, y: 62 }, narrow: { x: 55, y: 56 } },
-  { id: "switch", glyph: "switch", label: "Switch", wide: { x: 147, y: 62 }, narrow: { x: 165, y: 56 } },
-  { id: "router", glyph: "router", label: "Router", wide: { x: 249, y: 62 }, narrow: { x: 275, y: 56 } },
-  { id: "firewall", glyph: "firewall", label: "Firewall", detail: PUBLIC_IP, wide: { x: 351, y: 62 }, narrow: { x: 275, y: 170 } },
-  { id: "internet", glyph: "cloud", label: "Internet", wide: { x: 453, y: 62 }, narrow: { x: 165, y: 170 } },
-  { id: "server", glyph: "server", label: "Web server", detail: SERVER_IP, wide: { x: 555, y: 62 }, narrow: { x: 55, y: 170 } },
+// An office network at work: the four things lesson 1 says networks are for.
+const nodes: MapNode[] = [
+  { id: "laptop", glyph: "laptop", label: "Laptop", wide: { x: 62, y: 78 }, narrow: { x: 50, y: 492 } },
+  { id: "phone", glyph: "phone", label: "Phone", wide: { x: 62, y: 286 }, narrow: { x: 140, y: 492 } },
+  { id: "ap", glyph: "ap", label: "Wi-Fi", wide: { x: 120, y: 182 }, narrow: { x: 95, y: 398 } },
+  { id: "switch", glyph: "switch", label: "Switch", wide: { x: 240, y: 182 }, narrow: { x: 200, y: 398 } },
+  { id: "pc", glyph: "host", label: "Desktop PC", wide: { x: 240, y: 62 }, narrow: { x: 290, y: 398 } },
+  { id: "printer", glyph: "printer", label: "Printer", wide: { x: 240, y: 302 }, narrow: { x: 290, y: 492 } },
+  { id: "files", glyph: "server", label: "File server", wide: { x: 362, y: 292 }, narrow: { x: 290, y: 304 } },
+  { id: "router", glyph: "router", label: "Router", wide: { x: 362, y: 182 }, narrow: { x: 200, y: 304 } },
+  { id: "firewall", glyph: "firewall", label: "Firewall", wide: { x: 480, y: 182 }, narrow: { x: 200, y: 214 } },
+  { id: "internet", glyph: "cloud", label: "Internet", wide: { x: 590, y: 182 }, narrow: { x: 200, y: 128 } },
+  { id: "web", glyph: "server", label: "Website", wide: { x: 676, y: 78 }, narrow: { x: 90, y: 52 } },
+  { id: "call", glyph: "server", label: "Video call", wide: { x: 676, y: 286 }, narrow: { x: 286, y: 52 } },
 ];
 
-const links: SceneLink[] = [
-  { from: "laptop", to: "switch" },
+const links: MapLink[] = [
+  { from: "laptop", to: "ap", wireless: true },
+  { from: "phone", to: "ap", wireless: true },
+  { from: "ap", to: "switch" },
+  { from: "pc", to: "switch" },
+  { from: "printer", to: "switch" },
+  { from: "files", to: "switch" },
   { from: "switch", to: "router" },
   { from: "router", to: "firewall" },
-  { from: "firewall", to: "internet", dashed: true },
-  { from: "internet", to: "server", dashed: true },
+  { from: "firewall", to: "internet" },
+  { from: "internet", to: "web" },
+  { from: "internet", to: "call" },
 ];
 
-function request(nextStop: string, from: string, changed: ("next" | "from")[] = []): SceneField[] {
-  return [
-    { label: "Next stop (MAC)", value: nextStop, changed: changed.includes("next") },
-    { label: "From (IP)", value: from, changed: changed.includes("from") },
-    { label: "To (IP)", value: SERVER_IP },
-    { label: "Carrying", value: "Request for the home page" },
-  ];
-}
+const zones: MapZone[] = [
+  { label: "Office network", tone: "lan", wide: { x: 14, y: 14, w: 406, h: 336 }, narrow: { x: 8, y: 262, w: 324, h: 270 } },
+  { label: "Internet", tone: "internet", wide: { x: 536, y: 14, w: 196, h: 336 }, narrow: { x: 8, y: 8, w: 324, h: 160 } },
+];
 
-function reply(nextStop: string, to: string, changed: ("next" | "to")[] = []): SceneField[] {
-  return [
-    { label: "Next stop (MAC)", value: nextStop, changed: changed.includes("next") },
-    { label: "From (IP)", value: SERVER_IP },
-    { label: "To (IP)", value: to, changed: changed.includes("to") },
-    { label: "Carrying", value: "The home page" },
-  ];
-}
-
-const steps: SceneStep[] = [
-  {
-    at: "laptop",
-    packet: "Request",
-    title: "The laptop builds a request",
-    text: `You open a website. The laptop puts the request in a packet addressed to the web server's IP, ${SERVER_IP}. That address is not on the office network, so the first stop is the router, the office's default gateway.`,
-    fields: request("Router", LAPTOP_IP),
-  },
-  {
-    at: "switch",
-    from: "laptop",
-    packet: "Request",
-    title: "The switch forwards by MAC address",
-    text: "The switch reads only the next-stop MAC address. Its table says the router is on one particular port, so it sends the frame out that port and nowhere else. It never looks at the IP address.",
-    fields: request("Router", LAPTOP_IP),
-  },
-  {
-    at: "router",
-    from: "switch",
-    packet: "Request",
-    title: "The router forwards by IP address",
-    text: `The router reads the destination IP, ${SERVER_IP}. Its routing table says that network is reached through the firewall, so it wraps the packet in a new frame whose next stop is the firewall.`,
-    fields: request("Firewall", LAPTOP_IP, ["next"]),
-  },
-  {
-    at: "firewall",
-    from: "router",
-    packet: "Request",
-    title: "The firewall checks its rules",
-    text: `A rule allows web traffic out, so the packet may pass. The firewall also swaps the private source address for the office's public one, ${PUBLIC_IP}, so the reply can find its way back. This is called NAT.`,
-    fields: request("Internet provider's router", PUBLIC_IP, ["next", "from"]),
-  },
-  {
-    at: "internet",
-    from: "firewall",
-    packet: "Request",
-    title: "Across the internet",
-    text: "Routers run by internet providers pass the packet on, hop by hop. Each one reads the destination IP and picks the next router. The MAC address changes at every hop; the IP addresses do not.",
-    fields: request("Changes at every hop", PUBLIC_IP, ["next"]),
-  },
-  {
-    at: "server",
-    from: "internet",
-    packet: "Request",
-    title: "The web server answers",
-    text: `The server receives the request and sends back the page. The reply is addressed to ${PUBLIC_IP}, the address the request came from.`,
-    fields: request("Web server", PUBLIC_IP, ["next"]),
-  },
-  {
-    at: "internet",
-    from: "server",
-    packet: "Reply",
-    tone: "reply",
-    title: "The reply starts back",
-    text: `The reply crosses the internet the same way: hop by hop, each router reading the destination IP, ${PUBLIC_IP}.`,
-    fields: reply("Changes at every hop", PUBLIC_IP),
-  },
-  {
-    at: "firewall",
-    from: "internet",
-    packet: "Reply",
-    tone: "reply",
-    title: "The firewall lets the reply in",
-    text: `The firewall remembers that the laptop started this conversation, so it allows the reply. It swaps the destination back to the laptop's private address, ${LAPTOP_IP}.`,
-    fields: reply("Firewall", LAPTOP_IP, ["to"]),
-  },
-  {
-    at: "router",
-    from: "firewall",
-    packet: "Reply",
-    tone: "reply",
-    title: "The router sends it to the office network",
-    text: `The router sees ${LAPTOP_IP} is on its office network, so it delivers directly: the next stop is the laptop itself.`,
-    fields: reply("Laptop", LAPTOP_IP, ["next"]),
-  },
-  {
-    at: "switch",
-    from: "router",
-    packet: "Reply",
-    tone: "reply",
-    title: "The switch forwards by MAC again",
-    text: "The switch looks up the laptop's MAC address and sends the frame out the laptop's port only.",
-    fields: reply("Laptop", LAPTOP_IP),
-  },
-  {
-    at: "laptop",
-    from: "switch",
-    packet: "Reply",
-    tone: "reply",
-    title: "The page arrives",
-    text: "The laptop receives the reply and shows the page. The whole round trip usually takes a fraction of a second.",
-    fields: reply("Laptop", LAPTOP_IP),
-  },
+const flows: MapFlow[] = [
+  { path: ["laptop", "ap", "switch", "router", "firewall", "internet", "web"], roundTrip: true, color: "#60a5fa", label: "Opening a website", delay: 0 },
+  { path: ["pc", "switch", "printer"], color: "#fbbf24", label: "Printing", delay: 1.2 },
+  { path: ["pc", "switch", "files"], roundTrip: true, color: "#4ade80", label: "Opening a shared file", delay: 2.6 },
+  { path: ["phone", "ap", "switch", "router", "firewall", "internet", "call"], roundTrip: true, color: "#e879f9", label: "A video call", delay: 3.4 },
 ];
 
 export function NetworkRequestPath() {
   return (
-    <NetworkScene
-      title="A request across the network"
-      caption="Switches forward by MAC address, routers forward by IP address, and the firewall decides what may pass. The IP addresses stay the same end to end, except where the firewall translates them."
-      description="A laptop sends a request through a switch, a router, a firewall and the internet to a web server, and the reply comes back the same way. Step through it to see what each device does and what changes inside the packet."
+    <NetworkMap
+      title="An office network at work"
+      description="An office network: a laptop and phone on Wi-Fi, a desktop PC, a printer and a file server joined by a switch, with a router and firewall leading to the internet. Packets move along the cables as the laptop opens a website, the PC prints and opens a shared file, and the phone makes a video call."
       nodes={nodes}
       links={links}
-      steps={steps}
-      size={{ wide: [600, 122], narrow: [330, 230] }}
+      zones={zones}
+      flows={flows}
+      size={{ wide: [746, 364], narrow: [340, 540] }}
     />
   );
 }

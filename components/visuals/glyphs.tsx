@@ -11,7 +11,8 @@ export type GlyphName =
   | "camera"
   | "controller"
   | "modem"
-  | "balancer";
+  | "balancer"
+  | "printer";
 
 export function Glyph({ name }: { name: GlyphName }) {
   return (
@@ -94,6 +95,14 @@ export function GlyphShape({ name }: { name: GlyphName }) {
         <>
           <rect x="8" y="12" width="32" height="12" rx="2" />
           <path d="M24 12V6M20 8l4-3 4 3" />
+        </>
+      ) : null}
+      {name === "printer" ? (
+        <>
+          <path d="M16 11V4h16v7" />
+          <rect x="8" y="11" width="32" height="12" rx="2" />
+          <path d="M16 19h16v9H16z" />
+          <circle cx="35" cy="15" r="1.2" fill="currentColor" stroke="none" />
         </>
       ) : null}
       {name === "balancer" ? (

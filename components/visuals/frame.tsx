@@ -163,7 +163,7 @@ export function VisualFrame({
           {description}
         </p>
         <div className="mt-3 min-w-0">{children}</div>
-        <figcaption className="mt-3 text-[13px] leading-5 text-muted">{caption}</figcaption>
+        {caption ? <figcaption className="mt-3 text-[13px] leading-5 text-muted">{caption}</figcaption> : null}
       </figure>
     </PlaybackContext.Provider>
   );
