@@ -1,5 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: 13a3198e02e478600523ae44415aead403497c50
+commit: 90f3fbdbf133580ff169eea61d602106817fcd16
 
-- CI (lint, test:sim, test:diagrams, build, e2e) passed on this commit. Branch, title, base and description are correct; backlog change only ticks this project.
-- New simulator behavior comes with additions to lib/sim/run-sim-tests.ts. Changes are in sim files an engineer may change. New windows have labelled controls. No regressions seen in CI.
+CI passed on this commit and I ran npm run test:sim on the checked-out branch. Branch, title, base main and description sections are correct. Files are within the sim engineer's scope; no changes to run-diagram-checks or e2e checks. Simulator tests were added for the new behavior. New window controls have labels (label/htmlFor or aria attributes); no new motion. No regressions found. 90 sim tests passed.
