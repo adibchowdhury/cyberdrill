@@ -14,6 +14,7 @@ test.describe("accessibility basics on a lesson page", () => {
 
   test("navigation landmarks have unique names", async ({ page }) => {
     await page.goto(LESSON);
+    await expect(page.getByRole("link", { name: /^Next: \S/ }).first()).toBeVisible();
     const names = await page.$$eval("nav", (navs) => navs.map((n) => n.getAttribute("aria-label") ?? ""));
     expect(names.every((n) => n !== "")).toBe(true);
     expect(new Set(names).size).toBe(names.length);
@@ -22,7 +23,8 @@ test.describe("accessibility basics on a lesson page", () => {
   test("previous and next links name their destination", async ({ page }) => {
     await page.goto(LESSON);
     const links = page.getByRole("link", { name: /^(Previous|Next): \S/ });
-    expect(await links.count()).toBeGreaterThan(0);
+    // The page streams in, so wait for the links instead of counting them straight away.
+    await expect(links.first()).toBeVisible();
   });
 
   test("the embedded diagram is a labelled figure", async ({ page }) => {
