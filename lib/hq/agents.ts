@@ -17,7 +17,6 @@ export type AgentId =
   | "e2e-tester"
   | "content-editor"
   | "site-health"
-  | "visionary"
   | "web-engineer";
 
 /** The company's departments. Some have no agent yet; they are listed so the gaps stay visible. */
@@ -77,7 +76,6 @@ export const AGENTS: AgentInfo[] = [
   { id: "e2e-tester", first: "Ava", name: "End-to-end tester", lane: "Testing", department: "qa", role: "Writes and runs browser tests of the key user journeys.", color: "#818cf8", hour: 11, since: EXPANDED_TEAM },
   { id: "content-editor", first: "Noah", name: "Content editor", lane: "Content editing", department: "curriculum", role: "Edits published lessons for consistency, clarity and cross-links.", color: "#e879f9", hour: 2, days: [0], since: EXPANDED_TEAM },
   { id: "site-health", first: "Zara", name: "Site health", lane: "Site health", department: "it-security", role: "Checks builds, deploys, broken links and routes every morning.", color: "#10b981", hour: 8, since: EXPANDED_TEAM },
-  { id: "visionary", first: "Elias", name: "Research lead", department: "research", role: "Researches new technologies and training opportunities, and writes a weekly research memo.", color: "#7c3aed", hour: 13, days: [1], since: EXPANDED_TEAM },
   { id: "web-engineer", first: "Marcus", name: "Web engineer", lane: "Web engineer", department: "engineering", role: "Builds website features from the backlog, one pull request each.", color: "#e879f9", hour: 4, since: DEPARTMENTS_TEAM },
 ];
 

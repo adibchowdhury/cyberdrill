@@ -9,7 +9,6 @@ import { STATE_LABEL, formatShift, formatStamp, formatTime, isLive, lastSchedule
 import { HQ_REPORTS_BRANCH, HQ_TIME_ZONE } from "@/lib/hq/agents";
 import type { Selection } from "@/components/hq/office-scene";
 import { IDEAS_EDIT_URL, ownerTodos, siteHealth, type OwnerTodo } from "@/lib/hq/todos";
-import { markdownSection } from "@/lib/hq/data";
 
 const linkClass = "inline-flex items-center gap-1 text-accent underline-offset-2 hover:underline";
 
@@ -492,7 +491,6 @@ export function CommandCenter({
   const working = AGENTS.filter((agent) => statuses[agent.id].state === "working");
   const ready = data.prs.filter((pr) => pr.ready);
   const waiting = data.prs.filter((pr) => !pr.ready);
-  const oneThing = data.vision ? markdownSection(data.vision.text, "The one thing to do this week").join("\n") : "";
   return (
     <>
       <div className="space-y-1">
@@ -593,18 +591,6 @@ export function CommandCenter({
         )}
       </Section>
 
-      <Section title="Research this week">
-        {data.vision ? (
-          <div className="space-y-2 rounded-lg border border-line bg-surface p-3 text-sm">
-            {oneThing ? <LessonMarkdown markdown={oneThing} /> : <p className="text-muted">The memo has no headline section.</p>}
-            <a href={data.vision.url} target="_blank" rel="noreferrer" className={`${linkClass} text-xs`}>
-              Read the full memo of {data.vision.date} <ExternalLink className="h-3 w-3" aria-hidden />
-            </a>
-          </div>
-        ) : (
-          <p className="text-sm text-muted">No memo yet. The research lead writes one every Monday at 1pm.</p>
-        )}
-      </Section>
 
       <Section title="Ideas for the lesson writer">
         <p className="text-sm text-muted">

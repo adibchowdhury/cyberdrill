@@ -39,7 +39,7 @@ Your job is to check that the other agents are doing their jobs, not to check th
 - <one line for every other agent that was due, the same way>
 
 ## Your to-do
-- [ ] <each thing only the owner can do, most important first: pull requests to merge, failed deploys, decisions, anything under "For the owner" in the agents' run logs that no agent can do, the newest research memo to read. Never list work that is in a request. One line each, with a link> — Recommended: <what you recommend the owner does about it, and why, in one or two plain sentences>
+- [ ] <each thing only the owner can do, most important first: pull requests to merge, failed deploys, decisions, anything under "For the owner" in the agents' run logs that no agent can do. Never list work that is in a request. One line each, with a link> — Recommended: <what you recommend the owner does about it, and why, in one or two plain sentences>
 
 ## Ready for you to merge
 <pull requests with every required PASS for the current commit and green CI, or "None">

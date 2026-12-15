@@ -20,12 +20,11 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 | End-to-end tester | Quality Assurance | `.claude/agents/e2e-tester.md` | Writes and runs browser tests of the key user journeys. |
 | Content editor | Curriculum Development | `.claude/agents/content-editor.md` | Edits published lessons for consistency, clarity and cross-links. |
 | Site health | IT & Security | `.claude/agents/site-health.md` | Checks builds, deploys, broken links and routes; fixes small problems. |
-| Research lead | Research & Development | `.claude/agents/visionary.md` | Researches new technologies and training opportunities; writes a weekly research memo. |
 | Web engineer | Engineering | `.claude/agents/web-engineer.md` | Builds website features from the backlog, one pull request each. |
 
-Departments: Executive Management (the owner and the manager), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Marketing, Customer Success and Finance. Customer Success and Finance have no agent yet. Stay within your own department's work.
+Departments: Executive Management (the owner and the manager), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Marketing, Customer Success and Finance. Research & Development, Customer Success and Finance have no agent yet. Stay within your own department's work.
 
-Schedule (US Central time), in three shifts so no 5-hour usage window carries too many runs and the owner's evenings stay free: night shift (writers): midnight lesson writer, 1am sim engineer, 2am visuals builder every night, performance Tue/Thu/Sat and content editor Sundays, 3am maintainer Mondays, 4am web engineer; morning shift (reviews and report): 5am technical reviewer, 6am security, 7am QA reviewer, 8am site health, 9am manager; midday shift (audits): 10am accessibility, 11am end-to-end tester, noon SEO, 1pm research lead on Mondays. Pull requests opened after the reviewers' shift are reviewed the next morning.
+Schedule (US Central time), in three shifts so no 5-hour usage window carries too many runs and the owner's evenings stay free: night shift (writers): midnight lesson writer, 1am sim engineer, 2am visuals builder every night, performance Tue/Thu/Sat and content editor Sundays, 3am maintainer Mondays, 4am web engineer; morning shift (reviews and report): 5am technical reviewer, 6am security, 7am QA reviewer, 8am site health, 9am manager; midday shift (audits): 10am accessibility, 11am end-to-end tester, noon SEO. Pull requests opened after the reviewers' shift are reviewed the next morning.
 
 ## Work comes from requests, then the backlog
 
@@ -100,7 +99,6 @@ agent-reports/
   daily/YYYY-MM-DD.md                  manager's daily report
   runs/YYYY-MM-DD-<agent>.md           one run log entry per agent per day
   status/<agent>.md                    your live status while you work (overwritten each run)
-  vision/YYYY-MM-DD.md                 the visionary's weekly memo
   reviews/pr-<number>-<agent>.md       latest review verdict for a pull request
   requests/YYYY-MM-DD-<to>-<slug>.md   a request from one agent to another
 ```
@@ -117,7 +115,7 @@ else
     && printf '{ "git": { "deploymentEnabled": false } }\n' > vercel.json && git add vercel.json)
 fi
 cd /tmp/reports
-mkdir -p agent-reports/daily agent-reports/runs agent-reports/reviews agent-reports/status agent-reports/vision agent-reports/requests
+mkdir -p agent-reports/daily agent-reports/runs agent-reports/reviews agent-reports/status agent-reports/requests
 # write or overwrite your file under agent-reports/, then:
 git add agent-reports && git commit -m "[<agent>] <what>" && git push origin agent-reports
 ```
@@ -185,7 +183,7 @@ Do this even when there was nothing to do. A missing entry tells the manager the
 | Lesson writer | `content/lessons/**`, and ticking its item in `docs/agents/backlog.md` |
 | Security | `package.json`, `package-lock.json`, and the files a specific security fix needs |
 | Others | What their definition's "May change" line says |
-| Reviewers, manager and visionary | Nothing on `main` or work branches. Only their own records on `agent-reports`. |
+| Reviewers and manager | Nothing on `main` or work branches. Only their own records on `agent-reports`. |
 
 Nobody changes `.env*`, Supabase settings or data, `.github/`, `.claude/`, `AGENTS.md` or `docs/agents/conventions.md`. Those belong to the owner.
 

@@ -50,16 +50,6 @@ export function buildDesktop(data: HqData | null): PcItem[] {
       open: { app: "document", title: `Daily report, ${data.report.date}`, markdown: data.report.text, link: data.report.url },
     });
   }
-  if (data?.vision) {
-    briefings.push({
-      kind: "file",
-      name: `Research memo ${data.vision.date}.md`,
-      type: "Research memo",
-      icon: "doc",
-      modified: data.vision.date,
-      open: { app: "document", title: `Research memo, ${data.vision.date}`, markdown: data.vision.text, link: data.vision.url },
-    });
-  }
   briefings.push({
     kind: "folder",
     name: "Shift logs",

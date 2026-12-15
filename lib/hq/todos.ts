@@ -25,7 +25,7 @@ export function siteHealth(data: HqData) {
 
 /**
  * Everything waiting on the owner, gathered from the live data: pull requests to merge, failed or
- * missed shifts, a red site health check, the manager's to-do list in the daily report, the research memo
+ * missed shifts, a red site health check, the manager's to-do list in the daily report
  * and an empty idea lane.
  */
 export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentStatus>): OwnerTodo[] {
@@ -97,16 +97,6 @@ export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentS
       advice: recommended
         ? recommended.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
         : "Raised in today's daily report: open the report for the details. If it needs a code change, add it to the right lane of the backlog and an agent will pick it up.",
-    });
-  }
-
-  if (data.vision) {
-    todos.push({
-      text: `Read the vision memo of ${data.vision.date} and pick what to act on`,
-      url: data.vision.url,
-      urgency: "soon",
-      from: agentInfo("visionary").name,
-      advice: "Start with its one thing to do this week. If you agree, add it to the backlog so an agent picks it up; if not, ignore it. The research lead never changes the site itself.",
     });
   }
 

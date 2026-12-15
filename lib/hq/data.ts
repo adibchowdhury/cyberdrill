@@ -82,8 +82,6 @@ export type HqData = {
   prs: AgentPr[];
   backlog: Backlog;
   report: { date: string; text: string; url: string } | null;
-  /** The visionary's latest memo. */
-  vision: { date: string; text: string; url: string } | null;
   live: Partial<Record<AgentId, LiveStatus>>;
   /** Agent pull requests merged recently (from the last 50 closed), newest first. */
   merged: MergedPr[];
@@ -296,7 +294,6 @@ export async function loadHqData(): Promise<HqData> {
     return match && openNumbers.has(Number(match[1]));
   });
   const reportPath = files.filter((path) => path.startsWith("agent-reports/daily/")).sort().at(-1) ?? null;
-  const visionPath = files.filter((path) => path.startsWith("agent-reports/vision/")).sort().at(-1) ?? null;
 
   const statusPaths = files.filter((path) => /^agent-reports\/status\/[a-z-]+\.md$/.test(path));
   const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -304,12 +301,11 @@ export async function loadHqData(): Promise<HqData> {
     .filter((path) => /^agent-reports\/requests\/\d{4}-\d{2}-\d{2}-.+\.md$/.test(path) && path.slice(23, 33) >= monthAgo)
     .sort()
     .slice(-60);
-  const [runTexts, reviewTexts, reportText, statusTexts, visionText, requestTexts] = await Promise.all([
+  const [runTexts, reviewTexts, reportText, statusTexts, requestTexts] = await Promise.all([
     Promise.all(latestRunPaths.map(raw)),
     Promise.all(reviewPaths.map(raw)),
     reportPath ? raw(reportPath) : Promise.resolve(null),
     Promise.all(statusPaths.map(raw)),
-    visionPath ? raw(visionPath) : Promise.resolve(null),
     Promise.all(requestPaths.map(raw)),
   ]);
 
@@ -371,14 +367,6 @@ export async function loadHqData(): Promise<HqData> {
             date: reportPath.replace(/^.*\/(\d{4}-\d{2}-\d{2})\.md$/, "$1"),
             text: reportText,
             url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${reportPath}`,
-          }
-        : null,
-    vision:
-      visionPath && visionText
-        ? {
-            date: visionPath.replace(/^.*\/(\d{4}-\d{2}-\d{2})\.md$/, "$1"),
-            text: visionText,
-            url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${visionPath}`,
           }
         : null,
     live,

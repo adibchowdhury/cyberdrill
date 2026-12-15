@@ -381,9 +381,6 @@ function messagesFrom(data: HqData | null): Message[] {
   if (data.report) {
     messages.push({ key: "report", from: "Grace", to: "You", subject: `Daily report, ${data.report.date}`, date: data.report.date, folder: "To you", body: data.report.text, link: data.report.url });
   }
-  if (data.vision) {
-    messages.push({ key: "vision", from: "Elias", to: "You", subject: `Research memo, ${data.vision.date}`, date: data.vision.date, folder: "To you", body: data.vision.text, link: data.vision.url });
-  }
   for (const request of data.requests) {
     messages.push({
       key: request.url,

@@ -49,7 +49,6 @@ export const POD_HALF = 1.7;
 export const POD_SEATS: Partial<Record<AgentId, [number, number, -1 | 1]>> = {
   "technical-reviewer": [0, 0, -1],
   "web-engineer": [0, 0, 1],
-  visionary: [1, 0, -1],
   "visuals-builder": [1, 0, 1],
   accessibility: [2, 0, -1],
   seo: [0, 1, 1],
