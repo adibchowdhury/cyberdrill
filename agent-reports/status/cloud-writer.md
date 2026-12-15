@@ -1,8 +1,6 @@
-# [cloud-writer] finished
-started: 2026-12-15T21:25:51Z
-updated: 2026-12-15T21:28:10Z
-finished: 2026-12-15T21:28:10Z
-task: Wrote Cloud module 6 (PR #112)
+# [cloud-writer] working
+started: 2026-12-15T22:25:46Z
+updated: 2026-12-15T22:25:46Z
+task: Writing Cloud module 7: Resource Groups and Tagging
 
-- 2026-12-15T21:25:51Z Started the run; curriculum merged, no feedback or requests
-- 2026-12-15T21:28:10Z Opened PR #112 (module 6); lint, diagrams, build pass
+- 2026-12-15T22:25:46Z Started the run; curriculum merged, no feedback or requests; module 6 merged
