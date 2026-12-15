@@ -642,6 +642,160 @@
               "deliverable": "A one-page lab plan with tools and ground rules."
             }
           }
+        },
+        {
+          "number": 9,
+          "title": "Social Engineering and Insider Threats",
+          "slug": "social-engineering-and-insider-threats",
+          "topics": [
+            "social engineering",
+            "pretexting",
+            "vishing and smishing",
+            "insider threat",
+            "reporting culture"
+          ],
+          "project": {
+            "slug": "spot-the-social-engineering-attempt",
+            "title": "Spot the Social Engineering Attempt",
+            "scenario": "The help desk logged a caller who asked for a password reset for a director. Review the call notes and decide what should have happened.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why people are the target"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Common social engineering techniques: pretexting, vishing, smishing"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Insider threats: malicious, negligent and compromised"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Defences: verification procedures and least privilege"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Building a reporting culture"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-4009",
+                "type": "INC",
+                "priority": "Normal",
+                "requester": "Priya Nair - Help Desk Lead",
+                "request": "Help desk logged a call asking for an urgent password reset for a director. Review the notes and say which verification steps were skipped."
+              },
+              "requirements": [
+                "Identify the social engineering techniques in the call notes",
+                "Name the verification step that would have stopped it",
+                "Recommend a reporting route for staff"
+              ],
+              "tasks": [
+                {
+                  "title": "Identify the techniques used in the call",
+                  "lesson": 2
+                },
+                {
+                  "title": "Write the verification steps for a reset request",
+                  "lesson": 4
+                },
+                {
+                  "title": "Recommend how staff report suspicious contact",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A short incident note with recommended verification steps."
+            }
+          }
+        },
+        {
+          "number": 10,
+          "title": "Physical Security",
+          "slug": "physical-security",
+          "topics": [
+            "access control",
+            "badges and visitors",
+            "tailgating",
+            "secure disposal",
+            "environmental controls"
+          ],
+          "project": {
+            "slug": "review-office-physical-security",
+            "title": "Review Office Physical Security",
+            "scenario": "A small office has had a tailgating incident. Review its physical controls and propose fixes.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why physical security is part of cybersecurity"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Perimeter, doors, badges and visitor management"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Tailgating, shoulder surfing and clean desks"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Secure media disposal and equipment protection"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Environmental controls and server room security"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4010",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Marcus Webb - Office Manager",
+                "request": "Office manager reports an unbadged visitor followed staff into the building. Review our physical controls and recommend improvements."
+              },
+              "requirements": [
+                "List the physical controls in place and their gaps",
+                "Recommend controls for tailgating",
+                "Describe secure disposal for old laptops and drives"
+              ],
+              "tasks": [
+                {
+                  "title": "List current controls and gaps",
+                  "lesson": 2
+                },
+                {
+                  "title": "Recommend tailgating controls",
+                  "lesson": 3
+                },
+                {
+                  "title": "Describe secure disposal for old devices",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A physical security review with recommendations."
+            }
+          }
         }
       ]
     },
@@ -653,7 +807,7 @@
       "icon": "Monitor",
       "modules": [
         {
-          "number": 9,
+          "number": 11,
           "title": "Hardening Windows",
           "slug": "hardening-windows",
           "topics": [
@@ -697,7 +851,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4009",
+                "id": "CHG-4011",
                 "type": "CHG",
                 "priority": "Normal",
                 "requester": "Rita Gomez - Finance Manager",
@@ -734,7 +888,7 @@
           }
         },
         {
-          "number": 10,
+          "number": 12,
           "title": "Hardening Linux",
           "slug": "hardening-linux",
           "topics": [
@@ -778,7 +932,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4010",
+                "id": "CHG-4012",
                 "type": "CHG",
                 "priority": "High",
                 "requester": "Tomas Novak - Web Team Lead",
@@ -815,7 +969,7 @@
           }
         },
         {
-          "number": 11,
+          "number": 13,
           "title": "Malware and Ransomware Defence",
           "slug": "malware-and-ransomware-defence",
           "topics": [
@@ -859,7 +1013,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4011",
+                "id": "REQ-4013",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Aisha Rahman - Operations Director",
@@ -896,7 +1050,7 @@
           }
         },
         {
-          "number": 12,
+          "number": 14,
           "title": "Antivirus and Endpoint Detection and Response",
           "slug": "antivirus-and-endpoint-detection-and-response",
           "topics": [
@@ -940,7 +1094,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-4012",
+                "id": "INC-4014",
                 "type": "INC",
                 "priority": "High",
                 "requester": "SOC Queue - Auto-generated",
@@ -977,7 +1131,7 @@
           }
         },
         {
-          "number": 13,
+          "number": 15,
           "title": "Secure Configuration Management",
           "slug": "secure-configuration-management",
           "topics": [
@@ -1021,7 +1175,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4013",
+                "id": "CHG-4015",
                 "type": "CHG",
                 "priority": "Normal",
                 "requester": "Ines Duarte - Infrastructure Manager",
@@ -1058,7 +1212,7 @@
           }
         },
         {
-          "number": 14,
+          "number": 16,
           "title": "Mobile and Removable Device Security",
           "slug": "mobile-and-removable-device-security",
           "topics": [
@@ -1102,7 +1256,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4014",
+                "id": "REQ-4016",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Chidi Eze - Head of Sales",
@@ -1143,7 +1297,7 @@
           }
         },
         {
-          "number": 15,
+          "number": 17,
           "title": "Email and Phishing Defence",
           "slug": "email-and-phishing-defence",
           "topics": [
@@ -1187,7 +1341,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-4015",
+                "id": "INC-4017",
                 "type": "INC",
                 "priority": "High",
                 "requester": "Service Desk - Shared Inbox",
@@ -1224,7 +1378,7 @@
           }
         },
         {
-          "number": 16,
+          "number": 18,
           "title": "Endpoint Logging with Sysmon and auditd",
           "slug": "endpoint-logging-with-sysmon-and-auditd",
           "topics": [
@@ -1268,7 +1422,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4016",
+                "id": "CHG-4018",
                 "type": "CHG",
                 "priority": "Normal",
                 "requester": "Ben Alvarez - Security Team Lead",
@@ -1318,9 +1472,9 @@
       "icon": "Network",
       "modules": [
         {
-          "number": 17,
+          "number": 19,
           "title": "Firewalls",
-          "slug": "firewalls",
+          "slug": "network-firewalls-for-defenders",
           "topics": [
             "packet filtering",
             "stateful inspection",
@@ -1362,7 +1516,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4017",
+                "id": "CHG-4019",
                 "type": "CHG",
                 "priority": "High",
                 "requester": "Ines Duarte - Infrastructure Manager",
@@ -1399,9 +1553,9 @@
           }
         },
         {
-          "number": 18,
+          "number": 20,
           "title": "Intrusion Detection and Prevention",
-          "slug": "intrusion-detection-and-prevention",
+          "slug": "ids-and-ips-for-defenders",
           "topics": [
             "IDS and IPS",
             "signatures and anomalies",
@@ -1443,7 +1597,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4018",
+                "id": "REQ-4020",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Ben Alvarez - Security Team Lead",
@@ -1480,7 +1634,7 @@
           }
         },
         {
-          "number": 19,
+          "number": 21,
           "title": "Network Segmentation and Zero Trust",
           "slug": "network-segmentation-and-zero-trust",
           "topics": [
@@ -1524,7 +1678,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4019",
+                "id": "CHG-4021",
                 "type": "CHG",
                 "priority": "High",
                 "requester": "Priya Nair - Chief Operating Officer",
@@ -1561,7 +1715,7 @@
           }
         },
         {
-          "number": 20,
+          "number": 22,
           "title": "VPNs and Remote Access",
           "slug": "vpns-and-remote-access",
           "topics": [
@@ -1605,7 +1759,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4020",
+                "id": "CHG-4022",
                 "type": "CHG",
                 "priority": "Normal",
                 "requester": "Helen Cho - Managing Director",
@@ -1642,7 +1796,7 @@
           }
         },
         {
-          "number": 21,
+          "number": 23,
           "title": "Secure Network Protocols and DNS Security",
           "slug": "secure-network-protocols-and-dns-security",
           "topics": [
@@ -1686,7 +1840,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4021",
+                "id": "CHG-4023",
                 "type": "CHG",
                 "priority": "High",
                 "requester": "Tomas Novak - Web Team Lead",
@@ -1723,9 +1877,9 @@
           }
         },
         {
-          "number": 22,
+          "number": 24,
           "title": "Wireless Security",
-          "slug": "wireless-security",
+          "slug": "wi-fi-defence",
           "topics": [
             "Wi-Fi standards",
             "WPA2 and WPA3",
@@ -1767,7 +1921,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4022",
+                "id": "CHG-4024",
                 "type": "CHG",
                 "priority": "Normal",
                 "requester": "Rita Gomez - Finance Manager",
@@ -1804,7 +1958,7 @@
           }
         },
         {
-          "number": 23,
+          "number": 25,
           "title": "Network Traffic Analysis",
           "slug": "network-traffic-analysis",
           "topics": [
@@ -1848,7 +2002,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-4023",
+                "id": "INC-4025",
                 "type": "INC",
                 "priority": "High",
                 "requester": "SOC Queue - Auto-generated",
@@ -1885,7 +2039,7 @@
           }
         },
         {
-          "number": 24,
+          "number": 26,
           "title": "Web Proxies and Denial-of-Service Defence",
           "slug": "web-proxies-and-denial-of-service-defence",
           "topics": [
@@ -1929,7 +2083,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4024",
+                "id": "REQ-4026",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Tomas Novak - Web Team Lead",
@@ -1968,6 +2122,83 @@
               "deliverable": "A DoS readiness plan with protections and a response checklist."
             }
           }
+        },
+        {
+          "number": 27,
+          "title": "IoT, OT and Embedded Device Security",
+          "slug": "iot-ot-and-embedded-device-security",
+          "topics": [
+            "IoT devices",
+            "OT and ICS",
+            "default credentials",
+            "network isolation",
+            "firmware updates"
+          ],
+          "project": {
+            "slug": "secure-the-office-iot-devices",
+            "title": "Secure the Office IoT Devices",
+            "scenario": "Cameras, printers and smart displays have appeared on the office network. Inventory them and reduce their risk.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What IoT, OT and ICS devices are and why they are hard to secure"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Common weaknesses: default credentials, old firmware, open services"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Inventory and isolating devices on their own network segment"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Patching and monitoring devices that cannot run agents"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "OT safety and availability priorities, and when to call specialists"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4027",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Hannah Cole - Facilities Manager",
+                "request": "Facilities installed cameras, smart displays and a badge reader on the main LAN. Inventory them and propose how to isolate and maintain them."
+              },
+              "requirements": [
+                "Inventory each device with its owner and purpose",
+                "Propose an isolated network segment and allowed traffic",
+                "Define a firmware update and credential policy"
+              ],
+              "tasks": [
+                {
+                  "title": "Inventory the devices",
+                  "lesson": 1
+                },
+                {
+                  "title": "Propose segmentation and allowed traffic",
+                  "lesson": 3
+                },
+                {
+                  "title": "Define update and credential rules",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "An IoT device inventory and isolation plan."
+            }
+          }
         }
       ]
     },
@@ -1979,7 +2210,7 @@
       "icon": "Activity",
       "modules": [
         {
-          "number": 25,
+          "number": 28,
           "title": "Logging Fundamentals",
           "slug": "logging-fundamentals",
           "topics": [
@@ -2023,7 +2254,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4025",
+                "id": "REQ-4028",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Ben Alvarez - Security Team Lead",
@@ -2060,9 +2291,9 @@
           }
         },
         {
-          "number": 26,
+          "number": 29,
           "title": "Windows Event Logs",
-          "slug": "windows-event-logs",
+          "slug": "windows-security-logs",
           "topics": [
             "Security log",
             "event IDs",
@@ -2104,7 +2335,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-4026",
+                "id": "INC-4029",
                 "type": "INC",
                 "priority": "Normal",
                 "requester": "Sam Okafor - Service Desk",
@@ -2141,7 +2372,7 @@
           }
         },
         {
-          "number": 27,
+          "number": 30,
           "title": "Linux and Application Logs",
           "slug": "linux-and-application-logs",
           "topics": [
@@ -2185,7 +2416,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-4027",
+                "id": "INC-4030",
                 "type": "INC",
                 "priority": "Normal",
                 "requester": "Tomas Novak - Web Team Lead",
@@ -2222,7 +2453,7 @@
           }
         },
         {
-          "number": 28,
+          "number": 31,
           "title": "SIEM Fundamentals",
           "slug": "siem-fundamentals",
           "topics": [
@@ -2266,7 +2497,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4028",
+                "id": "REQ-4031",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Ben Alvarez - Security Team Lead",
@@ -2303,7 +2534,7 @@
           }
         },
         {
-          "number": 29,
+          "number": 32,
           "title": "Writing Detections",
           "slug": "writing-detections",
           "topics": [
@@ -2347,7 +2578,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4029",
+                "id": "REQ-4032",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Ben Alvarez - Security Team Lead",
@@ -2388,7 +2619,7 @@
           }
         },
         {
-          "number": 30,
+          "number": 33,
           "title": "Threat Intelligence",
           "slug": "threat-intelligence",
           "topics": [
@@ -2432,7 +2663,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4030",
+                "id": "REQ-4033",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Aisha Rahman - Operations Director",
@@ -2469,7 +2700,7 @@
           }
         },
         {
-          "number": 31,
+          "number": 34,
           "title": "MITRE ATT&CK for Defenders",
           "slug": "mitre-attandck-for-defenders",
           "topics": [
@@ -2513,7 +2744,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4031",
+                "id": "REQ-4034",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Priya Nair - Chief Operating Officer",
@@ -2554,7 +2785,7 @@
           }
         },
         {
-          "number": 32,
+          "number": 35,
           "title": "Alert Triage and the SOC Workflow",
           "slug": "alert-triage-and-the-soc-workflow",
           "topics": [
@@ -2598,7 +2829,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-4032",
+                "id": "INC-4035",
                 "type": "INC",
                 "priority": "High",
                 "requester": "SOC Queue - Auto-generated",
@@ -2635,7 +2866,7 @@
           }
         },
         {
-          "number": 33,
+          "number": 36,
           "title": "Threat Hunting Basics",
           "slug": "threat-hunting-basics",
           "topics": [
@@ -2679,7 +2910,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4033",
+                "id": "REQ-4036",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Ben Alvarez - Security Team Lead",
@@ -2714,6 +2945,160 @@
               "deliverable": "A hunt record with hypothesis, searches, results and next steps."
             }
           }
+        },
+        {
+          "number": 37,
+          "title": "Security Automation and SOAR",
+          "slug": "security-automation-and-soar",
+          "topics": [
+            "SOAR",
+            "playbooks",
+            "automation risks",
+            "enrichment",
+            "metrics"
+          ],
+          "project": {
+            "slug": "design-a-phishing-playbook",
+            "title": "Design a Phishing Playbook",
+            "scenario": "Analysts spend hours on reported phishing emails. Design an automated playbook with human approval points.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why SOCs automate: volume, speed and consistency"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "SOAR concepts: playbooks, triggers, actions and integrations"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Enrichment: looking up reputation, users and assets automatically"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Automation risks: false positives, approvals and rollback"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Measuring automation: time saved and mean time to respond"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4037",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Tom Reyes - SOC Manager",
+                "request": "Analysts handle about the same reported phishing steps by hand each time. Draft a playbook that automates enrichment and requires approval before blocking."
+              },
+              "requirements": [
+                "List the steps from report to resolution",
+                "Mark which steps are automated and which need approval",
+                "Define one metric to show the playbook works"
+              ],
+              "tasks": [
+                {
+                  "title": "List the manual steps",
+                  "lesson": 1
+                },
+                {
+                  "title": "Mark automated and approval steps",
+                  "lesson": 4
+                },
+                {
+                  "title": "Define a success metric",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A phishing response playbook design."
+            }
+          }
+        },
+        {
+          "number": 38,
+          "title": "Scripting for Security Analysts",
+          "slug": "scripting-for-security-analysts",
+          "topics": [
+            "Python",
+            "PowerShell",
+            "Bash",
+            "regular expressions",
+            "parsing logs"
+          ],
+          "project": {
+            "slug": "summarise-failed-logins-with-a-script",
+            "title": "Summarise Failed Logins with a Script",
+            "scenario": "A log export has thousands of failed sign-ins. Plan scripts and patterns to summarise them by account and source.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why analysts script: repeatable log and data work"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Bash and PowerShell for filtering and counting log lines"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Python basics for parsing and summarising logs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Regular expressions for IP addresses, timestamps and usernames"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Writing safe, readable scripts and handling untrusted data"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4038",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Tom Reyes - SOC Manager",
+                "request": "We exported failed sign-in logs. Show how to count failures per account and per source address, and flag anything over 20 in an hour."
+              },
+              "requirements": [
+                "Write a pattern that extracts the source address and account",
+                "Describe the counting and threshold logic",
+                "Note how you handled untrusted input"
+              ],
+              "tasks": [
+                {
+                  "title": "Write the extraction pattern",
+                  "lesson": 4
+                },
+                {
+                  "title": "Describe counting and thresholds",
+                  "lesson": 3
+                },
+                {
+                  "title": "Note safe handling of input",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A written script plan with patterns and thresholds."
+            }
+          }
         }
       ]
     },
@@ -2725,7 +3110,7 @@
       "icon": "Settings",
       "modules": [
         {
-          "number": 34,
+          "number": 39,
           "title": "Vulnerability Management Lifecycle",
           "slug": "vulnerability-management-lifecycle",
           "topics": [
@@ -2769,7 +3154,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4034",
+                "id": "CHG-4039",
                 "type": "CHG",
                 "priority": "Normal",
                 "requester": "Ines Duarte - Infrastructure Manager",
@@ -2806,7 +3191,7 @@
           }
         },
         {
-          "number": 35,
+          "number": 40,
           "title": "Vulnerability Scanning",
           "slug": "vulnerability-scanning",
           "topics": [
@@ -2850,7 +3235,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4035",
+                "id": "REQ-4040",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Ines Duarte - Infrastructure Manager",
@@ -2887,7 +3272,7 @@
           }
         },
         {
-          "number": 36,
+          "number": 41,
           "title": "CVE, CVSS and Risk-Based Prioritisation",
           "slug": "cve-cvss-and-risk-based-prioritisation",
           "topics": [
@@ -2931,7 +3316,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4036",
+                "id": "REQ-4041",
                 "type": "REQ",
                 "priority": "High",
                 "requester": "Ines Duarte - Infrastructure Manager",
@@ -2972,7 +3357,7 @@
           }
         },
         {
-          "number": 37,
+          "number": 42,
           "title": "Web Application Security for Defenders",
           "slug": "web-application-security-for-defenders",
           "topics": [
@@ -3016,7 +3401,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4037",
+                "id": "REQ-4042",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Tomas Novak - Web Team Lead",
@@ -3053,7 +3438,7 @@
           }
         },
         {
-          "number": 38,
+          "number": 43,
           "title": "Secure Software Development",
           "slug": "secure-software-development",
           "topics": [
@@ -3097,7 +3482,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4038",
+                "id": "CHG-4043",
                 "type": "CHG",
                 "priority": "Normal",
                 "requester": "Tomas Novak - Web Team Lead",
@@ -3138,7 +3523,7 @@
           }
         },
         {
-          "number": 39,
+          "number": 44,
           "title": "Web Application Defences",
           "slug": "web-application-defences",
           "topics": [
@@ -3182,7 +3567,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4039",
+                "id": "CHG-4044",
                 "type": "CHG",
                 "priority": "Normal",
                 "requester": "Tomas Novak - Web Team Lead",
@@ -3223,7 +3608,7 @@
           }
         },
         {
-          "number": 40,
+          "number": 45,
           "title": "Penetration Testing from the Defender's Side",
           "slug": "penetration-testing-from-the-defender-s-side",
           "topics": [
@@ -3267,7 +3652,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4040",
+                "id": "REQ-4045",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Helen Cho - Managing Director",
@@ -3308,7 +3693,7 @@
           }
         },
         {
-          "number": 41,
+          "number": 46,
           "title": "Secrets, Dependencies and the Supply Chain",
           "slug": "secrets-dependencies-and-the-supply-chain",
           "topics": [
@@ -3352,7 +3737,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-4041",
+                "id": "INC-4046",
                 "type": "INC",
                 "priority": "High",
                 "requester": "Tomas Novak - Web Team Lead",
@@ -3402,7 +3787,7 @@
       "icon": "Cloud",
       "modules": [
         {
-          "number": 42,
+          "number": 47,
           "title": "Directory and Active Directory Security",
           "slug": "directory-and-active-directory-security",
           "topics": [
@@ -3446,7 +3831,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4042",
+                "id": "CHG-4047",
                 "type": "CHG",
                 "priority": "High",
                 "requester": "Marcus Lee - Internal Auditor",
@@ -3483,7 +3868,7 @@
           }
         },
         {
-          "number": 43,
+          "number": 48,
           "title": "Privileged Access Management",
           "slug": "privileged-access-management",
           "topics": [
@@ -3527,7 +3912,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4043",
+                "id": "CHG-4048",
                 "type": "CHG",
                 "priority": "High",
                 "requester": "Marcus Lee - Internal Auditor",
@@ -3568,7 +3953,7 @@
           }
         },
         {
-          "number": 44,
+          "number": 49,
           "title": "Data Classification and Loss Prevention",
           "slug": "data-classification-and-loss-prevention",
           "topics": [
@@ -3612,7 +3997,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4044",
+                "id": "REQ-4049",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Dana Whitfield - HR Manager",
@@ -3653,7 +4038,7 @@
           }
         },
         {
-          "number": 45,
+          "number": 50,
           "title": "Encryption and Key Management",
           "slug": "encryption-and-key-management",
           "topics": [
@@ -3697,7 +4082,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4045",
+                "id": "CHG-4050",
                 "type": "CHG",
                 "priority": "Normal",
                 "requester": "Tomas Novak - Web Team Lead",
@@ -3738,7 +4123,7 @@
           }
         },
         {
-          "number": 46,
+          "number": 51,
           "title": "Cloud Security Fundamentals",
           "slug": "cloud-security-fundamentals",
           "topics": [
@@ -3782,7 +4167,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4046",
+                "id": "REQ-4051",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Helen Cho - Managing Director",
@@ -3819,7 +4204,7 @@
           }
         },
         {
-          "number": 47,
+          "number": 52,
           "title": "Cloud Identity and Monitoring",
           "slug": "cloud-identity-and-monitoring",
           "topics": [
@@ -3863,7 +4248,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4047",
+                "id": "CHG-4052",
                 "type": "CHG",
                 "priority": "High",
                 "requester": "Marcus Lee - Internal Auditor",
@@ -3904,7 +4289,7 @@
           }
         },
         {
-          "number": 48,
+          "number": 53,
           "title": "Container and Kubernetes Security",
           "slug": "container-and-kubernetes-security",
           "topics": [
@@ -3948,7 +4333,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4048",
+                "id": "REQ-4053",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Tomas Novak - Web Team Lead",
@@ -3985,7 +4370,7 @@
           }
         },
         {
-          "number": 49,
+          "number": 54,
           "title": "Backup, Resilience and Recovery Security",
           "slug": "backup-resilience-and-recovery-security",
           "topics": [
@@ -4029,7 +4414,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-4049",
+                "id": "CHG-4054",
                 "type": "CHG",
                 "priority": "High",
                 "requester": "Priya Nair - Chief Operating Officer",
@@ -4079,7 +4464,7 @@
       "icon": "Route",
       "modules": [
         {
-          "number": 50,
+          "number": 55,
           "title": "The Incident Response Lifecycle",
           "slug": "the-incident-response-lifecycle",
           "topics": [
@@ -4123,7 +4508,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4050",
+                "id": "REQ-4055",
                 "type": "REQ",
                 "priority": "High",
                 "requester": "Helen Cho - Managing Director",
@@ -4164,7 +4549,7 @@
           }
         },
         {
-          "number": 51,
+          "number": 56,
           "title": "Containment, Eradication and Recovery",
           "slug": "containment-eradication-and-recovery",
           "topics": [
@@ -4208,7 +4593,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-4051",
+                "id": "INC-4056",
                 "type": "INC",
                 "priority": "Critical",
                 "requester": "SOC Queue - Auto-generated",
@@ -4249,7 +4634,7 @@
           }
         },
         {
-          "number": 52,
+          "number": 57,
           "title": "Digital Forensics Basics",
           "slug": "digital-forensics-basics",
           "topics": [
@@ -4293,7 +4678,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-4052",
+                "id": "INC-4057",
                 "type": "INC",
                 "priority": "High",
                 "requester": "Dana Whitfield - HR Manager",
@@ -4334,7 +4719,7 @@
           }
         },
         {
-          "number": 53,
+          "number": 58,
           "title": "Malware Triage and Safe Analysis",
           "slug": "malware-triage-and-safe-analysis",
           "topics": [
@@ -4378,7 +4763,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-4053",
+                "id": "INC-4058",
                 "type": "INC",
                 "priority": "Normal",
                 "requester": "SOC Queue - Auto-generated",
@@ -4419,7 +4804,7 @@
           }
         },
         {
-          "number": 54,
+          "number": 59,
           "title": "Responding to Ransomware",
           "slug": "responding-to-ransomware",
           "topics": [
@@ -4463,7 +4848,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-4054",
+                "id": "INC-4059",
                 "type": "INC",
                 "priority": "Critical",
                 "requester": "Priya Nair - Chief Operating Officer",
@@ -4504,7 +4889,7 @@
           }
         },
         {
-          "number": 55,
+          "number": 60,
           "title": "Business Continuity and Disaster Recovery",
           "slug": "business-continuity-and-disaster-recovery",
           "topics": [
@@ -4548,7 +4933,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4055",
+                "id": "REQ-4060",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Aisha Rahman - Operations Director",
@@ -4589,7 +4974,7 @@
           }
         },
         {
-          "number": 56,
+          "number": 61,
           "title": "Forensic Timelines and Reporting",
           "slug": "forensic-timelines-and-reporting",
           "topics": [
@@ -4633,7 +5018,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4056",
+                "id": "REQ-4061",
                 "type": "REQ",
                 "priority": "High",
                 "requester": "Helen Cho - Managing Director",
@@ -4674,7 +5059,7 @@
           }
         },
         {
-          "number": 57,
+          "number": 62,
           "title": "Tabletop Exercises and Lessons Learned",
           "slug": "tabletop-exercises-and-lessons-learned",
           "topics": [
@@ -4718,7 +5103,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4057",
+                "id": "REQ-4062",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Helen Cho - Managing Director",
@@ -4768,7 +5153,7 @@
       "icon": "ClipboardList",
       "modules": [
         {
-          "number": 58,
+          "number": 63,
           "title": "Risk Assessment and Management",
           "slug": "risk-assessment-and-management",
           "topics": [
@@ -4812,7 +5197,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4058",
+                "id": "REQ-4063",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Priya Nair - Chief Operating Officer",
@@ -4853,7 +5238,7 @@
           }
         },
         {
-          "number": 59,
+          "number": 64,
           "title": "Compliance and Regulations",
           "slug": "compliance-and-regulations",
           "topics": [
@@ -4897,7 +5282,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4059",
+                "id": "REQ-4064",
                 "type": "REQ",
                 "priority": "High",
                 "requester": "Marcus Lee - Internal Auditor",
@@ -4938,7 +5323,7 @@
           }
         },
         {
-          "number": 60,
+          "number": 65,
           "title": "Security Awareness and Culture",
           "slug": "security-awareness-and-culture",
           "topics": [
@@ -4982,7 +5367,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4060",
+                "id": "REQ-4065",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Dana Whitfield - HR Manager",
@@ -5023,7 +5408,7 @@
           }
         },
         {
-          "number": 61,
+          "number": 66,
           "title": "Third-Party and Vendor Risk",
           "slug": "third-party-and-vendor-risk",
           "topics": [
@@ -5067,7 +5452,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4061",
+                "id": "REQ-4066",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Lucy Barnes - Procurement",
@@ -5108,7 +5493,7 @@
           }
         },
         {
-          "number": 62,
+          "number": 67,
           "title": "Security Communication and Reporting",
           "slug": "security-communication-and-reporting",
           "topics": [
@@ -5152,7 +5537,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4062",
+                "id": "REQ-4067",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Helen Cho - Managing Director",
@@ -5193,7 +5578,7 @@
           }
         },
         {
-          "number": 63,
+          "number": 68,
           "title": "Cybersecurity Careers and Certification",
           "slug": "cybersecurity-careers-and-certification",
           "topics": [
@@ -5237,7 +5622,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-4063",
+                "id": "REQ-4068",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Ben Alvarez - Security Team Lead",
