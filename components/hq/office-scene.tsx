@@ -3284,7 +3284,7 @@ function buildErrands({
   const errands = Object.fromEntries(AGENTS.map((agent) => [agent.id, [] as Errand[]])) as Record<AgentId, Errand[]>;
   const shift = (id: AgentId) => {
     const info = agentInfo(id);
-    return lastScheduled(info.hour, now, info.days, info.every);
+    return lastScheduled(info.hour, now, info.days, info.every, info.minute);
   };
   const working = (id: AgentId) => statuses[id].state === "working";
 

@@ -401,10 +401,10 @@ function zoneDate(instant: number) {
 }
 
 /** The instant a given wall-clock hour happens on a given day in HQ_TIME_ZONE. */
-function zoned(y: number, m: number, d: number, hour: number) {
-  let instant = Date.UTC(y, m, d, hour);
+function zoned(y: number, m: number, d: number, hour: number, minute = 0) {
+  let instant = Date.UTC(y, m, d, hour, minute);
   instant -= zoneOffset(instant);
-  instant = Date.UTC(y, m, d, hour) - zoneOffset(instant);
+  instant = Date.UTC(y, m, d, hour, minute) - zoneOffset(instant);
   return instant;
 }
 
@@ -420,13 +420,13 @@ export function runHours(hour: number, every = 24) {
 }
 
 /** The most recent scheduled run at or before now (looking back up to a week). */
-export function lastScheduled(hour: number, now: number, days?: number[], every?: number) {
+export function lastScheduled(hour: number, now: number, days?: number[], every?: number, minute = 0) {
   const today = zoneDate(now);
   const hours = runHours(hour, every).reverse();
   for (let back = 0; back <= 7; back += 1) {
     if (!runsOn(days, today.y, today.m, today.d - back)) continue;
     for (const h of hours) {
-      const run = zoned(today.y, today.m, today.d - back, h);
+      const run = zoned(today.y, today.m, today.d - back, h, minute);
       if (run <= now) return run;
     }
   }
@@ -434,13 +434,13 @@ export function lastScheduled(hour: number, now: number, days?: number[], every?
 }
 
 /** The next scheduled run after now. */
-export function nextScheduled(hour: number, now: number, days?: number[], every?: number) {
+export function nextScheduled(hour: number, now: number, days?: number[], every?: number, minute = 0) {
   const today = zoneDate(now);
   const hours = runHours(hour, every);
   for (let ahead = 0; ahead <= 7; ahead += 1) {
     if (!runsOn(days, today.y, today.m, today.d + ahead)) continue;
     for (const h of hours) {
-      const run = zoned(today.y, today.m, today.d + ahead, h);
+      const run = zoned(today.y, today.m, today.d + ahead, h, minute);
       if (run > now) return run;
     }
   }
@@ -458,12 +458,12 @@ export type AgentStatus = {
 };
 
 export function agentStatus(agent: AgentId, runs: RunLog[], now: number, live?: LiveStatus): AgentStatus {
-  const { hour, days, since, every, retired } = agentInfo(agent);
+  const { hour, minute, days, since, every, retired } = agentInfo(agent);
   const mine = runs.filter((run) => run.agent === agent).sort((a, b) => a.date.localeCompare(b.date));
   const lastRun = mine.at(-1) ?? null;
   if (retired !== undefined && now >= retired) return { state: "retired", lastRun, nextRun: Number.POSITIVE_INFINITY };
-  const scheduled = lastScheduled(hour, now, days, every);
-  const nextRun = nextScheduled(hour, now, days, every);
+  const scheduled = lastScheduled(hour, now, days, every, minute);
+  const nextRun = nextScheduled(hour, now, days, every, minute);
   const cycleDate = new Date(scheduled).toISOString().slice(0, 10);
   const thisCycle = mine.filter((run) => run.date >= cycleDate).at(-1) ?? null;
 

@@ -295,7 +295,7 @@ function nextUp(id: AgentId, data: HqData) {
 /** On shift, but its live status has not been read (not posted yet, or GitHub could not be reached). */
 function WorkingNoStatus({ id, data, now }: { id: AgentId; data: HqData; now: number }) {
   const info = agentInfo(id);
-  const started = lastScheduled(info.hour, now, info.days, info.every);
+  const started = lastScheduled(info.hour, now, info.days, info.every, info.minute);
   const pick = nextUp(id, data);
   return (
     <Section title="Working on now">
@@ -506,6 +506,9 @@ export function CommandCenter({
   const hidden = ownerTodos(data, statuses).filter((todo) => resolved.has(todo.key));
   const health = siteHealth(data);
   const working = AGENTS.filter((agent) => statuses[agent.id].state === "working");
+  const upcoming = AGENTS.filter((agent) => Number.isFinite(statuses[agent.id].nextRun)).sort((a, b) => statuses[a.id].nextRun - statuses[b.id].nextRun);
+  const nextUpAt = upcoming.length ? statuses[upcoming[0].id].nextRun : null;
+  const nextUp = upcoming.filter((agent) => statuses[agent.id].nextRun === nextUpAt);
   const ready = data.prs.filter((pr) => pr.ready);
   const waiting = data.prs.filter((pr) => !pr.ready);
   return (
@@ -513,7 +516,8 @@ export function CommandCenter({
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">Command center</h2>
         <p className="text-sm text-muted">
-          {working.length ? `${working.map((agent) => agent.first).join(", ")} ${working.length === 1 ? "is" : "are"} on shift now. ` : "Nobody is on shift right now. "}
+          {working.length ? `${working.map((agent) => agent.first).join(", ")} ${working.length === 1 ? "is" : "are"} working now. ` : "Nobody is working right now. "}
+          {nextUpAt !== null ? `Next up: ${nextUp.map((agent) => agent.first).join(", ")} at ${formatTime(nextUpAt)}. ` : null}
           {data.prs.length} open pull request{data.prs.length === 1 ? "" : "s"}, {ready.length} ready to merge.
         </p>
       </div>
@@ -569,7 +573,10 @@ export function CommandCenter({
                           <span className="min-w-0 flex-1 truncate">
                             {agent.first} <span className="text-muted">· {agent.name}</span>
                           </span>
-                          <span className="shrink-0 text-xs text-muted">{status.state === "working" ? "On shift" : STATE_LABEL[status.state]}</span>
+                          <span className="flex shrink-0 flex-col items-end text-xs leading-tight text-muted">
+                            <span>{status.state === "working" ? "Working now" : STATE_LABEL[status.state]}</span>
+                            {Number.isFinite(status.nextRun) ? <span className="text-[11px]">Next run {formatShift(status.nextRun, now)}</span> : null}
+                          </span>
                         </button>
                       </li>
                     );
@@ -580,7 +587,7 @@ export function CommandCenter({
             );
           })}
         </div>
-        <p className="text-xs text-muted">Click an agent for what it is doing and its recent shifts.</p>
+        <p className="text-xs text-muted">Click an agent for what it is doing and its recent runs. Times are Chicago time.</p>
       </Section>
 
       <Section title={`Requests between agents · ${data.requests.filter((request) => request.status === "open" || request.status === "taken").length} open`}>
@@ -604,7 +611,7 @@ export function CommandCenter({
               <span className="text-muted">as of the {health.run.date} check</span>
             </>
           ) : (
-            <span className="text-muted">No site health check yet. It runs every morning at 8am.</span>
+            <span className="text-muted">No site health check yet. It runs every 2 hours.</span>
           )}
         </p>
       </Section>

@@ -39,15 +39,15 @@ const link = "inline-flex items-center gap-1 text-[#0f6cbd] underline-offset-2 h
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const LONG_DAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
 
-export function hourLabel(hour: number) {
-  return `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
+export function hourLabel(hour: number, minute = 0) {
+  return `${hour % 12 || 12}${minute ? `:${String(minute).padStart(2, "0")}` : ""} ${hour < 12 ? "AM" : "PM"}`;
 }
 
 export function scheduleText(agent: AgentInfo) {
   if (agent.retired !== undefined) return "Retired";
   const days = agent.days ? agent.days.map((day) => LONG_DAYS[day]).join(", ") : "Every day";
-  if (agent.every && agent.every < 24) return `${days}, every ${agent.every} hours from ${hourLabel(agent.hour % agent.every)}`;
-  return `${days} at ${hourLabel(agent.hour)}`;
+  if (agent.every && agent.every < 24) return `${days}, every ${agent.every} hours from ${hourLabel(agent.hour % agent.every, agent.minute)}`;
+  return `${days} at ${hourLabel(agent.hour, agent.minute)}`;
 }
 
 const STATE_TONE: Record<AgentStatus["state"], string> = {

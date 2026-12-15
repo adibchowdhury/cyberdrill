@@ -12,7 +12,7 @@ import { CLEAR_WEATHER, loadWeather, type Weather } from "@/components/hq/ambien
 import { DEFAULT_SOUNDS, loadSoundChoices, saveSoundChoices, useHqSound, type SoundChoices } from "@/components/hq/hq-sound";
 import { SoundPanel } from "@/components/hq/sound-panel";
 import { DESK_FLIGHT_MS } from "@/lib/hq/life";
-import { agentStatus, isLive, formatClock, formatMinutes, loadHqData, minuteOfDay, sunPosition, type AgentStatus, type HqData } from "@/lib/hq/data";
+import { agentStatus, isLive, formatClock, formatMinutes, formatTime, loadHqData, minuteOfDay, sunPosition, type AgentStatus, type HqData } from "@/lib/hq/data";
 
 const CeoPc = dynamic(() => import("@/components/hq/pc/ceo-pc").then((mod) => mod.CeoPc), { ssr: false });
 
@@ -122,6 +122,11 @@ export function HqShell() {
     return result;
   }, [data, now]);
   const working = AGENTS.filter((agent) => statuses[agent.id].state === "working").length;
+  // Every active agent, the one working or due soonest first.
+  const lineup = AGENTS.filter((agent) => Number.isFinite(statuses[agent.id].nextRun)).sort((a, b) => {
+    const rank = (id: AgentId) => (statuses[id].state === "working" ? 0 : statuses[id].nextRun);
+    return rank(a.id) - rank(b.id);
+  });
   const raining = weather.kind === "rain" || weather.kind === "storm" ? weather.intensity : 0;
   // Night by the sun (or by the time slider), for crickets instead of phones.
   const night = sceneNow ? sunPosition(sceneNow).altitude < -0.05 : false;
@@ -212,6 +217,31 @@ export function HqShell() {
                 {working ? `${working} agent${working === 1 ? "" : "s"} working now` : "Nobody is working right now"}
                 <span className={ready ? "font-medium text-success-text" : "text-muted"}> · {ready} ready to merge</span>
               </p>
+              {now ? (
+                <div>
+                  <p className="mb-1 text-xs text-muted">Next runs (Chicago time)</p>
+                  <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5">
+                    {lineup.map((agent) => {
+                      const status = statuses[agent.id];
+                      const busy = status.state === "working";
+                      return (
+                        <li key={agent.id}>
+                          <button
+                            type="button"
+                            onClick={() => setSelection({ kind: "agent", id: agent.id })}
+                            title={`${agent.first}, ${agent.name}`}
+                            className="flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
+                          >
+                            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: agent.color }} aria-hidden />
+                            <span className="min-w-0 flex-1 truncate">{agent.first}</span>
+                            <span className={`shrink-0 tabular-nums ${busy ? "font-medium text-accent" : "text-muted"}`}>{busy ? "Working" : formatTime(status.nextRun)}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null}
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
