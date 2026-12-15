@@ -138,3 +138,9 @@ finished: 2026-12-15T22:06:02Z
 - No review feedback or requests open; no ideas in backlog. Wrote Windows module 24: https://github.com/adibchowdhury/cyberdrill/pull/113
 - Lint, test:sim, test:diagrams, build passed.
 - Note: backlog item for module 23 is still unticked though merged (#105).
+
+# [lesson-writer] 2026-12-15 did work
+started: 2026-12-15T23:03:48Z
+finished: 2026-12-15T23:06:31Z
+- Wrote Windows module 25: Advanced Active Directory, PR #121 (https://github.com/adibchowdhury/cyberdrill/pull/121). lint, test:sim, test:diagrams, build pass.
+- No feedback to fix; PR #72 already passes all reviews. Ideas lane empty. One task only (module 25).
