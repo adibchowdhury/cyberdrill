@@ -1564,6 +1564,235 @@ test("the other machines have no PC fleet", () => {
   assert.equal(createFileServer().fleet, undefined);
 });
 
+
+// ---------------------------------------------------------------- Task Scheduler project
+
+const TASK_PROJECT = ["windows-administration", "windows-foundations", "scheduled-tasks", "automate-nightly-maintenance"] as const;
+
+function taskMachine() {
+  const project = findSimProject(...TASK_PROJECT);
+  assert.ok(project);
+  return { project, state: project.machine.create() };
+}
+
+const GOOD_CREATE = 'schtasks /create /tn "\\Harborline\\CleanupTemp" /tr "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\Scripts\\Cleanup.ps1" /sc daily /st 02:00 /ru SYSTEM /rl HIGHEST';
+
+test("task project starts with no tasks, history off and the scripts in place", () => {
+  const { project, state } = taskMachine();
+  assert.equal(project.tasks.every((task) => task.check(state) === false), true);
+  assert.equal(state.hostname, "HBL-OPS01");
+  assert.equal(lookup(state.fs, "C:\\Scripts\\Cleanup.ps1").node?.type, "file");
+  assert.equal(lookup(state.fs, "C:\\Scripts\\Archive-Logs.ps1").node?.type, "file");
+  assert.match(runCmd(state, "schtasks /query").lines.join("\n"), /no scheduled tasks/);
+  assert.match(runCmd(state, "wevtutil gl Microsoft-Windows-TaskScheduler/Operational").lines.join("\n"), /enabled: false/);
+});
+
+test("schtasks /create makes the task in a new folder with the right settings", () => {
+  const { project, state } = taskMachine();
+  const made = runCmd(state, GOOD_CREATE);
+  assert.deepEqual(made.lines, ['SUCCESS: The scheduled task "\\Harborline\\CleanupTemp" has successfully been created.']);
+  const task = made.state.tasks?.[0];
+  assert.equal(task?.path, "\\Harborline\\");
+  assert.equal(task?.execute, "powershell.exe");
+  assert.equal(task?.arguments, "-NoProfile -ExecutionPolicy Bypass -File C:\\Scripts\\Cleanup.ps1");
+  assert.deepEqual(taskStates(project, made.state), { create: true, trigger: true, action: true, account: true, history: false });
+  assert.match(runCmd(made.state, GOOD_CREATE).lines.join("\n"), /already exists/);
+  assert.equal(runCmd(made.state, `${GOOD_CREATE} /f`).lines[0].startsWith("SUCCESS"), true);
+});
+
+test("schtasks accepts escaped quotes around the script path", () => {
+  const { state } = taskMachine();
+  const made = runCmd(state, 'schtasks /create /tn "\\Harborline\\CleanupTemp" /tr "powershell.exe -File \\"C:\\Scripts\\Cleanup.ps1\\"" /sc daily /st 02:00 /ru SYSTEM /rl HIGHEST');
+  assert.equal(made.state.tasks?.[0].arguments, '-File "C:\\Scripts\\Cleanup.ps1"');
+  assert.equal(findSimProject(...TASK_PROJECT)?.tasks.find((task) => task.id === "action")?.check(made.state), true);
+});
+
+test("schtasks /create rejects bad input", () => {
+  const { state } = taskMachine();
+  assert.match(runCmd(state, 'schtasks /create /tr "cmd.exe" /sc daily').lines.join("\n"), /Value expected for '\/tn'/);
+  assert.match(runCmd(state, 'schtasks /create /tn X /sc daily').lines.join("\n"), /Value expected for '\/tr'/);
+  assert.match(runCmd(state, 'schtasks /create /tn X /tr cmd.exe /sc fortnightly').lines.join("\n"), /Invalid value for \/SC/);
+  assert.match(runCmd(state, 'schtasks /create /tn X /tr cmd.exe /sc daily /st 2am').lines.join("\n"), /Invalid value for \/ST/);
+  assert.match(runCmd(state, 'schtasks /create /tn X /tr cmd.exe /sc daily /st 25:00').lines.join("\n"), /Invalid value for \/ST/);
+  assert.match(runCmd(state, 'schtasks /create /tn X /tr cmd.exe /sc daily /ru nobody /rp x').lines.join("\n"), /No mapping between account names/);
+  assert.match(runCmd(state, "schtasks /bogus").lines.join("\n"), /Invalid syntax/);
+});
+
+test("a task made without /ru runs as the signed-in user and fails the account check", () => {
+  const { project, state } = taskMachine();
+  const noPassword = runCmd(state, 'schtasks /create /tn "\\Harborline\\CleanupTemp" /tr "powershell.exe -File C:\\Scripts\\Cleanup.ps1" /sc daily /st 02:00');
+  assert.match(noPassword.lines.join("\n"), /\/rp|\/it/);
+  assert.equal(noPassword.state.tasks?.length, 0);
+  const interactive = runCmd(state, 'schtasks /create /tn "\\Harborline\\CleanupTemp" /tr "powershell.exe -File C:\\Scripts\\Cleanup.ps1" /sc daily /st 02:00 /it');
+  assert.equal(interactive.state.tasks?.[0].logon, "Interactive");
+  assert.equal(taskStates(project, interactive.state).account, false);
+  const withPassword = runCmd(state, 'schtasks /create /tn "\\Harborline\\CleanupTemp" /tr "powershell.exe -File C:\\Scripts\\Cleanup.ps1" /sc daily /st 02:00 /ru Administrator /rp "pw"');
+  assert.equal(withPassword.state.tasks?.[0].logon, "Password");
+  assert.equal(taskStates(project, withPassword.state).account, false);
+});
+
+test("the wrong time, no highest privileges and a wrong script each fail their own check", () => {
+  const { project, state } = taskMachine();
+  const late = runCmd(state, GOOD_CREATE.replace("02:00", "14:00"));
+  assert.deepEqual(taskStates(project, late.state), { create: true, trigger: false, action: true, account: true, history: false });
+  const limited = runCmd(state, GOOD_CREATE.replace(" /rl HIGHEST", ""));
+  assert.equal(limited.state.tasks?.[0].runLevel, "Limited");
+  assert.equal(taskStates(project, limited.state).account, false);
+  const wrongScript = runCmd(state, GOOD_CREATE.replace("Cleanup.ps1", "Archive-Logs.ps1"));
+  assert.equal(taskStates(project, wrongScript.state).action, false);
+  const wrongFolder = runCmd(state, GOOD_CREATE.replace("\\Harborline\\CleanupTemp", "CleanupTemp"));
+  assert.equal(taskStates(project, wrongFolder.state).create, false);
+  const weekly = runCmd(state, GOOD_CREATE.replace("daily", "weekly"));
+  assert.equal(taskStates(project, weekly.state).trigger, false);
+  const noTime = runCmd(state, GOOD_CREATE.replace(" /st 02:00", ""));
+  assert.equal(taskStates(project, noTime.state).trigger, false);
+});
+
+test("schtasks /query shows the task in table, list and xml form", () => {
+  const { state } = taskMachine();
+  const made = runCmd(state, GOOD_CREATE).state;
+  const table = runCmd(made, "schtasks /query /tn \\Harborline\\CleanupTemp").lines.join("\n");
+  assert.match(table, /Folder: \\Harborline/);
+  assert.match(table, /CleanupTemp\s+3\/16\/2026 2:00:00 AM\s+Ready/);
+  const list = runCmd(made, 'schtasks /query /tn "\\Harborline\\CleanupTemp" /v /fo list').lines.join("\n");
+  assert.match(list, /TaskName:\s+\\Harborline\\CleanupTemp/);
+  assert.match(list, /Run As User:\s+SYSTEM/);
+  assert.match(list, /Last Result:\s+267011/);
+  assert.match(list, /Schedule Type:\s+Daily/);
+  const xml = runCmd(made, 'schtasks /query /tn "\\Harborline\\CleanupTemp" /xml').lines.join("\n");
+  assert.match(xml, /<UserId>S-1-5-18<\/UserId>/);
+  assert.match(xml, /<RunLevel>HighestAvailable<\/RunLevel>/);
+  assert.match(runCmd(made, "schtasks /query /tn Nope").lines.join("\n"), /cannot find the file/);
+});
+
+test("running the task records history only while history is on", () => {
+  const { project, state } = taskMachine();
+  const made = runCmd(state, GOOD_CREATE).state;
+  const early = runCmd(made, 'schtasks /run /tn "\\Harborline\\CleanupTemp"');
+  assert.deepEqual(early.lines, ['SUCCESS: Attempted to run the scheduled task "\\Harborline\\CleanupTemp".']);
+  assert.equal(early.state.tasks?.[0].lastResult, 0);
+  assert.equal(early.state.taskEvents?.length, 0);
+  assert.equal(taskStates(project, early.state).history, false);
+  const on = runCmd(early.state, "wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true");
+  assert.deepEqual(on.lines, []);
+  assert.match(runCmd(on.state, "wevtutil gl Microsoft-Windows-TaskScheduler/Operational").lines.join("\n"), /enabled: true/);
+  // History is on but the earlier run left no events, so the run has to be repeated.
+  assert.equal(taskStates(project, on.state).history, false);
+  const again = runCmd(on.state, 'schtasks /run /tn "\\Harborline\\CleanupTemp"');
+  assert.deepEqual(again.state.taskEvents?.map((event) => event.id), [100, 200, 201, 102]);
+  assert.equal(taskStates(project, again.state).history, true);
+  const events = runCmd(again.state, "wevtutil qe Microsoft-Windows-TaskScheduler/Operational /c:2 /rd:true /f:text").lines.join("\n");
+  assert.match(events, /Event ID: 102/);
+  assert.match(events, /Event ID: 201/);
+  assert.match(events, /with return code 0/);
+  assert.match(runCmd(on.state, "wevtutil qe Microsoft-Windows-TaskScheduler/Operational").lines.join("\n"), /^$/);
+  assert.match(runCmd(state, "wevtutil gl Nope/Log").lines.join("\n"), /could not be found/);
+});
+
+test("the script path decides the result of a run", () => {
+  const { state } = taskMachine();
+  let current = runCmd(state, "wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true").state;
+  const make = (name: string, action: string) => {
+    current = runCmd(current, `schtasks /create /tn "\\Harborline\\${name}" /tr "${action}" /sc daily /st 02:00 /ru SYSTEM /rl HIGHEST`).state;
+    current = runCmd(current, `schtasks /run /tn "\\Harborline\\${name}"`).state;
+    return current.tasks?.find((task) => task.name === name);
+  };
+  assert.equal(make("Missing", "powershell.exe -File C:\\Scripts\\Nope.ps1")?.lastResult, 1);
+  assert.equal(make("Direct", "C:\\Scripts\\Cleanup.ps1")?.lastResult, 0x800700c1);
+  assert.equal(make("NoExe", "C:\\Tools\\gone.exe")?.lastResult, 0x80070002);
+  assert.equal(make("Fine", "powershell.exe -File C:\\Scripts\\Cleanup.ps1")?.lastResult, 0);
+  const failed = runCmd(current, "wevtutil qe Microsoft-Windows-TaskScheduler/Operational /f:text").lines.join("\n");
+  assert.match(failed, /Event ID: 101/);
+  assert.match(failed, /Event ID: 203/);
+  const info = runCmd(current, 'schtasks /query /tn "\\Harborline\\Direct" /v /fo list').lines.join("\n");
+  assert.match(info, /Last Result:\s+2147942593/);
+});
+
+test("schtasks /delete needs /f and removes the task", () => {
+  const { state } = taskMachine();
+  const made = runCmd(state, GOOD_CREATE).state;
+  assert.match(runCmd(made, 'schtasks /delete /tn "\\Harborline\\CleanupTemp"').lines.join("\n"), /\/f/);
+  const gone = runCmd(made, 'schtasks /delete /tn "\\Harborline\\CleanupTemp" /f');
+  assert.match(gone.lines[0], /^SUCCESS: The scheduled task .* was successfully deleted\.$/);
+  assert.equal(gone.state.tasks?.length, 0);
+  assert.match(runCmd(gone.state, 'schtasks /delete /tn "\\Harborline\\CleanupTemp" /f').lines.join("\n"), /cannot find the file/);
+});
+
+test("a learner completes the task project with PowerShell cmdlets", () => {
+  const { project, state } = taskMachine();
+  let current = state;
+  const run = (line: string) => {
+    const result = ps(current, "C:\\", line);
+    current = result.state;
+    return result.lines.join("\n");
+  };
+  run('$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File C:\\Scripts\\Cleanup.ps1"');
+  run("$trigger = New-ScheduledTaskTrigger -Daily -At 2am");
+  run("$principal = New-ScheduledTaskPrincipal -UserId SYSTEM -LogonType ServiceAccount -RunLevel Highest");
+  const registered = run('Register-ScheduledTask -TaskName CleanupTemp -TaskPath "\\Harborline" -Action $action -Trigger $trigger -Principal $principal');
+  assert.match(registered, /TaskPath\s+TaskName\s+State/);
+  assert.match(registered, /\\Harborline\\\s+CleanupTemp\s+Ready/);
+  assert.deepEqual(taskStates(project, current), { create: true, trigger: true, action: true, account: true, history: false });
+  assert.match(run("Get-ScheduledTaskInfo -TaskName CleanupTemp"), /LastTaskResult\s+: 267011/);
+  run("wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true");
+  assert.equal(run("Start-ScheduledTask -TaskName CleanupTemp -TaskPath '\\Harborline\\'"), "");
+  assert.match(run("Get-ScheduledTaskInfo -TaskName CleanupTemp -TaskPath \\Harborline\\"), /LastTaskResult\s+: 0/);
+  assert.match(run("Get-WinEvent -LogName 'Microsoft-Windows-TaskScheduler/Operational' -MaxEvents 4"), /201\s+Information\s+Task Scheduler successfully completed/);
+  assert.equal(project.tasks.every((task) => task.check(current)), true);
+  assert.match(run("Get-ScheduledTask -TaskName CleanupTemp"), /\\Harborline\\\s+CleanupTemp\s+Ready/);
+  assert.match(run("Get-ScheduledTask -TaskName Cleanup* | Format-List *"), /RunLevel\s+: Highest/);
+});
+
+test("Register-ScheduledTask works inline, with -User and -RunLevel, and with a piped Start", () => {
+  const { project, state } = taskMachine();
+  let current = state;
+  const run = (line: string) => {
+    const result = ps(current, "C:\\", line);
+    current = result.state;
+    return result.lines.join("\n");
+  };
+  run('Register-ScheduledTask -TaskName CleanupTemp -TaskPath \\Harborline\\ -Action (New-ScheduledTaskAction -Execute powershell.exe -Argument "-File C:\\Scripts\\Cleanup.ps1") -Trigger (New-ScheduledTaskTrigger -Daily -At "02:00") -User SYSTEM -RunLevel Highest');
+  assert.equal(project.tasks.filter((task) => task.id !== "history").every((task) => task.check(current)), true);
+  run("wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true");
+  run("Get-ScheduledTask -TaskName CleanupTemp -TaskPath \\Harborline\\ | Start-ScheduledTask");
+  assert.equal(taskStates(project, current).history, true);
+  assert.match(run("Get-ScheduledTask -TaskName CleanupTemp | Get-ScheduledTaskInfo"), /LastTaskResult\s+: 0/);
+  assert.match(run("Register-ScheduledTask -TaskName CleanupTemp -TaskPath \\Harborline\\ -Action (New-ScheduledTaskAction -Execute cmd.exe)"), /already exists/);
+  run("Unregister-ScheduledTask -TaskName CleanupTemp -TaskPath \\Harborline\\ -Confirm:$false");
+  assert.equal(current.tasks?.length, 0);
+});
+
+test("PowerShell task cmdlets report their mistakes", () => {
+  const { state } = taskMachine();
+  assert.match(ps(state, "C:\\", "New-ScheduledTaskAction").lines.join("\n"), /missing mandatory parameters: Execute/);
+  assert.match(ps(state, "C:\\", "New-ScheduledTaskTrigger -Daily").lines.join("\n"), /missing mandatory parameters: At/);
+  assert.match(ps(state, "C:\\", "New-ScheduledTaskTrigger -At 2am").lines.join("\n"), /Parameter set cannot be resolved/);
+  assert.match(ps(state, "C:\\", "New-ScheduledTaskTrigger -Daily -At lunch").lines.join("\n"), /not a valid time/);
+  assert.match(ps(state, "C:\\", "New-ScheduledTaskPrincipal -UserId SYSTEM -RunLevel Admin").lines.join("\n"), /RunLevel/);
+  assert.match(ps(state, "C:\\", "New-ScheduledTaskPrincipal -UserId SYSTEM -Bogus 1").lines.join("\n"), /parameter cannot be found/);
+  assert.match(ps(state, "C:\\", "Register-ScheduledTask -TaskName X").lines.join("\n"), /missing mandatory parameters: Action/);
+  assert.match(ps(state, "C:\\", "Register-ScheduledTask -TaskName X -Action $nothing").lines.join("\n"), /not a scheduled task action/);
+  assert.match(ps(state, "C:\\", "Get-ScheduledTask -TaskName Nope").lines.join("\n"), /No MSFT_ScheduledTask objects found with property 'TaskName' equal to 'Nope'/);
+  assert.match(ps(state, "C:\\", "Start-ScheduledTask -TaskName Nope").lines.join("\n"), /No MSFT_ScheduledTask objects found/);
+  assert.match(ps(state, "C:\\", "Start-ScheduledTask").lines.join("\n"), /missing mandatory parameters: TaskName/);
+  assert.match(ps(state, "C:\\", "Get-WinEvent -LogName Microsoft-Windows-TaskScheduler/Operational").lines.join("\n"), /No events were found/);
+  assert.match(ps(state, "C:\\", "Get-WinEvent -LogName Nope").lines.join("\n"), /not an event log/);
+  const withUser = ps(state, "C:\\", "Register-ScheduledTask -TaskName Mine -Action (New-ScheduledTaskAction -Execute cmd.exe) -User Administrator");
+  assert.equal(withUser.state.tasks?.[0].logon, "Interactive");
+  assert.match(ps(state, "C:\\", "Register-ScheduledTask -TaskName Mine -Action (New-ScheduledTaskAction -Execute cmd.exe) -User ghost").lines.join("\n"), /No mapping between account names/);
+});
+
+test("schtasks and wevtutil work from PowerShell and tasks survive a restart", () => {
+  const { project, state } = taskMachine();
+  const made = ps(state, "C:\\", GOOD_CREATE);
+  assert.match(made.lines.join("\n"), /SUCCESS/);
+  const restarted = restartMachine(made.state);
+  assert.equal(restarted.tasks?.length, 1);
+  assert.equal(taskStates(project, restarted).account, true);
+  assert.match(ps(restarted, "C:\\", "wevtutil gl Microsoft-Windows-TaskScheduler/Operational").lines.join("\n"), /enabled: false/);
+  assert.match(runCmd(restarted, "help").lines.join("\n"), /SCHTASKS/);
+});
+
 void Promise.all(pending).then(() => {
   if (process.exitCode) process.exit(process.exitCode);
   console.log(`${passed} tests passed`);

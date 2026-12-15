@@ -369,6 +369,26 @@ export type FleetPc = {
 
 export type FleetSettings = Pick<FleetPc, "firmwareMode" | "tpmEnabled" | "secureBoot" | "bootOrder">;
 
+export type TaskLogon = "Interactive" | "Password" | "ServiceAccount";
+
+export type ScheduledTask = {
+  // Folder with leading and trailing backslash, for example "\\Harborline\\"; the root folder is "\\".
+  path: string;
+  name: string;
+  description: string;
+  execute: string;
+  arguments: string;
+  trigger: { kind: "Daily" | "Weekly" | "Once" | "AtStartup"; time: string; interval: number; days: string[] } | null;
+  user: string;
+  logon: TaskLogon;
+  runLevel: "Highest" | "Limited";
+  lastRun: string | null;
+  // 267011 (0x41303) means the task has not run yet.
+  lastResult: number;
+};
+
+export type TaskEvent = { time: string; id: number; task: string; title: string; message: string; result?: number };
+
 export type FirmwarePayload = { app: "firmware"; pc: string | null; tab: "main" | "boot" | "security" };
 
 export type MachineState = {
@@ -399,6 +419,10 @@ export type MachineState = {
   psVars?: Record<string, PsVariable>;
   storage?: StorageState;
   fleet?: FleetPc[];
+  tasks?: ScheduledTask[];
+  // The "All Tasks History" switch: the Task Scheduler operational log is off by default.
+  taskHistory?: boolean;
+  taskEvents?: TaskEvent[];
 };
 
 export type FsCreate = {

@@ -10,6 +10,7 @@ import { isPipelineStatement, runPipeline } from "./pipeline";
 import { storageCommand } from "./storage";
 import { netAccountCommand, psAccountCommand } from "./accounts";
 import { execCmd } from "./cmd";
+import { isTaskStatement, runTaskCmdlet, TASK_CMDLET_HELP } from "./tasks";
 import { findService, psStartFailure, startService, stopService } from "./services";
 import type { Action, ConsoleLaunch, FsNode, MachineState, ShellContext, ShellResult, StartupType } from "./types";
 
@@ -175,6 +176,7 @@ const HELP: Array<[string, string]> = [
   ["Get-LocalGroupMember", "Gets members of a local group."],
   ["Add-LocalGroupMember", "Adds members to a local group."],
   ["Remove-LocalGroupMember", "Removes members from a local group."],
+  ...TASK_CMDLET_HELP,
   ["Get-Command", "Gets the commands available in this session."],
   ["Get-Help", "Shows a short synopsis of a command."],
   ["Get-History", "Gets the command history."],
@@ -235,6 +237,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (/^\$env:[A-Za-z_][A-Za-z0-9_]*$/i.test(raw) && tokenize(statement).length === 1) {
     return { state, cwd: ctx.cwd, lines: [envValue(state, raw.slice(5))], actions: [] };
   }
+  if (isTaskStatement(statement)) {
+    const result = runTaskCmdlet(state, ctx, statement);
+    return { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] };
+  }
   const storage = state.storage ? storageCommand(state, statement) : null;
   if (storage) return { state: storage.state, cwd: ctx.cwd, lines: storage.lines, actions: [], confirm: storage.confirm };
   if (isPipelineStatement(statement)) {
@@ -248,7 +254,7 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   }
   const parsed = parseCommand(statement);
   if (!parsed) return { state, cwd: ctx.cwd, lines: [], actions: [] };
-  if (["sc.exe", "net", "net.exe"].includes(parsed.command)) {
+  if (["sc.exe", "net", "net.exe", "schtasks", "schtasks.exe", "wevtutil", "wevtutil.exe"].includes(parsed.command)) {
     const result = execCmd(state, ctx, statement);
     return { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] };
   }
