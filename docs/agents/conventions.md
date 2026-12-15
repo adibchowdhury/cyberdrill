@@ -25,7 +25,7 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 
 Departments: Executive Management (the owner and the manager), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Marketing, Customer Success and Finance. Customer Success and Finance have no agent yet. Stay within your own department's work.
 
-Schedule (US Central time), in three shifts so no 5-hour usage window carries too many runs and the owner's evenings stay free: night shift (writers): midnight lesson writer, 1am sim engineer, 2am visuals builder Mon/Wed/Fri, performance Tue/Thu/Sat and content editor Sundays, 3am maintainer Mondays, 4am web engineer; morning shift (reviews and report): 5am technical reviewer, 6am security, 7am QA reviewer, 8am site health, 9am manager; midday shift (audits): 10am accessibility, 11am end-to-end tester, noon SEO, 1pm research lead on Mondays. Pull requests opened after the reviewers' shift are reviewed the next morning.
+Schedule (US Central time), in three shifts so no 5-hour usage window carries too many runs and the owner's evenings stay free: night shift (writers): midnight lesson writer, 1am sim engineer, 2am visuals builder every night, performance Tue/Thu/Sat and content editor Sundays, 3am maintainer Mondays, 4am web engineer; morning shift (reviews and report): 5am technical reviewer, 6am security, 7am QA reviewer, 8am site health, 9am manager; midday shift (audits): 10am accessibility, 11am end-to-end tester, noon SEO, 1pm research lead on Mondays. Pull requests opened after the reviewers' shift are reviewed the next morning.
 
 ## Work comes from requests, then the backlog
 
