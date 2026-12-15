@@ -14,8 +14,6 @@ Networks are built in layers. Each layer does one job and hands its data to the 
 - Attacks target specific layers: ARP spoofing the link layer, IP spoofing and scanning the internet layer, SYN floods the transport layer, and SQL injection or phishing sites the application layer. Knowing the layer tells you which log can show it.
 - Encryption such as TLS hides the application layer from anyone watching the wire. Defenders then rely on the metadata that stays visible: addresses, ports, timing and sizes.
 
-{{visual:osi-tcpip-mapping}}
-
 ### In practice
 - Look at your own machine's layers. On Windows:
 
@@ -70,8 +68,6 @@ An IP address says which machine. A port says which program on that machine. Tog
 
 - A port number is only a convention. Software can run any service on any port, and malware often uses port 443 or 53 because firewalls usually allow them. So a port is a clue, not proof.
 - Services that should not face the internet, such as SMB (445) and RDP (3389), are common targets when exposed. Finding them open to the internet is a finding to report.
-
-{{visual:sockets-connections}}
 
 ### In practice
 - List the connections on a Windows machine and map one to a program:
@@ -198,8 +194,6 @@ Now you put the pieces together. Two sources answer most network questions: a co
 - **Beaconing** is a connection repeated at regular intervals, for example every 60 seconds, as malware checks in with its controller. Regular timing, similar sizes and a rarely seen destination together are a strong pattern, but legitimate software such as update checkers also beacons.
 - A large amount of data sent out to one destination, compared with what comes back, may indicate **data exfiltration**, but backups and uploads look the same, so confirm the cause.
 - Record what you saw, what you concluded and what you are unsure about. Escalate when you see signs of compromise, or when you cannot explain the traffic and the host holds sensitive data.
-
-{{visual:tcp-handshake}}
 
 ### In practice
 - Suppose a firewall log line reads:
