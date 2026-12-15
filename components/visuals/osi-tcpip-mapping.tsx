@@ -1,90 +1,84 @@
 "use client";
 
-import { useState } from "react";
-import { Detail, VisualFrame } from "@/components/visuals/frame";
+import { AnimatedFigure, COLORS, Glow, INK, Label, Show } from "@/components/visuals/anim";
 
-const groups = [
-  {
-    id: "application",
-    tcp: "Application",
-    osi: ["7 Application", "6 Presentation", "5 Session"],
-    note: "Application covers OSI layers 5 to 7: HTTP, DNS, SMTP, SSH and DHCP.",
-  },
-  {
-    id: "transport",
-    tcp: "Transport",
-    osi: ["4 Transport"],
-    note: "Transport is OSI layer 4. TCP and UDP add ports, and TCP adds reliability.",
-  },
-  {
-    id: "internet",
-    tcp: "Internet",
-    osi: ["3 Network"],
-    note: "Internet is OSI layer 3: IP addressing and routing, plus ICMP.",
-  },
-  {
-    id: "link",
-    tcp: "Link",
-    osi: ["2 Data link", "1 Physical"],
-    note: "Link, also called network access, covers OSI layers 1 and 2: Ethernet, Wi-Fi and the physical media.",
-  },
+// The four TCP/IP layers light up one at a time, with the OSI layers each one covers.
+const OSI = ["7 Application", "6 Presentation", "5 Session", "4 Transport", "3 Network", "2 Data link", "1 Physical"];
+
+const GROUPS = [
+  { name: "Application", osi: [0, 2], examples: "HTTP, DNS, SMTP, SSH, DHCP", color: COLORS.violet },
+  { name: "Transport", osi: [3, 3], examples: "TCP, UDP", color: COLORS.green },
+  { name: "Internet", osi: [4, 4], examples: "IP, ICMP", color: COLORS.blue },
+  { name: "Link", osi: [5, 6], examples: "Ethernet, Wi-Fi, cables", color: COLORS.amber },
 ];
 
-export function OsiTcpipMapping() {
-  const [active, setActive] = useState<string | null>(null);
-  const group = groups.find((item) => item.id === active);
+const TOP = 46;
+const STEP = 44;
+const BAR = 38;
+const PHASE = 2.4;
+const LOOP = PHASE * GROUPS.length;
 
+export function OsiTcpipMapping() {
   return (
-    <VisualFrame
-      title="OSI and TCP/IP"
-      caption="Four TCP/IP layers line up with the seven OSI layers."
-      description="OSI and TCP/IP side by side. Application matches OSI 5 through 7, Transport matches 4, Internet matches 3, and Link matches 1 and 2. Hovering or focusing either side highlights the match."
+    <AnimatedFigure
+      title="OSI layers inside the TCP/IP model"
+      description="The seven OSI layers on the left and the four TCP/IP layers on the right, joined by coloured bands. Each TCP/IP layer lights up in turn with the OSI layers it covers: Application covers 5 to 7, Transport 4, Internet 3, and Link 1 and 2."
+      size={{ wide: [740, 370], narrow: [340, 370] }}
+      loop={LOOP}
     >
-      <div className="grid gap-2">
-        <div className="hidden text-[13px] font-medium text-muted min-[640px]:grid min-[640px]:grid-cols-[1fr_auto_1fr]">
-          <span>OSI</span>
-          <span />
-          <span>TCP/IP</span>
-        </div>
-        {groups.map((item) => {
-          const on = active === item.id;
-          return (
-            <div
-              key={item.id}
-              className={`grid gap-2 rounded-lg border p-2 min-[640px]:grid-cols-[1fr_auto_1fr] min-[640px]:items-center ${on ? "border-accent bg-selected" : "border-line"}`}
-              onMouseEnter={() => setActive(item.id)}
-            >
-              <div className="flex flex-wrap gap-1">
-                {item.osi.map((label) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onFocus={() => setActive(item.id)}
-                    onClick={() => setActive(item.id)}
-                    className="cursor-pointer rounded-md border border-line bg-background px-2 py-2 text-left text-[13px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent min-h-11"
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <span className="text-center text-[13px] text-accent" aria-hidden="true">
-                ↔
-              </span>
-              <button
-                type="button"
-                onFocus={() => setActive(item.id)}
-                onClick={() => setActive(item.id)}
-                className="cursor-pointer rounded-md border border-line bg-background px-3 py-2 text-left text-[13px] font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent min-h-11"
-              >
-                {item.tcp}
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-3" aria-live="polite">
-        <Detail>{group ? group.note : "Hover or focus a layer on either side."}</Detail>
-      </div>
-    </VisualFrame>
+      {(narrow) => {
+        const lw = narrow ? 130 : 240;
+        const lx = narrow ? 8 : 40;
+        const rx = narrow ? 192 : 460;
+        const rw = narrow ? 140 : 240;
+        const gap = 4;
+        return (
+          <>
+            <Label x={lx + lw / 2} y={TOP - 16} text="OSI model" size={12} color={INK.muted} />
+            <Label x={rx + rw / 2} y={TOP - 16} text="TCP/IP model" size={12} color={INK.muted} />
+            {GROUPS.map((group, g) => {
+              const y1 = TOP + group.osi[0] * STEP;
+              const y2 = TOP + group.osi[1] * STEP + BAR;
+              const from = g * PHASE;
+              const to = from + PHASE;
+              return (
+                <g key={group.name}>
+                  <path
+                    d={`M${lx + lw} ${y1} L${rx} ${y1 + gap} L${rx} ${y2 - gap} L${lx + lw} ${y2} Z`}
+                    fill={group.color}
+                    fillOpacity={0.1}
+                  />
+                  <Show from={from} to={to}>
+                    <path d={`M${lx + lw} ${y1} L${rx} ${y1 + gap} L${rx} ${y2 - gap} L${lx + lw} ${y2} Z`} fill={group.color} fillOpacity={0.3} />
+                  </Show>
+                  <rect x={rx} y={y1} width={rw} height={y2 - y1} rx={10} fill={INK.box} stroke={group.color} strokeOpacity={0.6} />
+                  <Glow x={rx} y={y1} w={rw} h={y2 - y1} from={from} to={to} color={group.color} rx={10} />
+                  <text x={rx + rw / 2} y={(y1 + y2) / 2 + (narrow ? 4 : -2)} textAnchor="middle" fontSize={14} fontWeight={700} fill={group.color}>
+                    {group.name}
+                  </text>
+                  {narrow ? null : (
+                    <text x={rx + rw / 2} y={(y1 + y2) / 2 + 15} textAnchor="middle" fontSize={11} fill={INK.muted}>
+                      {group.examples}
+                    </text>
+                  )}
+                  {OSI.slice(group.osi[0], group.osi[1] + 1).map((name, k) => {
+                    const y = TOP + (group.osi[0] + k) * STEP;
+                    return (
+                      <g key={name}>
+                        <rect x={lx} y={y} width={lw} height={BAR} rx={8} fill={INK.box} stroke={INK.boxEdge} />
+                        <Glow x={lx} y={y} w={lw} h={BAR} from={from} to={to} color={group.color} />
+                        <text x={lx + 14} y={y + BAR / 2 + 4.5} fontSize={narrow ? 12 : 13} fontWeight={600} fill={INK.text}>
+                          {name}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </g>
+              );
+            })}
+          </>
+        );
+      }}
+    </AnimatedFigure>
   );
 }
