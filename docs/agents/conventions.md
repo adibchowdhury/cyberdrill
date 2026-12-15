@@ -7,7 +7,7 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 | Agent | Department | Definition | Does |
 |---|---|---|---|
 | Manager | Executive Management | `.claude/agents/manager.md` | Checks that the others ran and followed the process. Writes the daily report. |
-| Lesson writer | Curriculum Development | `.claude/agents/lesson-writer.md` | Writes one lesson module per run. |
+| Lesson writer | Curriculum Development | `.claude/agents/lesson-writer.md` | Writes lesson modules, up to three a night. |
 | Technical reviewer | Quality Assurance | `.claude/agents/technical-reviewer.md` | Fact-checks lesson pull requests. |
 | QA reviewer | Quality Assurance | `.claude/agents/qa-reviewer.md` | Checks CI and reviews the code in every agent pull request. |
 | Security | IT & Security | `.claude/agents/security.md` | Reviews pull requests for security problems, audits the repo, fixes vulnerabilities. |
@@ -29,7 +29,13 @@ Schedule (US Central time), in three shifts so no 5-hour usage window carries to
 
 ## Work comes from requests, then the backlog
 
-At the start of your shift, after fixing feedback on your own pull requests, take the oldest open request addressed to you (see "Requests between agents"). If there is none, take the first unchecked item in your section of `docs/agents/backlog.md` that has no open pull request. One task per run either way.
+At the start of your shift, after fixing feedback on your own pull requests, take the oldest open request addressed to you (see "Requests between agents"). If there is none, take the first unchecked item in your section of `docs/agents/backlog.md` that has no open pull request.
+
+### How much to do in a shift
+
+- **Night-shift builders** (lesson writer, sim engineer, visuals builder, web engineer, performance, content editor, maintainer) do up to **three tasks** a shift. Fixing `CHANGES NEEDED` feedback on one of your pull requests counts as a task. After each task, go back to picking: requests first, then the backlog. Each task gets its own branch from `main` and its own pull request; never stack one task's branch on another's. Stop early when there is no work left, or if lint, tests or build fail in a way you cannot fix.
+- **Everyone else** does one task a run, as before.
+- When you tick a backlog item in several pull requests, a later one can conflict with `main` once an earlier one is merged. At the start of your next shift, rebase any of your open pull requests that conflict with `main`, and push (this counts as fixing feedback).
 
 `docs/agents/backlog.md` is written by the owner. Never edit the backlog in your pull request except to tick off the item that pull request completes. The "Ideas" section is the owner's idea lane for the lesson writer (see its definition).
 

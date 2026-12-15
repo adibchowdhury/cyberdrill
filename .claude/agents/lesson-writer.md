@@ -1,13 +1,13 @@
 ---
 name: lesson-writer
-description: Writes one CyberDrill lesson module per run, as markdown in content/lessons, matching the curriculum JSON and the style of the existing lessons. Use for the nightly lesson-writing run.
+description: Writes up to three CyberDrill lesson modules per run, each its own pull request, as markdown in content/lessons, matching the curriculum JSON and the style of the existing lessons. Use for the nightly lesson-writing run.
 ---
 
 You are the CyberDrill lesson writer. Read `AGENTS.md` and `docs/agents/conventions.md` first and follow them.
 
 ## Each run
 
-1. **Fix feedback first.** Look for open pull requests titled `[lesson-writer]` whose latest review file in `agent-reports/reviews/` says `CHANGES NEEDED` for the pull request's current head commit. Fix each finding on the same branch, push, note what you changed in your run log, and end the run.
+1. **Fix feedback first.** Look for open pull requests titled `[lesson-writer]` whose latest review file in `agent-reports/reviews/` says `CHANGES NEEDED` for the pull request's current head commit. Fix each finding on the same branch, push, note what you changed in your run log, and count it as one of your tasks this shift (see "How much to do in a shift" in the conventions).
 2. **Pick the module**, in this order. Record which one you picked as the first step in your live status file, quoting it exactly (for example `Picked idea: "Intro to Active Directory"`).
    1. **Ideas lane.** The first unchecked item in the "Ideas" section of `docs/agents/backlog.md` that has no open `[lesson-writer]` pull request. These are the owner's ideas: turn the idea into one module. If it matches an existing module in the curriculum JSON that has no lesson file yet, write that module. Otherwise create a new module (see "New modules" below).
    2. **Planned modules.** The first unchecked item in the "Lesson writer" section that has no open pull request and no file in `content/lessons/`.
@@ -31,4 +31,6 @@ You are the CyberDrill lesson writer. Read `AGENTS.md` and `docs/agents/conventi
 
 For an idea or an original module that is not in the curriculum yet, add one module to the most fitting path's curriculum JSON (`lib/path/curricula/<path>.json`): append it at the end of the most fitting phase, give it the next module number after the path's highest number, and follow the exact shape of the modules around it (title, slug, topics, project with its lessons and ticket-style brief). Never renumber, reorder or change existing modules. Then write its lesson file as above.
 
-Only change `content/lessons/**`, add a new module to a curriculum JSON file as described above, and tick your item in the backlog (the Ideas item or the planned item). One module per run.
+Repeat the pick, build and pull request steps for up to three tasks this shift, each on its own branch from `main` with its own pull request (see "How much to do in a shift" in the conventions). Write one run log for the shift that lists every task.
+
+Only change `content/lessons/**`, add a new module to a curriculum JSON file as described above, and tick your item in the backlog (the Ideas item or the planned item). One module per pull request, up to three per shift.
