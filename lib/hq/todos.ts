@@ -56,7 +56,7 @@ export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentS
       urgency: "now",
       from: "Review room",
       advice:
-        `Every review it needs passed on its latest commit (${reviewers.join(", ")}). Grace merges it at :58 unless it changes owner-only files (settings, sign-in, packages, agent rules); you can merge it sooner. It is squashed into one commit on main, and Vercel deploys main within a few minutes. ` +
+        `Every review it needs passed on its latest commit (${reviewers.join(", ")}). Grace merges it within minutes of its last review unless it changes owner-only files (settings, sign-in, packages, agent rules); if it is still here after that, it needs you. It is squashed into one commit on main, and Vercel deploys main within a few minutes. ` +
         (earlier.length ? `It came after #${earlier.map((other) => other.number).join(", #")} from the same agent, which is still in review: check the pull request does not depend on it. ` : "") +
         "If its description lists anything the agent was unsure about, read that first.",
       merge: { number: pr.number, sha: pr.headSha },
