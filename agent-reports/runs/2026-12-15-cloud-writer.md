@@ -7,3 +7,9 @@ finished: 2026-12-15T09:38:26Z
 
 ## For the owner
 - Review and merge PR #43; lessons start on the next run after the merge.
+
+# [cloud-writer] 2026-12-15 did work
+started: 2026-12-15T10:25:52Z
+finished: 2026-12-15T10:27:57Z
+- Fixed CHANGES NEEDED on PR #43 (commit 7a14c1a): added messaging module (now 62 modules), NoSQL, CloudFormation, CDN, Container Apps, Cloud Sync, redundancy lesson, Spot wording, moved CLI essentials earlier, renamed clashing slug, last project tasks use lesson 5; updated PR description (CloudOps SOA-C03).
+- Unsure: SOA-C03 name not confirmed on the AWS page. No lessons written (design not merged).
