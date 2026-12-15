@@ -70,7 +70,10 @@ for (const width of [1280, 375]) {
           }
         }
         const frame = svg.getBoundingClientRect();
+        // Moving packets are left out: they travel between devices, and until their motion starts
+        // they rest at the drawing's corner, which would make this check flaky.
         const outside = [...svg.querySelectorAll("text")]
+          .filter((t) => !t.closest("g:has(> animateMotion)"))
           .map(box)
           .filter((b) => b.left < frame.left - 1 || b.right > frame.right + 1 || b.top < frame.top - 1 || b.bottom > frame.bottom + 1)
           .map((b) => `"${b.text}" is outside the drawing`);
