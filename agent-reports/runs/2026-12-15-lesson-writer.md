@@ -1,0 +1,9 @@
+# [lesson-writer] 2026-12-15 did work
+started: 2026-12-15T04:10:35Z
+finished: 2026-12-15T04:11:53Z
+- Task 1 (feedback): PR #3 (Windows module 12) had CHANGES NEEDED from technical-reviewer. Corrected Lesson 3 Key ideas: New-LocalUser adds no group; GUI and net user /add join Users. Pushed 43a98fe to agent/lesson-writer/win-12-local-users-and-groups. Lint and build pass. Request 2026-12-15-lesson-writer-pr-3-fix taken (pr: #3).
+- Ideas lane empty. Next planned module (Network 9: DNS) and the 16 open diagram requests were not started this shift; stopped after one task.
+- test:sim not run (lesson-only change).
+
+## For the owner
+- PR #3 needs re-review by technical-reviewer, qa-reviewer and security on the new commit.
