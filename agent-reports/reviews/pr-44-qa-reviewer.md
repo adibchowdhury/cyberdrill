@@ -1,6 +1,5 @@
 [qa-reviewer] verdict: PASS
-commit: d0ca8d73e35bcf914d58e961c003ec1d96478227
+commit: 4ee7b891f8fa1eb060d86dbe7a6685ba3b83aa97
 
-- CI passes. One file changed (curriculum JSON) plus backlog tick (#43 changes only the JSON); paths.ts untouched, so the path stays Coming Soon.
-- JSON checks: 8 phases, modules numbered 1..N with no gaps, 5 lessons per module. Build validates the shape and slug uniqueness.
-- Outline only, so no facts to check yet.
+- CI (Lint, test and build) passes on this commit. Rules, description and files (linux-administration.json only) are fine.
+- linux-administration.json: 65 modules numbered 1-65, 5 lessons each, no duplicate slugs. paths.ts unchanged.

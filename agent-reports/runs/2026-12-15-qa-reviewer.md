@@ -25,3 +25,13 @@ finished: 2026-12-15T09:56:59Z
 - Reviewed new PRs #37, #38, #39, #40, #41, #42, #43, #44: all PASS (CI green on each; ran test:sim on #41, 42 pass).
 - #11 (CHANGES NEEDED) and #32 (PASS) have the same head commits as their reviews; no new review.
 - No requests filed or taken.
+
+## Run at 2026-12-15T10:50Z
+# [qa-reviewer] 2026-12-15 did work
+started: 2026-12-15T10:50:42Z
+finished: 2026-12-15T10:53:03Z
+- PASS: #42, #43, #44, #46, #47, #51
+- CHANGES NEEDED: #50 (conflicts with main in lib/sim/projects/index.ts and run-sim-tests.ts)
+- #46 and #47 conflict with main (backlog tick only); CI did not run, so I ran lint, test:sim and build myself and they passed.
+- #11, #37, #39 unchanged since last review.
+- No requests filed or taken.
