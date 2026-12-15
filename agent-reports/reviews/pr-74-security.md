@@ -1,4 +1,5 @@
 [security] verdict: PASS
-commit: 01f1c78cdd2c9a5a59cb19b1055e08e4fa6991bf
+commit: 9fbdc3940fcb38599e86db0cd4f301b62939e6b3
 
-- Simulator code only: all state is in-memory and client-side; no eval, innerHTML, network calls, env access, secrets or new dependencies. No auth or Supabase changes.
+- Simulator code (workstation windows, reg and setx commands, tests). Pure in-browser state; React-rendered text only.
+- No secrets, raw HTML, scripts, links, auth changes or new dependencies.

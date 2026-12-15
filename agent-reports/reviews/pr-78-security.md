@@ -1,4 +1,5 @@
 [security] verdict: PASS
-commit: 15928b9b3c0ea62b4bb691a72ec8695df515cb4f
+commit: 83ecf1bc61c23c3c4aed5741f4ec45ec9de3fe1d
 
-- Simulator only: process list, Task Manager window and project check run in the browser on in-memory state. No dangerouslySetInnerHTML, network calls, storage keys, secrets, auth changes or dependencies.
+- Simulator code (process model, Task Manager window, tests). Pure in-browser state; no network, storage or HTML injection.
+- No secrets, raw HTML, scripts, links, auth changes or new dependencies.
