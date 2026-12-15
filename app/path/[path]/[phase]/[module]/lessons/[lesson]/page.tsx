@@ -8,8 +8,10 @@ import { LessonComplete } from "@/components/path/lesson-complete";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
 import { RecordVisit } from "@/components/path/record-visit";
 import { SequenceNav } from "@/components/path/sequence-nav";
+import { JsonLd } from "@/components/seo/json-ld";
 import { pageMeta } from "@/lib/site";
-import { findModule, getCurriculum, lessonPath, modulePath } from "@/lib/path/data";
+import { breadcrumbData } from "@/lib/structured-data";
+import { findModule, getCurriculum, lessonPath, modulePath, pathHref, phasePath } from "@/lib/path/data";
 import { legacyLessonStorageKey, lessonStorageKey } from "@/lib/path/keys";
 import { getLessonMarkdown } from "@/lib/path/lessons";
 import { learningPaths } from "@/lib/path/paths";
@@ -84,6 +86,15 @@ async function LessonDetails({ params }: { params: Promise<Params> }) {
 
   return (
     <LearningFrame>
+      <JsonLd
+        data={breadcrumbData([
+          { name: "Learning paths", path: "/path" },
+          { name: getCurriculum(pathSlug)?.title ?? pathSlug, path: pathHref(pathSlug) },
+          { name: `Phase ${phase.number}: ${phase.title}`, path: phasePath(pathSlug, phase.slug) },
+          { name: pathModule.title, path: modulePath(pathSlug, phase.slug, pathModule.slug) },
+          { name: `${lesson.number}. ${lesson.title}`, path: href },
+        ])}
+      />
       <RecordVisit href={href} label={`Lesson ${lesson.number}: ${lesson.title}`} lessonKey={lessonKey} />
       <LearningBreadcrumb pathSlug={pathSlug} phase={phase} />
       <SequenceNav previous={neighbors.previous} next={neighbors.next} placement="top" completeKey={lessonKey} />

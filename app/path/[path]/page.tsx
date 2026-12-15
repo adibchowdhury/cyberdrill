@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LearningPath } from "@/components/path/learning-path";
+import { JsonLd } from "@/components/seo/json-ld";
 import { pageMeta } from "@/lib/site";
+import { courseData } from "@/lib/structured-data";
 import { getCurriculum, pathHref, phaseFromQuery } from "@/lib/path/data";
 import { lessonContentKeys } from "@/lib/path/lessons";
 import { learningPaths } from "@/lib/path/paths";
@@ -53,5 +55,12 @@ async function PathLoader({
   const query = await searchParams;
   const phase = phaseFromQuery(path, query.phase);
   if (!phase) notFound();
-  return <LearningPath pathSlug={path} phaseSlug={phase.slug} contentKeys={lessonContentKeys(path)} />;
+  return (
+    <>
+      <JsonLd
+        data={courseData(curriculum.title, `Work through the ${curriculum.title} path, one phase at a time.`, pathHref(path))}
+      />
+      <LearningPath pathSlug={path} phaseSlug={phase.slug} contentKeys={lessonContentKeys(path)} />
+    </>
+  );
 }
