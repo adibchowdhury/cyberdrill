@@ -89,3 +89,11 @@ finished: 2026-12-15T15:05:36Z
 - Wrote Windows module 18: File & Printer Sharing: https://github.com/adibchowdhury/cyberdrill/pull/72
 - Unsure items (printer share cmdlet syntax, New-PSDrive -Persist) listed in the PR.
 - Technical review of PR #72 said CHANGES NEEDED (share default permissions wording; redundant Everyone revoke). Fix commit 76338f6 is on the branch and covers both; waiting on re-review and CI.
+
+# [lesson-writer] 2026-12-15 did work
+started: 2026-12-15T16:03:47Z
+finished: 2026-12-15T16:07:15Z
+- Fixed CHANGES NEEDED on PR #72 (module 18): reworded the default share permission claim by tool and removed -FullAccess from the lesson 1 example.
+- Rebased PR #52 (module 14) onto main (backlog conflict only).
+- Wrote module 19: https://github.com/adibchowdhury/cyberdrill/pull/76
+- Ideas section empty. PRs #68 and #63 already pass; no other work taken (task limit).
