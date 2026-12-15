@@ -51,3 +51,11 @@ started: 2026-12-15T17:25:44Z
 finished: 2026-12-15T17:27:56Z
 - Cloud module 1 written: https://github.com/adibchowdhury/cyberdrill/pull/87
 - No other tasks: modules 2+ wait on open-PR rules/one task kept small; no feedback or requests pending.
+
+# [cloud-writer] 2026-12-15 did work
+started: 2026-12-15T18:25:44Z
+finished: 2026-12-15T18:29:03Z
+- Module 1 and the curriculum are merged; no feedback to fix, no open requests.
+- Wrote Cloud module 2, Shared Responsibility and Cloud Security Basics: PR #92
+- Wrote Cloud module 3, Cloud Accounts, Tenants and Subscriptions: PR #93
+- Stopped after two tasks to keep review load low; lint, test:diagrams and build pass.
