@@ -10,8 +10,9 @@ import { GlyphShape, type GlyphName } from "@/components/visuals/glyphs";
  * Devices sit where they would on a whiteboard sketch, inside shaded zones
  * (the office LAN, the internet), joined by cables. Several flows of traffic
  * move along the cables at once, on a loop, each in its own colour, with a
- * short legend saying what each colour is. There is no step text: the
- * picture does the explaining.
+ * short legend saying what each colour is. There is no step text and no
+ * buttons: the picture does the explaining. It stops for reduced motion
+ * and pauses while off screen.
  *
  * Every node, zone and size has a `wide` layout for desktop and a `narrow`
  * layout for phones. Coordinates are in the matching viewBox.
@@ -114,10 +115,9 @@ function MapBody({
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const narrow = useNarrow(box);
-  const [paused, setPaused] = useState(false);
   const glowId = `glow-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 
-  const still = reduced || paused || !active;
+  const still = reduced || !active;
   useEffect(() => {
     const node = svg.current;
     if (!node) return;
@@ -135,7 +135,7 @@ function MapBody({
 
   return (
     <div ref={box} className="min-w-0">
-      <svg ref={svg} key={narrow ? "narrow" : "wide"} viewBox={`0 0 ${width} ${height}`} className="block h-auto w-full" style={{ maxWidth: width }} aria-hidden="true">
+      <svg ref={svg} key={narrow ? "narrow" : "wide"} viewBox={`0 0 ${width} ${height}`} className="mx-auto block h-auto w-full" style={{ maxWidth: width }} aria-hidden="true">
         <defs>
           <filter id={glowId} x="-100%" y="-100%" width="300%" height="300%">
             <feGaussianBlur stdDeviation="3.5" result="blur" />
@@ -254,25 +254,14 @@ function MapBody({
         })}
       </svg>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <ul className="flex flex-wrap gap-x-5 gap-y-1.5">
-          {flows.map((flow) => (
-            <li key={flow.label} className="flex items-center gap-2 text-[13px] text-muted">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: flow.color, boxShadow: `0 0 8px ${flow.color}` }} />
-              {flow.label}
-            </li>
-          ))}
-        </ul>
-        {reduced ? null : (
-          <button
-            type="button"
-            onClick={() => setPaused((value) => !value)}
-            className="min-h-11 cursor-pointer rounded-md px-2 text-[13px] font-medium text-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {paused ? "Play animation" : "Pause animation"}
-          </button>
-        )}
-      </div>
+      <ul className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1.5">
+        {flows.map((flow) => (
+          <li key={flow.label} className="flex items-center gap-2 text-[13px] text-muted">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: flow.color, boxShadow: `0 0 8px ${flow.color}` }} />
+            {flow.label}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
