@@ -622,6 +622,7 @@ function SecurityTab({ path, node, onError }: { path: string; node: FsNode; onEr
           Enable inheritance
         </button>
       </div>
+      <EffectiveAccess node={node} />
       <label className="block">
         Add a principal
         <select className={dialogField} defaultValue="" onChange={(event) => event.target.value && apply({ grant: `${event.target.value}:R` })}>
@@ -631,6 +632,39 @@ function SecurityTab({ path, node, onError }: { path: string; node: FsNode; onEr
           ))}
         </select>
       </label>
+    </div>
+  );
+}
+
+function EffectiveAccess({ node }: { node: FsNode }) {
+  const { state } = useSim();
+  const people = state.fs.principals.filter((item) => item.kind === "user" && !item.name.includes("\\"));
+  const [who, setWho] = useState("");
+  if (people.length < 2) return null;
+  const chosen = who || people[0].name;
+  const rows: { label: string; right: Right }[] = [
+    { label: "Read", right: "Read" },
+    { label: "Write", right: "Write" },
+    { label: "Modify", right: "Modify" },
+    { label: "Full control", right: "FullControl" },
+  ];
+  return (
+    <div>
+      <label className="block" htmlFor={`effective-${node.id}`}>
+        Effective access for
+        <select id={`effective-${node.id}`} value={chosen} onChange={(event) => setWho(event.target.value)} className={dialogField}>
+          {people.map((item) => (
+            <option key={item.name}>{item.name}</option>
+          ))}
+        </select>
+      </label>
+      <ul className="mt-1 grid grid-cols-2 gap-x-3" aria-live="polite">
+        {rows.map((row) => (
+          <li key={row.label}>
+            {row.label}: {allows(state.fs, node, chosen, row.right) ? "Yes" : "No"}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

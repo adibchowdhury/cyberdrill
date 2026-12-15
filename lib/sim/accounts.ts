@@ -56,10 +56,33 @@ export function isMember(accounts: LocalAccounts, group: string, user: string) {
   return findGroup(accounts, group)?.members.some((member) => eq(member, user)) ?? false;
 }
 
+const BUILTIN_GROUPS = new Set(["administrators", "users", "guests", "backup operators", "remote desktop users"]);
+
+// Keep the file system's list of security principals in step with the local accounts, so that
+// a group the learner creates or changes can be used in an ACL.
+function syncPrincipals(state: MachineState) {
+  const accounts = state.accounts;
+  if (!accounts) return;
+  const principals = state.fs.principals;
+  const upsert = (name: string, kind: "user" | "group", members: string[]) => {
+    const found = principals.find((item) => eq(item.name, name));
+    if (found) found.members = members;
+    else principals.push({ name, kind, members });
+  };
+  for (const group of accounts.groups) {
+    if (BUILTIN_GROUPS.has(group.name.toLowerCase())) {
+      const found = principals.find((item) => eq(item.name, `BUILTIN\\${group.name}`));
+      if (found) found.members = [...group.members];
+    } else upsert(group.name, "group", [...group.members]);
+  }
+  for (const user of accounts.users) if (!principals.some((item) => eq(item.name, user.name))) principals.push({ name: user.name, kind: "user", members: [] });
+}
+
 function edit(state: MachineState, change: (accounts: LocalAccounts) => void): MachineState {
   const next = structuredClone(state);
   next.accounts = structuredClone(accountsOf(state));
   change(next.accounts);
+  syncPrincipals(next);
   return next;
 }
 
