@@ -1,4 +1,5 @@
 [security] verdict: PASS
-commit: 43ae963521e9285623b897c8f53bfe765c3536ee
+commit: e42f34cde7a603502ee697a9da81578aa9432729
 
-- Linux module 11 lesson: markdown (and backlog tick) only. No raw HTML, scripts, external links, secrets or personal data. Security advice taught is framed with context. No dependencies added; no auth, session or protected files touched.
+- Lesson markdown. setuid/setgid content carries risk warnings (test copy only, never on system files, do not use to fix permission problems). No secrets or raw HTML.
+- No secrets, auth or session code, server functions, new dependencies or personal data in URLs/storage.

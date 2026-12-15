@@ -1,5 +1,5 @@
 [security] verdict: PASS
-commit: 83ecf1bc61c23c3c4aed5741f4ec45ec9de3fe1d
+commit: 27f036c4b8d26d00ec4b9b6b4c5a1b4b7a1f230f
 
-- Simulator code (process model, Task Manager window, tests). Pure in-browser state; no network, storage or HTML injection.
-- No secrets, raw HTML, scripts, links, auth changes or new dependencies.
+- Simulator code and a new Task Manager / workstation UI. No raw HTML, no dangerouslySetInnerHTML, no network or storage use, no auth changes, no new dependencies. The simulated Administrator password is the existing fictional lab value, not a real secret.
+- No secrets, auth or session code, server functions, new dependencies or personal data in URLs/storage.
