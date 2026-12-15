@@ -23,3 +23,8 @@ finished: 2026-12-15T11:20:38Z
 
 ## For the owner
 - PR #42 needs a security re-review of the current head, then a merge.
+
+# [cyber-writer] 2026-12-15 nothing to do
+started: 2026-12-15T12:20:40Z
+finished: 2026-12-15T12:20:40Z
+- PR #42 (curriculum design) still open; qa, security and technical reviews all PASS on the current head. Merge state "unstable"; waiting on the manager/owner. Wrote no lessons, as the curriculum is not yet merged.
