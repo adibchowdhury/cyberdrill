@@ -44,7 +44,7 @@ Windows Administration, taken by Maya (`lesson-writer`). One module per item. Le
 - [x] Windows module 14: Software Management (`windows-administration`, `14-software-management.md`)
 - [x] Windows module 15: Driver Management (`windows-administration`, `15-driver-management.md`)
 - [x] Windows module 16: Windows Networking (`windows-administration`, `16-windows-networking.md`)
-- [ ] Windows module 17: Network Troubleshooting (`windows-administration`, `17-network-troubleshooting.md`)
+- [x] Windows module 17: Network Troubleshooting (`windows-administration`, `17-network-troubleshooting.md`)
 - [ ] Windows module 18: File & Printer Sharing (`windows-administration`, `18-file-and-printer-sharing.md`)
 - [x] Windows module 19: Remote Administration (`windows-administration`, `19-remote-administration.md`)
 - [ ] Windows module 20: PowerShell Automation (`windows-administration`, `20-powershell-automation.md`)
