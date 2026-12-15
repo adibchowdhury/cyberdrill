@@ -514,7 +514,17 @@ function transfer(state: MachineState, from: string, to: string, cwd: string, mo
     if (denied) return denied;
     const lock = blocked(source.node, source.path, force, false);
     if (lock && source.node.type === "file") return lock;
+    // Moving between volumes copies the data and deletes the original, so the space moves with it.
+    const fromVolume = volumeOf(state.fs, source.path.slice(0, 1));
+    const toVolume = volumeOf(state.fs, targetPath.slice(0, 1));
+    const moved = source.node.type === "file" ? source.node.size : folderBytes(state.fs, source.node);
+    const crossing = Boolean(fromVolume && toVolume && fromVolume !== toVolume);
+    if (crossing && toVolume && moved - (collision?.size ?? 0) > freeBytes(toVolume)) return fail("disk-full", targetPath);
     if (collision) erase(state, collision);
+    if (crossing && fromVolume && toVolume) {
+      fromVolume.used = Math.max(0, fromVolume.used - moved);
+      toVolume.used += moved;
+    }
     const oldPath = source.path;
     source.node.name = place.name;
     source.node.parentId = parent.node.id;

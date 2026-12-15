@@ -1,3 +1,4 @@
+import { addStorageToAServer } from "./add-storage-to-a-server";
 import { buildASystemInventoryReport } from "./build-a-system-inventory-report";
 import { buildAWindowsServer } from "./build-a-windows-server";
 import { fixAServiceThatWillNotStart } from "./fix-a-service-that-will-not-start";
@@ -13,6 +14,7 @@ const projects: SimProject[] = [
   organizeADepartmentDrive,
   buildASystemInventoryReport,
   fixAServiceThatWillNotStart,
+  addStorageToAServer,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {
