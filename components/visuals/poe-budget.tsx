@@ -1,154 +1,105 @@
 "use client";
 
-import { useId, useState } from "react";
-import { buttonClass, fieldClass, VisualFrame } from "@/components/visuals/frame";
+import { AnimatedFigure, COLORS, Cross, Device, INK, Label, Packet, Pulse, Show, Tag } from "@/components/visuals/anim";
 
-const standards = [
-  { id: "af", name: "802.3af", watts: 15.4 },
-  { id: "at", name: "802.3at", watts: 30 },
-  { id: "bt60", name: "802.3bt", watts: 60 },
-  { id: "bt90", name: "802.3bt", watts: 90 },
-] as const;
-
-const kinds = [
-  { id: "phone", name: "IP phone", watts: 7 },
-  { id: "ap", name: "Access point", watts: 25 },
-  { id: "camera", name: "PTZ camera", watts: 60 },
-] as const;
-
-type StandardId = (typeof standards)[number]["id"];
-type Item = { id: number; name: string; watts: number; port: number; standard: StandardId };
-
-function settle(items: Item[], budget: number) {
-  let used = 0;
-  return items.map((item) => {
-    const limit = standards.find((standard) => standard.id === item.standard)?.watts ?? 0;
-    const standardName = standards.find((standard) => standard.id === item.standard)?.name ?? "";
-    if (item.watts > limit) {
-      return { ...item, status: "weak" as const, limit, standardName };
-    }
-    if (used + item.watts > budget) {
-      return { ...item, status: "budget" as const, limit, standardName };
-    }
-    used += item.watts;
-    return { ...item, status: "powered" as const, limit, standardName };
-  });
-}
+// A 60 W PoE switch powers devices one by one until its budget runs out.
+const BUDGET = 60;
+const DEVICES = [
+  { glyph: "ap" as const, label: "Access point", watts: 30, standard: "PoE+ 30 W", color: COLORS.blue },
+  { glyph: "phone" as const, label: "IP phone", watts: 15.4, standard: "PoE 15.4 W", color: COLORS.green },
+  { glyph: "camera" as const, label: "Camera", watts: 15.4, standard: "PoE 15.4 W", color: COLORS.violet },
+];
+const START = [0.4, 2.6, 4.8];
+const TRAVEL = 1.4;
+const LOOP = 9;
 
 export function PoeBudget() {
-  const budgetId = useId();
-  const standardId = useId();
-  const [budget, setBudget] = useState(370);
-  const [standard, setStandard] = useState<StandardId>("at");
-  const [items, setItems] = useState<Item[]>([]);
-  const [nextId, setNextId] = useState(1);
-  const placed = settle(items, budget);
-  const used = placed.reduce((sum, item) => (item.status === "powered" ? sum + item.watts : sum), 0);
-  const percent = budget <= 0 ? 0 : Math.min(100, (used / budget) * 100);
-
-  function add(kind: (typeof kinds)[number]) {
-    const taken = new Set(items.map((item) => item.port));
-    let port = 0;
-    for (let candidate = 1; candidate <= 24; candidate += 1) {
-      if (!taken.has(candidate)) {
-        port = candidate;
-        break;
-      }
-    }
-    if (!port) return;
-    setItems((current) => [...current, { id: nextId, name: kind.name, watts: kind.watts, port, standard }]);
-    setNextId((value) => value + 1);
-  }
-
   return (
-    <VisualFrame
-      title="PoE budget"
-      caption="The switch shares one PoE budget, and each port also has a per-port limit."
-      description="A 24-port switch with a PoE budget, default 370 watts. Add an IP phone at 7 watts, an access point at 25 watts, or a PTZ camera at 60 watts. The budget bar fills. A device past the budget shows Not powered: budget exceeded. Standards shown are 802.3af at 15.4 watts, 802.3at at 30 watts, and 802.3bt at 60 or 90 watts. A device on a weaker port standard is flagged."
+    <AnimatedFigure
+      title="Power over Ethernet and the PoE budget"
+      description="A switch with a 60 watt PoE budget powers devices over their network cables. The access point takes 30 watts and the IP phone 15.4 watts, filling the budget to 45.4 watts. The camera needs another 15.4 watts, which would exceed 60, so it does not power up even though the port is free."
+      legend={[{ color: COLORS.amber, label: "Power from the switch (PSE) to each device (PD)" }]}
+      size={{ wide: [720, 330], narrow: [340, 470] }}
+      loop={LOOP}
     >
-      <div className="grid gap-3 min-[640px]:grid-cols-2">
-        <label htmlFor={budgetId} className="text-[13px] font-medium text-foreground">
-          PoE budget (W)
-          <input
-            id={budgetId}
-            className={fieldClass}
-            type="number"
-            min={0}
-            max={1000}
-            step={1}
-            value={budget}
-            onChange={(event) => setBudget(Math.min(1000, Math.max(0, Number(event.target.value) || 0)))}
-          />
-        </label>
-        <label htmlFor={standardId} className="text-[13px] font-medium text-foreground">
-          Port standard for the next device
-          <select id={standardId} className={fieldClass} value={standard} onChange={(event) => setStandard(event.target.value as StandardId)}>
-            {standards.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name} · {item.watts} W
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <ul className="mt-3 grid gap-1 text-[13px] text-muted min-[640px]:grid-cols-2">
-        <li>802.3af: 15.4 W per port</li>
-        <li>802.3at: 30 W per port</li>
-        <li>802.3bt: 60 W per port</li>
-        <li>802.3bt: 90 W per port</li>
-      </ul>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {kinds.map((kind) => (
-          <button key={kind.id} type="button" className={buttonClass} onClick={() => add(kind)} disabled={items.length >= 24}>
-            Add {kind.name} ({kind.watts} W)
-          </button>
-        ))}
-      </div>
-      <div className="mt-3">
-        <div className="flex items-center justify-between gap-3 text-[13px] text-foreground">
-          <span>
-            {used} W of {budget} W
-          </span>
-          <span>{items.length} of 24 ports</span>
-        </div>
-        <div className="mt-1 h-3 overflow-hidden rounded-full bg-background">
-          <div className={`h-3 rounded-full ${placed.some((item) => item.status === "budget") ? "bg-danger" : "bg-accent"}`} style={{ width: `${percent}%` }} />
-        </div>
-      </div>
-      <div className="mt-3 grid grid-cols-6 gap-1 min-[720px]:grid-cols-12">
-        {Array.from({ length: 24 }, (_, index) => {
-          const port = index + 1;
-          const item = placed.find((entry) => entry.port === port);
-          const tone = !item ? "border-line text-muted" : item.status === "powered" ? "border-success text-success-text" : "border-danger text-danger";
-          return (
-            <div key={port} className={`rounded-md border px-1 py-1 text-center text-[13px] ${tone}`}>
-              <span className="block font-mono">{port}</span>
-              <span className="block truncate">{item ? `${item.watts}W` : ""}</span>
-            </div>
-          );
-        })}
-      </div>
-      <ul className="mt-3 grid gap-2">
-        {placed.map((item) => (
-          <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-background px-3 py-2 text-[13px]">
-            <div>
-              <p className="font-medium text-foreground">
-                Port {item.port}: {item.name} ({item.watts} W)
-              </p>
-              {item.status === "powered" ? <p className="text-success-text">Powered on {item.standardName}.</p> : null}
-              {item.status === "budget" ? <p className="text-danger">Not powered: budget exceeded</p> : null}
-              {item.status === "weak" ? (
-                <p className="text-danger">
-                  Not powered: port standard too weak. {item.standardName} supplies {item.limit} W and this device needs {item.watts} W.
-                </p>
-              ) : null}
-            </div>
-            <button type="button" className={buttonClass} onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))}>
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
-    </VisualFrame>
+      {(narrow) => {
+        const sw = narrow ? { x: 170, y: 60 } : { x: 130, y: 150 };
+        const spots = narrow
+          ? [
+              { x: 60, y: 250 },
+              { x: 170, y: 250 },
+              { x: 280, y: 250 },
+            ]
+          : [
+              { x: 470, y: 60 },
+              { x: 470, y: 160 },
+              { x: 470, y: 260 },
+            ];
+        let used = 0;
+        const fills = DEVICES.map((device) => {
+          const before = used;
+          used += device.watts;
+          return { before, after: used };
+        });
+        const barX = narrow ? 40 : 60;
+        const barW = narrow ? 260 : 150;
+        const barY = narrow ? 380 : 250;
+        const px = (w: number) => (barW * Math.min(w, BUDGET)) / BUDGET;
+        return (
+          <>
+            {DEVICES.map((device, i) => {
+              const spot = spots[i];
+              const ok = fills[i].after <= BUDGET;
+              const mid = { x: (sw.x + spot.x) / 2, y: (sw.y + spot.y) / 2 };
+              return (
+                <g key={device.label}>
+                  <line x1={sw.x} y1={sw.y} x2={spot.x} y2={spot.y} stroke={INK.faint} strokeOpacity={0.6} strokeWidth={2.5} />
+                  <Packet points={[sw, ok ? spot : mid]} from={START[i]} to={START[i] + (ok ? TRAVEL : TRAVEL / 2)} color={COLORS.amber} />
+                  {ok ? (
+                    <>
+                      <Pulse x={spot.x} y={spot.y} at={START[i] + TRAVEL} color={COLORS.amber} />
+                      <Show from={START[i] + TRAVEL} to={LOOP}>
+                        <circle cx={spot.x} cy={spot.y} r={30} fill={COLORS.amber} fillOpacity={0.12} />
+                      </Show>
+                    </>
+                  ) : (
+                    <Show from={START[i] + TRAVEL / 2} to={LOOP}>
+                      <g>
+                        <Cross x={mid.x} y={mid.y} at={START[i] + TRAVEL / 2} span={LOOP - START[i] - TRAVEL / 2} />
+                      </g>
+                    </Show>
+                  )}
+                  <Device x={spot.x} y={spot.y} glyph={device.glyph} label={device.label} detail={device.standard} color={ok ? INK.icon : INK.faint} />
+                  {!ok ? (
+                    <Show from={START[i] + TRAVEL / 2} to={LOOP}>
+                      <Tag x={narrow ? spot.x - 20 : spot.x + 90} y={narrow ? spot.y + 72 : spot.y} text="Over budget: no power" color={COLORS.red} />
+                    </Show>
+                  ) : null}
+                </g>
+              );
+            })}
+            <Device x={sw.x} y={sw.y} glyph="switch" label="PoE switch" detail="budget 60 W" />
+            <Label x={barX} y={barY - 10} text="PoE budget used" size={11} color={INK.muted} anchor="start" />
+            <rect x={barX} y={barY} width={barW} height={14} rx={7} fill={INK.box} stroke={INK.boxEdge} />
+            {DEVICES.map((device, i) =>
+              fills[i].after <= BUDGET ? (
+                <Show key={device.label} from={START[i] + TRAVEL} to={LOOP}>
+                  <rect x={barX + px(fills[i].before)} y={barY} width={px(fills[i].after) - px(fills[i].before)} height={14} fill={COLORS.amber} fillOpacity={0.85} />
+                </Show>
+              ) : null,
+            )}
+            <Show from={0} to={START[0] + TRAVEL}>
+              <Label x={barX + barW} y={barY + 32} text="0 of 60 W" size={11.5} anchor="end" />
+            </Show>
+            <Show from={START[0] + TRAVEL} to={START[1] + TRAVEL}>
+              <Label x={barX + barW} y={barY + 32} text="30 of 60 W" size={11.5} anchor="end" />
+            </Show>
+            <Show from={START[1] + TRAVEL} to={LOOP}>
+              <Label x={barX + barW} y={barY + 32} text="45.4 of 60 W" size={11.5} anchor="end" />
+            </Show>
+          </>
+        );
+      }}
+    </AnimatedFigure>
   );
 }

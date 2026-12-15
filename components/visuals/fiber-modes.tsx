@@ -1,75 +1,96 @@
 "use client";
 
-import { VisualFrame } from "@/components/visuals/frame";
+import { AnimatedFigure, COLORS, INK, Label, Packet, type Point } from "@/components/visuals/anim";
 
-function CrossSection({ wide }: { wide: boolean }) {
-  return (
-    <svg viewBox="0 0 80 80" className="h-20 w-20 shrink-0" aria-hidden="true">
-      <circle cx="40" cy="40" r="28" fill="none" stroke="var(--color-muted)" strokeWidth="3" />
-      <circle cx="40" cy="40" r={wide ? 12 : 2.5} fill="var(--color-accent)" />
-    </svg>
-  );
+// Multimode: a wide core, light bounces along many paths. Single-mode: a thin core, one straight path.
+const LOOP = 4;
+
+function zigzag(x0: number, x1: number, y: number, half: number, bounces: number, phase: number): Point[] {
+  const points: Point[] = [];
+  for (let i = 0; i <= bounces; i++) {
+    const x = x0 + ((x1 - x0) * i) / bounces;
+    const side = (i + phase) % 2 === 0 ? -1 : 1;
+    points.push({ x, y: i === 0 || i === bounces ? y : y + side * half });
+  }
+  return points;
 }
 
-function SideView({ wide }: { wide: boolean }) {
+function Transceiver({ x, y, text }: { x: number; y: number; text: string }) {
   return (
-    <svg viewBox="0 0 180 56" className="h-14 w-full" aria-hidden="true">
-      <rect x="4" y="8" width="172" height="40" rx="20" fill="none" stroke="var(--color-muted)" strokeWidth="2" />
-      {wide ? (
-        <>
-          <path d="M12 28 L36 16 L60 40 L84 16 L108 40 L132 16 L168 28" fill="none" stroke="var(--color-accent)" strokeWidth="2" />
-          <path d="M12 28 L40 38 L72 18 L104 38 L136 18 L168 28" fill="none" stroke="var(--color-accent)" strokeWidth="2" opacity="0.7" />
-        </>
-      ) : (
-        <path d="M12 28 H168" fill="none" stroke="var(--color-accent)" strokeWidth="2" />
-      )}
-    </svg>
+    <g>
+      <rect x={x - 26} y={y - 16} width={52} height={32} rx={6} fill={INK.box} stroke={INK.boxEdge} strokeWidth={1.5} />
+      <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={INK.icon}>
+        {text}
+      </text>
+    </g>
   );
 }
-
-const modes = [
-  {
-    id: "mmf",
-    name: "Multimode",
-    wide: true,
-    points: ["Wider core, light bouncing on several paths.", "Shorter distance: up to a few hundred meters.", "OM3 and OM4, often aqua jackets.", "Used between switches in a building or data hall."],
-  },
-  {
-    id: "smf",
-    name: "Single-mode",
-    wide: false,
-    points: ["Very thin core, one straight path.", "Long distance: many kilometers.", "Often yellow jackets.", "Used between buildings and on long links."],
-  },
-];
 
 export function FiberModes() {
   return (
-    <VisualFrame
-      title="Multimode and single-mode"
-      caption="Multimode is a wide core over a short run. Single-mode is a thin core over a long run."
-      description="Two fiber cross-sections and side views. Multimode has a wide core and several light paths for shorter distances. Single-mode has a thin core and one straight path for long distances. Transceiver names are SFP, SFP+, SFP28, QSFP+ and QSFP28."
+    <AnimatedFigure
+      title="Multimode and single-mode fiber"
+      description="Two fiber links between transceivers. In multimode fiber the core is wide, so light pulses bounce along several paths and spread out, which limits it to a few hundred metres. In single-mode fiber the core is very thin, so light travels one straight path and reaches many kilometres."
+      legend={[
+        { color: COLORS.cyan, label: "Multimode: wide core, many paths, aqua jacket" },
+        { color: COLORS.amber, label: "Single-mode: thin core, one path, yellow jacket" },
+      ]}
+      size={{ wide: [720, 270], narrow: [340, 300] }}
+      loop={LOOP}
     >
-      <div className="grid gap-3 min-[700px]:grid-cols-2">
-        {modes.map((mode) => (
-          <article key={mode.id} className="rounded-lg border border-line bg-background p-3">
-            <h3 className="text-sm font-semibold text-foreground">{mode.name}</h3>
-            <div className="mt-3 flex items-center gap-3">
-              <CrossSection wide={mode.wide} />
-              <div className="min-w-0 flex-1">
-                <SideView wide={mode.wide} />
-              </div>
-            </div>
-            <ul className="mt-3 grid gap-1 text-[13px] leading-5 text-foreground">
-              {mode.points.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-          </article>
-        ))}
-      </div>
-      <p className="mt-3 text-[13px] leading-5 text-foreground">
-        Transceivers: SFP (1 Gbps), SFP+ (10 Gbps), SFP28 (25 Gbps), QSFP+ and QSFP28 (40 and 100 Gbps). Both ends need the same fiber type, wavelength and speed.
-      </p>
-    </VisualFrame>
+      {(narrow) => {
+        const x0 = narrow ? 44 : 90;
+        const x1 = narrow ? 296 : 630;
+        const mmY = narrow ? 80 : 76;
+        const smY = narrow ? 210 : 190;
+        const inner = [x0 + 26, x1 - 26] as const;
+        return (
+          <>
+            <Label x={(x0 + x1) / 2} y={mmY - 36} text={narrow ? "Multimode · up to ~400 m" : "Multimode (OM4) · up to about 400 m at 10 Gbps"} size={12} color={COLORS.cyan} />
+            <rect x={inner[0]} y={mmY - 18} width={inner[1] - inner[0]} height={36} rx={18} fill={COLORS.cyan} fillOpacity={0.08} stroke={COLORS.cyan} strokeOpacity={0.6} strokeWidth={2} />
+            <rect x={inner[0]} y={mmY - 11} width={inner[1] - inner[0]} height={22} fill={COLORS.cyan} fillOpacity={0.1} />
+            {[0, 1, 2].map((mode) => (
+              <Packet
+                key={`m${mode}`}
+                points={mode === 2 ? [{ x: inner[0], y: mmY }, { x: inner[1], y: mmY }] : zigzag(inner[0], inner[1], mmY, 9, mode === 0 ? 8 : 5, mode)}
+                from={0.2 + mode * 0.05}
+                to={mode === 2 ? 2.4 : mode === 1 ? 2.8 : 3.3}
+                color={COLORS.cyan}
+              />
+            ))}
+            {[0, 1, 2].map((mode) => (
+              <Packet
+                key={`n${mode}`}
+                points={zigzag(inner[0], inner[1], mmY, 9, mode === 0 ? 6 : 9, mode + 1)}
+                from={1.6 + mode * 0.05}
+                to={1.6 + (mode === 0 ? 2.2 : 2.6)}
+                color={COLORS.cyan}
+              />
+            ))}
+            <Transceiver x={x0} y={mmY} text="SFP+" />
+            <Transceiver x={x1} y={mmY} text="SFP+" />
+
+            <Label x={(x0 + x1) / 2} y={smY - 30} text={narrow ? "Single-mode · many km" : "Single-mode · 10 km and more"} size={12} color={COLORS.amber} />
+            <rect x={inner[0]} y={smY - 12} width={inner[1] - inner[0]} height={24} rx={12} fill={COLORS.amber} fillOpacity={0.06} stroke={COLORS.amber} strokeOpacity={0.6} strokeWidth={2} />
+            <line x1={inner[0]} y1={smY} x2={inner[1]} y2={smY} stroke={COLORS.amber} strokeOpacity={0.35} strokeWidth={2} />
+            {[0, 1, 2, 3].map((k) => (
+              <Packet
+                key={`s${k}`}
+                points={[
+                  { x: inner[0], y: smY },
+                  { x: inner[1], y: smY },
+                ]}
+                from={k * 1}
+                to={k * 1 + 2}
+                color={COLORS.amber}
+              />
+            ))}
+            <Transceiver x={x0} y={smY} text="SFP+" />
+            <Transceiver x={x1} y={smY} text="SFP+" />
+            {narrow ? null : <Label x={(x0 + x1) / 2} y={smY + 44} text="Both ends need matching transceivers: same mode, wavelength and speed" size={11} color={INK.muted} />}
+          </>
+        );
+      }}
+    </AnimatedFigure>
   );
 }

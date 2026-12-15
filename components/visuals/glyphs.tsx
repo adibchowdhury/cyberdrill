@@ -12,7 +12,9 @@ export type GlyphName =
   | "controller"
   | "modem"
   | "balancer"
-  | "printer";
+  | "printer"
+  | "outlet"
+  | "patchpanel";
 
 export function Glyph({ name }: { name: GlyphName }) {
   return (
@@ -26,6 +28,19 @@ export function Glyph({ name }: { name: GlyphName }) {
 export function GlyphShape({ name }: { name: GlyphName }) {
   return (
     <>
+      {name === "outlet" ? (
+        <>
+          <rect x="14" y="3" width="20" height="26" rx="3" />
+          <rect x="19" y="10" width="10" height="8" rx="1" />
+          <path d="M22 18v2h4v-2" />
+        </>
+      ) : null}
+      {name === "patchpanel" ? (
+        <>
+          <rect x="3" y="9" width="42" height="14" rx="2" />
+          <path d="M8 13h4v5H8zM15 13h4v5h-4zM22 13h4v5h-4zM29 13h4v5h-4zM36 13h4v5h-4z" />
+        </>
+      ) : null}
       {name === "laptop" ? (
         <>
           <rect x="8" y="6" width="32" height="16" rx="2" />

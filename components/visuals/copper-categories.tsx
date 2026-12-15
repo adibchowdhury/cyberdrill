@@ -1,59 +1,75 @@
 "use client";
 
-import { useId, useState } from "react";
-import { VisualFrame } from "@/components/visuals/frame";
+import { AnimatedFigure, COLORS, Device, INK, Label, Packet } from "@/components/visuals/anim";
 
-const categories = [
-  { id: "cat5e", name: "Cat5e", speed: 1, label: "1 Gbps at 100 m", tenGigMeters: 0 },
-  { id: "cat6", name: "Cat6", speed: 10, label: "1 Gbps at 100 m, and 10 Gbps to about 55 m", tenGigMeters: 55 },
-  { id: "cat6a", name: "Cat6a", speed: 10, label: "10 Gbps at 100 m", tenGigMeters: 100 },
-  { id: "cat8", name: "Cat8", speed: 40, label: "25 or 40 Gbps at up to 30 m", tenGigMeters: 30 },
+// Each cable is drawn as long as its category can run at that speed: more packets means more bandwidth.
+const CABLES = [
+  { name: "Cat5e", speed: "1 Gbps", metres: 100, packets: 4, color: "#a1a1aa" },
+  { name: "Cat6", speed: "10 Gbps", metres: 55, packets: 10, color: COLORS.blue },
+  { name: "Cat6a", speed: "10 Gbps", metres: 100, packets: 10, color: COLORS.green },
+  { name: "Cat8", speed: "40 Gbps", metres: 30, packets: 18, color: COLORS.violet },
 ];
 
-export function CopperCategories() {
-  const [meters, setMeters] = useState(70);
-  const sliderId = useId();
+const RUN = 3.2;
+const LOOP = 4.8;
 
+export function CopperCategories() {
   return (
-    <VisualFrame
-      title="Copper categories"
-      caption="Grey rows cannot carry 10 Gbps at this run length. Twisted-pair Ethernet stops at 100 m."
-      description="Comparison of Cat5e, Cat6, Cat6a and Cat8. Bars show top speed. A run-length slider greys out categories that cannot do 10 Gbps at that length. Cat5e is 1 Gbps at 100 m, Cat6 is 1 Gbps at 100 m and 10 Gbps to about 55 m, Cat6a is 10 Gbps at 100 m, and Cat8 is 25 or 40 Gbps at up to 30 m."
+    <AnimatedFigure
+      title="Copper categories: speed and distance"
+      description="Four twisted-pair cables from a switch, each drawn as long as it can run. Cat5e carries 1 Gbps up to 100 metres. Cat6 carries 10 Gbps up to about 55 metres. Cat6a carries 10 Gbps the full 100 metres. Cat8 carries 40 Gbps but only up to 30 metres. More packets on a cable means more bandwidth."
+      size={{ wide: [720, 330], narrow: [340, 360] }}
+      loop={LOOP}
     >
-      <label htmlFor={sliderId} className="text-[13px] font-medium text-foreground">
-        <span className="flex items-center justify-between gap-3">
-          <span>Run length</span>
-          <span className="font-mono text-accent">{meters} m</span>
-        </span>
-        <input
-          id={sliderId}
-          className="mt-2 w-full accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          type="range"
-          min={5}
-          max={100}
-          step={1}
-          value={meters}
-          onChange={(event) => setMeters(Number(event.target.value))}
-        />
-      </label>
-      <ul className="mt-4 grid gap-3">
-        {categories.map((category) => {
-          const able = category.tenGigMeters > 0 && meters <= category.tenGigMeters;
-          return (
-            <li key={category.id} className={able ? "" : "opacity-40"}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
-                <span className="font-semibold text-foreground">{category.name}</span>
-                <span className="text-right text-muted">{category.label}</span>
-              </div>
-              <div className="mt-1 h-3 rounded-full bg-background">
-                <div className={`h-3 rounded-full ${able ? "bg-accent" : "bg-muted"}`} style={{ width: `${Math.max((category.speed / 40) * 100, 4)}%` }} />
-              </div>
-              {able ? null : <p className="mt-1 text-[13px] text-muted">Cannot do 10 Gbps at {meters} m.</p>}
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-3 text-[13px] text-muted">Bar length is top speed, with Cat8 at 40 Gbps.</p>
-    </VisualFrame>
+      {(narrow) => {
+        const x0 = narrow ? 40 : 80;
+        const full = narrow ? 250 : 450;
+        const top = narrow ? 64 : 70;
+        const step = narrow ? 76 : 66;
+        const scale = (m: number) => (full * m) / 100;
+        return (
+          <>
+            <line x1={x0} y1={top - 34} x2={x0 + full} y2={top - 34} stroke={INK.faint} strokeDasharray="3 4" />
+            {[0, 30, 55, 100].map((m) => (
+              <g key={m}>
+                <line x1={x0 + scale(m)} y1={top - 39} x2={x0 + scale(m)} y2={top - 29} stroke={INK.faint} />
+                <Label x={x0 + scale(m)} y={top - 46} text={`${m} m`} size={10.5} color={INK.muted} />
+              </g>
+            ))}
+            {CABLES.map((cable, i) => {
+              const y = top + i * step;
+              const end = x0 + scale(cable.metres);
+              return (
+                <g key={cable.name}>
+                  <line x1={x0} y1={y} x2={end} y2={y} stroke={cable.color} strokeOpacity={0.75} strokeWidth={4} strokeLinecap="round" />
+                  {Array.from({ length: cable.packets }, (_, k) => (
+                    <Packet
+                      key={k}
+                      points={[
+                        { x: x0, y },
+                        { x: end, y },
+                      ]}
+                      from={(k * LOOP) / cable.packets}
+                      to={(k * LOOP) / cable.packets + RUN * (cable.metres / 100) + 0.2}
+                      color={cable.color}
+                    />
+                  ))}
+                  <Device x={x0} y={y} glyph="switch" />
+                  <circle cx={end} cy={y} r={7} fill={INK.box} stroke={cable.color} strokeWidth={2.5} />
+                  <Label
+                    x={narrow ? x0 + 30 : end + 16}
+                    y={narrow ? y + 30 : y + 4.5}
+                    text={`${cable.name} · ${cable.speed} · ${cable.metres} m`}
+                    size={12.5}
+                    color={cable.color === "#a1a1aa" ? INK.text : cable.color}
+                    anchor="start"
+                  />
+                </g>
+              );
+            })}
+          </>
+        );
+      }}
+    </AnimatedFigure>
   );
 }
