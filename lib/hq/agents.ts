@@ -43,28 +43,32 @@ export type AgentInfo = {
   department: DepartmentId;
   role: string;
   color: string;
-  /** Hour of the scheduled run, in HQ_TIME_ZONE. */
+  /** Hour of its first run each day, in HQ_TIME_ZONE. */
   hour: number;
+  /** Hours between runs. Once a day when left out. */
+  every?: number;
   /** Days of the week it runs (0 = Sunday). Every day when left out. */
   days?: number[];
   /** First scheduled run; earlier missing runs are not failures. */
   since: number;
+  /** When it retired: it no longer runs, and HQ shows it as retired. */
+  retired?: number;
 };
 
-const ORIGINAL_TEAM = Date.UTC(2026, 11, 14, 0, 0, 0);
 const EXPANDED_TEAM = Date.UTC(2026, 11, 14, 7, 30, 0);
-const DEPARTMENTS_TEAM = Date.UTC(2026, 11, 15, 0, 0, 0);
+/** The team moved from one nightly shift to runs around the clock. */
+const AROUND_THE_CLOCK = Date.UTC(2026, 11, 15, 12, 0, 0);
 
 export const AGENTS: AgentInfo[] = [
-  { id: "lesson-writer", first: "Maya", name: "Curriculum developer", lane: "Lesson writer", department: "curriculum", role: "Writes lesson modules, builds the interactive diagrams they need, and edits published lessons on Sundays: up to three tasks a night.", color: "#60a5fa", hour: 0, since: ORIGINAL_TEAM },
-  { id: "technical-reviewer", first: "Theo", name: "Technical reviewer", department: "qa", role: "Fact-checks lesson, content and visuals pull requests.", color: "#c084fc", hour: 5, since: ORIGINAL_TEAM },
-  { id: "security", first: "Rosa", name: "Security", lane: "Security", department: "it-security", role: "Reviews pull requests for security problems, fixes vulnerabilities, and updates dependencies on Mondays.", color: "#f87171", hour: 6, since: ORIGINAL_TEAM },
-  { id: "qa-reviewer", first: "Sam", name: "QA reviewer", department: "qa", role: "Checks CI, code and accessibility in every agent pull request.", color: "#4ade80", hour: 7, since: ORIGINAL_TEAM },
-  { id: "manager", first: "Grace", name: "Manager", department: "executive", role: "Checks the others ran and followed the process, and writes the daily report with your to-do list.", color: "#fbbf24", hour: 9, since: ORIGINAL_TEAM },
-  { id: "sim-engineer", first: "Kenji", name: "Sim engineer", lane: "Simulator", department: "engineering", role: "Builds working Windows Server simulations for projects, with tests.", color: "#22d3ee", hour: 1, since: EXPANDED_TEAM },
-  { id: "e2e-tester", first: "Ava", name: "End-to-end tester", lane: "Testing", department: "qa", role: "Last assignment: writes the browser tests in the Testing backlog, then retires.", color: "#818cf8", hour: 11, since: EXPANDED_TEAM },
-  { id: "site-health", first: "Zara", name: "Site health", lane: "Site health", department: "it-security", role: "Checks builds, deploys, broken links and routes every morning.", color: "#10b981", hour: 8, since: EXPANDED_TEAM },
-  { id: "web-engineer", first: "Marcus", name: "Web engineer", lane: "Web engineer", department: "engineering", role: "Builds website features, and fixes accessibility problems and slow pages.", color: "#e879f9", hour: 4, since: DEPARTMENTS_TEAM },
+  { id: "lesson-writer", first: "Maya", name: "Curriculum developer", lane: "Lesson writer", department: "curriculum", role: "Writes lesson modules, builds the animated diagrams they need, and edits published lessons on Sundays: up to three tasks a run, every 2 hours.", color: "#60a5fa", hour: 0, every: 2, since: AROUND_THE_CLOCK },
+  { id: "technical-reviewer", first: "Theo", name: "Technical reviewer", department: "qa", role: "Fact-checks lesson, content and diagram pull requests, every 2 hours.", color: "#c084fc", hour: 1, every: 2, since: AROUND_THE_CLOCK },
+  { id: "security", first: "Rosa", name: "Application security", lane: "Security", department: "it-security", role: "Owns the security of the site's code: reviews every pull request and audits and fixes sign-in, sessions, access checks and injection, every 2 hours.", color: "#f87171", hour: 1, every: 2, since: AROUND_THE_CLOCK },
+  { id: "qa-reviewer", first: "Sam", name: "QA reviewer", department: "qa", role: "Checks CI, code, accessibility and the rules in every agent pull request, every 2 hours.", color: "#4ade80", hour: 1, every: 2, since: AROUND_THE_CLOCK },
+  { id: "manager", first: "Grace", name: "Manager", department: "executive", role: "Checks the others ran and followed the process, and keeps the day's report with your to-do list, every 6 hours.", color: "#fbbf24", hour: 5, every: 6, since: AROUND_THE_CLOCK },
+  { id: "sim-engineer", first: "Kenji", name: "Sim engineer", lane: "Simulator", department: "engineering", role: "Builds working Windows Server simulations for projects, with tests, every 2 hours.", color: "#22d3ee", hour: 0, every: 2, since: AROUND_THE_CLOCK },
+  { id: "e2e-tester", first: "Ava", name: "End-to-end tester", department: "qa", role: "Retired on Dec 15, 2026. The web engineer now writes browser tests with each feature.", color: "#818cf8", hour: 11, since: EXPANDED_TEAM, retired: AROUND_THE_CLOCK },
+  { id: "site-health", first: "Zara", name: "Site security and health", lane: "Site health", department: "it-security", role: "Owns the site as a whole: builds, deploys, the live site's uptime, certificate and headers, links and routes, dependencies and security alerts, every 2 hours.", color: "#10b981", hour: 1, every: 2, since: AROUND_THE_CLOCK },
+  { id: "web-engineer", first: "Marcus", name: "Web engineer", lane: "Web engineer", department: "engineering", role: "Builds website features with their browser tests, and fixes accessibility problems and slow pages, every 2 hours.", color: "#e879f9", hour: 0, every: 2, since: AROUND_THE_CLOCK },
 ];
 
 /** Agents whose pull requests change lesson content, and so also need the technical reviewer. */

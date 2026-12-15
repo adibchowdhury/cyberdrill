@@ -59,11 +59,12 @@ function whereNow(id: AgentId, status: AgentStatus, data: HqData, now: number) {
   if (ready.length) {
     return `Waiting on you: ${ready.map((pr) => `#${pr.number}`).join(", ")} ${ready.length === 1 ? "is" : "are"} ready to merge. It drops by your office now and then.`;
   }
+  if (status.state === "retired") return "Retired: it no longer runs. Its work moved to the web engineer.";
   const hour = new Date(now).toLocaleString("en-US", { timeZone: HQ_TIME_ZONE, hour: "numeric", hourCycle: "h23" });
   const night = Number(hour) >= 22 || Number(hour) < 6;
   return night
-    ? `Off shift and asleep in the office: dozing at its desk or napping on a sofa until its next shift, ${formatShift(status.nextRun, now)}.`
-    : `Off shift and taking it easy in the office: on a break, in the lounge or at its desk until its next shift, ${formatShift(status.nextRun, now)}.`;
+    ? `Between runs and asleep in the office: dozing at its desk or napping on a sofa until its next run, ${formatShift(status.nextRun, now)}.`
+    : `Between runs and taking it easy in the office: on a break, in the lounge or at its desk until its next run, ${formatShift(status.nextRun, now)}.`;
 }
 
 const REQUEST_LABEL: Record<AgentRequest["status"], string> = { open: "Waiting", taken: "In progress", done: "Done", declined: "Declined" };
@@ -229,7 +230,7 @@ function AgentDetail({ id, status, data, now }: { id: AgentId; status: AgentStat
       ) : (
         <Section title="Status">
           <p className="text-sm">
-            <strong>{STATE_LABEL[status.state]}</strong>. Next shift {formatShift(status.nextRun, now)}.
+            <strong>{STATE_LABEL[status.state]}</strong>. Next run {formatShift(status.nextRun, now)}.
           </p>
         </Section>
       )}
@@ -294,7 +295,7 @@ function nextUp(id: AgentId, data: HqData) {
 /** On shift, but its live status has not been read (not posted yet, or GitHub could not be reached). */
 function WorkingNoStatus({ id, data, now }: { id: AgentId; data: HqData; now: number }) {
   const info = agentInfo(id);
-  const started = lastScheduled(info.hour, now, info.days);
+  const started = lastScheduled(info.hour, now, info.days, info.every);
   const pick = nextUp(id, data);
   return (
     <Section title="Working on now">
@@ -377,6 +378,7 @@ const STATE_DOT: Record<AgentStatus["state"], string> = {
   waiting: "bg-zinc-400",
   failed: "bg-red-500",
   missed: "bg-amber-500",
+  retired: "bg-zinc-600",
 };
 
 const URGENCY_STYLE = {

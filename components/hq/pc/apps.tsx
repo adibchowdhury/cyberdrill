@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { CommandCenter } from "@/components/hq/hq-panel";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
 import { AGENTS, DEPARTMENTS, HQ_REPO, HQ_TIME_ZONE, REVIEWERS, agentInfo, departmentOf, type AgentId, type AgentInfo } from "@/lib/hq/agents";
-import { STATE_LABEL, formatShift, formatStamp, isLive, type AgentRequest, type AgentStatus, type HqData } from "@/lib/hq/data";
+import { STATE_LABEL, formatShift, formatStamp, isLive, runHours, type AgentRequest, type AgentStatus, type HqData } from "@/lib/hq/data";
 import { OUTCOME_LABEL, reportsTo, requestSource, type PcApp } from "./files";
 
 export type AppProps = {
@@ -44,7 +44,9 @@ export function hourLabel(hour: number) {
 }
 
 export function scheduleText(agent: AgentInfo) {
+  if (agent.retired !== undefined) return "Retired";
   const days = agent.days ? agent.days.map((day) => LONG_DAYS[day]).join(", ") : "Every day";
+  if (agent.every && agent.every < 24) return `${days}, every ${agent.every} hours from ${hourLabel(agent.hour % agent.every)}`;
   return `${days} at ${hourLabel(agent.hour)}`;
 }
 
@@ -55,6 +57,7 @@ const STATE_TONE: Record<AgentStatus["state"], string> = {
   waiting: "bg-[#8a8a8a]",
   failed: "bg-[#c42b1c]",
   missed: "bg-[#d97706]",
+  retired: "bg-[#c8c8c8]",
 };
 
 function Dot({ state }: { state: AgentStatus["state"] }) {
@@ -188,7 +191,7 @@ export function ProfileApp({ app, data, statuses, now, open }: AppProps & { app:
     ["Role", agent.role],
     ["Department", departmentOf(app.id).name],
     ["Reports to", reportsTo(app.id)],
-    ["Shift", `${scheduleText(agent)}, Chicago time`],
+    ["Schedule", agent.retired !== undefined ? "Retired" : `${scheduleText(agent)}, Chicago time`],
     [
       "Right now",
       <span key="now" className="inline-flex items-center gap-1.5">
@@ -196,7 +199,7 @@ export function ProfileApp({ app, data, statuses, now, open }: AppProps & { app:
         {status.state === "working" && isLive(live, now) ? `Working: ${live.task || live.steps.at(-1)?.text || "on shift"}` : STATE_LABEL[status.state]}
       </span>,
     ],
-    ["Next shift", formatShift(status.nextRun, now)],
+    ["Next run", formatShift(status.nextRun, now)],
     ["Permissions", permissions ?? (job.error ? "Could not load the job description." : "Loading…")],
   ];
   return (
@@ -307,14 +310,16 @@ function chicagoWeekday(instant: number) {
 export function CalendarApp({ statuses, now, open }: AppProps) {
   const today = chicagoWeekday(now);
   const order = [1, 2, 3, 4, 5, 6, 0];
-  const hours = [...new Set(AGENTS.map((agent) => agent.hour))].sort((a, b) => a - b);
-  const shiftsAt = (day: number, hour: number) => AGENTS.filter((agent) => agent.hour === hour && (!agent.days || agent.days.includes(day)));
+  const active = AGENTS.filter((agent) => agent.retired === undefined);
+  const hours = [...new Set(active.flatMap((agent) => runHours(agent.hour, agent.every)))].sort((a, b) => a - b);
+  const shiftsAt = (day: number, hour: number) =>
+    active.filter((agent) => runHours(agent.hour, agent.every).includes(hour) && (!agent.days || agent.days.includes(day)));
   const standup = agentInfo("manager").hour;
   return (
     <div className="flex h-full flex-col bg-white text-[#1a1a1a]">
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-[#e1e1e1] px-4 py-2 text-xs text-[#5c5c5c]">
-        <span className="text-sm font-semibold text-[#1a1a1a]">Shift schedule</span>
-        <span>Chicago time. Every agent runs once per shift; today is highlighted.</span>
+        <span className="text-sm font-semibold text-[#1a1a1a]">Run schedule</span>
+        <span>Chicago time. Builders run on the even hours, reviewers and site health on the odd hours, the manager every 6 hours; today is highlighted.</span>
         <span className="ml-auto inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm border border-[#f59e0b] bg-[#fef3c7]" aria-hidden /> Meeting
         </span>

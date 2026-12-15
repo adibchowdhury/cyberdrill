@@ -157,6 +157,7 @@ const STATE_COLOR: Record<AgentState, string> = {
   failed: "#ef4444",
   missed: "#f59e0b",
   waiting: "#71717a",
+  retired: "#52525b",
 };
 
 function prColor(pr: AgentPr) {
@@ -2439,7 +2440,7 @@ function agentHover(id: AgentId, status: AgentStatus, now: number, task?: string
   const detail =
     status.state === "working"
       ? `Working now${task ? `: ${task}` : ""}. Click for details.`
-      : `${STATE_LABEL[status.state]} · next shift ${formatShift(status.nextRun, now)}`;
+      : `${STATE_LABEL[status.state]} · next run ${formatShift(status.nextRun, now)}`;
   return { title: `${info.first} · ${info.name}`, detail, color: STATE_COLOR[status.state] };
 }
 
@@ -3283,7 +3284,7 @@ function buildErrands({
   const errands = Object.fromEntries(AGENTS.map((agent) => [agent.id, [] as Errand[]])) as Record<AgentId, Errand[]>;
   const shift = (id: AgentId) => {
     const info = agentInfo(id);
-    return lastScheduled(info.hour, now, info.days);
+    return lastScheduled(info.hour, now, info.days, info.every);
   };
   const working = (id: AgentId) => statuses[id].state === "working";
 
