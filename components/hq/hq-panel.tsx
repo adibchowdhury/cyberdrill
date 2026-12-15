@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ExternalLink, GitMerge, Plus, X } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, GitMerge, Plus, X } from "lucide-react";
 import { useState, useTransition, type ReactNode } from "react";
 import { mergePullRequest, type MergeResult } from "@/app/hq/actions";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
@@ -9,6 +9,7 @@ import { STATE_LABEL, formatShift, formatStamp, formatTime, isLive, lastSchedule
 import { HQ_REPORTS_BRANCH, HQ_TIME_ZONE } from "@/lib/hq/agents";
 import type { Selection } from "@/components/hq/office-scene";
 import { IDEAS_EDIT_URL, ownerTodos, siteHealth, type OwnerTodo } from "@/lib/hq/todos";
+import { useResolvedTodos } from "@/lib/hq/resolved";
 
 const linkClass = "inline-flex items-center gap-1 text-accent underline-offset-2 hover:underline";
 
@@ -447,16 +448,27 @@ function MergeButton({ number, sha, onMerged }: { number: number; sha: string; o
 }
 
 /** One thing for the owner: what it is, where to do it, and (folded away) what we recommend. */
-function TodoItem({ todo, onMerged }: { todo: OwnerTodo; onMerged: () => void }) {
+function TodoItem({ todo, onMerged, onResolve }: { todo: OwnerTodo; onMerged: () => void; onResolve: () => void }) {
   return (
     <li className={`rounded-lg border p-3 text-sm ${URGENCY_STYLE[todo.urgency]}`}>
       <div className="flex items-start justify-between gap-3">
         <span>{todo.text}</span>
-        {todo.url ? (
-          <a href={todo.url} target="_blank" rel="noreferrer" className={`${linkClass} shrink-0 text-xs`}>
-            Open <ExternalLink className="h-3 w-3" aria-hidden />
-          </a>
-        ) : null}
+        <span className="flex shrink-0 items-center gap-2">
+          {todo.url ? (
+            <a href={todo.url} target="_blank" rel="noreferrer" className={`${linkClass} text-xs`}>
+              Open <ExternalLink className="h-3 w-3" aria-hidden />
+            </a>
+          ) : null}
+          <button
+            type="button"
+            onClick={onResolve}
+            title="Mark as resolved and hide it"
+            className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-xs font-medium outline-none hover:border-success/60 hover:text-success-text focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Check className="h-3 w-3" aria-hidden />
+            Resolved
+          </button>
+        </span>
       </div>
       <p className="mt-1 text-xs text-muted">
         {todo.urgency === "now" ? "Do now" : todo.urgency === "today" ? "Today" : "This week"} · from {todo.from}
@@ -486,7 +498,10 @@ export function CommandCenter({
   onSelect: (selection: Selection) => void;
   onRefresh: () => void;
 }) {
-  const todos = ownerTodos(data, statuses);
+  const { resolved, resolve, restore } = useResolvedTodos();
+  const todos = ownerTodos(data, statuses, resolved);
+  // Resolved items that would still be on the list, so they can be brought back.
+  const hidden = ownerTodos(data, statuses).filter((todo) => resolved.has(todo.key));
   const health = siteHealth(data);
   const working = AGENTS.filter((agent) => statuses[agent.id].state === "working");
   const ready = data.prs.filter((pr) => pr.ready);
@@ -505,12 +520,20 @@ export function CommandCenter({
         {todos.length ? (
           <ol className="space-y-2">
             {todos.map((todo) => (
-              <TodoItem key={todo.text} todo={todo} onMerged={onRefresh} />
+              <TodoItem key={todo.key} todo={todo} onMerged={onRefresh} onResolve={() => resolve(todo.key)} />
             ))}
           </ol>
         ) : (
           <p className="rounded-lg border border-success/40 bg-success/10 p-3 text-sm text-success-text">Nothing is waiting on you. The agents have it.</p>
         )}
+        {hidden.length ? (
+          <p className="text-xs text-muted">
+            {hidden.length} marked resolved.{" "}
+            <button type="button" onClick={() => restore(hidden.map((todo) => todo.key))} className="text-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent">
+              Bring {hidden.length === 1 ? "it" : "them"} back
+            </button>
+          </p>
+        ) : null}
       </Section>
 
       <Section title="The team, by department">
