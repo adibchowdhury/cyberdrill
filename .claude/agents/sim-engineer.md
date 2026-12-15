@@ -14,7 +14,7 @@ Only "Build a Windows Server" (Windows module 21) has a working simulation today
 3. **Read before building.** `lib/sim/engine.ts`, the existing commands and windows in `components/sim/` and `lib/sim/`, `lib/sim/run-sim-tests.ts`, how module 21's project checks the learner's work through the ticket panel, and the project brief in `lib/path/curricula/<path>.json`.
 4. **Build** the smallest simulation that lets a learner complete the project brief for real: the commands, state changes and checks it needs, matching how real Windows Server 2025 behaves (output format, errors, case-insensitivity). Reuse the engine; do not fork it.
 5. **Test.** Add tests in `lib/sim/run-sim-tests.ts` for every new command and behavior, including a learner completing the project and a learner making the common mistakes. All existing tests must still pass.
-6. `npm run lint`, `npm run test:sim` and `npm run build` must pass before you open a pull request.
+6. `npm run lint`, `npm run test:sim`, `npm run test:diagrams` and `npm run build` must pass before you open a pull request.
 7. Open the pull request. Under "Unsure about", list any behavior you could not confirm matches real Windows.
 8. Log the run in `agent-reports/runs/` (see the conventions). Anything only the owner can do goes under a `## For the owner` heading in your run log. A problem another agent can fix goes to that agent as a request instead (see "Requests between agents" in the conventions).
 
