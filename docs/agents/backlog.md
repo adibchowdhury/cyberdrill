@@ -44,19 +44,8 @@ One module per item. Lesson titles come from the curriculum JSON.
 
 ## Visuals
 
-Taken by the lesson writer (curriculum developer). Every item follows `docs/agents/diagram-standard.md`; the reference is the Network module 1 lesson 1 diagram, "An office network at work". Rebuilds replace the old component in place, keeping its id, so the lesson needs no change. One pull request per item.
+Taken by the lesson writer (curriculum developer). Every item follows `docs/agents/diagram-standard.md`; the reference is the Network module 1 lesson 1 diagram, "An office network at work". The owner and Claude are rebuilding the existing Network diagrams in this style; do not rebuild an existing diagram. Take only the new diagrams below. One pull request per item.
 
-- [ ] Rebuild `arp-exchange` (Network module 3) as a NetworkMap: a host's "who has 192.168.1.1?" broadcast fans out to every device on the switch, and only the router answers.
-- [ ] Rebuild `switch-mac-learning` (Network module 3): frames cross a switch with four hosts; a small MAC table drawn beside the switch fills in as they pass. Extend NetworkMap for the table.
-- [ ] Rebuild `broadcast-domains` (Network module 3): two switched LANs joined by a router; a broadcast floods each LAN and stops at the router.
-- [ ] Rebuild `local-or-gateway` (Network module 5): one office network with two subnets; traffic to a same-subnet host goes straight through the switch, traffic to the other subnet goes up to the gateway and back down.
-- [ ] Rebuild `traffic-types` (Network module 5): one LAN with unicast (one host), broadcast (all hosts) and multicast (a group) in three colours.
-- [ ] Rebuild `tcp-handshake` (Network module 8): SYN, SYN-ACK and ACK as three coloured packets looping between a client and a server across the internet, then data.
-- [ ] Rebuild `traceroute-ttl` (Network module 8): probes leave a laptop and die one router further each time across a chain of internet routers, each sending "time exceeded" back.
-- [ ] Rebuild `slaac-sequence` (Network module 7): a router's advertisement reaches the hosts, each host's new address appears as a tag beside it.
-- [ ] Rebuild `lan-wan-map`, `device-roles` and `packetization` (Network modules 1): a head office and a branch joined over a WAN; devices with their roles; a file split into numbered packets that travel different paths and reassemble.
-- [ ] Rebuild the Network module 2 and 4 diagrams (`osi-layer-explorer`, `osi-tcpip-mapping`, `encapsulation-stepper`, `layer-troubleshooting`, `ethernet-frame`, `duplex-mismatch`, `copper-categories`, `fiber-modes`, `structured-cabling`, `poe-budget`) as animated pictures. One pull request per module.
-- [ ] Rebuild the calculator-style diagrams (`ipv4-binary`, `network-host-split`, `address-classifier`, `prefix-size`, `subnet-splitter`, `block-size-finder`, `vlsm-allocator`, `summarization-bits`, `ipv6-shortener`, `ipv6-address-types`, `tcp-vs-udp`, `sockets-connections`) as looping animated pictures with no text inputs. One pull request per module.
 - [ ] DNS resolution: a query going from client to resolver, root, TLD and authoritative server (Network module 9).
 - [ ] DHCP DORA exchange: Discover, Offer, Request, Acknowledge between a client and server (Network module 10).
 - [ ] NAT and PAT: inside hosts sharing one public address as their traffic leaves the firewall (Network module 11).
