@@ -63,3 +63,9 @@ test("lesson progress is stored in the browser, not the server", async ({ page, 
   await expect(other.getByRole("button", { name: "Mark as complete" })).toBeVisible();
   await fresh.close();
 });
+
+test("a lesson shows its interactive diagram, not the placeholder", async ({ page }) => {
+  await page.goto("/path/network-engineering/networking-foundations/subnetting/lessons/lesson-4");
+  await expect(page.getByText("VLSM allocator").first()).toBeVisible();
+  await expect(page.getByText("{{visual:", { exact: false })).toHaveCount(0);
+});

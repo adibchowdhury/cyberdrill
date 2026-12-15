@@ -25,8 +25,12 @@ export const features = [
     label: "02 Practice",
     title: "Test yourself before it counts.",
     description:
-      "Check your understanding with quizzes, practice exams and hands-on challenges that show you exactly what to review.",
-    points: ["Quick checks after each lesson", "Timed practice exams", "Hands-on challenges in a simulated environment"],
+      "Try what you learned on a simulated Windows Server: type real PowerShell and cmd commands and see exactly what they change. Quizzes and practice exams are coming soon.",
+    points: [
+      "Hands-on practice in a simulated Windows Server",
+      "Interactive diagrams you can step through in lessons",
+      "Quizzes and timed practice exams (coming soon)",
+    ],
     action: null,
   },
   {

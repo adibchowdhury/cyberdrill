@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CopyCode } from "@/components/path/copy-code";
+import { VisualBlock } from "@/components/visuals/visual-block";
 import { parseMarkdown, termDefinition, type Block, type Inline, type ListItem } from "@/lib/path/markdown";
 
 function InlineText({ nodes }: { nodes: Inline[] }) {
@@ -7,7 +8,7 @@ function InlineText({ nodes }: { nodes: Inline[] }) {
     if (node.type === "text") return <span key={index}>{node.value}</span>;
     if (node.type === "code") {
       return (
-        <code key={index} className="rounded bg-surface px-1.5 py-0.5 font-mono text-[0.92em] text-foreground">
+        <code key={index} className="rounded bg-surface px-1.5 py-0.5 font-mono text-[0.92em] text-foreground [overflow-wrap:anywhere]">
           {node.value}
         </code>
       );
@@ -119,6 +120,7 @@ function BlockView({ block }: { block: Block }) {
     );
   }
   if (block.type === "list") return <ListView block={block} />;
+  if (block.type === "visual") return <VisualBlock id={block.id} />;
   return <CodeBlock value={block.value} />;
 }
 

@@ -12,7 +12,11 @@ export type Block =
   | { type: "heading"; text: string }
   | { type: "paragraph"; inlines: Inline[] }
   | { type: "list"; ordered: boolean; items: ListItem[] }
-  | { type: "code"; value: string };
+  | { type: "code"; value: string }
+  /** An interactive diagram, written `{{visual:<id>}}` on a line of its own. */
+  | { type: "visual"; id: string };
+
+const VISUAL_LINE = /^\s*\{\{visual:([a-z0-9-]+)\}\}\s*$/;
 
 function parseInline(input: string): Inline[] {
   const nodes: Inline[] = [];
@@ -125,6 +129,12 @@ export function parseMarkdown(source: string): Block[] {
       index = parsed.next;
       continue;
     }
+    const visual = VISUAL_LINE.exec(line);
+    if (visual) {
+      blocks.push({ type: "visual", id: visual[1] });
+      index += 1;
+      continue;
+    }
     const heading = /^###\s+(.+)$/.exec(line);
     if (heading) {
       blocks.push({ type: "heading", text: heading[1].trim() });
@@ -140,7 +150,7 @@ export function parseMarkdown(source: string): Block[] {
     const paragraph: string[] = [];
     while (index < lines.length) {
       const current = lines[index];
-      if (current.trim().length === 0 || current.startsWith("```") || /^###\s+/.test(current) || listMarker(current)) break;
+      if (current.trim().length === 0 || current.startsWith("```") || /^###\s+/.test(current) || listMarker(current) || VISUAL_LINE.test(current)) break;
       paragraph.push(current.trim());
       index += 1;
     }
