@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 8bd5763a27683fc5817751bcb827cedc7a304ab1
+commit: 8094a34bbc1a1239db97cbb02e6dc64e8c29696a
 
-- Lesson markdown only. No raw HTML or links. Dangerous commands (rm -rf, sudo rm) are taught with warnings in Common mistakes.
+- Lesson markdown only. No secrets, raw HTML, scripts, links or new dependencies. Re-review: head commit changed since the last review.
