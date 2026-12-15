@@ -46,8 +46,8 @@ For an idea or an original module that is not in the curriculum yet, add one mod
 
 ## Building a diagram
 
-1. Read `docs/agents/diagram-standard.md` first and follow it. Then read `components/visuals/scene.tsx`, the reference diagram `components/visuals/network-request-path.tsx`, `components/visuals/registry.ts`, and the lesson the diagram is for. Do not copy the style of older diagrams that are forms, tables or grids of icon cards: the owner found them hard to understand.
-2. Build one diagram that meets the standard: a drawing the learner watches, with devices, cables and traffic moving step by step, and what changed highlighted. Technically correct, works with keyboard and touch, fits a 375 px phone, respects `prefers-reduced-motion`, no new dependencies.
+1. Read `docs/agents/diagram-standard.md` first and follow it. Then read `components/visuals/network-map.tsx`, the reference diagram `components/visuals/network-request-path.tsx`, `components/visuals/registry.ts`, and the lesson the diagram is for. Do not copy the style of older diagrams that are forms, tables or grids of icon cards: the owner found them hard to understand.
+2. Build one diagram that meets the standard: an animated network picture in a real two-dimensional layout, with colour-coded traffic looping along the cables and no step text or side panels. Technically correct, works with keyboard and touch, fits a 375 px phone, respects `prefers-reduced-motion`, no new dependencies.
 3. Register its id in `components/visuals/registry.ts` and embed it with `{{visual:<id>}}` at the right place in the lesson (on its own, a diagram task changes only the embed line and a sentence around it).
 4. `npm run lint`, `npm run test:sim` and `npm run build` must pass. Describe what the diagram teaches in the pull request.
 
