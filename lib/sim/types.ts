@@ -228,6 +228,8 @@ export type SystemPayload = {
   tab: "computer" | "hardware" | "advanced" | "remote";
 };
 
+export type RegistryPayload = { app: "registry"; selected: string };
+
 export type SettingsPayload = { app: "settings"; page: string };
 
 export type ControlPayload = { app: "control"; page: string };
@@ -244,6 +246,7 @@ export type WindowPayload =
   | AdapterPayload
   | SystemPayload
   | SettingsPayload
+  | RegistryPayload
   | ControlPayload;
 
 export type ConsoleLaunch =
@@ -254,6 +257,7 @@ export type ConsoleLaunch =
   | { kind: "powershell" }
   | { kind: "cmd" }
   | { kind: "notepad" }
+  | { kind: "registry" }
   | { kind: "explorer" }
   | { kind: "settings"; page: string };
 

@@ -2,6 +2,7 @@ import { addStorageToAServer } from "./add-storage-to-a-server";
 import { buildASystemInventoryReport } from "./build-a-system-inventory-report";
 import { buildAWindowsServer } from "./build-a-windows-server";
 import { fixAServiceThatWillNotStart } from "./fix-a-service-that-will-not-start";
+import { fixASettingThroughTheRegistry } from "./fix-a-setting-through-the-registry";
 import { fixTheDepartmentFolderPermissions } from "./fix-the-department-folder-permissions";
 import { organizeADepartmentDrive } from "./organize-a-department-drive";
 import { setUpAccountsOnASharedWorkstation } from "./set-up-accounts-on-a-shared-workstation";
@@ -15,6 +16,7 @@ const projects: SimProject[] = [
   buildASystemInventoryReport,
   fixAServiceThatWillNotStart,
   addStorageToAServer,
+  fixASettingThroughTheRegistry,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

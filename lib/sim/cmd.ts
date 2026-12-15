@@ -3,6 +3,7 @@ import { netAccountCommand } from "./accounts";
 import { reduce } from "./engine";
 import { cmdNotRecognized, formatCmdDate, formatNumber, padLeft } from "./format";
 import { applyFs, childrenOf, cmdFsError, driveOf, listingError, lookup, normalizePath, readContent } from "./fs";
+import { regCommand } from "./registry";
 import { icaclsAce } from "./security";
 import { runNet, runSc } from "./services";
 import { canReach, ipconfigLines, netshLines, pingLines } from "./network";
@@ -44,6 +45,11 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
 } {
   const opened = resolveConsoleCommand(statement);
   if (opened) return { cwd, lines: [], actions: [], clear: false, exit: false, launch: opened };
+  const words = tokenize(statement);
+  if (/^reg(\.exe)?$/i.test(words[0] ?? "")) {
+    const result = regCommand(state, words.slice(1), cwd, stamp);
+    return { cwd, lines: result.lines, actions: [], clear: false, exit: false, state: result.state };
+  }
   const parsed = parseCommand(statement);
   if (!parsed) return { cwd, lines: [] as string[], actions: [], clear: false, exit: false };
   const command = parsed.command.toLowerCase();

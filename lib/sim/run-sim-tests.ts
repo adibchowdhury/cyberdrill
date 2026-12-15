@@ -9,6 +9,7 @@ import { findSimProject } from "./projects";
 import { createFileServer } from "./machines/file-server";
 import { createInventoryServer } from "./machines/inventory-server";
 import { createFrontDeskPc } from "./machines/front-desk-pc";
+import { createAccountingPc } from "./machines/accounting-pc";
 import { createDepartmentDrive } from "./machines/department-drive";
 import { createStorageServer } from "./machines/storage-server";
 import { accountsOf, isMember } from "./accounts";
@@ -1347,6 +1348,113 @@ test("other machines have no storage layout and keep their shell behavior", () =
   assert.equal(createWindowsServer2025().storage, undefined);
   assert.equal(createDepartmentDrive().storage, undefined);
   assert.match(run(createWindowsServer2025(), "ps", "Get-Process").text, /Handles|ProcessName/);
+
+const REG_PROJECT = ["windows-administration", "windows-foundations", "windows-registry", "fix-a-setting-through-the-registry"] as const;
+const LEDGER = "HKLM:\\SOFTWARE\\Harborline\\LedgerApp";
+
+function regTasks(state: MachineState) {
+  const project = findSimProject(...REG_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+test("registry project starts with nothing done", () => {
+  const state = createAccountingPc();
+  assert.deepEqual(regTasks(state), { backup: false, rollback: false, setting: false, document: false });
+  assert.equal(state.hostname, "ACCT-PC01");
+  assert.ok(nodeAt(state, "C:\\Backup"));
+  assert.match(run(state, "ps", `Get-ItemProperty ${LEDGER}`).text, /ExportMode : 0/);
+  assert.equal(run(state, "ps", "Test-Path HKLM:\\SOFTWARE\\Harborline").text, "True");
+  assert.equal(run(state, "ps", "Test-Path HKLM:\\SOFTWARE\\Nope").text, "False");
+  assert.match(run(state, "ps", "Get-ChildItem HKLM:\\SOFTWARE\\Harborline").text, /LedgerApp/);
+  assert.equal(run(state, "ps", `Get-ItemPropertyValue -Path ${LEDGER} -Name ExportMode`).text, "0");
+});
+
+test("reg query reads keys, values and subkeys", () => {
+  const state = createAccountingPc();
+  const all = run(state, "cmd", "reg query HKLM\\Software\\Harborline\\LedgerApp").text;
+  assert.match(all, /HKEY_LOCAL_MACHINE\\SOFTWARE\\Harborline\\LedgerApp/);
+  assert.match(all, /ExportMode\s+REG_DWORD\s+0x0/);
+  assert.match(all, /Version\s+REG_SZ\s+4\.2\.1/);
+  assert.match(all, /LedgerApp\\Updates/);
+  assert.match(run(state, "cmd", "reg query HKLM\\Software\\Harborline\\LedgerApp /v ExportMode").text, /ExportMode\s+REG_DWORD\s+0x0/);
+  assert.match(run(state, "cmd", "reg query HKLM\\Software\\Harborline\\LedgerApp /v Missing").text, /unable to find the specified registry key or value/);
+  assert.match(run(state, "cmd", "reg query HKLM\\Software\\Nope").text, /unable to find the specified registry key or value/);
+});
+
+test("learner completes the registry project with reg.exe", () => {
+  let state = createAccountingPc();
+  const exported = run(state, "cmd", "reg export HKLM\\Software\\Harborline\\LedgerApp C:\\Backup\\ledgerapp-before.reg");
+  assert.match(exported.text, /The operation completed successfully\./);
+  state = exported.state;
+  const file = nodeAt(state, "C:\\Backup\\ledgerapp-before.reg");
+  assert.match(file?.content ?? "", /^Windows Registry Editor Version 5\.00\r\n\r\n\[HKEY_LOCAL_MACHINE\\SOFTWARE\\Harborline\\LedgerApp\]/);
+  assert.match(file?.content ?? "", /"ExportMode"=dword:00000000/);
+  assert.match(file?.content ?? "", /"InstallDir"="C:\\\\Program Files\\\\Harborline\\\\Ledger"/);
+  assert.match(file?.content ?? "", /\[HKEY_LOCAL_MACHINE\\SOFTWARE\\Harborline\\LedgerApp\\Updates\]/);
+  assert.deepEqual(regTasks(state), { backup: true, rollback: true, setting: false, document: false });
+  state = run(state, "cmd", "reg add HKLM\\Software\\Harborline\\LedgerApp /v ExportMode /t REG_DWORD /d 2 /f").state;
+  assert.equal(state.registry[LEDGER].ExportMode, 2);
+  assert.equal(regTasks(state).setting, true);
+  state = run(state, "ps", `Set-Content C:\\Backup\\change-note.txt "ExportMode changed from 0 to 2 on ACCT-PC01. Undo: reg import C:\\Backup\\ledgerapp-before.reg"`).state;
+  assert.deepEqual(regTasks(state), { backup: true, rollback: true, setting: true, document: true });
+  const rolled = run(state, "cmd", "reg import C:\\Backup\\ledgerapp-before.reg");
+  assert.match(rolled.text, /The operation completed successfully\./);
+  assert.equal(rolled.state.registry[LEDGER].ExportMode, 0);
+  assert.equal(regTasks(rolled.state).setting, false);
+});
+
+test("learner completes the registry project in PowerShell", () => {
+  let state = createAccountingPc();
+  state = run(state, "ps", `reg export "HKLM\\SOFTWARE\\Harborline\\LedgerApp" C:\\Backup\\before.reg`).state;
+  const set = run(state, "ps", `Set-ItemProperty -Path ${LEDGER} -Name ExportMode -Value 2`);
+  assert.equal(set.state.registry[LEDGER].ExportMode, 2);
+  assert.equal(regTasks(set.state).setting, true);
+  assert.equal(run(set.state, "ps", `Get-ItemPropertyValue -Path ${LEDGER} -Name ExportMode`).text, "2");
+  const added = run(set.state, "ps", `New-ItemProperty -Path ${LEDGER} -Name Mode2 -Value 5 -PropertyType DWord`);
+  assert.equal(added.state.registry[LEDGER].Mode2, 5);
+  assert.match(run(added.state, "ps", `New-ItemProperty -Path ${LEDGER} -Name Mode2 -Value 6 -PropertyType DWord`).text, /already exists/);
+  assert.equal(run(added.state, "ps", `New-ItemProperty -Path ${LEDGER} -Name Mode2 -Value 6 -PropertyType DWord -Force`).state.registry[LEDGER].Mode2, 6);
+});
+
+test("registry project: exporting after the change gives a rollback that does not roll back", () => {
+  let state = createAccountingPc();
+  state = run(state, "cmd", "reg add HKLM\\Software\\Harborline\\LedgerApp /v ExportMode /t REG_DWORD /d 2 /f").state;
+  state = run(state, "cmd", "reg export HKLM\\Software\\Harborline\\LedgerApp C:\\Backup\\late.reg").state;
+  assert.deepEqual(regTasks(state), { backup: true, rollback: false, setting: true, document: false });
+});
+
+test("registry project: common mistakes are not accepted", () => {
+  const base = createAccountingPc();
+  const asString = run(base, "ps", `Set-ItemProperty -Path ${LEDGER} -Name ExportMode -Value 2 -Type String`).state;
+  assert.equal(asString.registry[LEDGER].ExportMode, "2");
+  assert.equal(regTasks(asString).setting, false);
+  const wrongKey = run(base, "cmd", "reg add HKLM\\Software\\Harborline\\Ledger /v ExportMode /t REG_DWORD /d 2 /f").state;
+  assert.equal(regTasks(wrongKey).setting, false);
+  assert.equal(wrongKey.registry[LEDGER].ExportMode, 0);
+  const wrongValue = run(base, "cmd", "reg add HKLM\\Software\\Harborline\\LedgerApp /v ExportMode /t REG_DWORD /d 3 /f").state;
+  assert.equal(regTasks(wrongValue).setting, false);
+  const noForce = run(base, "cmd", "reg add HKLM\\Software\\Harborline\\LedgerApp /v ExportMode /t REG_DWORD /d 2");
+  assert.equal(noForce.state.registry[LEDGER].ExportMode, 0);
+  const missingFolder = run(base, "cmd", "reg export HKLM\\Software\\Harborline\\LedgerApp C:\\Nowhere\\a.reg");
+  assert.match(missingFolder.text, /ERROR/);
+  assert.match(run(base, "cmd", "reg export HKLM\\Software\\Nope C:\\Backup\\a.reg").text, /unable to find the specified registry key or value/);
+  const emptyNote = run(base, "ps", "Set-Content C:\\Backup\\note.txt 'changed a setting'").state;
+  assert.equal(regTasks(emptyNote).document, false);
+  const notRegFile = run(base, "ps", `Set-Content C:\\Backup\\x.reg "hello"`).state;
+  assert.match(run(notRegFile, "cmd", "reg import C:\\Backup\\x.reg").text, /ERROR/);
+  assert.equal(regTasks(notRegFile).backup, false);
+  assert.match(run(base, "cmd", "reg import C:\\Backup\\missing.reg").text, /cannot find the file/);
+  assert.match(run(base, "cmd", "reg bogus").text, /Invalid syntax/);
+});
+
+test("regedit opens the Registry Editor and other machines keep their registry", () => {
+  assert.equal(execCmd(createAccountingPc(), { cwd: "C:\\", now, history: [] }, "regedit").launch?.kind, "registry");
+  assert.equal(execPowerShell(createAccountingPc(), { cwd: "C:\\", now, history: [] }, "regedit.exe").launch?.kind, "registry");
+  assert.equal(Object.keys(createWindowsServer2025().registry).some((key) => key.includes("Harborline")), false);
+  assert.equal(nodeAt(createWindowsServer2025(), "C:\\Backup"), null);
+  const plain = reduce(createWindowsServer2025(), { type: "reg.set", path: "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem", name: "longpathsenabled", value: 1 });
+  assert.equal(plain.registry["HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem"].LongPathsEnabled, 1);
 });
 
 void Promise.all(pending).then(() => {
