@@ -187,9 +187,12 @@ sudo setfacl -b /srv/finance/budget.xlsx
 - Save ACLs before a change and restore them if needed:
 
 ```bash
-getfacl -R /srv/finance > finance-acl.txt
-sudo setfacl --restore=finance-acl.txt
+cd /
+sudo getfacl -R srv/finance > ~/finance-acl.txt
+sudo setfacl --restore=$HOME/finance-acl.txt
 ```
+
+`getfacl` strips the leading `/` from paths and saves them as `srv/finance/...`, so run both commands from `/`. The backup file lands in your home directory.
 
 ### Common mistakes
 - Forgetting the default ACL, so new files do not get the access you granted to existing ones.
