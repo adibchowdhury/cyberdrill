@@ -35,3 +35,13 @@ finished: 2026-12-15T09:47:02Z
 - No pull request opened; no requests filed or taken. Dependency update is for Monday.
 ## For the owner
 - Allow cyberdrill-five.vercel.app in this routine's environment network settings so live-site checks can run (same as the earlier run today).
+
+# [site-health] 2026-12-15 nothing to do (fourth run)
+health: amber - main (b0b162e) is green (CI and Vercel deploy succeeded) and lint, test:sim (42), test:diagrams (35) and build (809 pages) pass, but the live site is still unverified: the agent proxy refuses cyberdrill-five.vercel.app (HTTP 403).
+started: 2026-12-15T10:55:43Z
+finished: 2026-12-15T10:57:05Z
+- npm audit: 0 vulnerabilities. Dependabot: no open alerts. All {{visual:<id>}} ids exist in the registry. No open [site-health] pull requests.
+- One GET to the live site, refused by the proxy; no workaround tried, no more requests.
+- No pull request opened; no requests filed or taken. Dependency update is for Monday.
+## For the owner
+- Allow cyberdrill-five.vercel.app in this routine's environment network settings so live-site checks (status, speed, certificate, headers) can run.
