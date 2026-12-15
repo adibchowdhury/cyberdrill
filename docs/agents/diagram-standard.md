@@ -10,7 +10,9 @@ The reference is `components/visuals/network-request-path.tsx` (Network module 1
 2. **Something that moves or changes.** Traffic travels along the cables, a table fills in, a field changes colour. The learner presses Play or Next and watches it happen.
 3. **One idea per step.** Each step has a short title and two or three plain sentences: what this device did, and why.
 4. **Show what changed.** When a header, address or table entry changes, show its new value and highlight that it changed. This is where the learning is.
-5. **Inputs are optional extras.** A calculator or text field may come after the picture, never instead of it. Default values must already show a good example, so the learner sees something meaningful without typing.
+5. **It sits on the page, not in a card.** No border or filled box around the diagram or its panels: the page should read like a textbook, not a stack of blocks. `NetworkScene` does this; for other diagrams pass `plain` to `VisualFrame`.
+6. **Normal size, never jumbo.** Draw at the size it is shown: about 600 px wide at most on desktop, with 12 px labels. Do not let a small drawing stretch to fill the page (`NetworkScene` caps the drawing at its viewBox width).
+7. **Inputs are optional extras.** A calculator or text field may come after the picture, never instead of it. Default values must already show a good example, so the learner sees something meaningful without typing.
 
 ## How to build it
 
