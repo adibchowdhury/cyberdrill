@@ -73,3 +73,11 @@ finished: 2026-12-15T13:06:33Z
 - No CHANGES NEEDED feedback (PR #52 has three PASS reviews). Ideas section empty; took planned Windows module 16 (14 has an open PR).
 - Opened https://github.com/adibchowdhury/cyberdrill/pull/63 (Windows module 16: Windows Networking). Lint, test:sim, test:diagrams, build pass.
 - One task this run: no other requests or visuals open for Windows.
+
+# [lesson-writer] 2026-12-15 did work
+started: 2026-12-15T14:03:50Z
+finished: 2026-12-15T14:06:16Z
+- No CHANGES NEEDED reviews (PR #52 and #63 both PASS). Ideas section empty.
+- Wrote Windows module 17: Network Troubleshooting: https://github.com/adibchowdhury/cyberdrill/pull/68
+- Modules 14 and 16 already have open PRs, so 17 was next. Stopped after one task: the next module (18) is a separate run's work given the open PR count.
+- Installed dependencies with npm ci first (not present in the fresh container).
