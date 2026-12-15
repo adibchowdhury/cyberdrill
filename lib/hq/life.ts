@@ -48,6 +48,10 @@ export const POD_HALF = 1.7;
 /** Which pod desk each workspace agent uses: pod column, pod row, left (-1) or right (1). They sit on the pod's north side. */
 export const POD_SEATS: Partial<Record<AgentId, [number, number, -1 | 1]>> = {
   "e2e-tester": [2, 1, 1],
+  "network-writer": [0, 0, -1],
+  "linux-writer": [0, 0, 1],
+  "cyber-writer": [1, 0, -1],
+  "cloud-writer": [1, 0, 1],
 };
 export function podSeat([column, row, side]: [number, number, -1 | 1]): Point {
   return [POD_X[column] + side * 0.85, POD_Z[row] - 1.4];

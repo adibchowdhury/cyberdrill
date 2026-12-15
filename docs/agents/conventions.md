@@ -7,7 +7,11 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 | Agent | Department | Definition | Does |
 |---|---|---|---|
 | Manager | Executive Management | `.claude/agents/manager.md` | Checks that the others ran and followed the process. Writes the daily report. |
-| Lesson writer (curriculum developer) | Curriculum Development | `.claude/agents/lesson-writer.md` | Writes lesson modules, builds their animated diagrams, and edits published lessons on Sundays; up to three tasks a run. |
+| Lesson writer (Windows Administration curriculum developer) | Curriculum Development | `.claude/agents/lesson-writer.md` | Writes the Windows Administration lessons and their animated diagrams, and edits them on Sundays; up to three tasks a run. Its file is the playbook all curriculum developers follow. |
+| Network writer (Network Engineering curriculum developer) | Curriculum Development | `.claude/agents/network-writer.md` | The same, for Network Engineering. |
+| Linux writer (Linux Administration curriculum developer) | Curriculum Development | `.claude/agents/linux-writer.md` | Designs the Linux Administration curriculum, then writes its lessons and diagrams. |
+| Cyber writer (Cybersecurity curriculum developer) | Curriculum Development | `.claude/agents/cyber-writer.md` | Designs the Cybersecurity curriculum, then writes its lessons and diagrams. |
+| Cloud writer (Cloud Administration curriculum developer) | Curriculum Development | `.claude/agents/cloud-writer.md` | Designs the Cloud Administration curriculum, then writes its lessons and diagrams. |
 | Technical reviewer | Quality Assurance | `.claude/agents/technical-reviewer.md` | Fact-checks lesson pull requests. |
 | QA reviewer | Quality Assurance | `.claude/agents/qa-reviewer.md` | Checks CI, code and accessibility in every agent pull request. |
 | Security (application security) | IT & Security | `.claude/agents/security.md` | Owns the security of the site's own code: reviews every pull request for security problems, and audits and fixes the application (sign-in, sessions, access checks, Supabase use, injection, security headers). |
@@ -19,7 +23,7 @@ The end-to-end tester (Ava) retired on 2026-12-15. The web engineer writes brows
 
 Departments: Executive Management (the owner and the manager), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Marketing, Customer Success and Finance. Research & Development, Marketing, Customer Success and Finance have no agent yet. Stay within your own department's work.
 
-Schedule (US Central time): the team works around the clock in short runs. Builders (lesson writer, sim engineer, web engineer) start a run every 2 hours on the even hours (midnight, 2am, 4am and so on). Reviewers (technical reviewer, security, QA reviewer) and site health run every 2 hours on the odd hours, so each new pull request is reviewed within about an hour. The manager runs every 6 hours (5am, 11am, 5pm, 11pm) and keeps one report per day up to date.
+Schedule (US Central time): the team works around the clock in short runs. Builders (the five curriculum developers, sim engineer, web engineer) start a run every 2 hours on the even hours (midnight, 2am, 4am and so on), a few minutes apart. Reviewers (technical reviewer, security, QA reviewer) and site health run every 2 hours on the odd hours, so each new pull request is reviewed within about an hour. The manager runs every 6 hours (5am, 11am, 5pm, 11pm) and keeps one report per day up to date.
 
 ## Work comes from requests, then the backlog
 
@@ -35,14 +39,14 @@ Only the owner merges. A builder with **three or more open pull requests** of it
 
 ### How much to do in a run
 
-- **Builders** (lesson writer, sim engineer, web engineer) do up to **three tasks** a run, within the limit above. Fixing `CHANGES NEEDED` feedback on one of your pull requests counts as a task. After each task, go back to picking: requests first, then the backlog. Each task gets its own branch from `main` and its own pull request; never stack one task's branch on another's. Stop early when there is no work left, or if lint, tests or build fail in a way you cannot fix.
+- **Builders** (the five curriculum developers, sim engineer, web engineer) do up to **three tasks** a run, within the limit above. Fixing `CHANGES NEEDED` feedback on one of your pull requests counts as a task. After each task, go back to picking: requests first, then the backlog. Each task gets its own branch from `main` and its own pull request; never stack one task's branch on another's. Stop early when there is no work left, or if lint, tests or build fail in a way you cannot fix.
 - **Reviewers** review every pull request that needs their review, each run.
 - **Everyone else** does one task a run.
 - When you tick a backlog item in several pull requests, a later one can conflict with `main` once an earlier one is merged. At the start of your next run, rebase any of your open pull requests that conflict with `main`, and push (this counts as fixing feedback).
 
 **The launch comes first.** The "Launch" section at the top of the backlog is the owner's target for the first paid version. Your section is ordered so launch work comes first; do not skip ahead to work outside the launch while launch items in your section are open. Never take an item in the Launch section's owner list.
 
-`docs/agents/backlog.md` is written by the owner. Never edit the backlog in your pull request except to tick off the item that pull request completes. The "Ideas" section is the owner's idea lane for the lesson writer (see its definition).
+`docs/agents/backlog.md` is written by the owner. Never edit the backlog in your pull request except to tick off the item that pull request completes. The "Ideas" section is the owner's idea lane for the curriculum developers: an idea tagged with a path, like `[linux]`, goes to that path's developer; an untagged idea goes to the Windows developer (`lesson-writer`).
 
 ## Requests between agents
 
@@ -52,7 +56,7 @@ Who takes requests, and for what:
 
 | `to:` | For |
 |---|---|
-| `lesson-writer` | Missing or broken lesson diagrams (`{{visual:<id>}}`, `components/visuals/`); mistakes, unclear text or broken links in published lessons |
+| `lesson-writer`, `network-writer`, `linux-writer`, `cyber-writer`, `cloud-writer` | Missing or broken lesson diagrams (`{{visual:<id>}}`, `components/visuals/`); mistakes, unclear text or broken links in published lessons. Address the request to the developer of that lesson's path: Windows Administration `lesson-writer`, Network Engineering `network-writer`, Linux Administration `linux-writer`, Cybersecurity `cyber-writer`, Cloud Administration `cloud-writer` |
 | `sim-engineer` | Simulator bugs and missing simulator behavior |
 | `web-engineer` | Website pages and features: missing pages, error pages, broken UI, accessibility problems, slow pages, metadata and sitemap, and missing or broken end-to-end tests |
 | `security` | Security problems in the site's code that are not urgent (urgent ones go to the owner too): sign-in, sessions, access checks, Supabase use, injection, security headers |
@@ -80,7 +84,7 @@ source: <link to the run log, review or file where you found it>
 
 ## Reviews needed before the owner merges
 
-Every agent pull request needs a PASS from security and the QA reviewer. Pull requests from the lesson writer also need a PASS from the technical reviewer.
+Every agent pull request needs a PASS from security and the QA reviewer. Pull requests from the curriculum developers (`lesson-writer`, `network-writer`, `linux-writer`, `cyber-writer`, `cloud-writer`) also need a PASS from the technical reviewer.
 
 ## Branches and pull requests
 
@@ -180,7 +184,7 @@ Do this even when there was nothing to do. A missing entry tells the manager the
 
 | Agent | May change |
 |---|---|
-| Lesson writer | `content/lessons/**`, `components/visuals/**`, a new module appended to a curriculum JSON, and ticking its items in `docs/agents/backlog.md` |
+| Curriculum developers | Their own path only: `content/lessons/<path>/**`, its curriculum JSON (new modules appended; for a new path, the curriculum design), diagrams in `components/visuals/**`, their path's status in `lib/path/paths.ts` when its first phase is complete (new paths), and ticking their items in `docs/agents/backlog.md` |
 | Security | The files a specific application security fix needs |
 | Site health | `package.json` and `package-lock.json` for dependency updates, files needed to keep the build passing after one, and small fixes for broken links, routes and the sitemap |
 | Others | What their definition's "May change" line says |
