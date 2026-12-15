@@ -61,7 +61,7 @@ export const learningPaths: Path[] = [
     illustration: "cybersecurity",
     color: "#c084fc",
     topics: ["Threat detection", "Investigation", "Hardening"],
-    status: "coming-soon",
+    status: "available",
   },
   {
     slug: "cloud-administration",
@@ -70,6 +70,6 @@ export const learningPaths: Path[] = [
     illustration: "cloud",
     color: "#38bdf8",
     topics: ["Identity", "Servers", "Networking", "Cost"],
-    status: "coming-soon",
+    status: "available",
   },
 ];

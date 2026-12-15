@@ -4,6 +4,7 @@ import { buildASystemInventoryReport } from "./build-a-system-inventory-report";
 import { buildAWindowsServer } from "./build-a-windows-server";
 import { fixAServiceThatWillNotStart } from "./fix-a-service-that-will-not-start";
 import { fixASettingThroughTheRegistry } from "./fix-a-setting-through-the-registry";
+import { configureAWorkstationToStandard } from "./configure-a-workstation-to-standard";
 import { fixTheDepartmentFolderPermissions } from "./fix-the-department-folder-permissions";
 import { organizeADepartmentDrive } from "./organize-a-department-drive";
 import { prepareAPcForWindows11 } from "./prepare-a-pc-for-windows-11";
@@ -21,6 +22,7 @@ const projects: SimProject[] = [
   fixASettingThroughTheRegistry,
   prepareAPcForWindows11,
   automateNightlyMaintenance,
+  configureAWorkstationToStandard,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

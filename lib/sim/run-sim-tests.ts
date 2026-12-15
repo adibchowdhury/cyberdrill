@@ -21,6 +21,8 @@ import { buildDemoTimeline, replayDemoScript } from "./demo-script";
 import { execPowerShell } from "./powershell";
 import { findService } from "./services";
 import type { FsNode, MachineState } from "./types";
+import { createNewWorkstation } from "./machines/new-workstation";
+import { consoleContent, MACHINE_ENV_KEY, USER_ENV_KEY, MEMORY_KEY, CRASH_KEY, VISUAL_KEY, machinePath } from "./workstation";
 
 const now = new Date(2026, 2, 15, 9, 30, 0);
 let passed = 0;
@@ -1791,6 +1793,146 @@ test("schtasks and wevtutil work from PowerShell and tasks survive a restart", (
   assert.equal(taskStates(project, restarted).account, true);
   assert.match(ps(restarted, "C:\\", "wevtutil gl Microsoft-Windows-TaskScheduler/Operational").lines.join("\n"), /enabled: false/);
   assert.match(runCmd(restarted, "help").lines.join("\n"), /SCHTASKS/);
+});
+
+const workstationProject = findSimProject("windows-administration", "windows-foundations", "windows-configuration", "configure-a-workstation-to-standard");
+
+function workstationTasks(state: MachineState) {
+  return Object.fromEntries((workstationProject?.tasks ?? []).map((task) => [task.id, task.check(state)]));
+}
+
+const DONE_ALL = { path: true, performance: true, pagefile: true, console: true, dump: true };
+
+test("workstation project is registered and starts with nothing done", () => {
+  assert.ok(workstationProject);
+  assert.equal(workstationProject?.tasks.length, 5);
+  const state = createNewWorkstation();
+  assert.equal(state.hostname, "LENA-PC");
+  assert.deepEqual(workstationTasks(state), { path: false, performance: false, pagefile: false, console: false, dump: false });
+  assert.equal(nodeAt(state, "C:\\Tools")?.type, "directory");
+});
+
+test("setx /M changes the machine PATH but not the running session", () => {
+  const state = createNewWorkstation();
+  const result = run(state, "cmd", 'setx PATH "%PATH%;C:\\Tools" /M');
+  assert.match(result.text, /SUCCESS: Specified value was saved\./);
+  assert.equal(machinePath(result.state), "C:\\Windows\\system32;C:\\Windows;C:\\Tools");
+  assert.equal(workstationTasks(result.state).path, true);
+  assert.equal(run(result.state, "ps", "$env:PATH").text, "C:\\Windows\\system32;C:\\Windows");
+});
+
+test("setx without /M only changes the user variables, which the project does not accept", () => {
+  const result = run(createNewWorkstation(), "cmd", "setx PATH C:\\Tools");
+  assert.equal(workstationTasks(result.state).path, false);
+  assert.equal(result.state.registry[USER_ENV_KEY].PATH, "C:\\Tools");
+  assert.equal(machinePath(result.state), "C:\\Windows\\system32;C:\\Windows");
+});
+
+test("replacing the machine PATH with only C:\\Tools fails the check", () => {
+  const result = run(createNewWorkstation(), "cmd", "setx PATH C:\\Tools /M");
+  assert.equal(workstationTasks(result.state).path, false);
+});
+
+test("setx rejects bad syntax", () => {
+  assert.match(run(createNewWorkstation(), "cmd", "setx PATH").text, /Invalid syntax/);
+  assert.match(run(createNewWorkstation(), "ps", "setx").text, /Invalid syntax/);
+});
+
+test("[Environment] reads and writes the machine PATH", () => {
+  const state = createNewWorkstation();
+  assert.equal(run(state, "ps", '[Environment]::GetEnvironmentVariable("Path","Machine")').text, "C:\\Windows\\system32;C:\\Windows");
+  const set = run(state, "ps", '[Environment]::SetEnvironmentVariable("Path", "C:\\Windows\\system32;C:\\Windows;C:\\Tools", "Machine")');
+  assert.equal(workstationTasks(set.state).path, true);
+  const user = run(state, "ps", '[Environment]::SetEnvironmentVariable("Path", "C:\\Tools", "User")');
+  assert.equal(workstationTasks(user.state).path, false);
+  assert.equal(run(user.state, "ps", '[Environment]::GetEnvironmentVariable("Path","User")').text, "C:\\Tools");
+});
+
+test("Set-ItemProperty edits the machine PATH and reads it back", () => {
+  const state = createNewWorkstation();
+  const set = run(state, "ps", `Set-ItemProperty -Path "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment" -Name Path -Value "C:\\Windows\\system32;C:\\Windows;C:\\Tools"`);
+  assert.equal(workstationTasks(set.state).path, true);
+  assert.match(run(set.state, "ps", `Get-ItemProperty "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment" -Name Path`).text, /C:\\Tools/);
+});
+
+test("reg add writes registry values with reg.exe syntax", () => {
+  const state = createNewWorkstation();
+  const noForce = run(state, "cmd", 'reg add "HKLM\\SYSTEM\\CurrentControlSet\\Control\\CrashControl" /v CrashDumpEnabled /t REG_DWORD /d 3');
+  assert.match(noForce.text, /overwrite\(Yes\/No\)/);
+  assert.equal(workstationTasks(noForce.state).dump, false);
+  const forced = run(state, "cmd", 'reg add "HKLM\\SYSTEM\\CurrentControlSet\\Control\\CrashControl" /v CrashDumpEnabled /t REG_DWORD /d 3 /f');
+  assert.match(forced.text, /The operation completed successfully\./);
+  assert.equal(forced.state.registry[CRASH_KEY].CrashDumpEnabled, 3);
+  assert.equal(workstationTasks(forced.state).dump, true);
+  assert.match(run(forced.state, "cmd", 'reg query "HKLM\\SYSTEM\\CurrentControlSet\\Control\\CrashControl" /v CrashDumpEnabled').text, /CrashDumpEnabled\s+REG_DWORD\s+0x3/);
+  assert.match(run(state, "cmd", 'reg query "HKLM\\SOFTWARE\\Nope"').text, /unable to find the specified registry key/);
+  assert.match(run(state, "cmd", "reg add").text, /Invalid syntax/);
+  assert.match(run(state, "cmd", 'reg add "HKXX\\Nope" /v a /d b').text, /ERROR/);
+  assert.match(run(state, "cmd", 'reg add "HKLM\\SOFTWARE\\Contoso" /v a /t REG_BAD /d b /f').text, /Invalid syntax/);
+});
+
+test("any dump type other than a small memory dump fails the check", () => {
+  for (const value of [0, 1, 2, 7]) {
+    const state = reduce(createNewWorkstation(), { type: "reg.set", path: CRASH_KEY, name: "CrashDumpEnabled", value });
+    assert.equal(workstationTasks(state).dump, false);
+  }
+});
+
+test("page file task needs automatic management, not a custom size", () => {
+  const custom = reduce(createNewWorkstation(), { type: "reg.set", path: MEMORY_KEY, name: "PagingFiles", value: "C:\\pagefile.sys 8192 8192" });
+  assert.equal(workstationTasks(custom).pagefile, false);
+  const managed = reduce(createNewWorkstation(), { type: "reg.set", path: MEMORY_KEY, name: "PagingFiles", value: "?:\\pagefile.sys" });
+  assert.equal(workstationTasks(managed).pagefile, true);
+});
+
+function performanceDone(state: MachineState) {
+  let next = reduce(state, { type: "reg.set", path: VISUAL_KEY, name: "VisualFXSetting", value: 3 });
+  for (const [path, name, value] of [
+    ["HKCU:\\Control Panel\\Desktop\\WindowMetrics", "MinAnimate", "0"],
+    ["HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "TaskbarAnimations", 0],
+    ["HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "ListviewShadow", 0],
+  ] as const) next = reduce(next, { type: "reg.set", path, name, value });
+  return next;
+}
+
+test("performance task needs custom visual effects with only smooth fonts on", () => {
+  const done = performanceDone(createNewWorkstation());
+  assert.equal(workstationTasks(done).performance, true);
+  // Best performance (2) also turns smooth fonts off, so the learner must tick it again.
+  const best = reduce(reduce(done, { type: "reg.set", path: VISUAL_KEY, name: "VisualFXSetting", value: 2 }), { type: "reg.set", path: "HKCU:\\Control Panel\\Desktop", name: "FontSmoothing", value: "0" });
+  assert.equal(workstationTasks(best).performance, false);
+  const animated = reduce(done, { type: "reg.set", path: "HKCU:\\Control Panel\\Desktop\\WindowMetrics", name: "MinAnimate", value: "1" });
+  assert.equal(workstationTasks(animated).performance, false);
+  assert.equal(workstationTasks(createNewWorkstation()).performance, false);
+});
+
+test("a saved console must name Services, Event Viewer and Disk Management", () => {
+  const save = (names: string[], file = "C:\\Users\\Administrator\\Documents\\Admin.msc") =>
+    applyFs(createNewWorkstation(), { type: "fs.write", path: file, cwd: "C:\\", content: consoleContent(names) }, "2026-12-05T12:00:00.000Z").state;
+  assert.equal(workstationTasks(save(["Services", "Event Viewer", "Disk Management"])).console, true);
+  assert.equal(workstationTasks(save(["Services", "Event Viewer", "Disk Management", "Device Manager"], "C:\\Admin.MSC")).console, true);
+  assert.equal(workstationTasks(save(["Services", "Event Viewer"])).console, false);
+  assert.equal(workstationTasks(save(["Services", "Event Viewer", "Disk Management"], "C:\\Admin.txt")).console, false);
+});
+
+test("the workstation project is complete when every setting is changed", () => {
+  let state = performanceDone(createNewWorkstation());
+  state = run(state, "cmd", 'setx PATH "%PATH%;C:\\Tools" /M').state;
+  state = run(state, "cmd", 'reg add "HKLM\\SYSTEM\\CurrentControlSet\\Control\\CrashControl" /v CrashDumpEnabled /t REG_DWORD /d 3 /f').state;
+  state = run(state, "ps", `Set-ItemProperty "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management" PagingFiles "?:\\pagefile.sys"`).state;
+  state = applyFs(state, { type: "fs.write", path: "C:\\Admin.msc", cwd: "C:\\", content: consoleContent(["Services", "Event Viewer", "Disk Management"]) }, "2026-12-05T12:00:00.000Z").state;
+  assert.deepEqual(workstationTasks(state), DONE_ALL);
+});
+
+test("console shortcuts open the admin tools", () => {
+  assert.deepEqual(cmd(createNewWorkstation(), "C:\\", "mmc").launch, { kind: "mmc" });
+  assert.deepEqual(ps(createNewWorkstation(), "C:\\", "services.msc").launch, { kind: "mmc", snapins: ["Services"] });
+  assert.deepEqual(cmd(createNewWorkstation(), "C:\\", "SystemPropertiesAdvanced").launch, { kind: "system", tab: "advanced" });
+});
+
+test("the other machines have no workstation settings", () => {
+  assert.equal(createWindowsServer2025().registry[MACHINE_ENV_KEY], undefined);
+  assert.equal(createFrontDeskPc().registry[CRASH_KEY], undefined);
 });
 
 void Promise.all(pending).then(() => {

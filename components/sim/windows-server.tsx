@@ -403,6 +403,7 @@ function presetFor(state: MachineState, launch: Launch): { title: string; width:
   }
   if (launch.kind === "system") return { title: "System Properties", width: 560, height: 480, payload: { app: "system", tab: launch.tab } };
   if (launch.kind === "settings") return { title: "Settings", width: 900, height: 620, payload: { app: "settings", page: launch.page } };
+  if (launch.kind === "mmc") return { title: "Console1 - [Console Root]", width: 820, height: 520, payload: { app: "mmc", snapins: launch.snapins ?? [], path: null, saved: JSON.stringify(launch.snapins ?? []) } };
   if (launch.kind === "control") return { title: "Control Panel", width: 760, height: 520, payload: { app: "control", page: launch.page } };
   return { title: launch.label, width: 480, height: 300, payload: { app: "coming-soon", label: launch.label } };
 }
@@ -1015,6 +1016,7 @@ function launchFor(win: SimWindow): Launch {
   if (win.payload.app === "system") return { kind: "system", tab: win.payload.tab };
   if (win.payload.app === "settings") return { kind: "settings", page: win.payload.page };
   if (win.payload.app === "control") return { kind: "control", page: win.payload.page };
+  if (win.payload.app === "mmc") return { kind: "mmc" };
   return { kind: "coming-soon", label: win.payload.app === "coming-soon" ? win.payload.label : win.title };
 }
 
@@ -1031,6 +1033,7 @@ function iconFor(win: SimWindow): LucideIcon {
   if (win.payload.app === "network" || win.payload.app === "adapter") return Wifi;
   if (win.payload.app === "control") return Wrench;
   if (win.payload.app === "system") return Monitor;
+  if (win.payload.app === "mmc") return Wrench;
   return Monitor;
 }
 
@@ -1246,7 +1249,7 @@ function WindowBody({ win }: { win: SimWindow }) {
   if (win.payload.app === "recycle") return <RecycleWindow />;
   if (win.payload.app === "registry") return <RegistryWindow win={win} />;
   if (win.payload.app === "firmware") return <FirmwareWindow win={win} />;
-  if (win.payload.app === "server-manager" || win.payload.app === "roles" || win.payload.app === "network" || win.payload.app === "adapter" || win.payload.app === "system" || win.payload.app === "settings" || win.payload.app === "control") return <AdminBody win={win} />;
+  if (win.payload.app === "server-manager" || win.payload.app === "roles" || win.payload.app === "network" || win.payload.app === "adapter" || win.payload.app === "system" || win.payload.app === "settings" || win.payload.app === "control" || win.payload.app === "mmc") return <AdminBody win={win} />;
   return <p className="grid h-full place-items-center bg-[#f8fafc] text-base text-[#1a1a1a]">Coming soon</p>;
 }
 

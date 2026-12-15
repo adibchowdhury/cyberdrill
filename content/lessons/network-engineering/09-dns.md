@@ -6,6 +6,8 @@ People use names; networks use addresses. The Domain Name System (DNS) is the se
 
 When you type `www.example.com`, your computer needs an IP address before it can send a single packet. Finding it is called **name resolution**.
 
+{{visual:dns-resolution}}
+
 ### Key ideas
 - DNS is a **distributed, hierarchical database**. No single server knows every name. The hierarchy reads right to left: the **root** (an empty label, written as a final dot), then the **top-level domain** (TLD, such as `.com`), then the domain (`example`), then hosts inside it (`www`).
 - The client (called a **stub resolver**) asks one configured server, usually a **recursive resolver** run by the ISP, the company or a public provider. The resolver does the work of finding the answer.

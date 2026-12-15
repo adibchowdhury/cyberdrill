@@ -51,7 +51,7 @@ Windows Administration, taken by Maya (`lesson-writer`). One module per item. Le
 - [x] Windows module 21: Windows Server Deployment (`windows-administration`, `21-windows-server-deployment.md`)
 - [x] Windows module 22: Server Roles & Features (`windows-administration`, `22-server-roles-and-features.md`)
 - [ ] Windows module 23: Active Directory Fundamentals (`windows-administration`, `23-active-directory-fundamentals.md`)
-- [ ] Windows module 24: Active Directory Administration (`windows-administration`, `24-active-directory-administration.md`)
+- [x] Windows module 24: Active Directory Administration (`windows-administration`, `24-active-directory-administration.md`)
 - [ ] Windows module 25: Advanced Active Directory (`windows-administration`, `25-advanced-active-directory.md`)
 - [ ] Windows module 26: Group Policy Management (`windows-administration`, `26-group-policy-management.md`)
 - [ ] Windows module 27: DNS Administration (`windows-administration`, `27-dns-administration.md`)
@@ -116,7 +116,7 @@ Taken by security (Rosa): the security of the site's own code. Dependencies are 
 - [x] Windows module 12 project (Local Users & Groups): a working simulation where the learner creates local users and groups and sets membership with PowerShell and cmd, checked by the ticket panel.
 - [x] Windows module 13 project (Access Control): NTFS permissions on folders, with `icacls` and the Security tab, checked by the ticket panel.
 - [x] Windows module 2 project (Prepare a PC for Windows 11): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [ ] Windows module 4 project (Configure a Workstation to Standard): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 4 project (Configure a Workstation to Standard): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 5 project (Build a System Inventory Report): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 6 project (Organize a Department Drive): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 7 project (Add Storage to a Server): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
@@ -154,7 +154,7 @@ All of these are in the launch. If a project cannot be done honestly in the simu
 
 Each item is taken by the curriculum developer of its path (these three are Network Engineering, for `network-writer`). Every item follows `docs/agents/diagram-standard.md`; the reference is the Network module 1 lesson 1 diagram, "An office network at work". The owner and Claude are rebuilding the existing Network diagrams in this style; do not rebuild an existing diagram. Take only the new diagrams below. One pull request per item.
 
-- [ ] DNS resolution: a query going from client to resolver, root, TLD and authoritative server (Network module 9).
+- [x] DNS resolution: a query going from client to resolver, root, TLD and authoritative server (Network module 9).
 - [ ] DHCP DORA exchange: Discover, Offer, Request, Acknowledge between a client and server (Network module 10).
 - [ ] NAT and PAT: inside hosts sharing one public address as their traffic leaves the firewall (Network module 11).
 

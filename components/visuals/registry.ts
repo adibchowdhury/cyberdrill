@@ -24,6 +24,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "switch-mac-learning": load(() => import("./switch-mac-learning").then((mod) => mod.SwitchMacLearning)),
   "broadcast-domains": load(() => import("./broadcast-domains").then((mod) => mod.BroadcastDomains)),
   "arp-exchange": load(() => import("./arp-exchange").then((mod) => mod.ArpExchange)),
+  "dns-resolution": load(() => import("./dns-resolution").then((mod) => mod.DnsResolution)),
   "duplex-mismatch": load(() => import("./duplex-mismatch").then((mod) => mod.DuplexMismatch)),
   "copper-categories": load(() => import("./copper-categories").then((mod) => mod.CopperCategories)),
   "fiber-modes": load(() => import("./fiber-modes").then((mod) => mod.FiberModes)),
