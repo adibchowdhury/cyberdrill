@@ -670,6 +670,14 @@ function newItem(label: string, parsed: NonNullable<ReturnType<typeof parseComma
   if (!input) return { state, cwd: ctx.cwd, lines: [missingParam(label, "Path")], actions: [] };
   let item = (takeOne(parsed, ["itemtype"], 1) ?? (raw.toLowerCase() === "mkdir" || raw.toLowerCase() === "md" ? "directory" : "file")).toLowerCase();
   if (item === "dir") item = "directory";
+  if (item === "junction") {
+    const target = takeOne(parsed, ["value", "target"]);
+    if (!target) return { state, cwd: ctx.cwd, lines: [`${label} : Value cannot be null. Provide the target path with -Value.`], actions: [] };
+    const targetPath = pathOfInput(target, ctx.cwd);
+    const found = lookup(state.fs, targetPath);
+    if (!found.node || found.node.type === "file") return { state, cwd: ctx.cwd, lines: [`${label} : Could not find a part of the path '${targetPath}'.`], actions: [] };
+    return outcome(label, state, ctx, { type: "fs.create", path: input, cwd: ctx.cwd, item: "junction", target: found.path });
+  }
   if (item !== "file" && item !== "directory") return { state, cwd: ctx.cwd, lines: [`New-Item : Cannot bind parameter 'ItemType'. Invalid value '${item}'.`], actions: [] };
   const content = take(parsed, ["value"])?.join("\n") ?? "";
   return outcome(label, state, ctx, { type: "fs.create", path: input, cwd: ctx.cwd, item: item === "directory" ? "directory" : "file", content, force: hasSwitch(parsed, ["force"]) });

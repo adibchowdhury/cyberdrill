@@ -549,17 +549,17 @@ function Properties({ path, name, node, onError }: { path: string; name: string 
           <div>Modified: {formatCmdDate(node.modified)}</div>
           <div>Accessed: {formatCmdDate(node.accessed)}</div>
           <div className="mt-2 flex flex-wrap gap-3">
-            {(["readOnly", "hidden", "archive"] as const).map((flag) => (
+            {(["readOnly", "hidden", "archive", "compressed"] as const).map((flag) => (
               <label key={flag} className="inline-flex items-center gap-1">
                 <input
                   type="checkbox"
-                  checked={node.attributes[flag]}
+                  checked={Boolean(node.attributes[flag])}
                   onChange={(event) => {
-                    const error = dispatch({ type: "fs.attributes", path: `${path}\\${node.name}`, cwd: path, [flag]: event.target.checked, channel: "explorer" });
+                    const error = dispatch({ type: "fs.attributes", path: `${path}\\${node.name}`, cwd: path, [flag]: event.target.checked, recurse: flag === "compressed", channel: "explorer" });
                     if (error) onError(explorerMessage(error));
                   }}
                 />
-                {flag === "readOnly" ? "Read-only" : flag === "hidden" ? "Hidden" : "Archive"}
+                {flag === "readOnly" ? "Read-only" : flag === "hidden" ? "Hidden" : flag === "compressed" ? "Compress contents to save disk space" : "Archive"}
               </label>
             ))}
           </div>

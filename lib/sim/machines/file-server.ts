@@ -58,13 +58,15 @@ export function createFileServer(): MachineState {
   return state;
 }
 
-function child(state: MachineState, parent: FsNode, path: string, type: NodeType, extra: { content?: string; explicit?: Ace[]; inherit?: boolean } = {}) {
+export type NodeExtra = { content?: string; explicit?: Ace[]; inherit?: boolean; modified?: string; attributes?: Partial<FsNode["attributes"]>; target?: string };
+
+export function child(state: MachineState, parent: FsNode, path: string, type: NodeType, extra: NodeExtra = {}) {
   const inherit = extra.inherit ?? true;
   const acl = [...(extra.explicit ?? []), ...(inherit ? inheritAces(parent, type, P.administrators).filter((item) => item.inherited) : [])];
-  return createNode(state, parent, path, type, { content: extra.content, acl, inherit });
+  return createNode(state, parent, path, type, { content: extra.content, acl, inherit, modified: extra.modified, attributes: extra.attributes, target: extra.target });
 }
 
-function createNode(state: MachineState, parent: FsNode | null, path: string, type: NodeType, extra: { content?: string; acl: Ace[]; inherit?: boolean }): FsNode {
+export function createNode(state: MachineState, parent: FsNode | null, path: string, type: NodeType, extra: { content?: string; acl: Ace[]; inherit?: boolean; modified?: string; attributes?: Partial<FsNode["attributes"]>; target?: string }): FsNode {
   const fs = state.fs;
   const id = `n${fs.nextId}`;
   fs.nextId += 1;
@@ -78,14 +80,15 @@ function createNode(state: MachineState, parent: FsNode | null, path: string, ty
     size,
     content: type === "file" ? (extra.content ?? "") : null,
     created: CREATED,
-    modified: CREATED,
-    accessed: CREATED,
-    attributes: { readOnly: false, hidden: false, system: false, archive: type === "file" },
+    modified: extra.modified ?? CREATED,
+    accessed: extra.modified ?? CREATED,
+    attributes: { readOnly: false, hidden: false, system: false, archive: type === "file", ...extra.attributes },
     owner: P.administrators,
     group: P.administrators,
     acl: extra.acl,
     inherit: extra.inherit ?? true,
     lockedBy: null,
+    ...(extra.target ? { target: extra.target } : {}),
   };
   fs.nodes[id] = node;
   fs.index[path.toLowerCase()] = id;

@@ -232,6 +232,7 @@ export function attributeText(node: FsNode) {
     node.attributes.readOnly ? "ReadOnly" : "",
     node.attributes.hidden ? "Hidden" : "",
     node.attributes.system ? "System" : "",
+    node.attributes.compressed ? "Compressed" : "",
   ].filter(Boolean);
   return names.length ? names.join(", ") : "Normal";
 }

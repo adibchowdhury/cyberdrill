@@ -1,9 +1,10 @@
 import { buildAWindowsServer } from "./build-a-windows-server";
 import { fixTheDepartmentFolderPermissions } from "./fix-the-department-folder-permissions";
+import { organizeADepartmentDrive } from "./organize-a-department-drive";
 import { setUpAccountsOnASharedWorkstation } from "./set-up-accounts-on-a-shared-workstation";
 import type { SimProject } from "./types";
 
-const projects: SimProject[] = [buildAWindowsServer, setUpAccountsOnASharedWorkstation, fixTheDepartmentFolderPermissions];
+const projects: SimProject[] = [buildAWindowsServer, setUpAccountsOnASharedWorkstation, fixTheDepartmentFolderPermissions, organizeADepartmentDrive];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {
   return projects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;

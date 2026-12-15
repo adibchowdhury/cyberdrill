@@ -8,6 +8,7 @@ export type FileAttributes = {
   hidden: boolean;
   system: boolean;
   archive: boolean;
+  compressed?: boolean;
 };
 
 export type Right =
@@ -313,7 +314,8 @@ export type FsCreate = {
   type: "fs.create";
   path: string;
   cwd: string;
-  item: "file" | "directory";
+  item: "file" | "directory" | "junction";
+  target?: string;
   content?: string;
   force?: boolean;
   channel?: FsChannel;
@@ -367,6 +369,8 @@ export type FsAttributes = {
   hidden?: boolean;
   system?: boolean;
   archive?: boolean;
+  compressed?: boolean;
+  recurse?: boolean;
   channel?: FsChannel;
 };
 

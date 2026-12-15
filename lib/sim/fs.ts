@@ -371,7 +371,7 @@ function createNode(state: MachineState, parent: FsNode, name: string, type: FsN
   const node = allocate(state.fs, parent, name, type);
   stampCreate(node, now, user(state));
   node.inherit = true;
-  node.acl = inheritAces(parent, type, user(state));
+  node.acl = inheritAces(parent, type === "junction" ? "directory" : type, user(state));
   if (type === "file") {
     node.content = content;
     node.size = byteLength(content);
@@ -387,7 +387,7 @@ function createNode(state: MachineState, parent: FsNode, name: string, type: FsN
 function mutate(state: MachineState, action: Action, now: string): FsFailure | null {
   switch (action.type) {
     case "fs.create":
-      return createItem(state, action.path, action.cwd, action.item, action.content ?? "", action.force ?? false, action.channel ?? "shell", now);
+      return createItem(state, action.path, action.cwd, action.item, action.content ?? "", action.force ?? false, action.channel ?? "shell", now, action.target);
     case "fs.write":
       return writeFile(state, action.path, action.cwd, action.content, action.append ?? false, action.channel ?? "shell", now);
     case "fs.remove":
@@ -405,7 +405,7 @@ function mutate(state: MachineState, action: Action, now: string): FsFailure | n
     case "fs.purge":
       return purgeItem(state, action.id);
     case "fs.attributes":
-      return setAttributes(state, action.path, action.cwd, action, action.channel ?? "shell");
+      return setAttributes(state, action.path, action.cwd, action, action.channel ?? "shell", action.recurse ?? false);
     case "fs.acl":
       return setSecurity(state, action, now);
     default:
@@ -413,7 +413,7 @@ function mutate(state: MachineState, action: Action, now: string): FsFailure | n
   }
 }
 
-function createItem(state: MachineState, input: string, cwd: string, item: "file" | "directory", content: string, force: boolean, channel: FsChannel, now: string): FsFailure | null {
+function createItem(state: MachineState, input: string, cwd: string, item: "file" | "directory" | "junction", content: string, force: boolean, channel: FsChannel, now: string, target?: string): FsFailure | null {
   const guarded = guardPath(state, input, cwd, channel);
   if (guarded.error) return guarded.error;
   const blockedJunction = junctionDenied(state, guarded.path);
@@ -433,7 +433,8 @@ function createItem(state: MachineState, input: string, cwd: string, item: "file
   const volume = volumeOf(state.fs, guarded.path.slice(0, 1));
   const bytes = item === "file" ? byteLength(content) : 0;
   if (volume && bytes > freeBytes(volume)) return fail("disk-full", guarded.path);
-  createNode(state, parent.node, place.name, item === "directory" ? "directory" : "file", now, content);
+  const created = createNode(state, parent.node, place.name, item, now, content);
+  if (item === "junction") created.target = target ?? "";
   return null;
 }
 
@@ -622,7 +623,7 @@ function purgeItem(state: MachineState, id?: string) {
   return null;
 }
 
-function setAttributes(state: MachineState, input: string, cwd: string, flags: Partial<FileAttributes>, channel: FsChannel) {
+function setAttributes(state: MachineState, input: string, cwd: string, flags: Partial<FileAttributes>, channel: FsChannel, recurse = false) {
   const found = resolveExisting(state, input, cwd, channel);
   if (!found.node || found.error) return found.error ?? fail("not-found", input);
   const denied = check(state, found.node, "Write", found.path);
@@ -631,6 +632,10 @@ function setAttributes(state: MachineState, input: string, cwd: string, flags: P
   if (flags.hidden !== undefined) found.node.attributes.hidden = flags.hidden;
   if (flags.system !== undefined) found.node.attributes.system = flags.system;
   if (flags.archive !== undefined) found.node.attributes.archive = flags.archive;
+  if (flags.compressed !== undefined) {
+    const nodes = found.node.type !== "directory" ? [found.node] : recurse ? walk(state.fs, found.node) : [found.node, ...childrenOf(state.fs, found.node).filter((child) => child.type === "file")];
+    for (const node of nodes) node.attributes.compressed = flags.compressed;
+  }
   return null;
 }
 
