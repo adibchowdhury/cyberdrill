@@ -1,87 +1,78 @@
 "use client";
 
-import { useState } from "react";
-import { Detail, VisualFrame } from "@/components/visuals/frame";
+import { AnimatedFigure, COLORS, Device, Glow, INK, Label, Packet, Pulse } from "@/components/visuals/anim";
 
-const fields = [
-  {
-    id: "preamble",
-    name: "Preamble",
-    weight: 8,
-    holds: "A run of bits so the receiver can lock onto the signal before the frame.",
-    example: "Alternating 1s and 0s, then the start frame delimiter.",
-  },
-  {
-    id: "dest",
-    name: "Destination MAC",
-    weight: 6,
-    holds: "The device this frame is for, on this local link only.",
-    example: "00:15:5d:0a:14:2c. A broadcast uses FF:FF:FF:FF:FF:FF.",
-  },
-  {
-    id: "src",
-    name: "Source MAC",
-    weight: 6,
-    holds: "The device that sent the frame on this link.",
-    example: "00:15:5d:11:22:33",
-  },
-  {
-    id: "type",
-    name: "EtherType",
-    weight: 2,
-    holds: "Which protocol is inside the frame.",
-    example: "0x0800 = IPv4",
-  },
-  {
-    id: "payload",
-    name: "Payload",
-    weight: 46,
-    holds: "The packet carried in the frame. Normally 46 to 1,500 bytes.",
-    example: "An IP packet, padded to 46 bytes if it is shorter.",
-  },
-  {
-    id: "fcs",
-    name: "FCS",
-    weight: 4,
-    holds: "The frame check sequence. The receiver drops the frame when the check fails.",
-    example: "A 4-byte error check over the frame.",
-  },
+// A frame crosses a switch while each of its fields lights up in turn.
+const FIELDS = [
+  { name: "Destination MAC", size: "6 bytes", value: "00:15:5d:0a:14:2c", w: 150, color: COLORS.blue },
+  { name: "Source MAC", size: "6 bytes", value: "00:15:5d:3e:91:07", w: 150, color: COLORS.green },
+  { name: "Type", size: "2 bytes", value: "0x0800 = IPv4", w: 100, color: COLORS.violet },
+  { name: "Payload", size: "46–1,500 bytes", value: "the IP packet", w: 170, color: COLORS.pink },
+  { name: "FCS", size: "4 bytes", value: "error check", w: 80, color: COLORS.amber },
 ];
 
-export function EthernetFrame() {
-  const [selected, setSelected] = useState("type");
-  const field = fields.find((item) => item.id === selected) ?? fields[3];
+const SLOT = 1.6;
+const LOOP = SLOT * FIELDS.length + 1;
 
+export function EthernetFrame() {
   return (
-    <VisualFrame
+    <AnimatedFigure
       title="Inside an Ethernet frame"
-      caption="Wider fields take more bytes. The payload is the large part, normally 46 to 1,500 bytes."
-      description="A horizontal Ethernet frame with preamble, destination MAC, source MAC, EtherType, payload, and FCS. Choosing a field shows what it holds and an example value. EtherType 0x0800 means IPv4."
+      description="An Ethernet frame with its five fields: destination MAC, source MAC, type, payload and FCS. Each field lights up in turn while a frame travels from a laptop through a switch to a printer; the switch reads the destination MAC to choose the port."
+      size={{ wide: [720, 270], narrow: [340, 400] }}
+      loop={LOOP}
     >
-      <div className="flex flex-col gap-2 min-[760px]:flex-row min-[760px]:items-stretch">
-        {fields.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={item.id === selected}
-            onClick={() => setSelected(item.id)}
-            className={`cursor-pointer rounded-md border px-2 py-2 text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface min-h-11 min-[760px]:min-w-[4.5rem] ${
-              item.id === selected ? "border-accent bg-selected text-foreground" : "border-line bg-background text-foreground"
-            }`}
-            style={{ flexGrow: item.weight }}
-          >
-            <span className="block font-semibold">{item.name}</span>
-            <span className="mt-2 block h-2 rounded-full bg-accent min-[760px]:hidden" style={{ width: `${Math.max(8, (item.weight / 46) * 100)}%` }} />
-          </button>
-        ))}
-      </div>
-      <div className="mt-3" aria-live="polite">
-        <Detail>
-          <p className="font-semibold">{field.name}</p>
-          <p className="mt-1">{field.holds}</p>
-          <p className="mt-1 font-mono text-accent">{field.example}</p>
-        </Detail>
-      </div>
-    </VisualFrame>
+      {(narrow) => {
+        const total = FIELDS.reduce((sum, f) => sum + f.w, 0);
+        const devY = narrow ? 336 : 196;
+        const xs = narrow ? [55, 170, 285] : [110, 360, 610];
+        return (
+          <>
+            {narrow
+              ? FIELDS.map((field, i) => {
+                  const y = 14 + i * 50;
+                  return (
+                    <g key={field.name}>
+                      <rect x={10} y={y} width={320} height={42} rx={8} fill={field.color} fillOpacity={0.1} stroke={field.color} strokeOpacity={0.6} />
+                      <Glow x={10} y={y} w={320} h={42} from={i * SLOT} to={(i + 1) * SLOT} color={field.color} />
+                      <text x={22} y={y + 18} fontSize={12.5} fontWeight={700} fill={field.color}>
+                        {field.name}
+                      </text>
+                      <text x={318} y={y + 18} textAnchor="end" fontSize={11} fill={INK.muted}>
+                        {field.size}
+                      </text>
+                      <text x={22} y={y + 34} fontSize={11} fill={INK.text} style={{ fontFamily: "var(--font-mono)" }}>
+                        {field.value}
+                      </text>
+                    </g>
+                  );
+                })
+              : FIELDS.map((field, i) => {
+                  const x = (720 - total) / 2 + FIELDS.slice(0, i).reduce((sum, f) => sum + f.w, 0);
+                  return (
+                    <g key={field.name}>
+                      <rect x={x + 1} y={30} width={field.w - 2} height={46} rx={7} fill={field.color} fillOpacity={0.14} stroke={field.color} strokeOpacity={0.7} />
+                      <Glow x={x + 1} y={30} w={field.w - 2} h={46} from={i * SLOT} to={(i + 1) * SLOT} color={field.color} rx={7} />
+                      <text x={x + field.w / 2} y={58} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={field.color}>
+                        {field.name}
+                      </text>
+                      <Label x={x + field.w / 2} y={96} text={field.size} size={11} color={INK.muted} />
+                      <Label x={x + field.w / 2} y={113} text={field.value} size={11} weight={500} mono />
+                    </g>
+                  );
+                })}
+            {narrow ? null : <Label x={(720 - total) / 2 + 52} y={140} text="first half = maker (OUI)" size={10.5} color={COLORS.amber} />}
+            <line x1={xs[0]} y1={devY} x2={xs[2]} y2={devY} stroke={INK.faint} strokeOpacity={0.6} strokeWidth={2.5} />
+            <Device x={xs[0]} y={devY} glyph="laptop" label="Laptop" detail={narrow ? undefined : "…:3e:91:07"} mono />
+            <Device x={xs[1]} y={devY} glyph="switch" label="Switch" detail={narrow ? undefined : "reads the destination"} />
+            <Device x={xs[2]} y={devY} glyph="printer" label="Printer" detail={narrow ? undefined : "…:0a:14:2c"} mono />
+            <Packet points={[{ x: xs[0], y: devY }, { x: xs[1], y: devY }]} from={0.3} to={3.2} color={COLORS.blue} />
+            <Pulse x={xs[1]} y={devY} at={3.2} color={COLORS.blue} />
+            <Packet points={[{ x: xs[1], y: devY }, { x: xs[2], y: devY }]} from={3.6} to={6.5} color={COLORS.blue} />
+            <Pulse x={xs[2]} y={devY} at={6.5} color={COLORS.blue} />
+          </>
+        );
+      }}
+    </AnimatedFigure>
   );
 }
