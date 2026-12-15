@@ -13,6 +13,9 @@ import { createAccountingPc } from "./machines/accounting-pc";
 import { createDepartmentDrive } from "./machines/department-drive";
 import { createStorageServer } from "./machines/storage-server";
 import { accountsOf, isMember } from "./accounts";
+import { createItLaptop } from "./machines/it-laptop";
+import { reportOk } from "./projects/prepare-a-pc-for-windows-11";
+import { applyFirmware, bootName, createFleet, verdictFor } from "./fleet";
 import { acceptSaved, createMemoryStore } from "./persistence";
 import { buildDemoTimeline, replayDemoScript } from "./demo-script";
 import { execPowerShell } from "./powershell";
@@ -1359,6 +1362,12 @@ function regTasks(state: MachineState) {
   return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
 }
 
+function winTasks(state: MachineState) {
+  const project = findSimProject("windows-administration", "windows-foundations", "hardware-and-firmware", "prepare-a-pc-for-windows-11");
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
 test("registry project starts with nothing done", () => {
   const state = createAccountingPc();
   assert.deepEqual(regTasks(state), { backup: false, rollback: false, setting: false, document: false });
@@ -1456,6 +1465,103 @@ test("regedit opens the Registry Editor and other machines keep their registry",
   assert.equal(nodeAt(createWindowsServer2025(), "C:\\Backup"), null);
   const plain = reduce(createWindowsServer2025(), { type: "reg.set", path: "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem", name: "longpathsenabled", value: 1 });
   assert.equal(plain.registry["HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem"].LongPathsEnabled, 1);
+});
+
+function pcAction(state: MachineState, id: string, patch: Partial<Parameters<typeof applyFirmware>[1]>) {
+  const pc = state.fleet!.find((item) => item.id === id)!;
+  return reduce(state, { type: "pc.firmware", id, settings: { firmwareMode: pc.firmwareMode, tpmEnabled: pc.tpmEnabled, secureBoot: pc.secureBoot, bootOrder: [...pc.bootOrder], ...patch } });
+}
+
+function readyEligible(start: MachineState) {
+  let state = start;
+  for (const id of ["FD-01", "AC-01", "HR-01"]) state = pcAction(state, id, { firmwareMode: "UEFI", tpmEnabled: true, secureBoot: true, bootOrder: ["disk", "usb", "network"] });
+  return state;
+}
+
+const GOOD_REPORT = "FD-02: replace, CPU is 7th generation and unsupported\r\nHR-02: replace, TPM is 1.2 not 2.0\r\nSA-01: replace, only 32 GB of storage\r\nFD-01, AC-01 and HR-01 are eligible.";
+
+test("Windows 11 project starts with nothing done", () => {
+  const state = createItLaptop();
+  assert.deepEqual(winTasks(state), { inspect: false, uefi: false, security: false, boot: false, report: false });
+  assert.equal(state.hostname, "IT-LAPTOP01");
+  assert.equal(state.fleet?.length, 6);
+  assert.ok(nodeAt(state, "C:\\IT"));
+  assert.equal(createWindowsServer2025().fleet, undefined);
+});
+
+test("Windows 11 verdicts: three PCs pass and three fail for the right reason", () => {
+  const verdicts = Object.fromEntries(createFleet().map((pc) => [pc.id, verdictFor(pc)]));
+  assert.deepEqual(Object.keys(verdicts).filter((id) => verdicts[id].eligible), ["FD-01", "AC-01", "HR-01"]);
+  assert.match(verdicts["FD-02"].reasons.join(), /CPU/);
+  assert.match(verdicts["HR-02"].reasons.join(), /1\.2/);
+  assert.match(verdicts["SA-01"].reasons.join(), /storage/);
+  assert.equal(createFleet().find((pc) => pc.id === "HR-01")?.ramGb, 4);
+});
+
+test("firmware rules: Secure Boot needs UEFI, TPM needs hardware, boot names follow the mode", () => {
+  const fleet = createFleet();
+  const legacy = fleet.find((pc) => pc.id === "AC-01")!;
+  const tryLegacy = applyFirmware(legacy, { firmwareMode: "Legacy", tpmEnabled: true, secureBoot: true, bootOrder: legacy.bootOrder });
+  assert.equal(tryLegacy.secureBoot, false);
+  assert.equal(tryLegacy.tpmEnabled, true);
+  const noTpm = { ...fleet[0], tpm: "none" as const };
+  assert.equal(applyFirmware(noTpm, { firmwareMode: "UEFI", tpmEnabled: true, secureBoot: true, bootOrder: noTpm.bootOrder }).tpmEnabled, false);
+  assert.equal(applyFirmware(legacy, { firmwareMode: "UEFI", tpmEnabled: false, secureBoot: false, bootOrder: ["disk", "disk", "usb"] as never }).bootOrder?.join(), legacy.bootOrder.join());
+  assert.equal(bootName("disk", "UEFI"), "Windows Boot Manager");
+  assert.equal(bootName("disk", "Legacy"), "Hard Drive");
+});
+
+test("learner completes the Windows 11 project", () => {
+  let state = createItLaptop();
+  for (const pc of state.fleet!) state = reduce(state, { type: "pc.inspect", id: pc.id });
+  assert.equal(winTasks(state).inspect, true);
+  state = pcAction(state, "FD-01", { tpmEnabled: true, secureBoot: true, bootOrder: ["disk", "usb", "network"] });
+  state = pcAction(state, "AC-01", { firmwareMode: "UEFI", tpmEnabled: true, secureBoot: true, bootOrder: ["disk", "usb", "network"] });
+  assert.equal(winTasks(state).security, false);
+  state = pcAction(state, "HR-01", { secureBoot: true });
+  assert.deepEqual(winTasks(state), { inspect: true, uefi: true, security: true, boot: true, report: false });
+  state = run(state, "ps", `Set-Content ${"C:\\IT\\windows-11-report.txt"} "${GOOD_REPORT.replace(/\r\n/g, '" ; Add-Content C:\\IT\\windows-11-report.txt "')}"`).state;
+  assert.equal(winTasks(state).report, true);
+});
+
+test("Windows 11 project: common mistakes are not accepted", () => {
+  const base = createItLaptop();
+  const unsaved = reduce(base, { type: "pc.inspect", id: "FD-01" });
+  assert.equal(winTasks(unsaved).inspect, false);
+  const secureBootFirst = pcAction(base, "AC-01", { secureBoot: true, tpmEnabled: true });
+  assert.equal(secureBootFirst.fleet!.find((pc) => pc.id === "AC-01")!.secureBoot, false);
+  const touchedReplace = pcAction(readyEligible(base), "FD-02", { tpmEnabled: true, secureBoot: true });
+  assert.deepEqual(winTasks(touchedReplace), { inspect: false, uefi: false, security: false, boot: false, report: false });
+  const noBootFix = pcAction(pcAction(pcAction(base, "FD-01", { tpmEnabled: true, secureBoot: true }), "AC-01", { firmwareMode: "UEFI", tpmEnabled: true, secureBoot: true }), "HR-01", { secureBoot: true });
+  assert.equal(winTasks(noBootFix).security, true);
+  assert.equal(winTasks(noBootFix).boot, false);
+  const noTpmOn = pcAction(readyEligible(base), "HR-01", { tpmEnabled: false });
+  assert.equal(winTasks(noTpmOn).security, false);
+  const tpmOnHr02 = pcAction(base, "HR-02", { tpmEnabled: true });
+  assert.equal(tpmOnHr02.fleet!.find((pc) => pc.id === "HR-02")!.tpmEnabled, true);
+});
+
+test("Windows 11 report check", () => {
+  const withReport = (text: string) => run(createItLaptop(), "ps", `Set-Content C:\\IT\\windows-11-report.txt '${text}'`).state;
+  assert.equal(reportOk(createItLaptop()), false);
+  assert.equal(reportOk(withReport("FD-02 replace CPU")), false);
+  const lines = (rows: string[]) => {
+    let state = createItLaptop();
+    rows.forEach((row, index) => {
+      state = run(state, "ps", `${index ? "Add-Content" : "Set-Content"} C:\\IT\\windows-11-report.txt '${row}'`).state;
+    });
+    return state;
+  };
+  assert.equal(reportOk(lines(["FD-02 replace: CPU too old", "HR-02 replace: TPM 1.2", "SA-01 replace: 32 GB storage"])), true);
+  assert.equal(reportOk(lines(["FD-02 replace: CPU too old", "HR-02 replace: TPM 1.2"])), false);
+  assert.equal(reportOk(lines(["FD-02 replace: CPU too old", "HR-02 replace: TPM 1.2", "SA-01 replace: 32 GB storage", "HR-01 replace: only 4 GB RAM"])), false);
+  assert.equal(reportOk(lines(["FD-02 replace: CPU too old", "HR-02 replace: TPM 1.2", "SA-01 replace: 32 GB storage", "HR-01 ok, no need to replace"])), true);
+  assert.equal(reportOk(lines(["FD-02 replace: RAM", "HR-02 replace: TPM 1.2", "SA-01 replace: 32 GB storage"])), false);
+});
+
+test("the other machines have no PC fleet", () => {
+  assert.equal(createFrontDeskPc().fleet, undefined);
+  assert.equal(createFileServer().fleet, undefined);
 });
 
 void Promise.all(pending).then(() => {

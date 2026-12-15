@@ -115,7 +115,7 @@ Taken by security (Rosa): the security of the site's own code. Dependencies are 
 
 - [x] Windows module 12 project (Local Users & Groups): a working simulation where the learner creates local users and groups and sets membership with PowerShell and cmd, checked by the ticket panel.
 - [x] Windows module 13 project (Access Control): NTFS permissions on folders, with `icacls` and the Security tab, checked by the ticket panel.
-- [ ] Windows module 2 project (Prepare a PC for Windows 11): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 2 project (Prepare a PC for Windows 11): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [ ] Windows module 4 project (Configure a Workstation to Standard): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 5 project (Build a System Inventory Report): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 6 project (Organize a Department Drive): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.

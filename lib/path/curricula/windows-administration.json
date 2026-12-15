@@ -114,7 +114,7 @@
             "slug": "prepare-a-pc-for-windows-11",
             "title": "Prepare a PC for Windows 11",
             "scenario": "Decide which office PCs can run Windows 11 and configure the firmware on the ones that can.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
