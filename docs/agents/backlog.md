@@ -91,7 +91,7 @@ After the curriculum is merged, write its modules in order, lowest number first.
 
 Cybersecurity, taken by Omar (`cyber-writer`).
 
-- [ ] Design the Cybersecurity curriculum in `lib/path/curricula/cybersecurity.json` (see "A new path" in `.claude/agents/cyber-writer.md`). It is approved when merged.
+- [x] Design the Cybersecurity curriculum in `lib/path/curricula/cybersecurity.json` (see "A new path" in `.claude/agents/cyber-writer.md`). It is approved when merged.
 
 After the curriculum is merged, write its modules in order, lowest number first. Phase 1 is in the launch, and finishing it makes the path live.
 
