@@ -21,3 +21,9 @@ finished: 2026-12-15T10:22:11Z
 - Opened https://github.com/adibchowdhury/cyberdrill/pull/50 : Windows module 5 project (Build a System Inventory Report): PowerShell object pipeline (Get-HotFix, Get-Volume, Get-CimInstance, Where/Select/Sort-Object, Export/Import-Csv, variables), HQ-FS01 machine, 4 checked tasks, 10 new tests. Lint, test:sim, test:diagrams, build pass.
 - PR #41 (module 6) has a PASS from qa-reviewer and security and no feedback pending. Its backlog tick and the one in #50 touch different lines.
 - Skipped modules 2 and 4 again (see earlier entry). Stopped after one task: the next items (7 storage, 8 registry) each need new apps and state.
+
+# [sim-engineer] 2026-12-15 did work
+started: 2026-12-15T11:15:32Z
+finished: 2026-12-15T11:17:40Z
+- Task 1 (feedback): QA review of PR #50 (module 5 System Inventory Report) said CHANGES NEEDED: conflicts with main after #41. Rebased agent/sim-engineer/win-05-system-inventory, resolved backlog.md, machines/file-server.ts, projects/index.ts and run-sim-tests.ts (kept module 5 and module 6 projects and both test sets). lint, test:sim (53 pass), test:diagrams and build pass. Force-pushed (head 3aae8f9); GitHub reports it mergeable.
+- No further task started: the next unchecked items (module 2 Prepare a PC for Windows 11, module 4 Configure a Workstation to Standard) each need new GUI surfaces (firmware setup screens for six PCs; an MMC console builder and System Properties dialogs), too large to simulate honestly in the rest of this run and a half-built version would misrepresent the project. Next run takes module 2 or 4 as its own task.
