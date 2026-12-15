@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 38709075ad011bc75628ffcbe77420bab16f5e2a
+commit: 30136580e41a2a90c8ec4f237b31f423a3ce98bc
 
-- sequence-nav.tsx and e2e/a11y-lesson.spec.ts: small markup change plus a browser test. No injection, secrets or new dependencies.
+- Only aria-labels on nav links (labels are lesson titles, rendered as attributes by React) and a Playwright spec that reads public pages. No secrets, auth or dependency changes.
