@@ -1,4 +1,5283 @@
 {
-  "domain": { "slug": "cybersecurity", "title": "Cybersecurity" },
-  "phases": []
+  "domain": {
+    "slug": "cybersecurity",
+    "title": "Cybersecurity"
+  },
+  "phases": [
+    {
+      "number": 1,
+      "title": "Security Foundations",
+      "slug": "security-foundations",
+      "shortName": "Foundations",
+      "icon": "ShieldCheck",
+      "modules": [
+        {
+          "number": 1,
+          "title": "What Cybersecurity Is",
+          "slug": "what-cybersecurity-is",
+          "topics": [
+            "CIA triad",
+            "risk",
+            "threats and vulnerabilities",
+            "defence in depth",
+            "security roles"
+          ],
+          "project": {
+            "slug": "explain-security-to-a-new-hire",
+            "title": "Explain Security to a New Hire",
+            "scenario": "A new finance hire asks why the company cares about security. Write a one-page briefing that uses the CIA triad on real company data.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What security is and why it matters"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The CIA triad: confidentiality, integrity, availability"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Threats, vulnerabilities, risk and controls"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Defence in depth and layered controls"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Security roles and career paths"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4001",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dana Whitfield - HR Manager",
+                "request": "New staff need a plain-language security briefing. Explain what we protect and why, using examples from our own invoices, payroll and email."
+              },
+              "requirements": [
+                "Name three company assets and which CIA property matters most for each",
+                "Describe one threat, one vulnerability and the resulting risk",
+                "Recommend two layered controls"
+              ],
+              "tasks": [
+                {
+                  "title": "Match each asset to a CIA property",
+                  "lesson": 2
+                },
+                {
+                  "title": "Separate threat, vulnerability and risk for one scenario",
+                  "lesson": 3
+                },
+                {
+                  "title": "Recommend two layered controls",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A one-page security briefing for new staff."
+            }
+          }
+        },
+        {
+          "number": 2,
+          "title": "Threats, Actors and the Attack Lifecycle",
+          "slug": "threats-actors-and-the-attack-lifecycle",
+          "topics": [
+            "threat actors",
+            "MITRE ATT&CK",
+            "kill chain",
+            "common attack types",
+            "indicators"
+          ],
+          "project": {
+            "slug": "map-an-attack-for-the-board",
+            "title": "Map an Attack for the Board",
+            "scenario": "Directors read about a ransomware attack at a competitor. Map how such an attack unfolds and where we could have stopped it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Who attacks and why: threat actors"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The attack lifecycle and the Cyber Kill Chain"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "MITRE ATT&CK tactics and techniques"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Common attack types seen by defenders"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Indicators of compromise and where defenders can break the chain"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4002",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Nair - Chief Operating Officer",
+                "request": "The board wants to know how a ransomware attack unfolds and where our defences would interrupt it. Show the stages and the control that stops each one."
+              },
+              "requirements": [
+                "Lay out the attack stages in order",
+                "Map each stage to an ATT&CK tactic",
+                "Place one defensive control at each stage"
+              ],
+              "tasks": [
+                {
+                  "title": "Order the stages of a ransomware attack",
+                  "lesson": 2
+                },
+                {
+                  "title": "Map stages to ATT&CK tactics",
+                  "lesson": 3
+                },
+                {
+                  "title": "Place one defence per stage",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A one-page attack-chain map with a control at every stage."
+            }
+          }
+        },
+        {
+          "number": 3,
+          "title": "Operating System Security Basics",
+          "slug": "operating-system-security-basics",
+          "topics": [
+            "accounts and privileges",
+            "file permissions",
+            "services",
+            "patching",
+            "Windows and Linux compared"
+          ],
+          "project": {
+            "slug": "review-a-new-laptop-build",
+            "title": "Review a New Laptop Build",
+            "scenario": "IT built a standard laptop image. Review its accounts, services and permissions against basic security principles and list what to fix.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How operating systems enforce security"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Accounts, privileges and least privilege"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "File permissions on Windows and Linux"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Services, processes and the attack surface"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Updates and patching basics"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4003",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Omar Haddad - IT Support Lead",
+                "request": "Before we roll the new laptop image to 200 staff, review its accounts, services and patch state and list what must change."
+              },
+              "requirements": [
+                "Find accounts with more privilege than needed",
+                "List services that should be disabled",
+                "Confirm the patch state"
+              ],
+              "tasks": [
+                {
+                  "title": "List accounts and privilege levels",
+                  "lesson": 2
+                },
+                {
+                  "title": "Review file permissions on a shared folder",
+                  "lesson": 3
+                },
+                {
+                  "title": "Identify unneeded services",
+                  "lesson": 4
+                },
+                {
+                  "title": "Check the patch state",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A short image review listing each finding and its fix."
+            }
+          }
+        },
+        {
+          "number": 4,
+          "title": "Networking for Security",
+          "slug": "networking-for-security",
+          "topics": [
+            "IP and ports",
+            "TCP and UDP",
+            "DNS",
+            "HTTP and TLS",
+            "reading traffic"
+          ],
+          "project": {
+            "slug": "explain-a-suspicious-connection",
+            "title": "Explain a Suspicious Connection",
+            "scenario": "A user reports a slow laptop and the firewall log shows an unusual outbound connection. Explain what the connection is using ports, protocols and DNS.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The TCP/IP model through a defender's eyes"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "IP addresses, ports and common services"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "DNS and what its logs reveal"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "HTTP, HTTPS and TLS basics"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reading a packet capture and a connection log"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-4004",
+                "type": "INC",
+                "priority": "Normal",
+                "requester": "Sam Okafor - Service Desk",
+                "request": "A firewall log shows a laptop making repeated outbound connections to an unfamiliar address. Explain what the traffic is and whether it needs escalating."
+              },
+              "requirements": [
+                "Identify the protocol and port from the log",
+                "Resolve the destination and judge whether it is expected",
+                "Decide whether to escalate"
+              ],
+              "tasks": [
+                {
+                  "title": "Identify protocol and port",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check the DNS lookup behind the connection",
+                  "lesson": 3
+                },
+                {
+                  "title": "Decide and justify escalation",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A short analyst note explaining the connection and the decision."
+            }
+          }
+        },
+        {
+          "number": 5,
+          "title": "Cryptography Basics",
+          "slug": "cryptography-basics",
+          "topics": [
+            "hashing",
+            "symmetric and asymmetric encryption",
+            "digital signatures",
+            "TLS",
+            "certificates and PKI"
+          ],
+          "project": {
+            "slug": "check-a-file-download-is-genuine",
+            "title": "Check a File Download Is Genuine",
+            "scenario": "Staff download an installer from a vendor. Verify its hash and signature and explain how certificates make the download trustworthy.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why cryptography matters to defenders"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Hashing and file integrity"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Symmetric and asymmetric encryption"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Digital signatures, certificates and PKI"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "TLS in practice and common misconfigurations"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4005",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Lucy Barnes - Procurement",
+                "request": "Before we approve a vendor installer, confirm the file is unmodified and that the vendor's certificate chain is valid."
+              },
+              "requirements": [
+                "Compute and compare the file hash",
+                "Verify the digital signature",
+                "Explain the certificate chain"
+              ],
+              "tasks": [
+                {
+                  "title": "Compute a SHA-256 hash and compare it",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check the signature of the installer",
+                  "lesson": 4
+                },
+                {
+                  "title": "Describe the certificate chain",
+                  "lesson": 4
+                },
+                {
+                  "title": "Note TLS risks on the download page",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A verification note showing the hash, signature and certificate result."
+            }
+          }
+        },
+        {
+          "number": 6,
+          "title": "Identity, Authentication and Access Control",
+          "slug": "identity-authentication-and-access-control",
+          "topics": [
+            "passwords",
+            "multi-factor authentication",
+            "authorisation models",
+            "least privilege",
+            "single sign-on"
+          ],
+          "project": {
+            "slug": "fix-weak-sign-in-practices",
+            "title": "Fix Weak Sign-in Practices",
+            "scenario": "An audit finds shared accounts and weak passwords. Recommend an authentication and access-control plan using MFA and least privilege.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Identity, authentication and authorisation"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Passwords, password managers and credential risks"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Multi-factor authentication and its weak points"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Access control models: RBAC, ABAC and least privilege"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Single sign-on and federation basics"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4006",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Marcus Lee - Internal Auditor",
+                "request": "The audit found shared accounts, no MFA and passwords reused across systems. Propose changes that fix each finding."
+              },
+              "requirements": [
+                "Remove shared accounts",
+                "Require MFA for remote access",
+                "Define roles with least privilege"
+              ],
+              "tasks": [
+                {
+                  "title": "Rank the audit findings by risk",
+                  "lesson": 2
+                },
+                {
+                  "title": "Choose MFA methods",
+                  "lesson": 3
+                },
+                {
+                  "title": "Design roles with least privilege",
+                  "lesson": 4
+                },
+                {
+                  "title": "Explain SSO benefits and risks",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A change proposal addressing each audit finding."
+            }
+          }
+        },
+        {
+          "number": 7,
+          "title": "Security Frameworks and Policy",
+          "slug": "security-frameworks-and-policy",
+          "topics": [
+            "NIST CSF",
+            "CIS Controls",
+            "ISO 27001",
+            "policies and standards",
+            "security governance"
+          ],
+          "project": {
+            "slug": "choose-a-framework-for-a-small-firm",
+            "title": "Choose a Framework for a Small Firm",
+            "scenario": "A 50-person firm has no security programme. Pick a framework and write the first five policies they need.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why frameworks exist"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The NIST Cybersecurity Framework"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "CIS Critical Security Controls"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "ISO/IEC 27001 and certifications"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Policies, standards and procedures"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4007",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Helen Cho - Managing Director",
+                "request": "We have no security programme. Recommend one framework to start from and the first policies we should write."
+              },
+              "requirements": [
+                "Compare two frameworks for our size",
+                "Pick one and explain why",
+                "List the first five policies"
+              ],
+              "tasks": [
+                {
+                  "title": "Compare NIST CSF and CIS Controls",
+                  "lesson": 2
+                },
+                {
+                  "title": "Pick a starting framework",
+                  "lesson": 3
+                },
+                {
+                  "title": "Draft five policy titles with a purpose each",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A framework recommendation with five starter policies."
+            }
+          }
+        },
+        {
+          "number": 8,
+          "title": "Security Lab and Toolkit",
+          "slug": "security-lab-and-toolkit",
+          "topics": [
+            "virtual machines",
+            "command-line tools",
+            "Wireshark",
+            "safe lab practice",
+            "note-taking and reporting"
+          ],
+          "project": {
+            "slug": "build-a-safe-practice-lab",
+            "title": "Build a Safe Practice Lab",
+            "scenario": "You need a safe place to practise. Plan an isolated lab, list the tools to install and write the rules for using it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why defenders practise in a lab"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Virtual machines and isolated networks"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Command-line tools every analyst uses"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Wireshark and packet-capture basics"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Lab rules, legal limits and keeping notes"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4008",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Ben Alvarez - Security Team Lead",
+                "request": "The new analyst needs a safe, isolated lab. Plan it, list the tools and write the rules for staying within the law and policy."
+              },
+              "requirements": [
+                "Design an isolated lab network",
+                "List the tools to install",
+                "Write the lab rules"
+              ],
+              "tasks": [
+                {
+                  "title": "Sketch the isolated lab network",
+                  "lesson": 2
+                },
+                {
+                  "title": "Choose command-line tools",
+                  "lesson": 3
+                },
+                {
+                  "title": "Record a short Wireshark capture plan",
+                  "lesson": 4
+                },
+                {
+                  "title": "Write the lab rules",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A one-page lab plan with tools and ground rules."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Endpoint and Host Security",
+      "slug": "endpoint-and-host-security",
+      "shortName": "Endpoint Security",
+      "icon": "Monitor",
+      "modules": [
+        {
+          "number": 9,
+          "title": "Hardening Windows",
+          "slug": "hardening-windows",
+          "topics": [
+            "security baselines",
+            "local policy",
+            "BitLocker",
+            "Windows Defender settings",
+            "least-privilege admin"
+          ],
+          "project": {
+            "slug": "harden-a-windows-workstation",
+            "title": "Harden a Windows Workstation",
+            "scenario": "Finance workstations fail an audit. Apply a hardening baseline and document each setting and why it matters.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What hardening means and why baselines help"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Windows accounts, UAC and local admin control"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Security policy, audit policy and Group Policy for security"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "BitLocker, Windows Firewall and Defender settings"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Checking a machine against a baseline"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4009",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Rita Gomez - Finance Manager",
+                "request": "Finance workstations failed the audit. Apply the hardening baseline and record every change with its reason."
+              },
+              "requirements": [
+                "Remove unneeded local admin rights",
+                "Turn on disk encryption and the host firewall",
+                "Record each setting with its reason"
+              ],
+              "tasks": [
+                {
+                  "title": "List local administrators and remove extras",
+                  "lesson": 2
+                },
+                {
+                  "title": "Set audit and password policy",
+                  "lesson": 3
+                },
+                {
+                  "title": "Enable BitLocker and the firewall",
+                  "lesson": 4
+                },
+                {
+                  "title": "Compare the machine to the baseline",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A hardening checklist with each setting, value and reason."
+            }
+          }
+        },
+        {
+          "number": 10,
+          "title": "Hardening Linux",
+          "slug": "hardening-linux",
+          "topics": [
+            "users and sudo",
+            "SSH configuration",
+            "file permissions",
+            "firewall basics",
+            "CIS Benchmarks"
+          ],
+          "project": {
+            "slug": "secure-a-new-linux-server",
+            "title": "Secure a New Linux Server",
+            "scenario": "A web server is going live tomorrow. Harden SSH, accounts, permissions and the firewall against a CIS-style checklist.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Linux security model: users, groups and permissions"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Locking down sudo and user accounts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Securing SSH"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Host firewalls with ufw and nftables basics"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Auditing a server against a CIS Benchmark"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4010",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Tomas Novak - Web Team Lead",
+                "request": "The web server goes live tomorrow. Harden it and show the checklist you used."
+              },
+              "requirements": [
+                "Disable password SSH login",
+                "Limit sudo to named admins",
+                "Allow only the ports the site needs"
+              ],
+              "tasks": [
+                {
+                  "title": "List users and sudo rights",
+                  "lesson": 2
+                },
+                {
+                  "title": "Review and tighten the SSH config",
+                  "lesson": 3
+                },
+                {
+                  "title": "Open only ports 22 and 443",
+                  "lesson": 4
+                },
+                {
+                  "title": "Run a benchmark check and record the result",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A completed hardening checklist for the server."
+            }
+          }
+        },
+        {
+          "number": 11,
+          "title": "Malware and Ransomware Defence",
+          "slug": "malware-and-ransomware-defence",
+          "topics": [
+            "malware types",
+            "infection paths",
+            "persistence",
+            "ransomware",
+            "defensive controls"
+          ],
+          "project": {
+            "slug": "brief-the-team-on-ransomware",
+            "title": "Brief the Team on Ransomware",
+            "scenario": "After a news story about a hospital hit by ransomware, write a defender's briefing on how it spreads and the controls that limit it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Malware families and what each does"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "How malware gets in: the main infection paths"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Persistence and how defenders find it"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Ransomware: stages, impact and warning signs"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Layers of defence: backups, patching, allowlisting and awareness"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4011",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Aisha Rahman - Operations Director",
+                "request": "After the hospital ransomware story, brief the team on how it spreads and what we already do to limit it."
+              },
+              "requirements": [
+                "Explain the main infection paths",
+                "List the early warning signs",
+                "Rank our current controls by value"
+              ],
+              "tasks": [
+                {
+                  "title": "Classify malware types",
+                  "lesson": 1
+                },
+                {
+                  "title": "Explain infection paths",
+                  "lesson": 2
+                },
+                {
+                  "title": "List persistence places to check",
+                  "lesson": 3
+                },
+                {
+                  "title": "Rank our controls",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A short briefing with warning signs and recommended controls."
+            }
+          }
+        },
+        {
+          "number": 12,
+          "title": "Antivirus and Endpoint Detection and Response",
+          "slug": "antivirus-and-endpoint-detection-and-response",
+          "topics": [
+            "signature and behaviour detection",
+            "EDR",
+            "alerts",
+            "isolation",
+            "tuning"
+          ],
+          "project": {
+            "slug": "triage-an-endpoint-alert",
+            "title": "Triage an Endpoint Alert",
+            "scenario": "The EDR flags a suspicious process on a sales laptop. Review the alert, decide whether it is real and isolate the host if needed.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How antivirus detects threats"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "What EDR adds: telemetry and response"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Reading an EDR alert and process tree"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Isolating a host and collecting evidence"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Tuning, false positives and coverage gaps"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-4012",
+                "type": "INC",
+                "priority": "High",
+                "requester": "SOC Queue - Auto-generated",
+                "request": "The EDR flagged an unusual process on a sales laptop. Decide if it is malicious, and contain the host if so."
+              },
+              "requirements": [
+                "Read the process tree",
+                "Judge true or false positive",
+                "Isolate the host if needed"
+              ],
+              "tasks": [
+                {
+                  "title": "Read the alert and process tree",
+                  "lesson": 3
+                },
+                {
+                  "title": "Decide true or false positive",
+                  "lesson": 3
+                },
+                {
+                  "title": "Isolate the host and record evidence",
+                  "lesson": 4
+                },
+                {
+                  "title": "Suggest a tuning change",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "An alert triage note with the decision and evidence."
+            }
+          }
+        },
+        {
+          "number": 13,
+          "title": "Secure Configuration Management",
+          "slug": "secure-configuration-management",
+          "topics": [
+            "baselines",
+            "CIS Benchmarks",
+            "configuration drift",
+            "golden images",
+            "change control"
+          ],
+          "project": {
+            "slug": "stop-configuration-drift",
+            "title": "Stop Configuration Drift",
+            "scenario": "Servers built from the same image now differ. Define a secure baseline and a process to detect and correct drift.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why misconfiguration is a leading cause of breaches"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Secure baselines and CIS Benchmarks"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Golden images and automated builds"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Detecting configuration drift"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Change control and exceptions"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4013",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Ines Duarte - Infrastructure Manager",
+                "request": "Servers built from one image have drifted apart. Define the baseline and a way to spot and fix drift."
+              },
+              "requirements": [
+                "Define the secure baseline",
+                "Choose a drift-detection method",
+                "Describe the approval process for exceptions"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose a benchmark for the baseline",
+                  "lesson": 2
+                },
+                {
+                  "title": "Describe the golden-image build",
+                  "lesson": 3
+                },
+                {
+                  "title": "Propose a drift check schedule",
+                  "lesson": 4
+                },
+                {
+                  "title": "Write the exception process",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A baseline definition and a drift-control process."
+            }
+          }
+        },
+        {
+          "number": 14,
+          "title": "Mobile and Removable Device Security",
+          "slug": "mobile-and-removable-device-security",
+          "topics": [
+            "mobile device management",
+            "BYOD",
+            "USB risks",
+            "device encryption",
+            "remote wipe"
+          ],
+          "project": {
+            "slug": "write-a-byod-and-usb-policy",
+            "title": "Write a BYOD and USB Policy",
+            "scenario": "Staff use personal phones and USB sticks for work. Write a short policy with the technical controls that enforce it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Mobile threats and the BYOD debate"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Mobile device management and app control"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Device encryption, screen locks and remote wipe"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "USB and removable media risks"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Writing a policy staff can follow"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4014",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Chidi Eze - Head of Sales",
+                "request": "Our sales team uses personal phones and USB sticks. Give us a simple policy and the controls that back it up."
+              },
+              "requirements": [
+                "State what is allowed and what is not",
+                "Choose the technical controls",
+                "Explain how lost devices are handled"
+              ],
+              "tasks": [
+                {
+                  "title": "Compare BYOD and company devices",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose MDM controls",
+                  "lesson": 2
+                },
+                {
+                  "title": "Require encryption and remote wipe",
+                  "lesson": 3
+                },
+                {
+                  "title": "Restrict USB storage",
+                  "lesson": 4
+                },
+                {
+                  "title": "Draft the policy",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A one-page BYOD and USB policy."
+            }
+          }
+        },
+        {
+          "number": 15,
+          "title": "Email and Phishing Defence",
+          "slug": "email-and-phishing-defence",
+          "topics": [
+            "phishing types",
+            "SPF, DKIM and DMARC",
+            "email headers",
+            "gateways",
+            "reporting"
+          ],
+          "project": {
+            "slug": "investigate-a-reported-phish",
+            "title": "Investigate a Reported Phish",
+            "scenario": "Three staff report the same suspicious email. Analyse its headers and links, then block the sender and warn others.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How phishing works and why it succeeds"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Reading an email header"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "SPF, DKIM and DMARC explained"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Email gateways, link and attachment filtering"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Handling and reporting a phishing email"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-4015",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Service Desk - Shared Inbox",
+                "request": "Three staff reported the same email claiming to be from payroll. Work out what it is and stop it reaching anyone else."
+              },
+              "requirements": [
+                "Check the headers and links safely",
+                "Check the sender's SPF, DKIM and DMARC results",
+                "Block the sender and notify staff"
+              ],
+              "tasks": [
+                {
+                  "title": "Spot the signs of phishing",
+                  "lesson": 1
+                },
+                {
+                  "title": "Read the headers",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check SPF, DKIM and DMARC results",
+                  "lesson": 3
+                },
+                {
+                  "title": "Block and report",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "An incident note with headers analysed, the block applied and the staff warning."
+            }
+          }
+        },
+        {
+          "number": 16,
+          "title": "Endpoint Logging with Sysmon and auditd",
+          "slug": "endpoint-logging-with-sysmon-and-auditd",
+          "topics": [
+            "Windows auditing",
+            "Sysmon",
+            "Linux auditd",
+            "log forwarding",
+            "useful events"
+          ],
+          "project": {
+            "slug": "turn-on-useful-endpoint-logs",
+            "title": "Turn On Useful Endpoint Logs",
+            "scenario": "Investigators lacked process and login logs after an incident. Enable Sysmon and auditd with a sensible configuration.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What endpoints should log and why"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Windows audit policy and the Security log"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Sysmon: process, network and file events"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Linux auditd and journald"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Forwarding endpoint logs centrally"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4016",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Ben Alvarez - Security Team Lead",
+                "request": "Last incident we had no process or logon logs. Enable the right logging on a Windows and a Linux host."
+              },
+              "requirements": [
+                "Enable Windows audit policy and Sysmon",
+                "Enable auditd rules on Linux",
+                "Confirm logs reach the central collector"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose the events to capture",
+                  "lesson": 1
+                },
+                {
+                  "title": "Enable Windows audit policy",
+                  "lesson": 2
+                },
+                {
+                  "title": "Install Sysmon with a config",
+                  "lesson": 3
+                },
+                {
+                  "title": "Add auditd rules",
+                  "lesson": 4
+                },
+                {
+                  "title": "Forward logs",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A logging configuration summary with example events."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Network Defence",
+      "slug": "network-defence",
+      "shortName": "Network Defence",
+      "icon": "Network",
+      "modules": [
+        {
+          "number": 17,
+          "title": "Firewalls",
+          "slug": "firewalls",
+          "topics": [
+            "packet filtering",
+            "stateful inspection",
+            "next-generation firewalls",
+            "rule design",
+            "default deny"
+          ],
+          "project": {
+            "slug": "review-a-firewall-rule-set",
+            "title": "Review a Firewall Rule Set",
+            "scenario": "The perimeter firewall has 400 rules nobody understands. Review it, remove risky rules and write a cleaner policy.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How firewalls decide: packet filtering and state"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Next-generation firewalls and application control"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Rule ordering, default deny and least access"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Reviewing and cleaning up a rule base"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Logging and monitoring firewall activity"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4017",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Ines Duarte - Infrastructure Manager",
+                "request": "The perimeter firewall has 400 rules and nobody knows why. Find risky ones and propose a cleaner rule set."
+              },
+              "requirements": [
+                "Find any-any and unused rules",
+                "Propose a default-deny structure",
+                "Document the change plan"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain stateful versus stateless filtering",
+                  "lesson": 1
+                },
+                {
+                  "title": "Spot risky rules",
+                  "lesson": 3
+                },
+                {
+                  "title": "Redesign the rule order",
+                  "lesson": 3
+                },
+                {
+                  "title": "Plan the change safely",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A rule review with risky rules, proposed fixes and a rollback plan."
+            }
+          }
+        },
+        {
+          "number": 18,
+          "title": "Intrusion Detection and Prevention",
+          "slug": "intrusion-detection-and-prevention",
+          "topics": [
+            "IDS and IPS",
+            "signatures and anomalies",
+            "Snort and Suricata",
+            "alert tuning",
+            "placement"
+          ],
+          "project": {
+            "slug": "place-and-tune-an-ids",
+            "title": "Place and Tune an IDS",
+            "scenario": "The company wants an IDS on the main network. Decide where to place sensors and tune noisy rules.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "IDS versus IPS and when each fits"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Signature, anomaly and behavioural detection"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Suricata and Snort rules explained"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Sensor placement and network taps"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Tuning alerts and handling false positives"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4018",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Ben Alvarez - Security Team Lead",
+                "request": "Management wants an intrusion detection system. Plan where sensors go and how we keep the alerts useful."
+              },
+              "requirements": [
+                "Choose sensor locations",
+                "Read a sample rule",
+                "Plan alert tuning"
+              ],
+              "tasks": [
+                {
+                  "title": "Compare IDS and IPS",
+                  "lesson": 1
+                },
+                {
+                  "title": "Read a Suricata rule",
+                  "lesson": 3
+                },
+                {
+                  "title": "Pick sensor locations",
+                  "lesson": 4
+                },
+                {
+                  "title": "Plan tuning for the noisy rules",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A sensor placement plan and a tuning approach."
+            }
+          }
+        },
+        {
+          "number": 19,
+          "title": "Network Segmentation and Zero Trust",
+          "slug": "network-segmentation-and-zero-trust",
+          "topics": [
+            "VLAN segmentation",
+            "DMZ",
+            "microsegmentation",
+            "zero trust",
+            "east-west traffic"
+          ],
+          "project": {
+            "slug": "segment-a-flat-network",
+            "title": "Segment a Flat Network",
+            "scenario": "Every device sits on one flat network. Design segments so one infected laptop cannot reach the servers.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why flat networks fail"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "VLANs, subnets and access control lists"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "DMZs and hosting public services"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Zero trust principles"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Microsegmentation and east-west controls"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4019",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Priya Nair - Chief Operating Officer",
+                "request": "One infected laptop could reach every server. Design segments that limit the damage."
+              },
+              "requirements": [
+                "Define zones and what may talk to what",
+                "Place public services in a DMZ",
+                "Explain the zero-trust idea behind the design"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain the risk of a flat network",
+                  "lesson": 1
+                },
+                {
+                  "title": "Define zones and ACLs",
+                  "lesson": 2
+                },
+                {
+                  "title": "Design the DMZ",
+                  "lesson": 3
+                },
+                {
+                  "title": "Apply zero-trust rules",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A segmentation diagram and a table of allowed flows."
+            }
+          }
+        },
+        {
+          "number": 20,
+          "title": "VPNs and Remote Access",
+          "slug": "vpns-and-remote-access",
+          "topics": [
+            "IPsec",
+            "TLS VPN",
+            "WireGuard",
+            "split tunnelling",
+            "remote access policy"
+          ],
+          "project": {
+            "slug": "secure-remote-access-for-staff",
+            "title": "Secure Remote Access for Staff",
+            "scenario": "Staff work from home using an old VPN with shared passwords. Recommend a modern, safer remote access design.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How VPNs protect traffic"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "IPsec and TLS VPNs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "WireGuard and modern designs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Authentication, MFA and device checks for remote users"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Split tunnelling, logging and policy"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4020",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Helen Cho - Managing Director",
+                "request": "Our VPN uses shared passwords. Propose a safer remote access design that staff can still use easily."
+              },
+              "requirements": [
+                "Choose a VPN technology",
+                "Add MFA and device checks",
+                "Decide on split tunnelling"
+              ],
+              "tasks": [
+                {
+                  "title": "Compare VPN types",
+                  "lesson": 2
+                },
+                {
+                  "title": "Explain a modern option",
+                  "lesson": 3
+                },
+                {
+                  "title": "Require MFA",
+                  "lesson": 4
+                },
+                {
+                  "title": "Decide split tunnelling and logging",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A remote access recommendation with the controls and trade-offs."
+            }
+          }
+        },
+        {
+          "number": 21,
+          "title": "Secure Network Protocols and DNS Security",
+          "slug": "secure-network-protocols-and-dns-security",
+          "topics": [
+            "insecure protocols",
+            "TLS and SSH",
+            "DNSSEC",
+            "DNS filtering",
+            "email transport security"
+          ],
+          "project": {
+            "slug": "retire-insecure-protocols",
+            "title": "Retire Insecure Protocols",
+            "scenario": "A scan finds Telnet, FTP and SMBv1 in use. Plan their replacement with secure alternatives.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why legacy protocols are dangerous"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Replacing Telnet, FTP and HTTP with SSH, SFTP and HTTPS"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "TLS versions, ciphers and certificate hygiene"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "DNS attacks and DNSSEC"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "DNS filtering and secure email transport"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4021",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Tomas Novak - Web Team Lead",
+                "request": "A scan found Telnet, FTP and SMBv1 in use. Plan how to replace each one safely."
+              },
+              "requirements": [
+                "List each insecure protocol and its replacement",
+                "Set a minimum TLS version",
+                "Plan the cutover order"
+              ],
+              "tasks": [
+                {
+                  "title": "Identify the insecure protocols",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose replacements",
+                  "lesson": 2
+                },
+                {
+                  "title": "Set TLS standards",
+                  "lesson": 3
+                },
+                {
+                  "title": "Add DNS filtering",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A protocol retirement plan with owners and dates."
+            }
+          }
+        },
+        {
+          "number": 22,
+          "title": "Wireless Security",
+          "slug": "wireless-security",
+          "topics": [
+            "Wi-Fi standards",
+            "WPA2 and WPA3",
+            "802.1X",
+            "rogue access points",
+            "guest networks"
+          ],
+          "project": {
+            "slug": "secure-the-office-wi-fi",
+            "title": "Secure the Office Wi-Fi",
+            "scenario": "The office Wi-Fi uses one shared password. Move it to a stronger design and add a separate guest network.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How Wi-Fi security works"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "WPA2, WPA3 and why old modes are unsafe"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "802.1X and enterprise authentication"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Rogue access points and wireless attacks defenders watch for"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Guest networks and wireless monitoring"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4022",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Rita Gomez - Finance Manager",
+                "request": "The Wi-Fi uses one shared password that everyone knows. Make it safer and add a guest network."
+              },
+              "requirements": [
+                "Choose the right security mode",
+                "Separate guest traffic",
+                "Plan how to spot rogue access points"
+              ],
+              "tasks": [
+                {
+                  "title": "Compare WPA2 and WPA3",
+                  "lesson": 2
+                },
+                {
+                  "title": "Design 802.1X for staff",
+                  "lesson": 3
+                },
+                {
+                  "title": "Describe rogue AP checks",
+                  "lesson": 4
+                },
+                {
+                  "title": "Set up a guest network",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A Wi-Fi security design for staff and guests."
+            }
+          }
+        },
+        {
+          "number": 23,
+          "title": "Network Traffic Analysis",
+          "slug": "network-traffic-analysis",
+          "topics": [
+            "packet capture",
+            "Wireshark filters",
+            "NetFlow",
+            "baselines",
+            "spotting anomalies"
+          ],
+          "project": {
+            "slug": "analyse-a-suspicious-capture",
+            "title": "Analyse a Suspicious Capture",
+            "scenario": "A packet capture from a possibly infected laptop arrives. Find what it talked to and what it sent.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Capturing traffic safely and legally"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Wireshark display filters"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Following streams and extracting objects"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Flow data and baselines"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Spotting beaconing, scans and large transfers"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-4023",
+                "type": "INC",
+                "priority": "High",
+                "requester": "SOC Queue - Auto-generated",
+                "request": "A laptop is suspected of talking to an unknown server. Review the capture and report what you find."
+              },
+              "requirements": [
+                "Filter to the laptop's traffic",
+                "Find unusual destinations",
+                "Report whether data left the network"
+              ],
+              "tasks": [
+                {
+                  "title": "Use display filters",
+                  "lesson": 2
+                },
+                {
+                  "title": "Follow a stream",
+                  "lesson": 3
+                },
+                {
+                  "title": "Review flow summaries",
+                  "lesson": 4
+                },
+                {
+                  "title": "Spot beaconing",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A traffic analysis report with filters used and findings."
+            }
+          }
+        },
+        {
+          "number": 24,
+          "title": "Web Proxies and Denial-of-Service Defence",
+          "slug": "web-proxies-and-denial-of-service-defence",
+          "topics": [
+            "forward and reverse proxies",
+            "content filtering",
+            "rate limiting",
+            "DDoS",
+            "CDNs"
+          ],
+          "project": {
+            "slug": "prepare-for-a-traffic-flood",
+            "title": "Prepare for a Traffic Flood",
+            "scenario": "The website was slow during a sale. Plan defences against floods of traffic and bad bot activity.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What proxies do for security"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Content filtering and egress control"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Reverse proxies, load balancers and WAF placement"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "How denial-of-service attacks work and are absorbed"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Rate limiting, CDNs and a response plan"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4024",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Tomas Novak - Web Team Lead",
+                "request": "The shop website slowed to a crawl during our sale. Plan how we resist floods of traffic next time."
+              },
+              "requirements": [
+                "Describe the traffic problem",
+                "Choose upstream protections",
+                "Write the response steps"
+              ],
+              "tasks": [
+                {
+                  "title": "Describe proxy roles",
+                  "lesson": 1
+                },
+                {
+                  "title": "Plan egress filtering",
+                  "lesson": 2
+                },
+                {
+                  "title": "Place a reverse proxy",
+                  "lesson": 3
+                },
+                {
+                  "title": "Describe how DDoS is absorbed",
+                  "lesson": 4
+                },
+                {
+                  "title": "Write the response steps",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A DoS readiness plan with protections and a response checklist."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Monitoring, Logging and Detection",
+      "slug": "monitoring-and-detection",
+      "shortName": "Detection",
+      "icon": "Activity",
+      "modules": [
+        {
+          "number": 25,
+          "title": "Logging Fundamentals",
+          "slug": "logging-fundamentals",
+          "topics": [
+            "what to log",
+            "log formats",
+            "timestamps and time sync",
+            "retention",
+            "log integrity"
+          ],
+          "project": {
+            "slug": "fix-gaps-in-our-logging",
+            "title": "Fix Gaps in Our Logging",
+            "scenario": "After a near miss, investigators found missing and mis-timed logs. Define what must be logged, for how long and how it is protected.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why logs are the defender's memory"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "What to log: sources and priorities"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Log formats, syslog and structured logs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Time synchronisation and retention"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Protecting log integrity"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4025",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Ben Alvarez - Security Team Lead",
+                "request": "In the last incident, logs were missing and clocks disagreed. Define what we must log, for how long and how we protect it."
+              },
+              "requirements": [
+                "List log sources by priority",
+                "Set retention periods",
+                "Describe how logs are protected"
+              ],
+              "tasks": [
+                {
+                  "title": "Rank log sources",
+                  "lesson": 2
+                },
+                {
+                  "title": "Pick log formats",
+                  "lesson": 3
+                },
+                {
+                  "title": "Set time sync and retention",
+                  "lesson": 4
+                },
+                {
+                  "title": "Protect log integrity",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A logging standard covering sources, retention and protection."
+            }
+          }
+        },
+        {
+          "number": 26,
+          "title": "Windows Event Logs",
+          "slug": "windows-event-logs",
+          "topics": [
+            "Security log",
+            "event IDs",
+            "logon types",
+            "PowerShell logging",
+            "Event Viewer and wevtutil"
+          ],
+          "project": {
+            "slug": "investigate-failed-logons",
+            "title": "Investigate Failed Logons",
+            "scenario": "Dozens of failed logons appear on a file server overnight. Use the Windows logs to find what happened and which account was affected.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Windows event log structure"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Key Security event IDs: logons, accounts and privileges"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Logon types and what they tell you"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "PowerShell and process creation logging"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Querying logs with Event Viewer and PowerShell"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-4026",
+                "type": "INC",
+                "priority": "Normal",
+                "requester": "Sam Okafor - Service Desk",
+                "request": "Overnight there were many failed logons on the file server. Find out which accounts and sources were involved."
+              },
+              "requirements": [
+                "Find the failed logon events",
+                "Identify the source and accounts",
+                "State whether a logon succeeded"
+              ],
+              "tasks": [
+                {
+                  "title": "Read the event structure",
+                  "lesson": 1
+                },
+                {
+                  "title": "Filter failed logon events",
+                  "lesson": 2
+                },
+                {
+                  "title": "Identify logon types",
+                  "lesson": 3
+                },
+                {
+                  "title": "Query with PowerShell",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "An investigation note listing events, sources and the outcome."
+            }
+          }
+        },
+        {
+          "number": 27,
+          "title": "Linux and Application Logs",
+          "slug": "linux-and-application-logs",
+          "topics": [
+            "syslog",
+            "journald",
+            "auth.log",
+            "web server logs",
+            "log rotation"
+          ],
+          "project": {
+            "slug": "investigate-repeated-ssh-failures",
+            "title": "Investigate Repeated SSH Failures",
+            "scenario": "The Linux server shows many failed SSH attempts. Read its logs to see who tried and whether anyone got in.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Where Linux logs live"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "syslog, journald and journalctl"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Authentication and sudo logs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Web server and application logs"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Searching logs with grep, awk and journalctl"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-4027",
+                "type": "INC",
+                "priority": "Normal",
+                "requester": "Tomas Novak - Web Team Lead",
+                "request": "The Linux web server shows many failed SSH attempts. Check the logs and tell us if anyone got in."
+              },
+              "requirements": [
+                "Find failed and successful logins",
+                "Summarise sources by count",
+                "Recommend a control"
+              ],
+              "tasks": [
+                {
+                  "title": "Locate the right log files",
+                  "lesson": 1
+                },
+                {
+                  "title": "Use journalctl filters",
+                  "lesson": 2
+                },
+                {
+                  "title": "Read the auth log",
+                  "lesson": 3
+                },
+                {
+                  "title": "Count attempts by source",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A short findings note with commands and counts."
+            }
+          }
+        },
+        {
+          "number": 28,
+          "title": "SIEM Fundamentals",
+          "slug": "siem-fundamentals",
+          "topics": [
+            "log collection",
+            "normalisation",
+            "correlation",
+            "dashboards",
+            "Splunk and Elastic"
+          ],
+          "project": {
+            "slug": "onboard-a-log-source-to-the-siem",
+            "title": "Onboard a Log Source to the SIEM",
+            "scenario": "A new application must send logs to the SIEM. Plan the collection, check parsing and build a basic dashboard.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What a SIEM does and does not do"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Collecting and normalising logs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Searching and correlating events"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Dashboards and reports"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Onboarding a new log source"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4028",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Ben Alvarez - Security Team Lead",
+                "request": "The new HR system must send logs to the SIEM. Plan the onboarding and prove the logs are usable."
+              },
+              "requirements": [
+                "Choose the collection method",
+                "Check the logs parse correctly",
+                "Build a basic dashboard"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain SIEM functions",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose a collection method",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check parsing",
+                  "lesson": 3
+                },
+                {
+                  "title": "Build a search and dashboard",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "An onboarding checklist with a sample search and dashboard."
+            }
+          }
+        },
+        {
+          "number": 29,
+          "title": "Writing Detections",
+          "slug": "writing-detections",
+          "topics": [
+            "detection logic",
+            "Sigma rules",
+            "SPL and KQL basics",
+            "thresholds",
+            "testing rules"
+          ],
+          "project": {
+            "slug": "write-a-brute-force-detection",
+            "title": "Write a Brute-Force Detection",
+            "scenario": "Management wants an alert for password guessing. Write the rule, test it on sample logs and tune the threshold.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What makes a good detection"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Detection logic and thresholds"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Sigma rules and portability"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Search languages: SPL and KQL basics"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing, tuning and documenting rules"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4029",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Ben Alvarez - Security Team Lead",
+                "request": "We need an alert for repeated failed logons followed by a success. Write it, test it and document it."
+              },
+              "requirements": [
+                "Write the detection logic",
+                "Test on sample data",
+                "Tune the threshold"
+              ],
+              "tasks": [
+                {
+                  "title": "Describe good detection",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose thresholds",
+                  "lesson": 2
+                },
+                {
+                  "title": "Write a Sigma rule",
+                  "lesson": 3
+                },
+                {
+                  "title": "Translate to a search query",
+                  "lesson": 4
+                },
+                {
+                  "title": "Test and document",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A documented detection rule with test results."
+            }
+          }
+        },
+        {
+          "number": 30,
+          "title": "Threat Intelligence",
+          "slug": "threat-intelligence",
+          "topics": [
+            "IOCs",
+            "intelligence types",
+            "MISP",
+            "sharing standards",
+            "using intel safely"
+          ],
+          "project": {
+            "slug": "use-a-threat-report",
+            "title": "Use a Threat Report",
+            "scenario": "A vendor publishes a report on a campaign targeting our sector. Turn it into checks we can run on our own logs.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Threat intelligence types and sources"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Indicators of compromise and their limits"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "The Pyramid of Pain"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Sharing intel: STIX, TAXII and MISP"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Turning intelligence into detections and hunts"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4030",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Aisha Rahman - Operations Director",
+                "request": "A vendor report describes a campaign aimed at our industry. Tell us whether it affects us and what to check."
+              },
+              "requirements": [
+                "Extract the useful indicators",
+                "Search our logs for them",
+                "Recommend defences"
+              ],
+              "tasks": [
+                {
+                  "title": "Classify the intel",
+                  "lesson": 1
+                },
+                {
+                  "title": "Extract indicators",
+                  "lesson": 2
+                },
+                {
+                  "title": "Rank by pain to the attacker",
+                  "lesson": 3
+                },
+                {
+                  "title": "Plan the log searches",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A short intel assessment with the checks to run."
+            }
+          }
+        },
+        {
+          "number": 31,
+          "title": "MITRE ATT&CK for Defenders",
+          "slug": "mitre-attandck-for-defenders",
+          "topics": [
+            "tactics and techniques",
+            "ATT&CK Navigator",
+            "detection coverage",
+            "mapping alerts",
+            "purple teaming"
+          ],
+          "project": {
+            "slug": "measure-our-detection-coverage",
+            "title": "Measure Our Detection Coverage",
+            "scenario": "Leadership asks how well we would detect an attack. Map our detections to ATT&CK and find the gaps.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How ATT&CK is organised"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Techniques, sub-techniques and data sources"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Mapping detections to techniques"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Using ATT&CK Navigator to show coverage"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Prioritising gaps and testing with purple teaming"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4031",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Nair - Chief Operating Officer",
+                "request": "Tell us how well we would spot an attack today. Map our detections to ATT&CK and show the gaps."
+              },
+              "requirements": [
+                "List current detections",
+                "Map them to techniques",
+                "Choose the three gaps to close first"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain the ATT&CK matrix",
+                  "lesson": 1
+                },
+                {
+                  "title": "Look up data sources",
+                  "lesson": 2
+                },
+                {
+                  "title": "Map detections",
+                  "lesson": 3
+                },
+                {
+                  "title": "Show coverage in Navigator",
+                  "lesson": 4
+                },
+                {
+                  "title": "Pick priorities",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A coverage map with three prioritised gaps."
+            }
+          }
+        },
+        {
+          "number": 32,
+          "title": "Alert Triage and the SOC Workflow",
+          "slug": "alert-triage-and-the-soc-workflow",
+          "topics": [
+            "SOC tiers",
+            "alert triage",
+            "ticketing",
+            "escalation",
+            "playbooks"
+          ],
+          "project": {
+            "slug": "triage-a-queue-of-alerts",
+            "title": "Triage a Queue of Alerts",
+            "scenario": "Twelve alerts are waiting at shift start. Triage each, close the false positives and escalate the real ones with notes.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How a SOC is organised"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Alert triage: questions to ask"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Enrichment and context"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Escalation, handover and ticketing"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Playbooks and metrics"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-4032",
+                "type": "INC",
+                "priority": "High",
+                "requester": "SOC Queue - Auto-generated",
+                "request": "Twelve alerts are waiting. Triage them, close what is benign and escalate what is not, with notes."
+              },
+              "requirements": [
+                "Prioritise the queue",
+                "Enrich and decide for each alert",
+                "Write the escalation notes"
+              ],
+              "tasks": [
+                {
+                  "title": "Describe SOC roles",
+                  "lesson": 1
+                },
+                {
+                  "title": "Apply the triage questions",
+                  "lesson": 2
+                },
+                {
+                  "title": "Enrich with context",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write escalation notes",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A triaged queue with a decision and note for each alert."
+            }
+          }
+        },
+        {
+          "number": 33,
+          "title": "Threat Hunting Basics",
+          "slug": "threat-hunting-basics",
+          "topics": [
+            "hypotheses",
+            "hunting data",
+            "baselines",
+            "hunt documentation",
+            "turning hunts into detections"
+          ],
+          "project": {
+            "slug": "run-a-small-threat-hunt",
+            "title": "Run a Small Threat Hunt",
+            "scenario": "A new report suggests attackers abuse scheduled tasks. Form a hypothesis, hunt through logs and record the result.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What threat hunting is and is not"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Forming a hypothesis from intelligence"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Data and tools for hunting"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Baselines and spotting outliers"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Documenting hunts and converting them to detections"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4033",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Ben Alvarez - Security Team Lead",
+                "request": "Reports say attackers are abusing scheduled tasks. Hunt for that on our endpoints and record what you find."
+              },
+              "requirements": [
+                "State the hypothesis",
+                "Run the searches",
+                "Record findings and any new detection"
+              ],
+              "tasks": [
+                {
+                  "title": "Write a hypothesis",
+                  "lesson": 2
+                },
+                {
+                  "title": "Choose data sources",
+                  "lesson": 3
+                },
+                {
+                  "title": "Compare against a baseline",
+                  "lesson": 4
+                },
+                {
+                  "title": "Document the hunt",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A hunt record with hypothesis, searches, results and next steps."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Vulnerability and Application Security",
+      "slug": "vulnerability-and-application-security",
+      "shortName": "Vulnerabilities",
+      "icon": "Settings",
+      "modules": [
+        {
+          "number": 34,
+          "title": "Vulnerability Management Lifecycle",
+          "slug": "vulnerability-management-lifecycle",
+          "topics": [
+            "asset inventory",
+            "discovery",
+            "prioritisation",
+            "remediation",
+            "verification"
+          ],
+          "project": {
+            "slug": "set-up-a-patch-cycle",
+            "title": "Set Up a Patch Cycle",
+            "scenario": "Servers are patched whenever someone remembers. Define a vulnerability management cycle with owners and deadlines.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why vulnerabilities matter"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Asset inventory: you cannot protect what you do not know"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "The lifecycle: discover, prioritise, remediate, verify"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Patch management and maintenance windows"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Metrics and exceptions"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4034",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Ines Duarte - Infrastructure Manager",
+                "request": "Patching happens whenever someone remembers. Define a cycle with owners, deadlines and what we measure."
+              },
+              "requirements": [
+                "Define the stages and owners",
+                "Set deadlines by severity",
+                "Define the exception process"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain the lifecycle",
+                  "lesson": 3
+                },
+                {
+                  "title": "Build the asset list",
+                  "lesson": 2
+                },
+                {
+                  "title": "Set deadlines",
+                  "lesson": 4
+                },
+                {
+                  "title": "Choose metrics",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A vulnerability management procedure with deadlines and metrics."
+            }
+          }
+        },
+        {
+          "number": 35,
+          "title": "Vulnerability Scanning",
+          "slug": "vulnerability-scanning",
+          "topics": [
+            "authenticated scans",
+            "Nessus and OpenVAS",
+            "scan scope",
+            "false positives",
+            "reporting"
+          ],
+          "project": {
+            "slug": "run-and-read-a-scan-report",
+            "title": "Run and Read a Scan Report",
+            "scenario": "The security team ran a credentialed scan on the server subnet. Read the report, remove false positives and brief the owners.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How scanners work"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Scan types and scoping"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Authenticated versus unauthenticated scans"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Reading a report and removing false positives"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reporting to system owners"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4035",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Ines Duarte - Infrastructure Manager",
+                "request": "The scan of the server subnet finished. Make sense of the report and tell each owner what matters."
+              },
+              "requirements": [
+                "Check the scan was in scope",
+                "Review findings and false positives",
+                "Write an owner summary"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain scan types",
+                  "lesson": 1
+                },
+                {
+                  "title": "Check scope and rules of engagement",
+                  "lesson": 2
+                },
+                {
+                  "title": "Compare credentialed and uncredentialed results",
+                  "lesson": 3
+                },
+                {
+                  "title": "Triage the findings",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "An owner-ready summary of the real findings."
+            }
+          }
+        },
+        {
+          "number": 36,
+          "title": "CVE, CVSS and Risk-Based Prioritisation",
+          "slug": "cve-cvss-and-risk-based-prioritisation",
+          "topics": [
+            "CVE",
+            "CVSS",
+            "EPSS",
+            "CISA KEV",
+            "exposure and context"
+          ],
+          "project": {
+            "slug": "prioritise-200-findings",
+            "title": "Prioritise 200 Findings",
+            "scenario": "The scan found 200 findings and there is time to fix thirty. Rank them using CVSS, exploit data and business context.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Reading a CVE entry"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "CVSS scores and their limits"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Exploit signals: KEV and EPSS"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Business context and exposure"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Building a ranked remediation list"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4036",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Ines Duarte - Infrastructure Manager",
+                "request": "There are 200 findings and time to fix about thirty. Rank them so we fix the riskiest first and explain how."
+              },
+              "requirements": [
+                "Read the CVSS and exploit data",
+                "Add business context",
+                "Produce the top thirty"
+              ],
+              "tasks": [
+                {
+                  "title": "Read a CVE",
+                  "lesson": 1
+                },
+                {
+                  "title": "Interpret CVSS",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check KEV and EPSS",
+                  "lesson": 3
+                },
+                {
+                  "title": "Weigh asset importance",
+                  "lesson": 4
+                },
+                {
+                  "title": "Produce the ranked list",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A ranked top-thirty list with reasons."
+            }
+          }
+        },
+        {
+          "number": 37,
+          "title": "Web Application Security for Defenders",
+          "slug": "web-application-security-for-defenders",
+          "topics": [
+            "OWASP Top 10",
+            "injection",
+            "broken access control",
+            "authentication flaws",
+            "defensive testing"
+          ],
+          "project": {
+            "slug": "review-an-app-against-the-owasp-top-10",
+            "title": "Review an App Against the OWASP Top 10",
+            "scenario": "The company's customer portal is going live. Check its design against the OWASP Top 10 and list defences for each risk.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How web applications work and where they break"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The OWASP Top 10"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Injection and how input handling prevents it"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Broken access control and authentication flaws"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing your own applications safely"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4037",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Tomas Novak - Web Team Lead",
+                "request": "The customer portal launches next month. Check it against the OWASP Top 10 and list the defence for each risk."
+              },
+              "requirements": [
+                "Walk through each OWASP risk",
+                "Mark where we are exposed",
+                "Recommend a fix for each"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain how web apps work",
+                  "lesson": 1
+                },
+                {
+                  "title": "Map the portal to OWASP risks",
+                  "lesson": 2
+                },
+                {
+                  "title": "Review input handling",
+                  "lesson": 3
+                },
+                {
+                  "title": "Review access and login controls",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A review table of OWASP risks, exposure and fixes."
+            }
+          }
+        },
+        {
+          "number": 38,
+          "title": "Secure Software Development",
+          "slug": "secure-software-development",
+          "topics": [
+            "secure SDLC",
+            "threat modelling",
+            "code review",
+            "SAST and DAST",
+            "security requirements"
+          ],
+          "project": {
+            "slug": "add-security-to-our-release-process",
+            "title": "Add Security to Our Release Process",
+            "scenario": "Developers ship weekly with no security checks. Add practical security steps to each stage of their process.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The secure development lifecycle"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Security requirements and threat modelling with STRIDE"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Secure coding practices and code review"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "SAST, DAST and dependency scanning"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Fitting security into CI/CD"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4038",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Tomas Novak - Web Team Lead",
+                "request": "Developers ship weekly with no security checks. Add practical, low-friction security steps to the process."
+              },
+              "requirements": [
+                "Map checks to each stage",
+                "Choose the tools",
+                "Define what blocks a release"
+              ],
+              "tasks": [
+                {
+                  "title": "Describe the secure SDLC",
+                  "lesson": 1
+                },
+                {
+                  "title": "Run a STRIDE exercise",
+                  "lesson": 2
+                },
+                {
+                  "title": "Pick code review checks",
+                  "lesson": 3
+                },
+                {
+                  "title": "Choose scanning tools",
+                  "lesson": 4
+                },
+                {
+                  "title": "Decide blocking rules",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A secure release process with checks at each stage."
+            }
+          }
+        },
+        {
+          "number": 39,
+          "title": "Web Application Defences",
+          "slug": "web-application-defences",
+          "topics": [
+            "WAF",
+            "security headers",
+            "session security",
+            "input validation",
+            "rate limiting"
+          ],
+          "project": {
+            "slug": "harden-the-customer-portal",
+            "title": "Harden the Customer Portal",
+            "scenario": "The portal passed review but headers and sessions are weak. Apply defences and verify them.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Layers of web defence"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Security headers: CSP, HSTS and friends"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Cookies and session management"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Web application firewalls and rules"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Verifying the defences work"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4039",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Tomas Novak - Web Team Lead",
+                "request": "The portal's headers and session cookies are weak. Fix them and show us the proof."
+              },
+              "requirements": [
+                "Set the key security headers",
+                "Secure the session cookies",
+                "Add basic WAF rules"
+              ],
+              "tasks": [
+                {
+                  "title": "Plan the defence layers",
+                  "lesson": 1
+                },
+                {
+                  "title": "Set security headers",
+                  "lesson": 2
+                },
+                {
+                  "title": "Secure session cookies",
+                  "lesson": 3
+                },
+                {
+                  "title": "Add WAF rules",
+                  "lesson": 4
+                },
+                {
+                  "title": "Verify the results",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A before-and-after check of headers, cookies and WAF rules."
+            }
+          }
+        },
+        {
+          "number": 40,
+          "title": "Penetration Testing from the Defender's Side",
+          "slug": "penetration-testing-from-the-defender-s-side",
+          "topics": [
+            "scope and authorisation",
+            "rules of engagement",
+            "test phases",
+            "reading a report",
+            "remediation"
+          ],
+          "project": {
+            "slug": "commission-and-use-a-penetration-test",
+            "title": "Commission and Use a Penetration Test",
+            "scenario": "The company wants its first authorised penetration test. Write the scope, rules and how findings will be tracked.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What penetration testing is and why authorisation is everything"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Scope and rules of engagement"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Phases of a test, from a defender's view"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Reading a penetration test report"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Tracking fixes and retesting"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4040",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Helen Cho - Managing Director",
+                "request": "We want our first authorised penetration test. Prepare the scope and rules and plan how we will act on the report."
+              },
+              "requirements": [
+                "Define scope and exclusions",
+                "Write the rules of engagement",
+                "Plan remediation tracking"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain legal authorisation",
+                  "lesson": 1
+                },
+                {
+                  "title": "Define scope",
+                  "lesson": 2
+                },
+                {
+                  "title": "Describe test phases",
+                  "lesson": 3
+                },
+                {
+                  "title": "Review a sample finding",
+                  "lesson": 4
+                },
+                {
+                  "title": "Plan retesting",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A scope and rules-of-engagement document."
+            }
+          }
+        },
+        {
+          "number": 41,
+          "title": "Secrets, Dependencies and the Supply Chain",
+          "slug": "secrets-dependencies-and-the-supply-chain",
+          "topics": [
+            "secrets management",
+            "dependency scanning",
+            "SBOM",
+            "third-party code",
+            "package trust"
+          ],
+          "project": {
+            "slug": "respond-to-a-leaked-api-key",
+            "title": "Respond to a Leaked API Key",
+            "scenario": "A developer committed a live API key to a repository. Rotate it, find where else it exists and prevent a repeat.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How secrets leak"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Secrets managers and rotation"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Dependencies and known-vulnerable libraries"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Software bills of materials and supply chain risk"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Protecting build pipelines and package sources"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-4041",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Tomas Novak - Web Team Lead",
+                "request": "A live API key was committed to a repository. Rotate it, find any other exposure and stop it happening again."
+              },
+              "requirements": [
+                "Revoke and rotate the key",
+                "Check for other exposed secrets",
+                "Add automatic secret scanning"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain how secrets leak",
+                  "lesson": 1
+                },
+                {
+                  "title": "Rotate the key",
+                  "lesson": 2
+                },
+                {
+                  "title": "Scan dependencies",
+                  "lesson": 3
+                },
+                {
+                  "title": "Describe an SBOM",
+                  "lesson": 4
+                },
+                {
+                  "title": "Add pipeline protections",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "An incident note with rotation steps and preventive controls."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "title": "Identity, Data and Cloud Security",
+      "slug": "identity-data-and-cloud-security",
+      "shortName": "Identity and Cloud",
+      "icon": "Cloud",
+      "modules": [
+        {
+          "number": 42,
+          "title": "Directory and Active Directory Security",
+          "slug": "directory-and-active-directory-security",
+          "topics": [
+            "AD attack paths",
+            "Kerberos",
+            "tiered administration",
+            "GPO security",
+            "AD monitoring"
+          ],
+          "project": {
+            "slug": "reduce-active-directory-risk",
+            "title": "Reduce Active Directory Risk",
+            "scenario": "An audit shows too many domain admins and old service accounts. Tighten the directory and plan monitoring.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why the directory is the crown jewels"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "How Kerberos and NTLM authentication work"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Common AD attack paths and the defences against them"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Tiered administration and protecting admin accounts"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Auditing and monitoring Active Directory"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4042",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Marcus Lee - Internal Auditor",
+                "request": "The audit found 40 domain admins and stale service accounts. Reduce the risk and add monitoring."
+              },
+              "requirements": [
+                "Cut the privileged groups to what is needed",
+                "Fix service account hygiene",
+                "Plan monitoring for key events"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain why AD is a target",
+                  "lesson": 1
+                },
+                {
+                  "title": "Review authentication protocols",
+                  "lesson": 2
+                },
+                {
+                  "title": "Reduce privileged groups",
+                  "lesson": 4
+                },
+                {
+                  "title": "Plan monitoring",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A directory hardening plan with a monitoring list."
+            }
+          }
+        },
+        {
+          "number": 43,
+          "title": "Privileged Access Management",
+          "slug": "privileged-access-management",
+          "topics": [
+            "admin accounts",
+            "just-in-time access",
+            "vaulting",
+            "session recording",
+            "break-glass accounts"
+          ],
+          "project": {
+            "slug": "control-administrator-access",
+            "title": "Control Administrator Access",
+            "scenario": "Admins use their everyday accounts for everything. Design separate admin accounts, a vault and a break-glass process.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why privileged accounts are targeted"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Separating admin and everyday accounts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Password vaults and just-in-time access"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Session recording and review"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Break-glass accounts and emergency access"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4043",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Marcus Lee - Internal Auditor",
+                "request": "Admins work with their daily accounts. Design a safer way to grant and watch administrator access."
+              },
+              "requirements": [
+                "Define separate admin accounts",
+                "Choose vault and JIT controls",
+                "Write the break-glass procedure"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain privilege risk",
+                  "lesson": 1
+                },
+                {
+                  "title": "Split admin accounts",
+                  "lesson": 2
+                },
+                {
+                  "title": "Design vault and JIT",
+                  "lesson": 3
+                },
+                {
+                  "title": "Add session review",
+                  "lesson": 4
+                },
+                {
+                  "title": "Write break-glass",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A privileged access design with a break-glass procedure."
+            }
+          }
+        },
+        {
+          "number": 44,
+          "title": "Data Classification and Loss Prevention",
+          "slug": "data-classification-and-loss-prevention",
+          "topics": [
+            "classification levels",
+            "data discovery",
+            "DLP",
+            "handling rules",
+            "retention"
+          ],
+          "project": {
+            "slug": "classify-the-company-s-data",
+            "title": "Classify the Company's Data",
+            "scenario": "Nobody knows where sensitive data lives. Define labels, find the main stores and set handling rules.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why data classification comes first"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Defining classification levels and owners"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Finding sensitive data"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Data loss prevention controls"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Retention, disposal and handling rules"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4044",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dana Whitfield - HR Manager",
+                "request": "We do not know where personal and financial data lives. Define labels, find the main stores and set simple handling rules."
+              },
+              "requirements": [
+                "Define the labels",
+                "Identify the main data stores",
+                "Write the handling rules"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain classification",
+                  "lesson": 1
+                },
+                {
+                  "title": "Define labels and owners",
+                  "lesson": 2
+                },
+                {
+                  "title": "List data stores",
+                  "lesson": 3
+                },
+                {
+                  "title": "Choose DLP controls",
+                  "lesson": 4
+                },
+                {
+                  "title": "Write handling rules",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A classification scheme with a data map and handling rules."
+            }
+          }
+        },
+        {
+          "number": 45,
+          "title": "Encryption and Key Management",
+          "slug": "encryption-and-key-management",
+          "topics": [
+            "encryption at rest",
+            "encryption in transit",
+            "key lifecycle",
+            "HSM and KMS",
+            "certificate management"
+          ],
+          "project": {
+            "slug": "plan-encryption-for-customer-data",
+            "title": "Plan Encryption for Customer Data",
+            "scenario": "Customer data sits on disks and in backups in plain form. Plan encryption and who holds the keys.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Where encryption applies: at rest, in transit and in use"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Disk, database and file encryption"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Key lifecycle: generate, store, rotate, retire"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Key management services and HSMs"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Certificate management and expiry"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4045",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Tomas Novak - Web Team Lead",
+                "request": "Customer data is stored unencrypted on disk and in backups. Plan encryption and decide who controls the keys."
+              },
+              "requirements": [
+                "List where data needs encryption",
+                "Choose the key storage approach",
+                "Set rotation and expiry rules"
+              ],
+              "tasks": [
+                {
+                  "title": "Map data states",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose encryption methods",
+                  "lesson": 2
+                },
+                {
+                  "title": "Plan key lifecycle",
+                  "lesson": 3
+                },
+                {
+                  "title": "Choose KMS or HSM",
+                  "lesson": 4
+                },
+                {
+                  "title": "Track certificates",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "An encryption plan with key management rules."
+            }
+          }
+        },
+        {
+          "number": 46,
+          "title": "Cloud Security Fundamentals",
+          "slug": "cloud-security-fundamentals",
+          "topics": [
+            "shared responsibility",
+            "cloud misconfiguration",
+            "CSPM",
+            "landing zones",
+            "cloud threats"
+          ],
+          "project": {
+            "slug": "secure-a-first-cloud-workload",
+            "title": "Secure a First Cloud Workload",
+            "scenario": "The company is moving a web app to the cloud. Define who is responsible for what and the first security settings to enable.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The shared responsibility model"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Common cloud misconfigurations"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Network and storage security in the cloud"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Posture management and benchmarks"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Cloud-specific threats"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4046",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Helen Cho - Managing Director",
+                "request": "We are moving the web app to the cloud. Explain what is our job versus the provider's and list the first settings to lock down."
+              },
+              "requirements": [
+                "Split responsibilities",
+                "List the first security settings",
+                "Plan configuration checks"
+              ],
+              "tasks": [
+                {
+                  "title": "Describe shared responsibility",
+                  "lesson": 1
+                },
+                {
+                  "title": "List misconfigurations to avoid",
+                  "lesson": 2
+                },
+                {
+                  "title": "Secure storage and networks",
+                  "lesson": 3
+                },
+                {
+                  "title": "Choose a benchmark",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A responsibility table and a first-settings checklist."
+            }
+          }
+        },
+        {
+          "number": 47,
+          "title": "Cloud Identity and Monitoring",
+          "slug": "cloud-identity-and-monitoring",
+          "topics": [
+            "cloud IAM",
+            "roles and policies",
+            "MFA",
+            "cloud audit logs",
+            "alerts"
+          ],
+          "project": {
+            "slug": "lock-down-cloud-permissions",
+            "title": "Lock Down Cloud Permissions",
+            "scenario": "A cloud account has wide permissions and no audit trail. Fix its identities and turn on activity logging and alerts.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Cloud identity and access management basics"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Roles, policies and least privilege"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Protecting the root and admin accounts"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Cloud audit logging"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Alerts for risky activity"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4047",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Marcus Lee - Internal Auditor",
+                "request": "The cloud account has broad permissions and no audit logging. Fix both and set alerts for risky actions."
+              },
+              "requirements": [
+                "Reduce excess permissions",
+                "Protect the root account",
+                "Turn on logs and key alerts"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain cloud IAM",
+                  "lesson": 1
+                },
+                {
+                  "title": "Apply least privilege",
+                  "lesson": 2
+                },
+                {
+                  "title": "Protect the root account",
+                  "lesson": 3
+                },
+                {
+                  "title": "Enable audit logs",
+                  "lesson": 4
+                },
+                {
+                  "title": "Create alerts",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A permissions review with logging and alerts enabled."
+            }
+          }
+        },
+        {
+          "number": 48,
+          "title": "Container and Kubernetes Security",
+          "slug": "container-and-kubernetes-security",
+          "topics": [
+            "image security",
+            "runtime controls",
+            "Kubernetes RBAC",
+            "secrets",
+            "network policy"
+          ],
+          "project": {
+            "slug": "review-a-container-deployment",
+            "title": "Review a Container Deployment",
+            "scenario": "The team deploys containers from public images. Review the images, permissions and network rules for risk.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Containers and what they isolate"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Image scanning and trusted registries"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Running containers with least privilege"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Kubernetes RBAC, secrets and network policy"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Runtime monitoring"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4048",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Tomas Novak - Web Team Lead",
+                "request": "The team pulls public images and runs them as root. Review the setup and recommend safer practice."
+              },
+              "requirements": [
+                "Review image sources",
+                "Check runtime privileges",
+                "Review network policy"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain isolation limits",
+                  "lesson": 1
+                },
+                {
+                  "title": "Scan images",
+                  "lesson": 2
+                },
+                {
+                  "title": "Drop container privileges",
+                  "lesson": 3
+                },
+                {
+                  "title": "Review RBAC and policy",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A review of the deployment with recommended changes."
+            }
+          }
+        },
+        {
+          "number": 49,
+          "title": "Backup, Resilience and Recovery Security",
+          "slug": "backup-resilience-and-recovery-security",
+          "topics": [
+            "3-2-1 backups",
+            "immutable backups",
+            "ransomware resilience",
+            "restore testing",
+            "RTO and RPO"
+          ],
+          "project": {
+            "slug": "make-backups-ransomware-safe",
+            "title": "Make Backups Ransomware-Safe",
+            "scenario": "Backups are on the same network as the servers. Redesign them so ransomware cannot destroy them, and prove a restore works.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why backups are the last line of defence"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The 3-2-1 rule and immutable backups"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "RTO, RPO and what the business needs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Protecting backup systems and credentials"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing restores"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-4049",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Priya Nair - Chief Operating Officer",
+                "request": "Our backups sit on the same network as the servers. Make them safe from ransomware and prove we can restore."
+              },
+              "requirements": [
+                "Separate and protect backup systems",
+                "Choose immutable storage",
+                "Test and record a restore"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain backup roles",
+                  "lesson": 1
+                },
+                {
+                  "title": "Apply 3-2-1",
+                  "lesson": 2
+                },
+                {
+                  "title": "Set RTO and RPO",
+                  "lesson": 3
+                },
+                {
+                  "title": "Protect backup access",
+                  "lesson": 4
+                },
+                {
+                  "title": "Test a restore",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A backup redesign with a recorded restore test."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "title": "Incident Response and Forensics",
+      "slug": "incident-response-and-forensics",
+      "shortName": "Incident Response",
+      "icon": "Route",
+      "modules": [
+        {
+          "number": 50,
+          "title": "The Incident Response Lifecycle",
+          "slug": "the-incident-response-lifecycle",
+          "topics": [
+            "NIST SP 800-61",
+            "preparation",
+            "detection and analysis",
+            "containment",
+            "lessons learned"
+          ],
+          "project": {
+            "slug": "write-the-incident-response-plan",
+            "title": "Write the Incident Response Plan",
+            "scenario": "The company has no written incident plan. Write one covering roles, steps and who to call.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What an incident is"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The lifecycle: preparation, detection, containment, recovery"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Roles, contacts and communication"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Severity levels and escalation"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Writing and testing the plan"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4050",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Helen Cho - Managing Director",
+                "request": "We have no written plan for a security incident. Write one with clear roles, steps and contacts."
+              },
+              "requirements": [
+                "Define roles and contacts",
+                "Define severity levels",
+                "Describe the steps in order"
+              ],
+              "tasks": [
+                {
+                  "title": "Define an incident",
+                  "lesson": 1
+                },
+                {
+                  "title": "Walk through the lifecycle",
+                  "lesson": 2
+                },
+                {
+                  "title": "Assign roles",
+                  "lesson": 3
+                },
+                {
+                  "title": "Define severity",
+                  "lesson": 4
+                },
+                {
+                  "title": "Test the plan on paper",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A one-page-per-stage incident response plan."
+            }
+          }
+        },
+        {
+          "number": 51,
+          "title": "Containment, Eradication and Recovery",
+          "slug": "containment-eradication-and-recovery",
+          "topics": [
+            "isolation",
+            "account lockdown",
+            "evidence preservation",
+            "eradication",
+            "recovery"
+          ],
+          "project": {
+            "slug": "contain-a-compromised-account",
+            "title": "Contain a Compromised Account",
+            "scenario": "A staff account is signing in from two countries. Contain it, remove any persistence and restore normal access.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Containment strategies and their trade-offs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Isolating hosts and accounts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Preserving evidence while acting"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Eradication: removing the cause"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Recovery and returning to normal"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-4051",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "SOC Queue - Auto-generated",
+                "request": "A staff account is signing in from two countries within minutes. Contain it and restore it safely."
+              },
+              "requirements": [
+                "Contain the account and sessions",
+                "Check for persistence",
+                "Restore access and record the steps"
+              ],
+              "tasks": [
+                {
+                  "title": "Compare containment options",
+                  "lesson": 1
+                },
+                {
+                  "title": "Isolate the account",
+                  "lesson": 2
+                },
+                {
+                  "title": "Preserve evidence",
+                  "lesson": 3
+                },
+                {
+                  "title": "Eradicate persistence",
+                  "lesson": 4
+                },
+                {
+                  "title": "Recover safely",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "An incident timeline with containment and recovery actions."
+            }
+          }
+        },
+        {
+          "number": 52,
+          "title": "Digital Forensics Basics",
+          "slug": "digital-forensics-basics",
+          "topics": [
+            "order of volatility",
+            "chain of custody",
+            "disk imaging",
+            "memory",
+            "write blockers"
+          ],
+          "project": {
+            "slug": "preserve-evidence-from-a-laptop",
+            "title": "Preserve Evidence from a Laptop",
+            "scenario": "A laptop is suspected in a data leak. Collect evidence correctly so it holds up in an HR or legal process.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What digital forensics is for"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Order of volatility and evidence handling"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Chain of custody and documentation"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Disk and memory acquisition"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Hashing and verifying evidence"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-4052",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Dana Whitfield - HR Manager",
+                "request": "A laptop may be linked to a data leak. Collect evidence correctly so it can be used if needed."
+              },
+              "requirements": [
+                "Record the chain of custody",
+                "Plan acquisition in the right order",
+                "Hash and verify the copies"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain forensic goals",
+                  "lesson": 1
+                },
+                {
+                  "title": "Order the evidence by volatility",
+                  "lesson": 2
+                },
+                {
+                  "title": "Complete a custody form",
+                  "lesson": 3
+                },
+                {
+                  "title": "Plan disk and memory capture",
+                  "lesson": 4
+                },
+                {
+                  "title": "Hash the evidence",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A custody record and an acquisition plan."
+            }
+          }
+        },
+        {
+          "number": 53,
+          "title": "Malware Triage and Safe Analysis",
+          "slug": "malware-triage-and-safe-analysis",
+          "topics": [
+            "static triage",
+            "sandboxes",
+            "strings and hashes",
+            "safe handling",
+            "reporting"
+          ],
+          "project": {
+            "slug": "triage-a-suspicious-attachment",
+            "title": "Triage a Suspicious Attachment",
+            "scenario": "A suspicious attachment reached a mailbox. Analyse it safely in an isolated environment and report what it does.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Safe handling and an isolated analysis lab"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Hashes, reputation and file type checks"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Static analysis: strings and metadata"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Sandbox and behaviour reports"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Writing the triage report and indicators"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-4053",
+                "type": "INC",
+                "priority": "Normal",
+                "requester": "SOC Queue - Auto-generated",
+                "request": "A suspicious attachment reached a mailbox. Analyse it safely and give us indicators to block."
+              },
+              "requirements": [
+                "Handle the file safely",
+                "Gather static and sandbox results",
+                "List indicators to block"
+              ],
+              "tasks": [
+                {
+                  "title": "Set up safe handling",
+                  "lesson": 1
+                },
+                {
+                  "title": "Hash and look up the file",
+                  "lesson": 2
+                },
+                {
+                  "title": "Review strings",
+                  "lesson": 3
+                },
+                {
+                  "title": "Read a sandbox report",
+                  "lesson": 4
+                },
+                {
+                  "title": "Write indicators",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A triage report with indicators of compromise."
+            }
+          }
+        },
+        {
+          "number": 54,
+          "title": "Responding to Ransomware",
+          "slug": "responding-to-ransomware",
+          "topics": [
+            "detection signs",
+            "isolation",
+            "decision making",
+            "recovery",
+            "communication"
+          ],
+          "project": {
+            "slug": "run-a-ransomware-response",
+            "title": "Run a Ransomware Response",
+            "scenario": "Files on a shared drive are being encrypted right now. Work through containment, communication and recovery in order.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How a ransomware incident looks in the first hour"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Immediate containment"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Deciding who to tell and when"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Recovery from backups"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Review and prevention"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-4054",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Priya Nair - Chief Operating Officer",
+                "request": "Files on the shared drive are being encrypted right now. Walk us through the response step by step."
+              },
+              "requirements": [
+                "Contain the spread",
+                "Decide on communication",
+                "Plan recovery from backups"
+              ],
+              "tasks": [
+                {
+                  "title": "Recognise the signs",
+                  "lesson": 1
+                },
+                {
+                  "title": "Contain quickly",
+                  "lesson": 2
+                },
+                {
+                  "title": "Plan communications",
+                  "lesson": 3
+                },
+                {
+                  "title": "Recover from backups",
+                  "lesson": 4
+                },
+                {
+                  "title": "Capture lessons",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A response timeline with decisions and recovery steps."
+            }
+          }
+        },
+        {
+          "number": 55,
+          "title": "Business Continuity and Disaster Recovery",
+          "slug": "business-continuity-and-disaster-recovery",
+          "topics": [
+            "business impact analysis",
+            "BCP",
+            "DR plans",
+            "failover",
+            "exercises"
+          ],
+          "project": {
+            "slug": "write-a-recovery-plan-for-one-system",
+            "title": "Write a Recovery Plan for One System",
+            "scenario": "The order system is critical. Do a short impact analysis and write the recovery plan with targets.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Business continuity versus disaster recovery"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Business impact analysis"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Recovery strategies and sites"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Writing a recovery plan"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing with exercises"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4055",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Aisha Rahman - Operations Director",
+                "request": "The order system is critical to us. Work out what is lost if it is down and write a plan to recover it."
+              },
+              "requirements": [
+                "Complete a simple impact analysis",
+                "Set recovery targets",
+                "Write recovery steps"
+              ],
+              "tasks": [
+                {
+                  "title": "Distinguish BCP and DR",
+                  "lesson": 1
+                },
+                {
+                  "title": "Complete an impact analysis",
+                  "lesson": 2
+                },
+                {
+                  "title": "Choose a strategy",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write recovery steps",
+                  "lesson": 4
+                },
+                {
+                  "title": "Plan a test",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A recovery plan with impact analysis and targets."
+            }
+          }
+        },
+        {
+          "number": 56,
+          "title": "Forensic Timelines and Reporting",
+          "slug": "forensic-timelines-and-reporting",
+          "topics": [
+            "timeline building",
+            "log correlation",
+            "evidence summaries",
+            "root cause",
+            "executive reporting"
+          ],
+          "project": {
+            "slug": "reconstruct-an-incident-timeline",
+            "title": "Reconstruct an Incident Timeline",
+            "scenario": "Evidence from several systems must be turned into one timeline and a report for management.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why timelines matter"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Collecting events from many sources"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Correlating and ordering events"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Finding root cause"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Writing the technical and executive reports"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4056",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Helen Cho - Managing Director",
+                "request": "Turn evidence from the firewall, server and laptop into one clear timeline and a management report."
+              },
+              "requirements": [
+                "Build the timeline",
+                "Identify the root cause",
+                "Write the report for management"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain timelines",
+                  "lesson": 1
+                },
+                {
+                  "title": "Collect the events",
+                  "lesson": 2
+                },
+                {
+                  "title": "Order and correlate them",
+                  "lesson": 3
+                },
+                {
+                  "title": "State the root cause",
+                  "lesson": 4
+                },
+                {
+                  "title": "Write the reports",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A timeline and a report for management."
+            }
+          }
+        },
+        {
+          "number": 57,
+          "title": "Tabletop Exercises and Lessons Learned",
+          "slug": "tabletop-exercises-and-lessons-learned",
+          "topics": [
+            "exercise design",
+            "scenarios",
+            "injects",
+            "after-action reviews",
+            "improvement tracking"
+          ],
+          "project": {
+            "slug": "run-a-tabletop-exercise",
+            "title": "Run a Tabletop Exercise",
+            "scenario": "Leadership wants to rehearse a data breach. Design and run a short exercise and record improvements.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why rehearse incident response"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Designing a scenario and injects"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Facilitating the exercise"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "After-action reviews"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Tracking improvements"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4057",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Helen Cho - Managing Director",
+                "request": "Leadership wants to rehearse a data breach. Prepare a short exercise and record what we should improve."
+              },
+              "requirements": [
+                "Write the scenario and injects",
+                "Run and record the discussion",
+                "List improvements with owners"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain exercise goals",
+                  "lesson": 1
+                },
+                {
+                  "title": "Write a scenario",
+                  "lesson": 2
+                },
+                {
+                  "title": "Facilitate the exercise",
+                  "lesson": 3
+                },
+                {
+                  "title": "Hold an after-action review",
+                  "lesson": 4
+                },
+                {
+                  "title": "Track improvements",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "An exercise plan and an improvement list with owners."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "title": "Risk, Compliance and Careers",
+      "slug": "risk-compliance-and-careers",
+      "shortName": "Risk and Careers",
+      "icon": "ClipboardList",
+      "modules": [
+        {
+          "number": 58,
+          "title": "Risk Assessment and Management",
+          "slug": "risk-assessment-and-management",
+          "topics": [
+            "asset valuation",
+            "likelihood and impact",
+            "risk registers",
+            "treatment options",
+            "risk appetite"
+          ],
+          "project": {
+            "slug": "build-a-risk-register",
+            "title": "Build a Risk Register",
+            "scenario": "The board asks for the top ten security risks. Score them and recommend how to treat each.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What risk management is"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Identifying assets, threats and vulnerabilities"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Scoring likelihood and impact"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Treatment: reduce, accept, transfer, avoid"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Keeping a risk register"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4058",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Nair - Chief Operating Officer",
+                "request": "The board wants our top ten security risks, scored, with a plan for each."
+              },
+              "requirements": [
+                "List and score ten risks",
+                "Choose a treatment for each",
+                "Present the register"
+              ],
+              "tasks": [
+                {
+                  "title": "Define risk terms",
+                  "lesson": 1
+                },
+                {
+                  "title": "Identify risks",
+                  "lesson": 2
+                },
+                {
+                  "title": "Score them",
+                  "lesson": 3
+                },
+                {
+                  "title": "Choose treatments",
+                  "lesson": 4
+                },
+                {
+                  "title": "Build the register",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A scored risk register of ten risks."
+            }
+          }
+        },
+        {
+          "number": 59,
+          "title": "Compliance and Regulations",
+          "slug": "compliance-and-regulations",
+          "topics": [
+            "GDPR",
+            "PCI DSS",
+            "HIPAA",
+            "SOC 2",
+            "audit evidence"
+          ],
+          "project": {
+            "slug": "prepare-for-a-compliance-audit",
+            "title": "Prepare for a Compliance Audit",
+            "scenario": "A customer asks for proof of SOC 2 and PCI DSS compliance. Gather the evidence and find the gaps.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why compliance exists and what it is not"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Privacy law and GDPR basics"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Industry standards: PCI DSS and HIPAA"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "SOC 2 and customer assurance"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Collecting audit evidence"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4059",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Marcus Lee - Internal Auditor",
+                "request": "A customer wants proof of SOC 2 and PCI DSS compliance. Collect the evidence and list the gaps."
+              },
+              "requirements": [
+                "Map controls to requirements",
+                "Collect evidence",
+                "List and rank the gaps"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain compliance",
+                  "lesson": 1
+                },
+                {
+                  "title": "Summarise GDPR duties",
+                  "lesson": 2
+                },
+                {
+                  "title": "Map PCI DSS controls",
+                  "lesson": 3
+                },
+                {
+                  "title": "Gather SOC 2 evidence",
+                  "lesson": 4
+                },
+                {
+                  "title": "List gaps",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "An evidence list with a ranked gap list."
+            }
+          }
+        },
+        {
+          "number": 60,
+          "title": "Security Awareness and Culture",
+          "slug": "security-awareness-and-culture",
+          "topics": [
+            "awareness programmes",
+            "phishing simulations",
+            "measuring behaviour",
+            "positive reporting culture",
+            "onboarding"
+          ],
+          "project": {
+            "slug": "launch-an-awareness-programme",
+            "title": "Launch an Awareness Programme",
+            "scenario": "Staff clicked on a phishing test. Plan a year of short training and measure whether behaviour improves.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What awareness training can and cannot do"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Designing short effective training"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Phishing simulations done fairly"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Measuring behaviour"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Building a reporting culture"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4060",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dana Whitfield - HR Manager",
+                "request": "Many staff clicked a phishing test. Plan awareness training that helps rather than blames."
+              },
+              "requirements": [
+                "Choose topics for the year",
+                "Plan simulations",
+                "Define measures of success"
+              ],
+              "tasks": [
+                {
+                  "title": "Set programme goals",
+                  "lesson": 1
+                },
+                {
+                  "title": "Design a module",
+                  "lesson": 2
+                },
+                {
+                  "title": "Plan fair simulations",
+                  "lesson": 3
+                },
+                {
+                  "title": "Choose metrics",
+                  "lesson": 4
+                },
+                {
+                  "title": "Encourage reporting",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A twelve-month awareness plan with measures."
+            }
+          }
+        },
+        {
+          "number": 61,
+          "title": "Third-Party and Vendor Risk",
+          "slug": "third-party-and-vendor-risk",
+          "topics": [
+            "vendor assessments",
+            "contracts",
+            "questionnaires",
+            "shared access",
+            "offboarding"
+          ],
+          "project": {
+            "slug": "assess-a-new-vendor",
+            "title": "Assess a New Vendor",
+            "scenario": "A payroll vendor will hold employee data. Assess its security before the contract is signed.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why vendors are part of your attack surface"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Security questionnaires and evidence"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Contract clauses that matter"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Limiting vendor access"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Monitoring and offboarding vendors"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4061",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Lucy Barnes - Procurement",
+                "request": "A payroll vendor will hold employee data. Assess its security before we sign."
+              },
+              "requirements": [
+                "Choose the due diligence questions",
+                "Review the evidence they provide",
+                "Recommend approve, conditions or reject"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain vendor risk",
+                  "lesson": 1
+                },
+                {
+                  "title": "Select questions",
+                  "lesson": 2
+                },
+                {
+                  "title": "Review contract clauses",
+                  "lesson": 3
+                },
+                {
+                  "title": "Limit access",
+                  "lesson": 4
+                },
+                {
+                  "title": "Plan offboarding",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A vendor assessment with a recommendation."
+            }
+          }
+        },
+        {
+          "number": 62,
+          "title": "Security Communication and Reporting",
+          "slug": "security-communication-and-reporting",
+          "topics": [
+            "writing for audiences",
+            "metrics",
+            "dashboards",
+            "incident reports",
+            "presenting risk"
+          ],
+          "project": {
+            "slug": "report-security-to-the-board",
+            "title": "Report Security to the Board",
+            "scenario": "The board meets next week. Prepare a short, honest report on our security position with a few useful measures.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Know your audience"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Choosing meaningful security metrics"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Writing clear incident and risk reports"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Dashboards and visual reporting"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Presenting and answering questions"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4062",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Helen Cho - Managing Director",
+                "request": "The board meets next week. Give them a short, honest view of our security position."
+              },
+              "requirements": [
+                "Pick five measures",
+                "Write the summary",
+                "Prepare for questions"
+              ],
+              "tasks": [
+                {
+                  "title": "Identify audiences",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose metrics",
+                  "lesson": 2
+                },
+                {
+                  "title": "Write a report",
+                  "lesson": 3
+                },
+                {
+                  "title": "Make a dashboard",
+                  "lesson": 4
+                },
+                {
+                  "title": "Practise the presentation",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A one-page board report with five measures."
+            }
+          }
+        },
+        {
+          "number": 63,
+          "title": "Cybersecurity Careers and Certification",
+          "slug": "cybersecurity-careers-and-certification",
+          "topics": [
+            "junior roles",
+            "Security+, CySA+ and CISSP",
+            "building a portfolio",
+            "interview preparation",
+            "continuing learning"
+          ],
+          "project": {
+            "slug": "plan-your-first-security-role",
+            "title": "Plan Your First Security Role",
+            "scenario": "You are applying for a junior security analyst role. Build a portfolio, a study plan and answers to common questions.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The security job market and entry roles"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Certifications and what each proves"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Building a portfolio from labs and write-ups"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Interview preparation"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Planning continued learning"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-4063",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Ben Alvarez - Security Team Lead",
+                "request": "We have a junior analyst opening. Show how a candidate with your background would present themselves."
+              },
+              "requirements": [
+                "Choose a target role and certification",
+                "List portfolio items from your labs",
+                "Prepare interview answers"
+              ],
+              "tasks": [
+                {
+                  "title": "Compare entry-level roles",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose certifications",
+                  "lesson": 2
+                },
+                {
+                  "title": "Build the portfolio",
+                  "lesson": 3
+                },
+                {
+                  "title": "Prepare interview answers",
+                  "lesson": 4
+                },
+                {
+                  "title": "Make a study plan",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "notepad"
+              ],
+              "deliverable": "A career plan with portfolio list and study plan."
+            }
+          }
+        }
+      ]
+    }
+  ]
 }
