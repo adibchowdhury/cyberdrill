@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: b161c9ee47fd7e21d0077f46501d3674b9258a64
+commit: 10d0dd23bede0630ed74a653fee65c5d66b13905
 
-- Lesson markdown only. No secrets, raw HTML, scripts, links or new dependencies. The lesson on disabling trunk negotiation is security hardening, not a risk.
+- No secrets, injection, auth or session changes, new dependencies or personal data found. Lesson text only (network 17).

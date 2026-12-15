@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: c43ebb9328decc2e0bb8266a4473c3b9fd99c5f8
+commit: 24ce42d0c0918c564aa7d550c4a40d939c143bda
 
-Simulator code only. The registry is an in-memory simulated state with no real registry, network, storage, eval or HTML injection use (no dangerouslySetInnerHTML, fetch or localStorage in the new window or context changes). No auth, Supabase, dependency or env changes. Tests added in lib/sim/run-sim-tests.ts.
+- No secrets, injection, auth or session changes, new dependencies or personal data found. Simulator code only: registry values live in a local object, no eval, no HTML injection, no auth use.

@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: f0c79937e7d22b97888737275bc1aa99b10976c3
+commit: 8d30a4f11e784b6023e8f19010e971b712efdbe9
 
-- Simulator firmware window, fleet state, project and tests. All state is in-browser simulated data; no network calls, dangerouslySetInnerHTML, eval, storage keys or secrets found in the diff.
-- No new dependencies. No protected files changed.
+- No secrets, injection, auth or session changes, new dependencies or personal data found. Simulator code only: no network, storage, HTML injection or auth use; the sim password is the existing fictional constant.

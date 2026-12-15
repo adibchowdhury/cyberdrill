@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 76338f6d4ecf08ac32247976301828be1627553a
+commit: d37c80006eee2259573935255218abd1cc4dd734
 
-- Re-reviewed after head change. Lesson markdown only. Share permissions advice is sound (check Get-SmbShareAccess, remove Everyone, use NTFS permissions). No raw HTML, links or secrets.
+- No secrets, injection, auth or session changes, new dependencies or personal data found. Lesson text plus backlog tick; share permission defaults explained.

@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: e4cf4151332e0280284b1931458034e687657b62
+commit: e7229dbdfda77dcb52bb436e83f59f701dea0e93
 
-- Lesson markdown and a backlog tick. No raw HTML, scripts or untrusted links. The packet-capture section carries an authorisation and data-handling warning. Nothing dangerous taught without context.
+- No secrets, injection, auth or session changes, new dependencies or personal data found. Lesson text plus backlog tick.
