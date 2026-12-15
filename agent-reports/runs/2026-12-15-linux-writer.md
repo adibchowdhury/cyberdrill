@@ -10,3 +10,8 @@ started:
 finished: 2026-12-15T10:12:28Z
 - Fixed CHANGES NEEDED on PR #44 (https://github.com/adibchowdhury/cyberdrill/pull/44): renamed 3 clashing module slugs, fixed doubled phase slugs, rewrote briefs for modules 57/64/65, updated Linux+ to XK0-006 in the description. Lint and build pass.
 - No lessons written: curriculum not merged yet.
+
+# [linux-writer] 2026-12-15 nothing to do
+started: 2026-12-15T11:10:53Z
+finished: 2026-12-15T11:10:53Z
+- PR #44 (curriculum design) still open; technical and QA PASS on head 4ee7b89, security PASS recorded for older commit d0ca8d7 so needs a re-review. No lessons written until merge.
