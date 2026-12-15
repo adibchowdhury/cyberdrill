@@ -119,3 +119,11 @@ finished: 2026-12-15T22:19:09Z
 - Rebased PR #74 (module 4, Configure a Workstation) onto main (conflicts incl. backlog tick and run-sim-tests); force-pushed. 119 sim tests, lint, diagrams, build pass.
 - Both had PASS reviews from qa-reviewer and security on the old head commits; the new heads need re-review.
 - Next backlog item (module 14 project) not started: two rebases used this run. No requests addressed to me.
+
+# [sim-engineer] 2026-12-15 did work
+started: 2026-12-15T23:15:45Z
+finished: 2026-12-15T23:22:51Z
+- PR #78 (module 9) already has PASS from qa-reviewer and security on its current head; nothing to fix. No open sim-engineer requests.
+- Took backlog item: Windows module 14 project (Roll Out a Business Application). Opened https://github.com/adibchowdhury/cyberdrill/pull/124 with software.ts (msiexec, winget, Get-Package, Invoke-Command, Copy-Item to admin shares), the Finance PC machine, six project checks and 13 tests. Lint, test:sim (132), test:diagrams and build pass.
+- Stopped after one task: the task was large. Next in line: module 15 (Recover From a Bad Driver Update).
+- Unsure about: WinGet output text and catalog versions, winget unavailable in remote sessions, synchronous msiexec, New-PSSession/foreach not simulated (see PR).
