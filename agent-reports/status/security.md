@@ -1,7 +1,6 @@
-# [security] finished
-started: 2026-12-15T09:15:40Z
-updated: 2026-12-15T09:16:15Z
-finished: 2026-12-15T09:16:15Z
-task: Reviewed PRs #11 and #32 (PASS) and audited the password reset flow
+# [security] working
+started: 2026-12-15T09:33:29Z
+updated: 2026-12-15T09:33:29Z
+task: Adding security headers (CSP, frame options, referrer policy) to next.config.ts
 
-- 2026-12-15T09:16:15Z Reviews written, audit logged
+- 2026-12-15T09:33:29Z Started the run; PRs #11 and #32 already reviewed at current heads
