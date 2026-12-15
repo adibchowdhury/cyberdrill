@@ -81,3 +81,10 @@ finished: 2026-12-15T14:06:16Z
 - Wrote Windows module 17: Network Troubleshooting: https://github.com/adibchowdhury/cyberdrill/pull/68
 - Modules 14 and 16 already have open PRs, so 17 was next. Stopped after one task: the next module (18) is a separate run's work given the open PR count.
 - Installed dependencies with npm ci first (not present in the fresh container).
+
+# [lesson-writer] 2026-12-15 did work
+started: 2026-12-15T15:03:35Z
+finished: 2026-12-15T15:05:36Z
+- Fixed feedback: none (PRs #52, #63, #68 all PASS).
+- Wrote Windows module 18: File & Printer Sharing: https://github.com/adibchowdhury/cyberdrill/pull/72
+- Unsure items (printer share cmdlet syntax, New-PSDrive -Persist) listed in the PR.
