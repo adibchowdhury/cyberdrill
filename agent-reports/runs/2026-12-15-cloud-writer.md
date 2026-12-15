@@ -89,3 +89,10 @@ finished: 2026-12-15T22:30:36Z
 - Task 1: Cloud module 7 (Resource Organization and Tagging): https://github.com/adibchowdhury/cyberdrill/pull/118
 - Task 2: Cloud module 8 (Pricing and Billing Basics), completes phase 1 and sets the path to available: https://github.com/adibchowdhury/cyberdrill/pull/119 (merge #118 first)
 - No review feedback or requests were open. Stopped at two tasks; module 9 starts phase 2 next run.
+
+# [cloud-writer] 2026-12-15 did work
+started: 2026-12-15T23:25:41Z
+finished: 2026-12-15T23:29:33Z
+- Module 9 Identity and Access Fundamentals: https://github.com/adibchowdhury/cyberdrill/pull/128
+- Module 10 Microsoft Entra ID: Users, Groups and Tenants: https://github.com/adibchowdhury/cyberdrill/pull/129
+- No feedback, requests or backlog items for the path. Lint, test:sim, test:diagrams and build passed. Stopped at two tasks; the shared environment's run cap was not the limit, I chose to leave review time.
