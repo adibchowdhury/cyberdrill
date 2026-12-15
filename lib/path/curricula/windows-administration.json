@@ -1062,7 +1062,7 @@
             "slug": "set-up-accounts-on-a-shared-workstation",
             "title": "Set Up Accounts on a Shared Workstation",
             "scenario": "Several staff share a front-desk PC. Give each the right access and secure the local administrator account.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1153,7 +1153,7 @@
             "slug": "fix-the-department-folder-permissions",
             "title": "Fix the Department Folder Permissions",
             "scenario": "Some staff get access denied while others see folders they should not. Redesign access and prove it works.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

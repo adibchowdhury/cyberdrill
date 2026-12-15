@@ -1,4 +1,5 @@
 import { resolveConsoleCommand } from "./admin";
+import { netAccountCommand } from "./accounts";
 import { reduce } from "./engine";
 import { cmdNotRecognized, formatCmdDate, formatNumber, padLeft } from "./format";
 import { applyFs, childrenOf, cmdFsError, driveOf, listingError, lookup, normalizePath, readContent } from "./fs";
@@ -105,6 +106,8 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
     return fail(scQuery(state, args[1]));
   }
   if (command === "net") {
+    const account = netAccountCommand(state, tokenize(statement).slice(1));
+    if (account) return { cwd, lines: account.lines, actions, clear: false, exit: false, state: account.state };
     const verb = args[0]?.toLowerCase();
     const name = args[1];
     if ((verb !== "start" && verb !== "stop") || !name) return fail(["The syntax of this command is:", "", "NET START [service]", "NET STOP [service]"]);
@@ -242,8 +245,8 @@ function icaclsCommand(state: MachineState, cwd: string, stamp: string, flags: R
   const spec = flags.positional[1];
   const inheritance = flags.named.get("inheritance") as "e" | "d" | "r" | undefined;
   if (!spec && !inheritance && !flags.has("reset")) {
-    const lines = [found.path];
-    for (const ace of found.node.acl.filter((item) => !item.inheritOnly)) lines.push(`  ${icaclsAce(ace)}`);
+    const visible = found.node.acl.filter((item) => !item.inheritOnly).map(icaclsAce);
+    const lines = visible.length ? visible.map((text, index) => (index === 0 ? `${found.path} ${text}` : `${" ".repeat(found.path.length + 1)}${text}`)) : [found.path];
     lines.push("", "Successfully processed 1 files; Failed processing 0 files");
     return { cwd, lines, actions: [] as Action[], clear: false, exit: false };
   }
@@ -253,6 +256,7 @@ function icaclsCommand(state: MachineState, cwd: string, stamp: string, flags: R
     cwd,
     grant: flags.has("grant") ? spec : undefined,
     deny: flags.has("deny") ? spec : undefined,
+    replace: flags.named.get("grant")?.toLowerCase() === "r",
     removePrincipal: flags.has("remove") ? spec : undefined,
     setOwner: flags.has("setowner") ? spec : undefined,
     inheritance,
@@ -375,7 +379,7 @@ function helpLines() {
     "PING       Sends ICMP echo requests.",
     "NETSH      Shows IPv4 interface configuration.",
     "SC         Queries service status.",
-    "NET        Starts or stops a service.",
+    "NET        Manages services, users, local groups and account policy.",
     "SYSTEMINFO Displays system information.",
     "ATTRIB     Displays or changes file attributes.",
     "ICACLS     Displays or modifies discretionary access lists.",

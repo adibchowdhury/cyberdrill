@@ -47,17 +47,46 @@ export type MergedPr = { number: number; title: string; url: string; author: Age
 export type BacklogItem = { text: string; done: boolean };
 export type Backlog = Record<string, BacklogItem[]>;
 
+/** A request from one agent to another, filed on the agent-reports branch (see the conventions). */
+export type AgentRequest = {
+  title: string;
+  to: AgentId;
+  from: AgentId | null;
+  status: "open" | "taken" | "done" | "declined";
+  pr: number | null;
+  /** UTC date it was filed, from its file name. */
+  filed: string;
+  url: string;
+};
+
+export function parseRequest(path: string, text: string): AgentRequest | null {
+  const field = (name: string) => new RegExp(`^${name}:\\s*(.+)$`, "im").exec(text)?.[1].trim() ?? "";
+  const to = field("to");
+  const from = field("from");
+  const status = field("status").toLowerCase();
+  if (!isAgentId(to) || !["open", "taken", "done", "declined"].includes(status)) return null;
+  return {
+    title: /^#\s*(.+)$/m.exec(text)?.[1].trim() ?? path,
+    to,
+    from: isAgentId(from) ? from : null,
+    status: status as AgentRequest["status"],
+    pr: Number(/#?(\d+)/.exec(field("pr"))?.[1]) || null,
+    filed: /(\d{4}-\d{2}-\d{2})/.exec(path)?.[1] ?? "",
+    url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${path}`,
+  };
+}
+
 export type HqData = {
   fetchedAt: string;
   runs: RunLog[];
   prs: AgentPr[];
   backlog: Backlog;
   report: { date: string; text: string; url: string } | null;
-  /** The visionary's latest memo. */
-  vision: { date: string; text: string; url: string } | null;
   live: Partial<Record<AgentId, LiveStatus>>;
   /** Agent pull requests merged recently (from the last 50 closed), newest first. */
   merged: MergedPr[];
+  /** Requests between agents filed in the last 30 days, oldest first. */
+  requests: AgentRequest[];
   errors: string[];
 };
 
@@ -74,11 +103,53 @@ const RAW = `https://raw.githubusercontent.com/${HQ_REPO}`;
 export const repoUrl = `https://github.com/${HQ_REPO}`;
 export const reportsUrl = `${repoUrl}/tree/${HQ_REPORTS_BRANCH}/agent-reports`;
 
+type Cached = { etag: string | null; body: unknown };
+
+function readCache(url: string): Cached | null {
+  try {
+    const text = window.localStorage.getItem(`hq-cache:${url}`);
+    return text ? (JSON.parse(text) as Cached) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(url: string, value: Cached) {
+  try {
+    window.localStorage.setItem(`hq-cache:${url}`, JSON.stringify(value));
+  } catch {
+    // Storage full or blocked: the next load simply asks GitHub again.
+  }
+}
+
+/**
+ * GitHub allows 60 unauthenticated calls an hour per browser. Each answer is kept with its ETag and
+ * the next request asks "changed since?": an unchanged answer (304) does not count against the limit.
+ * If GitHub refuses anyway, the last saved answer is used.
+ */
 async function getJson<T>(url: string): Promise<T | null> {
-  const response = await fetch(url, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
+  const cached = typeof window === "undefined" ? null : readCache(url);
+  const headers: Record<string, string> = { Accept: "application/vnd.github+json" };
+  if (cached?.etag) headers["If-None-Match"] = cached.etag;
+  let response: Response;
+  try {
+    response = await fetch(url, { headers, cache: "no-store" });
+  } catch (error) {
+    if (cached) return cached.body as T;
+    throw error;
+  }
+  if (response.status === 304 && cached) return cached.body as T;
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`GitHub returned ${response.status} for ${url.replace(API, "")}`);
-  return (await response.json()) as T;
+  if (!response.ok) {
+    if (cached) return cached.body as T;
+    if (response.status === 403 || response.status === 429) {
+      throw new Error("GitHub's hourly limit for this browser was reached; some live data will appear after it resets (within the hour)");
+    }
+    throw new Error(`GitHub returned ${response.status} for ${url.replace(API, "")}`);
+  }
+  const body = (await response.json()) as T;
+  if (typeof window !== "undefined") writeCache(url, { etag: response.headers.get("ETag"), body });
+  return body;
 }
 
 async function getText(url: string) {
@@ -223,15 +294,19 @@ export async function loadHqData(): Promise<HqData> {
     return match && openNumbers.has(Number(match[1]));
   });
   const reportPath = files.filter((path) => path.startsWith("agent-reports/daily/")).sort().at(-1) ?? null;
-  const visionPath = files.filter((path) => path.startsWith("agent-reports/vision/")).sort().at(-1) ?? null;
 
   const statusPaths = files.filter((path) => /^agent-reports\/status\/[a-z-]+\.md$/.test(path));
-  const [runTexts, reviewTexts, reportText, statusTexts, visionText] = await Promise.all([
+  const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const requestPaths = files
+    .filter((path) => /^agent-reports\/requests\/\d{4}-\d{2}-\d{2}-.+\.md$/.test(path) && path.slice(23, 33) >= monthAgo)
+    .sort()
+    .slice(-60);
+  const [runTexts, reviewTexts, reportText, statusTexts, requestTexts] = await Promise.all([
     Promise.all(latestRunPaths.map(raw)),
     Promise.all(reviewPaths.map(raw)),
     reportPath ? raw(reportPath) : Promise.resolve(null),
     Promise.all(statusPaths.map(raw)),
-    visionPath ? raw(visionPath) : Promise.resolve(null),
+    Promise.all(requestPaths.map(raw)),
   ]);
 
   const pushes = (commits ?? []).map((entry) => ({ message: entry.commit.message, at: Date.parse(entry.commit.committer.date) }));
@@ -282,6 +357,7 @@ export async function loadHqData(): Promise<HqData> {
 
   return {
     fetchedAt: new Date().toISOString(),
+    errors: [...new Set(errors)],
     runs,
     prs,
     backlog: backlogText ? parseBacklog(backlogText) : {},
@@ -293,17 +369,11 @@ export async function loadHqData(): Promise<HqData> {
             url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${reportPath}`,
           }
         : null,
-    vision:
-      visionPath && visionText
-        ? {
-            date: visionPath.replace(/^.*\/(\d{4}-\d{2}-\d{2})\.md$/, "$1"),
-            text: visionText,
-            url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${visionPath}`,
-          }
-        : null,
     live,
     merged,
-    errors,
+    requests: requestPaths
+      .map((path, index) => (requestTexts[index] ? parseRequest(path, requestTexts[index]!) : null))
+      .filter((request): request is AgentRequest => request !== null),
   };
 }
 
@@ -414,6 +484,17 @@ export function formatClock(instant: number) {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(instant));
+}
+
+/** When a shift is, relative to now: "today at 2 AM", "tomorrow at 1 AM", "Thu at 3 AM", "Mon, Dec 21 at 1 AM". */
+export function formatShift(instant: number, now: number) {
+  const day = (value: number) => new Intl.DateTimeFormat("en-CA", { timeZone: HQ_TIME_ZONE }).format(new Date(value));
+  const time = new Intl.DateTimeFormat("en-US", { timeZone: HQ_TIME_ZONE, hour: "numeric", minute: "2-digit" }).format(new Date(instant)).replace(":00", "");
+  const days = Math.round((Date.parse(day(instant)) - Date.parse(day(now))) / 86_400_000);
+  if (days === 0) return `today at ${time}`;
+  if (days === 1) return `tomorrow at ${time}`;
+  const options: Intl.DateTimeFormatOptions = days < 7 ? { timeZone: HQ_TIME_ZONE, weekday: "long" } : { timeZone: HQ_TIME_ZONE, weekday: "short", month: "short", day: "numeric" };
+  return `${new Intl.DateTimeFormat("en-US", options).format(new Date(instant))} at ${time}`;
 }
 
 /** A date and time in HQ_TIME_ZONE, like "Mon, Dec 14, 2:03 AM". */
