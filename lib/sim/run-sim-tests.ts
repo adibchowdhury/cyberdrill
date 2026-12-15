@@ -3,13 +3,14 @@ import { execCmd } from "./cmd";
 import { reduce } from "./engine";
 import { applyFs, lookup } from "./fs";
 import { allows } from "./security";
-import { computerNameError, decideIpv4, remoteDesktopActions, renameAction } from "./admin";
+import { resolveConsoleCommand, computerNameError, decideIpv4, remoteDesktopActions, renameAction } from "./admin";
 import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
 import { findSimProject } from "./projects";
 import { createFileServer } from "./machines/file-server";
 import { createInventoryServer } from "./machines/inventory-server";
 import { createFrontDeskPc } from "./machines/front-desk-pc";
 import { createAccountingPc } from "./machines/accounting-pc";
+import { createSlowServer } from "./machines/slow-server";
 import { createDepartmentDrive } from "./machines/department-drive";
 import { createStorageServer } from "./machines/storage-server";
 import { accountsOf, isMember } from "./accounts";
@@ -1214,6 +1215,10 @@ const STORAGE_PROJECT = ["windows-administration", "windows-foundations", "stora
 
 function storageTasks(state: MachineState) {
   const project = findSimProject(...STORAGE_PROJECT);
+const SLOW_PROJECT = ["windows-administration", "windows-foundations", "processes-and-threads", "find-what-is-slowing-the-server"] as const;
+
+function slowTasks(state: MachineState) {
+  const project = findSimProject(...SLOW_PROJECT);
   assert.ok(project);
   return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
 }
@@ -1467,6 +1472,121 @@ test("regedit opens the Registry Editor and other machines keep their registry",
   assert.equal(nodeAt(createWindowsServer2025(), "C:\\Backup"), null);
   const plain = reduce(createWindowsServer2025(), { type: "reg.set", path: "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem", name: "longpathsenabled", value: 1 });
   assert.equal(plain.registry["HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem"].LongPathsEnabled, 1);
+function procNames(state: MachineState) {
+  return (state.processes ?? []).map((item) => item.name);
+}
+
+test("slow server project starts with only the running checks passing", () => {
+  const state = createSlowServer();
+  assert.deepEqual(slowTasks(state), { stop: false, keep: true, "no-reboot": true, document: false });
+  assert.equal(state.hostname, "INV01");
+});
+
+test("Get-Process lists the inventory server processes and sorts by CPU", () => {
+  const state = createSlowServer();
+  const all = run(state, "ps", "Get-Process").text;
+  assert.match(all, /Handles\s+NPM\(K\)\s+PM\(K\)\s+WS\(K\)\s+CPU\(s\)\s+Id\s+SI ProcessName/);
+  assert.match(all, /BatchExport/);
+  const top = run(state, "ps", "Get-Process | Sort-Object CPU -Descending | Select-Object -First 3").text.split("\n").filter((line) => /\d\s+\d+\s+\d+\s+\w/.test(line));
+  assert.equal(top.length, 3);
+  assert.match(top[0], /BatchExport/);
+  assert.match(top[1], /sqlservr/);
+  const memory = run(state, "ps", "Get-Process | Sort-Object WS -Descending | Select-Object -First 1").text;
+  assert.match(memory, /BatchExport/);
+  assert.doesNotMatch(memory, /sqlservr/);
+  const over = run(state, "ps", "Get-Process | Where-Object { $_.CPU -gt 1000 }").text;
+  assert.match(over, /sqlservr/);
+  assert.doesNotMatch(over, /svchost/);
+  assert.match(run(state, "ps", "Get-Process -Name batchexport").text, /5812/);
+  assert.match(run(state, "ps", "Get-Process -Id 5812 -IncludeUserName").text, /INV01\\jlindqvist/);
+  assert.match(run(state, "ps", "Get-Process -Name nope").text, /Cannot find a process with the name "nope"/);
+  assert.match(run(state, "ps", "Get-Process -Id 999").text, /Cannot find a process with the process identifier 999/);
+  assert.match(run(state, "ps", "Get-Process | Sort-Object Bogus").text, /cannot be found/);
+});
+
+test("Get-Process keeps its default output on machines without a process list", () => {
+  const text = run(createWindowsServer2025(), "ps", "Get-Process").text;
+  assert.match(text, /ServerManager/);
+  assert.match(run(createWindowsServer2025(), "cmd", "tasklist").text, /not recognized/);
+});
+
+test("tasklist shows memory and which service runs in which process", () => {
+  const state = createSlowServer();
+  const list = run(state, "cmd", "tasklist").text;
+  assert.match(list, /Image Name\s+PID Session Name\s+Session#\s+Mem Usage/);
+  assert.match(list, /BatchExport\.exe\s+5812 Console\s+2\s+6,402,000 K/);
+  const services = run(state, "cmd", "tasklist /svc").text;
+  assert.match(services, /sqlservr\.exe\s+2210 MSSQL\$INVENTORY/);
+  assert.match(services, /BatchExport\.exe\s+5812 N\/A/);
+  assert.match(run(state, "cmd", 'tasklist /fi "imagename eq batchexport.exe"').text, /5812/);
+  assert.doesNotMatch(run(state, "cmd", 'tasklist /fi "pid eq 5812"').text, /sqlservr/);
+  assert.match(run(state, "cmd", 'tasklist /fi "pid eq 1"').text, /No tasks are running which match/);
+});
+
+test("learner stops the runaway process with Stop-Process and documents it", () => {
+  let state = createSlowServer();
+  state = run(state, "ps", "Stop-Process -Id 5812").state;
+  assert.equal(procNames(state).includes("BatchExport"), false);
+  assert.equal(slowTasks(state).stop, true);
+  assert.equal(slowTasks(state).keep, true);
+  assert.equal(slowTasks(state)["no-reboot"], true);
+  assert.equal(slowTasks(state).document, false);
+  state = run(state, "ps", 'Set-Content C:\\Tickets\\INC-2009.txt "Cause: BatchExport.exe (PID 5812) used 87% CPU, 6 GB memory and heavy disk. It is a user process started by jlindqvist, not a service. Stopped it without a reboot."').state;
+  assert.deepEqual(slowTasks(state), { stop: true, keep: true, "no-reboot": true, document: true });
+});
+
+test("learner stops the process by name or through the pipeline", () => {
+  assert.equal(procNames(run(createSlowServer(), "ps", "Stop-Process -Name BatchExport").state).includes("BatchExport"), false);
+  assert.equal(procNames(run(createSlowServer(), "ps", "Get-Process -Name BatchExport | Stop-Process").state).includes("BatchExport"), false);
+  assert.equal(procNames(run(createSlowServer(), "ps", "Stop-Process 5812").state).includes("BatchExport"), false);
+});
+
+test("taskkill needs /F for the runaway process and reports errors the Windows way", () => {
+  const state = createSlowServer();
+  const soft = run(state, "cmd", "taskkill /PID 5812");
+  assert.match(soft.text, /could not be terminated/);
+  assert.match(soft.text, /can only be terminated forcefully \(with \/F option\)/);
+  assert.equal(procNames(soft.state).includes("BatchExport"), true);
+  const forced = run(state, "cmd", "taskkill /PID 5812 /F");
+  assert.match(forced.text, /SUCCESS: The process with PID 5812 has been terminated\./);
+  assert.equal(procNames(forced.state).includes("BatchExport"), false);
+  const byImage = run(state, "cmd", "taskkill /IM batchexport.exe /F");
+  assert.match(byImage.text, /SUCCESS: The process "BatchExport\.exe" with PID 5812 has been terminated\./);
+  assert.match(run(state, "cmd", "taskkill /IM nope.exe /F").text, /The process "nope\.exe" not found/);
+  assert.match(run(state, "cmd", "taskkill /PID 99999 /F").text, /The process "99999" not found/);
+  assert.match(run(state, "cmd", "taskkill").text, /Invalid syntax/);
+  assert.match(run(state, "cmd", "taskkill /PID abc /F").text, /Invalid argument/);
+});
+
+test("system processes cannot be stopped, and stopping the database fails the project", () => {
+  const state = createSlowServer();
+  assert.match(run(state, "ps", "Stop-Process -Name lsass -Force").text, /Cannot stop process "lsass \(684\)" because of the following error: Access is denied/);
+  assert.match(run(state, "cmd", "taskkill /PID 4 /F").text, /Access is denied/);
+  assert.equal(procNames(run(state, "ps", "Stop-Process -Id 684").state).includes("lsass"), true);
+  const killedDatabase = run(run(state, "ps", "Stop-Process -Id 5812").state, "cmd", "taskkill /IM sqlservr.exe /F").state;
+  assert.equal(slowTasks(killedDatabase).stop, true);
+  assert.equal(slowTasks(killedDatabase).keep, false);
+});
+
+test("restarting the server fails the no-reboot task but the runaway process is still gone only if stopped", () => {
+  const restarted = reduce(createSlowServer(), { type: "computer.restart" });
+  assert.equal(slowTasks(restarted)["no-reboot"], false);
+  assert.equal(restarted.restarts, 1);
+  assert.equal(slowTasks(restarted).stop, false);
+});
+
+test("a vague note does not document the cause", () => {
+  let state = run(createSlowServer(), "ps", "Stop-Process -Id 5812").state;
+  state = run(state, "ps", 'Set-Content C:\\Tickets\\note.txt "fixed it"').state;
+  assert.equal(slowTasks(state).document, false);
+  state = run(state, "ps", 'Set-Content C:\\Tickets\\note.txt "the slow program was BatchExport"').state;
+  assert.equal(slowTasks(state).document, false);
+});
+
+test("taskmgr opens Task Manager and the other machines are unchanged by the inventory server", () => {
+  assert.deepEqual(resolveConsoleCommand("taskmgr"), { kind: "task-manager" });
+  assert.equal(createWindowsServer2025().processes, undefined);
+  assert.equal(createFileServer().processes, undefined);
 });
 
 function pcAction(state: MachineState, id: string, patch: Partial<Parameters<typeof applyFirmware>[1]>) {

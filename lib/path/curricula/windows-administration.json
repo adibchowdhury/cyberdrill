@@ -772,7 +772,7 @@
             "slug": "find-what-is-slowing-the-server",
             "title": "Find What Is Slowing the Server",
             "scenario": "Staff say a server is crawling. Identify the processes responsible and resolve it without disrupting users.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

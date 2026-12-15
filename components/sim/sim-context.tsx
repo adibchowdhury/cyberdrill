@@ -13,6 +13,7 @@ export type Launch =
   | { kind: "recycle" }
   | { kind: "registry" }
   | { kind: "firmware" }
+  | { kind: "task-manager" }
   | { kind: "server-manager" }
   | { kind: "roles" }
   | { kind: "network" }
@@ -33,6 +34,7 @@ export function consoleToLaunch(launch: ConsoleLaunch): Launch {
   if (launch.kind === "powershell") return { kind: "powershell" };
   if (launch.kind === "cmd") return { kind: "cmd" };
   if (launch.kind === "registry") return { kind: "registry" };
+  if (launch.kind === "task-manager") return { kind: "task-manager" };
   return { kind: "notepad" };
 }
 

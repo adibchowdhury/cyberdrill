@@ -41,6 +41,7 @@ import { ExplorerWindow, RecycleWindow } from "./explorer-window";
 import { FirmwareWindow } from "./firmware-window";
 import { NotepadWindow } from "./notepad-window";
 import { RegistryWindow } from "./registry-window";
+import { TaskManagerWindow } from "./task-manager-window";
 import { SimContext, useDemoRun, useSim } from "./sim-context";
 import type { Launch } from "./sim-context";
 import { TerminalWindow } from "./terminal-window";
@@ -393,6 +394,7 @@ function presetFor(state: MachineState, launch: Launch): { title: string; width:
   }
   if (launch.kind === "registry") return { title: "Registry Editor", width: 880, height: 520, payload: { app: "registry", selected: "HKLM:" } };
   if (launch.kind === "firmware") return { title: "Firmware Setup (PC console)", width: 860, height: 560, payload: { app: "firmware", pc: null, tab: "main" } };
+  if (launch.kind === "task-manager") return { title: "Task Manager", width: 860, height: 520, payload: { app: "task-manager", sort: "cpu", selected: null } };
   if (launch.kind === "recycle") return { title: "Recycle Bin", width: 520, height: 360, payload: { app: "recycle" } };
   if (launch.kind === "server-manager") return { title: "Server Manager", width: 980, height: 640, payload: { app: "server-manager", page: "dashboard" } };
   if (launch.kind === "roles") return { title: "Add Roles and Features Wizard", width: 860, height: 560, payload: { app: "roles" } };
@@ -436,6 +438,10 @@ function matchingWindow(state: MachineState, launch: Launch): { id: string; payl
   }
   if (launch.kind === "registry") {
     const found = windows.find((win) => win.payload.app === "registry");
+    return found ? { id: found.id } : null;
+  }
+  if (launch.kind === "task-manager") {
+    const found = windows.find((win) => win.payload.app === "task-manager");
     return found ? { id: found.id } : null;
   }
   if (launch.kind === "firmware") {
@@ -916,6 +922,7 @@ const START_APPS: Array<{ label: string; icon: LucideIcon; launch: Launch; soon?
   { label: "File Explorer", icon: Folder, launch: { kind: "explorer", path: "This PC" } },
   { label: "Notepad", icon: FileText, launch: { kind: "notepad" } },
   { label: "Registry Editor", icon: Wrench, launch: { kind: "registry" } },
+  { label: "Task Manager", icon: Wrench, launch: { kind: "task-manager" } },
   { label: "Control Panel", icon: Wrench, launch: { kind: "control", page: "home" } },
 ];
 
@@ -1008,6 +1015,7 @@ function launchFor(win: SimWindow): Launch {
   if (win.payload.app === "recycle") return { kind: "recycle" };
   if (win.payload.app === "registry") return { kind: "registry" };
   if (win.payload.app === "firmware") return { kind: "firmware" };
+  if (win.payload.app === "task-manager") return { kind: "task-manager" };
   if (win.payload.app === "explorer") return { kind: "explorer", path: "This PC" };
   if (win.payload.app === "server-manager") return { kind: "server-manager" };
   if (win.payload.app === "roles") return { kind: "roles" };
@@ -1028,6 +1036,7 @@ function iconFor(win: SimWindow): LucideIcon {
   if (win.payload.app === "recycle") return Trash2;
   if (win.payload.app === "registry") return Wrench;
   if (win.payload.app === "firmware") return Wrench;
+  if (win.payload.app === "task-manager") return Wrench;
   if (win.payload.app === "server-manager" || win.payload.app === "roles") return Server;
   if (win.payload.app === "settings") return Settings;
   if (win.payload.app === "network" || win.payload.app === "adapter") return Wifi;
@@ -1249,6 +1258,7 @@ function WindowBody({ win }: { win: SimWindow }) {
   if (win.payload.app === "recycle") return <RecycleWindow />;
   if (win.payload.app === "registry") return <RegistryWindow win={win} />;
   if (win.payload.app === "firmware") return <FirmwareWindow win={win} />;
+  if (win.payload.app === "task-manager") return <TaskManagerWindow win={win} />;
   if (win.payload.app === "server-manager" || win.payload.app === "roles" || win.payload.app === "network" || win.payload.app === "adapter" || win.payload.app === "system" || win.payload.app === "settings" || win.payload.app === "control" || win.payload.app === "mmc") return <AdminBody win={win} />;
   return <p className="grid h-full place-items-center bg-[#f8fafc] text-base text-[#1a1a1a]">Coming soon</p>;
 }
