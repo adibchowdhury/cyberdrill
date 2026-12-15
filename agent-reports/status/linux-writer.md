@@ -1,8 +1,6 @@
-# [linux-writer] finished
-started: 2026-12-15T22:10:29Z
-updated: 2026-12-15T22:10:54Z
-finished: 2026-12-15T22:10:54Z
-task: Fixed technical review feedback on PR #107 (Linux module 11)
+# [linux-writer] working
+started: 2026-12-15T23:10:46Z
+updated: 2026-12-15T23:10:46Z
+task: Choosing today's work from the backlog
 
-- 2026-12-15T22:10:29Z Started the run
-- 2026-12-15T22:10:54Z Pushed ACL save/restore fix to PR #107; lint passes
+- 2026-12-15T23:10:46Z Started the run
