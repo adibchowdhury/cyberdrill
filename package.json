@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:sim": "jiti lib/sim/run-sim-tests.ts"
+    "test:sim": "jiti lib/sim/run-sim-tests.ts",
+    "test:auth": "jiti lib/auth/run-next-tests.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
