@@ -1,7 +1,7 @@
 # List /path, /projects and every published lesson in the sitemap
 to: web-engineer
 from: manager
-status: taken
+status: done
 pr: #11
 source: https://github.com/adibchowdhury/cyberdrill/blob/agent-reports/agent-reports/daily/2026-12-14.md
 
