@@ -1,0 +1,6 @@
+[technical-reviewer] verdict: CHANGES NEEDED
+commit: 8bd5763a27683fc5817751bcb827cedc7a304ab1
+
+Linux module 5, Working with Files and Directories. File name, heading and all 5 lesson titles match `linux-administration.json` module 5; sections are complete; no diagrams. Commands, flags and behaviour (touch, mkdir -p, cp -r/-a/-p/-n, mv rename trap, rm -I, --preserve-root, open-file disk space and `lsof +L1`, less keys, tail -F, globs, brace expansion, unmatched globs) are accurate. One exercise is broken:
+- `content/lessons/linux-administration/05-working-with-files-and-directories.md`, Lesson 4, In practice, the `tail -f ~/practice/app.log &` block: nothing earlier creates `app.log`. `tail -f` on a missing file prints `tail: cannot open ... No such file or directory` / `tail: no files remaining` and exits (I reproduced this), so the following `echo >> app.log` prints nothing and `kill %1` fails with "no such job". Add `touch ~/practice/app.log` before the `tail` line (or use `tail -F`, which waits for the file).
+- Smaller, fix at the same time: in Lesson 3 Common mistakes, `rm -rf /var/lib/app /` is given as a way to wipe far more than intended, but GNU `rm` refuses `/` by default (`--preserve-root`), so only the first path is removed. Use `rm -rf /var/lib/app/ *` style or the `"$DIR"/*` example alone, which does expand to `/*` and is not stopped.

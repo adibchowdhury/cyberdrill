@@ -1,6 +1,5 @@
 [technical-reviewer] verdict: PASS
-commit: 25c7a514e7c3a049a4fa85b6a55fadd24b76eef8
+commit: b14335b54d803dfdcad8e6809c75b9db987a4b66
 
-- content/lessons/windows-administration/14-software-management.md: file name and all 5 lesson titles match the JSON; sections complete; no visuals. Forward references (Remote Administration, module 19; Group Policy, module 26) exist in the curriculum.
-- Accuracy checked on Microsoft Learn: msiexec /i /x /qn /qb /passive /norestart /l*v, exit codes 0/3010/1603/1618, Uninstall key paths (HKLM, WOW6432Node, HKCU), QuietUninstallString, Get-Package, Win32_Product consistency-check problem, Inno/NSIS/WiX Burn silent switches, WinGet commands and flags, WinGet included in Windows Server 2025, SYSTEM-context limits, second-hop problem and Copy-Item -ToSession, GPSI installing MSI at startup.
-- Optional nits: Group Policy software installation also accepts .zap for user publishing, so 'MSI packages only' is true for the computer-assigned case described; the parenthetical about Server 2025 in Lesson 2 repeats the same path.
+Windows module 14, Software Management (re-review after a rebase). The lesson file `content/lessons/windows-administration/14-software-management.md` is byte-identical to the version I passed at 25c7a51; only the branch base changed. The earlier review stands: titles and structure match the JSON, and msiexec switches and exit codes, uninstall registry keys, WinGet and Group Policy software installation statements are accurate (Microsoft Learn).
+Optional nits from before: Group Policy software installation also accepts .zap files for user-published software; the Server 2025 parenthetical in Lesson 2 repeats the same path.

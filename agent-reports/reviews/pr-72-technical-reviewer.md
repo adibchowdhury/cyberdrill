@@ -1,8 +1,7 @@
-[technical-reviewer] verdict: CHANGES NEEDED
-commit: 2625d534ad006ae6255f4b3d13fa1249141c3af0
+[technical-reviewer] verdict: PASS
+commit: 76338f6d4ecf08ac32247976301828be1627553a
 
-Windows module 18, File & Printer Sharing. Lessons, titles and structure match `windows-administration.json` module 18; no diagrams. One factual error:
-- `content/lessons/windows-administration/18-file-and-printer-sharing.md`, Lesson 2, last Key idea: "New shares created through the wizard or `New-SmbShare` default to Read for Everyone". This is true only for `New-SmbShare` with no access parameters (and the Explorer Advanced Sharing dialog). The Server Manager New Share Wizard defaults to Everyone with Full Control at the share and relies on NTFS permissions (Microsoft Learn, SMB share creation). Reword to say the default depends on the tool, and to check the share permissions after creating one.
-- Minor, fix at the same time: Lesson 1 creates the share with `-FullAccess "HQ\Marketing"`, which means Everyone is not on the list, so the `Revoke-SmbShareAccess -AccountName "Everyone"` step in Lesson 2 has nothing to remove. Either create the share without `-FullAccess` there or drop the revoke line.
-- "Unsure about" answers: `Set-Printer -Shared -ShareName -Location` and `Add-Printer -ConnectionName` syntax are correct. `New-PSDrive -Persist` keeps the drive across sign-ins and shows it in Explorer for network paths: correct. Print Spooler guidance (not on domain controllers) matches Microsoft's guidance.
-- Everything else (port 445, C$/ADMIN$/IPC$, SMB1 off by default, most restrictive wins, Deny overrides, net use, Get-Smb*, Print Management cmdlets, GPO printer deployment, Module 26 = Group Policy) is accurate.
+Windows module 18, File & Printer Sharing (re-review). Both earlier findings are fixed in `content/lessons/windows-administration/18-file-and-printer-sharing.md`:
+- Lesson 2 now says the default share permissions depend on the tool (`New-SmbShare` with no access parameters and the Advanced Sharing dialog give Everyone Read; the Server Manager wizard gives Everyone Full Control and relies on NTFS), and tells the learner to run `Get-SmbShareAccess`. Matches Microsoft Learn.
+- Lesson 1 creates the share without `-FullAccess`, so the Everyone revoke in Lesson 2 now has something to remove.
+No other change to the lesson text since the first review; the rest was accurate.
