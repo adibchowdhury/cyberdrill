@@ -1,7 +1,6 @@
-# [web-engineer] finished
-started: 2026-12-15T14:34:49Z
-updated: 2026-12-15T14:37:35Z
-finished: 2026-12-15T14:37:35Z
-task: Canonical URLs and metadata test (PR #71)
+# [web-engineer] working
+started: 2026-12-15T15:34:58Z
+updated: 2026-12-15T15:34:58Z
+task: Choosing today's work from the backlog
 
-- 2026-12-15T14:37:35Z Opened PR #71; run complete
+- 2026-12-15T15:34:58Z Started the run
