@@ -15,7 +15,7 @@ Most office work depends on files and printers that live on a server. Windows sh
 - Create a share in File Explorer: right-click the folder > **Properties** > **Sharing** > **Advanced Sharing**. On a server, **Server Manager > File and Storage Services > Shares** has a wizard.
 - Create and review shares in PowerShell:
   ```powershell
-  New-SmbShare -Name "Marketing" -Path "D:\Shares\Marketing" -FullAccess "HQ\Marketing"
+  New-SmbShare -Name "Marketing" -Path "D:\Shares\Marketing"
   Get-SmbShare
   Get-SmbShareAccess -Name "Marketing"
   ```
@@ -53,7 +53,7 @@ A shared folder is protected twice: once at the share and once on the disk. Both
 - A network user gets the **most restrictive** result of the two. Read at the share and Modify on NTFS gives Read. Full Control at the share and Read on NTFS also gives Read.
 - Within one set, permissions from different groups add up, but a **Deny** overrides an Allow.
 - A common design: give **Authenticated Users** or the right group Change or Full Control at the share, and control the real access with NTFS permissions. Then there is only one detailed list to maintain.
-- New shares created through the wizard or `New-SmbShare` default to Read for Everyone unless you say otherwise, so check the result.
+- The default share permissions depend on the tool. `New-SmbShare` with no access parameters, and the Explorer Advanced Sharing dialog, give Everyone Read. The Server Manager New Share Wizard gives Everyone Full Control at the share and relies on NTFS permissions. Always run `Get-SmbShareAccess` after creating a share and check the result.
 
 ### In practice
 - Set the share side:
