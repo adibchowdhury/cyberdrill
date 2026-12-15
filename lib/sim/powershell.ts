@@ -12,6 +12,7 @@ import { netAccountCommand, psAccountCommand } from "./accounts";
 import { execCmd } from "./cmd";
 import { isTaskStatement, runTaskCmdlet, TASK_CMDLET_HELP } from "./tasks";
 import { findService, psStartFailure, startService, stopService } from "./services";
+import { dotNetEnvironment, setxCommand } from "./regcmd";
 import type { Action, ConsoleLaunch, FsNode, MachineState, ShellContext, ShellResult, StartupType } from "./types";
 
 const ALIASES: Record<string, string> = {
@@ -94,6 +95,7 @@ const LABELS: Record<string, string> = {
   "enable-netfirewallrule": "Enable-NetFirewallRule",
   "disable-netfirewallrule": "Disable-NetFirewallRule",
   net: "net",
+  setx: "setx",
   "get-localuser": "Get-LocalUser",
   "new-localuser": "New-LocalUser",
   "set-localuser": "Set-LocalUser",
@@ -233,6 +235,8 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
   const opened = resolveConsoleCommand(statement);
   if (opened) return { state, cwd: ctx.cwd, lines: [], actions: [], launch: opened };
+  const dotNet = dotNetEnvironment(state, statement);
+  if (dotNet) return { state, cwd: ctx.cwd, lines: dotNet.lines, actions: dotNet.actions };
   const raw = tokenize(statement)[0] ?? statement;
   if (/^\$env:[A-Za-z_][A-Za-z0-9_]*$/i.test(raw) && tokenize(statement).length === 1) {
     return { state, cwd: ctx.cwd, lines: [envValue(state, raw.slice(5))], actions: [] };
@@ -264,6 +268,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   const expand = (value: string) => value.replace(/\$env:([A-Za-z_][A-Za-z0-9_]*)/gi, (_, name: string) => envValue(state, name));
   parsed.positional = parsed.positional.map(expand);
   for (const key of Object.keys(parsed.named)) parsed.named[key] = parsed.named[key].map(expand);
+  if (canonical === "setx") {
+    const result = setxCommand(state, tokenize(statement).slice(1));
+    return { state, cwd: ctx.cwd, lines: result.lines, actions: result.actions };
+  }
   if (canonical === "net") {
     const result = netAccountCommand(state, tokenize(statement).slice(1));
     return result ? { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] } : { state, cwd: ctx.cwd, lines: ["The syntax of this command is:", "", "NET USER", "NET LOCALGROUP", "NET ACCOUNTS"], actions: [] };
@@ -538,7 +546,7 @@ function commandWithActions(
     case "get-itemproperty": {
       const input = takeOne(parsed, ["path"], 0);
       if (!input) return fail([missingParam(label, "Path")]);
-      if (!input.toLowerCase().startsWith("hklm:")) return attributeProperty(label, parsed, state, ctx, false);
+      if (!/^hk(lm|cu):/i.test(input)) return attributeProperty(label, parsed, state, ctx, false);
       const key = registryPath(state, input);
       if (!key) return fail([psFsError(label, { code: "not-found", path: input.replace(/\//g, "\\") })]);
       const name = takeOne(parsed, ["name"], 1);
@@ -554,7 +562,7 @@ function commandWithActions(
       if (!input) return fail([missingParam(label, "Path")]);
       if (!name) return fail([missingParam(label, "Name")]);
       if (value === undefined) return fail([missingParam(label, "Value")]);
-      if (!input.toLowerCase().startsWith("hklm:")) return attributeProperty(label, parsed, state, ctx, true);
+      if (!/^hk(lm|cu):/i.test(input)) return attributeProperty(label, parsed, state, ctx, true);
       const key = registryPath(state, input);
       if (!key) return fail([psFsError(label, { code: "not-found", path: input.replace(/\//g, "\\") })]);
       const existing = state.registry[key][valueName(state.registry[key], name) ?? name];

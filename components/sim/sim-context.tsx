@@ -19,10 +19,12 @@ export type Launch =
   | { kind: "adapter"; view: "status" | "details" | "properties" | "ipv4"; alias: string }
   | { kind: "system"; tab: "computer" | "hardware" | "advanced" | "remote" }
   | { kind: "settings"; page: string }
-  | { kind: "control"; page: string };
+  | { kind: "control"; page: string }
+  | { kind: "mmc"; snapins?: string[] };
 
 export function consoleToLaunch(launch: ConsoleLaunch): Launch {
-  if (launch.kind === "system") return { kind: "system", tab: "computer" };
+  if (launch.kind === "system") return { kind: "system", tab: launch.tab ?? "computer" };
+  if (launch.kind === "mmc") return { kind: "mmc", snapins: launch.snapins };
   if (launch.kind === "control") return { kind: "control", page: "home" };
   if (launch.kind === "settings") return { kind: "settings", page: launch.page };
   if (launch.kind === "explorer") return { kind: "explorer", path: "This PC" };

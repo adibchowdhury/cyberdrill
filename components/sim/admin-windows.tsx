@@ -29,6 +29,7 @@ import { OS_BUILD } from "@/lib/sim/types";
 import { Dialog, dialogButton, dialogFooter, dialogPrimary } from "./dialog";
 import { fillSuggestedMask, OctetBoxes } from "./ip-entry";
 import { consoleToLaunch, useSim } from "./sim-context";
+import { AdvancedTab, MmcConsole } from "./workstation-windows";
 
 const linkClass = "text-left text-sm text-[#0067c0] underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#0067c0]";
 const quietButton = "inline-flex h-8 items-center rounded border border-[#d1d1d1] bg-white px-3 text-sm text-[#1a1a1a] outline-none hover:bg-[#f5f5f5] focus-visible:ring-2 focus-visible:ring-[#0067c0]";
@@ -73,6 +74,7 @@ export function AdminBody({ win }: { win: SimWindow }) {
   if (payload.app === "system") return <SystemProperties win={win} tab={payload.tab} />;
   if (payload.app === "settings") return <SettingsApp win={win} page={payload.page} />;
   if (payload.app === "control") return <ControlPanel win={win} page={payload.page} />;
+  if (payload.app === "mmc") return <MmcConsole win={win} payload={payload} />;
   return null;
 }
 
@@ -680,7 +682,8 @@ function SystemProperties({ win, tab }: { win: SimWindow; tab: "computer" | "har
             <button type="button" className={`${quietButton} mt-4`} onClick={() => { setName(state.pendingHostname ?? state.hostname); setChange(true); }}>Change...</button>
           </div>
         ) : null}
-        {tab === "hardware" || tab === "advanced" ? <p>Coming soon</p> : null}
+        {tab === "hardware" ? <p>Coming soon</p> : null}
+        {tab === "advanced" ? <AdvancedTab /> : null}
         {tab === "remote" ? (
           <div>
             <label className="flex items-center gap-2"><input type="checkbox" /> Allow Remote Assistance connections to this computer</label>
