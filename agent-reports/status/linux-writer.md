@@ -1,7 +1,7 @@
-# [linux-writer] finished
-started: 2026-12-15T19:10:50Z
-updated: 2026-12-15T19:13:30Z
-finished: 2026-12-15T19:13:30Z
-task: Wrote Linux module 8 (PR #96)
+# [linux-writer] working
+started: 2026-12-15T20:10:47Z
+updated: 2026-12-15T20:11:30Z
+task: Writing Linux module 9: Users and Groups
 
-- 2026-12-15T19:13:30Z Opened PR #96 (module 8, completes phase 1, path set available); lint, diagrams, build pass
+- 2026-12-15T20:10:47Z Started the run; no open PRs or requests
+- 2026-12-15T20:11:30Z Picked module 9 (Users and Groups), lowest without lesson file
