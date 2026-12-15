@@ -1,7 +1,6 @@
-# [linux-writer] finished
-started: 2026-12-15T16:11:10Z
-updated: 2026-12-15T16:13:33Z
-finished: 2026-12-15T16:13:33Z
-task: Wrote Linux module 5 (PR #77)
+# [linux-writer] working
+started: 2026-12-15T17:11:01Z
+updated: 2026-12-15T17:11:01Z
+task: Choosing today's work from the backlog
 
-- 2026-12-15T16:13:33Z Opened PR #77; lint, diagram tests and build pass
+- 2026-12-15T17:11:01Z Started the run
