@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-15T09:45:50Z
-updated: 2026-12-15T09:47:02Z
-finished: 2026-12-15T09:47:02Z
-task: Checked CI, build and audit; live site unreachable from this session
+# [site-health] working
+started: 2026-12-15T10:55:43Z
+updated: 2026-12-15T10:55:43Z
+task: Checking main CI, live site, build and links
 
-- 2026-12-15T09:47:02Z Checks done, run log written
+- 2026-12-15T10:55:43Z Started the run
