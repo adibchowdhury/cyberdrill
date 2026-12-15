@@ -174,7 +174,7 @@ Taken by the web engineer, after the Accessibility section. In the launch.
 - [x] Give every public page a unique, truthful title and description, and canonical URLs.
 - [x] Make `app/sitemap.ts` list every public page and published lesson; make sure `app/robots.ts` blocks account pages and `/hq`.
 - [ ] Add Open Graph and Twitter share images for the homepage, paths and lessons.
-- [ ] Add structured data: Organization on the homepage, Course on path pages, BreadcrumbList on lessons.
+- [x] Add structured data: Organization on the homepage, Course on path pages, BreadcrumbList on lessons.
 
 ## Performance
 
