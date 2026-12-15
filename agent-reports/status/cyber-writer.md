@@ -1,7 +1,7 @@
-# [cyber-writer] working
+# [cyber-writer] finished
 started: 2026-12-15T18:20:38Z
-updated: 2026-12-15T18:23:13Z
-task: Writing Cybersecurity module 3: Operating System Security Basics
+updated: 2026-12-15T18:24:46Z
+finished: 2026-12-15T18:24:46Z
+task: Wrote Cybersecurity modules 2 and 3 (PRs #90 and the module 3 PR)
 
-- 2026-12-15T18:20:38Z Started the run
-- 2026-12-15T18:23:13Z Opened PR #90 (module 2); starting module 3
+- 2026-12-15T18:24:46Z Opened both PRs; lint, diagram tests and build pass
