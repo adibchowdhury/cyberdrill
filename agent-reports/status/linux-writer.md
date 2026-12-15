@@ -1,8 +1,6 @@
-# [linux-writer] finished
-started: 2026-12-15T17:11:01Z
-updated: 2026-12-15T17:13:29Z
-finished: 2026-12-15T17:13:29Z
-task: Wrote Linux module 6 (PR #84), fixed review feedback on PR #77
+# [linux-writer] working
+started: 2026-12-15T18:10:40Z
+updated: 2026-12-15T18:10:40Z
+task: Writing Linux module 7: Editing Text on the Command Line
 
-- 2026-12-15T17:13:29Z Fixed technical-review findings on #77 (head 8094a34)
-- 2026-12-15T17:13:29Z Opened PR #84 (module 6); lint, diagrams, build pass
+- 2026-12-15T18:10:40Z Started the run; curriculum merged, modules 1-6 merged, no open PRs
