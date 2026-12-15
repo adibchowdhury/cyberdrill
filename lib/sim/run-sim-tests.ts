@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { execCmd } from "./cmd";
 import { reduce } from "./engine";
 import { applyFs, lookup } from "./fs";
+import { allows } from "./security";
 import { computerNameError, decideIpv4, remoteDesktopActions, renameAction } from "./admin";
 import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
 import { findSimProject } from "./projects";
+import { createFileServer } from "./machines/file-server";
 import { createFrontDeskPc } from "./machines/front-desk-pc";
 import { accountsOf, isMember } from "./accounts";
 import { acceptSaved, createMemoryStore } from "./persistence";
@@ -245,6 +247,7 @@ test("denies protected deletes, lets Deny win, and inherits a granted ACE", () =
 
   let lab = ps(state, "C:\\", "New-Item -ItemType Directory -Path C:\\Lab").state;
   lab = cmd(lab, "C:\\", "icacls C:\\Lab /inheritance:r").state;
+  lab = cmd(lab, "C:\\", "icacls C:\\Lab /remove Administrator").state;
   lab = cmd(lab, "C:\\", "icacls C:\\Lab /grant Administrator:(OI)(CI)M").state;
   lab = ps(lab, "C:\\Lab", "New-Item -ItemType File -Path child.txt -Value inherited").state;
   const listed = textOf(cmd(lab, "C:\\", "icacls C:\\Lab\\child.txt").lines);
@@ -611,6 +614,150 @@ test("the original server machine still has default accounts and its project is 
   assert.equal(state.accounts, undefined);
   assert.match(run(state, "cmd", "net user").text, /Administrator/);
   assert.equal(accountsOf(state).users.some((user) => user.name === "gkim"), false);
+});
+
+const FOLDER_PROJECT = ["windows-administration", "core-systems-administration", "access-control", "fix-the-department-folder-permissions"] as const;
+
+function folderTasks(state: MachineState) {
+  const project = findSimProject(...FOLDER_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function runAll(state: MachineState, lines: string[]) {
+  return lines.reduce((current, line) => run(current, "cmd", line).state, state);
+}
+
+function aclOf(state: MachineState, path: string) {
+  return textOf(cmd(state, "C:\\", `icacls ${path}`).lines);
+}
+
+const FIX_FINANCE = [
+  "icacls D:\\Finance /grant:r Finance-RW:(OI)(CI)M",
+  "icacls D:\\Finance /grant Finance-RO:(OI)(CI)(RX)",
+  "icacls D:\\Finance /remove priya",
+  "icacls D:\\Finance /remove dan",
+  "icacls D:\\Finance /remove omar",
+];
+const FIX_BUDGETS = ["icacls D:\\Finance\\Budgets /remove omar", "icacls D:\\Finance\\Budgets /inheritance:e"];
+const FIX_PAYROLL = ["icacls D:\\Payroll /inheritance:r", "icacls D:\\Payroll /grant Payroll-RW:(OI)(CI)M", "icacls D:\\Payroll /remove omar", "icacls D:\\Payroll /remove priya"];
+
+test("folder project starts broken for the staff in the ticket", () => {
+  const state = createFileServer();
+  assert.equal(state.hostname, "FS01");
+  assert.deepEqual(folderTasks(state), { "finance-groups": false, individuals: false, "finance-access": false, payroll: false });
+  const payroll = nodeAt(state, "D:\\Payroll");
+  assert.ok(payroll);
+  assert.equal(allows(state.fs, payroll, "intern", "Read"), true);
+  const budgets = nodeAt(state, "D:\\Finance\\Budgets");
+  assert.ok(budgets);
+  assert.equal(allows(state.fs, budgets, "priya", "Write"), false);
+  assert.match(textOf(ps(state, "C:\\", "Get-ChildItem D:\\").lines), /Payroll/);
+});
+
+test("learner completes the folder project with icacls", () => {
+  const state = runAll(createFileServer(), [...FIX_FINANCE, ...FIX_BUDGETS, ...FIX_PAYROLL]);
+  assert.deepEqual(folderTasks(state), { "finance-groups": true, individuals: true, "finance-access": true, payroll: true });
+  const intern = nodeAt(state, "D:\\Payroll\\December-payroll.xlsx");
+  assert.ok(intern);
+  assert.equal(allows(state.fs, intern, "lee", "Write"), true);
+  assert.equal(allows(state.fs, intern, "intern", "Read"), false);
+  assert.equal(allows(state.fs, intern, "priya", "Read"), false);
+  const budget = nodeAt(state, "D:\\Finance\\Budgets\\FY2026-budget.xlsx");
+  assert.ok(budget);
+  assert.equal(allows(state.fs, budget, "dan", "Write"), true);
+  assert.equal(allows(state.fs, budget, "sam", "Write"), false);
+  assert.equal(allows(state.fs, budget, "sam", "Read"), true);
+});
+
+test("learner completes the folder project with reset and PowerShell-made groups", () => {
+  let state = createFileServer();
+  state = runAll(state, ["icacls D:\\Finance /reset /T", "icacls D:\\Finance /grant FS01\\Finance-RW:(OI)(CI)M", "icacls D:\\Finance /grant Finance-RO:(OI)(CI)R"]);
+  assert.equal(folderTasks(state)["finance-groups"], true);
+  assert.equal(folderTasks(state)["finance-access"], true);
+  state = run(state, "ps", "Add-LocalGroupMember -Group Finance-RO -Member lee").state;
+  const invoice = nodeAt(state, "D:\\Finance\\Invoice-log.xlsx");
+  assert.ok(invoice);
+  assert.equal(allows(state.fs, invoice, "lee", "Read"), true);
+  assert.equal(allows(state.fs, invoice, "lee", "Write"), false);
+  state = run(state, "ps", "New-LocalGroup -Name Auditors").state;
+  state = run(state, "ps", "Add-LocalGroupMember -Group Auditors -Member intern").state;
+  state = runAll(state, ["icacls D:\\Finance /grant Auditors:(OI)(CI)R"]);
+  assert.equal(allows(state.fs, nodeAt(state, "D:\\Finance\\Invoice-log.xlsx")!, "intern", "Read"), true);
+});
+
+test("common mistakes leave the folder tasks unfinished", () => {
+  const groupsOnly = runAll(createFileServer(), ["icacls D:\\Finance /grant Finance-RW:M", "icacls D:\\Finance /grant Finance-RO:R"]);
+  assert.equal(folderTasks(groupsOnly)["finance-groups"], false, "no (OI)(CI) means children do not get the group");
+  const noBudgets = runAll(createFileServer(), FIX_FINANCE);
+  assert.equal(folderTasks(noBudgets)["finance-groups"], true);
+  assert.equal(folderTasks(noBudgets).individuals, false, "Budgets still has omar");
+  assert.equal(folderTasks(noBudgets)["finance-access"], false, "Budgets still blocks inheritance");
+  const keepInheritance = runAll(createFileServer(), ["icacls D:\\Payroll /grant Payroll-RW:(OI)(CI)M", "icacls D:\\Payroll /remove omar", "icacls D:\\Payroll /remove priya"]);
+  assert.equal(folderTasks(keepInheritance).payroll, false, "Users group still reads Payroll through inheritance");
+  const denyIntern = runAll(createFileServer(), ["icacls D:\\Payroll /deny intern:(OI)(CI)R"]);
+  assert.equal(folderTasks(denyIntern).payroll, false);
+  assert.equal(folderTasks(denyIntern).individuals, false, "a deny entry for a person is still an individual entry");
+  const readOnlyWrite = runAll(createFileServer(), ["icacls D:\\Finance /grant Finance-RO:(OI)(CI)M"]);
+  assert.equal(folderTasks(readOnlyWrite)["finance-groups"], false);
+  const removedAll = runAll(createFileServer(), ["icacls D:\\Payroll /inheritance:r", "icacls D:\\Payroll /remove omar", "icacls D:\\Payroll /remove priya"]);
+  assert.equal(folderTasks(removedAll).payroll, false, "nobody can write once everything is removed");
+});
+
+test("icacls changes flow down to children that inherit", () => {
+  let state = createFileServer();
+  state = runAll(state, ["icacls D:\\Finance /grant Finance-RW:(OI)(CI)M"]);
+  assert.match(aclOf(state, "D:\\Finance\\Reports\\Q3-summary.docx"), /Finance-RW:\(I\)\(M\)/);
+  assert.match(aclOf(state, "D:\\Finance\\Reports"), /Finance-RW:\(I\)\(OI\)\(CI\)\(M\)/);
+  assert.doesNotMatch(aclOf(state, "D:\\Finance\\Budgets\\FY2026-budget.xlsx"), /Finance-RW/);
+  state = runAll(state, ["icacls D:\\Finance /remove Finance-RW"]);
+  assert.doesNotMatch(aclOf(state, "D:\\Finance\\Reports\\Q3-summary.docx"), /Finance-RW/);
+});
+
+test("icacls grant adds to, merges with or replaces earlier entries", () => {
+  let state = createFileServer();
+  state = runAll(state, ["icacls D:\\Finance /grant Finance-RW:(OI)(CI)R", "icacls D:\\Finance /grant Finance-RW:(OI)(CI)W"]);
+  const finance = nodeAt(state, "D:\\Finance")!;
+  const entries = finance.acl.filter((ace) => ace.principal === "Finance-RW");
+  assert.equal(entries.length, 1);
+  assert.deepEqual([...entries[0].rights].sort(), ["Read", "Write"]);
+  state = runAll(state, ["icacls D:\\Finance /grant:r Finance-RW:(OI)(CI)RX"]);
+  assert.deepEqual(nodeAt(state, "D:\\Finance")!.acl.filter((ace) => ace.principal === "Finance-RW").map((ace) => ace.rights), [["ReadAndExecute"]]);
+  assert.match(aclOf(state, "D:\\Finance"), /Finance-RW:\(OI\)\(CI\)\(RX\)/);
+});
+
+test("icacls output puts the first entry on the path line and reports bad input", () => {
+  const state = createFileServer();
+  const lines = cmd(state, "C:\\", "icacls D:\\Payroll").lines;
+  assert.equal(lines[0].startsWith("D:\\Payroll omar:(OI)(CI)(M)"), true);
+  assert.equal(lines[1].startsWith(" ".repeat("D:\\Payroll ".length)), true);
+  assert.equal(lines.at(-1), "Successfully processed 1 files; Failed processing 0 files");
+  assert.match(textOf(cmd(state, "C:\\", "icacls D:\\Payroll /grant nobody:(M)").lines), /No mapping between account names and security IDs was done|not found|cannot find/i);
+  assert.match(textOf(cmd(state, "C:\\", "icacls D:\\Nope").lines), /cannot find the file/);
+  assert.match(textOf(cmd(state, "C:\\", "icacls D:\\Payroll /grant omar:(ZZ)").lines), /Failed processing 1 files/);
+});
+
+test("the owner group keeps the right to change permissions after inheritance is removed", () => {
+  let state = createFileServer();
+  state = runAll(state, ["icacls D:\\Payroll /inheritance:r"]);
+  assert.doesNotMatch(aclOf(state, "D:\\Payroll"), /SYSTEM|Administrators|Users/);
+  const fixed = run(state, "cmd", "icacls D:\\Payroll /grant Payroll-RW:(OI)(CI)M");
+  assert.match(fixed.text, /Successfully processed 1 files/);
+  const converted = runAll(createFileServer(), ["icacls D:\\Payroll /inheritance:d"]);
+  assert.match(aclOf(converted, "D:\\Payroll"), /Users:\(OI\)\(CI\)\(RX\)/);
+  assert.doesNotMatch(aclOf(converted, "D:\\Payroll"), /\(I\)/);
+});
+
+test("Get-Acl shows the owner and entries on the file server", () => {
+  const state = createFileServer();
+  const text = run(state, "ps", "Get-Acl D:\\Payroll").text;
+  assert.match(text, /Owner\s+: BUILTIN\\Administrators/);
+  assert.match(text, /omar Allow\s+Modify/);
+});
+
+test("the original machines are unchanged by the file server", () => {
+  assert.equal(nodeAt(createWindowsServer2025(), "D:\\"), null);
+  assert.equal(nodeAt(createFrontDeskPc(), "D:\\Finance"), null);
 });
 
 void Promise.all(pending).then(() => {
