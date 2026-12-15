@@ -7,7 +7,7 @@
     {
       "number": 1,
       "title": "Linux Foundations",
-      "slug": "linux-linux-foundations",
+      "slug": "linux-foundations",
       "shortName": "Foundations",
       "icon": "Monitor",
       "modules": [
@@ -2091,7 +2091,7 @@
     {
       "number": 4,
       "title": "Linux Networking and Services",
-      "slug": "linux-linux-networking-and-services",
+      "slug": "linux-networking-and-services",
       "shortName": "Networking",
       "icon": "Network",
       "modules": [
@@ -2426,7 +2426,7 @@
         {
           "number": 30,
           "title": "Firewalls",
-          "slug": "firewalls",
+          "slug": "linux-firewalls",
           "topics": [
             "firewalld",
             "ufw",
@@ -2754,7 +2754,7 @@
         {
           "number": 34,
           "title": "Network Troubleshooting",
-          "slug": "network-troubleshooting",
+          "slug": "linux-network-troubleshooting",
           "topics": [
             "ss",
             "tcpdump",
@@ -4678,7 +4678,7 @@
           "project": {
             "slug": "balance-traffic-across-two-web-servers",
             "title": "Balance Traffic Across Two Web Servers",
-            "scenario": "One server cannot cope.",
+            "scenario": "The company intranet slows to a crawl every Monday morning because one web server carries all the traffic, and a restart takes the site offline.",
             "status": "coming-soon",
             "lessons": [
               {
@@ -4713,7 +4713,7 @@
                 "type": "CHG",
                 "priority": "High",
                 "requester": "Dana Fisher, Application Owner",
-                "request": "Put a load balancer in front of two web servers with health checks."
+                "request": "Dana Fisher needs the intranet to stay up when one web server fails. Put a load balancer in front of the two web servers, with health checks, and show that traffic keeps flowing when one backend is stopped."
               },
               "requirements": [
                 "Round-robin balancing",
@@ -4736,6 +4736,10 @@
                 {
                   "title": "Test failover",
                   "lesson": 4
+                },
+                {
+                  "title": "Terminate TLS on the proxy",
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -4839,7 +4843,7 @@
         {
           "number": 59,
           "title": "Performance Monitoring",
-          "slug": "performance-monitoring",
+          "slug": "linux-performance-monitoring",
           "topics": [
             "top",
             "vmstat",
@@ -5261,7 +5265,7 @@
           "project": {
             "slug": "write-a-change-request-and-post-incident-review",
             "title": "Write a Change Request and Post-Incident Review",
-            "scenario": "A change caused an outage.",
+            "scenario": "A patch change last week took the file server offline for three hours, and the IT Director wants a written record and lessons learned.",
             "status": "coming-soon",
             "lessons": [
               {
@@ -5296,7 +5300,7 @@
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Elena Park, IT Director",
-                "request": "Write the change record and review for last week's failed update."
+                "request": "Please write the change record and post-incident review for last week's failed update: what was changed, the timeline of the outage, the root cause, and the actions that stop it happening again."
               },
               "requirements": [
                 "Timeline",
@@ -5319,6 +5323,10 @@
                 {
                   "title": "Write actions",
                   "lesson": 4
+                },
+                {
+                  "title": "Brief non-technical staff",
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -5343,7 +5351,7 @@
           "project": {
             "slug": "deliver-a-production-ready-web-server",
             "title": "Deliver a Production-Ready Web Server",
-            "scenario": "Combine everything.",
+            "scenario": "The business is launching an internal web application next month and needs a new Linux server built, secured and handed over, with no gaps.",
             "status": "coming-soon",
             "lessons": [
               {
@@ -5378,7 +5386,7 @@
                 "type": "REQ",
                 "priority": "High",
                 "requester": "Elena Park, IT Director",
-                "request": "Build a production web server: hardened, monitored, backed up and documented."
+                "request": "Please build the production web server for the new internal application: hardened to the company baseline, built by automation, monitored, backed up with a proven restore, and documented for the support team."
               },
               "requirements": [
                 "Meet the baseline",
@@ -5401,6 +5409,10 @@
                 {
                   "title": "Back up and document",
                   "lesson": 4
+                },
+                {
+                  "title": "Write the handover pack and certification map",
+                  "lesson": 5
                 }
               ],
               "apps": [
