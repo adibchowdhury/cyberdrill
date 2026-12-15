@@ -1255,7 +1255,7 @@
             "slug": "roll-out-a-business-application",
             "title": "Roll Out a Business Application",
             "scenario": "Finance needs a new application on 20 PCs by Monday. Install it silently and confirm every install.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

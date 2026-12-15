@@ -1,5 +1,6 @@
 import { applyFs, lookup, normalizePath, psFsError, readContent } from "./fs";
 import { padLeft, padRight, psTermError } from "./format";
+import { packageRows, productRows } from "./software";
 import type { MachineState, PsObject, PsScalar, PsVariable, ShellContext } from "./types";
 
 // A small object pipeline for the PowerShell window: sources (Get-HotFix, Get-Volume, Get-CimInstance ...),
@@ -11,7 +12,7 @@ type Outcome = { state: MachineState; lines: string[] };
 
 const GB = 1024 ** 3;
 const STAGES = new Set(["where-object", "where", "?", "select-object", "select", "sort-object", "sort", "export-csv", "convertto-csv", "format-table", "ft", "format-list", "fl", "measure-object", "measure", "foreach-object", "foreach", "%", "out-null", "import-csv"]);
-const SOURCES = new Set(["get-hotfix", "get-volume", "get-ciminstance", "gcim", "get-wmiobject", "gwmi", "get-computerinfo", "get-service", "import-csv"]);
+const SOURCES = new Set(["get-hotfix", "get-volume", "get-ciminstance", "gcim", "get-wmiobject", "gwmi", "get-computerinfo", "get-service", "get-package", "import-csv"]);
 const PIPE_LABELS: Record<string, string> = {
   "get-hotfix": "Get-HotFix",
   "get-volume": "Get-Volume",
@@ -19,6 +20,7 @@ const PIPE_LABELS: Record<string, string> = {
   "get-wmiobject": "Get-WmiObject",
   "get-computerinfo": "Get-ComputerInfo",
   "get-service": "Get-Service",
+  "get-package": "Get-Package",
   "import-csv": "Import-Csv",
   "export-csv": "Export-Csv",
   "select-object": "Select-Object",
@@ -541,6 +543,12 @@ function text(value: PsScalar | undefined): string {
 const HOTFIX_VIEW = ["Source", "Description", "HotFixID", "InstalledBy", "InstalledOn"];
 const VOLUME_VIEW = ["DriveLetter", "FriendlyName", "FileSystemType", "DriveType", "HealthStatus", "OperationalStatus", "SizeRemaining", "Size"];
 
+// Output that comes back through Invoke-Command carries the name of the PC it came from.
+function withComputer(state: MachineState, rows: Row[]): Row[] {
+  const remote = state.software?.remote;
+  return remote ? rows.map((row) => ({ ...row, PSComputerName: remote })) : rows;
+}
+
 function sourceRows(state: MachineState, name: string, args: Args): { type: string; rows: Row[] } | string {
   if (name === "get-hotfix") {
     const wanted = paramOf(args, ["id"], 0)?.map(unquote);
@@ -592,6 +600,7 @@ function sourceRows(state: MachineState, name: string, args: Args): { type: stri
         rows: state.fs.volumes.map((volume): Row => ({ DeviceID: `${volume.letter}:`, DriveType: 3, FileSystem: volume.fileSystem, FreeSpace: volume.total - volume.used, Size: volume.total, VolumeName: volume.label })),
       };
     }
+    if (lower === "win32_product" && state.software) return { type: "Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Product", rows: withComputer(state, productRows(state)) };
     if (lower === "win32_quickfixengineering") return sourceRows(state, "get-hotfix", { params: {}, positional: [] });
     return `${label} : Invalid class `;
   }
@@ -600,6 +609,13 @@ function sourceRows(state: MachineState, name: string, args: Args): { type: stri
       type: "Microsoft.PowerShell.Commands.ComputerInfo",
       rows: [{ CsName: state.hostname, WindowsProductName: state.osEdition, OsName: `Microsoft ${state.osEdition}`, OsVersion: "10.0.26100", WindowsVersion: "2009", OsBuildNumber: "26100", OsArchitecture: "64-bit", CsDomain: state.domain }],
     };
+  }
+  if (name === "get-package") {
+    if (!state.software) return "Get-Package : The term 'Get-Package' is not recognized as a name of a cmdlet, function, script file, or executable program.";
+    const wanted = paramOf(args, ["name"], 0)?.map(unquote);
+    const rows = packageRows(state, wanted);
+    if (wanted && rows.length === 0) return `Get-Package : No package found for '${wanted[0]}'.`;
+    return { type: "Microsoft.PackageManagement.Packaging.SoftwareIdentity", rows: withComputer(state, rows) };
   }
   if (name === "get-service") {
     const wanted = paramOf(args, ["name"], 0)?.map(unquote);
