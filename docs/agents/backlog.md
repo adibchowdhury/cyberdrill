@@ -165,7 +165,7 @@ Taken by the web engineer, after the Web engineer section. In the launch.
 - [x] Audit and fix the homepage, `/path` and a path page.
 - [ ] Audit and fix a lesson page, including embedded visuals.
 - [x] Audit and fix sign up, log in and reset password forms.
-- [ ] Audit and fix keyboard and screen-reader access in the simulator.
+- [x] Audit and fix keyboard and screen-reader access in the simulator.
 
 ## SEO
 
@@ -190,7 +190,7 @@ Taken by the web engineer (the end-to-end tester retired on 2026-12-15).
 - [x] Set up Playwright with a smoke test that every public page loads without errors.
 - [x] Test opening a path, a module and a lesson, and that lesson progress saves.
 - [x] Test sign up, log in and reset password forms: validation and error messages, without a real account.
-- [ ] Test that the simulator loads and accepts a PowerShell command.
+- [x] Test that the simulator loads and accepts a PowerShell command.
 
 ## Content editing
 
