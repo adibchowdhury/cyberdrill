@@ -234,7 +234,7 @@ Operational Mode: trunk
 Negotiation of Trunking: Off
 ```
 
-- Audit a switch for ports still in a dynamic mode. Look for `dynamic auto` or `dynamic desirable` in the output of `show interfaces status` or a configuration review, and fix each one.
+- Audit a switch for ports still in a dynamic mode. Run `show interfaces switchport` and check the Administrative Mode line for `dynamic auto` or `dynamic desirable` (or search `show running-config` for ports with no `switchport mode` line), then fix each one.
 - This module's project asks you to build trunks between the floors and fix a mismatch. A short checklist: both ends set to `trunk`, the same native VLAN, the VLANs created on both switches, the VLANs in the allowed list, and `nonegotiate` set.
 
 ### Common mistakes
