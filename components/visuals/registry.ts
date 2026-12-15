@@ -29,4 +29,9 @@ export const visualRegistry: Record<string, ComponentType> = {
   "fiber-modes": load(() => import("./fiber-modes").then((mod) => mod.FiberModes)),
   "structured-cabling": load(() => import("./structured-cabling").then((mod) => mod.StructuredCabling)),
   "poe-budget": load(() => import("./poe-budget").then((mod) => mod.PoeBudget)),
+  "prefix-size": load(() => import("./prefix-size").then((mod) => mod.PrefixSize)),
+  "subnet-splitter": load(() => import("./subnet-splitter").then((mod) => mod.SubnetSplitter)),
+  "block-size-finder": load(() => import("./block-size-finder").then((mod) => mod.BlockSizeFinder)),
+  "vlsm-allocator": load(() => import("./vlsm-allocator").then((mod) => mod.VlsmAllocator)),
+  "summarization-bits": load(() => import("./summarization-bits").then((mod) => mod.SummarizationBits)),
 };
