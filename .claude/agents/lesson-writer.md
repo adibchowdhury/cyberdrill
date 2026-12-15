@@ -37,7 +37,7 @@ Stop early when there is no work left, or if lint, tests or build fail in a way 
    - Use real, current commands and tools (PowerShell, cmd, Cisco IOS, Linux) with correct syntax. Show commands in fenced code blocks with a language tag.
    - Plain, direct language for beginners heading into IT jobs. No filler, no marketing tone, no invented statistics.
 3. **Diagrams.** Embed `{{visual:<id>}}` only where a diagram genuinely helps. If the id is already in the registry, just embed it. If it is not, build it in the same pull request (see "Building a diagram"), or leave the embed out. Never embed an id that is not registered.
-4. **Check:** every lesson number and title matches the JSON exactly, then run `npm run lint`, `npm run test:sim` and `npm run build`. All must pass.
+4. **Check:** every lesson number and title matches the JSON exactly, then run `npm run lint`, `npm run test:sim`, `npm run test:diagrams` and `npm run build`. All must pass.
 5. **Open the pull request** following the conventions. List any facts or commands you are less than sure of under "Unsure about".
 
 ### New modules
@@ -46,10 +46,19 @@ For an idea or an original module that is not in the curriculum yet, add one mod
 
 ## Building a diagram
 
-1. Read `docs/agents/diagram-standard.md` first and follow it. Then read `components/visuals/network-map.tsx`, the reference diagram `components/visuals/network-request-path.tsx`, `components/visuals/registry.ts`, and the lesson the diagram is for. Do not copy the style of older diagrams that are forms, tables or grids of icon cards: the owner found them hard to understand.
-2. Build one diagram that meets the standard: an animated network picture in a real two-dimensional layout, with colour-coded traffic looping along the cables and no step text or side panels. Technically correct, works with keyboard and touch, fits a 375 px phone, respects `prefers-reduced-motion`, no new dependencies.
-3. Register its id in `components/visuals/registry.ts` and embed it with `{{visual:<id>}}` at the right place in the lesson (on its own, a diagram task changes only the embed line and a sentence around it).
-4. `npm run lint`, `npm run test:sim` and `npm run build` must pass. Describe what the diagram teaches in the pull request.
+1. Read `docs/agents/diagram-standard.md` first and follow it exactly. Then read `components/visuals/network-map.tsx`, `components/visuals/anim.tsx`, `components/visuals/registry.ts`, and the lesson the diagram is for.
+2. **Start from the closest existing diagram.** All 35 diagrams in Network modules 1 to 8 follow the standard. Pick the one most like what you need and copy its structure:
+   - traffic through a network: `network-request-path.tsx`, `lan-wan-map.tsx`, `local-or-gateway.tsx`
+   - a table filling in (MAC, ARP, routes, a trace): `switch-mac-learning.tsx`, `arp-exchange.tsx`, `traceroute-ttl.tsx`
+   - a message exchange between two devices: `tcp-handshake.tsx`, `tcp-vs-udp.tsx`
+   - a broadcast or a blocked packet: `broadcast-domains.tsx`, `traffic-types.tsx`, `address-classifier.tsx`
+   - something that is not a map (layers, headers, bits, address blocks): `encapsulation-stepper.tsx`, `ipv4-binary.tsx`, `vlsm-allocator.tsx`
+   Never build a form, a step-through with Back and Next, a table of text, or a single row of boxes. If the standard and an older idea of yours disagree, the standard wins.
+3. Build one diagram that explains the lesson at a glance: devices in a real two-dimensional layout, colour-coded traffic looping along the cables, and only device labels, zone labels, short tags and a legend of at most four lines. Plan the timeline in seconds (what moves when), keep the loop under about 14 seconds, and give it both a `wide` and a `narrow` (phone) layout. Use only private and documentation addresses. No new dependencies.
+4. Register its id in `components/visuals/registry.ts` and embed it with `{{visual:<id>}}` at the right place in the lesson (on its own, a diagram task changes only the embed line and a sentence around it).
+5. Run `npm run test:diagrams`: it checks the diagram against the standard (built on `AnimatedFigure` or `NetworkMap`, no controls, both layouts and their sizes, a description, allowed addresses, registered and embedded). Fix everything it reports. Then `npm run lint`, `npm run test:sim` and `npm run build` must pass.
+6. CI also opens every diagram lesson at desktop and phone width (`e2e/diagrams.spec.ts`) and fails if labels overlap, text falls outside the drawing or the page scrolls sideways. If that fails on your pull request, move the labels or devices and push again; never loosen the test.
+7. In the pull request, describe what the learner sees moving, second by second, and why that teaches the lesson.
 
 ## Editing published lessons
 

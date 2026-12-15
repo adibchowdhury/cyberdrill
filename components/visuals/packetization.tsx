@@ -41,7 +41,7 @@ const flows: MapFlow[] = [
 
 // On the desktop layout, packets arrive in the order 1, 3, 2, 4.
 const tags: MapTag[] = [
-  { node: "laptop", text: "File split into 4 packets", place: "below", color: COLORS.blue, from: 0, to: 2.4, shift: { x: 50, y: 0 }, narrowShift: { x: 105, y: -38 } },
+  { node: "laptop", text: "File split into 4 packets", place: "below", color: COLORS.blue, from: 0, to: 2.4, shift: { x: 50, y: 0 }, narrowShift: { x: 0, y: 0 } },
   { node: "server", text: "Arrived 1, 3, 2, 4", place: "below", color: COLORS.amber, from: 7.6, to: 11.5, shift: { x: -40, y: 0 } },
   { node: "server", text: "Put back in order: 1 2 3 4", place: "below", color: COLORS.green, from: 9, to: 11.5, shift: { x: -60, y: 24 }, narrowShift: { x: 0, y: 24 } },
 ];

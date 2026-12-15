@@ -76,5 +76,5 @@ Old routes (`/careers`, `/jobs`, `/assessment`, `/training`, `/demonstrate`, `/h
 - One task per pull request. Stay in the files your task needs.
 - Do not edit `.env*` files, `next.config.ts`, `proxy.ts`, `lib/supabase/`, or `app/auth/` unless the task is specifically about them.
 - Never change Supabase settings, data or policies.
-- Before opening a pull request, `npm run lint` and `npm run build` must pass.
+- Before opening a pull request, `npm run lint` and `npm run build` must pass, plus `npm run test:diagrams` for any lesson or diagram change.
 - Keep content technically accurate. If unsure about a command or fact, say so in the pull request instead of guessing.

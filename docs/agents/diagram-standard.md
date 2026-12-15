@@ -28,6 +28,13 @@ The reference is `components/visuals/network-request-path.tsx` (Network module 1
 
 ## Checks before the pull request
 
+Two automatic checks enforce this standard, and CI runs both on every pull request:
+
+- `npm run test:diagrams` (`lib/visuals/run-diagram-checks.ts`) reads the code: every diagram is built on `AnimatedFigure` or `NetworkMap`, has no buttons, inputs, click handlers or step state, has a `wide` layout within 800 x 520 and a `narrow` layout within 360 wide, has a description, uses only allowed addresses, and is registered and embedded in a lesson.
+- `e2e/diagrams.spec.ts` opens every diagram lesson at 1280 px and 375 px and fails if labels overlap, text falls outside the drawing, or the page scrolls sideways.
+
+Fix the diagram, never the checks. Changing either check needs the owner's approval. The checks cannot judge whether a diagram is clear or correct, so also:
+
 - Technically correct: traffic takes the path it really would. Use documentation and private addresses only: 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 2001:db8::/32, and example.com domains.
 - Look at it at desktop width and at 375 px. No label overlaps a cable or another label, nothing scrolls sideways, and every label can be read without zooming.
 - The `description` tells a screen reader user what the animation shows in one or two sentences.
