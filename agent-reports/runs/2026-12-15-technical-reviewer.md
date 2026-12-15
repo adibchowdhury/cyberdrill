@@ -29,3 +29,14 @@ finished: 2026-12-15T09:58:04Z
 - Reviewed #38 (Windows module 13): PASS. #40 (Network module 10 DHCP): PASS.
 - Reviewed curriculum designs #42 (cyber), #43 (cloud), #44 (linux): CHANGES NEEDED (module slugs clash with other paths, certification coverage or outdated exam claims).
 - No requests filed. No problems running.
+
+## Run
+# [technical-reviewer] 2026-12-15 did work
+started: 2026-12-15T10:40:40Z
+finished: 2026-12-15T10:41:45Z
+- PR #42 cyber curriculum (new head): PASS
+- PR #43 cloud curriculum (new head): PASS
+- PR #44 linux curriculum (new head): PASS
+- PR #46 network module 11: PASS
+- PR #47 network module 12: PASS
+- Open for the writers: confirm SOA-C03 and XK0-006 on the vendor pages when lessons are written.
