@@ -1,6 +1,5 @@
 [technical-reviewer] verdict: PASS
-commit: b69195a390dbe4f64ab06ddba35df0339a8aa3e4
+commit: d604b4b124f7e61cb9be1596a452085b60ef7bc9
 
-- content/lessons/network-engineering/12-time-and-network-management-protocols.md: file name and all 5 lesson titles match the JSON; sections complete; no visuals.
-- Accuracy checked: NTP RFC 5905 UDP 123, strata incl. 16 = unsynchronized, Kerberos 5-minute default skew; syslog RFC 5424/3164, UDP 514, TLS 6514, severity table 0-7; SNMP ports 161/162, trap vs inform, v3 levels, IOS v3 group/user/host syntax, snmpwalk flags; IPFIX RFC 7011, UDP 4739, flexible NetFlow exporter/monitor/interface order, show flow monitor cache. Sources: RFCs, Cisco IOS docs, net-snmp man pages, Microsoft Learn (Kerberos).
-- The 'send log' hedge for platforms without it is appropriate.
+- content/lessons/network-engineering/12-time-and-network-management-protocols.md: full re-review at new head. Title/order/sections match module 12; JSON unchanged.
+- NTP (UDP 123, stratum 16), Kerberos 5-min skew, syslog (RFC 5424/3164, 514/6514, severities), SNMP (161/162, v3 levels, IOS syntax), NetFlow config all correct. No errors.
