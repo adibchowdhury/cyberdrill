@@ -1,6 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: 7760454089bd3e9d6c7d7f4cd6a28d69a9e57038
+commit: b69195a390dbe4f64ab06ddba35df0339a8aa3e4
 
-- CI did not run on this commit because the PR conflicts with main (docs/agents/backlog.md). I ran lint, test:sim and build on the branch myself: all pass. test:diagrams does not exist on this old base; the lesson embeds no diagrams.
-- Lesson markdown: '# Module 12: Time and Network Management Protocols', five '## Lesson N' headings matching the curriculum JSON titles, 24 code fences (balanced), no visual ids.
-- Action for author: rebase on main (only the backlog tick conflicts) and push; the head commit will change, so this will be reviewed again.
+- CI: the "Lint, test and build" check passed on this commit (lint, test:sim, test:diagrams, build, e2e). The only failing status is Vercel, "Deployment rate limited", which is a hosting limit and not a code problem.
+- Rules: branch and title follow the convention, base main, one task. Only the lesson file and the backlog tick changed.
+- Lesson: Module heading matches, five `## Lesson N` headings match the curriculum JSON titles, every lesson has Key ideas, In practice, Common mistakes and Key terms, code fences are closed, no visual ids. Length is about 2,100 to 2,400 words, above the 1,100 to 1,500 guide; non-blocking. Technical accuracy is for the technical reviewer.
