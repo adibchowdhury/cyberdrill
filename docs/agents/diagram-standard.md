@@ -9,9 +9,9 @@ The reference is `components/visuals/network-request-path.tsx` (Network module 1
 1. **A real layout.** Draw it the way a network engineer sketches it on a whiteboard: devices spread out in two dimensions, grouped into shaded zones (the office network, the internet, a branch, a VLAN). Never a single straight line of devices.
 2. **Constant, looping motion.** Traffic moves along the cables on its own as soon as the diagram is on screen, and keeps looping. Use a different colour for each kind of traffic, and show several at once when the lesson is about more than one.
 3. **No step text and no side panels.** No "Step 3 of 11", no paragraph per step, no "Inside the packet" list. The lesson text does the explaining. The only words allowed are device labels, zone labels, short tags in the picture (such as "MAC table" or "TTL 2") and a legend of at most four short lines saying what each colour is.
-4. **It sits on the page, not in a card.** No border or filled box around the diagram. `NetworkMap` does this.
+4. **It sits on the page, centered, not in a card.** No border or filled box around the diagram, and the title, drawing and legend are centered. `NetworkMap` does this.
 5. **Normal size, never jumbo.** About 750 px wide at most on desktop, with labels around 12 px. On phones, use a separate `narrow` layout (usually the internet at the top and the office below), never a shrunken copy of the desktop one.
-6. **A pause button**, and no motion at all for people who ask for reduced motion. `NetworkMap` does both.
+6. **No buttons or controls.** No play, pause, next or replay. It stops for people who ask for reduced motion and pauses while off screen; `NetworkMap` does both.
 
 ## How to build it
 

@@ -150,7 +150,7 @@ export function VisualFrame({
         className={plain ? "mt-8 mb-2 w-full min-w-0" : "mt-6 w-full min-w-0 rounded-xl border border-line bg-surface p-4"}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <p id={titleId} className="text-sm font-semibold text-foreground">
+          <p id={titleId} className={`text-sm font-semibold text-foreground ${plain ? "w-full text-center" : ""}`}>
             {title}
           </p>
           {animated ? (
