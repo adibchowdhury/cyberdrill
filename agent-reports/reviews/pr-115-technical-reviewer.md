@@ -1,0 +1,5 @@
+[technical-reviewer] verdict: PASS
+commit: 3c831551a4a07a962fa68b1286f658a20392cdbe
+
+- DNS resolution diagram (NetworkMap): office zone with laptop and resolver, internet zone with root, TLD and authoritative servers; uses documentation addresses only (203.0.113.10, example.com) and a 10.0.10.0 office subnet. Traffic order is correct: laptop asks resolver, resolver asks root (refers to .com), then TLD (refers to example.com), then authoritative (answer), then resolver replies to the laptop and caches it. Legend colours match what moves, tags appear in step with the flows, and no text panels or controls. Registry entry and lesson embed are valid, props used exist in network-map.tsx, and the PR does not touch lib/visuals/run-diagram-checks.ts or e2e/diagrams.spec.ts.
+- Note: I could not run npm run test:diagrams or open the page in this environment (no installed dependencies), so layout overlap is for QA/CI to confirm. Simplification to be aware of: real resolvers use cached root/TLD data, which Lesson 4 covers.

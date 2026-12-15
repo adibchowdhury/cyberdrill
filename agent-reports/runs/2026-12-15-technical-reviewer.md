@@ -110,3 +110,10 @@ started: 2026-12-15T21:40:37Z
 finished: 2026-12-15T21:42:58Z
 - Reviewed 10 lesson PRs: PASS #112, #111, #110, #108, #106, #105, #99 (re-review, earlier finding fixed), #54, #47 (new heads); CHANGES NEEDED #107 (getfacl/setfacl restore path).
 - Most accuracy checks were from knowledge of official docs, not re-fetched; noted in reviews.
+
+# [technical-reviewer] 2026-12-15 did work
+started: 2026-12-15T22:40:33Z
+finished: 2026-12-15T22:42:40Z
+- Reviewed 8 pull requests: PASS #107 (fix to ACL example confirmed), #113, #115, #116, #117, #118, #119; CHANGES NEEDED #114 (sample routing table installs a default route whose next hop is not reachable).
+- Could not reach Microsoft Learn from this session, so some points are marked unverified in the reviews. Could not run test:diagrams (no node_modules).
+- No requests filed or taken.
