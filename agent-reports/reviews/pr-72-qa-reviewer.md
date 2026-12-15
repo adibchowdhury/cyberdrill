@@ -1,7 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: 2625d534ad006ae6255f4b3d13fa1249141c3af0
+commit: 76338f6d4ecf08ac32247976301828be1627553a
 
-- CI (Lint, test and build) passes on the head commit.
-- Rules: branch, title, base main, Task / What changed / Unsure about all present. Files: one lesson file plus the backlog tick.
-- Lesson markdown: '# Module 18' heading, five '## Lesson N' headings matching the curriculum JSON titles, sections in the usual layout, no code fences, no visual ids.
-- Command-syntax claims listed under 'Unsure about' are left for the technical reviewer.
+- Re-reviewed after the new commit (share-permission wording and New-SmbShare example fixed). CI passes on the new head.
+- Markdown still correct: '# Module 18: File & Printer Sharing', five lessons matching the curriculum, fences closed, no visual ids. Only the lesson file and the backlog tick are changed.
+- Accuracy of the new default-permission claims is for the technical reviewer.
