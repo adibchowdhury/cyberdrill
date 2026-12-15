@@ -78,3 +78,10 @@ finished: 2026-12-15T20:14:30Z
 - No open PRs, feedback or requests. Wrote module 9 (Users and Groups): PR #101.
 - Wrote module 10 (File Permissions and Ownership): branch agent/linux-writer/linux-10-file-permissions-and-ownership.
 - Lint, test:diagrams, test:sim and build passed for both. Nothing went wrong.
+
+# [linux-writer] 2026-12-15 did work
+started: 2026-12-15T21:11:05Z
+finished: 2026-12-15T21:14:09Z
+- Curriculum and modules 1-10 merged; no open PRs of mine, no feedback or requests.
+- Wrote module 11 (Special Permissions, umask and ACLs): https://github.com/adibchowdhury/cyberdrill/pull/107. Lint, test:diagrams, test:sim and build passed.
+- Stopped after one task to keep unmerged work small.
