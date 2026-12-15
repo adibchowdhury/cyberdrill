@@ -1,8 +1,8 @@
 [qa-reviewer] verdict: PASS
-commit: c43ebb9328decc2e0bb8266a4473c3b9fd99c5f8
+commit: 24ce42d0c0918c564aa7d550c4a40d939c143bda
 
-- CI (Lint, test and build) passed on this commit.
-- Rules: all files are within the sim engineer's allowed set (lib/sim, components/sim, project wiring, curriculum status, backlog tick).
-- Code: engine `reg.set` change keeps old behaviour for existing keys and now creates new keys; case-insensitive value names. 7 new sim tests cover completions and failure cases, as required.
-- Accessibility: Registry Editor uses labelled inputs, a tree with treeitems, buttons for edit/expand, role=alert for errors and role=status for messages; focus ring present.
-- Note (not blocking): the window was not checked in a browser, as the author said.
+- CI "Lint, test and build" passed on this commit (lint, test:sim, test:diagrams, build).
+- Rules: title and branch name match sim-engineer, base is main, one task, description has Task, What changed and Unsure about. Changes stay in lib/sim, components/sim, the curriculum wiring and the backlog tick.
+- New simulator behavior comes with new cases in lib/sim/run-sim-tests.ts.
+- Accessibility spot check of new windows: buttons and inputs are labelled, tabs/tree use roles, errors use role="alert" and status uses role="status", focus rings are present on custom buttons.
+- Not run locally; code was read, not exercised in a browser. A human check of the new window in the simulator is worthwhile.

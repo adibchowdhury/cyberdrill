@@ -1,5 +1,7 @@
 [qa-reviewer] verdict: PASS
-commit: e4cf4151332e0280284b1931458034e687657b62
+commit: e7229dbdfda77dcb52bb436e83f59f701dea0e93
 
-- CI passes. Changed files are the lesson file and the backlog tick, both allowed for lesson-writer.
-- Markdown renders: # Module 17 heading, five ## Lesson headings matching the curriculum JSON exactly, no code fences, no visual ids. Command syntax the author flagged as unsure (pktmon, netsh trace) is for the technical reviewer to check.
+- CI "Lint, test and build" passed on this commit.
+- Rules: title and branch name match the agent, base is main, one task, description has Task, What changed and Unsure about. Only the backlog tick besides the lesson file.
+- Lesson file content/lessons/windows-administration/17-network-troubleshooting.md: starts with the `# Module` heading, one `## Lesson` per lesson, and the lesson numbers and titles match the curriculum JSON. Code fences are balanced. No `{{visual:}}` ids used, so none can be missing.
+- No changes to checks, diagrams or code outside the lesson, so no accessibility or code review items.

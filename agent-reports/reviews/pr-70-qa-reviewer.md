@@ -1,7 +1,8 @@
 [qa-reviewer] verdict: PASS
-commit: f0c79937e7d22b97888737275bc1aa99b10976c3
+commit: 8d30a4f11e784b6023e8f19010e971b712efdbe9
 
-- CI (Lint, test and build) passes; I ran npm run test:sim locally: 49 tests pass, including 7 new ones for the project, common mistakes, firmware rules and the report check.
-- Files are all within sim-engineer's allowed set (lib/sim, components/sim, curriculum JSON status for the project, backlog tick). New engine actions pc.inspect and pc.firmware are covered by tests.
-- Accessibility: firmware window controls have labels (Open firmware setup for X, Move ... up/down), tabs use role=tab with aria-selected, status message uses role=status, text contrast is fine. Suggestion (not blocking): tabs lack arrow-key navigation and the selects have no visible focus ring.
-- Note: the Vercel preview status is failing, which is not a required check. Overlap with #66 in windows-server.tsx will need a rebase after one merges, as the description says.
+- CI "Lint, test and build" passed on this commit (lint, test:sim, test:diagrams, build).
+- Rules: title and branch name match sim-engineer, base is main, one task, description has Task, What changed and Unsure about. Changes stay in lib/sim, components/sim, the curriculum wiring and the backlog tick.
+- New simulator behavior comes with new cases in lib/sim/run-sim-tests.ts.
+- Accessibility spot check of new windows: buttons and inputs are labelled, tabs/tree use roles, errors use role="alert" and status uses role="status", focus rings are present on custom buttons.
+- Not run locally; code was read, not exercised in a browser. A human check of the new window in the simulator is worthwhile.

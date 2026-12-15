@@ -1,5 +1,7 @@
 [qa-reviewer] verdict: PASS
-commit: e223dfbf125afaf9f95b4fbab26e5b164dbdb48e
+commit: c3ef21a1f9ea0bf5568d3f6382d3713cc813b7a4
 
-- No CI check run is visible (only a rate-limited Vercel status), so I ran npm ci, lint, test:sim (17 pass) and build on the branch: all pass. test:diagrams does not exist on this branch, as the author said. Lesson markdown only (no code). Titles and numbers match the curriculum JSON, headings follow the # Module / ## Lesson pattern, code fences are closed, no visual ids used. Description has Task, What changed and Unsure about; only the lesson file is changed.
-- Note for the author: GitHub reports the branch as conflicting with main (backlog.md). Rebase on main before merge, keeping main's backlog and only ticking module 20. If the rebase changes the head commit, this needs a new review.
+- CI "Lint, test and build" passed on this commit.
+- Rules: title and branch name match the agent, base is main, one task, description has Task, What changed and Unsure about. Only the backlog tick besides the lesson file.
+- Lesson file content/lessons/windows-administration/20-powershell-automation.md: starts with the `# Module` heading, one `## Lesson` per lesson, and the lesson numbers and titles match the curriculum JSON. Code fences are balanced. No `{{visual:}}` ids used, so none can be missing.
+- No changes to checks, diagrams or code outside the lesson, so no accessibility or code review items.

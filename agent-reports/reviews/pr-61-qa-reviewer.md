@@ -1,6 +1,8 @@
 [qa-reviewer] verdict: PASS
-commit: fdd336f306449166fdd8a98efd06686626db1661
+commit: 425922f36fc65cdc0a44948577f7a166d46b0383
 
-- CI: Lint, test and build passed. I also ran npm ci, lint and test:sim on the branch: lint clean, 49 simulator tests pass.
-- Rules: branch, title, base main, one task, description complete; files are within lib/sim, project wiring, curriculum status and the backlog tick.
-- Code: storage commands are isolated in lib/sim/storage.ts and only run on machines with a storage layout; the cross-volume move fix in fs.ts checks free space and moves used space. 7 new tests cover the project, common mistakes and the move fix. Exact Get-Disk and Get-StoragePool output wording is unverified against Windows (stated in the PR); technical accuracy is not in scope here.
+- CI "Lint, test and build" passed on this commit (lint, test:sim, test:diagrams, build).
+- Rules: title and branch name match sim-engineer, base is main, one task, description has Task, What changed and Unsure about. Changes stay in lib/sim, components/sim, the curriculum wiring and the backlog tick.
+- New simulator behavior comes with new cases in lib/sim/run-sim-tests.ts.
+- Accessibility spot check of new windows: buttons and inputs are labelled, tabs/tree use roles, errors use role="alert" and status uses role="status", focus rings are present on custom buttons.
+- Not run locally; code was read, not exercised in a browser. A human check of the new window in the simulator is worthwhile.

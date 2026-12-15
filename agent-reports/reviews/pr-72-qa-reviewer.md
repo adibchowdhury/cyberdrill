@@ -1,6 +1,7 @@
 [qa-reviewer] verdict: PASS
-commit: 76338f6d4ecf08ac32247976301828be1627553a
+commit: d37c80006eee2259573935255218abd1cc4dd734
 
-- Re-reviewed after the new commit (share-permission wording and New-SmbShare example fixed). CI passes on the new head.
-- Markdown still correct: '# Module 18: File & Printer Sharing', five lessons matching the curriculum, fences closed, no visual ids. Only the lesson file and the backlog tick are changed.
-- Accuracy of the new default-permission claims is for the technical reviewer.
+- CI "Lint, test and build" passed on this commit.
+- Rules: title and branch name match the agent, base is main, one task, description has Task, What changed and Unsure about. Only the backlog tick besides the lesson file.
+- Lesson file content/lessons/windows-administration/18-file-and-printer-sharing.md: starts with the `# Module` heading, one `## Lesson` per lesson, and the lesson numbers and titles match the curriculum JSON. Code fences are balanced. No `{{visual:}}` ids used, so none can be missing.
+- No changes to checks, diagrams or code outside the lesson, so no accessibility or code review items.
