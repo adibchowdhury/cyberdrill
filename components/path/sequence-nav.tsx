@@ -58,16 +58,16 @@ export function SequenceNav({
 
   if (placement === "top") {
     return (
-      <nav aria-label="Previous and next" className="mt-3 flex items-center justify-between gap-3 text-sm">
+      <nav aria-label="Previous and next, top of page" className="mt-3 flex items-center justify-between gap-3 text-sm">
         {previous ? (
-          <Link href={previous.href} className={`font-medium text-accent hover:underline ${focusRing}`}>
+          <Link href={previous.href} aria-label={`Previous: ${previous.label}`} className={`font-medium text-accent hover:underline ${focusRing}`}>
             ← Previous
           </Link>
         ) : (
           <span />
         )}
         {next ? (
-          <Link href={next.href} onClick={markComplete} className={`ml-auto font-medium text-accent hover:underline ${focusRing}`}>
+          <Link href={next.href} aria-label={`Next: ${next.label}`} onClick={markComplete} className={`ml-auto font-medium text-accent hover:underline ${focusRing}`}>
             Next →
           </Link>
         ) : null}
@@ -78,7 +78,7 @@ export function SequenceNav({
   return (
     <nav
       ref={navRef}
-      aria-label="Previous and next"
+      aria-label="Previous and next, end of page"
       data-previous={previous?.href ?? ""}
       data-next={next?.href ?? ""}
       className="mt-10 flex items-stretch justify-between gap-3"
