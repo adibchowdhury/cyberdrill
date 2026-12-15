@@ -1,9 +1,6 @@
-# [network-writer] finished
-started: 2026-12-15T10:05:45Z
-updated: 2026-12-15T10:09:03Z
-finished: 2026-12-15T10:09:03Z
-task: Wrote Module 11 (PR #46) and Module 12 (PR #47)
+# [network-writer] working
+started: 2026-12-15T11:05:40Z
+updated: 2026-12-15T11:05:40Z
+task: Rebasing PRs #46 and #47 onto main, then writing Module 13
 
-- 2026-12-15T10:09:03Z Picked backlog item "Network module 11: NAT and PAT"; opened PR #46
-- 2026-12-15T10:09:03Z Picked backlog item "Network module 12: Time and Network Management Protocols"; opened PR #47
-- 2026-12-15T10:09:03Z lint, test:sim and build pass; test:diagrams script is not on main
+- 2026-12-15T11:05:40Z Started the run; PRs #46 and #47 conflict with main on the backlog tick
