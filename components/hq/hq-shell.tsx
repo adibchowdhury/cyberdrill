@@ -1,15 +1,19 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { CloudRain, Moon, RefreshCw, Sun, Volume2, VolumeX } from "lucide-react";
+import { ChevronDown, CloudRain, Moon, RefreshCw, SlidersHorizontal, Sun, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HqPanel } from "@/components/hq/hq-panel";
 import type { HoverInfo, Selection } from "@/components/hq/office-scene";
 import { AGENTS, type AgentId } from "@/lib/hq/agents";
 import { ownerTodos } from "@/lib/hq/todos";
 import { CLEAR_WEATHER, loadWeather, type Weather } from "@/components/hq/ambient";
-import { useHqSound } from "@/components/hq/hq-sound";
-import { agentStatus, isLive, formatClock, formatMinutes, loadHqData, minuteOfDay, type AgentStatus, type HqData } from "@/lib/hq/data";
+import { DEFAULT_SOUNDS, loadSoundChoices, saveSoundChoices, useHqSound, type SoundChoices } from "@/components/hq/hq-sound";
+import { SoundPanel } from "@/components/hq/sound-panel";
+import { DESK_FLIGHT_MS } from "@/lib/hq/life";
+import { agentStatus, isLive, formatClock, formatMinutes, loadHqData, minuteOfDay, sunPosition, type AgentStatus, type HqData } from "@/lib/hq/data";
+
+const CeoPc = dynamic(() => import("@/components/hq/pc/ceo-pc").then((mod) => mod.CeoPc), { ssr: false });
 
 const HqCanvas = dynamic(() => import("@/components/hq/hq-canvas").then((mod) => mod.HqCanvas), {
   ssr: false,
@@ -33,6 +37,22 @@ export function HqShell() {
   const tooltip = useRef<HTMLDivElement>(null);
   const [weather, setWeather] = useState<Weather>(CLEAR_WEATHER);
   const [sound, setSound] = useState(false);
+  // Which sounds are on and how loud, as the owner last left them (only read in the browser; the panel starts closed).
+  const [soundChoices, setSoundChoices] = useState<{ choices: SoundChoices; volume: number }>(() =>
+    typeof window === "undefined" ? { choices: DEFAULT_SOUNDS, volume: 1 } : loadSoundChoices(),
+  );
+  const [soundsOpen, setSoundsOpen] = useState(false);
+  // Clicking the owner's office sits them at their desk: the camera flies to the monitor, then the PC opens on it.
+  const seated = selection?.kind === "owner";
+  const [landedFor, setLandedFor] = useState<Selection | null>(null);
+  const atDesk = seated && landedFor === selection;
+  useEffect(() => {
+    if (!seated) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => setLandedFor(selection), reduced ? 0 : DESK_FLIGHT_MS);
+    return () => window.clearTimeout(timer);
+  }, [seated, selection]);
+  const [cardOpen, setCardOpen] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -101,51 +121,27 @@ export function HqShell() {
   }, [data, now]);
   const working = AGENTS.filter((agent) => statuses[agent.id].state === "working").length;
   const raining = weather.kind === "rain" || weather.kind === "storm" ? weather.intensity : 0;
-  useHqSound({ enabled: sound, typing: working, raining, ready });
+  // Night by the sun (or by the time slider), for crickets instead of phones.
+  const night = sceneNow ? sunPosition(sceneNow).altitude < -0.05 : false;
+  // At night someone off shift is always tapping away on a laptop in the lounge, on top of whoever is working.
+  const previewSound = useHqSound({
+    enabled: sound,
+    typing: working + (night ? 1 : 0),
+    night,
+    sleeping: night ? AGENTS.length - working : 0,
+    raining,
+    printing: statuses.manager.state === "working",
+    ready,
+    choices: soundChoices.choices,
+    volume: soundChoices.volume,
+  });
+  const updateSounds = (next: { choices: SoundChoices; volume: number }) => {
+    setSoundChoices(next);
+    saveSoundChoices(next.choices, next.volume);
+  };
 
   return (
     <div className="fixed inset-x-0 top-16 bottom-0 flex flex-col bg-background">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-4 py-2">
-        <div>
-          <h1 className="text-base font-semibold">Agent HQ</h1>
-          <p className="flex items-center gap-1 text-xs text-muted">
-            {now ? `Arlington, TX · ${formatClock(now)}` : "Connecting to GitHub…"}
-            {weather.temperature !== null ? (
-              <span className="inline-flex items-center gap-1">
-                · {weather.kind === "rain" || weather.kind === "storm" ? <CloudRain className="h-3 w-3" aria-hidden /> : null}
-                {Math.round(weather.temperature)}°F {weather.kind === "clear" ? "" : weather.kind}
-              </span>
-            ) : null}
-          </p>
-        </div>
-        <div className="ml-auto flex items-center gap-3 text-xs">
-          <button type="button" onClick={() => setSelection({ kind: "owner" })} className="font-medium text-accent hover:underline">
-            Command center{todoCount ? ` · ${todoCount} to do` : ""}
-          </button>
-          <button type="button" onClick={() => setSelection({ kind: "report" })} className="text-accent hover:underline">
-            Daily report
-          </button>
-          <span className={ready ? "font-medium text-success-text" : "text-muted"}>{ready} ready to merge</span>
-          <button
-            type="button"
-            onClick={() => setSound((on) => !on)}
-            aria-label={sound ? "Turn office sound off" : "Turn office sound on"}
-            aria-pressed={sound}
-            className="grid h-8 w-8 place-items-center rounded-lg border border-line outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {sound ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => void refresh()}
-            disabled={loading}
-            aria-label="Refresh from GitHub"
-            className="grid h-8 w-8 place-items-center rounded-lg border border-line outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          </button>
-        </div>
-      </header>
       <div
         className="relative min-h-0 flex-1 overflow-hidden"
         onPointerMove={(event) => {
@@ -170,8 +166,116 @@ export function HqShell() {
           onSelect={setSelection}
           onHover={setHovered}
           now={sceneNow}
+          seated={seated}
         />
-        <TimeSlider minute={shownMinute} live={preview === null} onChange={setPreview} />
+        {atDesk ? (
+          <div className="absolute inset-0 z-30 motion-safe:animate-[hq-pc-on_400ms_ease-out]">
+            <style>{`@keyframes hq-pc-on{from{opacity:0}to{opacity:1}}`}</style>
+            <CeoPc data={data} statuses={statuses} now={now} onRefresh={() => void refresh()} onLeave={() => setSelection(null)} />
+          </div>
+        ) : null}
+        {seated ? null : <TimeSlider minute={shownMinute} live={preview === null} onChange={setPreview} />}
+        <div
+          hidden={seated}
+          className={`absolute top-3 z-20 w-72 rounded-xl border border-line bg-background/95 text-xs shadow-lg backdrop-blur transition-[right] ${
+            // Beside the detail panel on wide screens; out of the way on narrow ones.
+            selection ? "right-[calc(420px+1.5rem)] hidden min-[1100px]:block" : "right-3"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setCardOpen((open) => !open)}
+            aria-expanded={cardOpen}
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span className="font-semibold text-sm">Agent HQ</span>
+            <span className="truncate text-muted">
+              {now ? formatClock(now) : "Connecting…"}
+              {todoCount ? ` · ${todoCount} to do` : ""}
+            </span>
+            <ChevronDown className={`ml-auto h-4 w-4 shrink-0 text-muted transition-transform ${cardOpen ? "rotate-180" : ""}`} aria-hidden />
+          </button>
+          {cardOpen ? (
+            <div className="space-y-3 border-t border-line px-3 py-3">
+              <p className="flex flex-wrap items-center gap-1 text-muted">
+                {now ? `Arlington, TX · ${formatClock(now)}` : "Connecting to GitHub…"}
+                {weather.temperature !== null ? (
+                  <span className="inline-flex items-center gap-1">
+                    · {weather.kind === "rain" || weather.kind === "storm" ? <CloudRain className="h-3 w-3" aria-hidden /> : null}
+                    {Math.round(weather.temperature)}°F {weather.kind === "clear" ? "" : weather.kind}
+                  </span>
+                ) : null}
+              </p>
+              <p>
+                {working ? `${working} agent${working === 1 ? "" : "s"} working now` : "Nobody is working right now"}
+                <span className={ready ? "font-medium text-success-text" : "text-muted"}> · {ready} ready to merge</span>
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelection({ kind: "owner" })}
+                  className="rounded-md bg-accent px-2.5 py-1 font-medium text-white outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                >
+                  Command center{todoCount ? ` · ${todoCount} to do` : ""}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelection({ kind: "report" })}
+                  className="rounded-md border border-line px-2.5 py-1 outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  Daily report
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSound((on) => !on)}
+                  aria-label={sound ? "Turn office sound off" : "Turn office sound on"}
+                  aria-pressed={sound}
+                  className="ml-auto grid h-7 w-7 place-items-center rounded-md border border-line outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {sound ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSoundsOpen((open) => !open)}
+                  aria-label="Choose which sounds play"
+                  aria-expanded={soundsOpen}
+                  title="Sounds"
+                  className={`grid h-7 w-7 place-items-center rounded-md border border-line outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent ${
+                    soundsOpen ? "bg-raised" : ""
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void refresh()}
+                  disabled={loading}
+                  aria-label="Refresh from GitHub"
+                  className="grid h-7 w-7 place-items-center rounded-md border border-line outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+                </button>
+              </div>
+              {soundsOpen ? (
+                <SoundPanel
+                  enabled={sound}
+                  choices={soundChoices.choices}
+                  volume={soundChoices.volume}
+                  onToggle={() => setSound((on) => !on)}
+                  onChoose={(id, on) => updateSounds({ ...soundChoices, choices: { ...soundChoices.choices, [id]: on } })}
+                  onVolume={(volume) => updateSounds({ ...soundChoices, volume })}
+                  onPreview={(id) => {
+                    // Playing one turns the sound on, so the owner hears it.
+                    setSound(true);
+                    previewSound(id);
+                  }}
+                  onReset={() => updateSounds({ choices: { ...DEFAULT_SOUNDS }, volume: 1 })}
+                />
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+
         <div ref={tooltip} className="pointer-events-none absolute top-0 left-0 z-10">
           {hovered ? (
             <div className="max-w-72 rounded-lg border border-line bg-background/95 px-3 py-2 text-xs shadow-lg">
@@ -189,10 +293,10 @@ export function HqShell() {
           </p>
         ) : (
           <p className="pointer-events-none absolute bottom-3 left-3 text-xs text-muted">
-            Hover over an office for its agent&apos;s status; click for details. Your office is the gold one in the north-east corner. Drag to move around, scroll to zoom.
+            Hover over an office for its agent&apos;s status; click for details. Your office is the gold one on the west side, marked Founder. Drag to move around, scroll to zoom.
           </p>
         )}
-        {selection && data ? <HqPanel selection={selection} data={data} statuses={statuses} now={now} onClose={() => setSelection(null)} onSelect={setSelection} /> : null}
+        {selection && selection.kind !== "owner" && data ? <HqPanel selection={selection} data={data} statuses={statuses} now={now} onClose={() => setSelection(null)} onSelect={setSelection} onRefresh={() => void refresh()} /> : null}
       </div>
     </div>
   );

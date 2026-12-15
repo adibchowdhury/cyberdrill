@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { CloseIcon } from "@/components/icons";
 import { AccountDropdown } from "@/components/layout/account-dropdown";
 import { isCurrent } from "@/components/layout/nav-state";
@@ -31,12 +31,34 @@ export function MobileMenu({
   email: string | null;
 }) {
   const titleId = useId();
+  const dialog = useRef<HTMLDivElement>(null);
   const dashboardCurrent = isCurrent(pathname, "/dashboard");
 
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose(true);
+      if (event.key === "Escape") {
+        onClose(true);
+        return;
+      }
+      if (event.key !== "Tab" || !dialog.current) return;
+      const items = Array.from(
+        dialog.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])"),
+      );
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (!dialog.current.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
@@ -53,6 +75,7 @@ export function MobileMenu({
     <div className="fixed inset-0 z-50 lg:hidden">
       <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/60" onClick={() => onClose(true)} />
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

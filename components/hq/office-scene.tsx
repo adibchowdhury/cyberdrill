@@ -1,30 +1,79 @@
 "use client";
 
-import { MapControls, RoundedBox, useCursor, useGLTF } from "@react-three/drei";
+import { Environment, Lightformer, MapControls, RoundedBox, useCursor, useGLTF } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Suspense, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject, type ReactNode } from "react";
+import { Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject, type ReactNode } from "react";
 import {
   AdditiveBlending,
   CanvasTexture,
   Color,
   RepeatWrapping,
   SRGBColorSpace,
+  Vector3,
   type DirectionalLight,
   type Group,
   type Mesh,
   type MeshStandardMaterial,
   type Object3D,
-  type OrthographicCamera,
+  type PerspectiveCamera,
   type MeshBasicMaterial,
   type Texture,
 } from "three";
 import { AGENTS, agentInfo, type AgentId } from "@/lib/hq/agents";
+import { DESK_FLIGHT_MS, parkingX } from "@/lib/hq/life";
 import { LIVE, StaticBatch } from "@/components/hq/static-batch";
-import { IDLE_SPOTS, boardPlace, carPlace, deskPlace, doorPlace, inBuilding, isNight, reviewPlace, route, seatOf, spot, standupPlace, type Place, type Point } from "@/lib/hq/life";
+import {
+  BLOCK_S,
+  BOARD_AT,
+  BREAK_DOOR,
+  CAFE_TABLES,
+  CHAT_SPOTS,
+  COLLAB_DOOR,
+  COL_E,
+  COL_W,
+  CONFERENCE_TABLE,
+  EAST_LABELS,
+  EAST_OFFICES,
+  IDLE_SPOTS,
+  MEETING_SPOTS,
+  POD_HALF,
+  PARKING_LEFT,
+  PARKING_SPACE,
+  POD_SEATS,
+  POD_X,
+  POD_Z,
+  RECEPTION,
+  REVIEW_SEATS_X,
+  REVIEW_SEAT_Z,
+  ROW_N,
+  SEATS,
+  SOFAS,
+  approvalPlace,
+  boardPlace,
+  carPlace,
+  dataCenterPlace,
+  deskPlace,
+  doorPlace,
+  eastOffice,
+  hourOfDay,
+  inBuilding,
+  isNight,
+  podSeat,
+  reviewPlace,
+  route,
+  seatOf,
+  standupLeadPlace,
+  standupPlace,
+  stationPlace,
+  type Place,
+  type Point,
+} from "@/lib/hq/life";
 import {
   CleaningRobot,
   CodeScreens,
   Confetti,
+  DeskLamp,
+  glowTexture,
   ParkedCars,
   Road,
   Printer,
@@ -35,7 +84,7 @@ import {
   useCodeTexture,
   type Weather,
 } from "@/components/hq/ambient";
-import { STATE_LABEL, formatClock, lastScheduled, sunPosition, type AgentPr, type AgentState, type AgentStatus, type Backlog, type MergedPr } from "@/lib/hq/data";
+import { STATE_LABEL, formatShift, lastScheduled, sunPosition, type AgentPr, type AgentState, type AgentStatus, type Backlog, type MergedPr } from "@/lib/hq/data";
 
 export type Selection =
   | { kind: "agent"; id: AgentId }
@@ -64,6 +113,8 @@ type SceneProps = {
   onHover: (info: HoverInfo | null) => void;
   /** The current time. The sun is placed where it really is over Arlington, Texas at this instant. */
   now: number;
+  /** The owner is at their desk: the camera flies to their monitor (and back when this turns off). */
+  seated?: boolean;
 };
 
 const HoverContext = createContext<(info: HoverInfo | null) => void>(() => undefined);
@@ -123,6 +174,9 @@ function figureUrl(id: AgentId) {
 
 AGENTS.forEach((agent) => useGLTF.preload(figureUrl(agent.id)));
 
+/** Who is in the building: everyone, always. Off shift, agents rest in the office instead of going home. */
+const EVERYONE = Object.fromEntries(AGENTS.map((agent) => [agent.id, inBuilding()])) as Record<AgentId, boolean>;
+
 type FigureParts = Partial<Record<"Hips" | "Torso" | "Head" | "Arm_L" | "Arm_R" | "Hand_L" | "Hand_R" | "Leg_L" | "Leg_R", Object3D>>;
 
 /** A small floating mark over the figure: "z Z" while asleep, "!" after a failed run. */
@@ -153,7 +207,33 @@ export type World = {
   taken: Record<string, AgentId>;
 };
 
-export type Pose = "type" | "stand" | "reach" | "talk" | "inspect" | "concern" | "write" | "drink" | "think";
+export type Pose =
+  | "type"
+  | "stand"
+  | "reach"
+  | "talk"
+  | "inspect"
+  | "concern"
+  | "write"
+  | "drink"
+  | "think"
+  // sitting
+  | "sit"
+  // sitting at the review station, reading and typing
+  | "review"
+  | "sit-laptop"
+  | "sit-read"
+  | "doze"
+  | "desk-phone"
+  | "stretch"
+  // lying on a sofa
+  | "lie"
+  // standing with a phone, or chatting (talks once someone joins, sips coffee until then)
+  | "phone"
+  | "chat";
+
+/** Poses done sitting down: at the desk, or on a seat. */
+const SEATED: Pose[] = ["sit", "sit-laptop", "sit-read", "doze", "desk-phone", "stretch", "review"];
 
 export type ErrandStep = {
   place: Place;
@@ -167,6 +247,8 @@ export type ErrandStep = {
   deliver?: number;
   /** Takes the first note off the board. */
   pick?: boolean;
+  /** Stays until its shift is over, however long that is (a reviewer at the review station). */
+  whileWorking?: boolean;
 };
 
 /** A one-off trip an agent makes because of real work: once per key. */
@@ -174,7 +256,7 @@ export type Errand = { key: string; steps: ErrandStep[] };
 
 type Task =
   | { kind: "walk"; path: Point[]; to: Place }
-  | { kind: "wait"; seconds: number; pose: Pose | "desk"; face: number }
+  | { kind: "wait"; seconds: number; pose: Pose | "desk"; face: number; idle?: boolean; partner?: string; whileWorking?: boolean }
   | { kind: "show"; at: Place }
   | { kind: "hide" }
   | { kind: "do"; run: () => void };
@@ -182,20 +264,14 @@ type Task =
 /** Places inside an agent's own office, reached straight from its desk. */
 type HomeSpot = { place: Place; fromSeat: Point[]; pose: Pose };
 
-const HOME_SPOTS: Partial<Record<AgentId, HomeSpot[]>> = {
-  visionary: [
-    { place: spot("visionary:board", "c_vsn", [], Math.PI), fromSeat: [[31.0, -3.1], [32.9, -2.85]], pose: "write" },
-    { place: spot("visionary:pace", "c_vsn", [], 0), fromSeat: [[31.0, -3.1], [31.9, -3.05]], pose: "think" },
-  ],
-};
+const HOME_SPOTS: Partial<Record<AgentId, HomeSpot[]>> = {};
 
 const IDLE_POSE: Record<string, Pose> = {
   coffee: "drink",
-  island: "stand",
-  cafe: "drink",
-  lounge: "stand",
+  island: "phone",
+  lounge: "phone",
   window: "think",
-  "team-table": "talk",
+  "team-table": "phone",
   sofa: "stand",
 };
 
@@ -294,6 +370,7 @@ function Figure({
   errands,
   bubble,
   worldRef,
+  hour,
 }: {
   id: AgentId;
   color: string;
@@ -305,8 +382,15 @@ function Figure({
   errands: Errand[];
   bubble?: string;
   worldRef: RefObject<World>;
+  /** The scene's hour of the day, so idle time follows a day: naps at night, coffee and chats by day. */
+  hour: number;
 }) {
   const { scene } = useGLTF(figureUrl(id));
+  const body = useRef<Group>(null);
+  const laptop = useRef<Group>(null);
+  const phone = useRef<Mesh>(null);
+  const book = useRef<Mesh>(null);
+  const nap = useRef<Group>(null);
   const model = useMemo(() => scene.clone(true), [scene]);
   const root = useRef<Group>(null);
   const held = useRef<Mesh>(null);
@@ -340,10 +424,10 @@ function Figure({
   }, [model, id, color]);
 
   // The latest props, read by the routine every frame.
-  const latest = useRef({ present, errands, state });
+  const latest = useRef({ present, errands, state, hour });
   useEffect(() => {
-    latest.current = { present, errands, state };
-  }, [present, errands, state]);
+    latest.current = { present, errands, state, hour };
+  }, [present, errands, state, hour]);
 
   const brain = useRef({
     started: false,
@@ -359,7 +443,9 @@ function Figure({
     holding: null as string | null,
     walking: false,
     pose: "desk" as Pose | "desk",
-    spot: null as string | null,
+    /** Spots and seats it is using, so nobody else takes them. */
+    claims: [] as string[],
+    partner: null as string | null,
     seed: id.length * 13.7 + id.charCodeAt(0),
   });
 
@@ -385,8 +471,14 @@ function Figure({
       b.tasks.push({ kind: "walk", path: pathBetween(from, to), to });
     };
     const releaseSpot = () => {
-      if (b.spot && world.taken[b.spot] === id) delete world.taken[b.spot];
-      b.spot = null;
+      for (const key of b.claims) if (world.taken[key] === id) delete world.taken[key];
+      b.claims = [];
+    };
+    const claim = (keys: string[]) => {
+      if (keys.some((key) => world.taken[key] && world.taken[key] !== id)) return false;
+      for (const key of keys) world.taken[key] = id;
+      b.claims = keys;
+      return true;
     };
 
     if (!b.started) {
@@ -429,7 +521,7 @@ function Figure({
                 if (step.holding) b.holding = null;
               },
             });
-            b.tasks.push({ kind: "wait", seconds: step.wait, pose: step.pose, face: step.place.face });
+            b.tasks.push({ kind: "wait", seconds: step.wait, pose: step.pose, face: step.place.face, whileWorking: step.whileWorking });
             b.tasks.push({
               kind: "do",
               run: () => {
@@ -447,23 +539,77 @@ function Figure({
         } else if (current === "working" || current === "failed") {
           b.tasks.push({ kind: "wait", seconds: 2, pose: "desk", face: desk.face });
         } else if (now >= b.nextIdle) {
-          b.nextIdle = now + 25 + Math.random() * 50;
-          // Habits first: some agents have places of their own.
-          const own = homeSpots.length && Math.random() < 0.7 ? homeSpots[Math.floor(Math.random() * homeSpots.length)] : null;
-          if (own) {
-            b.tasks.push(walk(own.place), { kind: "wait", seconds: 8 + Math.random() * 10, pose: own.pose, face: own.place.face });
-          } else if (id === "security" && Math.random() < 0.4) {
-            // Checks the door.
-            const door = doorPlace(id);
-            b.tasks.push(walk(door), { kind: "wait", seconds: 4, pose: "inspect", face: door.face });
-          } else {
-            const free = IDLE_SPOTS.filter((candidate) => !world.taken[candidate.key]);
+          b.nextIdle = now + 20 + Math.random() * 45;
+          const between = (low: number, high: number) => low + Math.random() * (high - low);
+          const hourNow = latest.current.hour;
+          const night = hourNow >= 22 || hourNow < 6;
+          const afternoon = hourNow >= 13 && hourNow < 16;
+          const idleWait = (place: Place, pose: Pose, seconds: number, partner?: string): Task => ({ kind: "wait", seconds, pose, face: place.face, idle: true, partner });
+          // Each choice books what it needs and queues the trip, or says no if it is taken.
+          const atDesk = (pose: Pose, low: number, high: number) => () => {
+            b.tasks.push(idleWait(desk, pose, between(low, high)));
+            return true;
+          };
+          const seat = (kind: "sit" | "lie", pose: Pose, low: number, high: number) => () => {
+            const free = SEATS.filter((option) => option.kind === kind && option.claims.every((key) => !world.taken[key]));
             const choice = free[Math.floor(Math.random() * free.length)];
-            if (choice) {
-              world.taken[choice.key] = id;
-              b.spot = choice.key;
-              b.tasks.push(walk(choice), { kind: "wait", seconds: 12 + Math.random() * 18, pose: IDLE_POSE[choice.key.split(":")[0]] ?? "stand", face: choice.face });
+            if (!choice || !claim(choice.claims)) return false;
+            b.tasks.push(walk(choice.place), idleWait(choice.place, pose, between(low, high)));
+            return true;
+          };
+          const stand = (keys: string[], low: number, high: number) => () => {
+            const free = IDLE_SPOTS.filter((option) => keys.includes(option.key) && !world.taken[option.key]);
+            const choice = free[Math.floor(Math.random() * free.length)];
+            if (!choice || !claim([choice.key])) return false;
+            b.tasks.push(walk(choice), idleWait(choice, IDLE_POSE[choice.key] ?? "stand", between(low, high)));
+            return true;
+          };
+          const chat = () => {
+            // Join someone already waiting for company, or start a chat and wait for one.
+            for (const [first, second] of CHAT_SPOTS) {
+              if (world.taken[first.key] && !world.taken[second.key] && claim([second.key])) {
+                b.tasks.push(walk(second), idleWait(second, "chat", between(18, 32), first.key));
+                return true;
+              }
             }
+            const free = CHAT_SPOTS.filter(([first, second]) => !world.taken[first.key] && !world.taken[second.key]);
+            const pair = free[Math.floor(Math.random() * free.length)];
+            if (!pair || !claim([pair[0].key])) return false;
+            b.tasks.push(walk(pair[0]), idleWait(pair[0], "chat", between(25, 40), pair[1].key));
+            return true;
+          };
+          const habit = () => {
+            const own = homeSpots[Math.floor(Math.random() * homeSpots.length)];
+            if (own) {
+              b.tasks.push(walk(own.place), idleWait(own.place, own.pose, between(10, 20)));
+              return true;
+            }
+            if (id === "security") {
+              const door = doorPlace(id);
+              b.tasks.push(walk(door), idleWait(door, "inspect", 4));
+              return true;
+            }
+            return false;
+          };
+          // What a person might do with a spare half hour, weighted by the time of day.
+          const menu: [number, () => boolean][] = [
+            [night ? 8 : afternoon ? 0.8 : 0.3, atDesk("doze", 90, 240)],
+            [night ? 6 : afternoon ? 1 : 0.3, seat("lie", "lie", 120, 300)],
+            [2, seat("sit", "sit-laptop", 40, 90)],
+            [night ? 0.8 : 1.2, seat("sit", "sit-read", 30, 70)],
+            [night ? 0.5 : 0.8, seat("sit", "sit", 20, 40)],
+            [night ? 1.5 : 2.5, stand(["coffee"], 15, 25)],
+            [night ? 0.2 : 2, chat],
+            [1.5, atDesk("desk-phone", 20, 45)],
+            [night ? 0.6 : 1, stand(["window", "island", "lounge", "team-table"], 12, 25)],
+            [0.8, atDesk("stretch", 5, 9)],
+            [homeSpots.length || id === "security" ? 2 : 0, habit],
+          ];
+          for (let attempt = 0; attempt < 5 && b.tasks.length === 0; attempt += 1) {
+            const total = menu.reduce((sum, [weight]) => sum + weight, 0);
+            let pick = Math.random() * total;
+            const choice = menu.find(([weight]) => (pick -= weight) <= 0) ?? menu[0];
+            choice[1]();
           }
           if (b.tasks.length === 0) b.tasks.push({ kind: "wait", seconds: 3, pose: "desk", face: desk.face });
         } else {
@@ -499,10 +645,13 @@ function Figure({
         }
       } else if (task.kind === "wait") {
         b.pose = task.pose;
+        b.partner = task.partner ?? null;
         b.heading = turnToward(b.heading, task.face, delta * 5);
-        // Interrupt a pause at the desk as soon as there is something else to do.
-        const interrupt = task.pose === "desk" && (!here || jobs.some((job) => !b.done.has(job.key)) || (current === "working" && b.place.key !== desk.key));
-        if (elapsed >= task.seconds || interrupt) b.task = null;
+        // Drop what it is doing as soon as there is real work, an errand, or time to go home.
+        const busy = !here || jobs.some((job) => !b.done.has(job.key)) || current === "working" || current === "failed";
+        const interrupt = (task.pose === "desk" && (!here || jobs.some((job) => !b.done.has(job.key)) || (current === "working" && b.place.key !== desk.key))) || (task.idle && busy);
+        const shiftOver = task.whileWorking && current !== "working";
+        if (elapsed >= task.seconds || interrupt || shiftOver) b.task = null;
       } else if (task.kind === "show") {
         const point = task.at.approach[task.at.approach.length - 1];
         b.x = point[0];
@@ -536,8 +685,13 @@ function Figure({
     const t = now + b.seed;
     const { Hips, Torso, Head, Arm_L, Arm_R, Hand_L, Hand_R, Leg_L, Leg_R } = parts.current;
     const atDesk = b.place.key === desk.key && !b.walking;
-    const pose: Pose | "desk" = b.walking ? "stand" : b.pose;
+    let pose: Pose | "desk" = b.walking ? "stand" : b.pose;
+    // A chat: talks once someone is in the other spot, sips coffee until then.
+    if (pose === "chat") pose = b.partner && world.taken[b.partner] && world.taken[b.partner] !== id ? "talk" : "drink";
     const deskState = atDesk && pose === "desk" ? current : null;
+    // Everyone sits at their desk; some idle poses are on seats, and naps are lying down.
+    const seated = !b.walking && ((atDesk && pose === "desk") || SEATED.includes(pose as Pose));
+    const lying = !b.walking && pose === "lie";
     let armL = 0;
     let armR = 0;
     let head = 0;
@@ -552,7 +706,7 @@ function Figure({
       armR = stride * 0.8;
       bounce = Math.abs(Math.sin(t * 9)) * 0.04;
       if (b.holding) armR = -1.2;
-    } else if (deskState === "working" || pose === "type") {
+    } else if (deskState === "working" || pose === "type" || pose === "review") {
       armL = -1.15 + Math.sin(t * 16) * 0.12;
       armR = -1.15 + Math.sin(t * 16 + 1.7) * 0.12;
       head = 0.18 + Math.sin(t * 0.7) * 0.05;
@@ -573,6 +727,36 @@ function Figure({
       armR = 0.12;
       head = 0.45 + Math.sin(t * 1.2) * 0.04;
       lean = 0.12;
+    } else if (pose === "doze") {
+      // Head down on folded arms.
+      armL = -1.35;
+      armR = -1.35;
+      lean = 0.55 + Math.sin(t * 0.8) * 0.02;
+      head = 0.45;
+    } else if (pose === "desk-phone" || pose === "phone") {
+      armR = -1.55;
+      armL = -0.35;
+      head = 0.45;
+      headTurn = Math.sin(t * 0.5) * 0.08;
+    } else if (pose === "stretch") {
+      const reach = 0.5 + 0.5 * Math.sin(t * 1.2);
+      armL = -2.4 - reach * 0.6;
+      armR = -2.4 - reach * 0.6;
+      head = -0.3 * reach;
+      lean = -0.15 * reach;
+    } else if (pose === "sit-laptop") {
+      armL = -0.95 + Math.sin(t * 9) * 0.06;
+      armR = -0.95 + Math.sin(t * 9 + 1.4) * 0.06;
+      head = 0.35;
+    } else if (pose === "sit-read") {
+      armL = -1.15;
+      armR = -1.15;
+      head = 0.4;
+      headTurn = Math.sin(t * 0.25) * 0.06;
+    } else if (pose === "sit" || pose === "lie") {
+      armL = 0.15;
+      armR = 0.15;
+      headTurn = pose === "lie" ? 0 : Math.sin(t * 0.3) * 0.4;
     } else if (pose === "reach") {
       armR = -2.5 + Math.sin(t * 3) * 0.1;
       armL = -0.3;
@@ -610,18 +794,30 @@ function Figure({
       armL = Math.sin(t * 1.3) * 0.05;
       armR = -Math.sin(t * 1.3) * 0.05;
       headTurn = Math.sin(t * 0.35) * 0.5 * Math.max(0, Math.sin(t * 0.2));
-      // The performance agent cannot sit still.
-      if (id === "performance" && atDesk) legBounce = Math.sin(t * 14) * 0.12;
       // Security keeps an eye on its door.
       if (id === "security" && atDesk) headTurn = -0.9 * Math.max(0, Math.sin(t * 0.25));
     }
-    const typing = !b.walking && (deskState === "working" || pose === "type");
+    const typing = !b.walking && (deskState === "working" || pose === "type" || pose === "sit-laptop" || pose === "review");
+    // Sitting: legs forward, hips on the seat. Lying: on the back along the sofa.
+    if (seated) {
+      stride = -1.5;
+      legBounce = 0;
+      bounce = 0;
+    }
+    if (body.current) {
+      body.current.rotation.x = lying ? -Math.PI / 2 : 0;
+      body.current.position.set(0, lying ? 0.68 : seated ? 0.03 : 0, lying ? 0.85 : 0);
+    }
+    if (laptop.current) laptop.current.visible = pose === "sit-laptop";
+    if (phone.current) phone.current.visible = pose === "phone" || pose === "desk-phone";
+    if (book.current) book.current.visible = pose === "sit-read";
+    if (nap.current) nap.current.visible = pose === "doze" || pose === "lie";
     if (Arm_L) Arm_L.rotation.x = armL;
     if (Arm_R) Arm_R.rotation.x = armR;
     if (Hand_L) Hand_L.rotation.z = typing ? 0.4 : 0;
     if (Hand_R) Hand_R.rotation.z = typing ? -0.4 : 0;
     if (Leg_L) Leg_L.rotation.x = stride + legBounce;
-    if (Leg_R) Leg_R.rotation.x = -stride;
+    if (Leg_R) Leg_R.rotation.x = seated ? stride : -stride;
     if (Head) {
       Head.rotation.x = head;
       Head.rotation.y = headTurn;
@@ -640,13 +836,41 @@ function Figure({
             <meshBasicMaterial color={color} />
           </mesh>
         ) : null}
-        <primitive object={model} scale={0.5} />
+        <group ref={body}>
+          <primitive object={model} scale={0.5} />
+          {/* props for idle time, shown by the pose */}
+          <group ref={laptop} visible={false} position={[0, 0.62, 0.36]}>
+            <mesh castShadow>
+              <boxGeometry args={[0.36, 0.02, 0.25]} />
+              <meshStandardMaterial color="#a1a1aa" metalness={0.6} roughness={0.35} />
+            </mesh>
+            <mesh position={[0, 0.12, 0.13]} rotation-x={0.25}>
+              <boxGeometry args={[0.36, 0.24, 0.015]} />
+              <meshStandardMaterial color="#a1a1aa" metalness={0.6} roughness={0.35} />
+            </mesh>
+            <mesh position={[0, 0.12, 0.12]} rotation-x={0.25} rotation-y={Math.PI}>
+              <planeGeometry args={[0.32, 0.2]} />
+              <meshBasicMaterial color="#bfdbfe" toneMapped={false} />
+            </mesh>
+          </group>
+          <mesh ref={phone} visible={false} position={[0.1, 0.98, 0.34]} rotation-x={-0.9}>
+            <boxGeometry args={[0.08, 0.15, 0.015]} />
+            <meshStandardMaterial color="#18181b" emissive="#60a5fa" emissiveIntensity={0.25} />
+          </mesh>
+          <mesh ref={book} visible={false} position={[0, 0.9, 0.36]} rotation-x={-0.9}>
+            <boxGeometry args={[0.26, 0.2, 0.04]} />
+            <meshStandardMaterial color={tint(color, "#7c2d12", 0.5)} roughness={0.8} />
+          </mesh>
+        </group>
         {/* what it carries: a sticky note from the board, or a pull request folder */}
         <mesh ref={held} visible={false} position={[0.12, 1.05, 0.34]} rotation-x={-0.3} castShadow>
           <boxGeometry args={[0.26, 0.2, 0.02]} />
           <meshStandardMaterial color="#fde047" />
         </mesh>
         {bubble && state === "working" ? <SpeechBubble text={bubble} /> : null}
+        <group ref={nap} visible={false}>
+          <StatusMark text="z Z" color="#f4f4f5" height={2.35} />
+        </group>
         <group ref={marks}>
           {asleep ? <StatusMark text="z Z" color="#f4f4f5" height={2.35} /> : null}
           {state === "failed" ? <StatusMark text="!" color="#ef4444" height={2.35} /> : null}
@@ -658,9 +882,9 @@ function Figure({
 
 /* ---------- dimensions and palette ---------- */
 
-/** The floor runs from x = -15 to 35: the original floor plus the east wing. */
-const FLOOR = { w: 50, d: 22 };
-const CX = 10;
+/** The floor runs from x = -22 to 22 and z = -13.5 to 13.5. */
+const FLOOR = { w: 44, d: 27 };
+const CX = 0;
 const WEST = CX - FLOOR.w / 2;
 const EAST = CX + FLOOR.w / 2;
 const NORTH = -FLOOR.d / 2;
@@ -672,8 +896,7 @@ const IN_W = WEST + WALL_T / 2;
 const IN_N = NORTH + WALL_T / 2;
 const IN_S = SOUTH - WALL_T / 2;
 const IN_E = EAST - WALL_T / 2;
-/** Where the original floor's east wall stood: the line between the old floor and the east wing. */
-const MID = 14.85;
+/** Window sill and head heights, and the top of a door. */
 const SILL = 0.6;
 const HEAD = 3.2;
 const DOOR_HEAD = 2.4;
@@ -682,6 +905,8 @@ const WALL_COLOR = "#f1eee8";
 const FRAME = "#2c2c30";
 const OAK = "#c49a6c";
 const WHITE = "#f4f3f0";
+/** Desk tops everywhere but the founder's and operations offices are white, as in the plan. */
+const DESK_WHITE = "#eeeeec";
 const STEEL = "#3f3f46";
 
 /** Objects on this layer cast shadows but are never drawn: the roof and the walls cut away for the view. */
@@ -786,6 +1011,40 @@ function drawOak(context: CanvasRenderingContext2D, size: number) {
     context.fillStyle = "rgba(90,60,30,0.28)";
     context.fillRect(0, row * rowHeight, size, 1.5);
   }
+}
+
+/** Pale polished stone tiles, 1 m square; one canvas tile is 4 m square. */
+function drawStone(context: CanvasRenderingContext2D, size: number) {
+  const random = seeded(7);
+  const tiles = 4;
+  const step = size / tiles;
+  for (let row = 0; row < tiles; row += 1)
+    for (let column = 0; column < tiles; column += 1) {
+      const tone = 0.95 + random() * 0.05;
+      context.fillStyle = `rgb(${Math.round(212 * tone)},${Math.round(207 * tone)},${Math.round(199 * tone)})`;
+      context.fillRect(column * step, row * step, step, step);
+      for (let fleck = 0; fleck < 40; fleck += 1) {
+        context.fillStyle = `rgba(120,115,105,${0.04 + random() * 0.05})`;
+        context.fillRect(column * step + random() * step, row * step + random() * step, 2, 2);
+      }
+    }
+  context.fillStyle = "rgba(140,135,125,0.45)";
+  for (let line = 0; line <= tiles; line += 1) {
+    context.fillRect(line * step - 1, 0, 2, size);
+    context.fillRect(0, line * step - 1, size, 2);
+  }
+}
+
+/** Oak planks over part of the floor, for the founder's and operations offices. */
+function WoodFloor({ area }: { area: [number, number, number, number] }) {
+  const [x0, x1, z0, z1] = area;
+  const map = useCanvasTexture(drawOak, [(x1 - x0) / 4, (z1 - z0) / 4]);
+  return (
+    <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.005, (z0 + z1) / 2]} receiveShadow>
+      <planeGeometry args={[x1 - x0, z1 - z0]} />
+      <meshStandardMaterial map={map} roughness={0.5} />
+    </mesh>
+  );
 }
 
 /** Soft carpet tiles: a pale speckle the colour tints. One canvas tile is 2 m square. */
@@ -940,9 +1199,17 @@ function OuterWall({
     </group>
   );
 
+  const cap = (
+    <mesh position={[0, WALL_H + 0.06, 0]} castShadow>
+      <boxGeometry args={[length + 0.1, 0.12, WALL_T + 0.08]} />
+      <meshStandardMaterial color="#3a3a40" roughness={0.6} />
+    </mesh>
+  );
+
   return (
     <group position={position} rotation-y={rotation}>
       {lower}
+      {cutaway ? null : cap}
       {cutaway ? (
         <ShadowOnly>{upper}</ShadowOnly>
       ) : (
@@ -966,65 +1233,50 @@ function OuterWall({
 
 /** Outside walls, roof, floors. North is -z; the south and east walls are cut away for the view. */
 function Building({ onFloorClick }: { onFloorClick: () => void }) {
-  const oak = useCanvasTexture(drawOak, [FLOOR.w / 4, FLOOR.d / 4]);
-  const tile = useCanvasTexture(drawTile, [10 / 2.4, 4.85 / 2.4], 512);
+  const stone = useCanvasTexture(drawStone, [FLOOR.w / 4, FLOOR.d / 4]);
+  const tile = useCanvasTexture(drawTile, [8 / 2.4, (IN_S - BLOCK_S) / 2.4], 512);
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[CX, 0, 0]} receiveShadow onClick={(event) => stop(event, onFloorClick)}>
         <planeGeometry args={[FLOOR.w, FLOOR.d]} />
-        <meshStandardMaterial map={oak} roughness={0.5} />
+        <meshStandardMaterial map={stone} roughness={0.35} />
       </mesh>
-      {/* kitchen tiles */}
-      <mesh rotation-x={-Math.PI / 2} position={[-2, 0.006, (6 + IN_S) / 2]} receiveShadow>
-        <planeGeometry args={[10, IN_S - 6]} />
+      {/* break room tiles */}
+      <mesh rotation-x={-Math.PI / 2} position={[-7.5, 0.006, (BLOCK_S + IN_S) / 2]} receiveShadow>
+        <planeGeometry args={[8, IN_S - BLOCK_S]} />
         <meshStandardMaterial map={tile} roughness={0.35} />
       </mesh>
       <OuterWall
         length={FLOOR.w + WALL_T}
         position={[CX, 0, NORTH]}
         rotation={0}
-        openings={[
-          { at: -14, width: 1.3 },
-          { at: -9.6, width: 1.6 },
-          { at: -6.75, width: 2 },
-          { at: -4, width: 1.6 },
-          { at: 1, width: 1.6 },
-          { at: 3.8, width: 2 },
-          { at: 6.8, width: 2 },
-          { at: 10, width: 1.8 },
-          { at: 13.6, width: 1.8 },
-          { at: 17, width: 1.8 },
-          { at: 21, width: 1.8 },
-          { at: 25, width: 1.8 },
-          { at: 29, width: 2.2 },
-          { at: 32.8, width: 2.2 },
-        ].map((opening) => ({ ...opening, at: opening.at - CX }))}
+        openings={[-19, -15.2, -8, -5, -0.5, 3, 6.5, 11.5, 15.5, 19.5].map((at) => ({ at, width: 1.8 }))}
       />
-      {/* the west wall's local x runs from south to north */}
+      {/* the west wall's local x runs from south to north, so a window at world z sits at -z */}
       <OuterWall
         length={FLOOR.d + WALL_T}
         position={[WEST, 0, 0]}
         rotation={Math.PI / 2}
-        openings={[7.8, 3.5, -0.75, -4.75, -10.1].map((at, index) => ({ at, width: index === 4 ? 1.2 : index === 2 ? 2 : 1.6 }))}
+        openings={[-10.5, -5.6, -2.4, 1.0, 4.0, 8.0, 11.2].map((z) => ({ at: -z, width: 1.6 }))}
       />
-      {/* south wall, local x runs east to west (given here as world x); the main entrance is at x = 10 */}
+      {/* south wall, local x runs east to west (given here as world x); the main entrance is at x = 0 */}
       <OuterWall
         length={FLOOR.w + WALL_T}
         position={[CX, 0, SOUTH]}
         rotation={Math.PI}
         cutaway
         openings={[
-          { at: -13, width: 2.4 },
-          { at: -8, width: 2.4 },
-          { at: -3, width: 2.4 },
-          { at: 2, width: 2.4 },
-          { at: 10, width: 2, door: true },
-          { at: 13.4, width: 2 },
-          { at: 17, width: 2.2 },
-          { at: 21, width: 2.2 },
-          { at: 25, width: 2.2 },
-          { at: 29, width: 2.2 },
-          { at: 33, width: 2.2 },
+          { at: -19, width: 2 },
+          { at: -16, width: 2 },
+          { at: -9.5, width: 2.2 },
+          { at: -6, width: 2.2 },
+          { at: -2.9, width: 1.6 },
+          { at: 0, width: 2.4, door: true },
+          { at: 2.9, width: 1.6 },
+          { at: 6, width: 2.2 },
+          { at: 9.5, width: 2.2 },
+          { at: 16, width: 2 },
+          { at: 19.5, width: 2 },
         ].map((opening) => ({ ...opening, at: CX - opening.at }))}
       />
       {/* east wall, local x runs north to south */}
@@ -1032,15 +1284,39 @@ function Building({ onFloorClick }: { onFloorClick: () => void }) {
         length={FLOOR.d + WALL_T}
         position={[EAST, 0, 0]}
         rotation={-Math.PI / 2}
-        cutaway
-        openings={[-8, -3, 1.75, 6, 9.5].map((at) => ({ at, width: 2 }))}
+        openings={[-11.5, -9, ...EAST_OFFICES.map((_, index) => eastOffice(index).door)].map((at) => ({ at, width: 1.8 }))}
       />
+      {/* the entrance canopy with the company name */}
+      <EntranceCanopy />
       <ShadowOnly>
         <mesh position={[CX, WALL_H + 0.15, 0]}>
           <boxGeometry args={[FLOOR.w + 0.6, 0.3, FLOOR.d + 0.6]} />
           <meshStandardMaterial />
         </mesh>
       </ShadowOnly>
+    </group>
+  );
+}
+
+/** The dark canopy over the front door, with the company name on it. */
+function EntranceCanopy() {
+  const sign = useTextTexture("CyberDrill", "#f8fafc", null, 512, 110);
+  return (
+    <group position={[0, 0, SOUTH + 0.9]}>
+      <mesh position={[0, 2.85, 0]} castShadow>
+        <boxGeometry args={[4.8, 0.25, 1.8]} />
+        <meshStandardMaterial color="#27272a" roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 2.85, 0.91]}>
+        <planeGeometry args={[2.6, 0.22]} />
+        <meshBasicMaterial map={sign} transparent toneMapped={false} />
+      </mesh>
+      {[-2.2, 2.2].map((x) => (
+        <mesh key={x} position={[x, 1.4, 0.75]} castShadow>
+          <boxGeometry args={[0.1, 2.8, 0.1]} />
+          <meshStandardMaterial color="#27272a" />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -1054,10 +1330,12 @@ function Grounds({ day, wet }: { day: number; wet: boolean }) {
   const asphalt = shade("#18181b", wet ? "#3f3f46" : "#55555b");
   const leaves = useMemo(() => `#${new Color("#14291a").lerp(new Color("#4f8a45"), day).getHexString()}`, [day]);
   const trees: [number, number, number][] = [
-    [-20, -15, 1.2], [-13, -16, 1], [-6, -15.5, 1.3], [1, -16.5, 1.1], [8, -15, 1.2], [15, -16, 1], [21, -15.5, 1.1],
-    [-20, -8, 1.1], [-21, -1, 1.3], [-19.5, 6, 1], [-21, 12, 1.2],
-    [27, -16, 1.2], [33, -15.5, 1], [39, -16.5, 1.3],
+    [-26, -17.5, 1.2], [-19, -18.5, 1], [-12, -17.5, 1.3], [-5, -18.5, 1.1], [2, -17.5, 1.2], [9, -18.5, 1], [16, -17.5, 1.1], [23, -18.5, 1.2],
+    [-27, -10, 1.1], [-26.5, -3, 1.3], [-27.5, 4, 1], [-26.5, 11, 1.2],
+    [29, -17, 1.2], [35, -16.5, 1],
   ];
+  const half = PARKING_SPACE / 2;
+  const stripes = [...AGENTS.map((agent) => parkingX(agent.id) - half), parkingX(AGENTS[PARKING_LEFT - 1].id) + half, parkingX(AGENTS[AGENTS.length - 1].id) + half];
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[CX, -0.04, 0]} receiveShadow>
@@ -1069,20 +1347,50 @@ function Grounds({ day, wet }: { day: number; wet: boolean }) {
         <meshStandardMaterial color={paving} roughness={0.95} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position={[CX, -0.025, SOUTH + 6]} receiveShadow>
-        <planeGeometry args={[FLOOR.w + 6, 7]} />
+        <planeGeometry args={[FLOOR.w + 14, 7]} />
         <meshStandardMaterial color={asphalt} roughness={1} />
       </mesh>
-      {Array.from({ length: 16 }, (_, index) => (
-        <mesh key={index} rotation-x={-Math.PI / 2} position={[-14 + index * 3.5, -0.02, SOUTH + 6.6]}>
+      {/* the walk from the lot to the front door */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, SOUTH + 5]} receiveShadow>
+        <planeGeometry args={[4, 10]} />
+        <meshStandardMaterial color={paving} roughness={0.95} />
+      </mesh>
+      {stripes.map((x) => (
+        <mesh key={x} rotation-x={-Math.PI / 2} position={[x, -0.015, SOUTH + 6.6]}>
           <planeGeometry args={[0.08, 3.6]} />
           <meshBasicMaterial color={day > 0.3 ? "#f4f4f5" : "#52525b"} />
         </mesh>
       ))}
-      {/* low hedge along the south front */}
-      {[-13, -7, 1, 6, 12, 18, 24, 30].map((x) => (
-        <RoundedBox key={x} args={[3.2, 0.5, 0.6]} radius={0.2} position={[x, 0.25, SOUTH + 1.4]} castShadow>
-          <meshStandardMaterial color={leaves} roughness={1} />
-        </RoundedBox>
+      {/* planting beds along the front, open at the door: a low hedge with round shrubs in front */}
+      {[-19, -14, -9, -4.5, 4.5, 9, 14, 19].map((x) => (
+        <group key={x}>
+          <mesh position={[x, 0.08, SOUTH + 1.35]} receiveShadow>
+            <boxGeometry args={[3.8, 0.16, 1.6]} />
+            <meshStandardMaterial color={paving} roughness={0.9} />
+          </mesh>
+          <RoundedBox args={[3.4, 0.55, 0.55]} radius={0.2} position={[x, 0.35, SOUTH + 1.0]} castShadow>
+            <meshStandardMaterial color={leaves} roughness={1} />
+          </RoundedBox>
+          {[-1.1, 0, 1.1].map((dx) => (
+            <mesh key={dx} position={[x + dx, 0.42, SOUTH + 1.7]} castShadow>
+              <icosahedronGeometry args={[0.32, 1]} />
+              <meshStandardMaterial color={leaves} roughness={0.9} flatShading />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* path lights along the front and either side of the walk to the door */}
+      {[-21, -16.5, -11.5, -6.8, -2.4, 2.4, 6.8, 11.5, 16.5, 21, -2.4, 2.4, -2.4, 2.4].map((x, index) => (
+        <group key={index} position={[x, 0, index < 10 ? SOUTH + 2.4 : SOUTH + 4.4 + (index - 10 < 2 ? 0 : 2.6)]}>
+          <mesh position={[0, 0.3, 0]}>
+            <cylinderGeometry args={[0.06, 0.07, 0.6, 8]} />
+            <meshStandardMaterial color="#27272a" />
+          </mesh>
+          <mesh position={[0, 0.58, 0]}>
+            <cylinderGeometry args={[0.075, 0.075, 0.08, 8]} />
+            <meshStandardMaterial color="#fde68a" emissive="#fbbf24" emissiveIntensity={0.3 + (1 - day) * 1.6} toneMapped={false} />
+          </mesh>
+        </group>
       ))}
       {trees.map(([x, z, scale]) => (
         <group key={`${x}${z}`} position={[x, 0, z]} scale={scale}>
@@ -1135,7 +1443,7 @@ function GlassWall({ from, to, door }: { from: [number, number]; to: [number, nu
         <group key={a}>
           <mesh position={[(a + b) / 2, WALL_H / 2, 0]} raycast={noRaycast}>
             <boxGeometry args={[b - a, WALL_H, 0.02]} />
-            <meshStandardMaterial color="#dbeafe" transparent opacity={0.1} roughness={0.05} depthWrite={false} />
+            <meshStandardMaterial color="#dbeafe" transparent opacity={0.14} roughness={0.04} metalness={0.2} envMapIntensity={1.6} depthWrite={false} />
           </mesh>
           {/* frosted privacy band */}
           <mesh position={[(a + b) / 2, 1.3, 0]} raycast={noRaycast}>
@@ -1167,7 +1475,7 @@ function GlassWall({ from, to, door }: { from: [number, number]; to: [number, nu
           </mesh>
           <mesh position={[door, (DOOR_HEAD + WALL_H) / 2, 0]} raycast={noRaycast}>
             <boxGeometry args={[doorWidth, WALL_H - DOOR_HEAD, 0.02]} />
-            <meshStandardMaterial color="#dbeafe" transparent opacity={0.1} roughness={0.05} depthWrite={false} />
+            <meshStandardMaterial color="#dbeafe" transparent opacity={0.14} roughness={0.04} metalness={0.2} envMapIntensity={1.6} depthWrite={false} />
           </mesh>
           <group position={[door - doorWidth / 2, 0, 0]} rotation-y={-1.15}>
             <mesh position={[doorWidth / 2, DOOR_HEAD / 2, 0]} raycast={noRaycast}>
@@ -1277,31 +1585,33 @@ function Plant({
   );
 }
 
-/** A long planter box with a row of bushes. */
-function Planter({ position, length, rotation = 0 }: { position: [number, number, number]; length: number; rotation?: number }) {
-  const count = Math.max(2, Math.round(length / 0.45));
-  return (
-    <group position={position} rotation-y={rotation}>
-      <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
-        <boxGeometry args={[length, 0.6, 0.5]} />
-        <meshStandardMaterial color={OAK} roughness={0.7} />
-      </mesh>
-      {Array.from({ length: count }, (_, index) => (
-        <mesh key={index} position={[-length / 2 + (index + 0.5) * (length / count), 0.75 + (index % 2) * 0.08, (index % 3) * 0.05 - 0.05]} castShadow>
-          <icosahedronGeometry args={[0.26, 1]} />
-          <meshStandardMaterial color={GREENS[index % GREENS.length]} roughness={0.85} flatShading />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function Desk({ position, rotation = 0, width = 1.6, depth = 0.8 }: { position: [number, number, number]; rotation?: number; width?: number; depth?: number }) {
+function Desk({
+  position,
+  rotation = 0,
+  width = 1.6,
+  depth = 0.8,
+  color = OAK,
+}: {
+  position: [number, number, number];
+  rotation?: number;
+  width?: number;
+  depth?: number;
+  color?: string;
+}) {
   return (
     <group position={position} rotation-y={rotation}>
       <mesh position={[0, 0.74, 0]} castShadow receiveShadow>
         <boxGeometry args={[width, 0.04, depth]} />
-        <meshStandardMaterial color={OAK} roughness={0.55} />
+        <meshStandardMaterial color={color} roughness={0.55} />
+      </mesh>
+      {/* keyboard and mouse on the near side, where the chair is */}
+      <mesh position={[0, 0.772, -depth / 2 + 0.2]} castShadow>
+        <boxGeometry args={[0.44, 0.022, 0.14]} />
+        <meshStandardMaterial color="#27272a" roughness={0.6} />
+      </mesh>
+      <mesh position={[0.36, 0.772, -depth / 2 + 0.2]}>
+        <boxGeometry args={[0.06, 0.022, 0.1]} />
+        <meshStandardMaterial color="#27272a" roughness={0.6} />
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side} position={[(side * (width - 0.12)) / 2, 0, 0]}>
@@ -1582,162 +1892,80 @@ type OfficeSpec = {
   /** Where the nameplate hangs, and its rotation. */
   sign: [number, number, number];
   signRotation?: number;
+  /** A desk in a workspace pod, not a private office: low partitions instead of glass walls. */
+  cubicle?: boolean;
+  /** The nameplate hangs from the ceiling on wires (pod desks and the east offices). */
+  hanging?: boolean;
   /** East-wing offices: where the agent's display stands, its plants and its cabinet. */
   display?: [number, number];
   plants?: [number, number, PlantKind][];
   cabinet?: [number, number, number];
 };
 
-type Wall = OfficeSpec["walls"][number];
 
-/** An office along the east wing's north wall: glass to the south with a door, and glass to the east. */
-function northRoom(id: AgentId, x0: number, x1: number, eastWall = true): OfficeSpec {
-  const walls: Wall[] = [{ from: [x0, -5], to: [x1, -5], door: 2.6 }];
-  if (eastWall) walls.push({ from: [x1, IN_N], to: [x1, -5] });
-  return {
-    id,
-    area: [x0, x1, IN_N, -5],
-    walls,
-    seat: [x0 + 1.6, -9],
-    facing: 0,
-    sign: [x0 + 2, 2.75, -4.95],
-    display: [x1 - 0.65, IN_N + 0.45],
-    plants: [
-      [x0 + 0.45, -5.5, "tall"],
-      [x1 - 0.45, -5.5, "bush"],
-    ],
-    cabinet: [x0 + 0.35, -10.3, Math.PI / 2],
-  };
+/** A desk on the north side of a workspace pod; the agent faces the pod's spine, to the south. */
+function podDesk(id: AgentId): OfficeSpec {
+  const seat = POD_SEATS[id]!;
+  const [x, z] = podSeat(seat);
+  const spine = POD_Z[seat[1]];
+  return { id, cubicle: true, hanging: true, area: [x - 0.85, x + 0.85, spine - POD_HALF, spine], walls: [], seat: [x, z], facing: 0, sign: [x, 2.25, spine - POD_HALF - 0.05] };
 }
 
-/** An office along the east wing's south wall (cut away for the view): glass to the north with a door. */
-function southRoom(id: AgentId, x0: number, x1: number, westWall: boolean, eastWall: boolean): OfficeSpec {
-  const walls: Wall[] = [{ from: [x0, 5], to: [x1, 5], door: 0.8 }];
-  if (westWall) walls.push({ from: [x0, 5], to: [x0, IN_S] });
-  if (eastWall) walls.push({ from: [x1, 5], to: [x1, IN_S] });
-  return {
-    id,
-    area: [x0, x1, 5, IN_S],
-    walls,
-    seat: [x0 + 2.3, 6.8],
-    facing: 0,
-    sign: [x0 + 2.2, 2.75, 5.05],
-    display: [x1 - 0.6, 5.5],
-    plants: [
-      [x0 + 0.45, IN_S - 0.45, "tall"],
-      [x1 - 0.45, IN_S - 0.45, "snake"],
-    ],
-    cabinet: [x0 + 0.35, 8.6, Math.PI / 2],
-  };
-}
-
-/** A small office against the east wing's east wall (cut away for the view); the agent faces the camera. */
-function eastRoom(id: AgentId, z0: number, z1: number): OfficeSpec {
-  return {
-    id,
-    area: [29.5, IN_E, z0, z1],
-    walls: [
-      { from: [29.5, z0], to: [29.5, z1], door: (z1 - z0) / 2 },
-      { from: [29.5, z1], to: [IN_E, z1] },
-    ],
-    seat: [31, (z0 + z1) / 2],
-    facing: Math.PI / 2,
-    sign: [32.2, 2.75, z1 + 0.05],
-    display: [34.1, z0 + 0.45],
-    plants: [
-      [30, z0 + 0.45, "bush"],
-      [34.4, z1 - 0.45, "palm"],
-    ],
-  };
+/** An office in the east column: glass to the west (with the door) and to the south; the agent faces south. */
+function eastDesk(id: AgentId, index: number): OfficeSpec {
+  const { z0, z1 } = eastOffice(index);
+  const walls: OfficeSpec["walls"] = [{ from: [COL_E, z0], to: [COL_E, z1], door: (z1 - z0) / 2 }];
+  if (z1 < IN_S - 0.01) walls.push({ from: [COL_E, z1], to: [IN_E, z1] });
+  return { id, hanging: true, area: [COL_E, IN_E, z0, z1], walls, seat: [17.6, z0 + 1.2], facing: 0, sign: [17.4, 2.6, z1 - 0.35] };
 }
 
 const OFFICES: OfficeSpec[] = [
+  // Operations, in the west column
   {
     id: "manager",
-    area: [IN_W, -8.5, IN_N, -5],
+    area: [IN_W, COL_W, -0.5, 5.5],
     walls: [
-      { from: [IN_W, -5], to: [-8.5, -5], door: 5.2 },
-      { from: [-8.5, IN_N], to: [-8.5, -5] },
+      { from: [IN_W, -0.5], to: [COL_W, -0.5] },
+      { from: [COL_W, -0.5], to: [COL_W, 5.5], door: 3 },
     ],
-    seat: [-11.6, -9.2],
+    seat: [-17.4, 1.65],
     facing: 0,
-    sign: [-11.3, 2.75, -4.95],
+    sign: [-17.4, 2.75, -0.5 + 0.08],
   },
-  {
-    id: "lesson-writer",
-    area: [8.5, MID, IN_N, -5],
-    walls: [
-      { from: [8.5, IN_N], to: [8.5, -5] },
-      { from: [8.5, -5], to: [MID, -5], door: 1.2 },
-      { from: [MID, IN_N], to: [MID, -5] },
-    ],
-    seat: [11.8, -9.1],
-    facing: 0,
-    sign: [12, 2.75, -4.95],
-  },
-  {
-    id: "technical-reviewer",
-    area: [IN_W, -9.5, -2, 3.5],
-    walls: [
-      { from: [IN_W, -2], to: [-9.5, -2] },
-      { from: [-9.5, -2], to: [-9.5, 3.5], door: 4.4 },
-      { from: [IN_W, 3.5], to: [-9.5, 3.5] },
-    ],
-    seat: [-13.6, 0.75],
-    facing: Math.PI / 2,
-    sign: [-9.45, 2.75, 0.75],
-    signRotation: Math.PI / 2,
-  },
+  // Security Ops (SOC), the north-east corner
   {
     id: "security",
-    area: [IN_W, -9, 6, IN_S],
+    area: [9, IN_E, IN_N, ROW_N],
     walls: [
-      { from: [IN_W, 6], to: [-9, 6] },
-      { from: [-9, 6], to: [-9, IN_S], door: 1 },
+      { from: [9, ROW_N], to: [IN_E, ROW_N], door: 3.25 },
+      { from: [9, IN_N], to: [9, ROW_N] },
     ],
-    seat: [-12.9, 8.6],
-    facing: Math.PI / 2,
-    sign: [-8.95, 2.75, 8.6],
-    signRotation: Math.PI / 2,
+    seat: [15.5, -9.6],
+    facing: Math.PI,
+    sign: [17.5, 2.75, ROW_N + 0.05],
   },
+  // IT & Systems, the north-west corner
   {
-    id: "qa-reviewer",
-    area: [10, MID, -1, 4.5],
+    id: "site-health",
+    area: [IN_W, -10, IN_N, ROW_N],
     walls: [
-      { from: [10, -1], to: [MID, -1] },
-      { from: [10, -1], to: [10, 4.5], door: 1 },
-      { from: [10, 4.5], to: [MID, 4.5] },
-      { from: [MID, -1], to: [MID, 4.5] },
+      { from: [IN_W, ROW_N], to: [-10, ROW_N], door: -12.25 - IN_W },
+      { from: [-10, IN_N], to: [-10, ROW_N] },
     ],
-    seat: [11.4, 2.5],
-    facing: Math.PI / 2,
-    sign: [12.4, 2.75, 4.55],
+    seat: [-16, -9.6],
+    facing: Math.PI,
+    sign: [-17.5, 2.75, ROW_N + 0.05],
   },
-  northRoom("sim-engineer", MID, 19),
-  northRoom("visuals-builder", 19, 23),
-  northRoom("content-editor", 23, 27, false),
-  eastRoom("visionary", -3.5, 0.25),
-  eastRoom("site-health", 0.25, 4),
-  southRoom("seo", 15, 19, true, true),
-  southRoom("accessibility", 19, 23, false, true),
-  southRoom("performance", 23, 27, false, true),
-  southRoom("e2e-tester", 27, 31, false, true),
-  southRoom("maintainer", 31, IN_E, false, false),
+  ...EAST_OFFICES.map(eastDesk),
+  ...(Object.keys(POD_SEATS) as AgentId[]).map(podDesk),
 ];
 
-/** What each east-wing agent's display says. */
-const DISPLAY_TEXT: Partial<Record<AgentId, string>> = {
-  "sim-engineer": "SIM LAB",
-  "visuals-builder": "VISUALS",
-  "content-editor": "EDITING",
-  visionary: "VISION",
-  "site-health": "HEALTH",
-  seo: "SEARCH",
-  accessibility: "WCAG AA",
-  performance: "SPEED",
-  "e2e-tester": "TESTS",
-  maintainer: "UPDATES",
-};
+/** What each room's people are called on their nameplates. */
+function roomName(id: AgentId) {
+  const info = agentInfo(id);
+  const room = id === "manager" ? "Operations" : id === "security" ? "Security Ops" : id === "site-health" ? "IT & Systems" : EAST_LABELS[id];
+  return room ? `${room} · ${info.first}` : `${info.first} · ${info.name}`;
+}
 
 /** A screen on a floor stand. */
 function StandScreen({ position, text, color }: { position: [number, number, number]; text: string; color: string }) {
@@ -1782,56 +2010,173 @@ function ServerRack({ position, rotation = 0 }: { position: [number, number, num
   );
 }
 
-/** Furniture for the east-wing offices: the shared desk set, a display, plants and something of their own. */
-function WingFurniture({ spec, color, common }: { spec: OfficeSpec; color: string; common: ReactNode }) {
-  const [x0, x1, z0, z1] = spec.area;
-  const north = z1 < 0 || spec.id === "content-editor";
+/** Raised-floor tiles: light grey squares with dark seams. */
+function drawTiles(context: CanvasRenderingContext2D, size: number) {
+  context.fillStyle = "#d4d4d8";
+  context.fillRect(0, 0, size, size);
+  context.fillStyle = "#c4c4c9";
+  context.fillRect(size / 2, 0, size / 2, size / 2);
+  context.fillRect(0, size / 2, size / 2, size / 2);
+  context.strokeStyle = "#71717a";
+  context.lineWidth = size / 64;
+  for (const at of [0, size / 2, size]) {
+    context.beginPath();
+    context.moveTo(at, 0);
+    context.lineTo(at, size);
+    context.moveTo(0, at);
+    context.lineTo(size, at);
+    context.stroke();
+  }
+  // a perforated vent tile
+  context.fillStyle = "#a1a1aa";
+  for (let x = 0; x < 6; x += 1) for (let y = 0; y < 6; y += 1) context.fillRect(size * 0.07 + x * size * 0.065, size * 0.07 + y * size * 0.065, size * 0.03, size * 0.03);
+}
+
+/** An open network rack: switches with blinking port lights and colourful patch cables. */
+function NetworkRack({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
+  const ports = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    ports.current?.children.forEach((child, index) => {
+      child.visible = Math.sin(clock.elapsedTime * (5 + (index % 7)) + index * 2.3) > -0.6;
+    });
+  });
+  const cables = ["#3b82f6", "#eab308", "#ef4444", "#22c55e", "#3b82f6", "#f97316", "#a855f7", "#3b82f6"];
+  return (
+    <group position={position} rotation-y={rotation}>
+      {/* frame */}
+      {[-0.28, 0.28].flatMap((x) =>
+        [-0.3, 0.3].map((z) => (
+          <mesh key={`${x}${z}`} position={[x, 0.95, z]} castShadow>
+            <boxGeometry args={[0.04, 1.9, 0.04]} />
+            <meshStandardMaterial color="#27272a" metalness={0.6} roughness={0.4} />
+          </mesh>
+        )),
+      )}
+      {[0.02, 1.88].map((y) => (
+        <mesh key={y} position={[0, y, 0]} castShadow>
+          <boxGeometry args={[0.6, 0.04, 0.64]} />
+          <meshStandardMaterial color="#27272a" metalness={0.6} roughness={0.4} />
+        </mesh>
+      ))}
+      {/* switches and patch panels */}
+      {[0.55, 0.75, 0.95, 1.15, 1.35, 1.55].map((y, row) => (
+        <mesh key={y} position={[0, y, 0.02]} castShadow>
+          <boxGeometry args={[0.52, 0.09, 0.5]} />
+          <meshStandardMaterial color={row % 2 ? "#e4e4e7" : "#3f3f46"} metalness={0.4} roughness={0.45} />
+        </mesh>
+      ))}
+      {/* patch cables looping between panels */}
+      {cables.map((cable, index) => (
+        <mesh key={index} position={[-0.21 + index * 0.06, 0.85 + (index % 3) * 0.2, 0.3]} castShadow>
+          <boxGeometry args={[0.018, 0.3 + (index % 2) * 0.12, 0.05]} />
+          <meshStandardMaterial color={cable} roughness={0.6} />
+        </mesh>
+      ))}
+      <group ref={ports} userData={LIVE}>
+        {Array.from({ length: 24 }, (_, index) => (
+          <mesh key={index} position={[-0.22 + (index % 12) * 0.04, index < 12 ? 0.57 : 0.97, 0.275]}>
+            <planeGeometry args={[0.018, 0.014]} />
+            <meshBasicMaterial color={index % 5 === 0 ? "#f59e0b" : "#4ade80"} toneMapped={false} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** The data center: two rows of racks either side of a cold aisle, the network rack, power and cooling. */
+/** A tiled machine-room floor. */
+function TileFloor({ area }: { area: [number, number, number, number] }) {
+  const [x0, x1, z0, z1] = area;
+  const tiles = useCanvasTexture(drawTiles, [(x1 - x0) / 1.2, (z1 - z0) / 1.2], 256);
+  return (
+    <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.01, (z0 + z1) / 2]} receiveShadow>
+      <planeGeometry args={[x1 - x0, z1 - z0]} />
+      <meshStandardMaterial map={tiles} roughness={0.7} />
+    </mesh>
+  );
+}
+
+/** A yellow cable tray overhead, along x. */
+function CableTray({ x0, x1, z }: { x0: number; x1: number; z: number }) {
+  return (
+    <mesh position={[(x0 + x1) / 2, 2.15, z]} castShadow>
+      <boxGeometry args={[x1 - x0, 0.06, 0.4]} />
+      <meshStandardMaterial color="#facc15" metalness={0.3} roughness={0.5} />
+    </mesh>
+  );
+}
+
+/** Cold blue light in a machine-room aisle. */
+function AisleGlow({ x, z, size }: { x: number; z: number; size: [number, number] }) {
+  const cool = glowTexture();
+  return (
+    <mesh rotation-x={-Math.PI / 2} position={[x, 0.02, z]} raycast={noRaycast}>
+      <planeGeometry args={size} />
+      <meshBasicMaterial map={cool} color="#38bdf8" transparent opacity={0.4} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
+/** The network room and the data center, in the north row between IT and the SOC. */
+function MachineRooms() {
+  const dcRacksNorth = Array.from({ length: 13 }, (_, index) => -1.8 + index * 0.65);
+  const dcRacksSouth = Array.from({ length: 9 }, (_, index) => 2.4 + index * 0.65);
   return (
     <group>
-      {common}
-      <Rug position={[(x0 + x1) / 2, 0, (z0 + z1) / 2]} size={[(x1 - x0) * 0.55, (z1 - z0) * 0.45]} color={tint(color, "#e7e5e4", 0.7)} />
-      {spec.display ? <StandScreen position={[spec.display[0], 0, spec.display[1]]} text={DISPLAY_TEXT[spec.id] ?? ""} color={tint(color, "#ffffff", 0.3)} /> : null}
-      {spec.plants?.map(([x, z, kind]) => <Plant key={`${x}${z}`} position={[x, 0, z]} kind={kind} />)}
-      {spec.cabinet ? (
-        spec.id === "sim-engineer" || spec.id === "maintainer" ? (
-          <ServerRack position={[spec.cabinet[0] + 0.05, 0, spec.cabinet[1]]} rotation={spec.cabinet[2]} />
-        ) : (
-          <Cabinet position={[spec.cabinet[0], 0, spec.cabinet[1]]} rotation={spec.cabinet[2]} />
-        )
-      ) : null}
-      {spec.id === "content-editor" || spec.id === "seo" ? (
-        <Bookshelf position={[(x0 + x1) / 2 + 0.3, 0, north ? IN_N + 0.2 : IN_S - 0.25]} rotation={north ? 0 : Math.PI} width={1.3} />
-      ) : null}
-      {spec.id === "visionary" ? (
-        <>
-          <group position={[32.9, 0, -3.3]}>
-            {[-0.65, 0.65].map((x) => (
-              <mesh key={x} position={[x, 0.85, 0]} castShadow>
-                <boxGeometry args={[0.04, 1.7, 0.04]} />
-                <meshStandardMaterial color="#a1a1aa" metalness={0.6} />
-              </mesh>
-            ))}
-            <mesh position={[0, 1.3, 0]} castShadow>
-              <boxGeometry args={[1.3, 0.85, 0.03]} />
-              <meshStandardMaterial color="#ffffff" roughness={0.2} />
+      <Clickable onClick={() => undefined} hover={{ title: "Network room", detail: "Core switches, routers and the patch panels that connect every room." }}>
+        <TileFloor area={[-10, -3, IN_N, ROW_N]} />
+        <GlassWall from={[-10, ROW_N]} to={[-3, ROW_N]} door={3} />
+        <GlassWall from={[-3, IN_N]} to={[-3, ROW_N]} />
+        <Nameplate position={[-5, 2.75, ROW_N + 0.05]} text="Network room" color="#38bdf8" />
+        {[-9.2, -8.5, -7.8, -6.2, -5.5, -4.8].map((x, index) => (index % 3 === 1 ? <NetworkRack key={x} position={[x, 0, IN_N + 0.45]} /> : <ServerRack key={x} position={[x, 0, IN_N + 0.45]} />))}
+        {/* patch panel desk and a laptop on a cart */}
+        <Desk position={[-4.4, 0, -9.6]} rotation={Math.PI / 2} width={1.4} depth={0.7} color={DESK_WHITE} />
+        <Monitor position={[-4.3, 0.76, -9.6]} rotation={-Math.PI / 2} color="#bae6fd" />
+        <Chair position={[-5.3, 0, -9.6]} rotation={Math.PI / 2} color="#3f3f46" />
+        <CableTray x0={-9.6} x1={-4.4} z={IN_N + 0.45} />
+        <AisleGlow x={-7} z={-11} size={[5.5, 2.4]} />
+      </Clickable>
+      <Clickable onClick={() => undefined} hover={{ title: "Data center", detail: "Server racks, a UPS and cooling. Site health looks in here every morning." }}>
+        <TileFloor area={[-3, 9, IN_N, ROW_N]} />
+        <GlassWall from={[-3, ROW_N]} to={[9, ROW_N]} door={3} />
+        <Nameplate position={[4.5, 2.75, ROW_N + 0.05]} text="Data center" color="#0ea5e9" />
+        {/* badge reader beside the door */}
+        <mesh position={[0.8, 1.2, ROW_N - 0.04]}>
+          <boxGeometry args={[0.1, 0.16, 0.03]} />
+          <meshStandardMaterial color="#27272a" />
+        </mesh>
+        {dcRacksNorth.map((x, index) => (index === 6 ? <NetworkRack key={x} position={[x, 0, IN_N + 0.55]} /> : <ServerRack key={x} position={[x, 0, IN_N + 0.55]} />))}
+        {dcRacksSouth.map((x) => (
+          <ServerRack key={x} position={[x, 0, -8.9]} rotation={Math.PI} />
+        ))}
+        {/* UPS and cooling by the door */}
+        <group position={[-2.2, 0, -8.9]} rotation-y={Math.PI}>
+          <mesh position={[0, 0.7, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.6, 1.4, 0.7]} />
+            <meshStandardMaterial color="#3f3f46" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 1.15, 0.356]}>
+            <planeGeometry args={[0.3, 0.14]} />
+            <meshBasicMaterial color="#38bdf8" toneMapped={false} />
+          </mesh>
+        </group>
+        <group position={[-1.3, 0, -8.9]} rotation-y={Math.PI}>
+          <mesh position={[0, 0.95, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.8, 1.9, 0.75]} />
+            <meshStandardMaterial color="#f4f4f5" roughness={0.6} />
+          </mesh>
+          {[0.6, 0.85, 1.1, 1.35].map((y) => (
+            <mesh key={y} position={[0, y, 0.38]}>
+              <boxGeometry args={[0.6, 0.06, 0.02]} />
+              <meshStandardMaterial color="#a1a1aa" />
             </mesh>
-            {[
-              [-0.35, 1.45, 0.4, "#7c3aed"],
-              [0.2, 1.5, 0.5, "#2563eb"],
-              [-0.1, 1.2, 0.7, "#16a34a"],
-              [0.3, 1.05, 0.3, "#dc2626"],
-            ].map(([x, y, width, colour]) => (
-              <mesh key={`${x}${y}`} position={[x as number, y as number, 0.018]}>
-                <planeGeometry args={[width as number, 0.04]} />
-                <meshBasicMaterial color={colour as string} />
-              </mesh>
-            ))}
-          </group>
-          <Armchair position={[33.9, 0, -0.6]} rotation={-Math.PI / 2 - 0.5} color="#7c3aed" />
-          <FloorLamp position={[34.4, 0, -1.6]} />
-        </>
-      ) : null}
-      {spec.id === "visuals-builder" ? <Art position={[x0 + 1.4, 1.9, IN_N + 0.03]} size={[1.2, 0.8]} colors={["#f472b6", "#60a5fa", "#fde047"]} /> : null}
+          ))}
+        </group>
+        <CableTray x0={-2.2} x1={6.2} z={IN_N + 0.55} />
+        <CableTray x0={2.1} x1={7.9} z={-8.9} />
+        <AisleGlow x={3} z={-10.8} size={[11, 2.6]} />
+      </Clickable>
     </group>
   );
 }
@@ -1851,7 +2196,7 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
   const deskWidth = spec.id === "manager" ? 2.2 : 1.7;
   const common = (
     <>
-      <Desk position={desk} rotation={spec.facing} width={deskWidth} depth={spec.id === "manager" ? 1 : 0.8} />
+      <Desk position={desk} rotation={spec.facing} width={deskWidth} depth={spec.id === "manager" ? 1 : 0.8} color={spec.id === "manager" ? OAK : DESK_WHITE} />
       <Monitor position={[monitor[0], 0.76, monitor[2]]} rotation={spec.facing + Math.PI} color={tint(color, "#e0f2fe", 0.4)} screen={working ? code : null} />
       {/* trophies on the desk's right-hand corner, one per merged pull request */}
       <Trophies
@@ -1859,88 +2204,73 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
         rotation={spec.facing}
         count={trophies}
       />
-      <Chair position={[sx - Math.sin(spec.facing) * 0.45, 0, sz - Math.cos(spec.facing) * 0.45]} rotation={spec.facing} color={tint(color, "#3f3f46", 0.55)} />
+      <Chair position={[sx - Math.sin(spec.facing) * 0.1, 0, sz - Math.cos(spec.facing) * 0.1]} rotation={spec.facing} color={tint(color, "#3f3f46", 0.55)} />
+      {/* desk lamp on the left-hand corner, lit while the agent works */}
+      <DeskLamp
+        position={[desk[0] + Math.cos(spec.facing) * (deskWidth / 2 - 0.2), 0.76, desk[2] - Math.sin(spec.facing) * (deskWidth / 2 - 0.2)]}
+        rotation={spec.facing + Math.PI}
+        on={working}
+      />
     </>
   );
+  if (spec.cubicle) {
+    // A personal touch on the desk's far corner: a small plant or a mug.
+    const corner: [number, number, number] = [desk[0] - 0.35, 0.76, desk[2] + 0.2];
+    const plant = AGENTS.findIndex((agent) => agent.id === spec.id) % 2 === 0;
+    return (
+      <group>
+        {common}
+        {plant ? (
+          <Plant position={corner} kind="bush" scale={0.35} pot="#f4f3f0" />
+        ) : (
+          <mesh position={[corner[0], 0.82, corner[2]]} castShadow>
+            <cylinderGeometry args={[0.045, 0.04, 0.11, 12]} />
+            <meshStandardMaterial color={tint(color, "#ffffff", 0.2)} />
+          </mesh>
+        )}
+      </group>
+    );
+  }
+  const [, , z0, z1] = spec.area;
   switch (spec.id) {
     case "manager":
+      // Operations: the daily report screen and printer are on the west wall (drawn by the scene)
       return (
         <group>
+          <WoodFloor area={[IN_W, COL_W, -0.5, 5.5]} />
           {common}
-          <Chair position={[-12.2, 0, -7.2]} rotation={Math.PI} color="#a8a29e" />
-          <Chair position={[-11, 0, -7.2]} rotation={Math.PI} color="#a8a29e" />
-          <Rug position={[-13.4, 0, -6.6]} size={[2.4, 2.6]} color="#b9a588" />
-          <Sofa position={[-14.25, 0, -6.6]} rotation={Math.PI / 2} color="#6f7f62" />
-          <CoffeeTable position={[-13.1, 0, -6.6]} size={[0.6, 1]} />
-          <FloorLamp position={[-14.3, 0, -8.2]} />
-          {/* credenza under the report screen */}
-          <mesh position={[-11.7, 0.36, IN_N + 0.25]} castShadow receiveShadow>
-            <boxGeometry args={[2.4, 0.72, 0.45]} />
+          <Monitor position={[-16.75, 0.76, 2.5]} rotation={Math.PI - 0.25} color="#bfdbfe" />
+          <FloorLamp position={[-15.4, 0, 0.1]} />
+          <Chair position={[-17.95, 0, 3.75]} rotation={Math.PI} color="#a8a29e" />
+          <Chair position={[-16.85, 0, 3.75]} rotation={Math.PI} color="#a8a29e" />
+          <Rug position={[-17.4, 0, 2.7]} size={[3.4, 2.8]} color="#b9a588" />
+          <Bookshelf position={[-15.6, 0, -0.3]} width={1.4} />
+          <Cabinet position={[IN_W + 0.35, 0, 1.0]} rotation={Math.PI / 2} />
+          {/* the printer's stand */}
+          <mesh position={[IN_W + 0.3, 0.36, 3.1]} castShadow receiveShadow>
+            <boxGeometry args={[0.45, 0.72, 1.0]} />
             <meshStandardMaterial color={OAK} roughness={0.6} />
           </mesh>
-          <Plant position={[-14.3, 0, -10.3]} kind="tall" scale={1.15} />
-          <Plant position={[-9.1, 0, -10.3]} kind="palm" pot="#f4f3f0" />
-          <Plant position={[-9.05, 0, -5.5]} kind="snake" pot="#3f3f46" />
-          <Plant position={[-10.6, 0.74, IN_N + 0.25]} kind="bush" scale={0.45} pot="#f4f3f0" />
-        </group>
-      );
-    case "lesson-writer":
-      return (
-        <group>
-          {common}
-          <Bookshelf position={[11.8, 0, IN_N + 0.2]} />
-          {[0, 1, 2].map((stack) => (
-            <mesh key={stack} position={[12.45, 0.79 + stack * 0.025, -8.15 + stack * 0.02]} rotation-y={stack * 0.2} castShadow>
-              <boxGeometry args={[0.3, 0.02, 0.4]} />
-              <meshStandardMaterial color="#fafaf9" />
-            </mesh>
-          ))}
-          <Rug position={[13.6, 0, -6.4]} size={[2, 1.8]} color="#c8b8a0" />
-          <Armchair position={[14, 0, -6.4]} rotation={-Math.PI / 2} color="#b4643c" />
-          <FloorLamp position={[14.3, 0, -7.4]} />
-          <Plant position={[9.1, 0, -10.3]} kind="bush" scale={1.2} />
-          <Plant position={[14.3, 0, -10.3]} kind="tall" />
-          <Plant position={[9.1, 0, -5.5]} kind="snake" pot="#f4f3f0" />
-        </group>
-      );
-    case "technical-reviewer":
-      return (
-        <group>
-          {common}
-          <Cabinet position={[-13.9, 0, 3.1]} rotation={Math.PI} />
-          <Cabinet position={[-13.35, 0, 3.1]} rotation={Math.PI} />
-          <Bookshelf position={[-12, 0, -1.8]} width={1.4} />
-          {/* magnifying glass on the desk */}
-          <group position={[-12.6, 0.78, 1.3]} rotation-x={-Math.PI / 2}>
-            <mesh>
-              <torusGeometry args={[0.08, 0.015, 8, 20]} />
-              <meshStandardMaterial color="#27272a" />
-            </mesh>
-            <mesh position={[0.11, -0.11, 0]} rotation-z={Math.PI / 4}>
-              <boxGeometry args={[0.03, 0.16, 0.02]} />
-              <meshStandardMaterial color="#6b4a2b" />
-            </mesh>
-          </group>
-          <Art position={[IN_W + 0.02, 1.9, 2.4]} rotation={Math.PI / 2} size={[0.8, 1]} colors={["#c2410c", "#0f766e"]} />
-          <Plant position={[-10, 0, -1.5]} kind="tall" scale={1.1} />
-          <Plant position={[-14.4, 0, -1.5]} kind="snake" />
-          <Plant position={[-10, 0, 3.05]} kind="bush" />
+          <Plant position={[-14, 0, 0.3]} kind="tall" scale={1.1} />
+          <Plant position={[IN_W + 0.5, 0, 5.0]} kind="palm" pot="#f4f3f0" />
+          <Plant position={[-13.6, 0, 5.0]} kind="snake" pot="#3f3f46" />
         </group>
       );
     case "security":
+      // Security Ops: a wall of screens over the consoles, and two more consoles
       return (
         <group>
           {common}
-          {/* wall of camera feeds behind the desk */}
-          {[0, 1, 2].flatMap((column) =>
+          <Screen position={[15.5, 2.15, IN_N + 0.05]} size={[3.4, 1.45]} text="THREAT MAP" color="#f87171" />
+          {[0, 1].flatMap((column) =>
             [0, 1].map((row) => (
-              <group key={`${column}${row}`} position={[IN_W + 0.04, 1.45 + row * 0.62, 7.6 + column * 0.95]} rotation-y={Math.PI / 2}>
+              <group key={`${column}${row}`} position={[11.4 + column * 1.05 + (column ? 6.1 : 0), 1.6 + row * 0.66, IN_N + 0.05]}>
                 <mesh>
-                  <boxGeometry args={[0.9, 0.56, 0.04]} />
+                  <boxGeometry args={[0.98, 0.6, 0.04]} />
                   <meshStandardMaterial color="#09090b" />
                 </mesh>
                 <mesh position={[0, 0, 0.022]}>
-                  <planeGeometry args={[0.84, 0.5]} />
+                  <planeGeometry args={[0.92, 0.54]} />
                   <meshStandardMaterial
                     color={(column + row) % 2 ? "#1e3a5f" : "#1f4d3a"}
                     emissive={(column + row) % 2 ? "#1e3a5f" : "#1f4d3a"}
@@ -1950,49 +2280,81 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
               </group>
             )),
           )}
-          {[-10.2, -10.95].map((x) => (
-            <group key={x} position={[x, 0, IN_S - 0.5]}>
-              <mesh position={[0, 1, 0]} castShadow>
-                <boxGeometry args={[0.7, 2, 0.8]} />
-                <meshStandardMaterial color="#18181b" roughness={0.4} />
-              </mesh>
-              {Array.from({ length: 8 }, (_, light) => (
-                <mesh key={light} position={[0.22 - (light % 2) * 0.1, 0.3 + light * 0.2, -0.41]}>
-                  <boxGeometry args={[0.04, 0.03, 0.01]} />
-                  <meshBasicMaterial color={light % 3 ? "#22c55e" : "#f59e0b"} toneMapped={false} />
-                </mesh>
-              ))}
+          {[12.4, 18.6].map((x) => (
+            <group key={x}>
+              <Desk position={[x, 0, -10.55]} rotation={Math.PI} width={1.7} color={DESK_WHITE} />
+              <Monitor position={[x - 0.4, 0.76, -10.65]} color="#fecaca" />
+              <Monitor position={[x + 0.4, 0.76, -10.65]} color="#fecaca" />
+              <Chair position={[x, 0, -9.5]} rotation={Math.PI} color="#3f3f46" />
             </group>
           ))}
-          <Plant position={[-9.5, 0, 6.5]} kind="snake" scale={1.1} pot="#3f3f46" />
-          <Plant position={[-14.4, 0, 6.5]} kind="bush" />
+          <ServerRack position={[IN_E - 0.4, 0, -12.6]} rotation={-Math.PI / 2} />
+          <Plant position={[9.5, 0, ROW_N - 0.5]} kind="snake" pot="#3f3f46" />
+          <Plant position={[IN_E - 0.5, 0, ROW_N - 0.5]} kind="tall" />
         </group>
       );
-    case "qa-reviewer":
+    case "site-health":
+      // IT & Systems: a second bench of monitors and the systems status board
       return (
         <group>
           {common}
-          {/* status screen on a stand */}
-          <group position={[12.4, 0, -0.6]}>
-            <mesh position={[0, 0.6, 0]}>
-              <boxGeometry args={[0.06, 1.2, 0.06]} />
-              <meshStandardMaterial color="#27272a" />
-            </mesh>
-            <mesh position={[0, 0.02, 0]}>
-              <boxGeometry args={[0.6, 0.04, 0.4]} />
-              <meshStandardMaterial color="#27272a" />
-            </mesh>
-            <Screen position={[0, 1.55, 0.05]} size={[1.5, 0.85]} text="CHECKS ✓" color="#4ade80" />
-          </group>
-          <Rug position={[13.2, 0, 3.2]} size={[2.4, 1.8]} color="#cfd8c4" />
-          <Armchair position={[14.1, 0, 3.4]} rotation={-Math.PI / 2} color="#3f4a5a" />
-          <Plant position={[14.4, 0, -0.5]} kind="tall" />
-          <Plant position={[10.5, 0, 4.05]} kind="bush" pot="#f4f3f0" />
-          <Plant position={[14.4, 0, 4.1]} kind="palm" scale={0.9} />
+          <Screen position={[-16, 2.0, IN_N + 0.05]} size={[2.6, 1.2]} text="SYSTEMS" color="#34d399" />
+          <Desk position={[-19.6, 0, -10.55]} rotation={Math.PI} width={2.0} color={DESK_WHITE} />
+          {[-20.25, -19.6, -18.95].map((x) => (
+            <Monitor key={x} position={[x, 0.76, -10.65]} color="#a7f3d0" />
+          ))}
+          <Chair position={[-19.6, 0, -9.5]} rotation={Math.PI} color="#3f3f46" />
+          <ServerRack position={[-10.6, 0, IN_N + 0.45]} />
+          <Cabinet position={[-11.4, 0, IN_N + 0.3]} />
+          <Plant position={[IN_W + 0.5, 0, ROW_N - 0.5]} kind="tall" />
+          <Plant position={[-10.6, 0, ROW_N - 0.5]} kind="bush" pot="#f4f3f0" />
         </group>
       );
-    default:
-      return <WingFurniture spec={spec} color={color} common={common} />;
+    default: {
+      // The east offices: something of the role's against the east wall, and plants.
+      const mid = (z0 + z1) / 2;
+      const role =
+        spec.id === "sim-engineer" ? (
+          <>
+            <ServerRack position={[IN_E - 0.4, 0, mid - 0.35]} rotation={-Math.PI / 2} />
+            <ServerRack position={[IN_E - 0.4, 0, mid + 0.35]} rotation={-Math.PI / 2} />
+            <StandScreen position={[20.6, 0, z0 + 0.5]} text="SIM LAB" color="#67e8f9" />
+          </>
+        ) : spec.id === "qa-reviewer" ? (
+          <>
+            <StandScreen position={[20.6, 0, z0 + 0.5]} text="CHECKS ✓" color="#86efac" />
+            <Cabinet position={[IN_E - 0.35, 0, mid]} rotation={-Math.PI / 2} />
+          </>
+        ) : spec.id === "web-engineer" ? (
+          <>
+            <StandScreen position={[20.6, 0, z0 + 0.5]} text="WEB" color="#f0abfc" />
+            <Cabinet position={[IN_E - 0.35, 0, mid]} rotation={-Math.PI / 2} />
+          </>
+        ) : spec.id === "lesson-writer" ? (
+          <>
+            <Bookshelf position={[IN_E - 0.25, 0, mid]} rotation={-Math.PI / 2} width={1.6} />
+            {[0, 1, 2].map((stack) => (
+              <mesh key={stack} position={[18.15, 0.79 + stack * 0.025, z0 + 2.2 + stack * 0.02]} rotation-y={stack * 0.2} castShadow>
+                <boxGeometry args={[0.3, 0.02, 0.4]} />
+                <meshStandardMaterial color="#fafaf9" />
+              </mesh>
+            ))}
+          </>
+        ) : (
+          <>
+            <Art position={[IN_E - 0.03, 1.8, mid]} rotation={-Math.PI / 2} size={[1.4, 0.9]} colors={["#e879f9", "#60a5fa", "#fde047"]} />
+            <Bookshelf position={[20.4, 0, z0 + 0.25]} width={1.3} />
+          </>
+        );
+      return (
+        <group>
+          {common}
+          {role}
+          <Plant position={[COL_E + 0.45, 0, z0 + 0.45]} kind="tall" />
+          <Plant position={[IN_E - 0.45, 0, z1 - 0.45]} kind={spec.id === "web-engineer" ? "snake" : "bush"} />
+        </group>
+      );
+    }
   }
 }
 
@@ -2004,6 +2366,7 @@ function Office({
   lit,
   night,
   trophies,
+  hover,
 }: {
   spec: OfficeSpec;
   status: AgentStatus;
@@ -2011,6 +2374,7 @@ function Office({
   onSelect: () => void;
   /** The agent is in: its office light is on. */
   lit: boolean;
+  hover: HoverInfo;
   night: number;
   trophies: number;
 }) {
@@ -2026,19 +2390,33 @@ function Office({
   });
   const info = agentInfo(spec.id);
   const carpetMap = useCanvasTexture(drawCarpet, [(spec.area[1] - spec.area[0]) / 2, (spec.area[3] - spec.area[2]) / 2], 512);
-  const carpet = useMemo(() => tint(info.color, "#a8a29e", selected ? 0.45 : 0.68), [info.color, selected]);
+  // a pale floor with a hint of the agent's colour, as in the plan; stronger while selected
+  const carpet = useMemo(() => tint(info.color, "#d6d3d1", selected ? 0.55 : 0.84), [info.color, selected]);
+  // operations has an oak floor, and pod desks stand on the open floor
+  const carpeted = !spec.cubicle && spec.id !== "manager";
   const [x0, x1, z0, z1] = spec.area;
-  const hover = agentHover(spec.id, status);
+
   return (
     <Clickable onClick={onSelect} hover={hover}>
-      <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.008, (z0 + z1) / 2]} receiveShadow>
-        <planeGeometry args={[x1 - x0, z1 - z0]} />
-        <meshStandardMaterial map={carpetMap} color={carpet} roughness={1} />
-      </mesh>
+      {carpeted ? (
+        <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.008, (z0 + z1) / 2]} receiveShadow>
+          <planeGeometry args={[x1 - x0, z1 - z0]} />
+          <meshStandardMaterial map={carpetMap} color={carpet} roughness={1} />
+        </mesh>
+      ) : null}
       {spec.walls.map((wall) => (
         <GlassWall key={`${wall.from}${wall.to}`} from={wall.from} to={wall.to} door={wall.door} />
       ))}
-      <Nameplate position={spec.sign} rotation={spec.signRotation} text={info.name} color={info.color} />
+      <Nameplate position={spec.sign} rotation={spec.signRotation} text={roomName(spec.id)} color={info.color} />
+      {spec.hanging ? (
+        // the cubicle's sign hangs from the ceiling on two thin wires
+        [-0.7, 0.7].map((dx) => (
+          <mesh key={dx} position={[spec.sign[0] + dx, (spec.sign[1] + WALL_H) / 2, spec.sign[2]]}>
+            <boxGeometry args={[0.012, WALL_H - spec.sign[1], 0.012]} />
+            <meshStandardMaterial color="#52525b" />
+          </mesh>
+        ))
+      ) : null}
       <OfficeFurniture spec={spec} color={info.color} working={status.state === "working"} trophies={trophies} />
       <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.012, (z0 + z1) / 2]} raycast={() => null} userData={LIVE}>
         <planeGeometry args={[x1 - x0, z1 - z0]} />
@@ -2056,10 +2434,13 @@ function Office({
   );
 }
 
-function agentHover(id: AgentId, status: AgentStatus): HoverInfo {
+function agentHover(id: AgentId, status: AgentStatus, now: number, task?: string): HoverInfo {
   const info = agentInfo(id);
-  const next = status.state === "working" ? "On shift now" : `Next shift ${formatClock(status.nextRun)}`;
-  return { title: info.name, detail: `${STATE_LABEL[status.state]} · ${next}`, color: STATE_COLOR[status.state] };
+  const detail =
+    status.state === "working"
+      ? `Working now${task ? `: ${task}` : ""}. Click for details.`
+      : `${STATE_LABEL[status.state]} · next shift ${formatShift(status.nextRun, now)}`;
+  return { title: `${info.first} · ${info.name}`, detail, color: STATE_COLOR[status.state] };
 }
 
 /* ---------- shared spaces ---------- */
@@ -2086,43 +2467,44 @@ function ReviewRoom({
       if (folder) folder.visible = worldRef.current.delivered.has(number);
     }
   });
-  const carpetMap = useCanvasTexture(drawCarpet, [3.5, 2.7], 512);
   const ready = prs.filter((pr) => pr.ready).length;
+  const table = CONFERENCE_TABLE;
   return (
     <group>
       <Clickable
         onClick={() => onSelect(null)}
-        hover={{ title: "Review room", detail: prs.length ? `${prs.length} open pull request${prs.length === 1 ? "" : "s"}, ${ready} ready to merge` : "No open pull requests" }}
+        hover={{
+          title: "Conference",
+          detail: `Meetings, and the review table: ${prs.length ? `${prs.length} open pull request${prs.length === 1 ? "" : "s"}, ${ready} ready to merge` : "no open pull requests"}`,
+        }}
       >
-        <mesh rotation-x={-Math.PI / 2} position={[-1.5, 0.008, (IN_N - 5.5) / 2]} receiveShadow>
-          <planeGeometry args={[7, -5.5 - IN_N]} />
-          <meshStandardMaterial map={carpetMap} color="#9ca3af" roughness={1} />
-        </mesh>
-        <GlassWall from={[-5, IN_N]} to={[-5, -5.5]} />
-        <GlassWall from={[-5, -5.5]} to={[2, -5.5]} door={5.9} />
-        <GlassWall from={[2, IN_N]} to={[2, -5.5]} />
-        <Nameplate position={[-3, 2.75, -5.45]} text="Review room" color="#a8a29e" />
-        <RoundedBox args={[4.2, 0.05, 1.3]} radius={0.02} position={[-1.5, 0.74, -8.1]} castShadow receiveShadow>
+        <Carpet area={[IN_W, COL_W, 5.5, IN_S]} color="#9ca3af" />
+        <GlassWall from={[IN_W, 5.5]} to={[COL_W, 5.5]} />
+        <GlassWall from={[COL_W, 5.5]} to={[COL_W, IN_S]} door={3} />
+        <Nameplate position={[-17.4, 2.75, 5.5 + 0.08]} text="Conference" color="#a8a29e" />
+        <RoundedBox args={[table.w, 0.05, table.d]} radius={0.02} position={[table.x, 0.74, table.z]} castShadow receiveShadow>
           <meshStandardMaterial color={OAK} roughness={0.45} />
         </RoundedBox>
-        {[-3.1, 0.1].map((x) => (
-          <mesh key={x} position={[x, 0.36, -8.1]} castShadow>
+        {[-1.3, 1.3].map((dx) => (
+          <mesh key={dx} position={[table.x + dx, 0.36, table.z]} castShadow>
             <boxGeometry args={[0.08, 0.72, 0.9]} />
             <meshStandardMaterial color={STEEL} />
           </mesh>
         ))}
-        {[-2.9, -1.5, -0.1].flatMap((x) => [
-          <Chair key={`n${x}`} position={[x, 0, -9.15]} color="#57534e" />,
-          <Chair key={`s${x}`} position={[x, 0, -7.05]} rotation={Math.PI} color="#57534e" />,
-        ])}
-        <Screen position={[-1.5, 1.9, IN_N + 0.05]} size={[1.8, 1]} text={`${prs.length} OPEN PR${prs.length === 1 ? "" : "S"}`} color="#e2e8f0" />
-        <Plant position={[-4.5, 0, -10.35]} kind="tall" />
-        <Plant position={[1.5, 0, -10.3]} kind="bush" pot="#f4f3f0" />
+        {/* reviewers sit along the north side; one chair on the south side, the rest is room to stand */}
+        {REVIEW_SEATS_X.map((x) => (
+          <Chair key={x} position={[x, 0, REVIEW_SEAT_Z - 0.15]} color="#27272a" />
+        ))}
+        <Chair position={[-18.6, 0, 11.1]} rotation={Math.PI} color="#27272a" />
+        <Screen position={[table.x, 1.75, 5.5 + 0.1]} size={[2.4, 1.2]} text={`${prs.length} OPEN PR${prs.length === 1 ? "" : "S"}`} color="#e2e8f0" />
+        <Plant position={[IN_W + 0.5, 0, 6.0]} kind="tall" />
+        <Plant position={[-13.5, 0, 6.0]} kind="bush" pot="#f4f3f0" />
+        <Plant position={[IN_W + 0.5, 0, IN_S - 0.5]} kind="palm" />
       </Clickable>
       {prs.map((pr, index) => {
         const active = selection?.kind === "pr" && selection.number === pr.number;
-        const x = -3.1 + (index % 6) * 0.65;
-        const z = index < 6 ? -8.35 : -7.85;
+        const x = table.x - 1.35 + (index % 4) * 0.9;
+        const z = table.z - 0.3 + (Math.floor(index / 4) % 2) * 0.6;
         return (
           <Clickable key={pr.number} onClick={() => onSelect({ kind: "pr", number: pr.number })} hover={{ title: `#${pr.number}`, detail: pr.title, color: prColor(pr) }}>
             <group
@@ -2134,7 +2516,7 @@ function ReviewRoom({
               rotation-y={((index * 13) % 7) * 0.04 - 0.12}
             >
               <mesh castShadow>
-                <boxGeometry args={[0.42, active ? 0.08 : 0.03, 0.55]} />
+                <boxGeometry args={[0.42, active ? 0.08 : 0.03, 0.5]} />
                 <meshStandardMaterial color={prColor(pr)} emissive={prColor(pr)} emissiveIntensity={active ? 0.5 : 0.1} />
               </mesh>
             </group>
@@ -2167,7 +2549,7 @@ export function boardLanes(backlog: Backlog): { name: LaneName; color: string; i
   ];
 }
 
-const BOARD: [number, number, number] = [-1.5, 0, -4.55];
+const BOARD: [number, number, number] = [BOARD_AT[0], 0, BOARD_AT[1]];
 const BOARD_W = 4.4;
 const LANE_W = BOARD_W / 5;
 
@@ -2185,7 +2567,7 @@ function laneHover(name: LaneName, items: string[]): HoverInfo {
   const labels: Record<LaneName, string> = {
     Ideas: "",
     Lessons: "Planned lesson modules",
-    Launch: "Launch work: simulator, visuals, accessibility, SEO, speed, tests, editing, site health",
+    Launch: "Launch work: simulator, website, diagrams, accessibility, tests, editing, site health",
     Security: "Security work",
     Done: "Finished items",
   };
@@ -2288,259 +2670,433 @@ function BacklogBoard({
   );
 }
 
-/** Open-plan hot desks in the middle of the floor. */
-function OpenDesks() {
-  const desks = [-4.4, -2.75, -1.1, 0.55];
+/** A floor area with its own carpet. */
+function Carpet({ area, color }: { area: [number, number, number, number]; color: string }) {
+  const [x0, x1, z0, z1] = area;
+  const map = useCanvasTexture(drawCarpet, [(x1 - x0) / 2, (z1 - z0) / 2], 512);
   return (
-    <group>
-      {desks.flatMap((x) => [
-        <Desk key={`n${x}`} position={[x, 0, 0.15]} width={1.6} />,
-        <Desk key={`s${x}`} position={[x, 0, 0.95]} width={1.6} />,
-        <Monitor key={`mn${x}`} position={[x, 0.76, 0.32]} rotation={Math.PI} />,
-        <Monitor key={`ms${x}`} position={[x, 0.76, 0.78]} />,
-        <Chair key={`cn${x}`} position={[x + 0.1, 0, -0.55]} rotation={0.15} />,
-        <Chair key={`cs${x}`} position={[x - 0.1, 0, 1.65]} rotation={Math.PI - 0.2} />,
-      ])}
-      {/* fabric divider between the rows */}
-      <mesh position={[-1.9, 1.0, 0.55]} castShadow>
-        <boxGeometry args={[6.4, 0.5, 0.04]} />
-        <meshStandardMaterial color="#9ca3af" roughness={1} />
+    <mesh rotation-x={-Math.PI / 2} position={[(x0 + x1) / 2, 0.006, (z0 + z1) / 2]} receiveShadow>
+      <planeGeometry args={[x1 - x0, z1 - z0]} />
+      <meshStandardMaterial map={map} color={color} roughness={1} />
+    </mesh>
+  );
+}
+
+/** A low white cubicle panel between two floor points, topped with a strip of frosted glass. */
+function Panel({ from, to, height = 1.05, rail = "#a1a1aa" }: { from: Point; to: Point; height?: number; rail?: string }) {
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const angle = -Math.atan2(to[1] - from[1], to[0] - from[0]);
+  return (
+    <group position={[(from[0] + to[0]) / 2, 0, (from[1] + to[1]) / 2]} rotation-y={angle}>
+      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[length, height, 0.06]} />
+        <meshStandardMaterial color="#e7e7e4" roughness={0.9} />
       </mesh>
-      <Planter position={[-6, 0, 0.55]} length={2.6} rotation={Math.PI / 2} />
-      <Planter position={[2.2, 0, 0.55]} length={2.6} rotation={Math.PI / 2} />
-      {/* a second, smaller cluster */}
-      {[4.4, 6].flatMap((x) => [
-        <Desk key={`b${x}`} position={[x, 0, 2.6]} width={1.5} />,
-        <Monitor key={`bm${x}`} position={[x, 0.76, 2.75]} rotation={Math.PI} />,
-        <Chair key={`bc${x}`} position={[x, 0, 2]} />,
-      ])}
-      <Plant position={[7.3, 0, 2.6]} kind="tall" />
-      <Plant position={[3.4, 0, 3.6]} kind="bush" pot="#f4f3f0" />
+      <mesh position={[0, height + 0.15, 0]}>
+        <boxGeometry args={[length, 0.3, 0.025]} />
+        <meshStandardMaterial color="#dbeafe" transparent opacity={0.35} roughness={0.2} />
+      </mesh>
+      <mesh position={[0, height + 0.305, 0]}>
+        <boxGeometry args={[length, 0.02, 0.05]} />
+        <meshStandardMaterial color={rail} roughness={0.5} />
+      </mesh>
     </group>
   );
 }
 
-/** Lounge by the north windows, the corridor nook, the kitchen and the reception. */
-function CommonAreas() {
+/** A linear LED pendant: a slim dark housing on two wires with a glowing diffuser underneath. */
+function Pendant({ position, length, rotation = 0 }: { position: [number, number]; length: number; rotation?: number }) {
+  const y = 3.05;
+  return (
+    <group position={[position[0], 0, position[1]]} rotation-y={rotation}>
+      <mesh position={[0, y, 0]} castShadow>
+        <boxGeometry args={[length, 0.07, 0.16]} />
+        <meshStandardMaterial color="#2b2b30" metalness={0.5} roughness={0.35} />
+      </mesh>
+      <mesh position={[0, y - 0.04, 0]} rotation-x={Math.PI / 2}>
+        <planeGeometry args={[length - 0.06, 0.12]} />
+        <meshBasicMaterial color="#fff7e6" toneMapped={false} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * (length / 2 - 0.15), (y + WALL_H) / 2, 0]}>
+          <boxGeometry args={[0.01, WALL_H - y, 0.01]} />
+          <meshStandardMaterial color="#52525b" />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Pendants over every pod and in each room, as in an office with an open ceiling. */
+function CeilingLights() {
+  const pods = POD_Z.flatMap((pz) => POD_X.map((px) => ({ at: [px, pz] as Point, length: 2.8, rotation: 0 })));
+  const rooms: { at: Point; length: number; rotation?: number }[] = [
+    { at: [-17.4, -4.4], length: 2.4 },
+    { at: [-17.4, 2.4], length: 2.4 },
+    { at: [-17.4, 9.6], length: 3.0 },
+    { at: [-16, -10.4], length: 2.4 },
+    { at: [15.5, -10.4], length: 3.0 },
+    { at: [-8.2, 9.8], length: 2.4 },
+    { at: [8, 10.2], length: 2.4 },
+    { at: [0, 9.6], length: 2.0 },
+    ...EAST_OFFICES.map((_, index) => ({ at: [17.4, eastOffice(index).door] as Point, length: 1.8 })),
+  ];
   return (
     <group>
-      {/* lounge */}
-      <Rug position={[5.2, 0, -8.6]} size={[4.6, 3.6]} color="#d8cbb6" />
-      <Sofa position={[5.2, 0, -9.95]} color="#6f7f62" length={2.4} />
-      <Armchair position={[3.3, 0, -8.3]} rotation={Math.PI / 2} color="#b4643c" />
-      <Armchair position={[7.1, 0, -8.3]} rotation={-Math.PI / 2} color="#b4643c" />
-      <CoffeeTable position={[5.2, 0, -8.4]} round size={[0.9, 0.9]} />
-      <Plant position={[2.6, 0, -10.4]} kind="tall" scale={1.2} />
-      <Plant position={[7.9, 0, -10.4]} kind="palm" />
-      <Plant position={[7.9, 0, -6.4]} kind="bush" scale={1.2} />
-      <FloorLamp position={[3.1, 0, -10.3]} />
+      {[...pods, ...rooms].map(({ at, length, rotation }) => (
+        <Pendant key={`${at[0]},${at[1]}`} position={at} length={length} rotation={rotation} />
+      ))}
+    </group>
+  );
+}
 
-      {/* nook between the manager and the review room: printer, water and plants */}
-      <mesh position={[-6.1, 0.4, IN_N + 0.35]} castShadow receiveShadow>
-        <boxGeometry args={[1.4, 0.8, 0.6]} />
-        <meshStandardMaterial color={WHITE} />
+/** A tall oak planter box full of shrubs, standing on end between the pods. */
+function TallPlanter({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.7, 0.9, 2.2]} />
+        <meshStandardMaterial color={OAK} roughness={0.7} />
       </mesh>
-      <mesh position={[-6.1, 0.98, IN_N + 0.35]} castShadow>
-        <boxGeometry args={[0.7, 0.36, 0.5]} />
-        <meshStandardMaterial color="#e4e4e7" />
-      </mesh>
-      <group position={[-7.8, 0, IN_N + 0.4]}>
-        <mesh position={[0, 0.5, 0]} castShadow>
-          <boxGeometry args={[0.36, 1, 0.36]} />
-          <meshStandardMaterial color={WHITE} />
+      {[-0.75, -0.25, 0.25, 0.75].map((z, index) => (
+        <mesh key={z} position={[(index % 2) * 0.1 - 0.05, 1.15 + (index % 2) * 0.12, z]} castShadow>
+          <icosahedronGeometry args={[0.36, 1]} />
+          <meshStandardMaterial color={GREENS[index % GREENS.length]} roughness={0.85} flatShading />
         </mesh>
-        <mesh position={[0, 1.2, 0]} castShadow>
-          <cylinderGeometry args={[0.15, 0.15, 0.42, 16]} />
-          <meshPhysicalMaterial color="#93c5fd" transparent opacity={0.6} roughness={0.1} />
-        </mesh>
-      </group>
-      <Plant position={[-5.5, 0, -6.2]} kind="tall" scale={1.2} />
-      <Plant position={[-8, 0, -6.2]} kind="palm" pot="#3f3f46" />
+      ))}
+    </group>
+  );
+}
 
-      {/* corridor planting */}
-      <Planter position={[-7.5, 0, -3.6]} length={2.2} />
-      <Plant position={[-9, 0, 4.3]} kind="tall" />
-      <Plant position={[4.5, 0, -4.4]} kind="palm" pot="#f4f3f0" />
-      <Plant position={[8.7, 0, -2.3]} kind="snake" />
-      <Art position={[IN_W + 0.02, 1.8, 4.8]} rotation={Math.PI / 2} size={[1.3, 0.9]} colors={["#0f766e", "#f59e0b", "#be123c"]} />
-
-      {/* kitchen and café */}
-      <group position={[-2.4, 0, 8.3]}>
-        <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
-          <boxGeometry args={[3.4, 0.9, 0.9]} />
-          <meshStandardMaterial color={WHITE} />
-        </mesh>
-        <mesh position={[0, 0.92, 0]} castShadow receiveShadow>
-          <boxGeometry args={[3.6, 0.05, 1.05]} />
-          <meshStandardMaterial color="#e7e5e4" roughness={0.25} />
-        </mesh>
-        {[-1.2, -0.4, 0.4, 1.2].map((x) => (
-          <group key={x} position={[x, 0, -0.85]}>
-            <mesh position={[0, 0.65, 0]} castShadow>
-              <cylinderGeometry args={[0.18, 0.18, 0.05, 16]} />
-              <meshStandardMaterial color={OAK} />
-            </mesh>
-            <mesh position={[0, 0.32, 0]}>
-              <cylinderGeometry args={[0.02, 0.02, 0.64, 6]} />
-              <meshStandardMaterial color="#27272a" />
-            </mesh>
+/**
+ * The AI agent workspace: two rows of three cubicle pods. Each pod is four desks around a spine panel,
+ * split by a cross panel and closed at the ends, so the panels meet in T-junctions. Agents' own desks
+ * are drawn with each agent; this draws the panels, the free desks and the planters between pods.
+ */
+function Workspace() {
+  const taken = new Set(Object.values(POD_SEATS).map((seat) => seat!.join(",")));
+  const rails = ["#60a5fa", "#a78bfa", "#34d399"];
+  return (
+    <group>
+      {POD_Z.flatMap((pz, row) =>
+        POD_X.map((px, column) => (
+          <group key={`${column}${row}`}>
+            <Panel from={[px - POD_HALF, pz]} to={[px + POD_HALF, pz]} height={1.25} rail={rails[column]} />
+            <Panel from={[px, pz - 1.25]} to={[px, pz + 1.25]} rail={rails[column]} />
+            {[-1, 1].map((side) => (
+              <Panel key={side} from={[px + side * POD_HALF, pz - 1.25]} to={[px + side * POD_HALF, pz + 1.25]} rail={rails[column]} />
+            ))}
+            {/* free desks: the north side faces south, the south side faces north */}
+            {([-1, 1] as const).flatMap((side) =>
+              ([-1, 1] as const)
+                .filter((half) => !(half === -1 && taken.has(`${column},${row},${side}`)))
+                .map((half) => {
+                  const x = px + side * 0.85;
+                  const facing = half === -1 ? 0 : Math.PI;
+                  return (
+                    <group key={`${side}${half}`}>
+                      <Desk position={[x, 0, pz + half * 0.45]} rotation={facing} width={1.5} depth={0.75} color={DESK_WHITE} />
+                      <Monitor position={[x, 0.76, pz + half * 0.35]} rotation={facing + Math.PI} color="#cbd5e1" />
+                      <Chair position={[x, 0, pz + half * 1.5]} rotation={facing} color="#1f1f23" />
+                    </group>
+                  );
+                }),
+            )}
           </group>
-        ))}
-        <mesh position={[0.9, 0.99, 0.1]} castShadow>
-          <cylinderGeometry args={[0.18, 0.12, 0.1, 16]} />
-          <meshStandardMaterial color="#e7e5e4" />
-        </mesh>
-        {[0, 1, 2].map((fruit) => (
-          <mesh key={fruit} position={[0.85 + fruit * 0.06, 1.07, 0.08 + (fruit % 2) * 0.05]}>
-            <sphereGeometry args={[0.05, 10, 8]} />
-            <meshStandardMaterial color={["#dc2626", "#f59e0b", "#65a30d"][fruit]} />
-          </mesh>
-        ))}
-      </group>
-      {/* back counter, cupboards and fridge along the south wall */}
-      <mesh position={[-3.4, 0.46, IN_S - 0.35]} castShadow receiveShadow>
-        <boxGeometry args={[4.6, 0.92, 0.65]} />
+        )),
+      )}
+      {POD_Z.flatMap((pz) => [-10.4, -3.5, 3.5, 10.4].map((x) => <TallPlanter key={`${x}${pz}`} position={[x, 0, pz]} />))}
+    </group>
+  );
+}
+
+/** The break room: kitchen counter and vending machines along the back, round café tables in front. */
+function BreakRoom() {
+  return (
+    <group>
+      <GlassWall from={[-11.5, BLOCK_S]} to={[-3.5, BLOCK_S]} door={BREAK_DOOR + 11.5} />
+      <GlassWall from={[-11.5, BLOCK_S]} to={[-11.5, IN_S]} />
+      <GlassWall from={[-3.5, BLOCK_S]} to={[-3.5, IN_S]} />
+      <Nameplate position={[-9.5, 2.75, BLOCK_S + 0.05]} text="Break room" color="#f59e0b" />
+      {/* tall cabinets and fridge, then the counter, along the back */}
+      <mesh position={[-11.0, 1.0, 5.45]} castShadow receiveShadow>
+        <boxGeometry args={[0.8, 2.0, 0.7]} />
+        <meshStandardMaterial color="#e7e5e4" roughness={0.5} />
+      </mesh>
+      <mesh position={[-9.35, 0.46, 5.4]} castShadow receiveShadow>
+        <boxGeometry args={[2.5, 0.92, 0.65]} />
         <meshStandardMaterial color="#e2ddd3" />
       </mesh>
-      <mesh position={[-3.4, 0.94, IN_S - 0.35]}>
-        <boxGeometry args={[4.6, 0.04, 0.68]} />
-        <meshStandardMaterial color="#d6d3d1" roughness={0.3} />
+      <mesh position={[-9.35, 0.94, 5.4]}>
+        <boxGeometry args={[2.5, 0.04, 0.68]} />
+        <meshStandardMaterial color="#57534e" roughness={0.3} />
       </mesh>
-      <mesh position={[-1.7, 1.15, IN_S - 0.4]} castShadow>
-        <boxGeometry args={[0.45, 0.42, 0.4]} />
-        <meshStandardMaterial color="#3f3f46" metalness={0.6} roughness={0.3} />
+      {/* upper cupboards over the counter */}
+      <mesh position={[-9.35, 2.0, 5.25]} castShadow>
+        <boxGeometry args={[2.5, 0.7, 0.35]} />
+        <meshStandardMaterial color="#a8a29e" roughness={0.6} />
       </mesh>
-      <mesh position={[-6.1, 1, IN_S - 0.4]} castShadow>
-        <boxGeometry args={[0.8, 2, 0.75]} />
-        <meshStandardMaterial color="#d4d4d8" metalness={0.5} roughness={0.3} />
-      </mesh>
+      {/* coffee machines on the counter */}
+      {[-9.9, -9.2].map((x) => (
+        <mesh key={x} position={[x, 1.17, 5.35]} castShadow>
+          <boxGeometry args={[0.4, 0.42, 0.4]} />
+          <meshStandardMaterial color="#27272a" metalness={0.6} roughness={0.3} />
+        </mesh>
+      ))}
+      {/* vending machines against the back glass, east of the door, facing the room */}
       {[
-        [1.4, 7.2],
-        [1.4, 9.6],
-      ].map(([x, z]) => (
-        <group key={z}>
-          <CoffeeTable position={[x, 0.32, z]} round size={[0.8, 0.8]} />
-          <Chair position={[x - 0.65, 0, z]} rotation={Math.PI / 2} color="#e7e5e4" />
-          <Chair position={[x + 0.65, 0, z]} rotation={-Math.PI / 2} color="#e7e5e4" />
+        [-5.1, "#1d4ed8"],
+        [-4.25, "#dc2626"],
+      ].map(([x, colour]) => (
+        <group key={x as number} position={[x as number, 0, 5.5]}>
+          <mesh position={[0, 0.95, 0]} castShadow>
+            <boxGeometry args={[0.78, 1.9, 0.7]} />
+            <meshStandardMaterial color={colour as string} roughness={0.5} />
+          </mesh>
+          <mesh position={[-0.08, 1.15, 0.36]}>
+            <planeGeometry args={[0.5, 1.1]} />
+            <meshBasicMaterial color="#e0f2fe" toneMapped={false} />
+          </mesh>
         </group>
       ))}
-      <Plant position={[3.1, 0, 6.6]} kind="tall" />
-      <Plant position={[-6.6, 0, 6.6]} kind="bush" scale={1.2} />
-
-      {/* reception and waiting area by the entrance */}
-      <Reception />
-      <Rug position={[10.2, 0, 10]} size={[2.2, 1.4]} color="#57534e" />
-      <Sofa position={[13.9, 0, 8.4]} rotation={-Math.PI / 2} color="#3f4a5a" />
-      <CoffeeTable position={[12.8, 0, 8.4]} size={[0.6, 1]} />
-      <Plant position={[14.3, 0, 6.6]} kind="tall" scale={1.25} />
-      <Plant position={[14.3, 0, 10.3]} kind="palm" />
-      <Plant position={[7.4, 0, 10.3]} kind="bush" scale={1.3} />
-      <Plant position={[5.6, 0, 6.6]} kind="snake" pot="#f4f3f0" />
-      <Planter position={[6.2, 0, 8.6]} length={2.2} rotation={Math.PI / 2} />
+      {CAFE_TABLES.map(([x, z]) => (
+        <group key={`${x}${z}`}>
+          <mesh position={[x, 0.72, z]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.45, 0.45, 0.04, 24]} />
+            <meshStandardMaterial color={WHITE} roughness={0.4} />
+          </mesh>
+          <mesh position={[x, 0.36, z]}>
+            <cylinderGeometry args={[0.04, 0.2, 0.72, 10]} />
+            <meshStandardMaterial color="#27272a" />
+          </mesh>
+          <Chair position={[x - 0.75, 0, z]} rotation={Math.PI / 2} color="#292524" />
+          <Chair position={[x + 0.75, 0, z]} rotation={-Math.PI / 2} color="#292524" />
+          <Chair position={[x, 0, z - 0.75]} color="#292524" />
+          <Chair position={[x, 0, z + 0.75]} rotation={Math.PI} color="#292524" />
+        </group>
+      ))}
+      <Plant position={[-4.0, 0, IN_S - 0.5]} kind="tall" />
+      <Plant position={[-11.0, 0, IN_S - 0.5]} kind="bush" scale={1.1} />
     </group>
   );
 }
 
-function Reception() {
-  const sign = useTextTexture("CyberDrill", "#1c1917", null, 512, 110);
+/** Draws the company's shield with a check mark, on a transparent canvas. */
+function drawShield(context: CanvasRenderingContext2D, size: number) {
+  const s = size;
+  context.clearRect(0, 0, s, s);
+  const shield = () => {
+    context.beginPath();
+    context.moveTo(s * 0.5, s * 0.06);
+    context.lineTo(s * 0.88, s * 0.2);
+    context.lineTo(s * 0.86, s * 0.52);
+    context.quadraticCurveTo(s * 0.8, s * 0.82, s * 0.5, s * 0.95);
+    context.quadraticCurveTo(s * 0.2, s * 0.82, s * 0.14, s * 0.52);
+    context.lineTo(s * 0.12, s * 0.2);
+    context.closePath();
+  };
+  shield();
+  context.fillStyle = "#f8fafc";
+  context.fill();
+  context.lineWidth = s * 0.05;
+  context.strokeStyle = "#2563eb";
+  context.stroke();
+  context.beginPath();
+  context.moveTo(s * 0.33, s * 0.5);
+  context.lineTo(s * 0.46, s * 0.63);
+  context.lineTo(s * 0.69, s * 0.37);
+  context.lineWidth = s * 0.075;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.strokeStyle = "#1e3a8a";
+  context.stroke();
+}
+
+/** Reception, inside the front door: a dark wall with oak slats and the shield, and the front desk. */
+function ReceptionArea() {
+  const shield = useCanvasTexture(drawShield, [1, 1], 256);
+  const { wallZ, wallHalf, deskZ, deskHalf } = RECEPTION;
   return (
-    <group position={[10, 0, 8]}>
-      <RoundedBox args={[3, 1.05, 0.8]} radius={0.06} position={[0, 0.525, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color={WHITE} roughness={0.5} />
-      </RoundedBox>
-      <mesh position={[0, 1.08, -0.05]} castShadow>
-        <boxGeometry args={[3.1, 0.05, 0.95]} />
-        <meshStandardMaterial color={OAK} roughness={0.45} />
+    <group>
+      <mesh position={[0, 1.6, wallZ]} castShadow receiveShadow>
+        <boxGeometry args={[wallHalf * 2, 3.2, 0.25]} />
+        <meshStandardMaterial color="#2b2b30" roughness={0.6} />
       </mesh>
-      <mesh position={[0, 0.62, 0.41]}>
-        <planeGeometry args={[2, 0.42]} />
-        <meshBasicMaterial map={sign} transparent toneMapped={false} />
+      {/* oak slats either side of the shield */}
+      {[-1, 1].flatMap((side) =>
+        [0, 1, 2, 3, 4, 5].map((index) => (
+          <mesh key={`${side}${index}`} position={[side * (1.1 + index * 0.17), 1.6, wallZ + 0.14]}>
+            <boxGeometry args={[0.08, 3.2, 0.05]} />
+            <meshStandardMaterial color="#a0703f" roughness={0.6} />
+          </mesh>
+        )),
+      )}
+      <mesh position={[0, 1.9, wallZ + 0.14]}>
+        <planeGeometry args={[1.1, 1.1]} />
+        <meshBasicMaterial map={shield} transparent toneMapped={false} />
       </mesh>
-      <Monitor position={[0.6, 1.1, -0.15]} rotation={Math.PI} />
-      <Plant position={[-1.15, 1.1, -0.1]} kind="bush" scale={0.45} pot="#f4f3f0" />
+      {/* the front desk: white, with an oak top, and the logo on its face */}
+      <group position={[0, 0, deskZ]}>
+        <RoundedBox args={[deskHalf * 2, 1.05, 0.8]} radius={0.06} position={[0, 0.525, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color={WHITE} roughness={0.5} />
+        </RoundedBox>
+        <mesh position={[0, 1.08, -0.05]} castShadow>
+          <boxGeometry args={[deskHalf * 2 + 0.1, 0.05, 0.95]} />
+          <meshStandardMaterial color={OAK} roughness={0.45} />
+        </mesh>
+        <mesh position={[0, 0.55, 0.41]}>
+          <planeGeometry args={[0.45, 0.45]} />
+          <meshBasicMaterial map={shield} transparent toneMapped={false} />
+        </mesh>
+        <Monitor position={[0.5, 1.1, -0.15]} rotation={Math.PI} />
+        <Monitor position={[-0.5, 1.1, -0.15]} rotation={Math.PI} />
+        <Chair position={[0, 0, -0.95]} color="#1c1917" />
+      </group>
+      <Plant position={[-2.9, 0, 6.0]} kind="palm" scale={1.1} />
+      <Plant position={[2.0, 0, 6.0]} kind="tall" />
+      <Plant position={[-2.9, 0, 12.8]} kind="palm" />
+      <Plant position={[3.0, 0, 12.8]} kind="palm" />
+      <Rug position={[0.4, 0, 12.2]} size={[2.6, 1.4]} color="#3f3f46" />
     </group>
   );
 }
 
-/* ---------- the owner's office and the east wing's shared space ---------- */
+/** The collaboration area: a whiteboard on a stand, two sofas facing across a round table. */
+function Collaboration() {
+  return (
+    <group>
+      <GlassWall from={[3.5, BLOCK_S]} to={[11.5, BLOCK_S]} door={COLLAB_DOOR - 3.5} />
+      <GlassWall from={[3.5, BLOCK_S]} to={[3.5, IN_S]} />
+      <GlassWall from={[11.5, BLOCK_S]} to={[11.5, IN_S]} />
+      <Nameplate position={[8.2, 2.75, BLOCK_S + 0.05]} text="Collaboration" color="#34d399" />
+      <Rug position={[8, 0, 10.2]} size={[4.6, 3.2]} color="#a8a29e" />
+      {SOFAS.map((sofa) => (
+        <Sofa key={sofa.x} position={[sofa.x, 0, sofa.z]} rotation={sofa.rotation} color="#3f3f46" length={2.2} />
+      ))}
+      <CoffeeTable position={[8, 0, 10.2]} round size={[1.1, 1.1]} />
+      <Armchair position={[8, 0, 12.3]} rotation={Math.PI} color="#57534e" />
+      <FloorLamp position={[11.0, 0, 5.6]} />
+      <Plant position={[4.0, 0, IN_S - 0.5]} kind="tall" scale={1.1} />
+      <Plant position={[11.0, 0, IN_S - 0.5]} kind="bush" />
+      <Plant position={[4.0, 0, 5.6]} kind="snake" pot="#f4f3f0" />
+    </group>
+  );
+}
 
-const OWNER_AREA: [number, number, number, number] = [27, IN_E, IN_N, -3.5];
-
-/** The owner's corner office. Clicking it opens the command center. */
+/** The founder's office, in the west column. Clicking it opens the command center. */
 function OwnerOffice({ todoCount, readyCount, selected, onSelect }: { todoCount: number; readyCount: number; selected: boolean; onSelect: () => void }) {
-  const [x0, x1, z0, z1] = OWNER_AREA;
-  const cx = (x0 + x1) / 2;
-  const carpetMap = useCanvasTexture(drawCarpet, [(x1 - x0) / 2, (z1 - z0) / 2], 512);
   const hover: HoverInfo = {
     title: "Your office",
-    detail: `${todoCount ? `${todoCount} thing${todoCount === 1 ? "" : "s"} for you to do` : "Nothing waiting on you"} · ${readyCount} ready to merge. Click for the command center.`,
+    detail: `${todoCount ? `${todoCount} thing${todoCount === 1 ? "" : "s"} for you to do` : "Nothing waiting on you"} · ${readyCount} ready to merge. Click to sit at your computer.`,
     color: todoCount ? "#f59e0b" : "#22c55e",
   };
   return (
     <Clickable onClick={onSelect} hover={hover}>
-      <mesh rotation-x={-Math.PI / 2} position={[cx, 0.008, (z0 + z1) / 2]} receiveShadow>
-        <planeGeometry args={[x1 - x0, z1 - z0]} />
-        <meshStandardMaterial map={carpetMap} color={selected ? "#d6b98a" : "#c9b59a"} roughness={1} />
+      <WoodFloor area={[IN_W, COL_W, ROW_N, -0.5]} />
+      <GlassWall from={[COL_W, ROW_N]} to={[COL_W, -0.5]} door={3.5} />
+      <Nameplate position={[-17.4, 2.75, ROW_N + 0.08]} text="Founder · You" color="#f59e0b" />
+      {/* the wall of screens on the north side, over a credenza with lamps */}
+      <Screen position={[-17.4, 1.8, ROW_N + 0.1]} size={[2.2, 1.0]} text="COMMAND CENTER" color={selected ? "#fde68a" : "#fbbf24"} />
+      <Screen position={[-20.3, 1.65, ROW_N + 0.1]} size={[1.2, 0.75]} text={`TO DO: ${todoCount}`} color={todoCount ? "#fb923c" : "#4ade80"} />
+      <Screen position={[-14.5, 1.65, ROW_N + 0.1]} size={[1.2, 0.75]} text={`READY: ${readyCount}`} color={readyCount ? "#4ade80" : "#cbd5e1"} />
+      <mesh position={[-17.4, 0.38, ROW_N + 0.35]} castShadow receiveShadow>
+        <boxGeometry args={[3.4, 0.76, 0.5]} />
+        <meshStandardMaterial color="#6b4a2f" roughness={0.6} />
       </mesh>
-      <GlassWall from={[x0, z0]} to={[x0, z1]} />
-      <GlassWall from={[x0, z1]} to={[x1, z1]} door={1.2} />
-      <Nameplate position={[cx + 0.6, 2.75, z1 + 0.05]} text="Your office" color="#f59e0b" />
-      {/* the wall of screens */}
-      <Screen position={[cx, 2.05, IN_N + 0.05]} size={[2.4, 1.2]} text="COMMAND CENTER" color={selected ? "#fde68a" : "#fbbf24"} />
-      <Screen position={[cx - 2.2, 1.85, IN_N + 0.05]} size={[1.5, 0.85]} text={`TO DO: ${todoCount}`} color={todoCount ? "#fb923c" : "#4ade80"} />
-      <Screen position={[cx + 2.2, 1.85, IN_N + 0.05]} size={[1.5, 0.85]} text={`READY: ${readyCount}`} color={readyCount ? "#4ade80" : "#cbd5e1"} />
-      <mesh position={[cx, 0.36, IN_N + 0.3]} castShadow receiveShadow>
-        <boxGeometry args={[3.2, 0.72, 0.5]} />
-        <meshStandardMaterial color="#3f3a36" roughness={0.6} />
-      </mesh>
-      <Rug position={[cx, 0, -7.4]} size={[4.6, 3.4]} color="#b9a588" />
-      <Desk position={[cx, 0, -8.2]} width={2.6} depth={1.1} />
-      <Monitor position={[cx - 0.55, 0.76, -8.35]} rotation={Math.PI} color="#fde68a" />
-      <Monitor position={[cx + 0.55, 0.76, -8.35]} rotation={Math.PI} color="#fde68a" />
-      <Chair position={[cx, 0, -9.2]} color="#1c1917" />
-      <Chair position={[cx - 0.7, 0, -7.1]} rotation={Math.PI} color="#a8a29e" />
-      <Chair position={[cx + 0.7, 0, -7.1]} rotation={Math.PI} color="#a8a29e" />
-      <Sofa position={[34.2, 0, -6.6]} rotation={-Math.PI / 2} color="#6f7f62" length={2.4} />
-      <CoffeeTable position={[33.1, 0, -6.6]} size={[0.6, 1.1]} />
-      <Armchair position={[33.1, 0, -4.6]} rotation={Math.PI} color="#b4643c" />
-      <FloorLamp position={[34.4, 0, -8.3]} />
-      <Plant position={[x0 + 0.5, 0, IN_N + 0.5]} kind="palm" scale={1.1} />
-      <Plant position={[x1 - 0.5, 0, IN_N + 0.5]} kind="tall" scale={1.2} />
-      <Plant position={[x0 + 0.5, 0, z1 - 0.5]} kind="snake" pot="#3f3f46" />
-      <Plant position={[x1 - 0.45, 0, z1 - 0.45]} kind="bush" scale={1.2} pot="#f4f3f0" />
+      {[-18.8, -16.0].map((x) => (
+        <group key={x} position={[x, 0.76, ROW_N + 0.35]}>
+          <mesh position={[0, 0.18, 0]}>
+            <cylinderGeometry args={[0.05, 0.08, 0.36, 8]} />
+            <meshStandardMaterial color="#d6d3d1" />
+          </mesh>
+          <mesh position={[0, 0.42, 0]}>
+            <cylinderGeometry args={[0.12, 0.17, 0.2, 12]} />
+            <meshStandardMaterial color="#fef3c7" emissive="#fde68a" emissiveIntensity={0.6} />
+          </mesh>
+        </group>
+      ))}
+      <Rug position={[-17.4, 0, -4.0]} size={[4.0, 3.4]} color={selected ? "#d6b98a" : "#b9a588"} />
+      {/* the founder's desk faces the front: chair behind it, two guest chairs in front */}
+      <Desk position={[-17.4, 0, -4.4]} width={2.6} depth={1.1} color="#5b4030" />
+      <Monitor position={DESK_MONITOR} color={selected ? "#1e6fb8" : "#fde68a"} />
+      <Monitor position={[-16.95, 0.76, -4.65]} color="#fde68a" />
+      <Chair position={[-17.4, 0, -5.35]} color="#1c1917" />
+      <Chair position={[-18.0, 0, -3.15]} rotation={Math.PI} color="#a8a29e" />
+      <Chair position={[-16.8, 0, -3.15]} rotation={Math.PI} color="#a8a29e" />
+      <Bookshelf position={[-13.45, 0, -6.2]} rotation={-Math.PI / 2} width={1.6} />
+      <Armchair position={[-20.6, 0, -1.6]} rotation={Math.PI / 4} color="#57534e" />
+      <FloorLamp position={[IN_W + 0.45, 0, -0.95]} />
+      <Plant position={[IN_W + 0.5, 0, ROW_N + 0.9]} kind="palm" scale={1.1} />
+      <Plant position={[-13.6, 0, -1.0]} kind="bush" scale={1.2} pot="#f4f3f0" />
     </Clickable>
   );
 }
 
-/** The open space in the middle of the east wing: a team table, a sofa nook and plenty of plants. */
-function WingCommons() {
-  return (
-    <group>
-      <RoundedBox args={[3.8, 0.05, 1.4]} radius={0.02} position={[21.5, 0.74, -0.6]} castShadow receiveShadow>
-        <meshStandardMaterial color={OAK} roughness={0.45} />
-      </RoundedBox>
-      {[19.9, 23.1].map((x) => (
-        <mesh key={x} position={[x, 0.36, -0.6]} castShadow>
-          <boxGeometry args={[0.08, 0.72, 1]} />
-          <meshStandardMaterial color={STEEL} />
-        </mesh>
-      ))}
-      {[20.2, 21.5, 22.8].flatMap((x) => [
-        <Chair key={`n${x}`} position={[x, 0, -1.7]} color="#57534e" />,
-        <Chair key={`s${x}`} position={[x, 0, 0.5]} rotation={Math.PI} color="#57534e" />,
-      ])}
-      <Rug position={[26.3, 0, 2.3]} size={[3, 2.4]} color="#d8cbb6" />
-      <Sofa position={[26.3, 0, 3.4]} rotation={Math.PI} color="#3f4a5a" length={2.2} />
-      <Armchair position={[24.9, 0, 2]} rotation={Math.PI / 2} color="#b4643c" />
-      <CoffeeTable position={[26.3, 0, 2.2]} round size={[0.8, 0.8]} />
-      <Planter position={[17, 0, 2.6]} length={2.4} />
-      <Planter position={[26, 0, -2.6]} length={2.2} />
-      <Plant position={[16.9, 0, -2.9]} kind="tall" scale={1.2} />
-      <Plant position={[28.2, 0, -0.4]} kind="palm" />
-      <Plant position={[28.0, 0, -2.9]} kind="tall" />
-      <Plant position={[18.6, 0, 3.3]} kind="bush" scale={1.1} pot="#f4f3f0" />
-    </group>
-  );
+/** The owner's main monitor, and where the camera sits to look straight at its screen. */
+const DESK_MONITOR: [number, number, number] = [-17.85, 0.76, -4.65];
+const DESK_SCREEN = new Vector3(DESK_MONITOR[0], DESK_MONITOR[1] + 0.3, DESK_MONITOR[2] + 0.02);
+const DESK_EYE = new Vector3(DESK_MONITOR[0], DESK_MONITOR[1] + 0.32, DESK_MONITOR[2] + 0.72);
+
+type ControlsLike = { enabled: boolean; target: Vector3; minDistance: number; update: () => void };
+
+/**
+ * Sits the owner down: flies the camera from wherever it is to the owner's monitor, and back to
+ * the same view when they stand up. The map controls are off while seated.
+ */
+function DeskFlight({ seated }: { seated: boolean }) {
+  const get = useThree((state) => state.get);
+  const saved = useRef<{ position: Vector3; target: Vector3 } | null>(null);
+  const flight = useRef<{ from: Vector3; fromTarget: Vector3; to: Vector3; toTarget: Vector3; start: number; landed: () => void } | null>(null);
+  useEffect(() => {
+    const { camera, controls } = get();
+    const map = controls as unknown as ControlsLike | null;
+    if (!map) return;
+    const lens = camera as PerspectiveCamera;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (seated) {
+      saved.current = { position: lens.position.clone(), target: map.target.clone() };
+      map.enabled = false;
+      // The controls still update every frame and would hold the camera at least 8 m away.
+      map.minDistance = 0.1;
+      // Close to the screen the default near plane would cut it off.
+      lens.near = 0.05;
+      lens.updateProjectionMatrix();
+      flight.current = { from: lens.position.clone(), fromTarget: map.target.clone(), to: DESK_EYE.clone(), toTarget: DESK_SCREEN.clone(), start: reduced ? -Infinity : performance.now(), landed: () => undefined };
+    } else if (saved.current) {
+      const back = saved.current;
+      saved.current = null;
+      flight.current = {
+        from: lens.position.clone(),
+        fromTarget: map.target.clone(),
+        to: back.position,
+        toTarget: back.target,
+        start: reduced ? -Infinity : performance.now(),
+        landed: () => {
+          lens.near = 1;
+          lens.updateProjectionMatrix();
+          map.minDistance = 8;
+          map.enabled = true;
+        },
+      };
+    }
+  }, [seated, get]);
+  useFrame(() => {
+    const current = flight.current;
+    if (!current) return;
+    const { camera, controls } = get();
+    const map = controls as unknown as ControlsLike | null;
+    const t = Math.min(1, (performance.now() - current.start) / DESK_FLIGHT_MS);
+    const eased = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+    camera.position.lerpVectors(current.from, current.to, eased);
+    const target = new Vector3().lerpVectors(current.fromTarget, current.toTarget, eased);
+    camera.lookAt(target);
+    map?.target.copy(target);
+    if (t >= 1) {
+      flight.current = null;
+      current.landed();
+    }
+  });
+  return null;
 }
 
 /* ---------- light ---------- */
@@ -2566,7 +3122,8 @@ function Lighting({ now, weather }: { now: number; weather: Weather }) {
       color: height > 0 ? `#${new Color("#ffb070").lerp(new Color("#fff4e2"), warmth).getHexString()}` : "#9fb3ff",
     };
   }, [now, weather.cloud]);
-  const hemisphere = 0.5 + sky.day * (1.1 - weather.cloud * 0.3);
+  // the environment below supplies some of the fill light, so the sky light is a little lower
+  const hemisphere = 0.4 + sky.day * (0.85 - weather.cloud * 0.25);
   useEffect(() => {
     if (!sun.current) return;
     // The shadow pass sees drawn things and shadow-only things, not the hidden originals of merged meshes.
@@ -2576,11 +3133,24 @@ function Lighting({ now, weather }: { now: number; weather: Weather }) {
   const night = 1 - sky.day;
   // Shared spaces only; each office has its own light, on while its agent is in.
   const lamps: [number, number][] = [
-    [1.5, -8.2], [-2, 1.5], [6, 2.5], [-3, 8.4], [10.5, 8.4], [23.5, 1],
+    [-7, -1.2], [0, -1.2], [7, -1.2], [-7.5, 9], [0, 8.5], [7.5, 9],
   ];
   return (
     <>
       <color attach="background" args={[sky.background]} />
+      {/*
+        Soft reflections and fill: a small studio of light panels, rendered once into an environment
+        map (no downloads, nothing per frame). Ceiling panels overhead, daylight strips at the windows.
+      */}
+      <Environment frames={1} resolution={128} environmentIntensity={0.15 + sky.day * 0.2}>
+        <Lightformer form="rect" intensity={2.2} color="#fff4e0" position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[14, 6, 1]} />
+        <Lightformer form="rect" intensity={1.4} color="#fff4e0" position={[-8, 8, 4]} rotation-x={Math.PI / 2} scale={[8, 3, 1]} />
+        <Lightformer form="rect" intensity={1.4} color="#fff4e0" position={[8, 8, -4]} rotation-x={Math.PI / 2} scale={[8, 3, 1]} />
+        <Lightformer form="rect" intensity={1.1} color="#dbeafe" position={[0, 3, -12]} scale={[24, 3, 1]} />
+        <Lightformer form="rect" intensity={0.8} color="#dbeafe" position={[-12, 3, 0]} rotation-y={Math.PI / 2} scale={[20, 3, 1]} />
+        <Lightformer form="rect" intensity={0.8} color="#dbeafe" position={[12, 3, 0]} rotation-y={-Math.PI / 2} scale={[20, 3, 1]} />
+        <Lightformer form="rect" intensity={0.5} color="#e7e5e4" position={[0, -4, 0]} rotation-x={-Math.PI / 2} scale={[30, 30, 1]} />
+      </Environment>
       <hemisphereLight args={[sky.day > 0 ? "#eef5ff" : "#64748b", "#d6c3a5", hemisphere]} />
       <directionalLight
         ref={sun}
@@ -2608,27 +3178,59 @@ function Lighting({ now, weather }: { now: number; weather: Weather }) {
 
 /* ---------- camera ---------- */
 
-/** Fits the orthographic zoom to the canvas so the whole floor shows on any screen. */
+/** The view looks at the front of the building from above the car park, like the plan it is based on. */
+export const VIEW_TILT = 0.9;
+/** The lens: a narrow-ish vertical field of view keeps the perspective gentle. */
+export const VIEW_FOV = 32;
+const VIEW_TARGET: [number, number, number] = [CX, 0, -0.6];
+/** From the view target towards the camera. */
+const VIEW_DIRECTION: [number, number, number] = [0, Math.sin(VIEW_TILT), Math.cos(VIEW_TILT)];
+const viewAt = (distance: number): [number, number, number] => [
+  VIEW_TARGET[0] + VIEW_DIRECTION[0] * distance,
+  VIEW_TARGET[1] + VIEW_DIRECTION[1] * distance,
+  VIEW_TARGET[2] + VIEW_DIRECTION[2] * distance,
+];
+/** Where the camera starts, before it is fitted to the screen. */
+export const VIEW_POSITION = viewAt(55);
+
+/** Moves the camera back just far enough for the whole building to fill the screen, on any screen. */
 function FitCamera() {
   const size = useThree((state) => state.size);
   const get = useThree((state) => state.get);
   useEffect(() => {
-    const ortho = get().camera as OrthographicCamera;
-    ortho.zoom = Math.min(42, Math.max(10, Math.min(size.width / 50, size.height / 22)));
-    ortho.updateProjectionMatrix();
+    const { camera, controls } = get();
+    const lens = camera as PerspectiveCamera;
+    const halfV = Math.tan(((VIEW_FOV / 2) * Math.PI) / 180);
+    const halfH = halfV * (size.width / size.height);
+    // the building is 44 m wide; its depth and walls are foreshortened by the tilt
+    const across = (FLOOR.w + 1) / 2 / halfH;
+    const down = (FLOOR.d * Math.sin(VIEW_TILT) + WALL_H * Math.cos(VIEW_TILT) + 2) / 2 / halfV;
+    // the near (south) edge is closer and looks wider than the middle, so leave a little room
+    const distance = Math.min(140, Math.max(across, down) * 1.16);
+    lens.fov = VIEW_FOV;
+    lens.position.set(...viewAt(distance));
+    lens.lookAt(...VIEW_TARGET);
+    lens.updateProjectionMatrix();
+    const map = controls as unknown as { target?: { set: (x: number, y: number, z: number) => void }; update?: () => void } | null;
+    map?.target?.set(...VIEW_TARGET);
+    map?.update?.();
   }, [get, size.width, size.height]);
   return null;
 }
 
-/** Drag to move around the floor. No rotation; the view stays over the building. */
+/**
+ * Left-drag moves around the floor and scroll zooms; the angle stays fixed. The handler never
+ * changes, so the controls are never reconnected mid-drag (that used to make dragging and zooming
+ * stop working).
+ */
 function PanControls() {
   const controls = useRef<ComponentRef<typeof MapControls>>(null);
-  const keepInside = () => {
+  const keepInside = useCallback(() => {
     const current = controls.current;
     if (!current) return;
     const { target, object } = current;
     const x = Math.min(EAST - 4, Math.max(WEST + 4, target.x));
-    const z = Math.min(8, Math.max(-8, target.z));
+    const z = Math.min(10, Math.max(-10, target.z));
     const dx = x - target.x;
     const dz = z - target.z;
     if (dx === 0 && dz === 0) return;
@@ -2636,18 +3238,19 @@ function PanControls() {
     target.z = z;
     object.position.x += dx;
     object.position.z += dz;
-  };
+  }, []);
   return (
     <MapControls
       ref={controls}
       makeDefault
-      target={[CX, 0, -1]}
+      target={VIEW_TARGET}
       enableRotate={false}
       enableDamping
       dampingFactor={0.12}
       screenSpacePanning={false}
-      minZoom={9}
-      maxZoom={90}
+      minDistance={8}
+      maxDistance={140}
+      zoomSpeed={1.2}
       onChange={keepInside}
     />
   );
@@ -2704,24 +3307,48 @@ function buildErrands({
     });
   }
 
-  // Reviewers on shift go and review; the technical reviewer first stops by the lesson writer.
+  // Reviewers on shift: first a meeting with the author of a pull request they review (if the author
+  // is in and free), then the folders in the review room, then the review station for the rest of
+  // the shift.
   if (prs.length) {
     for (const reviewer of ["technical-reviewer", "security", "qa-reviewer"] as AgentId[]) {
       if (!working(reviewer)) continue;
+      const key = `review-${shift(reviewer)}`;
       const steps: ErrandStep[] = [];
-      if (reviewer === "technical-reviewer" && prs.some((pr) => pr.author === "lesson-writer")) {
-        steps.push({ place: doorPlace("lesson-writer"), wait: 3, pose: "talk" });
+      const theirs = prs.filter((pr) => pr.missing.includes(reviewer) || pr.reviews.some((review) => review.agent === reviewer && !review.current));
+      const withAuthor = (theirs.length ? theirs : prs).find((pr) => pr.author && pr.author !== reviewer && present[pr.author] && !working(pr.author));
+      if (withAuthor?.author) {
+        steps.push({ place: MEETING_SPOTS[0], wait: 16, pose: "talk" });
+        errands[withAuthor.author].push({ key, steps: [{ place: MEETING_SPOTS[1], wait: 18, pose: "talk", holding: prColor(withAuthor) }] });
       }
-      steps.push({ place: reviewPlace(REVIEW_SLOT[reviewer] ?? 0), wait: 10, pose: "inspect" });
-      errands[reviewer].push({ key: `review-${shift(reviewer)}`, steps });
+      steps.push({ place: reviewPlace(REVIEW_SLOT[reviewer] ?? 0), wait: 4, pose: "inspect" });
+      steps.push({ place: stationPlace(REVIEW_SLOT[reviewer] ?? 0), wait: 4 * 3600, pose: "review", whileWorking: true });
+      errands[reviewer].push({ key, steps });
     }
+  }
+
+  // A pull request ready to merge: its author drops by the owner's office now and then, waiting
+  // for approval.
+  prs
+    .filter((pr) => pr.ready && pr.author && present[pr.author] && !working(pr.author) && statuses[pr.author].state !== "failed")
+    .forEach((pr, slot) => {
+      errands[pr.author!].push({
+        key: `approval-${pr.number}-${Math.floor(liveNow / 1_200_000)}`,
+        steps: [{ place: approvalPlace(slot), wait: 40, pose: "stand", holding: prColor(pr) }],
+      });
+    });
+
+  // Site health starts its morning round in the data center.
+  for (const agent of ["site-health"] as AgentId[]) {
+    if (!working(agent)) continue;
+    errands[agent].push({ key: `datacenter-${shift(agent)}`, steps: [{ place: dataCenterPlace(), wait: 12, pose: "inspect" }] });
   }
 
   // Morning stand-up: the manager at the board with the agents that finished overnight.
   if (working("manager")) {
     const key = `standup-${shift("manager")}`;
-    errands.manager.push({ key, steps: [{ place: spot("standup-lead", "c_board", [[-1.5, -3.2]], 0), wait: 16, pose: "talk" }] });
-    const attendees = AGENTS.filter((agent) => agent.id !== "manager" && agent.hour < 8 && statuses[agent.id].state === "done" && present[agent.id]);
+    errands.manager.push({ key, steps: [{ place: standupLeadPlace(), wait: 16, pose: "talk" }] });
+    const attendees = AGENTS.filter((agent) => agent.id !== "manager" && agent.hour < agentInfo("manager").hour && statuses[agent.id].state === "done" && present[agent.id]);
     attendees.forEach((agent, index) => {
       errands[agent.id].push({ key, steps: [{ place: standupPlace(index, attendees.length), wait: 14, pose: "stand" }] });
     });
@@ -2740,23 +3367,23 @@ function buildErrands({
   return errands;
 }
 
-export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weather, bubbles, merged, selection, onSelect, onHover, now }: SceneProps) {
+export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weather, bubbles, merged, selection, onSelect, onHover, now, seated = false }: SceneProps) {
   const worldRef = useRef<World>({ picked: false, delivered: new Set(), inBuilding: {}, taken: {} });
   const sunDay = useMemo(() => {
     const height = Math.sin(sunPosition(now).altitude);
     return Math.min(1, Math.max(0, (height + 0.03) / 0.25));
   }, [now]);
   const night = 1 - sunDay;
-  const present = useMemo(
-    () => Object.fromEntries(AGENTS.map((agent) => [agent.id, inBuilding(agent.id, now, statuses[agent.id].state === "working")])) as Record<AgentId, boolean>,
-    [now, statuses],
-  );
+  const present = EVERYONE;
   const errands = useMemo(() => buildErrands({ statuses, prs, backlog, present, now, liveNow }), [statuses, prs, backlog, present, now, liveNow]);
   const arriving = prs.filter((pr) => pr.author && liveNow - Date.parse(pr.createdAt) <= 45 * 60_000).map((pr) => pr.number);
   const trophies = (id: AgentId) => merged.filter((pr) => pr.author === id).length;
   const celebrations = merged.filter((pr) => liveNow - pr.mergedAt < 15 * 60_000);
   const wet = weather.kind === "rain" || weather.kind === "storm" || weather.kind === "snow";
   const readyCount = prs.filter((pr) => pr.ready).length;
+  // Whole quarter hours, so the figures do not re-render every second.
+  const hour = Math.floor(hourOfDay(now) * 4) / 4;
+  const hovers = Object.fromEntries(AGENTS.map((agent) => [agent.id, agentHover(agent.id, statuses[agent.id], liveNow, bubbles[agent.id])])) as Record<AgentId, HoverInfo>;
   return (
     <HoverContext.Provider value={onHover}>
       <CodeScreens>
@@ -2767,9 +3394,12 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
           <Grounds day={sunDay} wet={wet} />
           <StreetLamps night={night} />
           <Road />
-          <OpenDesks />
-          <CommonAreas />
-          <WingCommons />
+          <MachineRooms />
+          <Workspace />
+          <CeilingLights />
+          <BreakRoom />
+          <ReceptionArea />
+          <Collaboration />
         </StaticBatch>
         <ParkedCars worldRef={worldRef} />
         {OFFICES.map((office) => (
@@ -2785,6 +3415,7 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
               lit={present[office.id]}
               night={night}
               trophies={trophies(office.id)}
+              hover={hovers[office.id]}
             />
           </StaticBatch>
         ))}
@@ -2795,14 +3426,14 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
         })}
         <Clickable onClick={() => onSelect({ kind: "report" })} hover={{ title: "Daily report", detail: "The manager's rundown. Click to read it." }}>
           <Screen
-            position={[-11.7, 1.95, IN_N + 0.05]}
-            size={[2.1, 1.15]}
+            position={[-19.3, 1.7, -0.5 + 0.1]}
+            size={[2.0, 1.05]}
             text="DAILY REPORT"
             color={selection?.kind === "report" ? "#fde68a" : "#fbbf24"}
           />
         </Clickable>
-        <Printer position={[-12.6, 0.72, IN_N + 0.3]} printing={statuses.manager.state === "working"} />
-        <Steam position={[-1.7, 1.38, IN_S - 0.45]} />
+        <Printer position={[IN_W + 0.3, 0.72, 3.1]} printing={statuses.manager.state === "working"} />
+        <Steam position={[-11.15, 1.38, 8.0]} />
         <CleaningRobot active={isNight(now)} />
         <StaticBatch version={`${prs.map((pr) => `${pr.number}${pr.ready}${prColor(pr)}`).join(",")}|${selection?.kind}`}>
           <ReviewRoom prs={prs} selection={selection} onSelect={onSelect} arriving={arriving} worldRef={worldRef} />
@@ -2819,7 +3450,7 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
               key={agent.id}
               id={agent.id}
               color={agent.color}
-              hover={agentHover(agent.id, statuses[agent.id])}
+              hover={hovers[agent.id]}
               state={statuses[agent.id].state}
               active={selection?.kind === "agent" && selection.id === agent.id}
               onClick={() => onSelect({ kind: "agent", id: agent.id })}
@@ -2827,10 +3458,12 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
               errands={errands[agent.id]}
               bubble={bubbles[agent.id]}
               worldRef={worldRef}
+              hour={hour}
             />
           ))}
         </Suspense>
         <PanControls />
+        <DeskFlight seated={seated} />
       </CodeScreens>
     </HoverContext.Provider>
   );

@@ -1,14 +1,14 @@
 "use client";
 
-import { ExternalLink, Plus, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronDown, ExternalLink, GitMerge, Plus, X } from "lucide-react";
+import { useState, useTransition, type ReactNode } from "react";
+import { mergePullRequest, type MergeResult } from "@/app/hq/actions";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
-import { AGENTS, agentInfo, type AgentId } from "@/lib/hq/agents";
-import { STATE_LABEL, formatClock, formatStamp, formatTime, isLive, reportsUrl, repoUrl, type AgentPr, type AgentStatus, type Backlog, type HqData, type LiveStatus, type RunLog } from "@/lib/hq/data";
-import { HQ_REPORTS_BRANCH } from "@/lib/hq/agents";
+import { AGENTS, DEPARTMENTS, REVIEWERS, agentInfo, agentLabel, departmentOf, type AgentId } from "@/lib/hq/agents";
+import { STATE_LABEL, formatShift, formatStamp, formatTime, isLive, lastScheduled, reportsUrl, repoUrl, type AgentPr, type AgentRequest, type AgentStatus, type Backlog, type HqData, type LiveStatus, type RunLog } from "@/lib/hq/data";
+import { HQ_REPORTS_BRANCH, HQ_TIME_ZONE } from "@/lib/hq/agents";
 import type { Selection } from "@/components/hq/office-scene";
-import { IDEAS_EDIT_URL, ownerTodos, siteHealth } from "@/lib/hq/todos";
-import { markdownSection } from "@/lib/hq/data";
+import { IDEAS_EDIT_URL, ownerTodos, siteHealth, type OwnerTodo } from "@/lib/hq/todos";
 
 const linkClass = "inline-flex items-center gap-1 text-accent underline-offset-2 hover:underline";
 
@@ -29,12 +29,70 @@ function stripHeading(text: string) {
     .trim();
 }
 
+/** How far a pull request is through its reviews: passed reviews out of those it needs. */
+function ReviewProgress({ pr }: { pr: AgentPr }) {
+  const passed = pr.reviews.filter((review) => review.current && review.verdict === "PASS").length;
+  const needed = pr.reviews.length + pr.missing.length;
+  if (!needed) return null;
+  return (
+    <div className="mt-2 flex items-center gap-2 text-xs text-muted">
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised">
+        <div className={`h-full rounded-full ${pr.ready ? "bg-success" : "bg-accent"}`} style={{ width: `${(passed / needed) * 100}%` }} />
+      </div>
+      <span className="tabular-nums">
+        {passed}/{needed} reviews passed
+      </span>
+    </div>
+  );
+}
+
+/** Where the agent is and what it is doing in the office right now, by the same rules the scene uses. */
+function whereNow(id: AgentId, status: AgentStatus, data: HqData, now: number) {
+  const working = status.state === "working";
+  if (working) {
+    if (REVIEWERS.includes(id) && data.prs.length) return "Reviewing pull requests at the review station.";
+    return "At its desk, working.";
+  }
+  if (status.state === "failed") return "At its desk. Its last shift failed.";
+  const ready = data.prs.filter((pr) => pr.author === id && pr.ready);
+  if (ready.length) {
+    return `Waiting on you: ${ready.map((pr) => `#${pr.number}`).join(", ")} ${ready.length === 1 ? "is" : "are"} ready to merge. It drops by your office now and then.`;
+  }
+  const hour = new Date(now).toLocaleString("en-US", { timeZone: HQ_TIME_ZONE, hour: "numeric", hourCycle: "h23" });
+  const night = Number(hour) >= 22 || Number(hour) < 6;
+  return night
+    ? `Off shift and asleep in the office: dozing at its desk or napping on a sofa until its next shift, ${formatShift(status.nextRun, now)}.`
+    : `Off shift and taking it easy in the office: on a break, in the lounge or at its desk until its next shift, ${formatShift(status.nextRun, now)}.`;
+}
+
+const REQUEST_LABEL: Record<AgentRequest["status"], string> = { open: "Waiting", taken: "In progress", done: "Done", declined: "Declined" };
+
+/** Requests between agents: what, from whom to whom, and where it stands. */
+function RequestList({ requests }: { requests: AgentRequest[] }) {
+  return (
+    <ul className="space-y-1.5 text-sm">
+      {requests.map((request) => (
+        <li key={request.url} className="rounded-lg border border-line bg-surface p-2.5">
+          <a href={request.url} target="_blank" rel="noreferrer" className={linkClass}>
+            {request.title} <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
+          </a>
+          <p className="mt-1 text-xs text-muted">
+            {request.from ? agentInfo(request.from).first : "An agent"} → {agentInfo(request.to).first} ({agentInfo(request.to).name.toLowerCase()}) · {REQUEST_LABEL[request.status]}
+            {request.pr ? ` · #${request.pr}` : ""} · filed {request.filed}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function PrLine({ pr }: { pr: AgentPr }) {
   return (
     <li className="rounded-lg border border-line bg-surface p-3 text-sm">
       <a href={pr.url} target="_blank" rel="noreferrer" className={linkClass}>
         #{pr.number} {pr.title} <ExternalLink className="h-3 w-3" aria-hidden />
       </a>
+      <ReviewProgress pr={pr} />
       <div className="mt-2 flex flex-wrap gap-1.5">
         {pr.reviews.map((review) => (
           <span
@@ -43,12 +101,12 @@ function PrLine({ pr }: { pr: AgentPr }) {
               !review.current ? "bg-raised text-muted" : review.verdict === "PASS" ? "bg-success/15 text-success-text" : "bg-red-500/15 text-red-400"
             }`}
           >
-            {agentInfo(review.agent).name}: {review.current ? review.verdict : "outdated"}
+            {agentInfo(review.agent).first}: {review.current ? review.verdict : "outdated"}
           </span>
         ))}
         {pr.missing.map((agent) => (
           <span key={agent} className="rounded bg-raised px-1.5 py-0.5 text-xs text-muted">
-            {agentInfo(agent).name}: not reviewed
+            {agentInfo(agent).first}: not reviewed
           </span>
         ))}
       </div>
@@ -72,7 +130,7 @@ function minutesAgo(instant: number, now: number) {
 }
 
 /** What the agent is doing right now, from the status file it keeps current while it works. */
-function LiveNow({ live, now }: { live: LiveStatus; now: number }) {
+function LiveNow({ live, now, pick }: { live: LiveStatus; now: number; pick?: string }) {
   return (
     <Section title="Working on now">
       <div className="space-y-3 rounded-lg border border-accent/40 bg-surface p-3 text-sm">
@@ -88,6 +146,12 @@ function LiveNow({ live, now }: { live: LiveStatus; now: number }) {
           </span>
         </div>
         {live.task ? <p className="font-medium">{live.task}</p> : null}
+        {pick ? (
+          <p className="text-xs">
+            <span className="text-muted">First in its backlog: </span>
+            {pick}
+          </p>
+        ) : null}
         {live.steps.length ? (
           <ol className="space-y-1.5 border-l border-line pl-3">
             {[...live.steps].reverse().map((step, index) => (
@@ -143,33 +207,61 @@ function AgentDetail({ id, status, data, now }: { id: AgentId; status: AgentStat
     .sort((a, b) => (b.started ?? b.loggedAt ?? Date.parse(b.date)) - (a.started ?? a.loggedAt ?? Date.parse(a.date)))
     .slice(0, 7);
   const authored = data.prs.filter((pr) => pr.author === id);
+  const done = data.merged.filter((pr) => pr.author === id).slice(0, 8);
   const reviewing = data.prs.filter((pr) => pr.reviews.some((review) => review.agent === id) || pr.missing.includes(id));
   return (
     <>
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           <span className="h-3 w-3 rounded-full" style={{ background: info.color }} />
-          <h2 className="text-lg font-semibold">{info.name}</h2>
+          <h2 className="text-lg font-semibold">
+            {info.first} <span className="font-normal text-muted">· {info.name}</span>
+          </h2>
         </div>
         <p className="text-sm text-muted">{info.role}</p>
+        <p className="text-xs text-muted">Department: {departmentOf(id).name}</p>
       </div>
       {isLive(live, now) ? (
-        <LiveNow live={live} now={now} />
+        <LiveNow live={live} now={now} pick={nextUp(id, data)} />
+      ) : status.state === "working" ? (
+        <WorkingNoStatus id={id} data={data} now={now} />
       ) : (
         <Section title="Status">
           <p className="text-sm">
-            <strong>{STATE_LABEL[status.state]}</strong>. Next shift {formatClock(status.nextRun)}.
+            <strong>{STATE_LABEL[status.state]}</strong>. Next shift {formatShift(status.nextRun, now)}.
           </p>
         </Section>
       )}
+      <Section title="Right now">
+        <p className="text-sm">{whereNow(id, status, data, now)}</p>
+      </Section>
       <Section title="Recent shifts">
         <ShiftLog runs={shifts} />
       </Section>
+      {data.requests.some((request) => request.status !== "done" && request.status !== "declined" && (request.to === id || request.from === id)) ? (
+        <Section title="Requests">
+          <RequestList requests={data.requests.filter((request) => request.status !== "done" && request.status !== "declined" && (request.to === id || request.from === id))} />
+        </Section>
+      ) : null}
       {authored.length ? (
         <Section title="Its open pull requests">
           <ul className="space-y-2">
             {authored.map((pr) => (
               <PrLine key={pr.number} pr={pr} />
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+      {done.length ? (
+        <Section title={`Merged work · ${done.length}`}>
+          <ul className="space-y-1.5 text-sm">
+            {done.map((pr) => (
+              <li key={pr.number} className="flex gap-2">
+                <span className="shrink-0 text-xs text-muted tabular-nums">{formatStamp(pr.mergedAt)}</span>
+                <a href={pr.url} target="_blank" rel="noreferrer" className={linkClass}>
+                  #{pr.number} {pr.title}
+                </a>
+              </li>
             ))}
           </ul>
         </Section>
@@ -184,6 +276,42 @@ function AgentDetail({ id, status, data, now }: { id: AgentId; status: AgentStat
         </Section>
       ) : null}
     </>
+  );
+}
+
+/** What an agent picks up when its shift starts: the oldest open request to it, then its backlog (the lesson writer takes the first idea). */
+function nextUp(id: AgentId, data: HqData) {
+  const request = data.requests.find((item) => item.to === id && item.status === "open");
+  if (request) return `${request.title} (a request from ${request.from ? agentInfo(request.from).first : "another agent"})`;
+  const backlog = data.backlog;
+  const open = (lane: string) => (backlog[lane] ?? []).find((item) => !item.done)?.text;
+  if (id === "lesson-writer") return open("Ideas") ?? open("Lesson writer") ?? "An original module (the Ideas lane and planned modules are empty)";
+  const lane = agentInfo(id).lane;
+  return lane ? open(lane) : undefined;
+}
+
+/** On shift, but its live status has not been read (not posted yet, or GitHub could not be reached). */
+function WorkingNoStatus({ id, data, now }: { id: AgentId; data: HqData; now: number }) {
+  const info = agentInfo(id);
+  const started = lastScheduled(info.hour, now, info.days);
+  const pick = nextUp(id, data);
+  return (
+    <Section title="Working on now">
+      <div className="space-y-2 rounded-lg border border-accent/40 bg-surface p-3 text-sm">
+        <p>
+          <strong>On shift</strong> since {formatTime(started)} ({minutesAgo(started, now)}).
+        </p>
+        {pick ? (
+          <p>
+            <span className="text-muted">Picked up from the backlog: </span>
+            <span className="font-medium">{pick}</span>
+          </p>
+        ) : (
+          <p className="text-muted">{info.role}</p>
+        )}
+        <p className="text-xs text-muted">Its step-by-step progress appears here once it posts its first status update.</p>
+      </div>
+    </Section>
   );
 }
 
@@ -257,29 +385,118 @@ const URGENCY_STYLE = {
 };
 
 /** The owner's office: everything going on, and everything waiting on the owner, in one place. */
-function CommandCenter({
+/** Squash-merges a ready pull request into main, through the owner-only server action. */
+function MergeButton({ number, sha, onMerged }: { number: number; sha: string; onMerged: () => void }) {
+  const [pending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string; signIn?: boolean } | null>(null);
+  if (result?.ok) return <p className="mt-2 text-xs font-medium text-success-text">{result.text}</p>;
+  const merge = () =>
+    startTransition(async () => {
+      const outcome: MergeResult = await mergePullRequest(number, sha).catch(() => ({ ok: false, error: "Could not reach the server. Try again." }));
+      setConfirming(false);
+      if (outcome.ok) {
+        setResult({ ok: true, text: `Merged #${number} into main. Vercel deploys it in a few minutes.` });
+        onMerged();
+      } else setResult({ ok: false, text: outcome.error, signIn: outcome.signIn });
+    });
+  return (
+    <div className="mt-2 space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        {confirming ? (
+          <>
+            <button
+              type="button"
+              onClick={merge}
+              disabled={pending}
+              className="inline-flex items-center gap-1.5 rounded-md bg-success px-2.5 py-1 text-xs font-semibold text-white outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
+            >
+              <GitMerge className="h-3.5 w-3.5" aria-hidden />
+              {pending ? "Merging…" : `Yes, merge #${number} into main`}
+            </button>
+            <button type="button" onClick={() => setConfirming(false)} disabled={pending} className="rounded-md px-2 py-1 text-xs text-muted hover:underline">
+              Cancel
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setResult(null);
+              setConfirming(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md border border-success/50 px-2.5 py-1 text-xs font-semibold text-success-text outline-none hover:bg-success/10 focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <GitMerge className="h-3.5 w-3.5" aria-hidden />
+            Merge
+          </button>
+        )}
+      </div>
+      {result && !result.ok ? (
+        <p className="text-xs text-red-400">
+          {result.text}{" "}
+          {result.signIn ? (
+            <a href="/login?next=/hq" className={linkClass}>
+              Sign in
+            </a>
+          ) : null}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** One thing for the owner: what it is, where to do it, and (folded away) what we recommend. */
+function TodoItem({ todo, onMerged }: { todo: OwnerTodo; onMerged: () => void }) {
+  return (
+    <li className={`rounded-lg border p-3 text-sm ${URGENCY_STYLE[todo.urgency]}`}>
+      <div className="flex items-start justify-between gap-3">
+        <span>{todo.text}</span>
+        {todo.url ? (
+          <a href={todo.url} target="_blank" rel="noreferrer" className={`${linkClass} shrink-0 text-xs`}>
+            Open <ExternalLink className="h-3 w-3" aria-hidden />
+          </a>
+        ) : null}
+      </div>
+      <p className="mt-1 text-xs text-muted">
+        {todo.urgency === "now" ? "Do now" : todo.urgency === "today" ? "Today" : "This week"} · from {todo.from}
+      </p>
+      {todo.merge ? <MergeButton number={todo.merge.number} sha={todo.merge.sha} onMerged={onMerged} /> : null}
+      <details className="group mt-2">
+        <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+          <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
+          Recommended action
+        </summary>
+        <p className="mt-1.5 text-xs leading-relaxed">{todo.advice}</p>
+      </details>
+    </li>
+  );
+}
+
+export function CommandCenter({
   data,
   statuses,
   now,
   onSelect,
+  onRefresh,
 }: {
   data: HqData;
   statuses: Record<AgentId, AgentStatus>;
   now: number;
   onSelect: (selection: Selection) => void;
+  onRefresh: () => void;
 }) {
   const todos = ownerTodos(data, statuses);
   const health = siteHealth(data);
   const working = AGENTS.filter((agent) => statuses[agent.id].state === "working");
   const ready = data.prs.filter((pr) => pr.ready);
   const waiting = data.prs.filter((pr) => !pr.ready);
-  const oneThing = data.vision ? markdownSection(data.vision.text, "The one thing to do this week").join("\n") : "";
   return (
     <>
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">Command center</h2>
         <p className="text-sm text-muted">
-          {working.length ? `${working.map((agent) => agent.name).join(", ")} ${working.length === 1 ? "is" : "are"} on shift now. ` : "Nobody is on shift right now. "}
+          {working.length ? `${working.map((agent) => agent.first).join(", ")} ${working.length === 1 ? "is" : "are"} on shift now. ` : "Nobody is on shift right now. "}
           {data.prs.length} open pull request{data.prs.length === 1 ? "" : "s"}, {ready.length} ready to merge.
         </p>
       </div>
@@ -288,19 +505,7 @@ function CommandCenter({
         {todos.length ? (
           <ol className="space-y-2">
             {todos.map((todo) => (
-              <li key={todo.text} className={`rounded-lg border p-3 text-sm ${URGENCY_STYLE[todo.urgency]}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <span>{todo.text}</span>
-                  {todo.url ? (
-                    <a href={todo.url} target="_blank" rel="noreferrer" className={`${linkClass} shrink-0 text-xs`}>
-                      Open <ExternalLink className="h-3 w-3" aria-hidden />
-                    </a>
-                  ) : null}
-                </div>
-                <p className="mt-1 text-xs text-muted">
-                  {todo.urgency === "now" ? "Do now" : todo.urgency === "today" ? "Today" : "This week"} · from {todo.from}
-                </p>
-              </li>
+              <TodoItem key={todo.text} todo={todo} onMerged={onRefresh} />
             ))}
           </ol>
         ) : (
@@ -308,26 +513,57 @@ function CommandCenter({
         )}
       </Section>
 
-      <Section title="The team">
-        <ul className="space-y-0.5 text-sm">
-          {AGENTS.map((agent) => {
-            const status = statuses[agent.id];
+      <Section title="The team, by department">
+        <div className="space-y-3">
+          {DEPARTMENTS.map((department) => {
+            const members = AGENTS.filter((agent) => agent.department === department.id);
             return (
-              <li key={agent.id}>
-                <button
-                  type="button"
-                  onClick={() => onSelect({ kind: "agent", id: agent.id })}
-                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <span className={`h-2 w-2 shrink-0 rounded-full ${STATE_DOT[status.state]}`} aria-hidden />
-                  <span className="min-w-0 flex-1 truncate">{agent.name}</span>
-                  <span className="shrink-0 text-xs text-muted">{status.state === "working" ? "On shift" : STATE_LABEL[status.state]}</span>
-                </button>
-              </li>
+              <div key={department.id} className="space-y-0.5">
+                <p className="px-2 text-xs font-medium" title={department.does}>
+                  {department.name}
+                </p>
+                <ul className="space-y-0.5 text-sm">
+                  {department.id === "executive" ? (
+                    <li className="flex items-center gap-2 px-2 py-1.5">
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate">
+                        You <span className="text-muted">· Founder</span>
+                      </span>
+                    </li>
+                  ) : null}
+                  {members.map((agent) => {
+                    const status = statuses[agent.id];
+                    return (
+                      <li key={agent.id}>
+                        <button
+                          type="button"
+                          onClick={() => onSelect({ kind: "agent", id: agent.id })}
+                          className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                          <span className={`h-2 w-2 shrink-0 rounded-full ${STATE_DOT[status.state]}`} aria-hidden />
+                          <span className="min-w-0 flex-1 truncate">
+                            {agent.first} <span className="text-muted">· {agent.name}</span>
+                          </span>
+                          <span className="shrink-0 text-xs text-muted">{status.state === "working" ? "On shift" : STATE_LABEL[status.state]}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {members.length === 0 && department.id !== "executive" ? <li className="px-2 py-1 text-xs text-muted">No agent yet. {department.does}</li> : null}
+                </ul>
+              </div>
             );
           })}
-        </ul>
+        </div>
         <p className="text-xs text-muted">Click an agent for what it is doing and its recent shifts.</p>
+      </Section>
+
+      <Section title={`Requests between agents · ${data.requests.filter((request) => request.status === "open" || request.status === "taken").length} open`}>
+        {data.requests.some((request) => request.status === "open" || request.status === "taken") ? (
+          <RequestList requests={data.requests.filter((request) => request.status === "open" || request.status === "taken")} />
+        ) : (
+          <p className="text-sm text-muted">None open. When an agent finds a problem another agent can fix, it files a request here and that agent takes it on its next shift.</p>
+        )}
       </Section>
 
       <Section title="Site health">
@@ -338,7 +574,7 @@ function CommandCenter({
               <span className="text-muted">as of the {health.run.date} check</span>
             </>
           ) : (
-            <span className="text-muted">No site health check yet. It runs every morning at 7am.</span>
+            <span className="text-muted">No site health check yet. It runs every morning at 8am.</span>
           )}
         </p>
       </Section>
@@ -355,18 +591,6 @@ function CommandCenter({
         )}
       </Section>
 
-      <Section title="Vision this week">
-        {data.vision ? (
-          <div className="space-y-2 rounded-lg border border-line bg-surface p-3 text-sm">
-            {oneThing ? <LessonMarkdown markdown={oneThing} /> : <p className="text-muted">The memo has no headline section.</p>}
-            <a href={data.vision.url} target="_blank" rel="noreferrer" className={`${linkClass} text-xs`}>
-              Read the full memo of {data.vision.date} <ExternalLink className="h-3 w-3" aria-hidden />
-            </a>
-          </div>
-        ) : (
-          <p className="text-sm text-muted">No memo yet. The visionary writes one every Monday at 9am.</p>
-        )}
-      </Section>
 
       <Section title="Ideas for the lesson writer">
         <p className="text-sm text-muted">
@@ -390,6 +614,7 @@ export function HqPanel({
   now,
   onClose,
   onSelect,
+  onRefresh,
 }: {
   selection: Selection;
   data: HqData;
@@ -397,11 +622,13 @@ export function HqPanel({
   now: number;
   onClose: () => void;
   onSelect: (selection: Selection) => void;
+  /** Reloads the live data, after a merge. */
+  onRefresh: () => void;
 }) {
   let body: ReactNode = null;
   if (selection.kind === "agent") body = <AgentDetail id={selection.id} status={statuses[selection.id]} data={data} now={now} />;
   if (selection.kind === "backlog") body = <BacklogDetail backlog={data.backlog} />;
-  if (selection.kind === "owner") body = <CommandCenter data={data} statuses={statuses} now={now} onSelect={onSelect} />;
+  if (selection.kind === "owner") body = <CommandCenter data={data} statuses={statuses} now={now} onSelect={onSelect} onRefresh={onRefresh} />;
   if (selection.kind === "pr") {
     const pr = data.prs.find((item) => item.number === selection.number);
     body = pr ? (
@@ -411,7 +638,7 @@ export function HqPanel({
           <PrLine pr={pr} />
         </ul>
         {pr.reviews.map((review) => (
-          <Section key={review.agent} title={`${agentInfo(review.agent).name} review`}>
+          <Section key={review.agent} title={`${agentLabel(review.agent)} review`}>
             <div className="rounded-lg border border-line bg-surface p-3 text-sm">
               <LessonMarkdown markdown={stripHeading(review.text)} />
             </div>
@@ -437,7 +664,7 @@ export function HqPanel({
         </a>
       </>
     ) : (
-      <p className="text-sm text-muted">No daily report yet. The manager writes one every morning at 8am.</p>
+      <p className="text-sm text-muted">No daily report yet. The manager writes one every morning at 9am.</p>
     );
   }
 

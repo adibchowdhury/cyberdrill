@@ -2,16 +2,15 @@
 
 import { Canvas } from "@react-three/fiber";
 import { ACESFilmicToneMapping, PCFShadowMap, SRGBColorSpace } from "three";
-import { OfficeScene } from "@/components/hq/office-scene";
+import { OfficeScene, VIEW_FOV, VIEW_POSITION } from "@/components/hq/office-scene";
 import type { ComponentProps } from "react";
 
 export function HqCanvas(props: ComponentProps<typeof OfficeScene>) {
   return (
     <Canvas
       shadows
-      orthographic
       dpr={[1, 1.25]}
-      camera={{ zoom: 24, position: [36, 24, 24], near: 1, far: 300 }}
+      camera={{ fov: VIEW_FOV, position: VIEW_POSITION, near: 1, far: 400 }}
       onPointerMissed={() => props.onSelect(null)}
       onCreated={({ gl }) => {
         gl.shadowMap.type = PCFShadowMap;

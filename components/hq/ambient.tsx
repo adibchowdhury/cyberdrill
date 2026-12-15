@@ -67,28 +67,69 @@ export function skyColor(altitude: number, cloud: number) {
   return `#${color.lerp(new Color(degrees > -4 ? "#9aa3ad" : "#151821"), cloud * 0.6).getHexString()}`;
 }
 
+let glow: Texture | null = null;
+
+/** A soft pool of light, bright in the middle and fading to nothing: painted light instead of real lights, which cost every frame. */
+export function glowTexture() {
+  if (glow) return glow;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const context = canvas.getContext("2d")!;
+  const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gradient.addColorStop(0, "rgba(255,255,255,1)");
+  gradient.addColorStop(0.5, "rgba(255,255,255,0.35)");
+  gradient.addColorStop(1, "rgba(255,255,255,0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 128, 128);
+  glow = new CanvasTexture(canvas);
+  glow.colorSpace = SRGBColorSpace;
+  return glow;
+}
+
+/** A desk lamp. On while its agent is working, so working agents stand out at a glance. */
+export function DeskLamp({ position, rotation, on }: { position: [number, number, number]; rotation: number; on: boolean }) {
+  return (
+    <group position={position} rotation-y={rotation}>
+      <mesh position={[0, 0.012, 0]} castShadow>
+        <cylinderGeometry args={[0.07, 0.08, 0.024, 16]} />
+        <meshStandardMaterial color="#27272a" metalness={0.5} roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 0.17, -0.03]} rotation-x={0.25} castShadow>
+        <cylinderGeometry args={[0.01, 0.01, 0.32, 6]} />
+        <meshStandardMaterial color="#27272a" metalness={0.5} roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 0.32, 0.04]} rotation-x={-0.6} castShadow>
+        <coneGeometry args={[0.07, 0.11, 16, 1, true]} />
+        <meshStandardMaterial color={on ? "#fde68a" : "#3f3f46"} emissive={on ? "#fbbf24" : "#000000"} emissiveIntensity={on ? 1.4 : 0} side={2} />
+      </mesh>
+      {on ? (
+        <>
+          <mesh position={[0, 0.3, 0.06]}>
+            <sphereGeometry args={[0.03, 10, 8]} />
+            <meshBasicMaterial color="#fff7d6" toneMapped={false} />
+          </mesh>
+          <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0.18]}>
+            <planeGeometry args={[0.9, 0.9]} />
+            <meshBasicMaterial map={glowTexture()} color="#ffd27a" transparent opacity={0.55} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+          </mesh>
+          <mesh position={[0, 0.3, 0.06]}>
+            <planeGeometry args={[0.7, 0.7]} />
+            <meshBasicMaterial map={glowTexture()} color="#ffcf70" transparent opacity={0.35} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+          </mesh>
+        </>
+      ) : null}
+    </group>
+  );
+}
+
 /* ---------- outside ---------- */
 
-const SOUTH = 11;
+const SOUTH = 13.5;
 
 /** Lamp posts along the far side of the parking lot; they come on at night. */
 export function StreetLamps({ night }: { night: number }) {
-  const posts = [-8, 6, 20, 34];
-  // A soft pool of light: bright under the lamp, fading to nothing at the edge.
-  const pool = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 128;
-    const context = canvas.getContext("2d")!;
-    const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gradient.addColorStop(0, "rgba(255,255,255,1)");
-    gradient.addColorStop(0.5, "rgba(255,255,255,0.35)");
-    gradient.addColorStop(1, "rgba(255,255,255,0)");
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, 128, 128);
-    const texture = new CanvasTexture(canvas);
-    texture.colorSpace = SRGBColorSpace;
-    return texture;
-  }, []);
+  const posts = [-20, -8, 8, 20];
+  const pool = glowTexture();
   return (
     <group>
       {posts.map((x) => (
@@ -119,7 +160,7 @@ export function StreetLamps({ night }: { night: number }) {
 /** The road beyond the lot (still: only the inside of the building moves). */
 export function Road() {
   return (
-    <mesh rotation-x={-Math.PI / 2} position={[10, -0.02, SOUTH + 14]} receiveShadow>
+    <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, SOUTH + 14]} receiveShadow>
       <planeGeometry args={[150, 4.2]} />
       <meshStandardMaterial color="#3f3f46" roughness={1} />
     </mesh>
