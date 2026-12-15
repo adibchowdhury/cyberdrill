@@ -102,3 +102,10 @@ finished: 2026-12-15T22:10:38Z
 - Wrote Network module 22: Routing Fundamentals, https://github.com/adibchowdhury/cyberdrill/pull/114 (no backlog item, none ticked).
 - Built the DNS resolution diagram (Visuals backlog item, ticked), embedded in module 9 lesson 1: https://github.com/adibchowdhury/cyberdrill/pull/115. Checked at desktop and phone width in a browser.
 - lint, test:sim, test:diagrams, build pass. Stopped at two tasks; DHCP and NAT diagrams and module 23 remain.
+
+## Run 2026-12-15T23:06Z
+started: 2026-12-15T23:06:00Z
+finished: 2026-12-15T23:09:21Z
+- Fixed technical-reviewer CHANGES NEEDED on #114 (next hops moved into connected subnet 10.1.1.0/24; route print wording), merged main, lint/diagrams/build pass.
+- Wrote Network module 23 Static Routing: https://github.com/adibchowdhury/cyberdrill/pull/122
+- Modules 22 diagram PR #115 already closed. Nothing went wrong.
