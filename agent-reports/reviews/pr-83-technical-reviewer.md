@@ -1,5 +1,4 @@
-[technical-reviewer] verdict: CHANGES NEEDED
-commit: b161c9ee47fd7e21d0077f46501d3674b9258a64
+[technical-reviewer] verdict: PASS
+commit: 10d0dd23bede0630ed74a653fee65c5d66b13905
 
-Network module 17, Trunking. File name, heading and all 5 lesson titles match `network-engineering.json` module 17; all four sections in every lesson; no diagrams; module cross-references (16, 18, 19, 20, 21, 44, 55, 59) fit their topics, and Module 16 does use VLAN 999 for parked ports. 802.1Q tag layout (4 bytes, TPID 0x8100, 3-bit PCP, 1-bit DEI, 12-bit VID, 1518 to 1522 bytes), `switchport mode trunk`, `show interfaces trunk`, native VLAN mismatch CDP message, `allowed vlan add/remove` replace trap, DTP modes, `nonegotiate` rules and the Junos ELS trunk syntax are correct (Cisco IOS and 802.1Q docs). One factual error:
-- `content/lessons/network-engineering/17-trunking.md`, Lesson 5, In practice, the 'Audit a switch for ports still in a dynamic mode' bullet: `show interfaces status` does not show the administrative switchport mode (it shows port, name, status, VLAN, duplex, speed, type), so you will not find `dynamic auto`/`dynamic desirable` there. Use `show interfaces switchport` (look at Administrative Mode) or `show running-config`, and mention `show dtp interface` if wanted.
+Network module 17. The earlier finding is fixed: Lesson 5 now audits dynamic modes with show interfaces switchport (Administrative Mode) or show running-config, which is correct. My earlier checks of the 802.1Q tag, native VLAN, allowed VLAN, DTP and Junos syntax still stand, and the fix touches only that one line. No further errors.

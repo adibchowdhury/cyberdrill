@@ -1,7 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: 76338f6d4ecf08ac32247976301828be1627553a
+commit: d37c80006eee2259573935255218abd1cc4dd734
 
-Windows module 18, File & Printer Sharing (re-review). Both earlier findings are fixed in `content/lessons/windows-administration/18-file-and-printer-sharing.md`:
-- Lesson 2 now says the default share permissions depend on the tool (`New-SmbShare` with no access parameters and the Advanced Sharing dialog give Everyone Read; the Server Manager wizard gives Everyone Full Control and relies on NTFS), and tells the learner to run `Get-SmbShareAccess`. Matches Microsoft Learn.
-- Lesson 1 creates the share without `-FullAccess`, so the Everyone revoke in Lesson 2 now has something to remove.
-No other change to the lesson text since the first review; the rest was accurate.
+Windows module 18. File name, heading, all 5 lesson titles and order match the curriculum JSON; every lesson has intro, Key ideas, In practice, Common mistakes and Key terms; no diagrams, so no visual ids to check. Checked against Microsoft Learn: SMB port 445, administrative shares, New-SmbShare and Explorer defaults (Everyone Read) versus the Server Manager wizard (Everyone Full Control), Grant/Revoke-SmbShareAccess, icacls (OI)(CI)M, net use, New-PSDrive -Persist, Print Management cmdlets, Deploy with Group Policy. Module 26 is Group Policy Management, so that reference fits. No errors.
