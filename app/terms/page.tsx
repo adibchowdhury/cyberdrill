@@ -7,6 +7,7 @@ const notice =
 export const metadata: Metadata = {
   title: "Terms of Service",
   description: notice,
+  alternates: { canonical: "/terms" },
   robots: { index: false, follow: false },
 };
 

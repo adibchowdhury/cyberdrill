@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "About",
   description:
     "CyberDrill teaches IT and cybersecurity through lessons, a simulated Windows Server, and realistic IT tickets.",
+  alternates: { canonical: "/about" },
 };
 
 const focusRing =
