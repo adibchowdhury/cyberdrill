@@ -234,6 +234,8 @@ export type SettingsPayload = { app: "settings"; page: string };
 
 export type ControlPayload = { app: "control"; page: string };
 
+export type MmcPayload = { app: "mmc"; snapins: string[]; path: string | null; saved: string };
+
 export type WindowPayload =
   | NotepadPayload
   | ExplorerPayload
@@ -248,11 +250,13 @@ export type WindowPayload =
   | SettingsPayload
   | RegistryPayload
   | FirmwarePayload
-  | ControlPayload;
+  | ControlPayload
+  | MmcPayload;
 
 export type ConsoleLaunch =
   | { kind: "network" }
-  | { kind: "system" }
+  | { kind: "system"; tab?: "computer" | "hardware" | "advanced" | "remote" }
+  | { kind: "mmc"; snapins?: string[] }
   | { kind: "control" }
   | { kind: "server-manager" }
   | { kind: "powershell" }
@@ -531,7 +535,7 @@ export type Action =
   | { type: "computer.restart" }
   | { type: "feature.install"; name: string }
   | { type: "feature.uninstall"; name: string }
-  | { type: "reg.set"; path: string; name: string; value: string | number }
+  | { type: "reg.set"; path: string; name: string; value: string | number; create?: boolean }
   | { type: "fw.set"; group: string; enabled: boolean }
   | {
       type: "svc.set";

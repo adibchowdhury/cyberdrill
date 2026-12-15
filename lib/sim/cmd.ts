@@ -1,4 +1,5 @@
 import { resolveConsoleCommand } from "./admin";
+import { setxCommand } from "./regcmd";
 import { netAccountCommand } from "./accounts";
 import { reduce } from "./engine";
 import { cmdNotRecognized, formatCmdDate, formatNumber, padLeft } from "./format";
@@ -122,6 +123,10 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
   if (command === "wevtutil" || command === "wevtutil.exe") {
     const result = runWevtutil(state, tokenize(statement).slice(1));
     return { cwd, lines: result.lines, actions, clear: false, exit: false, state: result.state };
+  }
+  if (command === "setx") {
+    const result = setxCommand(state, tokenize(statement).slice(1));
+    return { cwd, lines: result.lines, actions: result.actions, clear: false, exit: false };
   }
   if (command === "net" || command === "net.exe") {
     const account = netAccountCommand(state, tokenize(statement).slice(1));

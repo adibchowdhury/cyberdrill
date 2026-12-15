@@ -295,7 +295,7 @@
             "slug": "configure-a-workstation-to-standard",
             "title": "Configure a Workstation to Standard",
             "scenario": "Bring a freshly installed workstation in line with the company's configuration checklist.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
