@@ -10,7 +10,10 @@ import { ownerTodos } from "@/lib/hq/todos";
 import { CLEAR_WEATHER, loadWeather, type Weather } from "@/components/hq/ambient";
 import { DEFAULT_SOUNDS, loadSoundChoices, saveSoundChoices, useHqSound, type SoundChoices } from "@/components/hq/hq-sound";
 import { SoundPanel } from "@/components/hq/sound-panel";
+import { DESK_FLIGHT_MS } from "@/lib/hq/life";
 import { agentStatus, isLive, formatClock, formatMinutes, loadHqData, minuteOfDay, sunPosition, type AgentStatus, type HqData } from "@/lib/hq/data";
+
+const CeoPc = dynamic(() => import("@/components/hq/pc/ceo-pc").then((mod) => mod.CeoPc), { ssr: false });
 
 const HqCanvas = dynamic(() => import("@/components/hq/hq-canvas").then((mod) => mod.HqCanvas), {
   ssr: false,
@@ -39,6 +42,16 @@ export function HqShell() {
     typeof window === "undefined" ? { choices: DEFAULT_SOUNDS, volume: 1 } : loadSoundChoices(),
   );
   const [soundsOpen, setSoundsOpen] = useState(false);
+  // Clicking the owner's office sits them at their desk: the camera flies to the monitor, then the PC opens on it.
+  const seated = selection?.kind === "owner";
+  const [landedFor, setLandedFor] = useState<Selection | null>(null);
+  const atDesk = seated && landedFor === selection;
+  useEffect(() => {
+    if (!seated) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => setLandedFor(selection), reduced ? 0 : DESK_FLIGHT_MS);
+    return () => window.clearTimeout(timer);
+  }, [seated, selection]);
   const [cardOpen, setCardOpen] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -153,9 +166,17 @@ export function HqShell() {
           onSelect={setSelection}
           onHover={setHovered}
           now={sceneNow}
+          seated={seated}
         />
-        <TimeSlider minute={shownMinute} live={preview === null} onChange={setPreview} />
+        {atDesk ? (
+          <div className="absolute inset-0 z-30 motion-safe:animate-[hq-pc-on_400ms_ease-out]">
+            <style>{`@keyframes hq-pc-on{from{opacity:0}to{opacity:1}}`}</style>
+            <CeoPc data={data} statuses={statuses} now={now} onRefresh={() => void refresh()} onLeave={() => setSelection(null)} />
+          </div>
+        ) : null}
+        {seated ? null : <TimeSlider minute={shownMinute} live={preview === null} onChange={setPreview} />}
         <div
+          hidden={seated}
           className={`absolute top-3 z-20 w-72 rounded-xl border border-line bg-background/95 text-xs shadow-lg backdrop-blur transition-[right] ${
             // Beside the detail panel on wide screens; out of the way on narrow ones.
             selection ? "right-[calc(420px+1.5rem)] hidden min-[1100px]:block" : "right-3"
@@ -275,7 +296,7 @@ export function HqShell() {
             Hover over an office for its agent&apos;s status; click for details. Your office is the gold one on the west side, marked Founder. Drag to move around, scroll to zoom.
           </p>
         )}
-        {selection && data ? <HqPanel selection={selection} data={data} statuses={statuses} now={now} onClose={() => setSelection(null)} onSelect={setSelection} onRefresh={() => void refresh()} /> : null}
+        {selection && selection.kind !== "owner" && data ? <HqPanel selection={selection} data={data} statuses={statuses} now={now} onClose={() => setSelection(null)} onSelect={setSelection} onRefresh={() => void refresh()} /> : null}
       </div>
     </div>
   );

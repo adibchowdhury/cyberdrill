@@ -9,6 +9,7 @@ import {
   Color,
   RepeatWrapping,
   SRGBColorSpace,
+  Vector3,
   type DirectionalLight,
   type Group,
   type Mesh,
@@ -19,7 +20,7 @@ import {
   type Texture,
 } from "three";
 import { AGENTS, agentInfo, type AgentId } from "@/lib/hq/agents";
-import { parkingX } from "@/lib/hq/life";
+import { DESK_FLIGHT_MS, parkingX } from "@/lib/hq/life";
 import { LIVE, StaticBatch } from "@/components/hq/static-batch";
 import {
   BLOCK_S,
@@ -112,6 +113,8 @@ type SceneProps = {
   onHover: (info: HoverInfo | null) => void;
   /** The current time. The sun is placed where it really is over Arlington, Texas at this instant. */
   now: number;
+  /** The owner is at their desk: the camera flies to their monitor (and back when this turns off). */
+  seated?: boolean;
 };
 
 const HoverContext = createContext<(info: HoverInfo | null) => void>(() => undefined);
@@ -2986,7 +2989,7 @@ function Collaboration() {
 function OwnerOffice({ todoCount, readyCount, selected, onSelect }: { todoCount: number; readyCount: number; selected: boolean; onSelect: () => void }) {
   const hover: HoverInfo = {
     title: "Your office",
-    detail: `${todoCount ? `${todoCount} thing${todoCount === 1 ? "" : "s"} for you to do` : "Nothing waiting on you"} · ${readyCount} ready to merge. Click for the command center.`,
+    detail: `${todoCount ? `${todoCount} thing${todoCount === 1 ? "" : "s"} for you to do` : "Nothing waiting on you"} · ${readyCount} ready to merge. Click to sit at your computer.`,
     color: todoCount ? "#f59e0b" : "#22c55e",
   };
   return (
@@ -3017,7 +3020,7 @@ function OwnerOffice({ todoCount, readyCount, selected, onSelect }: { todoCount:
       <Rug position={[-17.4, 0, -4.0]} size={[4.0, 3.4]} color={selected ? "#d6b98a" : "#b9a588"} />
       {/* the founder's desk faces the front: chair behind it, two guest chairs in front */}
       <Desk position={[-17.4, 0, -4.4]} width={2.6} depth={1.1} color="#5b4030" />
-      <Monitor position={[-17.85, 0.76, -4.65]} color="#fde68a" />
+      <Monitor position={DESK_MONITOR} color={selected ? "#1e6fb8" : "#fde68a"} />
       <Monitor position={[-16.95, 0.76, -4.65]} color="#fde68a" />
       <Chair position={[-17.4, 0, -5.35]} color="#1c1917" />
       <Chair position={[-18.0, 0, -3.15]} rotation={Math.PI} color="#a8a29e" />
@@ -3029,6 +3032,73 @@ function OwnerOffice({ todoCount, readyCount, selected, onSelect }: { todoCount:
       <Plant position={[-13.6, 0, -1.0]} kind="bush" scale={1.2} pot="#f4f3f0" />
     </Clickable>
   );
+}
+
+/** The owner's main monitor, and where the camera sits to look straight at its screen. */
+const DESK_MONITOR: [number, number, number] = [-17.85, 0.76, -4.65];
+const DESK_SCREEN = new Vector3(DESK_MONITOR[0], DESK_MONITOR[1] + 0.3, DESK_MONITOR[2] + 0.02);
+const DESK_EYE = new Vector3(DESK_MONITOR[0], DESK_MONITOR[1] + 0.32, DESK_MONITOR[2] + 0.72);
+
+type ControlsLike = { enabled: boolean; target: Vector3; minDistance: number; update: () => void };
+
+/**
+ * Sits the owner down: flies the camera from wherever it is to the owner's monitor, and back to
+ * the same view when they stand up. The map controls are off while seated.
+ */
+function DeskFlight({ seated }: { seated: boolean }) {
+  const get = useThree((state) => state.get);
+  const saved = useRef<{ position: Vector3; target: Vector3 } | null>(null);
+  const flight = useRef<{ from: Vector3; fromTarget: Vector3; to: Vector3; toTarget: Vector3; start: number; landed: () => void } | null>(null);
+  useEffect(() => {
+    const { camera, controls } = get();
+    const map = controls as unknown as ControlsLike | null;
+    if (!map) return;
+    const lens = camera as PerspectiveCamera;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (seated) {
+      saved.current = { position: lens.position.clone(), target: map.target.clone() };
+      map.enabled = false;
+      // The controls still update every frame and would hold the camera at least 8 m away.
+      map.minDistance = 0.1;
+      // Close to the screen the default near plane would cut it off.
+      lens.near = 0.05;
+      lens.updateProjectionMatrix();
+      flight.current = { from: lens.position.clone(), fromTarget: map.target.clone(), to: DESK_EYE.clone(), toTarget: DESK_SCREEN.clone(), start: reduced ? -Infinity : performance.now(), landed: () => undefined };
+    } else if (saved.current) {
+      const back = saved.current;
+      saved.current = null;
+      flight.current = {
+        from: lens.position.clone(),
+        fromTarget: map.target.clone(),
+        to: back.position,
+        toTarget: back.target,
+        start: reduced ? -Infinity : performance.now(),
+        landed: () => {
+          lens.near = 1;
+          lens.updateProjectionMatrix();
+          map.minDistance = 8;
+          map.enabled = true;
+        },
+      };
+    }
+  }, [seated, get]);
+  useFrame(() => {
+    const current = flight.current;
+    if (!current) return;
+    const { camera, controls } = get();
+    const map = controls as unknown as ControlsLike | null;
+    const t = Math.min(1, (performance.now() - current.start) / DESK_FLIGHT_MS);
+    const eased = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+    camera.position.lerpVectors(current.from, current.to, eased);
+    const target = new Vector3().lerpVectors(current.fromTarget, current.toTarget, eased);
+    camera.lookAt(target);
+    map?.target.copy(target);
+    if (t >= 1) {
+      flight.current = null;
+      current.landed();
+    }
+  });
+  return null;
 }
 
 /* ---------- light ---------- */
@@ -3299,7 +3369,7 @@ function buildErrands({
   return errands;
 }
 
-export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weather, bubbles, merged, selection, onSelect, onHover, now }: SceneProps) {
+export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weather, bubbles, merged, selection, onSelect, onHover, now, seated = false }: SceneProps) {
   const worldRef = useRef<World>({ picked: false, delivered: new Set(), inBuilding: {}, taken: {} });
   const sunDay = useMemo(() => {
     const height = Math.sin(sunPosition(now).altitude);
@@ -3395,6 +3465,7 @@ export function OfficeScene({ statuses, prs, backlog, todoCount, liveNow, weathe
           ))}
         </Suspense>
         <PanControls />
+        <DeskFlight seated={seated} />
       </CodeScreens>
     </HoverContext.Provider>
   );

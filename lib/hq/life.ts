@@ -401,3 +401,6 @@ export function isNight(now: number) {
 export const ROBOT_LOOP: Point[] = (
   ["n_w", "n_1", "n_2", "n_3", "n_e", "e_1", "e_2", "e_3", "s_e", "s_3", "s_c", "s_r", "s_2", "s_1", "s_w", "w_o", "m_w", "w_f"] as NodeId[]
 ).map((id) => NODES[id]);
+
+/** How long the camera takes to fly to the owner's desk (and back). */
+export const DESK_FLIGHT_MS = 1400;

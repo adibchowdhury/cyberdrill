@@ -474,7 +474,7 @@ function TodoItem({ todo, onMerged }: { todo: OwnerTodo; onMerged: () => void })
   );
 }
 
-function CommandCenter({
+export function CommandCenter({
   data,
   statuses,
   now,
