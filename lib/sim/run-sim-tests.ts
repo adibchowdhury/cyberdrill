@@ -1202,6 +1202,8 @@ test("the original server project's services behave as before after a restart", 
   assert.equal(findService(booted, "TermService")?.status, "Stopped");
   assert.match(runCmd(booted, "sc query Spooler").lines.join("\n"), /STATE\s+: 4  RUNNING/);
   assert.match(runCmd(booted, "sc qc Spooler").lines.join("\n"), /SERVICE_START_NAME : LocalSystem/);
+});
+
 const STORAGE_PROJECT = ["windows-administration", "windows-foundations", "storage-management", "add-storage-to-a-server"] as const;
 
 function storageTasks(state: MachineState) {
