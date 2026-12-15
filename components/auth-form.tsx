@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { useSearchParams } from "next/navigation";
 import { login, signup, type AuthState } from "@/app/auth/actions";
 import { safeNext } from "@/lib/auth/next";
@@ -16,6 +16,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [state, formAction, pending] = useActionState(action, initialState);
   const queryError = mode === "login" ? params.get("error") : null;
   const error = state.error ?? queryError;
+  const errorId = useId();
+  const hintId = useId();
 
   if (state.message) {
     return (
@@ -35,6 +37,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           type="email"
           autoComplete="email"
           required
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
           className="mt-1.5 h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-foreground outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent"
         />
       </label>
@@ -46,8 +50,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           required
           minLength={mode === "signup" ? 8 : undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={[mode === "signup" ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined}
           className="mt-1.5 h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-foreground outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent"
         />
+        {mode === "signup" ? (
+          <span id={hintId} className="mt-1 block text-sm font-normal text-muted">
+            At least 8 characters.
+          </span>
+        ) : null}
       </label>
       {mode === "login" ? (
         <p className="text-sm">
@@ -60,7 +71,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         </p>
       ) : null}
       {error ? (
-        <p className="text-sm leading-6 text-warning-text" role="alert">
+        <p id={errorId} className="text-sm leading-6 text-warning-text" role="alert">
           {error}
         </p>
       ) : null}
