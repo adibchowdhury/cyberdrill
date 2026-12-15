@@ -1,4 +1,5416 @@
 {
-  "domain": { "slug": "linux-administration", "title": "Linux Administration" },
-  "phases": []
+  "domain": {
+    "slug": "linux-administration",
+    "title": "Linux Administration"
+  },
+  "phases": [
+    {
+      "number": 1,
+      "title": "Linux Foundations",
+      "slug": "linux-linux-foundations",
+      "shortName": "Foundations",
+      "icon": "Monitor",
+      "modules": [
+        {
+          "number": 1,
+          "title": "What Linux Is and Where It Runs",
+          "slug": "what-linux-is-and-where-it-runs",
+          "topics": [
+            "Kernel",
+            "distributions",
+            "open source",
+            "servers",
+            "package families"
+          ],
+          "project": {
+            "slug": "pick-a-distribution-for-a-small-office-server",
+            "title": "Pick a Distribution for a Small Office Server",
+            "scenario": "The office wants a file and web server on Linux. Compare candidate distributions and recommend one with reasons.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What an operating system and a kernel do"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Linux, GNU and open source licences"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Distributions and package families: Debian, Red Hat, SUSE"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Where Linux runs: servers, cloud, containers, embedded"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Choosing a distribution and release for a server"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3001",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Priya Nair, Operations Lead",
+                "request": "We are moving a small web and file server from an old appliance to Linux. Recommend a distribution and release and explain the choice."
+              },
+              "requirements": [
+                "Compare at least three distributions on support life, package manager and licensing",
+                "Prefer a long-term-support release",
+                "Name the package manager the team will need to learn"
+              ],
+              "tasks": [
+                {
+                  "title": "Explain the role of the kernel to the team",
+                  "lesson": 1
+                },
+                {
+                  "title": "Group candidates by distribution family",
+                  "lesson": 2
+                },
+                {
+                  "title": "List where the server's workload runs on Linux today",
+                  "lesson": 3
+                },
+                {
+                  "title": "Recommend one release with its support dates",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A one-page recommendation comparing three distributions."
+            }
+          }
+        },
+        {
+          "number": 2,
+          "title": "Build a Linux Lab",
+          "slug": "build-a-linux-lab",
+          "topics": [
+            "Virtual machines",
+            "ISO images",
+            "installation",
+            "snapshots",
+            "SSH access"
+          ],
+          "project": {
+            "slug": "stand-up-a-training-lab-vm",
+            "title": "Stand Up a Training Lab VM",
+            "scenario": "A new hire needs a disposable Linux machine to practise on. Build it, patch it and take a clean snapshot.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Virtualisation basics: hypervisors and VMs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Download and verify an installation image"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Install Ubuntu Server step by step"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "First boot, updates and a non-root account"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Snapshots, clones and rebuilding your lab"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3002",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Tom Reyes, Service Desk Lead",
+                "request": "Build a training VM with Ubuntu Server for new hires, fully updated, with a named admin account and a clean snapshot."
+              },
+              "requirements": [
+                "Verify the ISO checksum before installing",
+                "Create a named administrator account, not a shared one",
+                "Apply all updates after first boot",
+                "Take a snapshot called clean-install"
+              ],
+              "tasks": [
+                {
+                  "title": "Verify the installation image",
+                  "lesson": 1
+                },
+                {
+                  "title": "Install the server with sensible defaults",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create the admin account and update the system",
+                  "lesson": 3
+                },
+                {
+                  "title": "Take and test a snapshot",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A running VM and a short build note."
+            }
+          }
+        },
+        {
+          "number": 3,
+          "title": "The Shell and Command Line",
+          "slug": "the-shell-and-command-line",
+          "topics": [
+            "Terminal",
+            "shell",
+            "prompt",
+            "commands, options and arguments",
+            "history",
+            "tab completion"
+          ],
+          "project": {
+            "slug": "gather-a-system-fact-sheet",
+            "title": "Gather a System Fact Sheet",
+            "scenario": "A support lead wants basic facts about a server before a call. Collect them using only the command line.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Terminals, shells and consoles"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Anatomy of a command: command, options, arguments"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Essential commands: whoami, pwd, date, uname, uptime"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Command history, tab completion and shortcuts"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Environment variables and the PATH"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3003",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Jo Alvarez, Support Lead",
+                "request": "Give me the hostname, kernel version, uptime, logged-in user and OS release of server lab01 in one text file."
+              },
+              "requirements": [
+                "Use command-line tools, not a GUI",
+                "Record the exact command used for each fact",
+                "Save the results in one file in the home directory"
+              ],
+              "tasks": [
+                {
+                  "title": "Open a shell and identify who and where you are",
+                  "lesson": 1
+                },
+                {
+                  "title": "Collect kernel and OS release details",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check uptime and the date",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write the results to a file",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A fact sheet file named sysinfo.txt."
+            }
+          }
+        },
+        {
+          "number": 4,
+          "title": "Navigating the Filesystem",
+          "slug": "navigating-the-filesystem",
+          "topics": [
+            "Filesystem Hierarchy Standard",
+            "absolute and relative paths",
+            "ls",
+            "cd",
+            "find",
+            "symbolic links"
+          ],
+          "project": {
+            "slug": "map-the-server-directory-layout",
+            "title": "Map the Server Directory Layout",
+            "scenario": "A new admin needs a guide to where things live on the server. Walk the filesystem and document it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The Filesystem Hierarchy Standard: /etc, /var, /home, /usr"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Absolute and relative paths"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Listing and moving around: ls, cd, pwd, tree"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Finding files with find and locate"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Hard links and symbolic links"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3004",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Sam Okafor, Senior Sysadmin",
+                "request": "Document where configuration, logs, user data and installed programs live on our standard server, and where the web root is."
+              },
+              "requirements": [
+                "Cover /etc, /var, /home, /usr, /tmp and /opt",
+                "Show an example file for each",
+                "Locate the web root without being told its path"
+              ],
+              "tasks": [
+                {
+                  "title": "Describe the purpose of each top-level directory",
+                  "lesson": 1
+                },
+                {
+                  "title": "Navigate with absolute and relative paths",
+                  "lesson": 2
+                },
+                {
+                  "title": "Find the web root and a config file with find",
+                  "lesson": 3
+                },
+                {
+                  "title": "Create a link to the log directory in the home directory",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A one-page directory map."
+            }
+          }
+        },
+        {
+          "number": 5,
+          "title": "Working with Files and Directories",
+          "slug": "working-with-files-and-directories",
+          "topics": [
+            "cp",
+            "mv",
+            "rm",
+            "mkdir",
+            "touch",
+            "cat",
+            "less",
+            "wildcards"
+          ],
+          "project": {
+            "slug": "organise-a-shared-project-folder",
+            "title": "Organise a Shared Project Folder",
+            "scenario": "A team folder is a mess. Restructure it without losing anything.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Creating files and directories: touch, mkdir"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Copying, moving and renaming: cp, mv"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Deleting safely: rm, rmdir and the risks"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Viewing files: cat, less, head, tail"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Wildcards and brace expansion"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3005",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Mei Tanaka, Project Manager",
+                "request": "The project folder has hundreds of loose files. Sort them into reports, data and archive folders without deleting anything."
+              },
+              "requirements": [
+                "Create the three folders",
+                "Move files by extension using wildcards",
+                "Keep a backup copy before changing anything",
+                "Do not delete any file"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the folder structure",
+                  "lesson": 1
+                },
+                {
+                  "title": "Back up the folder first",
+                  "lesson": 2
+                },
+                {
+                  "title": "Move files into place with wildcards",
+                  "lesson": 3
+                },
+                {
+                  "title": "Verify the file counts match",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "The organised folder and a before/after file count."
+            }
+          }
+        },
+        {
+          "number": 6,
+          "title": "Getting Help on the Command Line",
+          "slug": "getting-help-on-the-command-line",
+          "topics": [
+            "man pages",
+            "--help",
+            "info",
+            "apropos",
+            "tldr",
+            "reading synopses"
+          ],
+          "project": {
+            "slug": "learn-an-unfamiliar-tool-from-its-documentation",
+            "title": "Learn an Unfamiliar Tool From Its Documentation",
+            "scenario": "A teammate needs an unfamiliar command explained using only built-in documentation.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Reading a man page and its sections"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Quick help: --help, help and whatis"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Searching for commands: apropos and man -k"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Documentation in /usr/share/doc"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Asking good questions and researching errors"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3006",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Sam Okafor, Senior Sysadmin",
+                "request": "Without searching the web, find out what the tar and rsync options we use mean and write a short cheat sheet."
+              },
+              "requirements": [
+                "Use only man pages and built-in help",
+                "Explain at least five options per command",
+                "Note the man page section where each was found"
+              ],
+              "tasks": [
+                {
+                  "title": "Open and navigate a man page",
+                  "lesson": 1
+                },
+                {
+                  "title": "Find a command with apropos",
+                  "lesson": 2
+                },
+                {
+                  "title": "Explain tar options from its man page",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write the cheat sheet",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A cheat sheet citing the man page sections used."
+            }
+          }
+        },
+        {
+          "number": 7,
+          "title": "Editing Text on the Command Line",
+          "slug": "editing-text-on-the-command-line",
+          "topics": [
+            "nano",
+            "vim",
+            "modes",
+            "saving and quitting",
+            "editing config files safely"
+          ],
+          "project": {
+            "slug": "fix-a-broken-configuration-file",
+            "title": "Fix a Broken Configuration File",
+            "scenario": "A service config has a typo. Edit it safely and leave a backup.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why command-line editors matter on servers"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Nano: open, edit, save, exit"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Vim: modes, movement and saving"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Search, replace and undo in vim"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Editing configuration files safely: backups and sudoedit"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3007",
+                "type": "INC",
+                "priority": "Normal",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "The app config has the wrong port number. Fix it but keep a copy of the original in case we need to roll back."
+              },
+              "requirements": [
+                "Copy the file before editing",
+                "Change only the port line",
+                "Confirm the saved value afterwards"
+              ],
+              "tasks": [
+                {
+                  "title": "Open the file in an editor",
+                  "lesson": 1
+                },
+                {
+                  "title": "Make a backup copy",
+                  "lesson": 2
+                },
+                {
+                  "title": "Change the port value",
+                  "lesson": 3
+                },
+                {
+                  "title": "Verify the change and save",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A corrected file and the backup copy."
+            }
+          }
+        },
+        {
+          "number": 8,
+          "title": "Pipes, Redirection and Text Tools",
+          "slug": "pipes-redirection-and-text-tools",
+          "topics": [
+            "stdin/stdout/stderr",
+            "pipes",
+            "redirection",
+            "grep",
+            "sort",
+            "uniq",
+            "wc",
+            "cut"
+          ],
+          "project": {
+            "slug": "find-the-noisiest-hosts-in-a-log",
+            "title": "Find the Noisiest Hosts in a Log",
+            "scenario": "Management wants to know which IP addresses hit the web server most.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Standard input, output and error"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Redirection: >, >>, <, 2>"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Pipes: connecting commands"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "grep, cut, sort, uniq, wc and head/tail"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Building one-line pipelines to answer questions"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3008",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Jo Alvarez, Support Lead",
+                "request": "Using the access log, list the ten IP addresses that made the most requests yesterday."
+              },
+              "requirements": [
+                "Use a pipeline, not a spreadsheet",
+                "Show the command used",
+                "Save the ranked list to a file"
+              ],
+              "tasks": [
+                {
+                  "title": "Read the log with cat and head",
+                  "lesson": 1
+                },
+                {
+                  "title": "Extract the IP column with cut",
+                  "lesson": 2
+                },
+                {
+                  "title": "Count and rank with sort and uniq",
+                  "lesson": 3
+                },
+                {
+                  "title": "Redirect the result to a file",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A top-ten list and the pipeline used."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Users, Permissions and Core Administration",
+      "slug": "linux-users-permissions-and-core-administration",
+      "shortName": "Core Administration",
+      "icon": "Settings",
+      "modules": [
+        {
+          "number": 9,
+          "title": "Users and Groups",
+          "slug": "users-and-groups",
+          "topics": [
+            "/etc/passwd",
+            "/etc/shadow",
+            "useradd",
+            "usermod",
+            "groupadd",
+            "UID and GID"
+          ],
+          "project": {
+            "slug": "onboard-and-offboard-staff-accounts",
+            "title": "Onboard and Offboard Staff Accounts",
+            "scenario": "HR sends a joiner and a leaver. Create and disable the right accounts.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How Linux identifies users: UIDs and GIDs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The account files: passwd, shadow, group"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Creating and modifying users with useradd and usermod"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Groups and group membership"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Locking, expiring and removing accounts"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3009",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Hana Cho, HR Coordinator",
+                "request": "Create accounts for two new starters in the support group and disable the account of the person who left on Friday."
+              },
+              "requirements": [
+                "New users belong to the support group",
+                "Home directories are created",
+                "The leaver's account is locked, not deleted",
+                "Set a forced password change at first login"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the two accounts",
+                  "lesson": 1
+                },
+                {
+                  "title": "Add them to the support group",
+                  "lesson": 2
+                },
+                {
+                  "title": "Force a password change",
+                  "lesson": 3
+                },
+                {
+                  "title": "Lock the leaver's account",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "Accounts configured and a change note."
+            }
+          }
+        },
+        {
+          "number": 10,
+          "title": "File Permissions and Ownership",
+          "slug": "file-permissions-and-ownership",
+          "topics": [
+            "rwx",
+            "chmod",
+            "chown",
+            "chgrp",
+            "octal and symbolic modes",
+            "directories"
+          ],
+          "project": {
+            "slug": "secure-a-shared-team-directory",
+            "title": "Secure a Shared Team Directory",
+            "scenario": "Finance data is readable by everyone. Lock it down to the right group.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Reading permission strings"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Changing modes with chmod: symbolic and octal"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Ownership with chown and chgrp"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "How permissions differ for files and directories"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Designing permissions for a shared team directory"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3010",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Rob Singh, Finance Manager",
+                "request": "Everyone on the server can read the finance folder. Only the finance group should have access."
+              },
+              "requirements": [
+                "Remove access for other users",
+                "Give the finance group read and write",
+                "The owner must remain an administrator account",
+                "Verify access as a non-finance user"
+              ],
+              "tasks": [
+                {
+                  "title": "Inspect the current permissions",
+                  "lesson": 1
+                },
+                {
+                  "title": "Set the group owner",
+                  "lesson": 2
+                },
+                {
+                  "title": "Change the mode to remove other access",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test as a user outside the group",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "Corrected permissions and test evidence."
+            }
+          }
+        },
+        {
+          "number": 11,
+          "title": "Special Permissions, umask and ACLs",
+          "slug": "special-permissions-umask-and-acls",
+          "topics": [
+            "setuid",
+            "setgid",
+            "sticky bit",
+            "umask",
+            "getfacl",
+            "setfacl"
+          ],
+          "project": {
+            "slug": "build-a-collaboration-folder-with-inheritance",
+            "title": "Build a Collaboration Folder With Inheritance",
+            "scenario": "A project folder must give new files to the team automatically.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "setuid and setgid: what they do and risks"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "The sticky bit and /tmp"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "umask and default permissions"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "POSIX ACLs with getfacl and setfacl"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Auditing for unexpected setuid files"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3011",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Mei Tanaka, Project Manager",
+                "request": "Files created in the project folder should always belong to the project group and be editable by all members."
+              },
+              "requirements": [
+                "Use setgid on the directory",
+                "Set a default ACL for the group",
+                "Test with two different users"
+              ],
+              "tasks": [
+                {
+                  "title": "Set the setgid bit",
+                  "lesson": 1
+                },
+                {
+                  "title": "Adjust the default umask for the team",
+                  "lesson": 2
+                },
+                {
+                  "title": "Add a default ACL",
+                  "lesson": 3
+                },
+                {
+                  "title": "Find unexpected setuid files on the system",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A working shared folder and a test log."
+            }
+          }
+        },
+        {
+          "number": 12,
+          "title": "sudo and Privilege Management",
+          "slug": "sudo-and-privilege-management",
+          "topics": [
+            "root",
+            "sudo",
+            "sudoers",
+            "visudo",
+            "least privilege",
+            "su"
+          ],
+          "project": {
+            "slug": "delegate-limited-admin-rights-to-support-staff",
+            "title": "Delegate Limited Admin Rights to Support Staff",
+            "scenario": "The help desk needs to restart one service without full root.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The root account and why not to use it"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Using sudo and su"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "The sudoers file and visudo"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Granting limited commands to groups"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reading sudo logs"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3012",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Sam Okafor, Senior Sysadmin",
+                "request": "Let the support group restart the web service and read its logs, but nothing else as root."
+              },
+              "requirements": [
+                "Use a file in /etc/sudoers.d edited with visudo",
+                "Allow only the named commands",
+                "Confirm a denied command is logged"
+              ],
+              "tasks": [
+                {
+                  "title": "Review how sudo is currently set up",
+                  "lesson": 1
+                },
+                {
+                  "title": "Write a limited sudoers rule",
+                  "lesson": 2
+                },
+                {
+                  "title": "Test allowed and denied commands",
+                  "lesson": 3
+                },
+                {
+                  "title": "Find the attempts in the logs",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A working sudoers rule and test results."
+            }
+          }
+        },
+        {
+          "number": 13,
+          "title": "Package Management",
+          "slug": "package-management",
+          "topics": [
+            "apt",
+            "dpkg",
+            "dnf",
+            "rpm",
+            "repositories",
+            "updates"
+          ],
+          "project": {
+            "slug": "install-and-maintain-the-web-stack",
+            "title": "Install and Maintain the Web Stack",
+            "scenario": "A new web server needs its packages installed and kept current.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Packages, repositories and dependencies"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Debian and Ubuntu: apt and dpkg"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "RHEL family: dnf and rpm"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Adding and trusting third-party repositories"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Searching, querying, holding and removing packages"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3013",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "Install nginx and a monitoring agent, make sure they are current, and list exactly which packages were added."
+              },
+              "requirements": [
+                "Install from official repositories",
+                "Record package versions installed",
+                "Remove an unneeded package cleanly"
+              ],
+              "tasks": [
+                {
+                  "title": "Refresh the package index",
+                  "lesson": 1
+                },
+                {
+                  "title": "Install the packages",
+                  "lesson": 2
+                },
+                {
+                  "title": "Query package contents and versions",
+                  "lesson": 3
+                },
+                {
+                  "title": "Remove an unused package",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A server with the packages and a package list."
+            }
+          }
+        },
+        {
+          "number": 14,
+          "title": "Processes and Job Control",
+          "slug": "processes-and-job-control",
+          "topics": [
+            "ps",
+            "top",
+            "kill",
+            "signals",
+            "nice",
+            "background jobs"
+          ],
+          "project": {
+            "slug": "stop-a-runaway-process",
+            "title": "Stop a Runaway Process",
+            "scenario": "A script is eating the CPU and slowing the server.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What a process is: PID, PPID, states"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Viewing processes with ps and top"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Signals: SIGTERM, SIGKILL and kill"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Foreground, background, jobs, nohup"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Priorities with nice and renice"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3014",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Jo Alvarez, Support Lead",
+                "request": "The server is crawling. Find what is using the CPU and stop it without rebooting."
+              },
+              "requirements": [
+                "Identify the process by PID and owner",
+                "Try a graceful stop first",
+                "Record what you did"
+              ],
+              "tasks": [
+                {
+                  "title": "Find the top CPU consumer",
+                  "lesson": 1
+                },
+                {
+                  "title": "Identify its owner and parent",
+                  "lesson": 2
+                },
+                {
+                  "title": "Send SIGTERM then SIGKILL if needed",
+                  "lesson": 3
+                },
+                {
+                  "title": "Lower priority of a heavy batch job",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A resolved incident note."
+            }
+          }
+        },
+        {
+          "number": 15,
+          "title": "Services with systemd",
+          "slug": "services-with-systemd",
+          "topics": [
+            "systemctl",
+            "unit files",
+            "targets",
+            "enable and disable",
+            "dependencies",
+            "journalctl"
+          ],
+          "project": {
+            "slug": "run-an-internal-app-as-a-service",
+            "title": "Run an Internal App as a Service",
+            "scenario": "A small app is started by hand after every reboot. Make it a proper service.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What systemd does and what a unit is"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Controlling services with systemctl"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Enable, disable and mask"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Writing a simple service unit"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Targets and dependencies"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3015",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "Our internal app must start at boot, restart if it crashes and run as a non-root user."
+              },
+              "requirements": [
+                "Create a unit file with a dedicated user",
+                "Enable it at boot",
+                "Set Restart=on-failure",
+                "Verify with a reboot or simulated crash"
+              ],
+              "tasks": [
+                {
+                  "title": "Review the app's start command",
+                  "lesson": 1
+                },
+                {
+                  "title": "Write the service unit",
+                  "lesson": 2
+                },
+                {
+                  "title": "Enable and start it",
+                  "lesson": 3
+                },
+                {
+                  "title": "Kill it and confirm it restarts",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A working systemd service."
+            }
+          }
+        },
+        {
+          "number": 16,
+          "title": "Logging and Log Management",
+          "slug": "logging-and-log-management",
+          "topics": [
+            "journald",
+            "journalctl",
+            "rsyslog",
+            "/var/log",
+            "logrotate",
+            "log levels"
+          ],
+          "project": {
+            "slug": "investigate-failed-logins-and-control-log-growth",
+            "title": "Investigate Failed Logins and Control Log Growth",
+            "scenario": "Security wants failed logins reviewed and /var is filling.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Where logs live and what they contain"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Querying the journal with journalctl"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "rsyslog and facilities and priorities"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Rotating logs with logrotate"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Forwarding logs to a central server"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3016",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Rosa Delgado, Security Analyst",
+                "request": "Show failed SSH logins from the past 24 hours and fix the log directory that is filling the disk."
+              },
+              "requirements": [
+                "Use journalctl or auth logs",
+                "Summarise by source IP",
+                "Configure rotation with compression"
+              ],
+              "tasks": [
+                {
+                  "title": "Search the journal for failed logins",
+                  "lesson": 1
+                },
+                {
+                  "title": "Count attempts per IP",
+                  "lesson": 2
+                },
+                {
+                  "title": "Find the largest log files",
+                  "lesson": 3
+                },
+                {
+                  "title": "Add a logrotate rule",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A findings summary and the rotation config."
+            }
+          }
+        },
+        {
+          "number": 17,
+          "title": "Scheduling Tasks",
+          "slug": "scheduling-tasks",
+          "topics": [
+            "cron",
+            "crontab",
+            "at",
+            "systemd timers",
+            "anacron",
+            "environment"
+          ],
+          "project": {
+            "slug": "automate-a-nightly-cleanup-and-report",
+            "title": "Automate a Nightly Cleanup and Report",
+            "scenario": "Temporary files pile up. Schedule cleanup and a daily report.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why schedule tasks"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "cron syntax and crontab"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "One-off jobs with at"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "systemd timers as an alternative"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Debugging jobs that do not run"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3017",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Sam Okafor, Senior Sysadmin",
+                "request": "Every night at 02:30 delete temp files older than seven days and email the disk usage summary."
+              },
+              "requirements": [
+                "Use cron with absolute paths",
+                "Log output to a file",
+                "Verify the job fires at the right time"
+              ],
+              "tasks": [
+                {
+                  "title": "Write the cleanup command",
+                  "lesson": 1
+                },
+                {
+                  "title": "Schedule it in cron",
+                  "lesson": 2
+                },
+                {
+                  "title": "Add the disk report job",
+                  "lesson": 3
+                },
+                {
+                  "title": "Debug a job that does not run",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A working schedule and sample output."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Storage, Boot and Hardware",
+      "slug": "linux-storage-boot-and-hardware",
+      "shortName": "Storage and Boot",
+      "icon": "Server",
+      "modules": [
+        {
+          "number": 18,
+          "title": "Disks and Partitions",
+          "slug": "disks-and-partitions",
+          "topics": [
+            "block devices",
+            "lsblk",
+            "MBR vs GPT",
+            "fdisk",
+            "parted",
+            "partition tables"
+          ],
+          "project": {
+            "slug": "add-a-data-disk-to-a-server",
+            "title": "Add a Data Disk to a Server",
+            "scenario": "A new disk has been attached to the server for application data.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Block devices and device names"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Inspecting disks with lsblk and blkid"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "MBR and GPT partition tables"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Partitioning with fdisk and parted"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Adding a new disk to a server"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3018",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "A new 50 GB disk was added. Partition it so we can use it for application data."
+              },
+              "requirements": [
+                "Use a GPT partition table",
+                "Create one partition using all space",
+                "Confirm the kernel sees the new partition"
+              ],
+              "tasks": [
+                {
+                  "title": "Identify the new disk safely",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create a GPT table",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create the partition",
+                  "lesson": 3
+                },
+                {
+                  "title": "Verify with lsblk",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A partitioned disk and the commands used."
+            }
+          }
+        },
+        {
+          "number": 19,
+          "title": "Filesystems and Mounting",
+          "slug": "filesystems-and-mounting",
+          "topics": [
+            "ext4",
+            "XFS",
+            "mkfs",
+            "mount",
+            "/etc/fstab",
+            "UUIDs"
+          ],
+          "project": {
+            "slug": "mount-the-new-data-disk-permanently",
+            "title": "Mount the New Data Disk Permanently",
+            "scenario": "The new partition must be formatted and mounted at every boot.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What a filesystem is: ext4, XFS and Btrfs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Creating filesystems with mkfs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Mounting and unmounting"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Persistent mounts with /etc/fstab and UUIDs"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Checking and repairing: fsck and xfs_repair"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3019",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "Format the new partition and mount it at /data so it survives a reboot."
+              },
+              "requirements": [
+                "Use a UUID in fstab",
+                "Test with mount -a before rebooting",
+                "Set correct ownership of /data"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the filesystem",
+                  "lesson": 1
+                },
+                {
+                  "title": "Mount it manually",
+                  "lesson": 2
+                },
+                {
+                  "title": "Add the fstab entry",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test mount -a and reboot",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A persistent mount and fstab entry."
+            }
+          }
+        },
+        {
+          "number": 20,
+          "title": "Logical Volume Management",
+          "slug": "logical-volume-management",
+          "topics": [
+            "PV",
+            "VG",
+            "LV",
+            "lvextend",
+            "resize2fs",
+            "xfs_growfs"
+          ],
+          "project": {
+            "slug": "grow-a-full-volume-without-downtime",
+            "title": "Grow a Full Volume Without Downtime",
+            "scenario": "The application volume is 95 percent full.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why LVM: physical volumes, groups and logical volumes"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Creating PVs, VGs and LVs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Extending a volume online"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Shrinking and its limits"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Snapshots with LVM"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3020",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Rob Singh, Finance Manager",
+                "request": "The finance database volume is almost full. Grow it by 20 GB without taking the system down."
+              },
+              "requirements": [
+                "Add a physical volume to the volume group",
+                "Extend the logical volume",
+                "Grow the filesystem online",
+                "Confirm the new size"
+              ],
+              "tasks": [
+                {
+                  "title": "Review current LVM layout",
+                  "lesson": 1
+                },
+                {
+                  "title": "Add a disk to the volume group",
+                  "lesson": 2
+                },
+                {
+                  "title": "Extend the logical volume",
+                  "lesson": 3
+                },
+                {
+                  "title": "Resize the filesystem",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A larger volume and a change record."
+            }
+          }
+        },
+        {
+          "number": 21,
+          "title": "Software RAID and Swap",
+          "slug": "software-raid-and-swap",
+          "topics": [
+            "RAID levels",
+            "mdadm",
+            "/proc/mdstat",
+            "swap space",
+            "swapon",
+            "failed disk replacement"
+          ],
+          "project": {
+            "slug": "recover-from-a-failed-disk-in-a-mirror",
+            "title": "Recover From a Failed Disk in a Mirror",
+            "scenario": "One disk in a RAID 1 array has failed.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "RAID levels and trade-offs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Building arrays with mdadm"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Monitoring and replacing a failed disk"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Swap partitions and swap files"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Swappiness and when to add swap"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3021",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Sam Okafor, Senior Sysadmin",
+                "request": "The monitoring says the mirror is degraded. Replace the failed disk and rebuild the array."
+              },
+              "requirements": [
+                "Identify the failed member",
+                "Remove and replace it",
+                "Watch the resync complete"
+              ],
+              "tasks": [
+                {
+                  "title": "Read array status",
+                  "lesson": 1
+                },
+                {
+                  "title": "Mark and remove the failed disk",
+                  "lesson": 2
+                },
+                {
+                  "title": "Add the replacement",
+                  "lesson": 3
+                },
+                {
+                  "title": "Monitor the rebuild",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A healthy array and an incident note."
+            }
+          }
+        },
+        {
+          "number": 22,
+          "title": "The Boot Process and GRUB",
+          "slug": "the-boot-process-and-grub",
+          "topics": [
+            "BIOS and UEFI",
+            "bootloader",
+            "GRUB 2",
+            "kernel and initramfs",
+            "systemd targets",
+            "rescue mode"
+          ],
+          "project": {
+            "slug": "recover-a-server-that-will-not-boot-to-multi-user",
+            "title": "Recover a Server That Will Not Boot to Multi-User",
+            "scenario": "A server stops at an emergency prompt after a change.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "From power on to login"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "UEFI, GRUB and the boot menu"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Kernel and initramfs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "systemd targets and boot order"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Editing kernel parameters and rescue mode"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3022",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Jo Alvarez, Support Lead",
+                "request": "After last night's change the server boots to an emergency shell. Get it back to normal."
+              },
+              "requirements": [
+                "Read the boot messages to find the cause",
+                "Fix the cause, not just bypass it",
+                "Record the root cause"
+              ],
+              "tasks": [
+                {
+                  "title": "Read boot logs",
+                  "lesson": 1
+                },
+                {
+                  "title": "Enter rescue mode",
+                  "lesson": 2
+                },
+                {
+                  "title": "Fix the faulty fstab entry",
+                  "lesson": 3
+                },
+                {
+                  "title": "Reboot and confirm",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A recovered server and root cause note."
+            }
+          }
+        },
+        {
+          "number": 23,
+          "title": "Kernel Modules and Hardware",
+          "slug": "kernel-modules-and-hardware",
+          "topics": [
+            "lsmod",
+            "modprobe",
+            "dmesg",
+            "udev",
+            "lspci",
+            "lsusb"
+          ],
+          "project": {
+            "slug": "diagnose-a-misbehaving-network-card",
+            "title": "Diagnose a Misbehaving Network Card",
+            "scenario": "A new NIC is not coming up after install.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Kernel versions and updates"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Loading and blacklisting modules"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Listing hardware: lspci, lsusb, lscpu"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "udev rules and device names"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reading dmesg for hardware problems"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3023",
+                "type": "INC",
+                "priority": "Normal",
+                "requester": "Tom Reyes, Service Desk Lead",
+                "request": "The new network card is not detected. Find out why and get it working."
+              },
+              "requirements": [
+                "Confirm hardware visibility",
+                "Identify the driver module",
+                "Load it and make it persistent"
+              ],
+              "tasks": [
+                {
+                  "title": "List PCI devices",
+                  "lesson": 1
+                },
+                {
+                  "title": "Check dmesg for errors",
+                  "lesson": 2
+                },
+                {
+                  "title": "Load the module",
+                  "lesson": 3
+                },
+                {
+                  "title": "Persist the setting",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A working NIC and notes."
+            }
+          }
+        },
+        {
+          "number": 24,
+          "title": "Backups and Archives",
+          "slug": "backups-and-archives",
+          "topics": [
+            "tar",
+            "gzip",
+            "rsync",
+            "backup strategy",
+            "restore testing",
+            "3-2-1"
+          ],
+          "project": {
+            "slug": "set-up-and-prove-a-nightly-backup",
+            "title": "Set Up and Prove a Nightly Backup",
+            "scenario": "Home directories are not backed up. Fix that and prove it works.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Backup strategy: full, incremental, 3-2-1"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Archiving and compression: tar, gzip, xz"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Synchronising with rsync"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Remote backups over SSH"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing restores"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3024",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Hana Cho, HR Coordinator",
+                "request": "Back up /home every night to the backup server and show me a file can be restored."
+              },
+              "requirements": [
+                "Use rsync over SSH",
+                "Keep seven days of history",
+                "Restore a deleted file as proof"
+              ],
+              "tasks": [
+                {
+                  "title": "Design the backup",
+                  "lesson": 1
+                },
+                {
+                  "title": "Run a first backup",
+                  "lesson": 2
+                },
+                {
+                  "title": "Schedule it",
+                  "lesson": 3
+                },
+                {
+                  "title": "Restore a test file",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A schedule and restore evidence."
+            }
+          }
+        },
+        {
+          "number": 25,
+          "title": "Storage Monitoring and Capacity",
+          "slug": "storage-monitoring-and-capacity",
+          "topics": [
+            "df",
+            "du",
+            "inodes",
+            "iostat",
+            "quotas",
+            "ncdu"
+          ],
+          "project": {
+            "slug": "find-what-filled-the-disk",
+            "title": "Find What Filled the Disk",
+            "scenario": "The root filesystem is at 100 percent.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Disk usage with df and du"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Finding what fills a disk"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Inodes and the 'no space left' mystery"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Disk quotas"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Capacity planning basics"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3025",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Jo Alvarez, Support Lead",
+                "request": "Services are failing with no space left on device. Free space safely and tell me what caused it."
+              },
+              "requirements": [
+                "Find the largest directories",
+                "Check inodes as well as blocks",
+                "Free space without deleting needed data"
+              ],
+              "tasks": [
+                {
+                  "title": "Check df and df -i",
+                  "lesson": 1
+                },
+                {
+                  "title": "Drill down with du",
+                  "lesson": 2
+                },
+                {
+                  "title": "Clear safely",
+                  "lesson": 3
+                },
+                {
+                  "title": "Set a quota to prevent a repeat",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "Space recovered and a cause report."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Linux Networking and Services",
+      "slug": "linux-linux-networking-and-services",
+      "shortName": "Networking",
+      "icon": "Network",
+      "modules": [
+        {
+          "number": 26,
+          "title": "Network Configuration",
+          "slug": "network-configuration",
+          "topics": [
+            "ip",
+            "NetworkManager",
+            "netplan",
+            "static and DHCP",
+            "interfaces",
+            "routes"
+          ],
+          "project": {
+            "slug": "give-a-server-a-static-address",
+            "title": "Give a Server a Static Address",
+            "scenario": "A server must move to a fixed IP.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Inspecting networking with ip"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Configuring with NetworkManager (nmcli)"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Netplan on Ubuntu"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Static addresses, gateways and routes"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Persistent configuration and testing"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3026",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Luis Ortega, Network Engineer",
+                "request": "Set server app01 to 192.168.10.20/24 with the correct gateway and DNS, and keep it after reboot."
+              },
+              "requirements": [
+                "Use the distribution's standard tool",
+                "Persist across reboot",
+                "Verify connectivity afterwards"
+              ],
+              "tasks": [
+                {
+                  "title": "Review current settings",
+                  "lesson": 1
+                },
+                {
+                  "title": "Apply the static configuration",
+                  "lesson": 2
+                },
+                {
+                  "title": "Confirm routes",
+                  "lesson": 3
+                },
+                {
+                  "title": "Reboot test",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A reachable server with persistent settings."
+            }
+          }
+        },
+        {
+          "number": 27,
+          "title": "Name Resolution and Hostnames",
+          "slug": "name-resolution-and-hostnames",
+          "topics": [
+            "/etc/hosts",
+            "resolv.conf",
+            "systemd-resolved",
+            "nsswitch",
+            "dig",
+            "hostnamectl"
+          ],
+          "project": {
+            "slug": "fix-an-application-that-cannot-resolve-a-name",
+            "title": "Fix an Application That Cannot Resolve a Name",
+            "scenario": "An app cannot reach its database host by name.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How a name becomes an address"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "/etc/hosts, nsswitch and resolv.conf"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "systemd-resolved"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Querying DNS with dig and host"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Setting the hostname and FQDN"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3027",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "The app reports it cannot find db01. Fix name resolution."
+              },
+              "requirements": [
+                "Prove whether DNS or local config is at fault",
+                "Fix at the right layer",
+                "Verify with dig and getent"
+              ],
+              "tasks": [
+                {
+                  "title": "Reproduce with getent and dig",
+                  "lesson": 1
+                },
+                {
+                  "title": "Check resolv.conf and nsswitch",
+                  "lesson": 2
+                },
+                {
+                  "title": "Correct the faulty entry",
+                  "lesson": 3
+                },
+                {
+                  "title": "Verify the app connects",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A resolved incident."
+            }
+          }
+        },
+        {
+          "number": 28,
+          "title": "Remote Administration with SSH",
+          "slug": "remote-administration-with-ssh",
+          "topics": [
+            "sshd",
+            "ssh",
+            "scp",
+            "sftp",
+            "known_hosts",
+            "port forwarding"
+          ],
+          "project": {
+            "slug": "enable-secure-remote-access",
+            "title": "Enable Secure Remote Access",
+            "scenario": "A remote admin needs to manage the server over SSH.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How SSH works"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Connecting and trusting host keys"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Copying files: scp, sftp, rsync"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Port forwarding and jump hosts"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshooting connections"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3028",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Sam Okafor, Senior Sysadmin",
+                "request": "Enable SSH on the new server and confirm a remote admin can connect and copy files."
+              },
+              "requirements": [
+                "Install and enable the server",
+                "Verify the host key fingerprint",
+                "Test scp"
+              ],
+              "tasks": [
+                {
+                  "title": "Install and start sshd",
+                  "lesson": 1
+                },
+                {
+                  "title": "Connect from a client",
+                  "lesson": 2
+                },
+                {
+                  "title": "Copy a file",
+                  "lesson": 3
+                },
+                {
+                  "title": "Diagnose a failure with -v",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A working SSH service."
+            }
+          }
+        },
+        {
+          "number": 29,
+          "title": "SSH Keys and Hardening",
+          "slug": "ssh-keys-and-hardening",
+          "topics": [
+            "key pairs",
+            "authorized_keys",
+            "ssh-agent",
+            "sshd_config",
+            "PermitRootLogin",
+            "fail2ban"
+          ],
+          "project": {
+            "slug": "move-ssh-to-key-only-access",
+            "title": "Move SSH to Key-Only Access",
+            "scenario": "Password logins to SSH are being attacked.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Public key authentication"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Generating and deploying keys"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "ssh-agent and config files"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Hardening sshd_config"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Limiting brute force"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3029",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Rosa Delgado, Security Analyst",
+                "request": "Disable password login and root login over SSH, keeping admins able to connect with keys."
+              },
+              "requirements": [
+                "Deploy keys first, then disable passwords",
+                "Do not lock yourself out",
+                "Validate config before reload"
+              ],
+              "tasks": [
+                {
+                  "title": "Generate and install a key",
+                  "lesson": 1
+                },
+                {
+                  "title": "Test key login",
+                  "lesson": 2
+                },
+                {
+                  "title": "Change sshd_config",
+                  "lesson": 3
+                },
+                {
+                  "title": "Validate and reload",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "Hardened SSH and a change note."
+            }
+          }
+        },
+        {
+          "number": 30,
+          "title": "Firewalls",
+          "slug": "firewalls",
+          "topics": [
+            "firewalld",
+            "ufw",
+            "nftables",
+            "zones",
+            "ports and services",
+            "rich rules"
+          ],
+          "project": {
+            "slug": "open-only-what-the-web-server-needs",
+            "title": "Open Only What the Web Server Needs",
+            "scenario": "The server's firewall is wide open.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Packet filtering concepts"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "ufw on Ubuntu"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "firewalld on RHEL"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "nftables overview"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing rules safely"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3030",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Rosa Delgado, Security Analyst",
+                "request": "Allow only SSH from the admin network and HTTP/HTTPS from anywhere. Block the rest."
+              },
+              "requirements": [
+                "Default deny incoming",
+                "Restrict SSH by source",
+                "Persist the rules"
+              ],
+              "tasks": [
+                {
+                  "title": "Review current rules",
+                  "lesson": 1
+                },
+                {
+                  "title": "Set the default policy",
+                  "lesson": 2
+                },
+                {
+                  "title": "Allow required services",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test from outside",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A working rule set."
+            }
+          }
+        },
+        {
+          "number": 31,
+          "title": "DHCP and Time Synchronisation",
+          "slug": "dhcp-and-time-synchronisation",
+          "topics": [
+            "DHCP leases",
+            "dnsmasq",
+            "chrony",
+            "NTP",
+            "timedatectl",
+            "timezones"
+          ],
+          "project": {
+            "slug": "fix-clock-drift-across-servers",
+            "title": "Fix Clock Drift Across Servers",
+            "scenario": "Logs from different servers do not line up and certificates fail.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How DHCP works"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Running a DHCP server"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Why accurate time matters"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Chrony and timedatectl"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshooting drift"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3031",
+                "type": "INC",
+                "priority": "Normal",
+                "requester": "Rosa Delgado, Security Analyst",
+                "request": "Server clocks are minutes apart. Sync them to our time source."
+              },
+              "requirements": [
+                "Use chrony",
+                "Set the correct timezone",
+                "Verify sync status"
+              ],
+              "tasks": [
+                {
+                  "title": "Check current time status",
+                  "lesson": 1
+                },
+                {
+                  "title": "Configure chrony",
+                  "lesson": 2
+                },
+                {
+                  "title": "Force a sync",
+                  "lesson": 3
+                },
+                {
+                  "title": "Confirm offset",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "Synchronised time."
+            }
+          }
+        },
+        {
+          "number": 32,
+          "title": "Web Servers",
+          "slug": "web-servers",
+          "topics": [
+            "nginx",
+            "Apache",
+            "virtual hosts",
+            "TLS",
+            "document root",
+            "logs"
+          ],
+          "project": {
+            "slug": "host-the-company-website",
+            "title": "Host the Company Website",
+            "scenario": "Host a static site over HTTPS.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How a web server works"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Installing nginx or Apache"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Virtual hosts and server blocks"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "HTTPS with certificates and Let's Encrypt"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reading access and error logs"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3032",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Ken Walsh, Marketing Manager",
+                "request": "Publish the new static site at www.example.test over HTTPS."
+              },
+              "requirements": [
+                "Create a server block",
+                "Serve over TLS",
+                "Redirect HTTP to HTTPS"
+              ],
+              "tasks": [
+                {
+                  "title": "Install the web server",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create the site",
+                  "lesson": 2
+                },
+                {
+                  "title": "Enable TLS",
+                  "lesson": 3
+                },
+                {
+                  "title": "Verify with curl",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A running HTTPS site."
+            }
+          }
+        },
+        {
+          "number": 33,
+          "title": "File Sharing with NFS and Samba",
+          "slug": "file-sharing-with-nfs-and-samba",
+          "topics": [
+            "NFS",
+            "exports",
+            "Samba",
+            "smb.conf",
+            "mount options",
+            "permissions"
+          ],
+          "project": {
+            "slug": "share-a-folder-with-mixed-clients",
+            "title": "Share a Folder With Mixed Clients",
+            "scenario": "Windows and Linux staff need the same shared folder.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Sharing models: NFS and SMB"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Exporting with NFS"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Mounting NFS clients and autofs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Samba basics"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Share security and troubleshooting"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3033",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Hana Cho, HR Coordinator",
+                "request": "Share /srv/hr with Windows staff by name and let Linux servers mount it too."
+              },
+              "requirements": [
+                "Samba share for Windows",
+                "NFS export for Linux",
+                "Restrict by group and network"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the directory and group",
+                  "lesson": 1
+                },
+                {
+                  "title": "Configure Samba",
+                  "lesson": 2
+                },
+                {
+                  "title": "Export via NFS",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test both clients",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "Two working shares."
+            }
+          }
+        },
+        {
+          "number": 34,
+          "title": "Network Troubleshooting",
+          "slug": "network-troubleshooting",
+          "topics": [
+            "ss",
+            "tcpdump",
+            "curl",
+            "traceroute",
+            "mtr",
+            "nc"
+          ],
+          "project": {
+            "slug": "find-why-a-service-is-unreachable",
+            "title": "Find Why a Service Is Unreachable",
+            "scenario": "Users cannot reach an internal application.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "A method: layer by layer"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Connectivity: ping, traceroute, mtr"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Ports and listeners: ss and nc"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Capturing traffic with tcpdump"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Web and DNS tests with curl and dig"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3034",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Jo Alvarez, Support Lead",
+                "request": "Users cannot open the app on app01:8080. Find the cause and tell me what fixed it."
+              },
+              "requirements": [
+                "Prove which layer is failing",
+                "Do not guess; show evidence",
+                "Document the cause"
+              ],
+              "tasks": [
+                {
+                  "title": "Check reachability",
+                  "lesson": 1
+                },
+                {
+                  "title": "Check the listening port",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check the firewall",
+                  "lesson": 3
+                },
+                {
+                  "title": "Capture traffic if needed",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A cause and fix report."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Security and Hardening",
+      "slug": "linux-security-and-hardening",
+      "shortName": "Security",
+      "icon": "ShieldCheck",
+      "modules": [
+        {
+          "number": 35,
+          "title": "Linux Security Fundamentals",
+          "slug": "linux-security-fundamentals",
+          "topics": [
+            "attack surface",
+            "least privilege",
+            "CIA triad",
+            "hardening baseline",
+            "unneeded services"
+          ],
+          "project": {
+            "slug": "harden-a-fresh-server-to-a-baseline",
+            "title": "Harden a Fresh Server to a Baseline",
+            "scenario": "A new server must meet the company baseline.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Threats to Linux servers"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Attack surface and least privilege"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Disable unneeded services and packages"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Secure defaults checklist"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Hardening an Ubuntu or RHEL baseline"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3035",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Rosa Delgado, Security Analyst",
+                "request": "Apply our baseline to server web02 before it goes live and show what you changed."
+              },
+              "requirements": [
+                "Remove unneeded services",
+                "Restrict SSH and sudo",
+                "Record each change"
+              ],
+              "tasks": [
+                {
+                  "title": "Review listening services",
+                  "lesson": 1
+                },
+                {
+                  "title": "Disable the unnecessary",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check accounts and sudo",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write the evidence",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A hardened server and checklist."
+            }
+          }
+        },
+        {
+          "number": 36,
+          "title": "SELinux",
+          "slug": "selinux",
+          "topics": [
+            "modes",
+            "contexts",
+            "booleans",
+            "semanage",
+            "restorecon",
+            "audit2allow"
+          ],
+          "project": {
+            "slug": "fix-a-web-app-blocked-by-selinux",
+            "title": "Fix a Web App Blocked by SELinux",
+            "scenario": "An app works with SELinux off but not on.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What mandatory access control is"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Modes, policy and contexts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Booleans and ports"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Fixing denials with restorecon and semanage"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reading AVC denials"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3036",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "The web app returns 403 on RHEL only when SELinux is enforcing. Fix it without turning SELinux off."
+              },
+              "requirements": [
+                "Keep SELinux enforcing",
+                "Use the correct context",
+                "Document the fix"
+              ],
+              "tasks": [
+                {
+                  "title": "Confirm SELinux is the cause",
+                  "lesson": 1
+                },
+                {
+                  "title": "Read the denial",
+                  "lesson": 2
+                },
+                {
+                  "title": "Apply the right context",
+                  "lesson": 3
+                },
+                {
+                  "title": "Retest",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A working app with SELinux enforcing."
+            }
+          }
+        },
+        {
+          "number": 37,
+          "title": "AppArmor",
+          "slug": "apparmor",
+          "topics": [
+            "profiles",
+            "enforce and complain",
+            "aa-status",
+            "aa-genprof",
+            "Ubuntu",
+            "confinement"
+          ],
+          "project": {
+            "slug": "confine-a-service-with-apparmor",
+            "title": "Confine a Service With AppArmor",
+            "scenario": "A custom service should be confined.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "AppArmor concepts"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Checking status and modes"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Complain mode and learning"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Editing profiles"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshooting denials"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3037",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Rosa Delgado, Security Analyst",
+                "request": "Put the reporting daemon under AppArmor and prove it cannot read other users' files."
+              },
+              "requirements": [
+                "Start in complain mode",
+                "Move to enforce",
+                "Verify blocked access"
+              ],
+              "tasks": [
+                {
+                  "title": "Check current profiles",
+                  "lesson": 1
+                },
+                {
+                  "title": "Generate a profile",
+                  "lesson": 2
+                },
+                {
+                  "title": "Switch to enforce",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test a denied access",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "An enforced profile."
+            }
+          }
+        },
+        {
+          "number": 38,
+          "title": "Authentication, PAM and Password Policy",
+          "slug": "authentication-pam-and-password-policy",
+          "topics": [
+            "PAM",
+            "pam_pwquality",
+            "faillock",
+            "chage",
+            "MFA",
+            "account lockout"
+          ],
+          "project": {
+            "slug": "enforce-a-password-and-lockout-policy",
+            "title": "Enforce a Password and Lockout Policy",
+            "scenario": "Audit demands stronger password rules.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How PAM works"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Password complexity and ageing"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Account lockout with faillock"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Multi-factor options"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reviewing authentication logs"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3038",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Rosa Delgado, Security Analyst",
+                "request": "Require 12-character passwords, 90-day expiry and lock accounts after five failed attempts."
+              },
+              "requirements": [
+                "Edit PAM carefully",
+                "Keep a root session open while testing",
+                "Verify the policy"
+              ],
+              "tasks": [
+                {
+                  "title": "Review PAM stack",
+                  "lesson": 1
+                },
+                {
+                  "title": "Set quality rules",
+                  "lesson": 2
+                },
+                {
+                  "title": "Enable lockout",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test with a user",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A working policy."
+            }
+          }
+        },
+        {
+          "number": 39,
+          "title": "Auditing and Intrusion Prevention",
+          "slug": "auditing-and-intrusion-prevention",
+          "topics": [
+            "auditd",
+            "ausearch",
+            "fail2ban",
+            "file integrity",
+            "AIDE",
+            "log review"
+          ],
+          "project": {
+            "slug": "detect-changes-to-sensitive-files",
+            "title": "Detect Changes to Sensitive Files",
+            "scenario": "Security wants to know who changes key files.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What to audit"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "auditd rules and ausearch"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "fail2ban basics"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "File integrity with AIDE"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reviewing and alerting"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3039",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Rosa Delgado, Security Analyst",
+                "request": "Record every change to /etc/passwd and /etc/sudoers and ban IPs with repeated failed SSH logins."
+              },
+              "requirements": [
+                "Use auditd rules",
+                "Install fail2ban",
+                "Show a sample event"
+              ],
+              "tasks": [
+                {
+                  "title": "Add audit watches",
+                  "lesson": 1
+                },
+                {
+                  "title": "Trigger a test change",
+                  "lesson": 2
+                },
+                {
+                  "title": "Search the audit log",
+                  "lesson": 3
+                },
+                {
+                  "title": "Configure fail2ban",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "Rules in place with sample output."
+            }
+          }
+        },
+        {
+          "number": 40,
+          "title": "Patch and Update Management",
+          "slug": "patch-and-update-management",
+          "topics": [
+            "security updates",
+            "unattended-upgrades",
+            "dnf-automatic",
+            "kernel updates",
+            "livepatch",
+            "change windows"
+          ],
+          "project": {
+            "slug": "create-a-patching-routine",
+            "title": "Create a Patching Routine",
+            "scenario": "Servers are months behind on updates.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why patching matters"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Security vs feature updates"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Automating updates"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Kernel updates and reboots"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing and rollback"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3040",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Elena Park, IT Director",
+                "request": "Bring all servers current and define a monthly patch process with a rollback plan."
+              },
+              "requirements": [
+                "Apply security updates first",
+                "Plan reboots",
+                "Document rollback"
+              ],
+              "tasks": [
+                {
+                  "title": "Audit current patch level",
+                  "lesson": 1
+                },
+                {
+                  "title": "Apply updates in a window",
+                  "lesson": 2
+                },
+                {
+                  "title": "Automate security updates",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write the routine",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A patched server and a procedure."
+            }
+          }
+        },
+        {
+          "number": 41,
+          "title": "Encryption and Certificates",
+          "slug": "encryption-and-certificates",
+          "topics": [
+            "LUKS",
+            "GPG",
+            "openssl",
+            "TLS certificates",
+            "SSH vs TLS",
+            "key management"
+          ],
+          "project": {
+            "slug": "encrypt-a-data-volume-and-renew-a-certificate",
+            "title": "Encrypt a Data Volume and Renew a Certificate",
+            "scenario": "A volume holds sensitive data and a certificate is expiring.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Encryption at rest and in transit"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Disk encryption with LUKS"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "GPG for files and signatures"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Creating and inspecting certificates with openssl"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Key and certificate lifecycle"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3041",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Rosa Delgado, Security Analyst",
+                "request": "Encrypt the HR data volume and renew the web certificate before it expires Friday."
+              },
+              "requirements": [
+                "Use LUKS",
+                "Keep the key safe",
+                "Verify certificate dates"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the encrypted volume",
+                  "lesson": 1
+                },
+                {
+                  "title": "Mount it",
+                  "lesson": 2
+                },
+                {
+                  "title": "Inspect certificate expiry",
+                  "lesson": 3
+                },
+                {
+                  "title": "Install the renewed certificate",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "An encrypted volume and renewed certificate."
+            }
+          }
+        },
+        {
+          "number": 42,
+          "title": "Compliance and Hardening Benchmarks",
+          "slug": "compliance-and-hardening-benchmarks",
+          "topics": [
+            "CIS benchmarks",
+            "Lynis",
+            "OpenSCAP",
+            "STIG",
+            "scoring",
+            "remediation"
+          ],
+          "project": {
+            "slug": "scan-a-server-and-fix-the-top-findings",
+            "title": "Scan a Server and Fix the Top Findings",
+            "scenario": "An audit needs a scan and a remediation plan.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Benchmarks and why they exist"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Scanning with Lynis"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "OpenSCAP and profiles"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Prioritising findings"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reporting and tracking"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3042",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Rosa Delgado, Security Analyst",
+                "request": "Scan web02 against a benchmark and fix the five highest-risk findings."
+              },
+              "requirements": [
+                "Record the before score",
+                "Fix the top five",
+                "Record the after score"
+              ],
+              "tasks": [
+                {
+                  "title": "Run the scanner",
+                  "lesson": 1
+                },
+                {
+                  "title": "Review findings",
+                  "lesson": 2
+                },
+                {
+                  "title": "Remediate",
+                  "lesson": 3
+                },
+                {
+                  "title": "Rescan and compare",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "Before and after scan reports."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "title": "Shell Scripting and Automation",
+      "slug": "linux-shell-scripting-and-automation",
+      "shortName": "Automation",
+      "icon": "GitBranch",
+      "modules": [
+        {
+          "number": 43,
+          "title": "Bash Scripting Basics",
+          "slug": "bash-scripting-basics",
+          "topics": [
+            "shebang",
+            "variables",
+            "execution",
+            "exit codes",
+            "quoting",
+            "arguments"
+          ],
+          "project": {
+            "slug": "automate-a-server-health-check",
+            "title": "Automate a Server Health Check",
+            "scenario": "The team runs the same checks by hand every morning.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Your first script"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Variables and quoting"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Arguments and exit codes"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Reading input"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Running scripts and PATH"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3043",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Sam Okafor, Senior Sysadmin",
+                "request": "Turn our morning checklist into one script that prints disk, memory and uptime."
+              },
+              "requirements": [
+                "Executable with a shebang",
+                "Readable output",
+                "Return an exit code"
+              ],
+              "tasks": [
+                {
+                  "title": "Write the first version",
+                  "lesson": 1
+                },
+                {
+                  "title": "Add arguments",
+                  "lesson": 2
+                },
+                {
+                  "title": "Handle exit codes",
+                  "lesson": 3
+                },
+                {
+                  "title": "Run it by name",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A working script."
+            }
+          }
+        },
+        {
+          "number": 44,
+          "title": "Conditionals and Loops",
+          "slug": "conditionals-and-loops",
+          "topics": [
+            "if",
+            "test",
+            "case",
+            "for",
+            "while",
+            "arithmetic"
+          ],
+          "project": {
+            "slug": "bulk-create-accounts-from-a-list",
+            "title": "Bulk Create Accounts From a List",
+            "scenario": "HR sends a spreadsheet of new users.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Tests and conditions"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "if and case"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "for loops"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "while loops"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Arithmetic and string comparison"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3044",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Hana Cho, HR Coordinator",
+                "request": "Create twenty user accounts from a text file, skipping any that exist."
+              },
+              "requirements": [
+                "Read one name per line",
+                "Skip existing users",
+                "Print a summary"
+              ],
+              "tasks": [
+                {
+                  "title": "Read the file in a loop",
+                  "lesson": 1
+                },
+                {
+                  "title": "Test if the user exists",
+                  "lesson": 2
+                },
+                {
+                  "title": "Create the user",
+                  "lesson": 3
+                },
+                {
+                  "title": "Summarise results",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A script and a run log."
+            }
+          }
+        },
+        {
+          "number": 45,
+          "title": "Functions and Robust Scripts",
+          "slug": "functions-and-robust-scripts",
+          "topics": [
+            "functions",
+            "set -euo pipefail",
+            "trap",
+            "logging",
+            "getopts",
+            "ShellCheck"
+          ],
+          "project": {
+            "slug": "make-a-backup-script-safe-to-run-unattended",
+            "title": "Make a Backup Script Safe to Run Unattended",
+            "scenario": "The backup script fails silently.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Functions"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Strict mode"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Error handling and trap"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Options with getopts"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Linting with ShellCheck"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3045",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Sam Okafor, Senior Sysadmin",
+                "request": "The nightly backup script sometimes fails and nobody notices. Make it report errors and clean up."
+              },
+              "requirements": [
+                "Fail loudly",
+                "Log with timestamps",
+                "Pass ShellCheck"
+              ],
+              "tasks": [
+                {
+                  "title": "Add strict mode",
+                  "lesson": 1
+                },
+                {
+                  "title": "Add logging",
+                  "lesson": 2
+                },
+                {
+                  "title": "Add cleanup",
+                  "lesson": 3
+                },
+                {
+                  "title": "Fix ShellCheck warnings",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A hardened script."
+            }
+          }
+        },
+        {
+          "number": 46,
+          "title": "Regular Expressions, sed and awk",
+          "slug": "regular-expressions-sed-and-awk",
+          "topics": [
+            "regex",
+            "grep -E",
+            "sed",
+            "awk",
+            "field processing",
+            "one-liners"
+          ],
+          "project": {
+            "slug": "summarise-log-data-for-management",
+            "title": "Summarise Log Data for Management",
+            "scenario": "Management wants a table of errors by hour.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Regular expression basics"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "grep with extended regex"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "sed substitution"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "awk fields and reports"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Combining tools"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3046",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Jo Alvarez, Support Lead",
+                "request": "Produce an errors-per-hour table from the application log."
+              },
+              "requirements": [
+                "Use awk",
+                "Sort by hour",
+                "Output as CSV"
+              ],
+              "tasks": [
+                {
+                  "title": "Match error lines",
+                  "lesson": 1
+                },
+                {
+                  "title": "Extract the hour",
+                  "lesson": 2
+                },
+                {
+                  "title": "Count with awk",
+                  "lesson": 3
+                },
+                {
+                  "title": "Format output",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A CSV report."
+            }
+          }
+        },
+        {
+          "number": 47,
+          "title": "Python for Sysadmins",
+          "slug": "python-for-sysadmins",
+          "topics": [
+            "python3",
+            "venv",
+            "files and processes",
+            "subprocess",
+            "argparse",
+            "JSON"
+          ],
+          "project": {
+            "slug": "write-a-disk-report-tool",
+            "title": "Write a Disk Report Tool",
+            "scenario": "Replace a fragile shell script with Python.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why Python for administration"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Basics"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Files and JSON"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Running commands with subprocess"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Packaging a small tool"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3047",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Sam Okafor, Senior Sysadmin",
+                "request": "Write a Python tool that reports filesystems over 80 percent full as JSON."
+              },
+              "requirements": [
+                "Use a virtual environment",
+                "Accept a threshold argument",
+                "Output valid JSON"
+              ],
+              "tasks": [
+                {
+                  "title": "Set up the environment",
+                  "lesson": 1
+                },
+                {
+                  "title": "Read disk usage",
+                  "lesson": 2
+                },
+                {
+                  "title": "Filter by threshold",
+                  "lesson": 3
+                },
+                {
+                  "title": "Output JSON",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A working tool."
+            }
+          }
+        },
+        {
+          "number": 48,
+          "title": "Git for Administrators",
+          "slug": "git-for-administrators",
+          "topics": [
+            "git",
+            "commits",
+            "branches",
+            "remotes",
+            "gitignore",
+            "config in version control"
+          ],
+          "project": {
+            "slug": "put-server-configuration-under-version-control",
+            "title": "Put Server Configuration Under Version Control",
+            "scenario": "Config changes are untracked.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why version control"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Commit and history"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Branches and merging"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Remotes"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Managing configuration with git"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3048",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Sam Okafor, Senior Sysadmin",
+                "request": "Track our scripts and config files in git with sensible commits."
+              },
+              "requirements": [
+                "Exclude secrets",
+                "Meaningful commit messages",
+                "Push to a remote"
+              ],
+              "tasks": [
+                {
+                  "title": "Initialise a repository",
+                  "lesson": 1
+                },
+                {
+                  "title": "Commit the files",
+                  "lesson": 2
+                },
+                {
+                  "title": "Branch for a change",
+                  "lesson": 3
+                },
+                {
+                  "title": "Push to a remote",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A repository with history."
+            }
+          }
+        },
+        {
+          "number": 49,
+          "title": "Ansible Basics",
+          "slug": "ansible-basics",
+          "topics": [
+            "inventory",
+            "ad-hoc commands",
+            "playbooks",
+            "modules",
+            "idempotency",
+            "YAML"
+          ],
+          "project": {
+            "slug": "configure-three-servers-with-one-playbook",
+            "title": "Configure Three Servers With One Playbook",
+            "scenario": "Three servers need identical config.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Configuration management concepts"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Inventory and SSH"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Ad-hoc commands"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Writing a playbook"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Idempotency and check mode"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3049",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Sam Okafor, Senior Sysadmin",
+                "request": "Use Ansible to install and enable chrony and a standard motd on three servers."
+              },
+              "requirements": [
+                "Inventory three hosts",
+                "Run in check mode first",
+                "Second run should change nothing"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the inventory",
+                  "lesson": 1
+                },
+                {
+                  "title": "Test connectivity",
+                  "lesson": 2
+                },
+                {
+                  "title": "Write the playbook",
+                  "lesson": 3
+                },
+                {
+                  "title": "Run twice",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A playbook and run output."
+            }
+          }
+        },
+        {
+          "number": 50,
+          "title": "Ansible Roles, Variables and Vault",
+          "slug": "ansible-roles-variables-and-vault",
+          "topics": [
+            "roles",
+            "variables",
+            "templates",
+            "handlers",
+            "vault",
+            "galaxy"
+          ],
+          "project": {
+            "slug": "build-a-reusable-web-server-role",
+            "title": "Build a Reusable Web Server Role",
+            "scenario": "Many servers need the same web setup.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Variables and facts"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Templates with Jinja2"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Handlers"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Roles"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Secrets with Ansible Vault"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3050",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "Package our web server setup as a role with variables and an encrypted password."
+              },
+              "requirements": [
+                "Parameterise with variables",
+                "Use a template",
+                "Encrypt secrets"
+              ],
+              "tasks": [
+                {
+                  "title": "Create the role",
+                  "lesson": 1
+                },
+                {
+                  "title": "Add a template",
+                  "lesson": 2
+                },
+                {
+                  "title": "Add handlers",
+                  "lesson": 3
+                },
+                {
+                  "title": "Vault a secret",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A reusable role."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "title": "Enterprise Services, Containers and Cloud",
+      "slug": "linux-enterprise-services-containers-and-cloud",
+      "shortName": "Enterprise and Cloud",
+      "icon": "Cloud",
+      "modules": [
+        {
+          "number": 51,
+          "title": "Centralised Authentication",
+          "slug": "centralised-authentication",
+          "topics": [
+            "LDAP",
+            "SSSD",
+            "Kerberos",
+            "FreeIPA",
+            "realmd",
+            "Active Directory join"
+          ],
+          "project": {
+            "slug": "join-servers-to-the-company-directory",
+            "title": "Join Servers to the Company Directory",
+            "scenario": "Admins keep local accounts on each server.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why central identity"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "LDAP concepts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "SSSD"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Joining a domain with realmd"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshooting logins"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3051",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Rosa Delgado, Security Analyst",
+                "request": "Join server app02 to the directory so staff log in with company credentials."
+              },
+              "requirements": [
+                "Use SSSD",
+                "Keep one local break-glass account",
+                "Test a directory login"
+              ],
+              "tasks": [
+                {
+                  "title": "Prepare DNS and time",
+                  "lesson": 1
+                },
+                {
+                  "title": "Join the realm",
+                  "lesson": 2
+                },
+                {
+                  "title": "Test lookups",
+                  "lesson": 3
+                },
+                {
+                  "title": "Restrict who may log in",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A joined server."
+            }
+          }
+        },
+        {
+          "number": 52,
+          "title": "Containers with Podman and Docker",
+          "slug": "containers-with-podman-and-docker",
+          "topics": [
+            "images",
+            "containers",
+            "registries",
+            "volumes",
+            "ports",
+            "rootless"
+          ],
+          "project": {
+            "slug": "run-an-app-in-a-container",
+            "title": "Run an App in a Container",
+            "scenario": "A developer wants their app packaged and run.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Containers vs VMs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Running containers"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Images and registries"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Volumes and ports"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Rootless containers"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3052",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "Run the web app as a container with a persistent volume and published port."
+              },
+              "requirements": [
+                "Pull a named image version",
+                "Persist data",
+                "Restart on boot"
+              ],
+              "tasks": [
+                {
+                  "title": "Pull the image",
+                  "lesson": 1
+                },
+                {
+                  "title": "Run it",
+                  "lesson": 2
+                },
+                {
+                  "title": "Mount a volume",
+                  "lesson": 3
+                },
+                {
+                  "title": "Run as a service",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A running container."
+            }
+          }
+        },
+        {
+          "number": 53,
+          "title": "Building Images and Compose",
+          "slug": "building-images-and-compose",
+          "topics": [
+            "Containerfile",
+            "Dockerfile",
+            "layers",
+            "compose",
+            "networks",
+            "image hygiene"
+          ],
+          "project": {
+            "slug": "containerise-a-two-tier-app",
+            "title": "Containerise a Two-Tier App",
+            "scenario": "Web and database should start together.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Building an image"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Layers and caching"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Multi-container apps with compose"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Container networking"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Image security"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3053",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "Package the app and its database to start with one command."
+              },
+              "requirements": [
+                "Write a Containerfile",
+                "Use a compose file",
+                "Do not bake in secrets"
+              ],
+              "tasks": [
+                {
+                  "title": "Write the Containerfile",
+                  "lesson": 1
+                },
+                {
+                  "title": "Build the image",
+                  "lesson": 2
+                },
+                {
+                  "title": "Write compose file",
+                  "lesson": 3
+                },
+                {
+                  "title": "Start and test",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A compose project."
+            }
+          }
+        },
+        {
+          "number": 54,
+          "title": "Virtualisation with KVM",
+          "slug": "virtualisation-with-kvm",
+          "topics": [
+            "KVM",
+            "libvirt",
+            "virsh",
+            "qcow2",
+            "bridges",
+            "cloning"
+          ],
+          "project": {
+            "slug": "host-test-vms-on-a-linux-server",
+            "title": "Host Test VMs on a Linux Server",
+            "scenario": "Developers need VMs.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Hypervisors and KVM"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Creating VMs with virt-install"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Managing with virsh"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Disks and networks"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Snapshots and cloning"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3054",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "Create three test VMs on a KVM host from a template."
+              },
+              "requirements": [
+                "Use libvirt",
+                "Clone from a base image",
+                "Document the commands"
+              ],
+              "tasks": [
+                {
+                  "title": "Check hardware support",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create base VM",
+                  "lesson": 2
+                },
+                {
+                  "title": "Clone",
+                  "lesson": 3
+                },
+                {
+                  "title": "Manage with virsh",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "Three VMs."
+            }
+          }
+        },
+        {
+          "number": 55,
+          "title": "Linux in the Cloud",
+          "slug": "linux-in-the-cloud",
+          "topics": [
+            "cloud-init",
+            "instances",
+            "key pairs",
+            "security groups",
+            "images",
+            "metadata"
+          ],
+          "project": {
+            "slug": "launch-and-secure-a-cloud-linux-instance",
+            "title": "Launch and Secure a Cloud Linux Instance",
+            "scenario": "A project needs a cloud server.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Cloud models and Linux"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Launching an instance"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "cloud-init"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Access and security groups"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Cost and lifecycle"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3055",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Elena Park, IT Director",
+                "request": "Launch a Linux instance configured by cloud-init, reachable only on SSH from the office."
+              },
+              "requirements": [
+                "Key-based login",
+                "Restrict inbound",
+                "Auto-configure with cloud-init"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose an image",
+                  "lesson": 1
+                },
+                {
+                  "title": "Write cloud-init",
+                  "lesson": 2
+                },
+                {
+                  "title": "Launch",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test and tear down",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A launched instance."
+            }
+          }
+        },
+        {
+          "number": 56,
+          "title": "Database Administration Basics",
+          "slug": "database-administration-basics",
+          "topics": [
+            "PostgreSQL",
+            "MariaDB",
+            "users and grants",
+            "backups",
+            "dump and restore",
+            "service tuning"
+          ],
+          "project": {
+            "slug": "install-and-back-up-a-database",
+            "title": "Install and Back Up a Database",
+            "scenario": "An app needs a database.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Database basics"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Installing and securing"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Users and privileges"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Backups and restores"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Basic monitoring"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3056",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "Install a database for the app, create a restricted user and schedule a backup."
+              },
+              "requirements": [
+                "Least-privilege user",
+                "Automated backup",
+                "Restore test"
+              ],
+              "tasks": [
+                {
+                  "title": "Install",
+                  "lesson": 1
+                },
+                {
+                  "title": "Create database and user",
+                  "lesson": 2
+                },
+                {
+                  "title": "Back up",
+                  "lesson": 3
+                },
+                {
+                  "title": "Restore test",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A working database."
+            }
+          }
+        },
+        {
+          "number": 57,
+          "title": "Reverse Proxies and Load Balancing",
+          "slug": "reverse-proxies-and-load-balancing",
+          "topics": [
+            "reverse proxy",
+            "HAProxy",
+            "nginx",
+            "health checks",
+            "TLS termination",
+            "balancing algorithms"
+          ],
+          "project": {
+            "slug": "balance-traffic-across-two-web-servers",
+            "title": "Balance Traffic Across Two Web Servers",
+            "scenario": "One server cannot cope.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why proxy"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "nginx as a reverse proxy"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "HAProxy basics"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Health checks"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "TLS termination"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3057",
+                "type": "CHG",
+                "priority": "High",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "Put a load balancer in front of two web servers with health checks."
+              },
+              "requirements": [
+                "Round-robin balancing",
+                "Remove failed server automatically",
+                "Terminate TLS"
+              ],
+              "tasks": [
+                {
+                  "title": "Install the proxy",
+                  "lesson": 1
+                },
+                {
+                  "title": "Add backends",
+                  "lesson": 2
+                },
+                {
+                  "title": "Add health checks",
+                  "lesson": 3
+                },
+                {
+                  "title": "Test failover",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A balanced pair."
+            }
+          }
+        },
+        {
+          "number": 58,
+          "title": "Introduction to Kubernetes for Linux Admins",
+          "slug": "introduction-to-kubernetes-for-linux-admins",
+          "topics": [
+            "pods",
+            "deployments",
+            "services",
+            "kubectl",
+            "nodes",
+            "manifests"
+          ],
+          "project": {
+            "slug": "deploy-and-scale-a-simple-app",
+            "title": "Deploy and Scale a Simple App",
+            "scenario": "A team wants to try Kubernetes.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why orchestration"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Core objects"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Using kubectl"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Writing a manifest"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshooting a pod"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3058",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Dana Fisher, Application Owner",
+                "request": "Deploy the demo app with three replicas and expose it."
+              },
+              "requirements": [
+                "Use a Deployment",
+                "Expose via a Service",
+                "Scale and verify"
+              ],
+              "tasks": [
+                {
+                  "title": "Connect to the cluster",
+                  "lesson": 1
+                },
+                {
+                  "title": "Write the manifest",
+                  "lesson": 2
+                },
+                {
+                  "title": "Apply it",
+                  "lesson": 3
+                },
+                {
+                  "title": "Scale and debug",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A running deployment."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "title": "Monitoring, Troubleshooting and Operations",
+      "slug": "linux-monitoring-troubleshooting-and-operations",
+      "shortName": "Operations",
+      "icon": "Activity",
+      "modules": [
+        {
+          "number": 59,
+          "title": "Performance Monitoring",
+          "slug": "performance-monitoring",
+          "topics": [
+            "top",
+            "vmstat",
+            "iostat",
+            "sar",
+            "free",
+            "load average"
+          ],
+          "project": {
+            "slug": "diagnose-a-slow-linux-server",
+            "title": "Diagnose a Slow Linux Server",
+            "scenario": "Users report slowness.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Reading load average"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "CPU and memory"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Disk and network I/O"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "sar and history"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Identifying bottlenecks"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3059",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Jo Alvarez, Support Lead",
+                "request": "The server is slow every afternoon. Find the bottleneck."
+              },
+              "requirements": [
+                "Collect evidence",
+                "Name the bottleneck",
+                "Propose a fix"
+              ],
+              "tasks": [
+                {
+                  "title": "Collect baseline",
+                  "lesson": 1
+                },
+                {
+                  "title": "Check CPU and memory",
+                  "lesson": 2
+                },
+                {
+                  "title": "Check disk",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write findings",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A performance report."
+            }
+          }
+        },
+        {
+          "number": 60,
+          "title": "Performance Tuning and Resource Limits",
+          "slug": "performance-tuning-and-resource-limits",
+          "topics": [
+            "sysctl",
+            "cgroups",
+            "ulimit",
+            "systemd resource control",
+            "swappiness",
+            "I/O schedulers"
+          ],
+          "project": {
+            "slug": "limit-a-noisy-service",
+            "title": "Limit a Noisy Service",
+            "scenario": "A batch job starves others.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Tuning principles"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "sysctl"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "ulimit"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "cgroups and systemd"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Measuring changes"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "CHG-3060",
+                "type": "CHG",
+                "priority": "Normal",
+                "requester": "Sam Okafor, Senior Sysadmin",
+                "request": "Cap the batch job's CPU and memory without stopping it."
+              },
+              "requirements": [
+                "Use systemd limits",
+                "Measure before and after",
+                "Persist"
+              ],
+              "tasks": [
+                {
+                  "title": "Baseline",
+                  "lesson": 1
+                },
+                {
+                  "title": "Set limits",
+                  "lesson": 2
+                },
+                {
+                  "title": "Verify",
+                  "lesson": 3
+                },
+                {
+                  "title": "Document",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "Limits applied."
+            }
+          }
+        },
+        {
+          "number": 61,
+          "title": "Monitoring and Alerting",
+          "slug": "monitoring-and-alerting",
+          "topics": [
+            "Prometheus",
+            "node_exporter",
+            "Grafana",
+            "Nagios",
+            "thresholds",
+            "alert fatigue"
+          ],
+          "project": {
+            "slug": "set-up-basic-server-monitoring",
+            "title": "Set Up Basic Server Monitoring",
+            "scenario": "No monitoring exists.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What to monitor"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Exporters and metrics"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Dashboards"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Alerts and thresholds"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "On-call basics"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3061",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Elena Park, IT Director",
+                "request": "Monitor CPU, memory and disk on all servers and alert when disk passes 85 percent."
+              },
+              "requirements": [
+                "Install exporter",
+                "Dashboard",
+                "Alert rule"
+              ],
+              "tasks": [
+                {
+                  "title": "Install exporter",
+                  "lesson": 1
+                },
+                {
+                  "title": "Collect metrics",
+                  "lesson": 2
+                },
+                {
+                  "title": "Make dashboard",
+                  "lesson": 3
+                },
+                {
+                  "title": "Trigger a test alert",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "Monitoring with an alert."
+            }
+          }
+        },
+        {
+          "number": 62,
+          "title": "Troubleshooting Method and Recovery",
+          "slug": "troubleshooting-method-and-recovery",
+          "topics": [
+            "methodology",
+            "single-user mode",
+            "chroot",
+            "live ISO",
+            "fsck",
+            "root password reset"
+          ],
+          "project": {
+            "slug": "recover-a-server-with-a-lost-root-password",
+            "title": "Recover a Server With a Lost Root Password",
+            "scenario": "Nobody knows the root password.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "A repeatable method"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Rescue mode and live media"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Reset a lost root password"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Repair filesystems and bootloaders"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Writing post-incident notes"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3062",
+                "type": "INC",
+                "priority": "Critical",
+                "requester": "Sam Okafor, Senior Sysadmin",
+                "request": "The admin left and we cannot get in. Regain access and reset credentials properly."
+              },
+              "requirements": [
+                "Use supported recovery",
+                "Document actions",
+                "Restore normal security"
+              ],
+              "tasks": [
+                {
+                  "title": "Boot to rescue",
+                  "lesson": 1
+                },
+                {
+                  "title": "Reset password",
+                  "lesson": 2
+                },
+                {
+                  "title": "Relabel for SELinux if needed",
+                  "lesson": 3
+                },
+                {
+                  "title": "Verify and document",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "Regained access."
+            }
+          }
+        },
+        {
+          "number": 63,
+          "title": "Backup, Disaster Recovery and High Availability",
+          "slug": "backup-disaster-recovery-and-high-availability",
+          "topics": [
+            "RPO and RTO",
+            "bare metal restore",
+            "snapshots",
+            "failover",
+            "keepalived",
+            "runbooks"
+          ],
+          "project": {
+            "slug": "write-and-test-a-recovery-runbook",
+            "title": "Write and Test a Recovery Runbook",
+            "scenario": "Leadership wants proof we can recover.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "RPO and RTO"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Backup tiers"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Restore drills"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Failover with keepalived"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Runbooks"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3063",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Elena Park, IT Director",
+                "request": "Document and test how to rebuild the web server from backup in under two hours."
+              },
+              "requirements": [
+                "Define RPO and RTO",
+                "Time the restore",
+                "Update the runbook"
+              ],
+              "tasks": [
+                {
+                  "title": "Define targets",
+                  "lesson": 1
+                },
+                {
+                  "title": "Restore to new host",
+                  "lesson": 2
+                },
+                {
+                  "title": "Time it",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write the runbook",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A tested runbook."
+            }
+          }
+        },
+        {
+          "number": 64,
+          "title": "Documentation, Change Management and Tickets",
+          "slug": "documentation-change-management-and-tickets",
+          "topics": [
+            "ITIL",
+            "change requests",
+            "runbooks",
+            "tickets",
+            "post-incident review",
+            "communication"
+          ],
+          "project": {
+            "slug": "write-a-change-request-and-post-incident-review",
+            "title": "Write a Change Request and Post-Incident Review",
+            "scenario": "A change caused an outage.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Documenting well"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Change management"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Ticket quality"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Post-incident reviews"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Communicating with non-technical staff"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3064",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Elena Park, IT Director",
+                "request": "Write the change record and review for last week's failed update."
+              },
+              "requirements": [
+                "Timeline",
+                "Root cause",
+                "Actions to prevent repeat"
+              ],
+              "tasks": [
+                {
+                  "title": "Gather facts",
+                  "lesson": 1
+                },
+                {
+                  "title": "Build timeline",
+                  "lesson": 2
+                },
+                {
+                  "title": "Find root cause",
+                  "lesson": 3
+                },
+                {
+                  "title": "Write actions",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A review document."
+            }
+          }
+        },
+        {
+          "number": 65,
+          "title": "Capstone: Build and Operate a Production Server",
+          "slug": "capstone-build-and-operate-a-production-server",
+          "topics": [
+            "end-to-end build",
+            "hardening",
+            "monitoring",
+            "backups",
+            "documentation",
+            "interview prep"
+          ],
+          "project": {
+            "slug": "deliver-a-production-ready-web-server",
+            "title": "Deliver a Production-Ready Web Server",
+            "scenario": "Combine everything.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Requirements and planning"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Build and harden"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Deploy services"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Monitor and back up"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Handover documentation and certification map"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3065",
+                "type": "REQ",
+                "priority": "High",
+                "requester": "Elena Park, IT Director",
+                "request": "Build a production web server: hardened, monitored, backed up and documented."
+              },
+              "requirements": [
+                "Meet the baseline",
+                "Automate setup",
+                "Prove backup and restore"
+              ],
+              "tasks": [
+                {
+                  "title": "Plan",
+                  "lesson": 1
+                },
+                {
+                  "title": "Build and harden",
+                  "lesson": 2
+                },
+                {
+                  "title": "Deploy and monitor",
+                  "lesson": 3
+                },
+                {
+                  "title": "Back up and document",
+                  "lesson": 4
+                }
+              ],
+              "apps": [
+                "terminal"
+              ],
+              "deliverable": "A delivered server and handover pack."
+            }
+          }
+        }
+      ]
+    }
+  ]
 }
