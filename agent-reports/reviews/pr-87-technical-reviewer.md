@@ -1,0 +1,5 @@
+[technical-reviewer] verdict: PASS
+commit: c46fb3e2f6f7335349d6db46967c8e9bda20d477
+
+Cloud module 1, What Is Cloud Computing. File name, heading and all 5 lesson titles match `cloud-administration.json` module 1; every lesson has all four sections; no diagrams. NIST SP 800-145's five characteristics, IaaS/PaaS/SaaS split, CapEx/OpEx, scale up vs out, Azure/AWS equivalents, Azure Local (formerly Azure Stack HCI), and the `az`/`aws` commands (`az vm create --image Ubuntu2204`, `az webapp create --runtime "NODE:20-lts"`, `az vm deallocate`, `az account list-locations`, `aws sts get-caller-identity`, `aws ec2 describe-regions`) are correct and current; the lesson rightly warns that image and runtime names change. A VM stopped inside the OS still being billed is correct per Azure docs. Beginner-friendly, no invented statistics.
+- Non-blocking: Lesson 3 says most breaches come from customer-side misconfiguration; that is a widely repeated claim with no source given. Consider softening to 'many'.
