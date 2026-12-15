@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: bfe3184a93107a1b112bc20334300dfc5969d22f
+commit: bbe5c1d33d2133841ebe8ae6ca6b5db66dcd0e22
 
-- lib/path/curricula/cybersecurity.json and backlog tick: data only. No secrets, scripts, HTML or links. Leaked-key and supply-chain topics are defensive.
+Curriculum JSON only: plain text data, no HTML, scripts, URLs or secrets. No code, auth or dependency changes.

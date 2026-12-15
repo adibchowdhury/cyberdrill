@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: d0ca8d73e35bcf914d58e961c003ec1d96478227
+commit: 4ee7b891f8fa1eb060d86dbe7a6685ba3b83aa97
 
-- lib/path/curricula/linux-administration.json: data only. No secrets, scripts, HTML or links found. Secret-handling topics (Ansible Vault, no secrets in images) teach the safe practice.
+Curriculum JSON only: plain text data, no HTML, scripts, URLs or secrets. No code, auth or dependency changes.

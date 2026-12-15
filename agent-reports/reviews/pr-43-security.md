@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 2666efc972c1067fca00cbb2b880d3aa3954cc19
+commit: 7a14c1a9292e77b88058d2e9152bcaa32f9e46da
 
-- lib/path/curricula/cloud-administration.json: data only. No secrets, scripts, HTML or links found. Secrets/Key Vault modules teach rotation and keeping secrets out of code.
+Curriculum JSON only: plain text data, no HTML, scripts, URLs or secrets. No code, auth or dependency changes.

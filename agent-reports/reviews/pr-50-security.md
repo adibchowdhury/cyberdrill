@@ -1,5 +1,5 @@
 [security] verdict: PASS
-commit: 9bab708127958c10b53baa53d1251fc190438489
+commit: 3aae8f951bbcb34234ee90bf26f56af45b61f0f8
 
-- Simulator only (lib/sim). New pipeline.ts is a hand-written PowerShell expression interpreter; evaluate() does not use JS eval/Function, no network, fs or process.env access, no dangerouslySetInnerHTML. No auth files, secrets or dependencies touched.
-- Note: the interpreter parses learner-typed text only inside the browser sandbox of the simulator; nothing server-side.
+- The new PowerShell pipeline in lib/sim runs in the browser as a tokenizer and interpreter over simulated state. No eval, Function, innerHTML or network access found.
+- Tests added. No secrets, no auth code, no dependencies.
