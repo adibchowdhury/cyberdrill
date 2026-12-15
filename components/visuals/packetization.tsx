@@ -1,121 +1,63 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { StepControls, usePlayback, VisualFrame } from "@/components/visuals/frame";
+import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapTag, type MapZone } from "@/components/visuals/network-map";
 
-const steps = [
-  "One file, not yet split.",
-  "The file is split into packets 1 through 6.",
-  "Odd packets take path A. Even packets take path B.",
-  "They arrive out of order: 1, 3, 2, 5, 4. Packet 6 is lost.",
-  "Only packet 6 is resent.",
-  "The destination puts packets 1 through 6 back in order.",
+// One file, four packets: they take different routes, arrive out of order and are put back in order.
+const nodes: MapNode[] = [
+  { id: "laptop", glyph: "laptop", label: "Laptop", wide: { x: 55, y: 150 }, narrow: { x: 170, y: 40 } },
+  { id: "r1", glyph: "router", label: "Router", wide: { x: 185, y: 150 }, narrow: { x: 170, y: 140 } },
+  { id: "ra", glyph: "router", label: "Router", wide: { x: 320, y: 70 }, narrow: { x: 85, y: 232 } },
+  { id: "rb", glyph: "router", label: "Router", wide: { x: 320, y: 230 }, narrow: { x: 255, y: 232 } },
+  { id: "rc", glyph: "router", label: "Router", wide: { x: 455, y: 70 }, narrow: { x: 85, y: 336 } },
+  { id: "rd", glyph: "router", label: "Router", wide: { x: 455, y: 230 }, narrow: { x: 255, y: 336 } },
+  { id: "r2", glyph: "router", label: "Router", wide: { x: 590, y: 150 }, narrow: { x: 170, y: 428 } },
+  { id: "server", glyph: "server", label: "Server", wide: { x: 705, y: 150 }, narrow: { x: 170, y: 520 } },
 ];
 
-function Chip({ n, tone = "normal" }: { n: number | string; tone?: "normal" | "lost" | "resent" | "ok" }) {
-  const toneClass =
-    tone === "lost"
-      ? "border-danger text-danger"
-      : tone === "resent"
-        ? "border-warning text-warning-text"
-        : tone === "ok"
-          ? "border-success text-success-text"
-          : "border-accent text-accent";
-  return (
-    <span className={`inline-flex h-8 min-w-8 items-center justify-center rounded-md border px-1 text-[13px] font-semibold ${toneClass}`}>
-      {n}
-    </span>
-  );
-}
+const links: MapLink[] = [
+  { from: "laptop", to: "r1" },
+  { from: "r1", to: "ra" },
+  { from: "r1", to: "rb" },
+  { from: "ra", to: "rc" },
+  { from: "rb", to: "rd" },
+  { from: "ra", to: "rd" },
+  { from: "rc", to: "r2" },
+  { from: "rd", to: "r2" },
+  { from: "r2", to: "server" },
+];
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
-      <span className="text-[13px] text-muted">{label}</span>
-      <div className="flex flex-wrap gap-1">{children}</div>
-    </div>
-  );
-}
+const zones: MapZone[] = [
+  { label: "Internet", tone: "internet", wide: { x: 140, y: 14, w: 500, h: 272 }, narrow: { x: 24, y: 96, w: 292, h: 380 } },
+];
+
+const label = "Packets of one file";
+const speed = 110;
+const flows: MapFlow[] = [
+  { path: ["laptop", "r1", "ra", "rc", "r2", "server"], text: "1", color: COLORS.blue, label, at: 0, speed },
+  { path: ["laptop", "r1", "ra", "rd", "r2", "server"], text: "2", color: COLORS.blue, label, at: 0.5, speed },
+  { path: ["laptop", "r1", "rb", "rd", "r2", "server"], text: "3", color: COLORS.blue, label, at: 1, speed },
+  { path: ["laptop", "r1", "ra", "rc", "r2", "server"], text: "4", color: COLORS.blue, label, at: 1.5, speed },
+];
+
+// On the desktop layout, packets arrive in the order 1, 3, 2, 4.
+const tags: MapTag[] = [
+  { node: "laptop", text: "File split into 4 packets", place: "below", color: COLORS.blue, from: 0, to: 2.4, shift: { x: 50, y: 0 }, narrowShift: { x: 105, y: -38 } },
+  { node: "server", text: "Arrived 1, 3, 2, 4", place: "below", color: COLORS.amber, from: 7.6, to: 11.5, shift: { x: -40, y: 0 } },
+  { node: "server", text: "Put back in order: 1 2 3 4", place: "below", color: COLORS.green, from: 9, to: 11.5, shift: { x: -60, y: 24 }, narrowShift: { x: 0, y: 24 } },
+];
 
 export function Packetization() {
-  const { active, reduced, replayKey } = usePlayback();
-  const [step, setStep] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [seenReplay, setSeenReplay] = useState(replayKey);
-  if (seenReplay !== replayKey) {
-    setSeenReplay(replayKey);
-    setStep(0);
-    setPlaying(!reduced);
-  }
-  const playingNow = playing && !reduced;
-
-  useEffect(() => {
-    if (!playingNow || !active || step >= steps.length - 1) return;
-    const id = window.setTimeout(() => setStep((value) => Math.min(steps.length - 1, value + 1)), 900);
-    return () => window.clearTimeout(id);
-  }, [playingNow, active, step]);
-
-  function go(next: number) {
-    setPlaying(false);
-    setStep(next);
-  }
-
   return (
-    <VisualFrame
-      animated
-      title="Packets on the move"
-      caption="Packets can take different paths, arrive out of order, and be resent one at a time."
-      description="A file splits into six numbered packets. They travel on two paths, arrive out of order, one packet is lost and resent, then they are reassembled in order. Back, Next, and Play step through it."
-    >
-      <StepControls
-        step={step}
-        total={steps.length}
-        onBack={() => go(Math.max(0, step - 1))}
-        onNext={() => go(Math.min(steps.length - 1, step + 1))}
-        playing={playingNow}
-        playDisabled={reduced}
-        onTogglePlay={() => setPlaying((value) => !value)}
-      />
-      <div className="mt-3 grid gap-2">
-        <Row label="Source">{step === 0 ? <Chip n="File" /> : [1, 2, 3, 4, 5, 6].map((n) => <Chip key={n} n={n} />)}</Row>
-        <Row label="Path A">
-          {step >= 2 && step < 5 ? (
-            <>
-              <Chip n={1} />
-              <Chip n={3} />
-              <Chip n={5} />
-              {step === 4 ? <Chip n={6} tone="resent" /> : null}
-            </>
-          ) : (
-            <span className="text-[13px] text-muted">Idle</span>
-          )}
-        </Row>
-        <Row label="Path B">
-          {step === 2 ? (
-            <>
-              <Chip n={2} />
-              <Chip n={4} />
-              <Chip n={6} />
-            </>
-          ) : step === 3 ? (
-            <>
-              <Chip n={2} />
-              <Chip n={4} />
-              <Chip n={6} tone="lost" />
-            </>
-          ) : (
-            <span className="text-[13px] text-muted">{step > 3 ? "Packet 6 left this path" : "Idle"}</span>
-          )}
-        </Row>
-        <Row label="Destination">
-          {step < 3 ? <span className="text-[13px] text-muted">Waiting</span> : null}
-          {step === 3 || step === 4 ? [1, 3, 2, 5, 4].map((n) => <Chip key={n} n={n} />) : null}
-          {step === 5 ? [1, 2, 3, 4, 5, 6].map((n) => <Chip key={n} n={n} tone="ok" />) : null}
-        </Row>
-      </div>
-      <p aria-live="polite" className="mt-3 text-sm text-foreground">
-        {steps[step]}
-      </p>
-    </VisualFrame>
+    <NetworkMap
+      title="One file, many packets"
+      description="A laptop splits a file into four numbered packets. They cross the internet by different routes, arrive at the server out of order, and are put back in order."
+      nodes={nodes}
+      links={links}
+      zones={zones}
+      flows={flows}
+      tags={tags}
+      loop={11.5}
+      size={{ wide: [760, 330], narrow: [340, 610] }}
+    />
   );
 }

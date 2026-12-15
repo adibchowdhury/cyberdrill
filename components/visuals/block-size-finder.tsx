@@ -1,134 +1,66 @@
 "use client";
 
-import { useId, useState } from "react";
-import { VisualFrame } from "@/components/visuals/frame";
-import { broadcastOf, formatIp, networkOf, parseIp } from "@/components/visuals/ipv4-math";
+import { AnimatedFigure, COLORS, Glow, INK, Label, Move, Dot, Show } from "@/components/visuals/anim";
 
-const field =
-  "mt-1 w-full rounded-md border border-line bg-background px-2 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+// /26: block size 64. A host drops onto the number line and lands inside its block.
+const BLOCK = 64;
+const HOSTS = [
+  { last: 77, color: COLORS.blue },
+  { last: 200, color: COLORS.green },
+];
+const PHASE = 4.4;
+const LOOP = PHASE * HOSTS.length;
 
 export function BlockSizeFinder() {
-  const addressId = useId();
-  const prefixId = useId();
-  const [addressText, setAddressText] = useState("192.168.10.77");
-  const [prefix, setPrefix] = useState(26);
-
-  const address = parseIp(addressText);
-  const network = address === null ? 0 : networkOf(address, prefix);
-  const broadcast = address === null ? 0 : broadcastOf(address, prefix);
-
-  // The "interesting" octet is the first one whose mask is not 255. For /8, /16 and /24
-  // that octet has mask 0 (block size 256); for /32 there is none.
-  const octetIndex = Math.floor(prefix / 8);
-  const maskValue = prefix >= 32 ? 255 : 256 - 2 ** (8 - (prefix % 8));
-  const block = 256 - maskValue;
-  const hostOctet = address === null || prefix >= 32 ? 0 : Math.floor(address / 2 ** (8 * (3 - octetIndex))) % 256;
-  const lower = Math.floor(hostOctet / block) * block;
-  const upper = lower + block;
-  const nearby = [lower - block, lower, upper].filter((value) => value >= 0 && value < 256);
-  const octetName = ["first", "second", "third", "fourth"][octetIndex] ?? "";
-  const prefixes = Array.from({ length: 32 }, (_, i) => i + 1);
-
   return (
-    <VisualFrame
-      title="Block size finder"
-      caption="Block size = 256 − the mask value in the interesting octet. Subnets start at multiples of the block size."
-      description="Enter an IPv4 address and a prefix length. The diagram finds the interesting octet, where the mask is not 255, works out the block size as 256 minus the mask value, shows the multiples of the block size around the host value, then gives the network address, broadcast address and usable range. For example 192.168.10.77/26 has block size 64, network 192.168.10.64, broadcast 192.168.10.127 and usable range .65 to .126. 10.20.37.5/22 has block size 4 in the third octet, network 10.20.36.0 and broadcast 10.20.39.255."
+    <AnimatedFigure
+      title="Block size: find the network and broadcast"
+      description="For a /26 the mask's last octet is 192, so the block size is 256 minus 192, which is 64. Subnets start at 0, 64, 128 and 192. The host 10.0.10.77 falls in the block from 64 to 127: network 10.0.10.64, broadcast 10.0.10.127, usable 65 to 126. The host 10.0.10.200 falls in the block from 192 to 255."
+      size={{ wide: [720, 260], narrow: [340, 300] }}
+      loop={LOOP}
     >
-      <div className="grid gap-3 min-[640px]:grid-cols-2">
-        <label htmlFor={addressId} className="text-[13px] font-medium text-foreground">
-          IPv4 address
-          <input
-            id={addressId}
-            className={`${field} font-mono`}
-            inputMode="decimal"
-            autoComplete="off"
-            value={addressText}
-            onChange={(event) => setAddressText(event.target.value)}
-            aria-invalid={address === null}
-          />
-        </label>
-        <label htmlFor={prefixId} className="text-[13px] font-medium text-foreground">
-          Prefix length
-          <select id={prefixId} className={field} value={prefix} onChange={(event) => setPrefix(Number(event.target.value))}>
-            {prefixes.map((p) => (
-              <option key={p} value={p}>
-                /{p}
-              </option>
+      {(narrow) => {
+        const x0 = narrow ? 20 : 60;
+        const x1 = narrow ? 320 : 660;
+        const lineY = narrow ? 150 : 130;
+        const at = (n: number) => x0 + ((x1 - x0) * n) / 256;
+        return (
+          <>
+            <Label x={(x0 + x1) / 2} y={24} text="/26 → mask .192 → block size 256 − 192 = 64" size={narrow ? 12 : 13.5} mono />
+            {[0, 1, 2, 3].map((b) => (
+              <rect key={b} x={at(b * BLOCK) + 1} y={lineY - 16} width={at(BLOCK) - at(0) - 2} height={32} rx={6} fill={INK.box} stroke={INK.boxEdge} />
             ))}
-          </select>
-        </label>
-      </div>
-
-      {address === null ? (
-        <p className="mt-3 text-[13px] text-danger" role="alert">
-          Enter a valid IPv4 address such as 192.168.10.77.
-        </p>
-      ) : (
-        <div className="mt-3 grid gap-2" aria-live="polite">
-          {prefix >= 32 ? (
-            <div className="rounded-lg border border-line bg-background px-3 py-2 text-[13px] leading-5 text-foreground">
-              A /32 is a single address, so there is no block to find: the network, the host and the broadcast are all{" "}
-              <span className="font-mono">{formatIp(address)}</span>.
-            </div>
-          ) : (
-            <>
-              <ol className="grid gap-2 text-[13px] leading-5 text-foreground">
-                <li className="rounded-lg border border-line bg-background px-3 py-2">
-                  <span className="font-medium">1. Interesting octet:</span> the {octetName} octet.{" "}
-                  {prefix % 8 === 0
-                    ? `The mask there is 0 (the previous octets are all 255), so the block size is 256.`
-                    : `The mask there is ${maskValue}, neither 255 nor 0.`}
-                </li>
-                <li className="rounded-lg border border-line bg-background px-3 py-2">
-                  <span className="font-medium">2. Block size:</span> 256 − {maskValue} = <span className="font-mono">{block}</span>.
-                </li>
-                <li className="rounded-lg border border-line bg-background px-3 py-2">
-                  <span className="font-medium">3. Find the block:</span> the {octetName} octet of the address is{" "}
-                  <span className="font-mono">{hostOctet}</span>. Multiples of {block} near it:{" "}
-                  <span className="font-mono">{nearby.join(", ")}</span>
-                  {upper < 256 ? "" : " (the next one would be 256, the end of the octet)"}. {hostOctet} sits between{" "}
-                  <span className="font-mono">{lower}</span> and <span className="font-mono">{upper}</span>.
-                </li>
-              </ol>
-              <div className="flex gap-1 overflow-x-auto pb-1" aria-hidden="true">
-                {nearby.map((value) => (
-                  <span
-                    key={value}
-                    className={`min-w-14 rounded border px-2 py-1 text-center font-mono text-[13px] ${
-                      value === lower ? "border-accent bg-selected text-foreground" : "border-line bg-background text-muted"
-                    }`}
-                  >
-                    {value}
-                  </span>
-                ))}
-                {upper >= 256 ? <span className="min-w-14 rounded border border-line bg-background px-2 py-1 text-center font-mono text-[13px] text-muted">256</span> : null}
-              </div>
-              <dl className="grid gap-2 text-[13px] min-[640px]:grid-cols-3">
-                <div className="rounded-lg border border-line bg-background px-3 py-2">
-                  <dt className="text-muted">Network address</dt>
-                  <dd className="font-mono text-foreground">
-                    {formatIp(network)}/{prefix}
-                  </dd>
-                </div>
-                <div className="rounded-lg border border-line bg-background px-3 py-2">
-                  <dt className="text-muted">Broadcast address</dt>
-                  <dd className="font-mono text-foreground">{formatIp(broadcast)}</dd>
-                </div>
-                <div className="rounded-lg border border-success bg-background px-3 py-2">
-                  <dt className="text-muted">Usable range</dt>
-                  <dd className="font-mono text-success-text">
-                    {prefix === 31 ? `${formatIp(network)} – ${formatIp(broadcast)}` : `${formatIp(network + 1)} – ${formatIp(broadcast - 1)}`}
-                  </dd>
-                </div>
-              </dl>
-              {prefix === 31 ? (
-                <p className="text-[13px] text-muted">A /31 has no network or broadcast address: both addresses are usable on a point-to-point link (RFC 3021).</p>
-              ) : null}
-            </>
-          )}
-        </div>
-      )}
-    </VisualFrame>
+            {[0, 64, 128, 192, 256].map((n) => (
+              <g key={n}>
+                <line x1={at(n)} y1={lineY - 22} x2={at(n)} y2={lineY + 22} stroke={INK.muted} strokeWidth={1.5} />
+                <Label x={at(n)} y={lineY + 38} text={String(n)} size={12} mono />
+              </g>
+            ))}
+            {HOSTS.map((host, i) => {
+              const from = i * PHASE;
+              const start = Math.floor(host.last / BLOCK) * BLOCK;
+              const end = start + BLOCK - 1;
+              const land = from + 1.2;
+              const ix = at(host.last);
+              return (
+                <g key={host.last}>
+                  <Glow x={at(start) + 1} y={lineY - 16} w={at(BLOCK) - at(0) - 2} h={32} from={land} to={from + PHASE} color={host.color} rx={6} />
+                  <Move points={[{ x: ix, y: 52 }, { x: ix, y: lineY }]} from={from + 0.2} to={land} hold={PHASE - 1.4}>
+                    <Dot color={host.color} />
+                  </Move>
+                  <Show from={from} to={from + PHASE}>
+                    <Label x={ix} y={narrow ? 66 : 50} text={`host 10.0.10.${host.last}`} size={12} color={host.color} mono anchor={narrow && host.last > 128 ? "end" : narrow ? "start" : "middle"} />
+                  </Show>
+                  <Show from={land + 0.4} to={from + PHASE}>
+                    <Label x={(x0 + x1) / 2} y={lineY + 70} text={`network 10.0.10.${start} · broadcast 10.0.10.${end}`} size={narrow ? 11.5 : 13} color={host.color} mono />
+                    <Label x={(x0 + x1) / 2} y={lineY + 90} text={`usable .${start + 1} to .${end - 1}`} size={12} color={INK.muted} mono />
+                  </Show>
+                </g>
+              );
+            })}
+          </>
+        );
+      }}
+    </AnimatedFigure>
   );
 }

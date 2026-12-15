@@ -1,58 +1,50 @@
 "use client";
 
-import { useState } from "react";
-import { Detail, VisualFrame } from "@/components/visuals/frame";
+import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapZone } from "@/components/visuals/network-map";
 
-const parts = [
-  { id: "outlet", floor: "Desks", name: "Wall outlet", purpose: "Where the desk device plugs in. The permanent cabling starts here." },
-  { id: "run", floor: "Walls", name: "Cable run", purpose: "Permanent cable in the walls, from the outlet to the floor wiring closet." },
-  { id: "panel", floor: "IDF", name: "Patch panel", purpose: "Termination point for the permanent cabling, in the floor telecommunications room (IDF)." },
-  { id: "cord", floor: "IDF", name: "Patch cord", purpose: "A short cord from the patch panel to the switch. Moving a user usually means moving this cord." },
-  { id: "switch", floor: "IDF", name: "Switch", purpose: "Connects the devices on this floor to the LAN." },
-  { id: "backbone", floor: "Backbone", name: "Backbone to the MDF", purpose: "Links this floor IDF back to the main distribution frame (MDF)." },
+// Desk → wall outlet → permanent cable → patch panel → switch → backbone to the main room.
+const nodes: MapNode[] = [
+  { id: "pc", glyph: "host", label: "PC", wide: { x: 70, y: 90 }, narrow: { x: 70, y: 52 } },
+  { id: "phone", glyph: "phone", label: "IP phone", wide: { x: 70, y: 250 }, narrow: { x: 250, y: 52 } },
+  { id: "o1", glyph: "outlet", label: "Wall outlet", detail: "2-14A", mono: true, wide: { x: 190, y: 90 }, narrow: { x: 70, y: 190 } },
+  { id: "o2", glyph: "outlet", label: "Wall outlet", detail: "2-14B", mono: true, wide: { x: 190, y: 250 }, narrow: { x: 250, y: 190 } },
+  { id: "patch", glyph: "patchpanel", label: "Patch panel", wide: { x: 380, y: 170 }, narrow: { x: 160, y: 314 } },
+  { id: "access", glyph: "switch", label: "Access switch", wide: { x: 500, y: 170 }, narrow: { x: 160, y: 446 } },
+  { id: "core", glyph: "switch", label: "Core switch", wide: { x: 650, y: 100 }, narrow: { x: 100, y: 580 } },
+  { id: "router", glyph: "router", label: "Router", wide: { x: 650, y: 250 }, narrow: { x: 240, y: 580 } },
+];
+
+const links: MapLink[] = [
+  { from: "pc", to: "o1", label: "patch cord" },
+  { from: "phone", to: "o2" },
+  { from: "o1", to: "patch", label: "in the walls" },
+  { from: "o2", to: "patch" },
+  { from: "patch", to: "access", label: "patch cord" },
+  { from: "access", to: "core", kind: "fiber", label: "backbone" },
+  { from: "core", to: "router" },
+];
+
+const zones: MapZone[] = [
+  { label: "Office, floor 2", tone: "lan", wide: { x: 14, y: 14, w: 230, h: 316 }, narrow: { x: 8, y: 8, w: 324, h: 250 } },
+  { label: "Wiring closet (IDF)", tone: "closet", wide: { x: 312, y: 84, w: 260, h: 166 }, narrow: { x: 40, y: 270, w: 260, h: 222 } },
+  { label: "Main room (MDF)", tone: "lan2", wide: { x: 590, y: 14, w: 120, h: 316 }, narrow: { x: 8, y: 520, w: 324, h: 118 } },
+];
+
+const flows: MapFlow[] = [
+  { path: ["pc", "o1", "patch", "access", "core", "router"], color: COLORS.blue, label: "PC traffic", at: 0, speed: 150, roundTrip: true },
+  { path: ["phone", "o2", "patch", "access", "core"], color: COLORS.green, label: "Phone call", at: 2.6, speed: 150 },
 ];
 
 export function StructuredCabling() {
-  const [selected, setSelected] = useState("outlet");
-  const part = parts.find((item) => item.id === selected) ?? parts[0];
-  const floors = ["Desks", "Walls", "IDF", "Backbone"];
-
   return (
-    <VisualFrame
-      title="Structured cabling"
-      caption="Permanent cabling stays in the walls. Changes are made with patch cords in the closet."
-      description="A building cross-section from desk wall outlets, through cable runs, to a patch panel in the floor IDF, then patch cords, a switch, and a backbone to the MDF. Choosing a part shows its name and purpose."
-    >
-      <div className="mx-auto grid w-full max-w-lg overflow-hidden rounded-lg border border-line">
-        {floors.map((floor) => (
-          <div key={floor} className="border-b border-line bg-background p-2 last:border-b-0">
-            <p className="px-1 text-[13px] font-medium text-muted">{floor}</p>
-            <div className="mt-1 grid gap-1">
-              {parts
-                .filter((item) => item.floor === floor)
-                .map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={item.id === selected}
-                    onClick={() => setSelected(item.id)}
-                    className={`cursor-pointer rounded-md border px-3 py-2 text-left text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface min-h-11 ${
-                      item.id === selected ? "border-accent bg-selected text-foreground" : "border-line text-foreground"
-                    }`}
-                  >
-                    {item.name}
-                  </button>
-                ))}
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-3" aria-live="polite">
-        <Detail>
-          <span className="font-semibold">{part.name}. </span>
-          {part.purpose}
-        </Detail>
-      </div>
-    </VisualFrame>
+    <NetworkMap
+      title="From the desk to the main room"
+      description="A PC and an IP phone plug into labelled wall outlets. Permanent cable runs inside the walls to a patch panel in the wiring closet, where short patch cords connect to the access switch. A fiber backbone links the closet to the core switch and router in the main room."
+      nodes={nodes}
+      links={links}
+      zones={zones}
+      flows={flows}
+      size={{ wide: [724, 344], narrow: [340, 646] }}
+    />
   );
 }

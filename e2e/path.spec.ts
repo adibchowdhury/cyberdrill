@@ -64,8 +64,9 @@ test("lesson progress is stored in the browser, not the server", async ({ page, 
   await fresh.close();
 });
 
-test("a lesson shows its interactive diagram, not the placeholder", async ({ page }) => {
+test("a lesson shows its animated diagram, not the placeholder", async ({ page }) => {
   await page.goto("/path/network-engineering/networking-foundations/subnetting/lessons/lesson-4");
-  await expect(page.getByText("VLSM allocator").first()).toBeVisible();
+  await expect(page.getByText("VLSM: biggest subnets first").first()).toBeVisible();
+  await expect(page.locator("article figure svg").first()).toBeVisible();
   await expect(page.getByText("{{visual:", { exact: false })).toHaveCount(0);
 });

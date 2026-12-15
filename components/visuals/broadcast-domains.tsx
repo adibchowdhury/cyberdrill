@@ -1,97 +1,64 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePlayback, VisualFrame } from "@/components/visuals/frame";
+import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapTag, type MapZone } from "@/components/visuals/network-map";
 
-const hosts = [
-  { id: "H1", group: "a" },
-  { id: "H2", group: "a" },
-  { id: "H3", group: "a" },
-  { id: "H4", group: "b" },
-  { id: "H5", group: "b" },
-  { id: "H6", group: "b" },
+// A broadcast reaches every device behind its switch, and stops at the router.
+const nodes: MapNode[] = [
+  { id: "a1", glyph: "host", label: "PC", wide: { x: 70, y: 65 }, narrow: { x: 55, y: 62 } },
+  { id: "a2", glyph: "laptop", label: "Laptop", wide: { x: 70, y: 235 }, narrow: { x: 170, y: 62 } },
+  { id: "a3", glyph: "printer", label: "Printer", wide: { x: 200, y: 262 }, narrow: { x: 285, y: 62 } },
+  { id: "sw1", glyph: "switch", label: "Switch", wide: { x: 200, y: 150 }, narrow: { x: 170, y: 152 } },
+  { id: "router", glyph: "router", label: "Router", wide: { x: 360, y: 150 }, narrow: { x: 170, y: 246 } },
+  { id: "sw2", glyph: "switch", label: "Switch", wide: { x: 520, y: 150 }, narrow: { x: 170, y: 364 } },
+  { id: "b1", glyph: "host", label: "PC", wide: { x: 650, y: 65 }, narrow: { x: 55, y: 454 } },
+  { id: "b2", glyph: "laptop", label: "Laptop", wide: { x: 650, y: 235 }, narrow: { x: 170, y: 454 } },
+  { id: "b3", glyph: "server", label: "Server", wide: { x: 520, y: 262 }, narrow: { x: 285, y: 454 } },
 ];
 
+const links: MapLink[] = [
+  { from: "a1", to: "sw1" },
+  { from: "a2", to: "sw1" },
+  { from: "a3", to: "sw1" },
+  { from: "sw1", to: "router" },
+  { from: "router", to: "sw2" },
+  { from: "b1", to: "sw2" },
+  { from: "b2", to: "sw2" },
+  { from: "b3", to: "sw2" },
+];
+
+const zones: MapZone[] = [
+  { label: "Broadcast domain 1", tone: "lan", wide: { x: 14, y: 14, w: 282, h: 306 }, narrow: { x: 8, y: 8, w: 324, h: 196 } },
+  { label: "Broadcast domain 2", tone: "lan2", wide: { x: 424, y: 14, w: 282, h: 306 }, narrow: { x: 8, y: 312, w: 324, h: 196 } },
+];
+
+const one = { color: COLORS.blue, label: "A broadcast in domain 1" };
+const two = { color: COLORS.green, label: "A broadcast in domain 2" };
+
+const flows: MapFlow[] = [
+  { path: ["a1", "sw1"], at: 0, quiet: true, ...one },
+  { path: ["sw1", "a2"], at: 1.2, ...one },
+  { path: ["sw1", "a3"], at: 1.2, ...one },
+  { path: ["sw1", "router"], at: 1.2, drop: true, ...one },
+  { path: ["b2", "sw2"], at: 4.4, quiet: true, ...two },
+  { path: ["sw2", "b1"], at: 5.5, ...two },
+  { path: ["sw2", "b3"], at: 5.5, ...two },
+  { path: ["sw2", "router"], at: 5.5, drop: true, ...two },
+];
+
+const tags: MapTag[] = [{ node: "router", text: "Broadcasts stop here", place: "below", color: COLORS.red }];
+
 export function BroadcastDomains() {
-  const { active, reduced, replayKey } = usePlayback();
-  const [split, setSplit] = useState(false);
-  const [sender, setSender] = useState(0);
-  const [revealed, setRevealed] = useState(0);
-  const resetKey = `${sender}:${split}:${replayKey}`;
-  const [seenKey, setSeenKey] = useState(resetKey);
-  if (seenKey !== resetKey) {
-    setSeenKey(resetKey);
-    setRevealed(0);
-  }
-  const source = hosts[sender];
-  const recipients = hosts.filter((host, index) => index !== sender && (!split || host.group === source.group));
-  const shown = reduced ? recipients.length : revealed;
-
-  useEffect(() => {
-    if (reduced || !active || revealed >= recipients.length) return;
-    const id = window.setTimeout(() => setRevealed((value) => value + 1), 350);
-    return () => window.clearTimeout(id);
-  }, [reduced, active, revealed, recipients.length]);
-
-  function hostButton(index: number) {
-    const host = hosts[index];
-    const otherDomain = split && host.group !== source.group;
-    const reached = !otherDomain && index !== sender && recipients.slice(0, shown).some((item) => item.id === host.id);
-    const domain = split && host.group === "b" ? "border-success bg-complete" : "border-accent bg-selected";
-    return (
-      <button
-        key={host.id}
-        type="button"
-        aria-pressed={index === sender}
-        onClick={() => setSender(index)}
-        className={`cursor-pointer rounded-lg border px-2 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface min-h-11 ${domain} ${
-          index === sender ? "ring-2 ring-accent" : ""
-        }`}
-      >
-        <span className="block text-sm font-semibold text-foreground">{host.id}</span>
-        <span className="mt-1 block text-[13px] text-muted">
-          {index === sender ? "Sends broadcast" : otherDomain ? "Other domain" : reached ? "Receives it" : "Waiting"}
-        </span>
-      </button>
-    );
-  }
-
   return (
-    <VisualFrame
-      animated
-      title="How far a broadcast goes"
-      caption="A switch floods a broadcast through the whole domain. A router stops it."
-      description="Six hosts on a switch. One sends a broadcast and it reaches the other five. Split with a router puts three hosts on each side, and the broadcast stops at the router. Each broadcast domain has its own color."
-    >
-      <button
-        type="button"
-        aria-pressed={split}
-        onClick={() => setSplit((value) => !value)}
-        className={`cursor-pointer rounded-md border px-3 py-2 text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface min-h-11 ${
-          split ? "border-accent bg-selected text-foreground" : "border-line bg-background text-foreground"
-        }`}
-      >
-        Split with a router
-      </button>
-      {split ? (
-        <div className="mt-3 grid items-center gap-3 min-[720px]:grid-cols-[1fr_auto_1fr]">
-          <div>
-            <p className="mb-2 text-[13px] text-accent">Broadcast domain A</p>
-            <div className="grid grid-cols-3 gap-2">{[0, 1, 2].map((index) => hostButton(index))}</div>
-          </div>
-          <div className="rounded-lg border border-warning px-3 py-3 text-center text-[13px] text-warning-text">Router. The broadcast stops here.</div>
-          <div>
-            <p className="mb-2 text-[13px] text-success-text">Broadcast domain B</p>
-            <div className="grid grid-cols-3 gap-2">{[3, 4, 5].map((index) => hostButton(index))}</div>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-3">
-          <p className="mb-2 text-[13px] text-accent">One broadcast domain</p>
-          <div className="grid grid-cols-2 gap-2 min-[520px]:grid-cols-3 min-[720px]:grid-cols-6">{hosts.map((_, index) => hostButton(index))}</div>
-          <p className="mt-2 text-center text-[13px] text-muted">One switch. The broadcast is flooded to every other host.</p>
-        </div>
-      )}
-    </VisualFrame>
+    <NetworkMap
+      title="Broadcasts stop at the router"
+      description="Two switched networks joined by a router. A broadcast from a PC in the first network reaches every device on its switch but is not forwarded by the router. A broadcast in the second network does the same, so each side is its own broadcast domain."
+      nodes={nodes}
+      links={links}
+      zones={zones}
+      flows={flows}
+      tags={tags}
+      loop={8.8}
+      size={{ wide: [720, 334], narrow: [340, 516] }}
+    />
   );
 }

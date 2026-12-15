@@ -1,88 +1,37 @@
 "use client";
 
-import { useId, useState } from "react";
-import { usePlayback, VisualFrame } from "@/components/visuals/frame";
+import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode } from "@/components/visuals/network-map";
 
-function formatTransfer(mbps: number) {
-  const seconds = 800 / mbps;
-  if (seconds >= 10) return `${seconds.toFixed(1)} seconds`;
-  if (seconds >= 1) return `${seconds.toFixed(2)} seconds`;
-  return `${Math.round(seconds * 1000)} ms`;
-}
+// Three links side by side: bandwidth is how many packets fit at once, latency is how long each one takes.
+const row = (id: string, y: number, ny: number): MapNode[] => [
+  { id: `${id}-pc`, glyph: "host", label: "PC", wide: { x: 70, y }, narrow: { x: 40, y: ny } },
+  { id: `${id}-server`, glyph: "server", label: "Server", wide: { x: 650, y }, narrow: { x: 300, y: ny } },
+];
+
+const nodes: MapNode[] = [...row("fast", 60, 54), ...row("thin", 175, 174), ...row("far", 290, 294)];
+
+const links: MapLink[] = [
+  { from: "fast-pc", to: "fast-server", label: "1 Gbps · 5 ms" },
+  { from: "thin-pc", to: "thin-server", label: "10 Mbps · 5 ms" },
+  { from: "far-pc", to: "far-server", label: "1 Gbps · 600 ms (satellite)" },
+];
+
+const flows: MapFlow[] = [
+  { path: ["fast-pc", "fast-server"], color: COLORS.blue, label: "High bandwidth: many packets at once", at: 0, count: 12, gap: 0.16, speed: 200 },
+  { path: ["thin-pc", "thin-server"], color: COLORS.amber, label: "Low bandwidth: few packets per second", at: 0, count: 3, gap: 1.3, speed: 200 },
+  { path: ["far-pc", "far-server"], color: COLORS.pink, label: "High latency: each packet arrives late", at: 0, count: 12, gap: 0.16, speed: 70 },
+];
 
 export function BandwidthLatency() {
-  const { active, reduced, replayKey } = usePlayback();
-  const [bandwidth, setBandwidth] = useState(100);
-  const [distance, setDistance] = useState(1000);
-  const bandwidthId = useId();
-  const distanceId = useId();
-  const paused = !active || reduced;
-  const pipeWidth = 28 + (distance / 8000) * 72;
-  const pipeHeight = 10 + (bandwidth / 1000) * 38;
-  const firstByte = distance / 200;
-
   return (
-    <VisualFrame
-      animated
-      title="Bandwidth and distance"
-      caption="Time to first byte follows distance. Transfer time for a 100 MB file is 800 megabits divided by the bandwidth in Mbps."
-      description="Two sliders change bandwidth and distance. Packets flow through a pipe that gets wider with bandwidth and longer with distance. Time to first byte grows with distance. Transfer time for a 100 MB file is 800 divided by the bandwidth in megabits per second."
-    >
-      <div className="grid gap-4 min-[720px]:grid-cols-2">
-        <label htmlFor={bandwidthId} className="text-[13px] font-medium text-foreground">
-          <span className="flex items-center justify-between gap-3">
-            <span>Bandwidth</span>
-            <span className="font-mono text-accent">{bandwidth} Mbps</span>
-          </span>
-          <input
-            id={bandwidthId}
-            className="mt-2 w-full accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            type="range"
-            min={10}
-            max={1000}
-            step={10}
-            value={bandwidth}
-            onChange={(event) => setBandwidth(Number(event.target.value))}
-          />
-        </label>
-        <label htmlFor={distanceId} className="text-[13px] font-medium text-foreground">
-          <span className="flex items-center justify-between gap-3">
-            <span>Distance</span>
-            <span className="font-mono text-accent">{distance} km</span>
-          </span>
-          <input
-            id={distanceId}
-            className="mt-2 w-full accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            type="range"
-            min={50}
-            max={8000}
-            step={50}
-            value={distance}
-            onChange={(event) => setDistance(Number(event.target.value))}
-          />
-        </label>
-      </div>
-      <div key={replayKey} className="relative mt-4 h-16 rounded-lg bg-background">
-        <div
-          className="absolute top-1/2 left-0 -translate-y-1/2 overflow-hidden rounded-full bg-line"
-          style={{ width: `${pipeWidth}%`, height: pipeHeight }}
-        >
-          {[0, 0.6, 1.2].map((delay) => (
-            <span key={delay} className="visual-packet" data-paused={paused ? "true" : "false"} style={{ animationDelay: `${delay}s` }} />
-          ))}
-        </div>
-      </div>
-      <dl className="mt-3 grid gap-2 text-[13px] min-[520px]:grid-cols-2">
-        <div className="rounded-lg border border-line bg-background px-3 py-2">
-          <dt className="text-muted">Time to first byte</dt>
-          <dd className="mt-1 font-mono text-base text-foreground">{firstByte < 10 ? firstByte.toFixed(1) : Math.round(firstByte)} ms</dd>
-        </div>
-        <div className="rounded-lg border border-line bg-background px-3 py-2">
-          <dt className="text-muted">Transfer time for a 100 MB file</dt>
-          <dd className="mt-1 font-mono text-base text-foreground">{formatTransfer(bandwidth)}</dd>
-        </div>
-      </dl>
-      <p className="mt-3 text-[13px] text-foreground">100 Mbps ≈ 12.5 MB/s</p>
-    </VisualFrame>
+    <NetworkMap
+      title="Bandwidth and latency"
+      description="Three links side by side. A high-bandwidth link carries a dense stream of packets, a low-bandwidth link carries only a few per second, and a long satellite link carries many packets that each take much longer to arrive."
+      nodes={nodes}
+      links={links}
+      flows={flows}
+      loop={11}
+      size={{ wide: [720, 340], narrow: [340, 340] }}
+    />
   );
 }

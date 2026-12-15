@@ -16,12 +16,14 @@ The reference is `components/visuals/network-request-path.tsx` (Network module 1
 ## How to build it
 
 - For anything on a network, use `NetworkMap` from `components/visuals/network-map.tsx`. Give it:
-  - `nodes`: each device with a glyph, a short label, and a `wide` and a `narrow` position.
-  - `links`: the cables, with `wireless: true` for Wi-Fi.
-  - `zones`: the shaded areas, `lan` (blue) or `internet` (purple).
-  - `flows`: each kind of traffic: the devices it passes through in order, a colour, a legend label, `roundTrip` if a reply comes back, and a `delay` so flows start at different times.
-- If the lesson needs something `NetworkMap` cannot show yet (a MAC table filling in, a packet being dropped at a firewall, headers being wrapped), extend `NetworkMap` in the same style rather than building a one-off form. Keep any new feature as a picture: a small table drawn next to the switch that fills in as frames pass, a red flash where a packet is blocked.
-- For a lesson that is not about traffic (binary, subnet sizes, address types), still draw a picture that moves: address blocks as bars that split into subnets, bits as tiles that flip, on a loop. No text inputs.
+  - `nodes`: each device with a glyph, a short label, an optional `detail` line (an address, a job), and a `wide` and a `narrow` position.
+  - `links`: the cables. `kind` is `wireless`, `wan` or `fiber`; `label` puts a short note on the cable.
+  - `zones`: the shaded areas: `lan`, `lan2`, `internet`, `wan` or `closet`.
+  - `flows`: each kind of traffic: the devices it passes through in order, a colour, a legend label, and `at` (seconds into the loop). `roundTrip` sends a reply back, `drop` blocks it at the last device with a red cross, `count` sends a burst, `text` numbers the packet, `quiet` skips the arrival flash.
+  - `tags`: short pills next to a device, optionally shown only from `from` to `to` seconds.
+  - `tables`: a small table drawn next to a device whose rows fill in over time (a MAC table, an ARP cache, a routing table, a trace).
+- For a lesson that is not a map (layers, headers, binary, subnet sizes), build the picture from the pieces in `components/visuals/anim.tsx`: `AnimatedFigure`, `Device`, `Packet`, `Pulse`, `Cross`, `Show`, `Glow`, `Tag` and `Label`. `components/visuals/address-grid.tsx` draws the 256 addresses of a /24 for subnetting pictures. It must still move on a loop. No text inputs.
+- Every module from 1 to 8 of the Network Engineering path has examples of both kinds: copy the closest one.
 - If a device drawing is missing, add it to `components/visuals/glyphs.tsx`.
 
 ## Checks before the pull request

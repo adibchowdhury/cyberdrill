@@ -1,112 +1,66 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Detail, usePlayback, VisualFrame } from "@/components/visuals/frame";
+import { AnimatedFigure, COLORS, Cross, Device, INK, Label, Packet, Pulse, Tag, Show } from "@/components/visuals/anim";
 
-type Setting = "auto" | "full" | "half";
-const settings: Setting[] = ["auto", "full", "half"];
-
-function resolve(own: Setting, other: Setting): "full" | "half" {
-  if (own === "full") return "full";
-  if (own === "half") return "half";
-  if (other === "half") return "half";
-  if (other === "full") return "half";
-  return "full";
-}
-
-function label(setting: Setting) {
-  if (setting === "auto") return "Auto";
-  if (setting === "full") return "Full";
-  return "Half";
-}
+// Matching duplex: traffic flows both ways at once. A mismatch: frames collide and are lost.
+const TRAVEL = 4;
+const LOOP = 9.5;
 
 export function DuplexMismatch() {
-  const { active, reduced, replayKey } = usePlayback();
-  const [left, setLeft] = useState<Setting>("auto");
-  const [right, setRight] = useState<Setting>("auto");
-  const [crc, setCrc] = useState(0);
-  const [late, setLate] = useState(0);
-  const signature = `${left}:${right}:${replayKey}`;
-  const [seenSignature, setSeenSignature] = useState(signature);
-  if (seenSignature !== signature) {
-    setSeenSignature(signature);
-    setCrc(0);
-    setLate(0);
-  }
-  const leftMode = resolve(left, right);
-  const rightMode = resolve(right, left);
-  const mismatch = leftMode !== rightMode;
-  const shownCrc = reduced && mismatch ? 1280 : crc;
-  const shownLate = reduced && mismatch ? 86 : late;
-
-  useEffect(() => {
-    if (!mismatch || reduced || !active) return;
-    const id = window.setInterval(() => {
-      setCrc((value) => value + 19);
-      setLate((value) => value + 4);
-    }, 450);
-    return () => window.clearInterval(id);
-  }, [mismatch, reduced, active, signature]);
-
-  const healthyText =
-    left === "auto" && right === "auto"
-      ? "Both sides autonegotiate and run full duplex. The link is healthy."
-      : leftMode === "full"
-        ? "Both sides are full duplex. The link is healthy."
-        : "Both sides are half duplex. They agree, but half duplex is legacy.";
-
   return (
-    <VisualFrame
-      animated
-      title="When duplex does not match"
-      caption="Both ends on auto, or both set the same way, stays healthy. Full on one end and auto on the other becomes a mismatch."
-      description="Choose Auto, Full, or Half for each end of a link. Matching settings are healthy. One side fixed at full and the other on auto falls back to half duplex, and CRC and late-collision counters rise while throughput drops."
+    <AnimatedFigure
+      title="Duplex: matched and mismatched"
+      description="Two links between a PC and a switch. With full duplex at both ends, frames flow in both directions at the same time. With half duplex at one end and full at the other, frames sent at the same time collide and are lost, which shows up as late collisions and CRC errors."
+      legend={[
+        { color: COLORS.blue, label: "PC to switch" },
+        { color: COLORS.green, label: "Switch to PC" },
+      ]}
+      size={{ wide: [720, 330], narrow: [340, 360] }}
+      loop={LOOP}
     >
-      <div className="grid gap-3 min-[640px]:grid-cols-2">
-        {(
-          [
-            ["Left end", left, setLeft],
-            ["Right end", right, setRight],
-          ] as const
-        ).map(([name, value, setValue]) => (
-          <fieldset key={name} className="rounded-lg border border-line p-2">
-            <legend className="px-1 text-[13px] font-medium text-foreground">{name}</legend>
-            <div className="mt-1 flex flex-wrap gap-2">
-              {settings.map((setting) => (
-                <button
-                  key={setting}
-                  type="button"
-                  aria-pressed={value === setting}
-                  onClick={() => setValue(setting)}
-                  className={`cursor-pointer rounded-md border px-3 py-2 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface min-h-11 ${
-                    value === setting ? "border-accent bg-selected text-foreground" : "border-line bg-background text-foreground"
-                  }`}
-                >
-                  {label(setting)}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        ))}
-      </div>
-      <div className="mt-3" aria-live="polite">
-        <Detail tone={mismatch ? "danger" : "success"}>
-          <p>
-            Negotiated: left {leftMode}, right {rightMode}.
-          </p>
-          <p className="mt-1">{mismatch ? "Duplex mismatch. Traffic still passes, with late collisions on the half-duplex side, CRC errors on the other, and slow transfers." : healthyText}</p>
-        </Detail>
-      </div>
-      <dl className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
-        <div className="rounded-lg border border-line bg-background px-3 py-2">
-          <dt className="text-muted">Late collisions</dt>
-          <dd className={`mt-1 font-mono text-base ${mismatch ? "text-warning-text" : "text-foreground"}`}>{shownLate}</dd>
-        </div>
-        <div className="rounded-lg border border-line bg-background px-3 py-2">
-          <dt className="text-muted">CRC errors</dt>
-          <dd className={`mt-1 font-mono text-base ${mismatch ? "text-danger" : "text-foreground"}`}>{shownCrc}</dd>
-        </div>
-      </dl>
-    </VisualFrame>
+      {(narrow) => {
+        const a = narrow ? 40 : 90;
+        const b = narrow ? 300 : 630;
+        const rows = narrow ? [70, 230] : [70, 220];
+        const mid = (a + b) / 2;
+        const both = (y: number, start: number) => (
+          <>
+            <Packet points={[{ x: a, y: y - 5 }, { x: b, y: y - 5 }]} from={start} to={start + TRAVEL} color={COLORS.blue} />
+            <Packet points={[{ x: b, y: y + 5 }, { x: a, y: y + 5 }]} from={start} to={start + TRAVEL} color={COLORS.green} />
+            <Pulse x={b} y={y} at={start + TRAVEL} color={COLORS.blue} />
+            <Pulse x={a} y={y} at={start + TRAVEL} color={COLORS.green} />
+          </>
+        );
+        const crash = (y: number, start: number) => (
+          <>
+            <Packet points={[{ x: a, y }, { x: mid, y }]} from={start} to={start + TRAVEL / 2} color={COLORS.blue} />
+            <Packet points={[{ x: b, y }, { x: mid, y }]} from={start} to={start + TRAVEL / 2} color={COLORS.green} />
+            <Cross x={mid} y={y} at={start + TRAVEL / 2} />
+          </>
+        );
+        return (
+          <>
+            {rows.map((y, i) => (
+              <g key={y}>
+                <line x1={a} y1={y} x2={b} y2={y} stroke={i === 1 ? "#b45309" : INK.faint} strokeOpacity={0.7} strokeWidth={2.5} />
+                <Device x={a} y={y} glyph="host" label="PC" />
+                <Device x={b} y={y} glyph="switch" label="Switch" />
+                <Label x={mid} y={y - 18} text={i === 0 ? "full duplex ⇄ full duplex" : "half duplex ⇄ full duplex"} size={11.5} color={i === 0 ? INK.muted : COLORS.amber} />
+              </g>
+            ))}
+            {both(rows[0], 0)}
+            {both(rows[0], 2.2)}
+            {both(rows[0], 4.4)}
+            {crash(rows[1], 0)}
+            <Packet points={[{ x: a, y: rows[1] }, { x: b, y: rows[1] }]} from={2.6} to={2.6 + TRAVEL} color={COLORS.blue} />
+            <Pulse x={b} y={rows[1]} at={2.6 + TRAVEL} color={COLORS.blue} />
+            {crash(rows[1], 4.6)}
+            <Show from={2} to={LOOP}>
+              <Tag x={mid} y={rows[1] + (narrow ? 66 : 68)} text={narrow ? "Collisions and CRC errors" : "Late collisions and CRC errors: painfully slow"} color={COLORS.red} size={12} />
+            </Show>
+          </>
+        );
+      }}
+    </AnimatedFigure>
   );
 }
