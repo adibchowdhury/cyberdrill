@@ -1,5 +1,6 @@
 import { applyFs } from "./fs";
 import { bootServices } from "./services";
+import { normalizeKey } from "./registry";
 import type { Action, Feature, MachineState } from "./types";
 import { defaultWorkspace } from "./types";
 
@@ -71,9 +72,11 @@ export function reduce(state: MachineState, action: Action, now = "2026-12-05T12
       return next;
     }
     case "reg.set": {
-      const key = registryPath(next, action.path);
+      const key = registryPath(next, action.path) ?? normalizeKey(action.path);
       if (!key) return next;
-      next.registry[key][action.name] = action.value;
+      const values = (next.registry[key] ??= {});
+      const existing = Object.keys(values).find((item) => item.toLowerCase() === action.name.toLowerCase()) ?? action.name;
+      values[existing] = action.value;
       return next;
     }
     case "fw.set": {

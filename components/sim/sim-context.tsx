@@ -11,6 +11,7 @@ export type Launch =
   | { kind: "notepad"; path?: string }
   | { kind: "coming-soon"; label: string }
   | { kind: "recycle" }
+  | { kind: "registry" }
   | { kind: "server-manager" }
   | { kind: "roles" }
   | { kind: "network" }
@@ -28,6 +29,7 @@ export function consoleToLaunch(launch: ConsoleLaunch): Launch {
   if (launch.kind === "server-manager") return { kind: "server-manager" };
   if (launch.kind === "powershell") return { kind: "powershell" };
   if (launch.kind === "cmd") return { kind: "cmd" };
+  if (launch.kind === "registry") return { kind: "registry" };
   return { kind: "notepad" };
 }
 

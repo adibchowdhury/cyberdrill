@@ -682,7 +682,7 @@
             "slug": "fix-a-setting-through-the-registry",
             "title": "Fix a Setting Through the Registry",
             "scenario": "A required setting is missing from the interface on several machines. Apply it safely through the registry and document a rollback.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -120,7 +120,7 @@ Taken by security (Rosa): the security of the site's own code. Dependencies are 
 - [x] Windows module 5 project (Build a System Inventory Report): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 6 project (Organize a Department Drive): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 7 project (Add Storage to a Server): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [ ] Windows module 8 project (Fix a Setting Through the Registry): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 8 project (Fix a Setting Through the Registry): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [ ] Windows module 9 project (Find What Is Slowing the Server): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 10 project (Fix a Service That Will Not Start): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [ ] Windows module 11 project (Automate Nightly Maintenance): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.

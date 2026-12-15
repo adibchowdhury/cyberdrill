@@ -1,3 +1,4 @@
+import { regCommand, keyExists, keyOf, normalizeKey, subkeysOf, valueName, setRegistryValue } from "./registry";
 import { findAdapter, findFeature, reduce, registryPath } from "./engine";
 import { featureResult, formatPsDate, isIpv4, missingParam, padLeft, padRight, psTermError, wildMatch } from "./format";
 import { applyFs, canRead, driveOf, listingError, listChildren, lookup, modeOf, normalizePath, pathOf, psFsError, readContent } from "./fs";
@@ -86,6 +87,8 @@ const LABELS: Record<string, string> = {
   "uninstall-windowsfeature": "Uninstall-WindowsFeature",
   "get-itemproperty": "Get-ItemProperty",
   "set-itemproperty": "Set-ItemProperty",
+  "new-itemproperty": "New-ItemProperty",
+  "get-itempropertyvalue": "Get-ItemPropertyValue",
   "get-netfirewallrule": "Get-NetFirewallRule",
   "enable-netfirewallrule": "Enable-NetFirewallRule",
   "disable-netfirewallrule": "Disable-NetFirewallRule",
@@ -154,6 +157,8 @@ const HELP: Array<[string, string]> = [
   ["Uninstall-WindowsFeature", "Removes a role or feature."],
   ["Get-ItemProperty", "Gets registry values."],
   ["Set-ItemProperty", "Sets a registry value."],
+  ["New-ItemProperty", "Creates a registry value."],
+  ["Get-ItemPropertyValue", "Gets the value of a registry value."],
   ["Get-NetFirewallRule", "Gets firewall rules in a group."],
   ["Enable-NetFirewallRule", "Enables a firewall rule group."],
   ["Disable-NetFirewallRule", "Disables a firewall rule group."],
@@ -235,6 +240,11 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (isPipelineStatement(statement)) {
     const piped = runPipeline(state, ctx, statement);
     return { state: piped.state, cwd: ctx.cwd, lines: piped.lines, actions: [] };
+  }
+  const words = tokenize(statement);
+  if (/^reg(\.exe)?$/i.test(words[0] ?? "")) {
+    const result = regCommand(state, words.slice(1), ctx.cwd, ctx.now.toISOString());
+    return { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] };
   }
   const parsed = parseCommand(statement);
   if (!parsed) return { state, cwd: ctx.cwd, lines: [], actions: [] };
@@ -372,10 +382,14 @@ function commandWithActions(
     case "test-path": {
       const input = takeOne(parsed, ["path"], 0);
       if (!input) return fail([missingParam(label, "Path")]);
+      if (input.toLowerCase().startsWith("hklm:")) return fail([keyExists(state, input) ? "True" : "False"]);
       return fail([lookup(state.fs, pathOfInput(input, ctx.cwd)).node ? "True" : "False"]);
     }
-    case "get-childitem":
+    case "get-childitem": {
+      const where = takeOne(parsed, ["path"], 0);
+      if (where && where.toLowerCase().startsWith("hklm:")) return registryChildren(state, ctx, where, label);
       return childItems(state, ctx, parsed, label);
+    }
     case "get-item": {
       const input = takeOne(parsed, ["path"], 0);
       if (!input) return fail([missingParam(label, "Path")]);
@@ -537,7 +551,40 @@ function commandWithActions(
       if (!input.toLowerCase().startsWith("hklm:")) return attributeProperty(label, parsed, state, ctx, true);
       const key = registryPath(state, input);
       if (!key) return fail([psFsError(label, { code: "not-found", path: input.replace(/\//g, "\\") })]);
-      return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "reg.set", path: key, name, value: /^-?\d+$/.test(value) ? Number(value) : value }] };
+      const existing = state.registry[key][valueName(state.registry[key], name) ?? name];
+      const kind = (takeOne(parsed, ["type", "propertytype"]) ?? (typeof existing === "string" ? "String" : /^-?\d+$/.test(value) ? "DWord" : "String")).toLowerCase();
+      return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "reg.set", path: key, name, value: kind === "dword" && /^-?\d+$/.test(value) ? Number(value) : value }] };
+    }
+    case "new-itemproperty": {
+      const input = takeOne(parsed, ["path"], 0);
+      const name = takeOne(parsed, ["name"], 1);
+      const value = takeOne(parsed, ["value"]);
+      if (!input) return fail([missingParam(label, "Path")]);
+      if (!name) return fail([missingParam(label, "Name")]);
+      if (!input.toLowerCase().startsWith("hklm:")) return fail([`${label} : This simulator only supports registry paths that start with HKLM:.`]);
+      const key = registryPath(state, input);
+      if (!key) return fail([`${label} : Cannot find path '${input.replace(/\//g, "\\")}' because it does not exist.`]);
+      const kind = (takeOne(parsed, ["propertytype", "type"]) ?? "String").toLowerCase();
+      if (!["string", "dword"].includes(kind)) return fail([`${label} : The simulator supports the String and DWord property types.`]);
+      if (valueName(state.registry[key], name) && !hasSwitch(parsed, ["force"])) return fail([`${label} : The property already exists.`]);
+      let stored: string | number = value ?? (kind === "dword" ? 0 : "");
+      if (kind === "dword") {
+        if (!/^-?\d+$/.test(String(stored)) || Number(stored) < 0 || Number(stored) > 0xffffffff) return fail([`${label} : Cannot convert value "${stored}" to a DWord.`]);
+        stored = Number(stored);
+      }
+      const created = setRegistryValue(state, key, name, stored);
+      return { state: created, cwd: ctx.cwd, lines: ["", `${name.padEnd(12)}: ${stored}`], actions: [] };
+    }
+    case "get-itempropertyvalue": {
+      const input = takeOne(parsed, ["path"], 0);
+      const name = takeOne(parsed, ["name"], 1);
+      if (!input) return fail([missingParam(label, "Path")]);
+      if (!name) return fail([missingParam(label, "Name")]);
+      const key = input.toLowerCase().startsWith("hklm:") ? registryPath(state, input) : null;
+      if (!key) return fail([psFsError(label, { code: "not-found", path: input.replace(/\//g, "\\") })]);
+      const found = valueName(state.registry[key], name);
+      if (!found) return fail([`${label} : Property ${name} does not exist at path ${key}.`]);
+      return fail([String(state.registry[key][found])]);
     }
     case "get-netfirewallrule": {
       const group = takeOne(parsed, ["displaygroup"], 0);
@@ -906,4 +953,14 @@ function commandLines(name: string | undefined, raw: string) {
   const lines = ["", "CommandType     Name", "-----------     ----"];
   for (const [type, command] of rows) lines.push(`${padRight(type, 16)}${command}`);
   return lines;
+}
+
+function registryChildren(state: MachineState, ctx: ShellContext, where: string, label: string): Step {
+  const normalized = normalizeKey(where);
+  if (!normalized || !keyExists(state, normalized)) return { state, cwd: ctx.cwd, lines: [`${label} : Cannot find path '${where.replace(/\//g, "\\")}' because it does not exist.`], actions: [] };
+  const shown = keyOf(state, normalized) ?? normalized;
+  const subs = subkeysOf(state, normalized);
+  if (subs.length === 0) return { state, cwd: ctx.cwd, lines: [], actions: [] };
+  const hive = `    Hive: HKEY_LOCAL_MACHINE${shown.slice(5)}`;
+  return { state, cwd: ctx.cwd, lines: ["", "", hive, "", "Name                           Property", "----                           --------", ...subs.map((name) => name)], actions: [] };
 }
