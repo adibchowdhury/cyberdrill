@@ -160,11 +160,13 @@ function TerminalSession({ win, kind, cwd }: { win: SimWindow; kind: "powershell
         if (!demo) inputRef.current?.focus();
       }}
     >
-      {lines.map((line, index) => (
-        <div key={`${index}-${line}`} className="whitespace-pre-wrap break-all">
-          {line || " "}
-        </div>
-      ))}
+      <div role="log" aria-live="polite" aria-label={kind === "powershell" ? "Windows PowerShell output" : "Command Prompt output"}>
+        {lines.map((line, index) => (
+          <div key={`${index}-${line}`} className="whitespace-pre-wrap break-all">
+            {line || " "}
+          </div>
+        ))}
+      </div>
       <form
         className="flex"
         onSubmit={(event) => {

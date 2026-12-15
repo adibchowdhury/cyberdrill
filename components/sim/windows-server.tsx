@@ -1268,6 +1268,8 @@ function LockScreen({ wallpaper, onContinue }: { wallpaper: string; onContinue: 
       className="absolute inset-0 z-[60] flex w-full flex-col items-center pt-[16%] text-white outline-none focus-visible:ring-2 focus-visible:ring-white"
       onClick={onContinue}
       onKeyDown={(event) => {
+        // Let Tab and Shift+Tab move focus on, so the lock screen is not a keyboard trap.
+        if (event.key === "Tab") return;
         event.preventDefault();
         onContinue();
       }}
