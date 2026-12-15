@@ -85,7 +85,7 @@
                 },
                 {
                   "title": "Explain pay-as-you-go to a non-technical reader",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -169,7 +169,7 @@
                 },
                 {
                   "title": "List the tasks that always stay with the customer",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -253,7 +253,7 @@
                 },
                 {
                   "title": "Write the hierarchy up for the manager",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -338,7 +338,7 @@
                 },
                 {
                   "title": "Describe what happens in a zone outage",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -351,261 +351,6 @@
         },
         {
           "number": 5,
-          "title": "The Portal, the CLI and PowerShell",
-          "slug": "portal-cli-and-powershell",
-          "topics": [
-            "Azure portal",
-            "Azure CLI",
-            "Azure PowerShell",
-            "AWS Console and AWS CLI",
-            "Cloud Shell"
-          ],
-          "launch": true,
-          "tier": "pro",
-          "project": {
-            "slug": "list-resources-without-the-portal",
-            "title": "List Resources Without the Portal",
-            "scenario": "A manager wants a weekly inventory of all resources. Produce it with the CLI and PowerShell instead of clicking through the portal.",
-            "status": "coming-soon",
-            "lessons": [
-              {
-                "number": 1,
-                "slug": "lesson-1",
-                "title": "Working in the web portal"
-              },
-              {
-                "number": 2,
-                "slug": "lesson-2",
-                "title": "Azure CLI basics"
-              },
-              {
-                "number": 3,
-                "slug": "lesson-3",
-                "title": "Azure PowerShell basics"
-              },
-              {
-                "number": 4,
-                "slug": "lesson-4",
-                "title": "The AWS Console and AWS CLI"
-              },
-              {
-                "number": 5,
-                "slug": "lesson-5",
-                "title": "Cloud Shell and choosing the right tool"
-              }
-            ],
-            "brief": {
-              "ticket": {
-                "id": "REQ-3005",
-                "type": "REQ",
-                "priority": "Normal",
-                "requester": "Daniel Reyes, Finance Analyst",
-                "request": "I need a list of everything running in our subscription each Monday, with its location. Clicking through the portal takes me an hour."
-              },
-              "requirements": [
-                "Use the CLI or PowerShell",
-                "Include name, type and location",
-                "Output must be easy to open in a spreadsheet",
-                "Explain the command used"
-              ],
-              "tasks": [
-                {
-                  "title": "Sign in with the CLI",
-                  "lesson": 1
-                },
-                {
-                  "title": "List resource groups and resources",
-                  "lesson": 2
-                },
-                {
-                  "title": "Format the output as a table or CSV",
-                  "lesson": 3
-                },
-                {
-                  "title": "Document the commands for the weekly task",
-                  "lesson": 4
-                }
-              ],
-              "apps": [
-                "cloud-console",
-                "notepad"
-              ],
-              "deliverable": "A documented command that exports the resource inventory."
-            }
-          }
-        },
-        {
-          "number": 6,
-          "title": "Resource Organization and Tagging",
-          "slug": "resource-groups-and-tagging",
-          "topics": [
-            "Resource groups",
-            "naming conventions",
-            "tags",
-            "resource locks",
-            "AWS tags and resource groups"
-          ],
-          "launch": true,
-          "tier": "pro",
-          "project": {
-            "slug": "tidy-an-untagged-subscription",
-            "title": "Tidy an Untagged Subscription",
-            "scenario": "Finance cannot tell who owns which resources. Define a naming and tagging standard and apply it to a messy subscription.",
-            "status": "coming-soon",
-            "lessons": [
-              {
-                "number": 1,
-                "slug": "lesson-1",
-                "title": "Resource groups and how to use them"
-              },
-              {
-                "number": 2,
-                "slug": "lesson-2",
-                "title": "Naming conventions that scale"
-              },
-              {
-                "number": 3,
-                "slug": "lesson-3",
-                "title": "Tags for ownership and cost"
-              },
-              {
-                "number": 4,
-                "slug": "lesson-4",
-                "title": "Resource locks"
-              },
-              {
-                "number": 5,
-                "slug": "lesson-5",
-                "title": "Finding and fixing untagged resources"
-              }
-            ],
-            "brief": {
-              "ticket": {
-                "id": "REQ-3006",
-                "type": "REQ",
-                "priority": "Normal",
-                "requester": "Sofia Patel, Cloud Finance Lead",
-                "request": "Half our resources have no owner and nobody knows which team to bill. Please set a tagging standard and fix the existing ones."
-              },
-              "requirements": [
-                "Tags: owner, environment, cost centre",
-                "A naming convention for new resources",
-                "Locks on production",
-                "Report resources that cannot be identified"
-              ],
-              "tasks": [
-                {
-                  "title": "Write the naming convention",
-                  "lesson": 1
-                },
-                {
-                  "title": "Define the required tags",
-                  "lesson": 2
-                },
-                {
-                  "title": "Apply tags to the existing resources",
-                  "lesson": 3
-                },
-                {
-                  "title": "Add a lock to the production group",
-                  "lesson": 4
-                }
-              ],
-              "apps": [
-                "cloud-console",
-                "notepad"
-              ],
-              "deliverable": "A tagging standard and a list of resources fixed."
-            }
-          }
-        },
-        {
-          "number": 7,
-          "title": "Cloud Pricing and Billing Basics",
-          "slug": "cloud-pricing-and-billing-basics",
-          "topics": [
-            "Pay-as-you-go",
-            "reserved capacity",
-            "free tiers",
-            "pricing calculators",
-            "reading an invoice"
-          ],
-          "launch": true,
-          "tier": "pro",
-          "project": {
-            "slug": "estimate-the-monthly-cost",
-            "title": "Estimate the Monthly Cost",
-            "scenario": "A team wants to host a small web app. Estimate its monthly cost with the pricing calculator and explain what drives it.",
-            "status": "coming-soon",
-            "lessons": [
-              {
-                "number": 1,
-                "slug": "lesson-1",
-                "title": "How cloud pricing works"
-              },
-              {
-                "number": 2,
-                "slug": "lesson-2",
-                "title": "Pay-as-you-go, reservations and spot capacity"
-              },
-              {
-                "number": 3,
-                "slug": "lesson-3",
-                "title": "Free tiers and trials"
-              },
-              {
-                "number": 4,
-                "slug": "lesson-4",
-                "title": "Using the pricing calculators"
-              },
-              {
-                "number": 5,
-                "slug": "lesson-5",
-                "title": "Reading a cloud bill"
-              }
-            ],
-            "brief": {
-              "ticket": {
-                "id": "REQ-3007",
-                "type": "REQ",
-                "priority": "Normal",
-                "requester": "Tom Fischer, Project Manager",
-                "request": "Before I ask for budget: roughly what will this web app cost per month, and what could make that number go up?"
-              },
-              "requirements": [
-                "Use the official pricing calculator",
-                "Include compute, storage and bandwidth",
-                "State your assumptions",
-                "Name three cost risks"
-              ],
-              "tasks": [
-                {
-                  "title": "Choose the services and sizes",
-                  "lesson": 1
-                },
-                {
-                  "title": "Build the estimate in the calculator",
-                  "lesson": 2
-                },
-                {
-                  "title": "List the assumptions behind it",
-                  "lesson": 3
-                },
-                {
-                  "title": "Explain what would raise the bill",
-                  "lesson": 4
-                }
-              ],
-              "apps": [
-                "cloud-console",
-                "notepad"
-              ],
-              "deliverable": "A cost estimate with assumptions and risks."
-            }
-          }
-        },
-        {
-          "number": 8,
           "title": "Networking and Command-Line Essentials for the Cloud",
           "slug": "networking-and-linux-essentials-for-cloud",
           "topics": [
@@ -651,7 +396,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-3008",
+                "id": "INC-3005",
                 "type": "INC",
                 "priority": "Normal",
                 "requester": "Jamal Okafor, Developer",
@@ -678,7 +423,7 @@
                 },
                 {
                   "title": "Write a connection guide",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -686,6 +431,261 @@
                 "notepad"
               ],
               "deliverable": "A short connection guide for the developer."
+            }
+          }
+        },
+        {
+          "number": 6,
+          "title": "The Portal, the CLI and PowerShell",
+          "slug": "portal-cli-and-powershell",
+          "topics": [
+            "Azure portal",
+            "Azure CLI",
+            "Azure PowerShell",
+            "AWS Console and AWS CLI",
+            "Cloud Shell"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "list-resources-without-the-portal",
+            "title": "List Resources Without the Portal",
+            "scenario": "A manager wants a weekly inventory of all resources. Produce it with the CLI and PowerShell instead of clicking through the portal.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Working in the web portal"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Azure CLI basics"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Azure PowerShell basics"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "The AWS Console and AWS CLI"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Cloud Shell and choosing the right tool"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3006",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Daniel Reyes, Finance Analyst",
+                "request": "I need a list of everything running in our subscription each Monday, with its location. Clicking through the portal takes me an hour."
+              },
+              "requirements": [
+                "Use the CLI or PowerShell",
+                "Include name, type and location",
+                "Output must be easy to open in a spreadsheet",
+                "Explain the command used"
+              ],
+              "tasks": [
+                {
+                  "title": "Sign in with the CLI",
+                  "lesson": 1
+                },
+                {
+                  "title": "List resource groups and resources",
+                  "lesson": 2
+                },
+                {
+                  "title": "Format the output as a table or CSV",
+                  "lesson": 3
+                },
+                {
+                  "title": "Document the commands for the weekly task",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A documented command that exports the resource inventory."
+            }
+          }
+        },
+        {
+          "number": 7,
+          "title": "Resource Organization and Tagging",
+          "slug": "resource-groups-and-tagging",
+          "topics": [
+            "Resource groups",
+            "naming conventions",
+            "tags",
+            "resource locks",
+            "AWS tags and resource groups"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "tidy-an-untagged-subscription",
+            "title": "Tidy an Untagged Subscription",
+            "scenario": "Finance cannot tell who owns which resources. Define a naming and tagging standard and apply it to a messy subscription.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Resource groups and how to use them"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Naming conventions that scale"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Tags for ownership and cost"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Resource locks"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Finding and fixing untagged resources"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3007",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Sofia Patel, Cloud Finance Lead",
+                "request": "Half our resources have no owner and nobody knows which team to bill. Please set a tagging standard and fix the existing ones."
+              },
+              "requirements": [
+                "Tags: owner, environment, cost centre",
+                "A naming convention for new resources",
+                "Locks on production",
+                "Report resources that cannot be identified"
+              ],
+              "tasks": [
+                {
+                  "title": "Write the naming convention",
+                  "lesson": 1
+                },
+                {
+                  "title": "Define the required tags",
+                  "lesson": 2
+                },
+                {
+                  "title": "Apply tags to the existing resources",
+                  "lesson": 3
+                },
+                {
+                  "title": "Add a lock to the production group",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A tagging standard and a list of resources fixed."
+            }
+          }
+        },
+        {
+          "number": 8,
+          "title": "Cloud Pricing and Billing Basics",
+          "slug": "cloud-pricing-and-billing-basics",
+          "topics": [
+            "Pay-as-you-go",
+            "reserved capacity",
+            "free tiers",
+            "pricing calculators",
+            "reading an invoice"
+          ],
+          "launch": true,
+          "tier": "pro",
+          "project": {
+            "slug": "estimate-the-monthly-cost",
+            "title": "Estimate the Monthly Cost",
+            "scenario": "A team wants to host a small web app. Estimate its monthly cost with the pricing calculator and explain what drives it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "How cloud pricing works"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Pay-as-you-go, reservations and spot capacity"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Free tiers and trials"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Using the pricing calculators"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reading a cloud bill"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "REQ-3008",
+                "type": "REQ",
+                "priority": "Normal",
+                "requester": "Tom Fischer, Project Manager",
+                "request": "Before I ask for budget: roughly what will this web app cost per month, and what could make that number go up?"
+              },
+              "requirements": [
+                "Use the official pricing calculator",
+                "Include compute, storage and bandwidth",
+                "State your assumptions",
+                "Name three cost risks"
+              ],
+              "tasks": [
+                {
+                  "title": "Choose the services and sizes",
+                  "lesson": 1
+                },
+                {
+                  "title": "Build the estimate in the calculator",
+                  "lesson": 2
+                },
+                {
+                  "title": "List the assumptions behind it",
+                  "lesson": 3
+                },
+                {
+                  "title": "Explain what would raise the bill",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A cost estimate with assumptions and risks."
             }
           }
         }
@@ -772,7 +772,7 @@
                 },
                 {
                   "title": "Write the access model summary",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -856,7 +856,7 @@
                 },
                 {
                   "title": "Assign the required licenses",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -941,7 +941,7 @@
                 },
                 {
                   "title": "Document the change",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -1026,7 +1026,7 @@
                 },
                 {
                   "title": "Document the new sign-in process",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -1111,7 +1111,7 @@
                 },
                 {
                   "title": "Write the rollout steps",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -1196,7 +1196,7 @@
                 },
                 {
                   "title": "Remove and rotate the old password",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -1281,7 +1281,7 @@
                 },
                 {
                   "title": "Schedule access reviews",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -1298,7 +1298,7 @@
           "slug": "hybrid-identity-and-directory-sync",
           "topics": [
             "On-premises Active Directory",
-            "Entra Connect",
+            "Entra Connect and Entra Cloud Sync",
             "password hash sync",
             "pass-through authentication",
             "federation"
@@ -1319,7 +1319,7 @@
               {
                 "number": 2,
                 "slug": "lesson-2",
-                "title": "Syncing with Microsoft Entra Connect"
+                "title": "Syncing with Entra Connect and Cloud Sync"
               },
               {
                 "number": 3,
@@ -1366,7 +1366,7 @@
                 },
                 {
                   "title": "Confirm the user's cloud access",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -1451,7 +1451,7 @@
                 },
                 {
                   "title": "Reset credentials and sessions if needed",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -1545,7 +1545,7 @@
                 },
                 {
                   "title": "Record the reasoning",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -1630,7 +1630,7 @@
                 },
                 {
                   "title": "Confirm access for the finance team",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -1715,7 +1715,7 @@
                 },
                 {
                   "title": "Test the connection",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -1800,7 +1800,7 @@
                 },
                 {
                   "title": "Extend the partition in the OS",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -1885,7 +1885,7 @@
                 },
                 {
                   "title": "Calculate cost and SLA",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -1970,7 +1970,7 @@
                 },
                 {
                   "title": "Test and explain the result",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -1988,7 +1988,7 @@
           "topics": [
             "Containers vs VMs",
             "images and registries",
-            "Azure Container Instances",
+            "Azure Container Instances and Azure Container Apps",
             "Azure Kubernetes Service",
             "Amazon ECS and EKS"
           ],
@@ -2013,7 +2013,7 @@
               {
                 "number": 3,
                 "slug": "lesson-3",
-                "title": "Running a container instance"
+                "title": "Running a container: Container Instances and Container Apps"
               },
               {
                 "number": 4,
@@ -2055,7 +2055,7 @@
                 },
                 {
                   "title": "Compare it with the VM",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -2140,7 +2140,7 @@
                 },
                 {
                   "title": "Set up the domain and certificate",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -2148,6 +2148,91 @@
                 "notepad"
               ],
               "deliverable": "A migrated intranet and a record of the steps."
+            }
+          }
+        },
+        {
+          "number": 26,
+          "title": "Messaging, Queues and Event-Driven Design",
+          "slug": "messaging-queues-and-events",
+          "topics": [
+            "Why decouple services",
+            "queues: Azure Queue Storage, Service Bus and Amazon SQS",
+            "topics and fan-out: SNS and Event Grid",
+            "events and EventBridge",
+            "retries and dead-letter queues"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "decouple-the-order-processor",
+            "title": "Decouple the Order Processor",
+            "scenario": "Orders are lost whenever the processing app restarts. Put a queue between the web front end and the processor so no order is dropped.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Why decouple services"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Queues: Storage queues, Service Bus and SQS"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Topics and publish/subscribe"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Events with Event Grid and EventBridge"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Retries and dead-letter queues"
+              }
+            ],
+            "brief": {
+              "ticket": {
+                "id": "INC-3026",
+                "type": "INC",
+                "priority": "High",
+                "requester": "Jordan Reyes, E-commerce Manager",
+                "request": "Orders disappear when the processing app restarts during a deployment. We need to stop losing orders."
+              },
+              "requirements": [
+                "No order is lost during a restart",
+                "The web front end keeps accepting orders",
+                "Failed orders are kept for review",
+                "Explain the design in one page"
+              ],
+              "tasks": [
+                {
+                  "title": "Find where orders are lost",
+                  "lesson": 1
+                },
+                {
+                  "title": "Choose a queue service",
+                  "lesson": 2
+                },
+                {
+                  "title": "Design the message flow",
+                  "lesson": 3
+                },
+                {
+                  "title": "Plan retries and a dead-letter queue",
+                  "lesson": 5
+                }
+              ],
+              "apps": [
+                "cloud-console",
+                "notepad"
+              ],
+              "deliverable": "A one-page design showing the queue, the processor and the dead-letter queue."
             }
           }
         }
@@ -2161,7 +2246,7 @@
       "icon": "Network",
       "modules": [
         {
-          "number": 26,
+          "number": 27,
           "title": "Virtual Networks and Subnets",
           "slug": "virtual-networks-and-subnets",
           "topics": [
@@ -2207,7 +2292,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3026",
+                "id": "REQ-3027",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Marcus Webb, IT Manager",
@@ -2234,7 +2319,7 @@
                 },
                 {
                   "title": "Write the plan",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -2246,7 +2331,7 @@
           }
         },
         {
-          "number": 27,
+          "number": 28,
           "title": "Network Security Groups and Cloud Firewalls",
           "slug": "network-security-groups-and-firewalls",
           "topics": [
@@ -2292,7 +2377,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-3027",
+                "id": "INC-3028",
                 "type": "INC",
                 "priority": "Critical",
                 "requester": "Nina Haas, Security Analyst",
@@ -2319,7 +2404,7 @@
                 },
                 {
                   "title": "Record the change",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -2331,7 +2416,7 @@
           }
         },
         {
-          "number": 28,
+          "number": 29,
           "title": "Routing, Peering and Network Connectivity",
           "slug": "routing-peering-and-vnet-connectivity",
           "topics": [
@@ -2377,7 +2462,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-3028",
+                "id": "CHG-3029",
                 "type": "CHG",
                 "priority": "Normal",
                 "requester": "Marcus Webb, IT Manager",
@@ -2404,7 +2489,7 @@
                 },
                 {
                   "title": "Record test results",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -2416,7 +2501,7 @@
           }
         },
         {
-          "number": 29,
+          "number": 30,
           "title": "Public IPs, DNS and Name Resolution",
           "slug": "public-ips-dns-and-name-resolution",
           "topics": [
@@ -2462,7 +2547,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-3029",
+                "id": "CHG-3030",
                 "type": "CHG",
                 "priority": "Normal",
                 "requester": "Olivia Grant, Head of E-commerce",
@@ -2489,7 +2574,7 @@
                 },
                 {
                   "title": "Roll back if needed",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -2501,15 +2586,17 @@
           }
         },
         {
-          "number": 30,
-          "title": "Load Balancers and Application Gateways",
+          "number": 31,
+          "title": "Load Balancers, Application Gateways and CDN",
           "slug": "load-balancers-and-application-gateways",
           "topics": [
             "Layer 4 and layer 7",
             "health probes",
             "Azure Load Balancer",
             "Application Gateway",
-            "AWS ELB"
+            "AWS ELB",
+            "content delivery networks",
+            "Azure Front Door and Amazon CloudFront"
           ],
           "launch": false,
           "tier": "pro",
@@ -2542,12 +2629,12 @@
               {
                 "number": 5,
                 "slug": "lesson-5",
-                "title": "Choosing a load balancer"
+                "title": "Content delivery and choosing the right front door"
               }
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3030",
+                "id": "REQ-3031",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Olivia Grant, Head of E-commerce",
@@ -2574,7 +2661,7 @@
                 },
                 {
                   "title": "Test with one server stopped",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -2586,7 +2673,7 @@
           }
         },
         {
-          "number": 31,
+          "number": 32,
           "title": "VPN and Private Connectivity",
           "slug": "vpn-and-private-connectivity",
           "topics": [
@@ -2632,7 +2719,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3031",
+                "id": "REQ-3032",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Marcus Webb, IT Manager",
@@ -2659,7 +2746,7 @@
                 },
                 {
                   "title": "Document the steps",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -2671,7 +2758,7 @@
           }
         },
         {
-          "number": 32,
+          "number": 33,
           "title": "Private Endpoints and Securing PaaS Access",
           "slug": "private-endpoints-and-service-endpoints",
           "topics": [
@@ -2717,7 +2804,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-3032",
+                "id": "INC-3033",
                 "type": "INC",
                 "priority": "High",
                 "requester": "Nina Haas, Security Analyst",
@@ -2744,7 +2831,7 @@
                 },
                 {
                   "title": "Test the app",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -2756,7 +2843,7 @@
           }
         },
         {
-          "number": 33,
+          "number": 34,
           "title": "Cloud Network Troubleshooting",
           "slug": "cloud-network-troubleshooting",
           "topics": [
@@ -2802,7 +2889,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-3033",
+                "id": "INC-3034",
                 "type": "INC",
                 "priority": "High",
                 "requester": "Jamal Okafor, Developer",
@@ -2829,7 +2916,7 @@
                 },
                 {
                   "title": "Retest and document",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -2850,7 +2937,7 @@
       "icon": "GitBranch",
       "modules": [
         {
-          "number": 34,
+          "number": 35,
           "title": "Storage Accounts and Object Storage",
           "slug": "storage-accounts-and-object-storage",
           "topics": [
@@ -2896,7 +2983,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3034",
+                "id": "REQ-3035",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Grace Liu, HR Coordinator",
@@ -2923,7 +3010,7 @@
                 },
                 {
                   "title": "Check no public access",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -2935,7 +3022,7 @@
           }
         },
         {
-          "number": 35,
+          "number": 36,
           "title": "File Shares and Block Storage",
           "slug": "azure-files-and-managed-disks",
           "topics": [
@@ -2981,7 +3068,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3035",
+                "id": "REQ-3036",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Daniel Reyes, Finance Analyst",
@@ -3008,7 +3095,7 @@
                 },
                 {
                   "title": "Test with a user",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -3020,7 +3107,7 @@
           }
         },
         {
-          "number": 36,
+          "number": 37,
           "title": "Storage Security and Encryption",
           "slug": "storage-security-and-encryption",
           "topics": [
@@ -3066,7 +3153,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-3036",
+                "id": "INC-3037",
                 "type": "INC",
                 "priority": "Critical",
                 "requester": "Nina Haas, Security Analyst",
@@ -3093,7 +3180,7 @@
                 },
                 {
                   "title": "Set a guardrail",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -3105,7 +3192,7 @@
           }
         },
         {
-          "number": 37,
+          "number": 38,
           "title": "Data Lifecycle, Tiering and Redundancy",
           "slug": "storage-lifecycle-and-data-tiering",
           "topics": [
@@ -3113,7 +3200,7 @@
             "lifecycle rules",
             "versioning and soft delete",
             "retention",
-            "replication"
+            "redundancy: LRS, ZRS, GRS and S3 replication"
           ],
           "launch": false,
           "tier": "pro",
@@ -3146,12 +3233,12 @@
               {
                 "number": 5,
                 "slug": "lesson-5",
-                "title": "Cost comparison"
+                "title": "Redundancy options and cost comparison"
               }
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3037",
+                "id": "REQ-3038",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Sofia Patel, Cloud Finance Lead",
@@ -3178,7 +3265,7 @@
                 },
                 {
                   "title": "Estimate the saving",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -3190,15 +3277,16 @@
           }
         },
         {
-          "number": 38,
-          "title": "Managed Databases",
+          "number": 39,
+          "title": "Managed Databases: Relational and NoSQL",
           "slug": "managed-databases",
           "topics": [
             "Azure SQL",
             "Amazon RDS",
             "PaaS databases",
             "backups and replicas",
-            "connection security"
+            "connection security",
+            "Azure Cosmos DB and Amazon DynamoDB"
           ],
           "launch": false,
           "tier": "pro",
@@ -3216,12 +3304,12 @@
               {
                 "number": 2,
                 "slug": "lesson-2",
-                "title": "Azure SQL and RDS"
+                "title": "Azure SQL, RDS and sizing"
               },
               {
                 "number": 3,
                 "slug": "lesson-3",
-                "title": "Sizing and pricing models"
+                "title": "NoSQL databases: Cosmos DB and DynamoDB"
               },
               {
                 "number": 4,
@@ -3236,7 +3324,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3038",
+                "id": "REQ-3039",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Marcus Webb, IT Manager",
@@ -3263,7 +3351,7 @@
                 },
                 {
                   "title": "List risks",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -3275,9 +3363,9 @@
           }
         },
         {
-          "number": 39,
+          "number": 40,
           "title": "Backup and Recovery in the Cloud",
-          "slug": "cloud-backup-and-recovery",
+          "slug": "cloud-backup-and-restore-services",
           "topics": [
             "Azure Backup",
             "AWS Backup",
@@ -3321,7 +3409,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3039",
+                "id": "REQ-3040",
                 "type": "REQ",
                 "priority": "High",
                 "requester": "Hannah Brooks, Operations Director",
@@ -3348,7 +3436,7 @@
                 },
                 {
                   "title": "Record the results",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -3360,7 +3448,7 @@
           }
         },
         {
-          "number": 40,
+          "number": 41,
           "title": "Disaster Recovery and Business Continuity",
           "slug": "disaster-recovery-and-business-continuity",
           "topics": [
@@ -3406,7 +3494,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3040",
+                "id": "REQ-3041",
                 "type": "REQ",
                 "priority": "High",
                 "requester": "Hannah Brooks, Operations Director",
@@ -3433,7 +3521,7 @@
                 },
                 {
                   "title": "Plan a test",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -3454,7 +3542,7 @@
       "icon": "Settings",
       "modules": [
         {
-          "number": 41,
+          "number": 42,
           "title": "Monitoring with Azure Monitor and CloudWatch",
           "slug": "monitoring-with-azure-monitor-and-cloudwatch",
           "topics": [
@@ -3500,7 +3588,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3041",
+                "id": "REQ-3042",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Hannah Brooks, Operations Director",
@@ -3527,7 +3615,7 @@
                 },
                 {
                   "title": "Share it",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -3538,7 +3626,7 @@
           }
         },
         {
-          "number": 42,
+          "number": 43,
           "title": "Alerts and Action Groups",
           "slug": "alerts-and-action-groups",
           "topics": [
@@ -3584,7 +3672,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-3042",
+                "id": "INC-3043",
                 "type": "INC",
                 "priority": "High",
                 "requester": "Daniel Reyes, Finance Analyst",
@@ -3611,7 +3699,7 @@
                 },
                 {
                   "title": "Trigger and verify",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -3623,7 +3711,7 @@
           }
         },
         {
-          "number": 43,
+          "number": 44,
           "title": "Log Analytics and Querying",
           "slug": "log-analytics-and-querying",
           "topics": [
@@ -3669,7 +3757,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-3043",
+                "id": "INC-3044",
                 "type": "INC",
                 "priority": "High",
                 "requester": "Marcus Webb, IT Manager",
@@ -3696,7 +3784,7 @@
                 },
                 {
                   "title": "Explain the cause",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -3708,15 +3796,16 @@
           }
         },
         {
-          "number": 44,
-          "title": "Infrastructure as Code with ARM and Bicep",
+          "number": 45,
+          "title": "Infrastructure as Code with Bicep, ARM and CloudFormation",
           "slug": "infrastructure-as-code-with-arm-and-bicep",
           "topics": [
             "Declarative templates",
             "Bicep",
             "ARM templates",
             "parameters",
-            "deployments"
+            "deployments",
+            "AWS CloudFormation"
           ],
           "launch": false,
           "tier": "pro",
@@ -3744,7 +3833,7 @@
               {
                 "number": 4,
                 "slug": "lesson-4",
-                "title": "Deploying a template"
+                "title": "Deploying a template: Bicep and CloudFormation"
               },
               {
                 "number": 5,
@@ -3754,7 +3843,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3044",
+                "id": "REQ-3045",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Jamal Okafor, Developer",
@@ -3781,7 +3870,7 @@
                 },
                 {
                   "title": "Redeploy to confirm it is repeatable",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -3793,7 +3882,7 @@
           }
         },
         {
-          "number": 45,
+          "number": 46,
           "title": "Terraform Fundamentals",
           "slug": "terraform-fundamentals",
           "topics": [
@@ -3839,7 +3928,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3045",
+                "id": "REQ-3046",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Marcus Webb, IT Manager",
@@ -3866,7 +3955,7 @@
                 },
                 {
                   "title": "Store state safely",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -3878,7 +3967,7 @@
           }
         },
         {
-          "number": 46,
+          "number": 47,
           "title": "Scripting and Automation with the CLI and PowerShell",
           "slug": "scripting-and-automation-with-cli-and-powershell",
           "topics": [
@@ -3924,7 +4013,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3046",
+                "id": "REQ-3047",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Sofia Patel, Cloud Finance Lead",
@@ -3951,7 +4040,7 @@
                 },
                 {
                   "title": "Test and log",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -3963,7 +4052,7 @@
           }
         },
         {
-          "number": 47,
+          "number": 48,
           "title": "Git and CI/CD for Cloud Administrators",
           "slug": "devops-git-and-cicd-for-admins",
           "topics": [
@@ -4009,7 +4098,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-3047",
+                "id": "CHG-3048",
                 "type": "CHG",
                 "priority": "Normal",
                 "requester": "Jamal Okafor, Developer",
@@ -4036,7 +4125,7 @@
                 },
                 {
                   "title": "Run a change end to end",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -4048,7 +4137,7 @@
           }
         },
         {
-          "number": 48,
+          "number": 49,
           "title": "Azure Policy and Governance",
           "slug": "azure-policy-and-governance",
           "topics": [
@@ -4094,7 +4183,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-3048",
+                "id": "CHG-3049",
                 "type": "CHG",
                 "priority": "Normal",
                 "requester": "Sofia Patel, Cloud Finance Lead",
@@ -4121,7 +4210,7 @@
                 },
                 {
                   "title": "Switch to deny",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -4133,7 +4222,7 @@
           }
         },
         {
-          "number": 49,
+          "number": 50,
           "title": "Patching and Update Management",
           "slug": "patching-and-update-management",
           "topics": [
@@ -4179,7 +4268,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3049",
+                "id": "REQ-3050",
                 "type": "REQ",
                 "priority": "High",
                 "requester": "Nina Haas, Security Analyst",
@@ -4206,7 +4295,7 @@
                 },
                 {
                   "title": "Review compliance",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -4227,7 +4316,7 @@
       "icon": "ClipboardList",
       "modules": [
         {
-          "number": 50,
+          "number": 51,
           "title": "Cloud Security Posture Management",
           "slug": "cloud-security-posture-management",
           "topics": [
@@ -4273,7 +4362,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3050",
+                "id": "REQ-3051",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Nina Haas, Security Analyst",
@@ -4300,7 +4389,7 @@
                 },
                 {
                   "title": "Record the new score",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -4312,7 +4401,7 @@
           }
         },
         {
-          "number": 51,
+          "number": 52,
           "title": "Key Vault and Secrets Management",
           "slug": "key-vault-and-secrets-management",
           "topics": [
@@ -4358,7 +4447,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "CHG-3051",
+                "id": "CHG-3052",
                 "type": "CHG",
                 "priority": "High",
                 "requester": "Nina Haas, Security Analyst",
@@ -4385,7 +4474,7 @@
                 },
                 {
                   "title": "Rotate the old secrets",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -4397,7 +4486,7 @@
           }
         },
         {
-          "number": 52,
+          "number": 53,
           "title": "Data Protection and Encryption in the Cloud",
           "slug": "data-protection-and-encryption-in-the-cloud",
           "topics": [
@@ -4443,7 +4532,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3052",
+                "id": "REQ-3053",
                 "type": "REQ",
                 "priority": "High",
                 "requester": "Priya Nair, Compliance Lead",
@@ -4470,7 +4559,7 @@
                 },
                 {
                   "title": "Write the recovery steps",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -4482,7 +4571,7 @@
           }
         },
         {
-          "number": 53,
+          "number": 54,
           "title": "Compliance, Auditing and Regulation",
           "slug": "cloud-compliance-and-auditing",
           "topics": [
@@ -4528,7 +4617,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3053",
+                "id": "REQ-3054",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Priya Nair, Compliance Lead",
@@ -4555,7 +4644,7 @@
                 },
                 {
                   "title": "Assemble the pack",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -4567,7 +4656,7 @@
           }
         },
         {
-          "number": 54,
+          "number": 55,
           "title": "Cost Management and FinOps",
           "slug": "finops-and-cost-management",
           "topics": [
@@ -4613,7 +4702,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-3054",
+                "id": "INC-3055",
                 "type": "INC",
                 "priority": "High",
                 "requester": "Sofia Patel, Cloud Finance Lead",
@@ -4640,7 +4729,7 @@
                 },
                 {
                   "title": "Report to finance",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -4652,13 +4741,13 @@
           }
         },
         {
-          "number": 55,
+          "number": 56,
           "title": "Cost Optimization and Rightsizing",
           "slug": "cost-optimization-and-rightsizing",
           "topics": [
             "Rightsizing",
             "reservations and savings plans",
-            "spot instances",
+            "Spot capacity",
             "idle resources",
             "Azure Advisor"
           ],
@@ -4688,7 +4777,7 @@
               {
                 "number": 4,
                 "slug": "lesson-4",
-                "title": "Spot and low-priority capacity"
+                "title": "Spot capacity and when to use it"
               },
               {
                 "number": 5,
@@ -4698,7 +4787,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3055",
+                "id": "REQ-3056",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Sofia Patel, Cloud Finance Lead",
@@ -4725,7 +4814,7 @@
                 },
                 {
                   "title": "Present the proposals",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -4737,7 +4826,7 @@
           }
         },
         {
-          "number": 56,
+          "number": 57,
           "title": "Cloud Security Incident Response",
           "slug": "cloud-incident-response",
           "topics": [
@@ -4783,7 +4872,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "INC-3056",
+                "id": "INC-3057",
                 "type": "INC",
                 "priority": "Critical",
                 "requester": "Nina Haas, Security Analyst",
@@ -4810,7 +4899,7 @@
                 },
                 {
                   "title": "Write the incident report",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -4831,7 +4920,7 @@
       "icon": "Route",
       "modules": [
         {
-          "number": 57,
+          "number": 58,
           "title": "Designing Reliable and Well-Architected Solutions",
           "slug": "well-architected-design",
           "topics": [
@@ -4877,7 +4966,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3057",
+                "id": "REQ-3058",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Marcus Webb, IT Manager",
@@ -4904,7 +4993,7 @@
                 },
                 {
                   "title": "Summarize",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -4915,7 +5004,7 @@
           }
         },
         {
-          "number": 58,
+          "number": 59,
           "title": "Cloud Migration Strategies",
           "slug": "cloud-migration-strategies",
           "topics": [
@@ -4961,7 +5050,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3058",
+                "id": "REQ-3059",
                 "type": "REQ",
                 "priority": "High",
                 "requester": "Hannah Brooks, Operations Director",
@@ -4988,7 +5077,7 @@
                 },
                 {
                   "title": "Plan rollback",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -5000,7 +5089,7 @@
           }
         },
         {
-          "number": 59,
+          "number": 60,
           "title": "Hybrid Cloud and Azure Arc",
           "slug": "hybrid-cloud-and-azure-arc",
           "topics": [
@@ -5046,7 +5135,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3059",
+                "id": "REQ-3060",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Marcus Webb, IT Manager",
@@ -5073,7 +5162,7 @@
                 },
                 {
                   "title": "Check monitoring",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -5085,7 +5174,7 @@
           }
         },
         {
-          "number": 60,
+          "number": 61,
           "title": "Multi-Cloud and Vendor Strategy",
           "slug": "multi-cloud-and-vendor-strategy",
           "topics": [
@@ -5131,7 +5220,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3060",
+                "id": "REQ-3061",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Olivia Grant, Head of E-commerce",
@@ -5158,7 +5247,7 @@
                 },
                 {
                   "title": "Write the table",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
@@ -5169,7 +5258,7 @@
           }
         },
         {
-          "number": 61,
+          "number": 62,
           "title": "Cloud Certification and Career Readiness",
           "slug": "cloud-certification-and-career-readiness",
           "topics": [
@@ -5215,7 +5304,7 @@
             ],
             "brief": {
               "ticket": {
-                "id": "REQ-3061",
+                "id": "REQ-3062",
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Grace Liu, HR Coordinator",
@@ -5242,7 +5331,7 @@
                 },
                 {
                   "title": "List the portfolio pieces",
-                  "lesson": 4
+                  "lesson": 5
                 }
               ],
               "apps": [
