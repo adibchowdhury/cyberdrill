@@ -9,12 +9,12 @@ const PUBLIC_IP = "203.0.113.10";
 const SERVER_IP = "198.51.100.20";
 
 const nodes: SceneNode[] = [
-  { id: "laptop", glyph: "laptop", label: "Laptop", detail: LAPTOP_IP, wide: { x: 60, y: 92 }, narrow: { x: 62, y: 72 } },
-  { id: "switch", glyph: "switch", label: "Switch", wide: { x: 190, y: 92 }, narrow: { x: 170, y: 72 } },
-  { id: "router", glyph: "router", label: "Router", wide: { x: 320, y: 92 }, narrow: { x: 278, y: 72 } },
-  { id: "firewall", glyph: "firewall", label: "Firewall", detail: PUBLIC_IP, wide: { x: 450, y: 92 }, narrow: { x: 278, y: 222 } },
-  { id: "internet", glyph: "cloud", label: "Internet", wide: { x: 580, y: 92 }, narrow: { x: 170, y: 222 } },
-  { id: "server", glyph: "server", label: "Web server", detail: SERVER_IP, wide: { x: 710, y: 92 }, narrow: { x: 62, y: 222 } },
+  { id: "laptop", glyph: "laptop", label: "Laptop", detail: LAPTOP_IP, wide: { x: 45, y: 62 }, narrow: { x: 55, y: 56 } },
+  { id: "switch", glyph: "switch", label: "Switch", wide: { x: 147, y: 62 }, narrow: { x: 165, y: 56 } },
+  { id: "router", glyph: "router", label: "Router", wide: { x: 249, y: 62 }, narrow: { x: 275, y: 56 } },
+  { id: "firewall", glyph: "firewall", label: "Firewall", detail: PUBLIC_IP, wide: { x: 351, y: 62 }, narrow: { x: 275, y: 170 } },
+  { id: "internet", glyph: "cloud", label: "Internet", wide: { x: 453, y: 62 }, narrow: { x: 165, y: 170 } },
+  { id: "server", glyph: "server", label: "Web server", detail: SERVER_IP, wide: { x: 555, y: 62 }, narrow: { x: 55, y: 170 } },
 ];
 
 const links: SceneLink[] = [
@@ -27,7 +27,7 @@ const links: SceneLink[] = [
 
 function request(nextStop: string, from: string, changed: ("next" | "from")[] = []): SceneField[] {
   return [
-    { label: "Next stop on this link (MAC)", value: nextStop, changed: changed.includes("next") },
+    { label: "Next stop (MAC)", value: nextStop, changed: changed.includes("next") },
     { label: "From (IP)", value: from, changed: changed.includes("from") },
     { label: "To (IP)", value: SERVER_IP },
     { label: "Carrying", value: "Request for the home page" },
@@ -36,7 +36,7 @@ function request(nextStop: string, from: string, changed: ("next" | "from")[] = 
 
 function reply(nextStop: string, to: string, changed: ("next" | "to")[] = []): SceneField[] {
   return [
-    { label: "Next stop on this link (MAC)", value: nextStop, changed: changed.includes("next") },
+    { label: "Next stop (MAC)", value: nextStop, changed: changed.includes("next") },
     { label: "From (IP)", value: SERVER_IP },
     { label: "To (IP)", value: to, changed: changed.includes("to") },
     { label: "Carrying", value: "The home page" },
@@ -147,7 +147,7 @@ export function NetworkRequestPath() {
       nodes={nodes}
       links={links}
       steps={steps}
-      size={{ wide: [770, 180], narrow: [340, 300] }}
+      size={{ wide: [600, 122], narrow: [330, 230] }}
     />
   );
 }

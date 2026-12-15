@@ -66,7 +66,7 @@ const TONE = {
 const NARROW_BELOW = 560;
 
 // Labels get a thin outline in the card colour, so a cable passing behind them never cuts through the text.
-const halo = { stroke: "var(--color-surface)", strokeWidth: 4, paintOrder: "stroke", strokeLinejoin: "round" } as const;
+const halo = { stroke: "var(--color-background)", strokeWidth: 4, paintOrder: "stroke", strokeLinejoin: "round" } as const;
 const TRAVEL_MS = 900;
 
 function useNarrow(ref: React.RefObject<HTMLElement | null>) {
@@ -102,7 +102,7 @@ export function NetworkScene({
   size: { wide: [number, number]; narrow: [number, number] };
 }) {
   return (
-    <VisualFrame title={title} caption={caption} description={description}>
+    <VisualFrame plain title={title} caption={caption} description={description}>
       <SceneBody nodes={nodes} links={links} steps={steps} size={size} />
     </VisualFrame>
   );
@@ -183,13 +183,14 @@ function SceneBody({
   const busy = new Set([current.at, current.from].filter(Boolean) as string[]);
   const tone = TONE[current.tone ?? "request"];
   const label = current.packet ?? "";
-  const packetWidth = Math.max(34, label.length * 7.4 + 16);
+  const packetWidth = Math.max(32, label.length * 6.8 + 18);
 
   return (
     <div ref={box} className="min-w-0">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="block h-auto w-full"
+        style={{ maxWidth: width }}
         role="img"
         aria-label={`Step ${step + 1} of ${steps.length}: ${current.title}`}
       >
@@ -221,30 +222,30 @@ function SceneBody({
           return (
             <g key={node.id}>
               <rect
-                x={x - 34}
-                y={y - 26}
-                width={68}
-                height={52}
-                rx={12}
-                fill="var(--color-background)"
+                x={x - 28}
+                y={y - 22}
+                width={56}
+                height={44}
+                rx={10}
+                fill="var(--color-surface)"
                 stroke={on ? "var(--color-accent)" : "var(--color-line)"}
                 strokeWidth={on ? 2.5 : 1.5}
               />
               <g
-                transform={`translate(${x - 26.4} ${y - 17.6}) scale(1.1)`}
+                transform={`translate(${x - 21.6} ${y - 14.4}) scale(0.9)`}
                 fill="none"
                 stroke={on ? "var(--color-accent)" : "var(--color-foreground)"}
-                strokeWidth={1.6}
+                strokeWidth={1.8}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
                 <GlyphShape name={node.glyph} />
               </g>
-              <text x={x} y={y + 44} textAnchor="middle" fontSize={13} fontWeight={600} fill="var(--color-foreground)" {...halo}>
+              <text x={x} y={y + 37} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--color-foreground)" {...halo}>
                 {node.label}
               </text>
               {node.detail ? (
-                <text x={x} y={y + 60} textAnchor="middle" fontSize={11} fill="var(--color-muted)" style={{ fontFamily: "var(--font-mono)" }} {...halo}>
+                <text x={x} y={y + 51} textAnchor="middle" fontSize={10.5} fill="var(--color-muted)" style={{ fontFamily: "var(--font-mono)" }} {...halo}>
                   {node.detail}
                 </text>
               ) : null}
@@ -255,12 +256,12 @@ function SceneBody({
         {label ? (
           <g
             style={{
-              transform: `translate(${packetAt.x}px, ${packetAt.y - 40}px)`,
+              transform: `translate(${packetAt.x}px, ${packetAt.y - 35}px)`,
               transition: travelling && arrived ? `transform ${TRAVEL_MS}ms ease-in-out` : "none",
             }}
           >
-            <rect x={-packetWidth / 2} y={-11} width={packetWidth} height={22} rx={6} fill={tone.fill} />
-            <text y={4} textAnchor="middle" fontSize={11} fontWeight={700} fill={tone.text}>
+            <rect x={-packetWidth / 2} y={-10} width={packetWidth} height={20} rx={10} fill={tone.fill} />
+            <text y={3.8} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={tone.text}>
               {label}
             </text>
           </g>
@@ -298,22 +299,22 @@ function SceneBody({
         </span>
       </div>
 
-      <div className="mt-3 grid gap-3 min-[720px]:grid-cols-[1fr_17rem]">
-        <div aria-live="polite" className="min-h-24 rounded-lg border border-line bg-background px-3 py-2.5">
+      <div className="mt-4 grid items-start gap-x-8 gap-y-4 min-[720px]:grid-cols-[1fr_15rem]">
+        <div aria-live="polite" className="min-h-20 border-l-2 border-accent pl-3">
           <p className="text-sm font-semibold text-foreground">{current.title}</p>
           <p className="mt-1 text-[14px] leading-6 text-muted">{current.text}</p>
         </div>
         {current.fields ? (
-          <div className="rounded-lg border border-line bg-background px-3 py-2.5">
-            <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">Inside the packet</p>
-            <dl className="mt-1.5 space-y-1.5">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Inside the packet</p>
+            <dl className="mt-1.5 space-y-1">
               {current.fields.map((field) => (
-                <div key={field.label} className={`rounded-md px-2 py-1 ${field.changed ? "bg-selected ring-1 ring-accent" : ""}`}>
-                  <dt className="text-[11px] text-muted">
-                    {field.label}
-                    {field.changed ? <span className="ml-1.5 font-semibold text-accent">changed</span> : null}
-                  </dt>
-                  <dd className="font-mono text-[13px] text-foreground [overflow-wrap:anywhere]">{field.value}</dd>
+                <div key={field.label} className="grid grid-cols-[6.5rem_1fr] items-baseline gap-2">
+                  <dt className="text-[12px] text-muted">{field.label}</dt>
+                  <dd className={`font-mono text-[12.5px] [overflow-wrap:anywhere] ${field.changed ? "font-semibold text-accent" : "text-foreground"}`}>
+                    {field.value}
+                    {field.changed ? <span className="ml-1.5 font-sans text-[11px] font-medium">(changed)</span> : null}
+                  </dd>
                 </div>
               ))}
             </dl>

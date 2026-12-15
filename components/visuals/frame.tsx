@@ -115,12 +115,15 @@ export function VisualFrame({
   caption,
   description,
   animated = false,
+  plain = false,
   children,
 }: {
   title: string;
   caption: string;
   description: string;
   animated?: boolean;
+  /** Sit on the page with no card around it. */
+  plain?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -144,7 +147,7 @@ export function VisualFrame({
         ref={ref}
         aria-labelledby={titleId}
         aria-describedby={descId}
-        className="mt-6 w-full min-w-0 rounded-xl border border-line bg-surface p-4"
+        className={plain ? "mt-8 mb-2 w-full min-w-0" : "mt-6 w-full min-w-0 rounded-xl border border-line bg-surface p-4"}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <p id={titleId} className="text-sm font-semibold text-foreground">
