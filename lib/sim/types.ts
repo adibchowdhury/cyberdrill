@@ -286,6 +286,21 @@ export type LocalAccounts = {
   minPasswordLength: number;
 };
 
+export type HotFix = {
+  id: string;
+  description: string;
+  installedBy: string;
+  installedOn: string;
+};
+
+export type PsScalar = string | number | boolean | null;
+export type PsObject = Record<string, PsScalar>;
+
+export type PsVariable = {
+  type: string;
+  items: PsObject[] | PsScalar[];
+};
+
 export type MachineState = {
   version: number;
   hostname: string;
@@ -308,6 +323,8 @@ export type MachineState = {
   };
   workspace: WorkspaceState;
   accounts?: LocalAccounts;
+  hotfixes?: HotFix[];
+  psVars?: Record<string, PsVariable>;
 };
 
 export type FsCreate = {

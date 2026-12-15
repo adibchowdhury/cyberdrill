@@ -5,6 +5,7 @@ import { aceLabel, attributeText, sddlOf } from "./security";
 import { canReach, ipconfigLines, pingLines } from "./network";
 import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
 import { resolveConsoleCommand } from "./admin";
+import { isPipelineStatement, runPipeline } from "./pipeline";
 import { netAccountCommand, psAccountCommand } from "./accounts";
 import type { Action, ConsoleLaunch, FsNode, MachineState, ShellContext, ShellResult, StartupType } from "./types";
 
@@ -225,6 +226,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   const raw = tokenize(statement)[0] ?? statement;
   if (/^\$env:[A-Za-z_][A-Za-z0-9_]*$/i.test(raw) && tokenize(statement).length === 1) {
     return { state, cwd: ctx.cwd, lines: [envValue(state, raw.slice(5))], actions: [] };
+  }
+  if (isPipelineStatement(statement)) {
+    const piped = runPipeline(state, ctx, statement);
+    return { state: piped.state, cwd: ctx.cwd, lines: piped.lines, actions: [] };
   }
   const parsed = parseCommand(statement);
   if (!parsed) return { state, cwd: ctx.cwd, lines: [], actions: [] };

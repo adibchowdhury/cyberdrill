@@ -388,7 +388,7 @@
             "slug": "build-a-system-inventory-report",
             "title": "Build a System Inventory Report",
             "scenario": "IT needs a report of a server's name, OS version, disk space and installed updates. Produce it with PowerShell.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
