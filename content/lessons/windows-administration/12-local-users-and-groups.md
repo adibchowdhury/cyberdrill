@@ -78,7 +78,7 @@ Instead of giving rights to each person, Windows gives rights to **groups** and 
 Creating accounts is a daily task. Do it in a way that is repeatable, so the third receptionist is set up exactly like the first.
 
 ### Key ideas
-- A new user needs a name, a password and group membership. Standard users are in **Users** by default when created in the GUI and in PowerShell, but check.
+- A new user needs a name, a password and group membership. Accounts created in the GUI or with `net user /add` join **Users** automatically, but `New-LocalUser` does not add the account to any group, so add it to **Users** yourself with `Add-LocalGroupMember`.
 - Never type a password into a script in plain text. Use a **SecureString** or let the user choose their own at first sign-in.
 - Accounts can be **disabled** instead of deleted. This keeps the SID and profile, which is the safer choice when someone leaves and their files may still be needed.
 - Deleting an account does not delete its profile folder under `C:\Users`. Remove that separately once the data is no longer needed.
