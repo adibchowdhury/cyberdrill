@@ -117,3 +117,10 @@ finished: 2026-12-15T22:42:40Z
 - Reviewed 8 pull requests: PASS #107 (fix to ACL example confirmed), #113, #115, #116, #117, #118, #119; CHANGES NEEDED #114 (sample routing table installs a default route whose next hop is not reachable).
 - Could not reach Microsoft Learn from this session, so some points are marked unverified in the reviews. Could not run test:diagrams (no node_modules).
 - No requests filed or taken.
+
+# [technical-reviewer] 2026-12-15 did work
+started: 2026-12-15T23:40:33Z
+finished: 2026-12-15T23:42:51Z
+- Reviewed 9 pull requests: PASS #114 (routing table fixed), #121, #122, #125, #126, #127, #128, #129; CHANGES NEEDED #123 (sudo credential cache is 15 minutes on Debian/Ubuntu, lesson says 5; confirmed with sudo -V on Ubuntu 24.04).
+- Could not reach official docs from this session; checks were from knowledge and are noted in the reviews. Did not run test:diagrams (no diagrams in these PRs).
+- No requests filed or taken.
