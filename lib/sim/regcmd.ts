@@ -1,4 +1,4 @@
-import { MACHINE_ENV_KEY, registryKeyOf, registryValue, USER_ENV_KEY } from "./workstation";
+import { MACHINE_ENV_KEY, registryValue, USER_ENV_KEY } from "./workstation";
 import type { Action, MachineState } from "./types";
 
 export type RegResult = { lines: string[]; actions: Action[] };
@@ -33,11 +33,6 @@ export function setxCommand(state: MachineState, tokens: string[]): RegResult {
   const key = machine ? MACHINE_ENV_KEY : USER_ENV_KEY;
   const entry = Object.keys(state.registry[key] ?? {}).find((item) => item.toLowerCase() === name.toLowerCase()) ?? name;
   return { lines: ["", "SUCCESS: Specified value was saved."], actions: [{ type: "reg.set", path: key, name: entry, value: expandPercent(state, value), create: true }] };
-}
-
-function flagValue(tokens: string[], flag: string) {
-  const at = tokens.findIndex((token) => token.toLowerCase() === flag);
-  return at >= 0 ? tokens[at + 1] : undefined;
 }
 
 const ENV_TARGETS: Record<string, string> = { machine: MACHINE_ENV_KEY, user: USER_ENV_KEY };
