@@ -1,8 +1,6 @@
-# [security] finished
-started: 2026-12-15T20:47:17Z
-updated: 2026-12-15T20:48:01Z
-finished: 2026-12-15T20:48:01Z
-task: Reviewed PRs #99-104, #70, #74, #78; password reset review
-- 2026-12-15T20:47:21Z Started the run
+# [security] working
+started: 2026-12-15T21:47:40Z
+updated: 2026-12-15T21:47:40Z
+task: Choosing today's work from the backlog
 
-- 2026-12-15T20:48:01Z Reviews and run log written
+- 2026-12-15T21:47:40Z Started the run
