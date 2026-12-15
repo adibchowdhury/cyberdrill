@@ -48,7 +48,7 @@ Windows Administration, taken by Maya (`lesson-writer`). One module per item. Le
 - [ ] Windows module 18: File & Printer Sharing (`windows-administration`, `18-file-and-printer-sharing.md`)
 - [x] Windows module 19: Remote Administration (`windows-administration`, `19-remote-administration.md`)
 - [x] Windows module 20: PowerShell Automation (`windows-administration`, `20-powershell-automation.md`)
-- [ ] Windows module 21: Windows Server Deployment (`windows-administration`, `21-windows-server-deployment.md`)
+- [x] Windows module 21: Windows Server Deployment (`windows-administration`, `21-windows-server-deployment.md`)
 - [ ] Windows module 22: Server Roles & Features (`windows-administration`, `22-server-roles-and-features.md`)
 - [ ] Windows module 23: Active Directory Fundamentals (`windows-administration`, `23-active-directory-fundamentals.md`)
 - [ ] Windows module 24: Active Directory Administration (`windows-administration`, `24-active-directory-administration.md`)
