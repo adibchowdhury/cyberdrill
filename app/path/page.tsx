@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { academySignedIn } from "@/lib/academy/access";
 import { PathLanding } from "@/components/path/path-landing";
+import { pageMeta } from "@/lib/site";
 import { PathOverview } from "@/components/path/path-overview";
 
 export const metadata: Metadata = {
-  title: "Learning paths",
-  description: "Choose your direction. Build the skills. Advance your career.",
+  ...pageMeta("Learning paths", "Choose your direction. Build the skills. Advance your career."),
+  alternates: { canonical: "/path" },
 };
 
 export const instant = false;

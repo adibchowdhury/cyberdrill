@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteUrl } from "@/lib/site";
 import { Suspense } from "react";
 import { Bebas_Neue, Geist, Geist_Mono } from "next/font/google";
 import { HeaderFallback, HeaderSession } from "@/components/layout/header-actions";
@@ -23,6 +24,7 @@ const display = Bebas_Neue({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "CyberDrill",
     template: "%s · CyberDrill",

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LearningPath } from "@/components/path/learning-path";
-import { getCurriculum, phaseFromQuery } from "@/lib/path/data";
+import { pageMeta } from "@/lib/site";
+import { getCurriculum, pathHref, phaseFromQuery } from "@/lib/path/data";
 import { lessonContentKeys } from "@/lib/path/lessons";
 import { learningPaths } from "@/lib/path/paths";
 
@@ -19,8 +20,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const listed = learningPaths.find((item) => item.slug === path && item.status === "available");
   if (!curriculum || !listed) return {};
   return {
-    title: curriculum.title,
-    description: `Work through the ${curriculum.title} path, one phase at a time.`,
+    ...pageMeta(curriculum.title, `Work through the ${curriculum.title} path, one phase at a time.`),
+    alternates: { canonical: pathHref(path) },
   };
 }
 

@@ -8,6 +8,7 @@ import { LessonComplete } from "@/components/path/lesson-complete";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
 import { RecordVisit } from "@/components/path/record-visit";
 import { SequenceNav } from "@/components/path/sequence-nav";
+import { pageMeta } from "@/lib/site";
 import { findModule, getCurriculum, lessonPath, modulePath } from "@/lib/path/data";
 import { legacyLessonStorageKey, lessonStorageKey } from "@/lib/path/keys";
 import { getLessonMarkdown } from "@/lib/path/lessons";
@@ -52,7 +53,14 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { path, phase, module: moduleSlug, lesson } = await params;
   const found = resolveLesson(path, phase, moduleSlug, lesson);
   if (!found) notFound();
-  return { title: `${found.lesson.number}. ${found.lesson.title}` };
+  const pathTitle = getCurriculum(path)?.title ?? "CyberDrill";
+  return {
+    ...pageMeta(
+      `${found.lesson.number}. ${found.lesson.title}`,
+      `Lesson ${found.lesson.number} of Module ${found.module.number}, ${found.module.title}, in the ${pathTitle} path.`,
+    ),
+    alternates: { canonical: lessonPath(path, phase, moduleSlug, lesson) },
+  };
 }
 
 export default function LessonPage({ params }: { params: Promise<Params> }) {
