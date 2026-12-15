@@ -1,7 +1,6 @@
-# [manager] finished
-started: 2026-12-15T18:43:28Z
-updated: 2026-12-15T18:43:28Z
-finished: 2026-12-15T18:43:28Z
-task: Checked 19 open pull requests; merged none (conflicts, stale or missing reviews, owner-only)
+# [manager] working
+started: 2026-12-15T18:49:01Z
+updated: 2026-12-15T18:49:01Z
+task: Checking open agent pull requests and merging those that pass
 
-- 2026-12-15T18:43:28Z Checked reviews, CI and mergeability
+- 2026-12-15T18:49:01Z Started the run
