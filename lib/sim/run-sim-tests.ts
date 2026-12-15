@@ -1214,6 +1214,10 @@ test("the original server project's services behave as before after a restart", 
 const STORAGE_PROJECT = ["windows-administration", "windows-foundations", "storage-management", "add-storage-to-a-server"] as const;
 
 function storageTasks(state: MachineState) {
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
   const project = findSimProject(...STORAGE_PROJECT);
 const SLOW_PROJECT = ["windows-administration", "windows-foundations", "processes-and-threads", "find-what-is-slowing-the-server"] as const;
 
@@ -1472,6 +1476,8 @@ test("regedit opens the Registry Editor and other machines keep their registry",
   assert.equal(nodeAt(createWindowsServer2025(), "C:\\Backup"), null);
   const plain = reduce(createWindowsServer2025(), { type: "reg.set", path: "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem", name: "longpathsenabled", value: 1 });
   assert.equal(plain.registry["HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem"].LongPathsEnabled, 1);
+});
+
 function procNames(state: MachineState) {
   return (state.processes ?? []).map((item) => item.name);
 }
