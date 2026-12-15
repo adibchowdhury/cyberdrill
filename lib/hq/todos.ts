@@ -5,6 +5,8 @@ import { healthVerdict, reportTodos, repoUrl, type AgentStatus, type HqData } fr
 export const IDEAS_EDIT_URL = `${repoUrl}/edit/main/docs/agents/backlog.md`;
 
 export type OwnerTodo = {
+  /** Stable for one occurrence, so a resolved item stays hidden until the thing happens again. */
+  key: string;
   text: string;
   /** Where to do it, if it is done on GitHub. */
   url?: string;
@@ -28,13 +30,14 @@ export function siteHealth(data: HqData) {
  * missed shifts, a red site health check, the manager's to-do list in the daily report
  * and an empty idea lane.
  */
-export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentStatus>): OwnerTodo[] {
+export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentStatus>, resolved?: ReadonlySet<string>): OwnerTodo[] {
   if (!data) return [];
   const todos: OwnerTodo[] = [];
 
   const health = siteHealth(data);
   if (health?.verdict === "red") {
     todos.push({
+      key: `health:${health.run.path}`,
       text: "Site health is red: read the site health log and fix what it found",
       url: `${repoUrl}/blob/agent-reports/${health.run.path}`,
       urgency: "now",
@@ -47,6 +50,7 @@ export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentS
     const reviewers = pr.reviews.map((review) => agentInfo(review.agent).first);
     const earlier = data.prs.filter((other) => other.number < pr.number && other.author && other.author === pr.author && !other.ready);
     todos.push({
+      key: `merge:${pr.number}:${pr.headSha}`,
       text: `Merge #${pr.number}: ${pr.title}`,
       url: pr.url,
       urgency: "now",
@@ -63,6 +67,7 @@ export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentS
     const state = statuses[agent.id]?.state;
     if (state === "failed") {
       todos.push({
+        key: `failed:${agent.id}:${statuses[agent.id].lastRun?.path ?? ""}`,
         text: `${agent.first} (${agent.name.toLowerCase()})'s last shift failed: read its log`,
         urgency: "today",
         from: agent.name,
@@ -71,6 +76,8 @@ export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentS
     }
     if (state === "missed") {
       todos.push({
+        // The next shift is part of the key: if that one is missed too, it shows again.
+        key: `missed:${agent.id}:${statuses[agent.id].nextRun}`,
         text: `${agent.first} (${agent.name.toLowerCase()}) missed a shift: check its scheduled task`,
         url: "https://claude.ai/code/routines",
         urgency: "today",
@@ -90,6 +97,7 @@ export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentS
     // The manager writes "<the to-do> — Recommended: <what to do>".
     const [task, recommended] = line.split(/\s+[—–-]+\s*Recommended:\s*/i);
     todos.push({
+      key: `report:${data.report?.date}:${task}`,
       text: task.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"),
       url: link,
       urgency: "today",
@@ -100,17 +108,19 @@ export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentS
     });
   }
 
-  const ideas = (data.backlog.Ideas ?? []).filter((item) => !item.done);
-  if (ideas.length === 0) {
+  // Only when the lesson writer has nothing at all to do next: with planned modules left, an empty Ideas lane is fine.
+  const open = (lane: string) => (data.backlog[lane] ?? []).filter((item) => !item.done).length;
+  if (open("Ideas") === 0 && open("Lesson writer") === 0) {
     todos.push({
-      text: "The Ideas lane is empty: add ideas for the lesson writer",
+      key: `ideas:${data.fetchedAt.slice(0, 10)}`,
+      text: "The lesson writer has run out of work: add ideas",
       url: IDEAS_EDIT_URL,
       urgency: "soon",
       from: "Backlog board",
-      advice: "Add two or three lesson ideas under Ideas in the backlog. The lesson writer takes the first one each night; with none, it writes the next planned module, which is fine too.",
+      advice: "Both the Ideas lane and the planned modules are empty. Add two or three lesson ideas under Ideas in the backlog; the lesson writer takes the first one each night. With none, it invents an original module.",
     });
   }
 
   const order = { now: 0, today: 1, soon: 2 };
-  return todos.sort((a, b) => order[a.urgency] - order[b.urgency]);
+  return todos.filter((todo) => !resolved?.has(todo.key)).sort((a, b) => order[a.urgency] - order[b.urgency]);
 }

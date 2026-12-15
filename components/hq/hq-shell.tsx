@@ -7,6 +7,7 @@ import { HqPanel } from "@/components/hq/hq-panel";
 import type { HoverInfo, Selection } from "@/components/hq/office-scene";
 import { AGENTS, type AgentId } from "@/lib/hq/agents";
 import { ownerTodos } from "@/lib/hq/todos";
+import { useResolvedTodos } from "@/lib/hq/resolved";
 import { CLEAR_WEATHER, loadWeather, type Weather } from "@/components/hq/ambient";
 import { DEFAULT_SOUNDS, loadSoundChoices, saveSoundChoices, useHqSound, type SoundChoices } from "@/components/hq/hq-sound";
 import { SoundPanel } from "@/components/hq/sound-panel";
@@ -109,7 +110,8 @@ export function HqShell() {
 
   const backlog = useMemo(() => data?.backlog ?? {}, [data]);
   const ready = data?.prs.filter((pr) => pr.ready).length ?? 0;
-  const todoCount = useMemo(() => ownerTodos(data, statuses).length, [data, statuses]);
+  const { resolved } = useResolvedTodos();
+  const todoCount = useMemo(() => ownerTodos(data, statuses, resolved).length, [data, statuses, resolved]);
   // What each working agent says it is doing: the newest step of its live status.
   const bubbles = useMemo(() => {
     const result: Partial<Record<AgentId, string>> = {};

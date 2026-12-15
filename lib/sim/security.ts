@@ -51,9 +51,10 @@ export function isAdministrator(fs: FileSystem, user: string) {
 
 export function resolvePrincipal(fs: FileSystem, token: string) {
   const name = token.trim();
+  const bare = name.includes("\\") ? name.slice(name.lastIndexOf("\\") + 1) : name;
   const found = fs.principals.find((item) => {
     const short = item.name.split("\\").pop() ?? item.name;
-    return item.name.toLowerCase() === name.toLowerCase() || short.toLowerCase() === name.toLowerCase();
+    return item.name.toLowerCase() === name.toLowerCase() || short.toLowerCase() === name.toLowerCase() || short.toLowerCase() === bare.toLowerCase();
   });
   return found?.name ?? null;
 }
@@ -63,7 +64,7 @@ export function grants(rights: Right[], needed: Right) {
 }
 
 export function allows(fs: FileSystem, node: FsNode, user: string, right: Right) {
-  if ((right === "ReadPermissions" || right === "ChangePermissions") && node.owner.toLowerCase() === user.toLowerCase()) return true;
+  if ((right === "ReadPermissions" || right === "ChangePermissions") && memberOf(fs, user, node.owner) && node.owner !== P.everyone && node.owner !== P.authenticated) return true;
   if (right === "TakeOwnership" && isAdministrator(fs, user)) return true;
   const applicable = node.acl.filter((ace) => !ace.inheritOnly);
   const matching = applicable.filter((ace) => memberOf(fs, user, ace.principal));
@@ -132,7 +133,7 @@ export function inheritAces(parent: FsNode, childType: NodeType, creator: string
       if (childType !== "file") aces.push({ ...ace, inherited: true, inheritOnly: true, thisFolder: false });
       continue;
     }
-    aces.push({ ...ace, inherited: true, inheritOnly: false, thisFolder: true });
+    aces.push({ ...ace, inherited: true, inheritOnly: false, thisFolder: true, ...(childType === "file" ? { files: false, subfolders: false } : {}) });
   }
   return aces;
 }
@@ -157,7 +158,7 @@ export function parseAceSpec(spec: string): { principal: string; ace: Omit<Ace, 
   const principal = spec.slice(0, splitAt).trim();
   let rest = spec.slice(splitAt + 1).trim();
   const flags = { thisFolder: true, subfolders: false, files: false, inheritOnly: false };
-  const flagRe = /^\(([A-Z]{2})\)/i;
+  const flagRe = /^\((OI|CI|IO|NP)\)/i;
   let sawFlag = false;
   while (flagRe.test(rest)) {
     const flag = rest.slice(1, 3).toUpperCase();

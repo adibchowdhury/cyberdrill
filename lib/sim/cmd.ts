@@ -245,8 +245,8 @@ function icaclsCommand(state: MachineState, cwd: string, stamp: string, flags: R
   const spec = flags.positional[1];
   const inheritance = flags.named.get("inheritance") as "e" | "d" | "r" | undefined;
   if (!spec && !inheritance && !flags.has("reset")) {
-    const lines = [found.path];
-    for (const ace of found.node.acl.filter((item) => !item.inheritOnly)) lines.push(`  ${icaclsAce(ace)}`);
+    const visible = found.node.acl.filter((item) => !item.inheritOnly).map(icaclsAce);
+    const lines = visible.length ? visible.map((text, index) => (index === 0 ? `${found.path} ${text}` : `${" ".repeat(found.path.length + 1)}${text}`)) : [found.path];
     lines.push("", "Successfully processed 1 files; Failed processing 0 files");
     return { cwd, lines, actions: [] as Action[], clear: false, exit: false };
   }
@@ -256,6 +256,7 @@ function icaclsCommand(state: MachineState, cwd: string, stamp: string, flags: R
     cwd,
     grant: flags.has("grant") ? spec : undefined,
     deny: flags.has("deny") ? spec : undefined,
+    replace: flags.named.get("grant")?.toLowerCase() === "r",
     removePrincipal: flags.has("remove") ? spec : undefined,
     setOwner: flags.has("setowner") ? spec : undefined,
     inheritance,

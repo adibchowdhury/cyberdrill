@@ -57,6 +57,6 @@ Your job is to check that the other agents are doing their jobs, not to check th
 <items left per section; flag any section with 3 or fewer>
 ```
 
-Keep it short and factual. Link every pull request and branch. "Your to-do" is what the owner sees first in Agent HQ, so make every line an action, and end every line with " — Recommended: " and your recommendation (Agent HQ shows it under the item). Recommend only what the facts support; say so if you are unsure.
+Keep it short and factual. Link every pull request and branch. "Your to-do" is what the owner sees first in Agent HQ, so make every line an action, and leave out anything already done: read yesterday's report, where the owner ticks off (`- [x]`) what they finished, and check the live state (merged or closed pull requests, requests taken) before carrying an item over. Make every line an action, and end every line with " — Recommended: " and your recommendation (Agent HQ shows it under the item). Recommend only what the facts support; say so if you are unsure.
 
 6. Log your own run in `agent-reports/runs/` (see the conventions). End your session with the report's Summary section.
