@@ -133,7 +133,7 @@ Most roles are not standalone. They need other features and role services undern
 - A **dependency** is something a role or feature needs in order to work. For example, a role may need the .NET Framework or a Windows process activation component.
 - The wizard shows required features in a dialog. `Install-WindowsFeature` adds required components automatically, and the result lists everything it installed.
 - Role services have a **parent**. Installing a role service installs its parent role. Removing the parent role removes the role services under it.
-- Two features can **share** a dependency. Removing one does not remove a shared part that another still needs.
+- Two features can **share** a dependency. Removing a role removes what depends on it, but the prerequisite features installed to support it stay, so a shared part is never pulled out from under another role.
 - Installing a role can **pull in** more than you expected. Review the list before you confirm, so you know what is on the server.
 - Some roles need work **outside** the feature list before they install. A domain controller, for example, also needs a static IP address and a plan for the domain.
 - Dependencies sit between roles on the same server as well: a server that runs IIS for an application may also depend on a feature the application's installer expects.
@@ -175,7 +175,7 @@ Removing a role is as important as installing one. A role you no longer use is a
 - Some roles must be **retired in a specific order**. A domain controller must be demoted first, so Active Directory Domain Services is removed by the demotion process, not by deleting the role. Never remove it with the plain uninstall command.
 - Take a **backup or a snapshot** before you remove a role, and export any settings you may want back. A print server's queues can be exported with the Print Management tool.
 - **`Uninstall-WindowsFeature`** removes a role or feature. Add **`-WhatIf`** first to see exactly what it will remove.
-- Removing a role also removes its role services and, if nothing else needs them, the features only it required.
+- Removing a role also removes its role services and the features that depend on it. The prerequisite features installed to support it (for example .NET or Windows Process Activation Service for IIS) stay on the server, so review them afterwards and remove any you no longer need yourself.
 - Some removals need a **restart** to finish, so plan a maintenance window.
 - A feature that is removed but not deleted from disk can be added again quickly. A feature **removed completely** with `-Remove` frees disk space but needs installation files to come back, so use it deliberately.
 - Afterwards, **verify**: confirm it is gone, check that other services still work, and record the change.
