@@ -74,7 +74,7 @@ finished: 2026-12-15T15:51:23Z
 - No requests filed
 ## Run 2026-12-15T16:51:42Z
 # [qa-reviewer] 2026-12-15 did work
-started: 
+started: 2026-12-15T16:50:42Z
 finished: 2026-12-15T16:51:42Z
 - New reviews, all PASS: #80, #78, #77, #76. Re-reviewed on new commits: #72, #52. CI green on every head.
 - Nits only: #80 'Lesson undefined' subtitle for bad slugs; #78 aria-selected on table row.
