@@ -7,6 +7,7 @@ import { computerNameError, decideIpv4, remoteDesktopActions, renameAction } fro
 import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
 import { findSimProject } from "./projects";
 import { createFileServer } from "./machines/file-server";
+import { createInventoryServer } from "./machines/inventory-server";
 import { createFrontDeskPc } from "./machines/front-desk-pc";
 import { createDepartmentDrive } from "./machines/department-drive";
 import { accountsOf, isMember } from "./accounts";
@@ -212,7 +213,7 @@ function nodeAt(state: MachineState, path: string) {
 test("rejects invalid names, preserves case, and strips trailing dots", () => {
   const state = createWindowsServer2025();
   const cwd = "C:\\Users\\Administrator\\Desktop";
-  for (const name of ["CON", "aux.txt", "COM1", "bad|name", "end<here"]) {
+  for (const name of ["CON", "aux.txt", "COM1", "'bad|name'", "end<here"]) {
     const created = ps(state, cwd, `New-Item -ItemType File -Path ${name}`);
     assert.equal(textOf(created.lines).includes("filename, directory name, or volume label syntax is incorrect"), true, name);
   }
@@ -865,6 +866,138 @@ test("mklink and compact report errors like Windows", () => {
 test("the original machines are unchanged by the department drive", () => {
   assert.equal(nodeAt(createFileServer(), "D:\\Archive"), null);
   assert.equal(nodeAt(createWindowsServer2025(), "D:\\Finance"), null);
+});
+
+const INVENTORY_PROJECT = ["windows-administration", "windows-foundations", "powershell-fundamentals", "build-a-system-inventory-report"] as const;
+
+function inventoryTasks(state: MachineState) {
+  const project = findSimProject(...INVENTORY_PROJECT)!;
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function psAll(state: MachineState, lines: string[]) {
+  return lines.reduce((current, line) => run(current, "ps", line).state, state);
+}
+
+function contentAt(state: MachineState, path: string) {
+  return nodeAt(state, path)?.content ?? "";
+}
+
+const FIX_INVENTORY = [
+  "New-Item -ItemType Directory -Path C:\\Reports",
+  "$os = Get-CimInstance Win32_OperatingSystem",
+  "Get-Volume | Where-Object { $_.DriveType -eq 'Fixed' } | Select-Object @{n='ComputerName';e={$env:COMPUTERNAME}}, @{n='OSVersion';e={$os.Version}}, @{n='Drive';e={$_.DriveLetter}}, @{n='FreeGB';e={[math]::Round($_.SizeRemaining/1GB,2)}}, @{n='TotalGB';e={[math]::Round($_.Size/1GB,2)}} | Export-Csv C:\\Reports\\inventory.csv -NoTypeInformation",
+  "Get-HotFix | Select-Object HotFixID, InstalledOn | Export-Csv C:\\Reports\\updates.csv -NoTypeInformation",
+];
+
+test("inventory project is registered and starts with nothing done", () => {
+  const state = createInventoryServer();
+  assert.equal(state.hostname, "HQ-FS01");
+  assert.deepEqual(inventoryTasks(state), { "inventory-columns": false, "inventory-rows": false, updates: false, "no-type-line": false });
+});
+
+test("a learner completes the inventory project with PowerShell", () => {
+  const state = psAll(createInventoryServer(), FIX_INVENTORY);
+  assert.deepEqual(inventoryTasks(state), { "inventory-columns": true, "inventory-rows": true, updates: true, "no-type-line": true });
+  const lines = contentAt(state, "C:\\Reports\\inventory.csv").split("\n");
+  assert.equal(lines[0], '"ComputerName","OSVersion","Drive","FreeGB","TotalGB"');
+  assert.equal(lines[1], '"HQ-FS01","10.0.26100","C","73.6","126"');
+  assert.equal(lines[2], '"HQ-FS01","10.0.26100","D","62.5","250"');
+  assert.equal(contentAt(state, "C:\\Reports\\updates.csv").split("\n")[1], '"KB5048667","10/14/2026 12:00:00 AM"');
+});
+
+test("Export-Csv without -NoTypeInformation writes the #TYPE line", () => {
+  let state = psAll(createInventoryServer(), ["New-Item -ItemType Directory -Path C:\\Reports"]);
+  state = psAll(state, ["Get-HotFix | Select-Object HotFixID, InstalledOn | Export-Csv C:\\Reports\\updates.csv"]);
+  assert.equal(contentAt(state, "C:\\Reports\\updates.csv").split("\n")[0], "#TYPE Selected.System.Management.Automation.PSCustomObject".replace("System.Management.Automation.PSCustomObject", "System.Management.ManagementObject#root\\cimv2\\Win32_QuickFixEngineering"));
+  assert.equal(inventoryTasks(state)["no-type-line"], false);
+  assert.equal(inventoryTasks(state).updates, true);
+});
+
+test("exporting raw bytes instead of GB, or the wrong columns, does not pass", () => {
+  let state = psAll(createInventoryServer(), ["New-Item -ItemType Directory -Path C:\\Reports"]);
+  state = psAll(state, ["Get-Volume | Select-Object DriveLetter, SizeRemaining, Size | Export-Csv C:\\Reports\\inventory.csv -NoTypeInformation"]);
+  assert.equal(inventoryTasks(state)["inventory-columns"], false);
+  state = psAll(state, ["$os = Get-CimInstance Win32_OperatingSystem", "Get-Volume | Select-Object @{n='ComputerName';e={$env:COMPUTERNAME}}, @{n='OSVersion';e={$os.Version}}, @{n='Drive';e={$_.DriveLetter}}, @{n='FreeGB';e={$_.SizeRemaining}}, @{n='TotalGB';e={$_.Size}} | Export-Csv C:\\Reports\\inventory.csv -NoTypeInformation"]);
+  assert.equal(inventoryTasks(state)["inventory-columns"], true);
+  assert.equal(inventoryTasks(state)["inventory-rows"], false);
+});
+
+test("Export-Csv to a folder that does not exist fails and writes nothing", () => {
+  const result = run(createInventoryServer(), "ps", "Get-HotFix | Export-Csv C:\\Reports\\updates.csv");
+  assert.match(result.text, /Export-Csv : Could not find a part of the path 'C:\\Reports\\updates.csv'/);
+  assert.equal(nodeAt(result.state, "C:\\Reports\\updates.csv"), null);
+});
+
+test("Get-HotFix, Get-Volume and Get-CimInstance print tables", () => {
+  const state = createInventoryServer();
+  const hot = run(state, "ps", "Get-HotFix").text;
+  assert.match(hot, /Source\s+Description\s+HotFixID\s+InstalledBy\s+InstalledOn/);
+  assert.match(hot, /HQ-FS01\s+Security Update\s+KB5048667\s+NT AUTHORITY\\SYSTEM\s+10\/14\/2026 12:00:00 AM/);
+  assert.match(run(state, "ps", "Get-HotFix -Id KB5049981").text, /KB5049981/);
+  assert.match(run(state, "ps", "Get-HotFix -Id KB1").text, /Cannot find the requested hotfix/);
+  const volume = run(state, "ps", "Get-Volume").text;
+  assert.match(volume, /DriveLetter\s+FriendlyName\s+FileSystemType\s+DriveType\s+HealthStatus\s+OperationalStatus\s+SizeRemaining\s+Size/);
+  assert.match(volume, /D\s+Data\s+NTFS\s+Fixed\s+Healthy\s+OK\s+62\.50 GB\s+250\.00 GB/);
+  assert.match(run(state, "ps", "Get-Volume -DriveLetter Z").text, /No MSFT_Volume objects found/);
+  const os = run(state, "ps", "Get-CimInstance -ClassName Win32_OperatingSystem | Select-Object CSName, Version").text;
+  assert.match(os, /CSName\s+Version/);
+  assert.match(os, /HQ-FS01\s+10\.0\.26100/);
+  assert.match(run(state, "ps", "Get-CimInstance Win32_Nothing").text, /Invalid class/);
+});
+
+test("Where-Object, Sort-Object and Select-Object filter, order and trim objects", () => {
+  const state = createInventoryServer();
+  const filtered = run(state, "ps", "Get-HotFix | Where-Object Description -eq 'Security Update' | Select-Object HotFixID").text;
+  assert.match(filtered, /KB5048667/);
+  assert.match(filtered, /KB5050009/);
+  assert.doesNotMatch(filtered, /KB5049981/);
+  const newest = run(state, "ps", "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 1 HotFixID").text;
+  assert.match(newest, /KB5050009/);
+  assert.doesNotMatch(newest, /KB5048667/);
+  const ids = run(state, "ps", "Get-HotFix | Select-Object -ExpandProperty HotFixID").text;
+  assert.equal(ids, "KB5048667\nKB5049981\nKB5050009");
+  assert.match(run(state, "ps", "Get-Volume | Where-Object { $_.SizeRemaining -gt 100GB }").text, /^$|C/);
+  assert.equal(run(state, "ps", "Get-Volume | Where-Object { $_.Size -gt 1TB }").text, "");
+});
+
+test("variables keep objects between commands, and property access works", () => {
+  let state = psAll(createInventoryServer(), ["$fixes = Get-HotFix", "$disk = Get-Volume -DriveLetter D"]);
+  assert.equal(run(state, "ps", "$fixes.HotFixID").text, "KB5048667\nKB5049981\nKB5050009");
+  assert.equal(run(state, "ps", "$disk.FriendlyName").text, "Data");
+  assert.match(run(state, "ps", "$fixes | Select-Object HotFixID").text, /KB5049981/);
+  assert.equal(run(state, "ps", "[math]::Round(2.5)").text, "2");
+  assert.equal(run(state, "ps", "[math]::Round(1.2345, 2)").text, "1.23");
+  state = psAll(state, ["$n = 5"]);
+  assert.equal(run(state, "ps", "$n").text, "5");
+  assert.equal(run(state, "ps", "$missing").text, "");
+});
+
+test("Import-Csv reads a report back and reports a missing file", () => {
+  const state = psAll(createInventoryServer(), FIX_INVENTORY);
+  const back = run(state, "ps", "Import-Csv C:\\Reports\\updates.csv | Select-Object -First 1").text;
+  assert.match(back, /HotFixID\s+InstalledOn/);
+  assert.match(back, /KB5048667/);
+  assert.match(run(state, "ps", "Import-Csv C:\\Reports\\nope.csv").text, /Cannot find path 'C:\\Reports\\nope.csv' because it does not exist/);
+  assert.match(run(state, "ps", "Get-HotFix | Frobnicate").text, /The term 'Frobnicate' is not recognized/);
+});
+
+test("Format-List and ConvertTo-Csv show objects without saving", () => {
+  const state = createInventoryServer();
+  const asList = run(state, "ps", "Get-HotFix -Id KB5049981 | Format-List HotFixID, Description").text;
+  assert.match(asList, /HotFixID\s+: KB5049981/);
+  assert.match(asList, /Description : Update/);
+  const csv = run(state, "ps", "Get-HotFix | Select-Object HotFixID | ConvertTo-Csv -NoTypeInformation").text;
+  assert.equal(csv.split("\n")[0], '"HotFixID"');
+  assert.equal(run(state, "ps", "Get-HotFix | Measure-Object").text.includes("Count"), true);
+});
+
+test("the inventory server leaves the other machines alone", () => {
+  assert.equal(createWindowsServer2025().hotfixes, undefined);
+  assert.equal(nodeAt(createWindowsServer2025(), "D:\\"), null);
+  const piped = run(createWindowsServer2025(), "ps", "Get-Service | Where-Object Status -eq Running | Select-Object -First 1 Name");
+  assert.match(piped.text, /Name/);
+  assert.match(run(createWindowsServer2025(), "ps", "Get-Process").text, /ProcessName|Handles/);
 });
 
 void Promise.all(pending).then(() => {

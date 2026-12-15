@@ -35,6 +35,7 @@ export function splitStatements(input: string) {
   const statements: string[] = [];
   let current = "";
   let quote: string | null = null;
+  let depth = 0;
   for (const char of input) {
     if (quote) {
       current += char;
@@ -47,7 +48,9 @@ export function splitStatements(input: string) {
       continue;
     }
     if (char === "#") break;
-    if (char === ";") {
+    if (char === "{" || char === "(") depth += 1;
+    if ((char === "}" || char === ")") && depth > 0) depth -= 1;
+    if (char === ";" && depth === 0) {
       if (current.trim()) statements.push(current.trim());
       current = "";
       continue;
