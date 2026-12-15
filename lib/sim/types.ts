@@ -142,11 +142,32 @@ export type Feature = {
 export type ServiceStatus = "Running" | "Stopped";
 export type StartupType = "Automatic" | "Manual" | "Disabled";
 
+export type RecoveryActionKind = "none" | "restart" | "reboot" | "run";
+
+export type RecoveryAction = { kind: RecoveryActionKind; delayMs: number };
+
+export type ServiceRecovery = {
+  resetSeconds: number;
+  actions: RecoveryAction[];
+};
+
+// Optional fields describe services a project cares about. A service without them behaves as a
+// built-in service: runs as LocalSystem, depends on nothing and starts without trouble.
 export type Service = {
   name: string;
   displayName: string;
   status: ServiceStatus;
   startup: StartupType;
+  binaryPath?: string;
+  account?: string;
+  passwordOk?: boolean;
+  dependsOn?: string[];
+  recovery?: ServiceRecovery;
+  // Services that must already be running when this service's own code starts, or it exits with 1067.
+  needsRunning?: string[];
+  exitCode?: number;
+  // True when the last start was done by the system at boot rather than by hand.
+  bootStarted?: boolean;
 };
 
 export type FirewallGroup = {
@@ -313,6 +334,8 @@ export type MachineState = {
   registry: Record<string, Record<string, string | number>>;
   firewall: FirewallGroup[];
   services: Service[];
+  // Local accounts that exist on the machine and their passwords (only set for projects that need them).
+  localAccounts?: Record<string, string>;
   env: Record<string, string>;
   fs: FileSystem;
   desktop: {
@@ -435,7 +458,18 @@ export type Action =
   | { type: "feature.uninstall"; name: string }
   | { type: "reg.set"; path: string; name: string; value: string | number }
   | { type: "fw.set"; group: string; enabled: boolean }
-  | { type: "svc.set"; name: string; status?: ServiceStatus; startup?: StartupType }
+  | {
+      type: "svc.set";
+      name: string;
+      status?: ServiceStatus;
+      startup?: StartupType;
+      account?: string;
+      passwordOk?: boolean;
+      dependsOn?: string[];
+      recovery?: ServiceRecovery;
+      exitCode?: number;
+      bootStarted?: boolean;
+    }
   | { type: "ui.open"; title: string; x: number; y: number; width: number; height: number; payload: WindowPayload }
   | { type: "ui.close"; id: string }
   | { type: "ui.focus"; id: string }

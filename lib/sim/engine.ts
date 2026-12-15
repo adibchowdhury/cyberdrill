@@ -1,4 +1,5 @@
 import { applyFs } from "./fs";
+import { bootServices } from "./services";
 import type { Action, Feature, MachineState } from "./types";
 import { defaultWorkspace } from "./types";
 
@@ -57,6 +58,7 @@ export function reduce(state: MachineState, action: Action, now = "2026-12-05T12
       }
       next.desktop.windows = [];
       next.desktop.cascade = 0;
+      bootServices(next);
       return next;
     case "feature.install": {
       const installed = installFeature(next.features, action.name);
@@ -84,6 +86,12 @@ export function reduce(state: MachineState, action: Action, now = "2026-12-05T12
       if (!service) return next;
       if (action.status) service.status = action.status;
       if (action.startup) service.startup = action.startup;
+      if (action.account !== undefined) service.account = action.account;
+      if (action.passwordOk !== undefined) service.passwordOk = action.passwordOk;
+      if (action.dependsOn) service.dependsOn = [...action.dependsOn];
+      if (action.recovery) service.recovery = structuredClone(action.recovery);
+      if (action.exitCode !== undefined) service.exitCode = action.exitCode;
+      if (action.bootStarted !== undefined) service.bootStarted = action.bootStarted;
       return next;
     }
     case "ui.open": {

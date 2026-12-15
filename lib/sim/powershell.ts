@@ -7,6 +7,8 @@ import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } fro
 import { resolveConsoleCommand } from "./admin";
 import { isPipelineStatement, runPipeline } from "./pipeline";
 import { netAccountCommand, psAccountCommand } from "./accounts";
+import { execCmd } from "./cmd";
+import { findService, psStartFailure, startService, stopService } from "./services";
 import type { Action, ConsoleLaunch, FsNode, MachineState, ShellContext, ShellResult, StartupType } from "./types";
 
 const ALIASES: Record<string, string> = {
@@ -233,6 +235,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   }
   const parsed = parseCommand(statement);
   if (!parsed) return { state, cwd: ctx.cwd, lines: [], actions: [] };
+  if (["sc.exe", "net", "net.exe"].includes(parsed.command)) {
+    const result = execCmd(state, ctx, statement);
+    return { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] };
+  }
   const canonical = ALIASES[parsed.command] ?? parsed.command;
   const label = LABELS[canonical];
   if (!label) return { state, cwd: ctx.cwd, lines: [psTermError(raw)], actions: [] };
@@ -422,14 +428,13 @@ function commandWithActions(
     case "restart-service": {
       const name = takeOne(parsed, ["name"], 0);
       if (!name) return fail([missingParam(label, "Name")]);
-      const service = state.services.find((item) => item.name.toLowerCase() === name.toLowerCase() || item.displayName.toLowerCase() === name.toLowerCase());
+      const service = findService(state, name);
       if (!service) return fail([`Cannot find any service with service name '${name}'.`]);
-      const status = command === "stop-service" ? "Stopped" : "Running";
-      const lines =
-        command === "start-service" && service.status === "Running"
-          ? [`Start-Service : Service '${service.displayName} (${service.name})' is already running.`]
-          : [];
-      return { state, cwd: ctx.cwd, lines, actions: [{ type: "svc.set", name: service.name, status }] };
+      if (command === "start-service" && service.status === "Running") return { state, cwd: ctx.cwd, lines: [], actions: [] };
+      if (command === "stop-service") return { state: stopService(state, service.name), cwd: ctx.cwd, lines: [], actions: [] };
+      const base = command === "restart-service" ? stopService(state, service.name) : state;
+      const result = startService(base, service.name);
+      return { state: result.state, cwd: ctx.cwd, lines: result.failure ? psStartFailure(service) : [], actions: [] };
     }
     case "set-service": {
       const name = takeOne(parsed, ["name"], 0);

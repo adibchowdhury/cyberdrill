@@ -4,6 +4,7 @@ import { reduce } from "./engine";
 import { cmdNotRecognized, formatCmdDate, formatNumber, padLeft } from "./format";
 import { applyFs, childrenOf, cmdFsError, driveOf, listingError, lookup, normalizePath, readContent } from "./fs";
 import { icaclsAce } from "./security";
+import { runNet, runSc } from "./services";
 import { canReach, ipconfigLines, netshLines, pingLines } from "./network";
 import { parseCommand, splitStatements, tokenize } from "./parse";
 import { OS_BUILD } from "./types";
@@ -103,28 +104,18 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
     return fail(["The following command was not found: " + rest]);
   }
   if (command === "systeminfo") return fail(systemInfo(state));
-  if (command === "sc") {
-    if (args[0]?.toLowerCase() !== "query") return fail(["DESCRIPTION:", "        SC is used to query services.", "        sc query <name>"]);
-    return fail(scQuery(state, args[1]));
+  if (command === "sc" || command === "sc.exe") {
+    const result = runSc(state, tokenize(statement).slice(1));
+    return { cwd, lines: result.lines, actions, clear: false, exit: false, state: result.state };
   }
-  if (command === "net") {
+  if (command === "net" || command === "net.exe") {
     const account = netAccountCommand(state, tokenize(statement).slice(1));
     if (account) return { cwd, lines: account.lines, actions, clear: false, exit: false, state: account.state };
     const verb = args[0]?.toLowerCase();
-    const name = args[1];
+    const name = args.slice(1).join(" ");
     if ((verb !== "start" && verb !== "stop") || !name) return fail(["The syntax of this command is:", "", "NET START [service]", "NET STOP [service]"]);
-    const service = state.services.find((item) => item.name.toLowerCase() === name.toLowerCase());
-    if (!service) return fail(["The service name is invalid."]);
-    if (verb === "start" && service.status === "Running") return fail(["The requested service has already been started."]);
-    if (verb === "stop" && service.status === "Stopped") return fail(["The service has not been started."]);
-    actions.push({ type: "svc.set", name: service.name, status: verb === "start" ? "Running" : "Stopped" });
-    return {
-      cwd,
-      lines: [`The ${service.displayName} service was ${verb === "start" ? "started" : "stopped"} successfully.`],
-      actions,
-      clear: false,
-      exit: false,
-    };
+    const result = runNet(state, verb, name);
+    return { cwd, lines: result.lines, actions, clear: false, exit: false, state: result.state };
   }
   return fail([cmdNotRecognized(tokenize(statement)[0] ?? command)]);
 }
@@ -382,18 +373,6 @@ function systemInfo(state: MachineState) {
   ];
 }
 
-function scQuery(state: MachineState, name?: string) {
-  const services = name ? state.services.filter((service) => service.name.toLowerCase() === name.toLowerCase()) : state.services;
-  if (name && services.length === 0) return ["[SC] EnumQueryServicesStatus:OpenService FAILED 1060:", "The specified service does not exist as an installed service."];
-  return services.flatMap((service) => [
-    "",
-    `SERVICE_NAME: ${service.name}`,
-    "        TYPE               : 10  WIN32_OWN_PROCESS",
-    `        STATE              : ${service.status === "Running" ? "4  RUNNING" : "1  STOPPED"}`,
-    `        DISPLAY_NAME       : ${service.displayName}`,
-  ]);
-}
-
 function helpLines() {
   return [
     "For more information on a specific command, type HELP command-name",
@@ -413,7 +392,7 @@ function helpLines() {
     "IPCONFIG   Displays IP configuration.",
     "PING       Sends ICMP echo requests.",
     "NETSH      Shows IPv4 interface configuration.",
-    "SC         Queries service status.",
+    "SC         Queries and configures services.",
     "NET        Manages services, users, local groups and account policy.",
     "SYSTEMINFO Displays system information.",
     "ATTRIB     Displays or changes file attributes.",

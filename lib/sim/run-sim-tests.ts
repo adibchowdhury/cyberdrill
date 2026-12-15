@@ -14,6 +14,7 @@ import { accountsOf, isMember } from "./accounts";
 import { acceptSaved, createMemoryStore } from "./persistence";
 import { buildDemoTimeline, replayDemoScript } from "./demo-script";
 import { execPowerShell } from "./powershell";
+import { findService } from "./services";
 import type { FsNode, MachineState } from "./types";
 
 const now = new Date(2026, 2, 15, 9, 30, 0);
@@ -998,6 +999,208 @@ test("the inventory server leaves the other machines alone", () => {
   const piped = run(createWindowsServer2025(), "ps", "Get-Service | Where-Object Status -eq Running | Select-Object -First 1 Name");
   assert.match(piped.text, /Name/);
   assert.match(run(createWindowsServer2025(), "ps", "Get-Process").text, /ProcessName|Handles/);
+});
+
+const SERVICE_PROJECT = ["windows-administration", "windows-foundations", "windows-services", "fix-a-service-that-will-not-start"] as const;
+
+function serviceMachine() {
+  const project = findSimProject(...SERVICE_PROJECT);
+  assert.ok(project);
+  return { project, state: project.machine.create() };
+}
+
+function runCmd(state: MachineState, line: string) {
+  return execCmd(state, { cwd: "C:\\", history: [], now }, line);
+}
+
+function restartMachine(state: MachineState) {
+  return reduce(state, { type: "computer.restart" });
+}
+
+function taskStates(project: NonNullable<ReturnType<typeof findSimProject>>, state: MachineState) {
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+test("service project starts with nothing done and LedgerSync stopped", () => {
+  const { project, state } = serviceMachine();
+  assert.equal(project.tasks.every((task) => task.check(state) === false), true);
+  assert.equal(findService(state, "LedgerSync")?.status, "Stopped");
+  assert.equal(state.hostname, "FIN-APP01");
+});
+
+test("sc qc shows the broken configuration", () => {
+  const { state } = serviceMachine();
+  const out = runCmd(state, "sc qc LedgerSync").lines.join("\n");
+  assert.match(out, /START_TYPE\s+: 3\s+DEMAND_START/);
+  assert.match(out, /SERVICE_START_NAME : \.\\svc-ledger-old/);
+  assert.match(out, /DEPENDENCIES\s+: $/m);
+  assert.match(runCmd(state, "sc qc Nope").lines.join("\n"), /FAILED 1060/);
+});
+
+test("starting by hand fails on the bad account with logon failure 1069", () => {
+  const { state } = serviceMachine();
+  const net = runCmd(state, "net start LedgerSync");
+  assert.match(net.lines.join("\n"), /System error 1069 has occurred\./);
+  assert.match(net.lines.join("\n"), /logon failure/);
+  assert.equal(findService(net.state, "LedgerSync")?.status, "Stopped");
+  const sc = runCmd(state, "sc start LedgerSync");
+  assert.match(sc.lines.join("\n"), /\[SC\] StartService FAILED 1069:/);
+  assert.match(runCmd(sc.state, "sc query LedgerSync").lines.join("\n"), /WIN32_EXIT_CODE\s+: 1069/);
+  const power = ps(state, "C:\\", "Start-Service LedgerSync");
+  assert.match(power.lines.join("\n"), /Service 'Ledger Sync \(LedgerSync\)' cannot be started/);
+});
+
+test("sc config changes the start type and rejects a bad value", () => {
+  const { state } = serviceMachine();
+  const done = runCmd(state, "sc config LedgerSync start= auto");
+  assert.deepEqual(done.lines, ["[SC] ChangeServiceConfig SUCCESS"]);
+  assert.equal(findService(done.state, "ledgersync")?.startup, "Automatic");
+  assert.match(runCmd(done.state, "sc qc LedgerSync").lines.join("\n"), /2\s+AUTO_START/);
+  assert.match(runCmd(state, "sc config LedgerSync start= sometimes").lines.join("\n"), /FAILED 87/);
+  assert.match(runCmd(state, "sc config Missing start= auto").lines.join("\n"), /FAILED 1060/);
+  const powered = ps(state, "C:\\", "Set-Service -Name LedgerSync -StartupType Automatic");
+  assert.equal(findService(powered.state, "LedgerSync")?.startup, "Automatic");
+});
+
+test("a wrong service password still lets sc config succeed but the service will not log on", () => {
+  const { state } = serviceMachine();
+  const wrong = runCmd(state, 'sc config LedgerSync obj= ".\\svc-ledger" password= "nope"');
+  assert.deepEqual(wrong.lines, ["[SC] ChangeServiceConfig SUCCESS"]);
+  assert.match(runCmd(wrong.state, "net start LedgerSync").lines.join("\n"), /System error 1069/);
+  const typo = runCmd(state, 'sc config LedgerSync obj= ".\\svc-ledgr" password= "Ledg3r!Sync26"');
+  assert.match(runCmd(typo.state, "net start LedgerSync").lines.join("\n"), /System error 1069/);
+  const noPassword = runCmd(state, 'sc config LedgerSync obj= ".\\svc-ledger"');
+  assert.match(runCmd(noPassword.state, "net start LedgerSync").lines.join("\n"), /System error 1069/);
+});
+
+test("with the right account the service still dies without its database (1067)", () => {
+  const { state } = serviceMachine();
+  const fixed = runCmd(state, 'sc config LedgerSync obj= ".\\svc-ledger" password= "Ledg3r!Sync26"').state;
+  const attempt = runCmd(fixed, "net start LedgerSync");
+  const out = attempt.lines.join("\n");
+  assert.match(out, /Ledger Sync service could not be started/);
+  assert.match(out, /The process terminated unexpectedly/);
+  assert.match(runCmd(attempt.state, "sc query LedgerSync").lines.join("\n"), /WIN32_EXIT_CODE\s+: 1067/);
+});
+
+test("declaring the dependency makes starting LedgerSync start LedgerDB first", () => {
+  const { state } = serviceMachine();
+  let current = runCmd(state, 'sc config LedgerSync obj= ".\\svc-ledger" password= "Ledg3r!Sync26"').state;
+  const depend = runCmd(current, "sc config LedgerSync depend= LedgerDB");
+  assert.deepEqual(depend.lines, ["[SC] ChangeServiceConfig SUCCESS"]);
+  current = depend.state;
+  assert.match(runCmd(current, "sc qc LedgerSync").lines.join("\n"), /DEPENDENCIES\s+: LedgerDB/);
+  const started = runCmd(current, "net start LedgerSync");
+  assert.match(started.lines.join("\n"), /started successfully/);
+  assert.equal(findService(started.state, "LedgerDB")?.status, "Running");
+  assert.match(runCmd(state, "sc config LedgerSync depend= NoSuchService").lines.join("\n"), /FAILED 1060/);
+  const cleared = runCmd(current, "sc config LedgerSync depend= /");
+  assert.equal(findService(cleared.state, "LedgerSync")?.dependsOn?.length, 0);
+});
+
+test("a disabled database or service cannot be started", () => {
+  const { state } = serviceMachine();
+  const disabled = runCmd(state, "sc config LedgerDB start= disabled").state;
+  assert.match(runCmd(disabled, "net start LedgerDB").lines.join("\n"), /System error 1058/);
+  const withDep = runCmd(runCmd(disabled, 'sc config LedgerSync obj= ".\\svc-ledger" password= "Ledg3r!Sync26"').state, "sc config LedgerSync depend= LedgerDB").state;
+  assert.match(runCmd(withDep, "net start LedgerSync").lines.join("\n"), /System error 1068/);
+});
+
+test("sc failure and qfailure set and show the recovery actions", () => {
+  const { state } = serviceMachine();
+  assert.match(runCmd(state, "sc qfailure LedgerSync").lines.join("\n"), /RESET_PERIOD \(in seconds\)\s+: 0/);
+  const set = runCmd(state, "sc failure LedgerSync reset= 86400 actions= restart/60000/restart/60000/run/120000");
+  assert.deepEqual(set.lines, ["[SC] ChangeServiceConfig2 SUCCESS"]);
+  const shown = runCmd(set.state, "sc qfailure LedgerSync").lines.join("\n");
+  assert.match(shown, /RESET_PERIOD \(in seconds\)\s+: 86400/);
+  assert.match(shown, /FAILURE_ACTIONS\s+: RESTART -- Delay = 60000 milliseconds\./);
+  assert.match(shown, /RUN PROCESS -- Delay = 120000 milliseconds\./);
+  assert.match(runCmd(state, "sc failure LedgerSync reset= 86400 actions= bogus/1").lines.join("\n"), /FAILED 87/);
+  assert.match(runCmd(state, "sc failure LedgerSync actions= restart/60000").lines.join("\n"), /reset period/);
+});
+
+test("restarting with everything wrong leaves LedgerSync stopped", () => {
+  const { project, state } = serviceMachine();
+  const booted = restartMachine(state);
+  assert.equal(findService(booted, "LedgerSync")?.status, "Stopped");
+  assert.equal(findService(booted, "Spooler")?.status, "Running");
+  assert.equal(project.tasks.find((task) => task.id === "boot")?.check(booted), false);
+});
+
+test("fixing only the account and start type still fails at boot because LedgerDB is not up", () => {
+  const { project, state } = serviceMachine();
+  let current = runCmd(state, 'sc config LedgerSync obj= ".\\svc-ledger" password= "Ledg3r!Sync26" start= auto').state;
+  current = restartMachine(current);
+  assert.equal(findService(current, "LedgerSync")?.status, "Stopped");
+  assert.equal(findService(current, "LedgerSync")?.exitCode, 1067);
+  assert.equal(project.tasks.find((task) => task.id === "boot")?.check(current), false);
+  // Making the database start automatically is not enough either: LedgerSync is tried first.
+  current = restartMachine(runCmd(current, "sc config LedgerDB start= auto").state);
+  assert.equal(findService(current, "LedgerDB")?.status, "Running");
+  assert.equal(findService(current, "LedgerSync")?.status, "Stopped");
+});
+
+test("a learner completes the service project with sc.exe in PowerShell and a restart", () => {
+  const { project, state } = serviceMachine();
+  let current = state;
+  const run = (line: string) => {
+    const result = ps(current, "C:\\", line);
+    current = result.state;
+    return result;
+  };
+  run("sc.exe config LedgerSync start= auto");
+  run('sc.exe config LedgerSync obj= ".\\svc-ledger" password= "Ledg3r!Sync26"');
+  run("sc.exe config LedgerSync depend= LedgerDB");
+  const recovery = run("sc.exe failure LedgerSync reset= 86400 actions= restart/60000/restart/60000/restart/60000");
+  assert.deepEqual(recovery.lines, ["[SC] ChangeServiceConfig2 SUCCESS"]);
+  assert.deepEqual(taskStates(project, current), { startup: true, account: true, dependency: true, recovery: true, boot: false });
+  const restarted = run("Restart-Computer");
+  assert.equal(restarted.restart, true);
+  assert.equal(findService(current, "LedgerSync")?.status, "Running");
+  assert.equal(findService(current, "LedgerDB")?.status, "Running");
+  assert.equal(project.tasks.every((task) => task.check(current)), true);
+  assert.match(run("Get-Service LedgerSync").lines.join("\n"), /Running\s+LedgerSync\s+Ledger Sync/);
+});
+
+test("starting the service by hand does not count as verifying after a restart", () => {
+  const { project, state } = serviceMachine();
+  let current = runCmd(state, 'sc config LedgerSync obj= ".\\svc-ledger" password= "Ledg3r!Sync26" depend= LedgerDB').state;
+  current = runCmd(current, "net start LedgerSync").state;
+  assert.equal(findService(current, "LedgerSync")?.status, "Running");
+  assert.equal(project.tasks.find((task) => task.id === "boot")?.check(current), false);
+});
+
+test("net stop, sc stop and Restart-Service work on the project services", () => {
+  const { state } = serviceMachine();
+  let current = runCmd(state, 'sc config LedgerSync obj= ".\\svc-ledger" password= "Ledg3r!Sync26" depend= LedgerDB').state;
+  current = ps(current, "C:\\", "Start-Service LedgerSync").state;
+  assert.equal(findService(current, "LedgerSync")?.status, "Running");
+  assert.match(runCmd(current, "net start LedgerSync").lines.join("\n"), /already been started/);
+  current = runCmd(current, "net stop LedgerSync").state;
+  assert.equal(findService(current, "LedgerSync")?.status, "Stopped");
+  assert.match(runCmd(current, "net stop LedgerSync").lines.join("\n"), /not started/);
+  current = ps(current, "C:\\", "Restart-Service LedgerSync").state;
+  assert.equal(findService(current, "LedgerSync")?.status, "Running");
+  const stopped = runCmd(current, "sc stop LedgerSync");
+  assert.match(stopped.lines.join("\n"), /STOP_PENDING/);
+  assert.equal(findService(stopped.state, "LedgerSync")?.status, "Stopped");
+});
+
+test("an account written with the computer name is the same local account", () => {
+  const { project, state } = serviceMachine();
+  const current = runCmd(state, 'sc config LedgerSync obj= "FIN-APP01\\svc-ledger" password= "Ledg3r!Sync26"').state;
+  assert.equal(project.tasks.find((task) => task.id === "account")?.check(current), true);
+  const builtIn = runCmd(current, 'sc config LedgerSync obj= "LocalSystem"').state;
+  assert.equal(project.tasks.find((task) => task.id === "account")?.check(builtIn), false);
+});
+
+test("the original server project's services behave as before after a restart", () => {
+  const state = createWindowsServer2025();
+  const booted = restartMachine(state);
+  assert.equal(findService(booted, "Spooler")?.status, "Running");
+  assert.equal(findService(booted, "TermService")?.status, "Stopped");
+  assert.match(runCmd(booted, "sc query Spooler").lines.join("\n"), /STATE\s+: 4  RUNNING/);
+  assert.match(runCmd(booted, "sc qc Spooler").lines.join("\n"), /SERVICE_START_NAME : LocalSystem/);
 });
 
 void Promise.all(pending).then(() => {

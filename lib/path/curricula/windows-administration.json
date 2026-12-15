@@ -863,7 +863,7 @@
             "slug": "fix-a-service-that-will-not-start",
             "title": "Fix a Service That Will Not Start",
             "scenario": "A business application's service fails after every reboot. Find out why and make it start reliably.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
