@@ -30,4 +30,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "structured-cabling": load(() => import("./structured-cabling").then((mod) => mod.StructuredCabling)),
   "poe-budget": load(() => import("./poe-budget").then((mod) => mod.PoeBudget)),
   "tcp-handshake": load(() => import("./tcp-handshake").then((mod) => mod.TcpHandshake)),
+  "tcp-vs-udp": load(() => import("./tcp-vs-udp").then((mod) => mod.TcpVsUdp)),
+  "sockets-connections": load(() => import("./sockets-connections").then((mod) => mod.SocketsConnections)),
+  "traceroute-ttl": load(() => import("./traceroute-ttl").then((mod) => mod.TracerouteTtl)),
 };
