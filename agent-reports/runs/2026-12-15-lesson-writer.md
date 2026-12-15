@@ -125,3 +125,10 @@ started: 2026-12-15T20:03:46Z
 finished: 2026-12-15T20:06:17Z
 - Picked planned module "Windows module 22: Server Roles & Features" (Ideas empty; module 18 already has PR #72). Opened https://github.com/adibchowdhury/cyberdrill/pull/99. Lint, sim tests, diagram tests and build pass.
 - No CHANGES NEEDED feedback open. No requests taken or filed.
+
+# [lesson-writer] 2026-12-15 did work
+started: 2026-12-15T21:03:38Z
+finished: 2026-12-15T21:05:51Z
+- Fixed CHANGES NEEDED on PR #99 (Module 22): reworded role-removal lines so prerequisite features are said to stay behind.
+- Wrote Windows module 23: Active Directory Fundamentals, PR #105 (https://github.com/adibchowdhury/cyberdrill/pull/105).
+- Lint, sim tests and build pass; test:diagrams and the backlog tick were not possible on the branch base. Did not re-run checks on #99 (markdown-only edit; CI will).
