@@ -6,6 +6,7 @@ import { applyFs, childrenOf, cmdFsError, driveOf, listingError, lookup, normali
 import { regCommand } from "./registry";
 import { icaclsAce } from "./security";
 import { runNet, runSc } from "./services";
+import { runSchtasks, runWevtutil } from "./tasks";
 import { canReach, ipconfigLines, netshLines, pingLines } from "./network";
 import { parseCommand, splitStatements, tokenize } from "./parse";
 import { OS_BUILD } from "./types";
@@ -112,6 +113,14 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
   if (command === "systeminfo") return fail(systemInfo(state));
   if (command === "sc" || command === "sc.exe") {
     const result = runSc(state, tokenize(statement).slice(1));
+    return { cwd, lines: result.lines, actions, clear: false, exit: false, state: result.state };
+  }
+  if (command === "schtasks" || command === "schtasks.exe") {
+    const result = runSchtasks(state, statement.trim(), stamp);
+    return { cwd, lines: result.lines, actions, clear: false, exit: false, state: result.state };
+  }
+  if (command === "wevtutil" || command === "wevtutil.exe") {
+    const result = runWevtutil(state, tokenize(statement).slice(1));
     return { cwd, lines: result.lines, actions, clear: false, exit: false, state: result.state };
   }
   if (command === "net" || command === "net.exe") {
@@ -399,6 +408,8 @@ function helpLines() {
     "PING       Sends ICMP echo requests.",
     "NETSH      Shows IPv4 interface configuration.",
     "SC         Queries and configures services.",
+    "SCHTASKS   Creates, runs, queries and deletes scheduled tasks.",
+    "WEVTUTIL   Reads and configures event logs.",
     "NET        Manages services, users, local groups and account policy.",
     "SYSTEMINFO Displays system information.",
     "ATTRIB     Displays or changes file attributes.",

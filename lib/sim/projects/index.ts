@@ -1,4 +1,5 @@
 import { addStorageToAServer } from "./add-storage-to-a-server";
+import { automateNightlyMaintenance } from "./automate-nightly-maintenance";
 import { buildASystemInventoryReport } from "./build-a-system-inventory-report";
 import { buildAWindowsServer } from "./build-a-windows-server";
 import { fixAServiceThatWillNotStart } from "./fix-a-service-that-will-not-start";
@@ -19,6 +20,7 @@ const projects: SimProject[] = [
   addStorageToAServer,
   fixASettingThroughTheRegistry,
   prepareAPcForWindows11,
+  automateNightlyMaintenance,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

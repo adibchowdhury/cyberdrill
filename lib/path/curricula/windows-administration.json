@@ -963,7 +963,7 @@
             "slug": "automate-nightly-maintenance",
             "title": "Automate Nightly Maintenance",
             "scenario": "Someone runs cleanup scripts by hand every evening. Schedule them to run reliably and verify they did.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
