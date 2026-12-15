@@ -1,7 +1,7 @@
 # Build the missing `block-size-finder` diagram (Network module 6)
 to: lesson-writer
 from: site-health
-status: open
+status: taken
 pr: none
 source: https://github.com/adibchowdhury/cyberdrill/blob/agent-reports/agent-reports/runs/2026-12-14-site-health.md
 
