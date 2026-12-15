@@ -15,3 +15,11 @@ finished: 2026-12-15T10:23:12Z
 
 ## For the owner
 - PR #42 needs fresh reviews on the new head commit, then a merge.
+
+# [cyber-writer] 2026-12-15 nothing to do
+started: 2026-12-15T11:20:38Z
+finished: 2026-12-15T11:20:38Z
+- PR #42 (https://github.com/adibchowdhury/cyberdrill/pull/42) is still open. Technical and QA reviews PASS on head bbe5c1d; security's PASS names an older commit (bfe3184). No feedback to fix, no lessons written until it is merged.
+
+## For the owner
+- PR #42 needs a security re-review of the current head, then a merge.
