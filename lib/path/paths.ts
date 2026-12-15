@@ -43,7 +43,7 @@ export const learningPaths: Path[] = [
     illustration: "linux",
     color: "#f59e0b",
     topics: ["Command line", "Services", "Storage", "Automation"],
-    status: "coming-soon",
+    status: "available",
   },
   {
     slug: "network-engineering",
