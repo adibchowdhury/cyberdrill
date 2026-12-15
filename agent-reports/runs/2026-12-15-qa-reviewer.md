@@ -79,3 +79,11 @@ finished: 2026-12-15T16:51:42Z
 - New reviews, all PASS: #80, #78, #77, #76. Re-reviewed on new commits: #72, #52. CI green on every head.
 - Nits only: #80 'Lesson undefined' subtitle for bad slugs; #78 aria-selected on table row.
 - Skipped: #54 (already CHANGES NEEDED on the same commit); others unchanged.
+
+## Run 2026-12-15T17:53:01Z
+started: 2026-12-15T17:50:36Z
+finished: 2026-12-15T17:53:01Z
+- New reviews, all PASS: #87, #86, #85, #84, #83, #82. Re-reviewed on a new commit: #77 (PASS).
+- #82 had no visible CI, so I ran lint, test:sim and build myself (pass). It conflicts with main (backlog.md); author must rebase.
+- Skipped: others unchanged since my last review.
+- No requests filed.
