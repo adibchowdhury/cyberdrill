@@ -1,4 +1,5 @@
 [qa-reviewer] verdict: PASS
-commit: 83ecf1bc61c23c3c4aed5741f4ec45ec9de3fe1d
+commit: 27f036c4b8d26d00ec4b9b6b4c5a1b4b7a1f230f
 
-CI passed on this commit and I ran npm run test:sim on the checked-out branch. Branch, title, base main and description sections are correct. Files are within the sim engineer's scope; no changes to run-diagram-checks or e2e checks. Simulator tests were added for the new behavior. New window controls have labels (label/htmlFor or aria attributes); no new motion. No regressions found. 94 sim tests passed.
+- Rules: title, branch, base main, Task/What changed/Unsure about present, files within author scope.
+- Re-review of new head. Task Manager window has labelled controls (Sort by label, aria-labelled select buttons, status regions), proc.stop and restart counter are additive, new tests in run-sim-tests.ts. CI (incl. test:sim) green. Files within sim-engineer scope.

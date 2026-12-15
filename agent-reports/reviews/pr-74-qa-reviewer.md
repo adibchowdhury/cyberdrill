@@ -1,4 +1,5 @@
 [qa-reviewer] verdict: PASS
-commit: 9fbdc3940fcb38599e86db0cd4f301b62939e6b3
+commit: 16c3e8180efb677bfef9c72e520887ac91a7bd7f
 
-CI passed on this commit and I ran npm run test:sim on the checked-out branch. Branch, title, base main and description sections are correct. Files are within the sim engineer's scope; no changes to run-diagram-checks or e2e checks. Simulator tests were added for the new behavior. New window controls have labels (label/htmlFor or aria attributes); no new motion. No regressions found. 98 sim tests passed.
+- Rules: title, branch, base main, Task/What changed/Unsure about present, files within author scope.
+- Re-review of new head. New MMC/system/registry windows use labels on inputs and checkboxes, listbox options have roles, new tests added in run-sim-tests.ts. CI (incl. test:sim) green. Files within sim-engineer scope.
