@@ -28,3 +28,12 @@ finished: 2026-12-15T04:57:28Z
 - Built the five diagrams and registered them: https://github.com/adibchowdhury/cyberdrill/pull/17 (branch agent/lesson-writer/visuals-network-05). Lint, test:sim (26) and build pass.
 - Not checked in a browser: lesson pages showed no figures unauthenticated (likely sign-in gate). Needs a human look at phone width.
 - Skipped the shared status file as instructed.
+
+## Diagram sprint: Network module 6
+started: 2026-12-15T04:51:00Z
+finished: 2026-12-15T04:57:37Z
+- Took five requests (prefix-size, subnet-splitter, block-size-finder, vlsm-allocator, summarization-bits) and set them to taken, then pr: #18.
+- Built the five diagrams plus a shared helper `ipv4-math.ts`; registered them in the registry. Lesson text unchanged.
+- Pull request: https://github.com/adibchowdhury/cyberdrill/pull/18 (branch agent/lesson-writer/visuals-network-06). Lint, test:sim and build pass.
+- Not viewed in a browser (light/dark visual check still to do by reviewers).
+- Skipped the shared status file as instructed. A stray empty-input shell command briefly hung while opening the PR; no files affected.
