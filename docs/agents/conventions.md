@@ -7,24 +7,18 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 | Agent | Department | Definition | Does |
 |---|---|---|---|
 | Manager | Executive Management | `.claude/agents/manager.md` | Checks that the others ran and followed the process. Writes the daily report. |
-| Lesson writer | Curriculum Development | `.claude/agents/lesson-writer.md` | Writes lesson modules, up to three a night. |
+| Lesson writer (curriculum developer) | Curriculum Development | `.claude/agents/lesson-writer.md` | Writes lesson modules, builds their interactive diagrams, and edits published lessons on Sundays; up to three tasks a night. |
 | Technical reviewer | Quality Assurance | `.claude/agents/technical-reviewer.md` | Fact-checks lesson pull requests. |
-| QA reviewer | Quality Assurance | `.claude/agents/qa-reviewer.md` | Checks CI and reviews the code in every agent pull request. |
-| Security | IT & Security | `.claude/agents/security.md` | Reviews pull requests for security problems, audits the repo, fixes vulnerabilities. |
+| QA reviewer | Quality Assurance | `.claude/agents/qa-reviewer.md` | Checks CI, code and accessibility in every agent pull request. |
+| Security | IT & Security | `.claude/agents/security.md` | Reviews pull requests for security problems, audits the repo, fixes vulnerabilities, and updates dependencies on Mondays. |
 | Sim engineer | Engineering | `.claude/agents/sim-engineer.md` | Builds working simulations for projects, with tests. |
-| Visuals builder | Curriculum Development | `.claude/agents/visuals-builder.md` | Builds interactive lesson diagrams and embeds them. |
-| Maintainer | IT & Security | `.claude/agents/maintainer.md` | Keeps dependencies current and the code tidy. |
-| Accessibility | Quality Assurance | `.claude/agents/accessibility.md` | Audits and fixes accessibility problems. |
-| SEO | Marketing | `.claude/agents/seo.md` | Improves search and sharing: metadata, sitemap, structured data. |
-| Performance | Engineering | `.claude/agents/performance.md` | Measures and improves page speed and bundle size. |
-| End-to-end tester | Quality Assurance | `.claude/agents/e2e-tester.md` | Writes and runs browser tests of the key user journeys. |
-| Content editor | Curriculum Development | `.claude/agents/content-editor.md` | Edits published lessons for consistency, clarity and cross-links. |
+| End-to-end tester | Quality Assurance | `.claude/agents/e2e-tester.md` | Last assignment: writes the browser tests in the Testing backlog, then retires. |
 | Site health | IT & Security | `.claude/agents/site-health.md` | Checks builds, deploys, broken links and routes; fixes small problems. |
-| Web engineer | Engineering | `.claude/agents/web-engineer.md` | Builds website features from the backlog, one pull request each. |
+| Web engineer | Engineering | `.claude/agents/web-engineer.md` | Builds website features, and fixes accessibility problems and slow pages. |
 
-Departments: Executive Management (the owner and the manager), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Marketing, Customer Success and Finance. Research & Development, Customer Success and Finance have no agent yet. Stay within your own department's work.
+Departments: Executive Management (the owner and the manager), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Marketing, Customer Success and Finance. Research & Development, Marketing, Customer Success and Finance have no agent yet. Stay within your own department's work.
 
-Schedule (US Central time), in three shifts so no 5-hour usage window carries too many runs and the owner's evenings stay free: night shift (writers): midnight lesson writer, 1am sim engineer, 2am visuals builder every night, performance Tue/Thu/Sat and content editor Sundays, 3am maintainer Mondays, 4am web engineer; morning shift (reviews and report): 5am technical reviewer, 6am security, 7am QA reviewer, 8am site health, 9am manager; midday shift (audits): 10am accessibility, 11am end-to-end tester, noon SEO. Pull requests opened after the reviewers' shift are reviewed the next morning.
+Schedule (US Central time), in three shifts so no 5-hour usage window carries too many runs and the owner's evenings stay free: night shift (builders): midnight lesson writer, 1am sim engineer, 4am web engineer; morning shift (reviews and report): 5am technical reviewer, 6am security, 7am QA reviewer, 8am site health, 9am manager; midday: 11am end-to-end tester. Pull requests opened after the reviewers' shift are reviewed the next morning.
 
 ## Work comes from requests, then the backlog
 
@@ -32,7 +26,7 @@ At the start of your shift, after fixing feedback on your own pull requests, tak
 
 ### How much to do in a shift
 
-- **Night-shift builders** (lesson writer, sim engineer, visuals builder, web engineer, performance, content editor, maintainer) do up to **three tasks** a shift. Fixing `CHANGES NEEDED` feedback on one of your pull requests counts as a task. After each task, go back to picking: requests first, then the backlog. Each task gets its own branch from `main` and its own pull request; never stack one task's branch on another's. Stop early when there is no work left, or if lint, tests or build fail in a way you cannot fix.
+- **Night-shift builders** (lesson writer, sim engineer, web engineer) do up to **three tasks** a shift. Fixing `CHANGES NEEDED` feedback on one of your pull requests counts as a task. After each task, go back to picking: requests first, then the backlog. Each task gets its own branch from `main` and its own pull request; never stack one task's branch on another's. Stop early when there is no work left, or if lint, tests or build fail in a way you cannot fix.
 - **Everyone else** does one task a run, as before.
 - When you tick a backlog item in several pull requests, a later one can conflict with `main` once an earlier one is merged. At the start of your next shift, rebase any of your open pull requests that conflict with `main`, and push (this counts as fixing feedback).
 
@@ -46,16 +40,11 @@ Who takes requests, and for what:
 
 | `to:` | For |
 |---|---|
-| `visuals-builder` | Missing or broken lesson diagrams (`{{visual:<id>}}`, `components/visuals/`) |
-| `content-editor` | Mistakes, unclear text or broken links in published lessons |
+| `lesson-writer` | Missing or broken lesson diagrams (`{{visual:<id>}}`, `components/visuals/`); mistakes, unclear text or broken links in published lessons |
 | `sim-engineer` | Simulator bugs and missing simulator behavior |
-| `web-engineer` | Website pages and features: missing pages, error pages, broken UI |
-| `performance` | Slow pages, heavy bundles |
-| `accessibility` | Accessibility problems |
-| `seo` | Metadata, sitemap, robots, structured data |
+| `web-engineer` | Website pages and features: missing pages, error pages, broken UI, accessibility problems, slow pages, metadata and sitemap |
 | `e2e-tester` | Missing or broken end-to-end tests |
-| `maintainer` | Dependencies, build warnings, tidying |
-| `security` | Security problems that are not urgent (urgent ones go to the owner too) |
+| `security` | Security problems that are not urgent (urgent ones go to the owner too), dependencies and build warnings |
 | `site-health` | Broken links, routes and redirects |
 
 A request is a file `agent-reports/requests/YYYY-MM-DD-<to>-<short-slug>.md` (UTC date of filing) on the `agent-reports` branch. Its first lines are exactly:
@@ -80,7 +69,7 @@ source: <link to the run log, review or file where you found it>
 
 ## Reviews needed before the owner merges
 
-Every agent pull request needs a PASS from security and the QA reviewer. Pull requests from the lesson writer, content editor and visuals builder also need a PASS from the technical reviewer.
+Every agent pull request needs a PASS from security and the QA reviewer. Pull requests from the lesson writer also need a PASS from the technical reviewer.
 
 ## Branches and pull requests
 
@@ -180,8 +169,8 @@ Do this even when there was nothing to do. A missing entry tells the manager the
 
 | Agent | May change |
 |---|---|
-| Lesson writer | `content/lessons/**`, and ticking its item in `docs/agents/backlog.md` |
-| Security | `package.json`, `package-lock.json`, and the files a specific security fix needs |
+| Lesson writer | `content/lessons/**`, `components/visuals/**`, a new module appended to a curriculum JSON, and ticking its items in `docs/agents/backlog.md` |
+| Security | `package.json`, `package-lock.json`, the files a specific security fix needs, and files needed to keep the build passing after a dependency update |
 | Others | What their definition's "May change" line says |
 | Reviewers and manager | Nothing on `main` or work branches. Only their own records on `agent-reports`. |
 

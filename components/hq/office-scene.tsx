@@ -794,8 +794,6 @@ function Figure({
       armL = Math.sin(t * 1.3) * 0.05;
       armR = -Math.sin(t * 1.3) * 0.05;
       headTurn = Math.sin(t * 0.35) * 0.5 * Math.max(0, Math.sin(t * 0.2));
-      // The performance agent cannot sit still.
-      if (id === "performance" && atDesk) legBounce = Math.sin(t * 14) * 0.12;
       // Security keeps an eye on its door.
       if (id === "security" && atDesk) headTurn = -0.9 * Math.max(0, Math.sin(t * 0.25));
     }
@@ -2139,7 +2137,7 @@ function MachineRooms() {
         <CableTray x0={-9.6} x1={-4.4} z={IN_N + 0.45} />
         <AisleGlow x={-7} z={-11} size={[5.5, 2.4]} />
       </Clickable>
-      <Clickable onClick={() => undefined} hover={{ title: "Data center", detail: "Server racks, a UPS and cooling. Site health and the maintainer look in here." }}>
+      <Clickable onClick={() => undefined} hover={{ title: "Data center", detail: "Server racks, a UPS and cooling. Site health looks in here every morning." }}>
         <TileFloor area={[-3, 9, IN_N, ROW_N]} />
         <GlassWall from={[-3, ROW_N]} to={[9, ROW_N]} door={3} />
         <Nameplate position={[4.5, 2.75, ROW_N + 0.05]} text="Data center" color="#0ea5e9" />
@@ -2327,10 +2325,10 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
             <StandScreen position={[20.6, 0, z0 + 0.5]} text="CHECKS ✓" color="#86efac" />
             <Cabinet position={[IN_E - 0.35, 0, mid]} rotation={-Math.PI / 2} />
           </>
-        ) : spec.id === "maintainer" ? (
+        ) : spec.id === "web-engineer" ? (
           <>
-            <ServerRack position={[IN_E - 0.4, 0, mid]} rotation={-Math.PI / 2} />
-            <StandScreen position={[20.6, 0, z0 + 0.5]} text="UPDATES" color="#cbd5e1" />
+            <StandScreen position={[20.6, 0, z0 + 0.5]} text="WEB" color="#f0abfc" />
+            <Cabinet position={[IN_E - 0.35, 0, mid]} rotation={-Math.PI / 2} />
           </>
         ) : spec.id === "lesson-writer" ? (
           <>
@@ -2353,7 +2351,7 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
           {common}
           {role}
           <Plant position={[COL_E + 0.45, 0, z0 + 0.45]} kind="tall" />
-          <Plant position={[IN_E - 0.45, 0, z1 - 0.45]} kind={spec.id === "maintainer" ? "snake" : "bush"} />
+          <Plant position={[IN_E - 0.45, 0, z1 - 0.45]} kind={spec.id === "web-engineer" ? "snake" : "bush"} />
         </group>
       );
     }
@@ -2569,7 +2567,7 @@ function laneHover(name: LaneName, items: string[]): HoverInfo {
   const labels: Record<LaneName, string> = {
     Ideas: "",
     Lessons: "Planned lesson modules",
-    Launch: "Launch work: simulator, visuals, accessibility, SEO, speed, tests, editing, site health",
+    Launch: "Launch work: simulator, website, diagrams, accessibility, tests, editing, site health",
     Security: "Security work",
     Done: "Finished items",
   };
@@ -3340,8 +3338,8 @@ function buildErrands({
       });
     });
 
-  // Site health starts its morning round in the data center; the maintainer looks in on Mondays.
-  for (const agent of ["site-health", "maintainer"] as AgentId[]) {
+  // Site health starts its morning round in the data center.
+  for (const agent of ["site-health"] as AgentId[]) {
     if (!working(agent)) continue;
     errands[agent].push({ key: `datacenter-${shift(agent)}`, steps: [{ place: dataCenterPlace(), wait: 12, pose: "inspect" }] });
   }
