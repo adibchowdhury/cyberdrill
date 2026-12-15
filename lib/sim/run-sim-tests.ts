@@ -8,6 +8,7 @@ import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } fr
 import { findSimProject } from "./projects";
 import { createFileServer } from "./machines/file-server";
 import { createFrontDeskPc } from "./machines/front-desk-pc";
+import { createDepartmentDrive } from "./machines/department-drive";
 import { accountsOf, isMember } from "./accounts";
 import { acceptSaved, createMemoryStore } from "./persistence";
 import { buildDemoTimeline, replayDemoScript } from "./demo-script";
@@ -758,6 +759,112 @@ test("Get-Acl shows the owner and entries on the file server", () => {
 test("the original machines are unchanged by the file server", () => {
   assert.equal(nodeAt(createWindowsServer2025(), "D:\\"), null);
   assert.equal(nodeAt(createFrontDeskPc(), "D:\\Finance"), null);
+});
+
+const DRIVE_PROJECT = ["windows-administration", "windows-foundations", "filesystem-management", "organize-a-department-drive"] as const;
+
+function driveTasks(state: MachineState) {
+  const project = findSimProject(...DRIVE_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const OLD_FILES = ["Budget-2021.xlsx", "Invoices-2022.xlsx", "Vendor-list-2023.docx"];
+
+test("department drive project starts with nothing done", () => {
+  const state = createDepartmentDrive();
+  assert.deepEqual(driveTasks(state), { archive: false, attributes: false, junction: false, compress: false, log: false });
+  assert.equal(nodeAt(state, "D:\\Finance\\Current-Reports")?.type, "junction");
+  assert.match(run(state, "cmd", "dir D:\\Finance").text, /<JUNCTION>\s+Current-Reports \[D:\\Finance\\Reports-2019\]/);
+  assert.doesNotMatch(run(state, "cmd", "dir D:\\Finance").text, /Thumbs\.db/);
+  assert.match(run(state, "cmd", "dir D:\\Finance /a:h").text, /Thumbs\.db/);
+});
+
+test("learner completes the department drive project with cmd", () => {
+  let state = createDepartmentDrive();
+  state = run(state, "cmd", "mkdir D:\\Archive\\Finance").state;
+  for (const name of OLD_FILES) state = run(state, "cmd", `move D:\\Finance\\${name} D:\\Archive\\Finance\\${name}`).state;
+  assert.equal(driveTasks(state).archive, true);
+  assert.equal(nodeAt(state, "D:\\Archive\\Finance\\Budget-2021.xlsx")?.modified, "2022-03-10T09:00:00.000Z");
+  for (const path of ["D:\\Archive\\Finance\\Budget-2021.xlsx", "D:\\Finance\\Q4-2024-forecast.xlsx", "D:\\Finance\\Budget-2026.xlsx"]) state = run(state, "cmd", `attrib -h -s ${path}`).state;
+  assert.equal(driveTasks(state).attributes, true);
+  state = run(state, "cmd", "rd D:\\Finance\\Current-Reports").state;
+  assert.equal(nodeAt(state, "D:\\Finance\\Current-Reports"), null);
+  assert.ok(nodeAt(state, "D:\\Finance\\Reports\\Q3-summary.docx"));
+  const linked = run(state, "cmd", "mklink /J D:\\Finance\\Current-Reports D:\\Finance\\Reports");
+  assert.match(linked.text, /Junction created for D:\\Finance\\Current-Reports <<===>> D:\\Finance\\Reports/);
+  state = linked.state;
+  assert.equal(driveTasks(state).junction, true);
+  assert.match(run(state, "cmd", "dir D:\\Finance\\Current-Reports").text, /Q3-summary\.docx/);
+  assert.equal(driveTasks(state).compress, false);
+  const squeezed = run(state, "cmd", "compact /c /s:D:\\Archive\\Finance");
+  assert.match(squeezed.text, /compressed/);
+  state = squeezed.state;
+  assert.equal(driveTasks(state).compress, true);
+  state = run(state, "ps", `Set-Content D:\\Finance\\change-log.txt "Archived: ${OLD_FILES.join(", ")}"`).state;
+  assert.deepEqual(driveTasks(state), { archive: true, attributes: true, junction: true, compress: true, log: true });
+});
+
+test("learner completes the department drive project in PowerShell and Properties", () => {
+  let state = createDepartmentDrive();
+  state = run(state, "ps", "New-Item -ItemType Directory -Path D:\\Archive\\Finance").state;
+  for (const name of OLD_FILES) state = run(state, "ps", `Move-Item -Path D:\\Finance\\${name} -Destination D:\\Archive\\Finance`).state;
+  for (const path of ["D:\\Archive\\Finance\\Budget-2021.xlsx", "D:\\Finance\\Q4-2024-forecast.xlsx", "D:\\Finance\\Budget-2026.xlsx"]) {
+    state = run(state, "ps", `Set-ItemProperty -Path ${path} -Name Attributes -Value Normal`).state;
+  }
+  state = run(state, "ps", "Remove-Item D:\\Finance\\Current-Reports").state;
+  state = run(state, "ps", "New-Item -ItemType Junction -Path D:\\Finance\\Current-Reports -Value D:\\Finance\\Reports").state;
+  state = applyFs(state, { type: "fs.attributes", path: "D:\\Archive\\Finance", cwd: "D:\\", compressed: true, recurse: true, channel: "explorer" }, "2026-12-05T12:00:00.000Z").state;
+  state = run(state, "ps", `Set-Content D:\\Finance\\change-log.txt "Moved to archive: Budget-2021.xlsx, Invoices-2022.xlsx, Vendor-list-2023.docx"`).state;
+  assert.equal(Object.values(driveTasks(state)).every(Boolean), true);
+});
+
+test("department drive common mistakes are not accepted", () => {
+  let state = createDepartmentDrive();
+  state = run(state, "cmd", "mkdir D:\\Archive\\Finance").state;
+  // Archiving a file that is only two years old by year, or deleting instead of moving, does not count.
+  state = run(state, "cmd", "move D:\\Finance\\Q4-2024-forecast.xlsx D:\\Archive\\Finance\\Q4-2024-forecast.xlsx").state;
+  for (const name of OLD_FILES) state = run(state, "cmd", `move D:\\Finance\\${name} D:\\Archive\\Finance\\${name}`).state;
+  assert.equal(driveTasks(state).archive, false);
+  const deleted = createDepartmentDrive();
+  assert.equal(driveTasks(run(deleted, "cmd", "del /f D:\\Finance\\Budget-2021.xlsx").state).archive, false);
+  // Un-hiding everything also un-hides the junk files, which fails the attribute task.
+  let loud = createDepartmentDrive();
+  for (const name of ["Thumbs.db", "desktop.ini", "Budget-2026.xlsx", "Q4-2024-forecast.xlsx", "Budget-2021.xlsx"]) loud = run(loud, "cmd", `attrib -h -s D:\\Finance\\${name}`).state;
+  assert.equal(driveTasks(loud).attributes, false);
+  // Only some of the user files are visible.
+  const partial = run(createDepartmentDrive(), "cmd", "attrib -h -s D:\\Finance\\Budget-2026.xlsx").state;
+  assert.equal(driveTasks(partial).attributes, false);
+  // A junction to the wrong place, a plain folder, and compressing only the folder are not enough.
+  let link = run(createDepartmentDrive(), "cmd", "rd D:\\Finance\\Current-Reports").state;
+  link = run(link, "cmd", "mklink /J D:\\Finance\\Current-Reports D:\\Archive").state;
+  assert.equal(driveTasks(link).junction, false);
+  link = run(createDepartmentDrive(), "cmd", "rd D:\\Finance\\Current-Reports").state;
+  link = run(link, "cmd", "mkdir D:\\Finance\\Current-Reports").state;
+  assert.equal(driveTasks(link).junction, false);
+  assert.equal(driveTasks(run(createDepartmentDrive(), "cmd", "compact /c D:\\Archive").state).compress, false);
+  // A log that skips a file does not count.
+  const log = run(createDepartmentDrive(), "ps", 'Set-Content D:\\Finance\\change-log.txt "Archived Budget-2021.xlsx"').state;
+  assert.equal(driveTasks(log).log, false);
+});
+
+test("mklink and compact report errors like Windows", () => {
+  const state = createDepartmentDrive();
+  assert.match(run(state, "cmd", "mklink D:\\Finance\\x").text, /syntax of the command is incorrect/);
+  assert.match(run(state, "cmd", "mklink D:\\Finance\\x D:\\Finance\\Reports").text, /sufficient privilege/);
+  assert.match(run(state, "cmd", "mklink /J D:\\Finance\\x D:\\Nowhere").text, /cannot find the path specified/);
+  assert.match(run(state, "cmd", "mklink /j D:\\Finance\\Reports D:\\Finance").text, /already exists/);
+  assert.match(run(state, "ps", "New-Item -ItemType Junction -Path D:\\Finance\\x -Value D:\\Nowhere").text, /Could not find a part of the path/);
+  assert.match(run(state, "cmd", "compact /c /s:D:\\Nowhere").text, /cannot find the path specified/);
+  const made = run(state, "ps", "New-Item -ItemType Junction -Path D:\\Finance\\x -Value D:\\Finance\\Reports");
+  assert.equal(nodeAt(made.state, "D:\\Finance\\x")?.type, "junction");
+  const packed = run(state, "cmd", "compact /c /s:D:\\Finance\\Reports").state;
+  assert.match(run(packed, "ps", "Get-ItemProperty D:\\Finance\\Reports\\Q3-summary.docx -Name Attributes").text, /Compressed/);
+});
+
+test("the original machines are unchanged by the department drive", () => {
+  assert.equal(nodeAt(createFileServer(), "D:\\Archive"), null);
+  assert.equal(nodeAt(createWindowsServer2025(), "D:\\Finance"), null);
 });
 
 void Promise.all(pending).then(() => {

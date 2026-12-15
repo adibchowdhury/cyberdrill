@@ -85,6 +85,8 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
     if (flags.positional.length < 2) return fail(["The syntax of the command is incorrect."]);
     return applyCommand(state, cwd, stamp, { type: "fs.rename", path: flags.positional[0], cwd, newName: flags.positional[1] }, []);
   }
+  if (command === "mklink") return mklinkCommand(state, cwd, stamp, flags);
+  if (command === "compact") return compactCommand(state, cwd, stamp, flags);
   if (command === "attrib") return attribCommand(state, cwd, stamp, flags);
   if (command === "icacls") return icaclsCommand(state, cwd, stamp, flags);
   if (command === "takeown") return takeownCommand(state, cwd, stamp, flags);
@@ -135,7 +137,9 @@ function cmdFlags(statement: string) {
   for (const token of tokens) {
     if (token.startsWith("/") || token.startsWith("+") || token.startsWith("-")) {
       const body = token.replace(/^[/+-]/, "");
-      const [name, value] = body.split(":");
+      const colon = body.indexOf(":");
+      const name = colon < 0 ? body : body.slice(0, colon);
+      const value = colon < 0 ? "" : body.slice(colon + 1);
       present.add(name.toLowerCase());
       if (token.startsWith("+")) present.add(`+${name.toLowerCase()}`);
       if (token.startsWith("-")) present.add(`-${name.toLowerCase()}`);
@@ -152,6 +156,34 @@ function applyCommand(state: MachineState, cwd: string, stamp: string, action: A
   const result = applyFs(state, action, stamp);
   if (result.error) return { cwd, lines: [cmdFsError(result.error)], actions: [] as Action[], clear: false, exit: false };
   return { cwd, lines: success, actions: [] as Action[], clear: false, exit: false, state: result.state };
+}
+
+function mklinkCommand(state: MachineState, cwd: string, stamp: string, flags: ReturnType<typeof cmdFlags>) {
+  const fail = (lines: string[]) => ({ cwd, lines, actions: [] as Action[], clear: false, exit: false });
+  const [link, target] = flags.positional;
+  if (!link || !target) return fail(["The syntax of the command is incorrect."]);
+  if (!flags.has("j")) return fail(["You do not have sufficient privilege to perform this operation."]);
+  const targetPath = normalizePath(target, cwd);
+  const found = lookup(state.fs, targetPath);
+  if (!found.node || found.node.type === "file") return fail(["The system cannot find the path specified."]);
+  const linkPath = normalizePath(link, cwd);
+  return applyCommand(state, cwd, stamp, { type: "fs.create", path: link, cwd, item: "junction", target: found.path }, [`Junction created for ${linkPath} <<===>> ${found.path}`]);
+}
+
+function compactCommand(state: MachineState, cwd: string, stamp: string, flags: ReturnType<typeof cmdFlags>) {
+  const fail = (lines: string[]) => ({ cwd, lines, actions: [] as Action[], clear: false, exit: false });
+  const compress = flags.has("c");
+  const uncompress = flags.has("u");
+  const path = flags.named.get("s") ?? flags.positional[0] ?? cwd;
+  const found = lookup(state.fs, normalizePath(path, cwd));
+  if (!found.node) return fail(["The system cannot find the path specified."]);
+  if (!compress && !uncompress) {
+    const mark = found.node.attributes.compressed ? "C" : " ";
+    return fail([` Listing ${found.path}`, " New files added to this directory will not be compressed.", "", `${mark} ${found.node.name}`]);
+  }
+  const result = applyFs(state, { type: "fs.attributes", path: found.path, cwd, compressed: compress, recurse: flags.has("s") }, stamp);
+  if (result.error) return fail([cmdFsError(result.error)]);
+  return { cwd, lines: [` ${compress ? "Compressing" : "Uncompressing"} files in ${found.path}`, "", `${compress ? "1 files within 1 directories were compressed." : "1 files within 1 directories were uncompressed."}`], actions: [] as Action[], clear: false, exit: false, state: result.state };
 }
 
 function rdCommand(state: MachineState, cwd: string, stamp: string, flags: ReturnType<typeof cmdFlags>) {
@@ -182,7 +214,9 @@ function dirCommand(state: MachineState, cwd: string, flags: ReturnType<typeof c
     const denied = listingError(state, found.node);
     if (denied) return [cmdFsError(denied)];
   }
-  let nodes = found.node.type === "file" ? [found.node] : childrenOf(state.fs, found.node);
+  const listed = found.node.type === "junction" ? lookup(state.fs, found.node.target ?? "").node : found.node;
+  if (!listed) return ["The system cannot find the path specified."];
+  let nodes = listed.type === "file" ? [listed] : childrenOf(state.fs, listed);
   const attribute = flags.named.get("a");
   if (!flags.has("a")) nodes = nodes.filter((node) => !node.attributes.hidden && !node.attributes.system);
   else if (attribute === "h") nodes = nodes.filter((node) => node.attributes.hidden);
@@ -324,7 +358,8 @@ function dirLines(state: MachineState, directory: string, nodes: FsNode[]) {
   lines.push(`${formatCmdDate("2026-03-15T14:22:00.000Z")}    <DIR>          ..`);
   for (const node of nodes) {
     const stamp = formatCmdDate(node.modified);
-    if (node.type !== "file") lines.push(`${stamp}    <DIR>          ${node.name}`);
+    if (node.type === "junction") lines.push(`${stamp}    <JUNCTION>     ${node.name} [${node.target ?? ""}]`);
+    else if (node.type !== "file") lines.push(`${stamp}    <DIR>          ${node.name}`);
     else lines.push(`${stamp}        ${padLeft(formatNumber(node.size), 14)} ${node.name}`);
   }
   const free = volume ? volume.total - volume.used : 0;
@@ -382,6 +417,8 @@ function helpLines() {
     "NET        Manages services, users, local groups and account policy.",
     "SYSTEMINFO Displays system information.",
     "ATTRIB     Displays or changes file attributes.",
+    "COMPACT    Displays or alters the compression of files on NTFS partitions.",
+    "MKLINK     Creates Symbolic Links and Hard Links.",
     "ICACLS     Displays or modifies discretionary access lists.",
     "TAKEOWN    Takes ownership of a file.",
     "FSUTIL     Displays volume disk space.",
