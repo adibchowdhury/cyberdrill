@@ -23,7 +23,7 @@ The end-to-end tester (Ava) retired on 2026-12-15. The web engineer writes brows
 
 Departments: Executive Management (the owner and the manager), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Marketing, Customer Success and Finance. Research & Development, Marketing, Customer Success and Finance have no agent yet. Stay within your own department's work.
 
-Schedule (US Central time): the team works around the clock in short runs. Builders (the five curriculum developers, sim engineer, web engineer) start a run every hour, in the first half of the hour, a few minutes apart (:00 to :30). Reviewers (technical reviewer at :40, security at :45, QA reviewer at :50) and site health (:55) run every hour after them, so each new pull request is reviewed within the hour it was opened. The manager runs every 6 hours (5am, 11am, 5pm, 11pm) and keeps one report per day up to date.
+Schedule (US Central time): the team works around the clock in short runs. Builders (the five curriculum developers, sim engineer, web engineer) start a run every hour, in the first half of the hour, a few minutes apart (:00 to :30). Reviewers (technical reviewer at :40, security at :45, QA reviewer at :50) and site health (:55) run every hour after them, so each new pull request is reviewed within the hour it was opened. The manager runs every hour at :58, after the reviews, merges what passed (see "Merging") and keeps one report per day up to date.
 
 ## Work comes from requests, then the backlog
 
@@ -35,7 +35,7 @@ Runs come every hour, so a long run can still be going when the next one starts.
 
 ### Do not outrun the owner
 
-Only the owner merges. A builder with **three or more open pull requests** of its own does not start new work: it fixes feedback and rebases those pull requests, then logs `waiting on the owner to merge` (outcome `nothing to do`) and stops. This keeps unmerged work from piling up and conflicting.
+The manager merges pull requests that pass every check (see "Merging"); the owner merges the rest. A builder with **six or more open pull requests** of its own does not start new work: it fixes feedback and rebases those pull requests, then logs `waiting on merges` (outcome `nothing to do`) and stops. This keeps unmerged work from piling up and conflicting.
 
 ### How much to do in a run
 
@@ -82,7 +82,7 @@ source: <link to the run log, review or file where you found it>
 - Request files are the one exception to "only change your own files" on `agent-reports`: the agent a request is addressed to may change its `status`, `pr`, `reason` and `to` lines, and the manager its `status` line. Nobody else edits a request after filing it.
 - Note each request you filed or took in your run log.
 
-## Reviews needed before the owner merges
+## Reviews needed before merging
 
 Every agent pull request needs a PASS from security and the QA reviewer. Pull requests from the curriculum developers (`lesson-writer`, `network-writer`, `linux-writer`, `cyber-writer`, `cloud-writer`) also need a PASS from the technical reviewer.
 
@@ -91,7 +91,7 @@ Every agent pull request needs a PASS from security and the QA reviewer. Pull re
 - Branch name: `agent/<agent>/<short-task>`, for example `agent/lesson-writer/win-12-local-users`.
 - Pull request title starts with the agent name in brackets: `[lesson-writer] Windows module 12: Local Users & Groups`.
 - Base branch is always `main`. One task per pull request.
-- Never push to `main`, never merge, never close another agent's pull request.
+- Never push to `main`, never merge (only the manager merges, as "Merging" describes), never close another agent's pull request.
 - The pull request description has three parts: **Task** (the backlog item), **What changed**, and **Unsure about** (anything you could not verify; write "Nothing" if so).
 
 ## The agent-reports branch
@@ -100,7 +100,7 @@ All agent records live as files on a separate branch called `agent-reports`, nev
 
 ```
 agent-reports/
-  daily/YYYY-MM-DD.md                  manager's report for the day (updated every 6 hours)
+  daily/YYYY-MM-DD.md                  manager's report for the day (updated every hour)
   runs/YYYY-MM-DD-<agent>.md           one run log entry per agent per day
   status/<agent>.md                    your live status while you work (overwritten each run)
   reviews/pr-<number>-<agent>.md       latest review verdict for a pull request
@@ -139,10 +139,23 @@ Then a short list of findings, each with the file and what to change. If the pul
 
 The author agent fixes `CHANGES NEEDED` findings on its next run, before starting new work, by pushing to the same branch and noting what it changed in its run log.
 
-Required verdicts before the owner merges:
+Required verdicts before merging:
 
 - Lesson pull requests: technical-reviewer, qa-reviewer, security.
 - Every other pull request: qa-reviewer, security.
+
+## Merging
+
+The manager merges, so finished work does not wait for the owner. Each run it goes through the open agent pull requests, oldest first, and merges one only when **all** of these hold:
+
+- The title starts with an agent name in brackets, the branch is `agent/<that agent>/...` and the base is `main`.
+- Every required verdict (above) is `PASS` and names the pull request's current head commit.
+- CI passes on that head commit, and GitHub reports the pull request mergeable with no conflicts.
+- Every changed file is one its author may change (see "Which files each agent may change").
+- It changes none of the **owner-only files**: `.github/`, `.claude/`, `AGENTS.md`, `docs/agents/conventions.md`, `.env*`, `next.config.ts`, `proxy.ts`, `lib/supabase/`, `app/auth/`, `package.json`, `package-lock.json`, or anything about payments, subscriptions or accounts. Those stay under "Ready for you to merge" in the report for the owner.
+- `main` itself is green: if CI failed on the latest commit of `main`, merge nothing, and put the failure at the top of the owner's to-do.
+
+Merge with a squash merge and delete the branch (`gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`). After each merge, look again before the next one: an earlier merge can leave the next pull request conflicting, which its author rebases on its next run. Never merge with a failing or missing check, never bypass a check, never push to `main`, never close a pull request. If the merge is refused (permissions, conflicts), leave it for the owner and say why in the report.
 
 ## Live status
 
@@ -188,7 +201,7 @@ Do this even when there was nothing to do. A missing entry tells the manager the
 | Security | The files a specific application security fix needs |
 | Site health | `package.json` and `package-lock.json` for dependency updates, files needed to keep the build passing after one, and small fixes for broken links, routes and the sitemap |
 | Others | What their definition's "May change" line says |
-| Reviewers and manager | Nothing on `main` or work branches. Only their own records on `agent-reports`. |
+| Reviewers and manager | Nothing on `main` or work branches. Only their own records on `agent-reports`. The manager merges as "Merging" describes. |
 
 Nobody changes `.env*`, Supabase settings or data, `.github/`, `.claude/`, `AGENTS.md` or `docs/agents/conventions.md`. Those belong to the owner.
 

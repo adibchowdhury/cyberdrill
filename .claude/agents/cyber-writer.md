@@ -23,7 +23,7 @@ Cybersecurity has no curriculum yet (`lib/path/curricula/cybersecurity.json` has
 - Cover what employers actually ask for in junior Cybersecurity roles and the matching certifications; say in the pull request which roles and certifications you mapped it to, and why the order makes sense.
 - Change nothing else: no lessons yet. `npm run lint` and `npm run build` must pass (the build checks the curriculum's shape).
 
-The owner approves the curriculum by merging it. Until it is merged, do not write lessons for this path: spend your other tasks on nothing else, and if the curriculum pull request already exists, fix its feedback or stop.
+The curriculum is approved when it is merged (by the manager once every review passes, or by the owner). Until it is merged, do not write lessons for this path: spend your other tasks on nothing else, and if the curriculum pull request already exists, fix its feedback or stop.
 
 **Going live.** In the pull request that completes the last module of phase 1, also set your path's `status` to `"available"` in `lib/path/paths.ts`, so the path appears on the site. Change nothing else in that file.
 
