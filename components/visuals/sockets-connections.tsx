@@ -24,7 +24,7 @@ const flows: MapFlow[] = [
 
 const tags: MapTag[] = [
   { node: "laptop", text: "from port 50123", mono: true, color: COLORS.blue, place: "right", from: 0, to: 3.6 },
-  { node: "pc", text: "from port 50999", mono: true, color: COLORS.blue, place: "right", from: 1.6, to: 5.2 },
+  { node: "pc", text: "from port 50999", mono: true, color: COLORS.blue, place: "right", from: 1.6, to: 5.2, narrowShift: { x: -100, y: 66 } },
   { node: "laptop", text: "from port 50124", mono: true, color: COLORS.green, place: "right", from: 4.4, to: 8 },
 ];
 

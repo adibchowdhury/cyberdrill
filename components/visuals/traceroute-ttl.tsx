@@ -58,7 +58,7 @@ const tables: MapTable[] = [
     place: "below",
     width: 170,
     shift: { x: 60, y: 0 },
-    narrowShift: { x: 110, y: 290 },
+    narrowShift: { x: 150, y: 320 },
     rows,
   },
 ];

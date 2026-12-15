@@ -4,14 +4,14 @@ import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapZ
 
 // Desk → wall outlet → permanent cable → patch panel → switch → backbone to the main room.
 const nodes: MapNode[] = [
-  { id: "pc", glyph: "host", label: "PC", wide: { x: 70, y: 90 }, narrow: { x: 70, y: 64 } },
-  { id: "phone", glyph: "phone", label: "IP phone", wide: { x: 70, y: 250 }, narrow: { x: 250, y: 64 } },
-  { id: "o1", glyph: "outlet", label: "Wall outlet", detail: "2-14A", mono: true, wide: { x: 190, y: 90 }, narrow: { x: 70, y: 170 } },
-  { id: "o2", glyph: "outlet", label: "Wall outlet", detail: "2-14B", mono: true, wide: { x: 190, y: 250 }, narrow: { x: 250, y: 170 } },
-  { id: "patch", glyph: "patchpanel", label: "Patch panel", wide: { x: 380, y: 170 }, narrow: { x: 160, y: 296 } },
-  { id: "access", glyph: "switch", label: "Access switch", wide: { x: 500, y: 170 }, narrow: { x: 160, y: 392 } },
-  { id: "core", glyph: "switch", label: "Core switch", wide: { x: 650, y: 100 }, narrow: { x: 100, y: 534 } },
-  { id: "router", glyph: "router", label: "Router", wide: { x: 650, y: 250 }, narrow: { x: 240, y: 534 } },
+  { id: "pc", glyph: "host", label: "PC", wide: { x: 70, y: 90 }, narrow: { x: 70, y: 52 } },
+  { id: "phone", glyph: "phone", label: "IP phone", wide: { x: 70, y: 250 }, narrow: { x: 250, y: 52 } },
+  { id: "o1", glyph: "outlet", label: "Wall outlet", detail: "2-14A", mono: true, wide: { x: 190, y: 90 }, narrow: { x: 70, y: 190 } },
+  { id: "o2", glyph: "outlet", label: "Wall outlet", detail: "2-14B", mono: true, wide: { x: 190, y: 250 }, narrow: { x: 250, y: 190 } },
+  { id: "patch", glyph: "patchpanel", label: "Patch panel", wide: { x: 380, y: 170 }, narrow: { x: 160, y: 314 } },
+  { id: "access", glyph: "switch", label: "Access switch", wide: { x: 500, y: 170 }, narrow: { x: 160, y: 446 } },
+  { id: "core", glyph: "switch", label: "Core switch", wide: { x: 650, y: 100 }, narrow: { x: 100, y: 580 } },
+  { id: "router", glyph: "router", label: "Router", wide: { x: 650, y: 250 }, narrow: { x: 240, y: 580 } },
 ];
 
 const links: MapLink[] = [
@@ -25,9 +25,9 @@ const links: MapLink[] = [
 ];
 
 const zones: MapZone[] = [
-  { label: "Office, floor 2", tone: "lan", wide: { x: 14, y: 14, w: 230, h: 316 }, narrow: { x: 8, y: 8, w: 324, h: 220 } },
-  { label: "Wiring closet (IDF)", tone: "closet", wide: { x: 312, y: 84, w: 260, h: 166 }, narrow: { x: 40, y: 244, w: 260, h: 206 } },
-  { label: "Main room (MDF)", tone: "lan2", wide: { x: 590, y: 14, w: 120, h: 316 }, narrow: { x: 8, y: 474, w: 324, h: 118 } },
+  { label: "Office, floor 2", tone: "lan", wide: { x: 14, y: 14, w: 230, h: 316 }, narrow: { x: 8, y: 8, w: 324, h: 250 } },
+  { label: "Wiring closet (IDF)", tone: "closet", wide: { x: 312, y: 84, w: 260, h: 166 }, narrow: { x: 40, y: 270, w: 260, h: 222 } },
+  { label: "Main room (MDF)", tone: "lan2", wide: { x: 590, y: 14, w: 120, h: 316 }, narrow: { x: 8, y: 520, w: 324, h: 118 } },
 ];
 
 const flows: MapFlow[] = [
@@ -44,7 +44,7 @@ export function StructuredCabling() {
       links={links}
       zones={zones}
       flows={flows}
-      size={{ wide: [724, 344], narrow: [340, 600] }}
+      size={{ wide: [724, 344], narrow: [340, 646] }}
     />
   );
 }

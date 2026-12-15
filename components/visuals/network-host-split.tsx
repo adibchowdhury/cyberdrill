@@ -31,7 +31,7 @@ const flows: MapFlow[] = [
 ];
 
 const tags: MapTag[] = [
-  { node: "a", text: "192.168.1 | .25", mono: true, color: COLORS.amber, place: "above" },
+  { node: "a", text: "192.168.1 | .25", mono: true, color: COLORS.amber, place: "above", narrowShift: { x: 0, y: 97 } },
   { node: "router", text: "network | host", color: COLORS.amber, place: "below" },
 ];
 

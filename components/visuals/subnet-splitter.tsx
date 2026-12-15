@@ -24,7 +24,7 @@ export function SubnetSplitter() {
       loop={LOOP}
     >
       {(narrow) => {
-        const spec: GridSpec = narrow ? { x: 70, y: 14, cell: 11, gap: 1.5 } : { x: 20, y: 30, cell: 14, gap: 2 };
+        const spec: GridSpec = narrow ? { x: 70, y: 26, cell: 11, gap: 1.5 } : { x: 20, y: 30, cell: 14, gap: 2 };
         const g = gridSize(spec);
         const router = narrow ? { x: 170, y: 262 } : { x: 380, y: 160 };
         const lans = narrow

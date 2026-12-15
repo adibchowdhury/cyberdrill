@@ -37,7 +37,7 @@ const tables: MapTable[] = [
     place: "right",
     width: 190,
     shift: { x: 30, y: -40 },
-    narrowShift: { x: -6, y: -30 },
+    narrowShift: { x: 36, y: -24 },
     rows: [{ text: "fe80::5a1c:2f9e" }, { text: "fd00:10::57" }, { text: "2001:db8:10::57" }],
   },
 ];

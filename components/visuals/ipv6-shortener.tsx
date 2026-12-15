@@ -51,7 +51,7 @@ export function Ipv6Shortener() {
                 <Show key={frame.rule} from={from} to={from + PHASE}>
                   <Label x={width / 2} y={30} text={frame.rule} size={narrow ? 12 : 13.5} color={frame.color} />
                   {rows.map((row, r) => {
-                    const widths = row.map((part) => (part.text ? Math.max(part.text.length, 1) * CHAR + 20 : 14));
+                    const widths = row.map((part) => (part.text ? Math.max(part.text.length, 1) * CHAR + 20 : 26));
                     const sepW = 12;
                     const total = widths.reduce((a, b) => a + b, 0) + sepW * (row.length - 1);
                     let cursor = width / 2 - total / 2;
@@ -73,7 +73,11 @@ export function Ipv6Shortener() {
                               {isEmpty ? null : (
                                 <rect x={x} y={y - 20} width={w} height={36} rx={8} fill={part.zero ? COLORS.amber : INK.box} fillOpacity={part.zero ? 0.2 : 1} stroke={part.zero ? COLORS.amber : INK.boxEdge} />
                               )}
-                              {isEmpty ? null : (
+                              {isEmpty ? (
+                                <text x={x + w / 2} y={y + 4} textAnchor="middle" fontSize={19} fontWeight={800} fill={COLORS.green}>
+                                  ::
+                                </text>
+                              ) : (
                                 <text x={x + 10} y={y + 4} fontSize={17} fontWeight={700} style={{ fontFamily: "var(--font-mono)" }} fill={INK.text}>
                                   {part.text.split("").map((ch, c) => (
                                     <tspan key={c} fill={c < lead ? COLORS.red : INK.text} fillOpacity={c < lead ? 0.75 : 1}>
@@ -82,8 +86,8 @@ export function Ipv6Shortener() {
                                   ))}
                                 </text>
                               )}
-                              {i < row.length - 1 || (narrow && r === 0) ? (
-                                <text x={x + w + sepW / 2} y={y + 4} textAnchor="middle" fontSize={17} fontWeight={800} fill={f === 2 && (isEmpty || row[i + 1]?.text === "") ? COLORS.green : INK.muted}>
+                              {(i < row.length - 1 || (narrow && r === 0 && row.length === perRow)) && !isEmpty && row[i + 1]?.text !== "" ? (
+                                <text x={x + w + sepW / 2} y={y + 4} textAnchor="middle" fontSize={17} fontWeight={800} fill={INK.muted}>
                                   :
                                 </text>
                               ) : null}
