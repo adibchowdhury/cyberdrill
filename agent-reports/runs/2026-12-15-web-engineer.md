@@ -42,3 +42,10 @@ finished: 2026-12-15T10:37:20Z
 - Task: Accessibility audit of sign up, log in and reset password forms: https://github.com/adibchowdhury/cyberdrill/pull/51 (password hint, errors linked to fields, 3 new e2e tests).
 - Stopped after one task: the next item (simulator keyboard and screen-reader access) is large and deserves its own run.
 - Note: my local clone's main was stale at first; I re-fetched before branching.
+
+# [web-engineer] 2026-12-15 did work
+started: 2026-12-15T11:35:02Z
+finished: 2026-12-15T11:38:57Z
+- Fixed feedback on PR #11 (sitemap): QA's only finding was a failed diagram test unrelated to this PR, plus a stale description (already updated). Rebased onto main, lint and build pass, pushed to re-run CI. Possible flaky test: e2e/diagrams.spec.ts "tcp-handshake is laid out cleanly at 375px".
+- Opened https://github.com/adibchowdhury/cyberdrill/pull/55: simulator keyboard and screen-reader fixes plus e2e/simulator.spec.ts (ticks two backlog items).
+- Stopped after two tasks; next in line is the SEO section (titles, descriptions, canonical URLs).
