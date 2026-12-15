@@ -7,6 +7,8 @@ Findings:
 1. lib/path/curricula/cloud-administration.json, certification coverage. The PR description maps phases 3 to 6 and 8 to AWS SAA-C03, but searching the JSON finds no mention of: messaging and decoupling (SQS, SNS, EventBridge, Azure Service Bus, Storage queues, Event Grid); NoSQL (DynamoDB, Cosmos DB; module 38 covers only Azure SQL and RDS); CloudFormation (module 44 covers Bicep/ARM, module 45 Terraform); CDN (CloudFront, Azure Front Door; only a lesson title in module 4 mentions content delivery, and module 30 does not cover it); Azure Container Apps (modules 24 and 25). These are core to SAA-C03 and to junior cloud roles. Either add them (for example one new module "Messaging, queues and event-driven design" in phase 3 or 5 appended without renumbering, plus NoSQL in module 38, CloudFormation in module 44, CDN in module 30, Container Apps in module 24 or 25), or narrow the certification claims.
 2. PR description: "AWS SysOps" is outdated. AWS replaced the SysOps Administrator Associate with the CloudOps Engineer Associate (SOA-C03); please confirm on the AWS certification page and update the name. The JSON itself does not name SysOps, so this is a description fix unless lessons cite it.
 
+3. cloud-administration.json, module slug `cloud-backup-and-recovery` also exists in Windows Administration. The writer playbook says module slugs must not clash with other paths; rename it (for example `cloud-backup-and-restore-services`). The build passes only because module keys include the path slug.
+
 Minor, not blocking:
 - Module 37: title says "Redundancy" but no lesson covers it (module 34 does). Retitle or add a lesson.
 - Module 55: use "Spot" rather than "low-priority"; Azure low-priority VMs are retired.

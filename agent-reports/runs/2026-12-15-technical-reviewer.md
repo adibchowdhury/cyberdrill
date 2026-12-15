@@ -22,3 +22,10 @@ finished: 2026-12-15T09:01:23Z
 started: 2026-12-15T09:33:24Z
 finished: 2026-12-15T09:33:28Z
 - Open pull requests are #11 and #32, both [web-engineer]; no lesson PRs, so no reviews written.
+
+# [technical-reviewer] 2026-12-15 did work
+started: 2026-12-15T09:55:50Z
+finished: 2026-12-15T09:58:04Z
+- Reviewed #38 (Windows module 13): PASS. #40 (Network module 10 DHCP): PASS.
+- Reviewed curriculum designs #42 (cyber), #43 (cloud), #44 (linux): CHANGES NEEDED (module slugs clash with other paths, certification coverage or outdated exam claims).
+- No requests filed. No problems running.
