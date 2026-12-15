@@ -17,7 +17,8 @@ export type AgentId =
   | "e2e-tester"
   | "content-editor"
   | "site-health"
-  | "visionary";
+  | "visionary"
+  | "web-engineer";
 
 /** The company's departments. Some have no agent yet; they are listed so the gaps stay visible. */
 export type DepartmentId = "executive" | "research" | "curriculum" | "engineering" | "qa" | "it-security" | "marketing" | "customer-success" | "finance";
@@ -59,6 +60,7 @@ export type AgentInfo = {
 
 const ORIGINAL_TEAM = Date.UTC(2026, 11, 14, 0, 0, 0);
 const EXPANDED_TEAM = Date.UTC(2026, 11, 14, 7, 30, 0);
+const DEPARTMENTS_TEAM = Date.UTC(2026, 11, 15, 0, 0, 0);
 
 export const AGENTS: AgentInfo[] = [
   { id: "lesson-writer", first: "Maya", name: "Lesson writer", lane: "Lesson writer", department: "curriculum", role: "Turns the first idea on the board (or the next planned module) into a lesson module each night.", color: "#60a5fa", hour: 0, since: ORIGINAL_TEAM },
@@ -75,7 +77,8 @@ export const AGENTS: AgentInfo[] = [
   { id: "e2e-tester", first: "Ava", name: "End-to-end tester", lane: "Testing", department: "qa", role: "Writes and runs browser tests of the key user journeys.", color: "#818cf8", hour: 11, since: EXPANDED_TEAM },
   { id: "content-editor", first: "Noah", name: "Content editor", lane: "Content editing", department: "curriculum", role: "Edits published lessons for consistency, clarity and cross-links.", color: "#e879f9", hour: 2, days: [0], since: EXPANDED_TEAM },
   { id: "site-health", first: "Zara", name: "Site health", lane: "Site health", department: "it-security", role: "Checks builds, deploys, broken links and routes every morning.", color: "#10b981", hour: 8, since: EXPANDED_TEAM },
-  { id: "visionary", first: "Elias", name: "Visionary", department: "research", role: "Writes a weekly memo of ways to grow the business, the content and the customer experience.", color: "#7c3aed", hour: 13, days: [1], since: EXPANDED_TEAM },
+  { id: "visionary", first: "Elias", name: "Research lead", department: "research", role: "Researches new technologies and training opportunities, and writes a weekly research memo.", color: "#7c3aed", hour: 13, days: [1], since: EXPANDED_TEAM },
+  { id: "web-engineer", first: "Marcus", name: "Web engineer", lane: "Web engineer", department: "engineering", role: "Builds website features from the backlog, one pull request each.", color: "#e879f9", hour: 4, since: DEPARTMENTS_TEAM },
 ];
 
 /** Agents whose pull requests change lesson content, and so also need the technical reviewer. */

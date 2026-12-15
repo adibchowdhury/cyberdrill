@@ -48,6 +48,7 @@ export const POD_HALF = 1.7;
 /** Which pod desk each workspace agent uses: pod column, pod row, left (-1) or right (1). They sit on the pod's north side. */
 export const POD_SEATS: Partial<Record<AgentId, [number, number, -1 | 1]>> = {
   "technical-reviewer": [0, 0, -1],
+  "web-engineer": [0, 0, 1],
   visionary: [1, 0, -1],
   "visuals-builder": [1, 0, 1],
   accessibility: [2, 0, -1],
@@ -352,10 +353,12 @@ export function standupLeadPlace(): Place {
   return spot("standup-lead", "s_c", [COLLAB_IN, [BOARD_AT[0], BOARD_AT[1] + 1.35]], 0);
 }
 
-/** Parking: each agent has its own space, either side of the walk to the front door. */
+/** Parking: each agent has its own space, half either side of the walk to the front door. */
+export const PARKING_LEFT = Math.ceil(AGENTS.length / 2);
+export const PARKING_SPACE = Math.min(3.3, 22.4 / (PARKING_LEFT - 1));
 export function parkingX(id: AgentId) {
   const index = AGENTS.findIndex((agent) => agent.id === id);
-  return index < 7 ? -26 + index * 3.3 : 3.6 + (index - 7) * 3.3;
+  return index < PARKING_LEFT ? -26 + index * PARKING_SPACE : 3.6 + (index - PARKING_LEFT) * PARKING_SPACE;
 }
 
 export function carPlace(id: AgentId): Place {

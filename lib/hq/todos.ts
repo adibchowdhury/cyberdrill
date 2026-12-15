@@ -114,7 +114,7 @@ export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentS
       url: data.vision.url,
       urgency: "soon",
       from: agentInfo("visionary").name,
-      advice: "Start with its one thing to do this week. If you agree, add it to the backlog so an agent picks it up; if not, ignore it. The visionary never changes the site itself.",
+      advice: "Start with its one thing to do this week. If you agree, add it to the backlog so an agent picks it up; if not, ignore it. The research lead never changes the site itself.",
     });
   }
 

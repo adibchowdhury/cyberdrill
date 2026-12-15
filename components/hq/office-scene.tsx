@@ -36,6 +36,8 @@ import {
   IDLE_SPOTS,
   MEETING_SPOTS,
   POD_HALF,
+  PARKING_LEFT,
+  PARKING_SPACE,
   POD_SEATS,
   POD_X,
   POD_Z,
@@ -1328,7 +1330,8 @@ function Grounds({ day, wet }: { day: number; wet: boolean }) {
     [-27, -10, 1.1], [-26.5, -3, 1.3], [-27.5, 4, 1], [-26.5, 11, 1.2],
     [29, -17, 1.2], [35, -16.5, 1],
   ];
-  const stripes = [...AGENTS.map((agent) => parkingX(agent.id) - 1.65), parkingX(AGENTS[6].id) + 1.65, parkingX(AGENTS[AGENTS.length - 1].id) + 1.65];
+  const half = PARKING_SPACE / 2;
+  const stripes = [...AGENTS.map((agent) => parkingX(agent.id) - half), parkingX(AGENTS[PARKING_LEFT - 1].id) + half, parkingX(AGENTS[AGENTS.length - 1].id) + half];
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[CX, -0.04, 0]} receiveShadow>

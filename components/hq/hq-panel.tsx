@@ -554,7 +554,7 @@ function CommandCenter({
         )}
       </Section>
 
-      <Section title="Vision this week">
+      <Section title="Research this week">
         {data.vision ? (
           <div className="space-y-2 rounded-lg border border-line bg-surface p-3 text-sm">
             {oneThing ? <LessonMarkdown markdown={oneThing} /> : <p className="text-muted">The memo has no headline section.</p>}
@@ -563,7 +563,7 @@ function CommandCenter({
             </a>
           </div>
         ) : (
-          <p className="text-sm text-muted">No memo yet. The visionary writes one every Monday at 9am.</p>
+          <p className="text-sm text-muted">No memo yet. The research lead writes one every Monday at 1pm.</p>
         )}
       </Section>
 
