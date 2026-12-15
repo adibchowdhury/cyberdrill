@@ -1,7 +1,6 @@
-# [cyber-writer] finished
-started: 2026-12-15T16:20:36Z
-updated: 2026-12-15T16:20:41Z
-finished: 2026-12-15T16:20:41Z
-task: Checked PR #42 (Cybersecurity curriculum design): still open, all reviews PASS, waiting on merge
+# [cyber-writer] working
+started: 2026-12-15T17:20:36Z
+updated: 2026-12-15T17:20:36Z
+task: Writing Cybersecurity module 1: What Cybersecurity Is
 
-- 2026-12-15T16:20:41Z PR #42 open and mergeable, head bbe5c1d, no CHANGES NEEDED; no lessons until merged
+- 2026-12-15T17:20:36Z Started the run; curriculum (PR #42) is merged, so lessons can begin
