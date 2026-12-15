@@ -701,7 +701,7 @@ export function HqPanel({
         </a>
       </>
     ) : (
-      <p className="text-sm text-muted">No daily report yet. The manager writes one every morning at 9am.</p>
+      <p className="text-sm text-muted">No daily report yet. The manager writes one every hour.</p>
     );
   }
 

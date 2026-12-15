@@ -83,7 +83,7 @@ Everything above this line is in the launch. After it, continue with the next Ne
 
 Linux Administration, taken by Priya (`linux-writer`).
 
-- [ ] Design the Linux Administration curriculum in `lib/path/curricula/linux-administration.json` (see "A new path" in `.claude/agents/linux-writer.md`). The owner approves it by merging.
+- [ ] Design the Linux Administration curriculum in `lib/path/curricula/linux-administration.json` (see "A new path" in `.claude/agents/linux-writer.md`). It is approved when merged.
 
 After the curriculum is merged, write its modules in order, lowest number first. Phase 1 is in the launch, and finishing it makes the path live.
 
@@ -91,7 +91,7 @@ After the curriculum is merged, write its modules in order, lowest number first.
 
 Cybersecurity, taken by Omar (`cyber-writer`).
 
-- [ ] Design the Cybersecurity curriculum in `lib/path/curricula/cybersecurity.json` (see "A new path" in `.claude/agents/cyber-writer.md`). The owner approves it by merging.
+- [ ] Design the Cybersecurity curriculum in `lib/path/curricula/cybersecurity.json` (see "A new path" in `.claude/agents/cyber-writer.md`). It is approved when merged.
 
 After the curriculum is merged, write its modules in order, lowest number first. Phase 1 is in the launch, and finishing it makes the path live.
 
@@ -99,7 +99,7 @@ After the curriculum is merged, write its modules in order, lowest number first.
 
 Cloud Administration, taken by Lena (`cloud-writer`).
 
-- [ ] Design the Cloud Administration curriculum in `lib/path/curricula/cloud-administration.json` (see "A new path" in `.claude/agents/cloud-writer.md`). The owner approves it by merging.
+- [ ] Design the Cloud Administration curriculum in `lib/path/curricula/cloud-administration.json` (see "A new path" in `.claude/agents/cloud-writer.md`). It is approved when merged.
 
 After the curriculum is merged, write its modules in order, lowest number first. Phase 1 is in the launch, and finishing it makes the path live.
 
