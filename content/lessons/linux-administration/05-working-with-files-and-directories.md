@@ -179,7 +179,7 @@ mv notes-2026-12-15.bak ~/trash-holding/
 ```
 
 ### Common mistakes
-- Running `rm -rf` as root without reading the path twice. A typo such as `rm -rf /var/lib/app /` or a variable that expands to nothing, as in `rm -rf "$DIR"/*` with `DIR` empty, can wipe far more than you meant.
+- Running `rm -rf` as root without reading the path twice. A variable that expands to nothing, as in `rm -rf "$DIR"/*` with `DIR` empty, becomes `rm -rf /*` and can wipe far more than you meant. GNU `rm` refuses a bare `/` by default (`--preserve-root`), but it does not stop `/*`.
 - Putting a space in the wrong place in a pattern, which changes what is deleted.
 - Deleting a log file to free space while a service still has it open, then wondering why `df` shows no change. Check with `lsof +L1` and restart the service, or truncate the file instead with `: > file` or `truncate -s 0 file`.
 - Assuming you can undo a delete. Without a backup or snapshot you usually cannot.
@@ -233,6 +233,7 @@ wc -l /etc/passwd
 - Watch a log grow while you generate an entry (open a second terminal, or stop with Ctrl+C):
 
 ```bash
+touch ~/practice/app.log
 tail -f ~/practice/app.log &
 echo "service started" >> ~/practice/app.log
 echo "user login ok" >> ~/practice/app.log
