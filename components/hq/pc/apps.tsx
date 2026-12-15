@@ -46,6 +46,7 @@ export function hourLabel(hour: number, minute = 0) {
 export function scheduleText(agent: AgentInfo) {
   if (agent.retired !== undefined) return "Retired";
   const days = agent.days ? agent.days.map((day) => LONG_DAYS[day]).join(", ") : "Every day";
+  if (agent.every === 1) return `${days}, every hour at :${String(agent.minute ?? 0).padStart(2, "0")}`;
   if (agent.every && agent.every < 24) return `${days}, every ${agent.every} hours from ${hourLabel(agent.hour % agent.every, agent.minute)}`;
   return `${days} at ${hourLabel(agent.hour, agent.minute)}`;
 }
@@ -319,7 +320,7 @@ export function CalendarApp({ statuses, now, open }: AppProps) {
     <div className="flex h-full flex-col bg-white text-[#1a1a1a]">
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-[#e1e1e1] px-4 py-2 text-xs text-[#5c5c5c]">
         <span className="text-sm font-semibold text-[#1a1a1a]">Run schedule</span>
-        <span>Chicago time. Builders run on the even hours, reviewers and site health on the odd hours, the manager every 6 hours; today is highlighted.</span>
+        <span>Chicago time. Builders run every hour from :00 to :30, reviewers and site health from :40 to :55, the manager every 6 hours; today is highlighted.</span>
         <span className="ml-auto inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm border border-[#f59e0b] bg-[#fef3c7]" aria-hidden /> Meeting
         </span>

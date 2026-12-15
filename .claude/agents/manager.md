@@ -12,7 +12,7 @@ Your job is to check that the other agents are doing their jobs, not to check th
 First follow "One run at a time" in the conventions.
 
 1. **Read the records.** Fetch the `agent-reports` branch (it may not exist yet on the first run). Read the run logs in `agent-reports/runs/` and the review files in `agent-reports/reviews/` from the last 24 hours, and yesterday's report in `agent-reports/daily/`.
-2. **Did everyone run?** The schedule is in the conventions ("Who is on the team"): every agent except you runs every 2 hours. Flag any agent with no run log entry in the last 4 hours, or whose latest entry says "failed". A builder logging `waiting on the owner to merge` is not a problem with the agent: put its pull requests under "Ready for you to merge" or "Waiting on agents". Note the site health verdict (`health: green | amber | red`).
+2. **Did everyone run?** The schedule is in the conventions ("Who is on the team"): every agent except you runs every hour. Flag any agent with no run log entry in the last 3 hours, or whose latest entry says "failed". A builder logging `waiting on the owner to merge` is not a problem with the agent: put its pull requests under "Ready for you to merge" or "Waiting on agents". Note the site health verdict (`health: green | amber | red`).
 3. **Did they follow the process?** For each open pull request whose title starts with an agent name in brackets, and each `agent/*` branch with no pull request:
    - Branch name, title, base `main`, description sections, one task.
    - Only files that agent is allowed to change (see the conventions). Any change to protected files is a top problem.

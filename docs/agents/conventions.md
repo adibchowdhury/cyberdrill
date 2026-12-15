@@ -23,7 +23,7 @@ The end-to-end tester (Ava) retired on 2026-12-15. The web engineer writes brows
 
 Departments: Executive Management (the owner and the manager), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Marketing, Customer Success and Finance. Research & Development, Marketing, Customer Success and Finance have no agent yet. Stay within your own department's work.
 
-Schedule (US Central time): the team works around the clock in short runs. Builders (the five curriculum developers, sim engineer, web engineer) start a run every 2 hours on the even hours (midnight, 2am, 4am and so on), a few minutes apart. Reviewers (technical reviewer, security, QA reviewer) and site health run every 2 hours on the odd hours, so each new pull request is reviewed within about an hour. The manager runs every 6 hours (5am, 11am, 5pm, 11pm) and keeps one report per day up to date.
+Schedule (US Central time): the team works around the clock in short runs. Builders (the five curriculum developers, sim engineer, web engineer) start a run every hour, in the first half of the hour, a few minutes apart (:00 to :30). Reviewers (technical reviewer at :40, security at :45, QA reviewer at :50) and site health (:55) run every hour after them, so each new pull request is reviewed within the hour it was opened. The manager runs every 6 hours (5am, 11am, 5pm, 11pm) and keeps one report per day up to date.
 
 ## Work comes from requests, then the backlog
 
@@ -31,7 +31,7 @@ At the start of your run, after fixing feedback on your own pull requests, take 
 
 ### One run at a time
 
-Runs come every 2 hours, so a long run can still be going when the next one starts. Before anything else, read your status file on `agent-reports` (`agent-reports/status/<agent>.md`). If its heading says `working` and its `updated:` time is less than 90 minutes ago, another run of yours is still at work: change nothing, write no status, run log or files, and end at once. If it says `working` but was last updated 90 minutes ago or more, that run died: take over, and note it as the first step in your status.
+Runs come every hour, so a long run can still be going when the next one starts. Before anything else, read your status file on `agent-reports` (`agent-reports/status/<agent>.md`). If its heading says `working` and its `updated:` time is less than 45 minutes ago, another run of yours is still at work: change nothing, write no status, run log or files, and end at once. If it says `working` but was last updated 45 minutes ago or more, that run died: take over, and note it as the first step in your status.
 
 ### Do not outrun the owner
 

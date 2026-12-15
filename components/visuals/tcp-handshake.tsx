@@ -27,7 +27,7 @@ export function TcpHandshake() {
     >
       {(narrow) => {
         const a = narrow ? 40 : 110;
-        const b = narrow ? 300 : 610;
+        const b = narrow ? 278 : 610;
         const mid = (a + b) / 2;
         const rows = narrow ? [100, 270] : [90, 240];
         const go = (y: number, forward: boolean) =>

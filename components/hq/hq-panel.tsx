@@ -611,7 +611,7 @@ export function CommandCenter({
               <span className="text-muted">as of the {health.run.date} check</span>
             </>
           ) : (
-            <span className="text-muted">No site health check yet. It runs every 2 hours.</span>
+            <span className="text-muted">No site health check yet. It runs every hour.</span>
           )}
         </p>
       </Section>
