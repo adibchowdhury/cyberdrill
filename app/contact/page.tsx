@@ -4,6 +4,7 @@ import { PreparedPage } from "@/components/layout/prepared-page";
 export const metadata: Metadata = {
   title: "Contact",
   description: "This page is being prepared.",
+  alternates: { canonical: "/contact" },
 };
 
 export default function ContactPage() {
