@@ -110,6 +110,94 @@ function snore(base: Base, at: number, pan: number) {
   breath(at + random(1.9, 2.4), random(0.9, 1.2), random(260, 340), 0.0015);
 }
 
+/**
+ * Real typing: 30 seconds of a mechanical keyboard (Cherry MX Browns), from "Mechanical Keyboard
+ * Typing (Treble Version)" by stu556 on Freesound, CC0 (https://freesound.org/s/450282/).
+ */
+const TYPING_URL = "/sounds/typing.mp3";
+
+type Typing = { buffer: AudioBuffer; onsets: number[] };
+
+/**
+ * Loads the recording and cleans it up once: mixed to mono, lifted to a normal level, and gated so
+ * the room noise between keystrokes drops out (boosted, it would hiss). Also finds where each
+ * keystroke starts, so every burst begins on a key.
+ */
+async function loadTyping(context: AudioContext): Promise<Typing | null> {
+  try {
+    const response = await fetch(TYPING_URL);
+    if (!response.ok) return null;
+    const decoded = await context.decodeAudioData(await response.arrayBuffer());
+    const rate = decoded.sampleRate;
+    // The cut's first frames can click; start a little in.
+    const skip = Math.floor(rate * 0.15);
+    const length = decoded.length - skip;
+    const mono = new Float32Array(length);
+    for (let channel = 0; channel < decoded.numberOfChannels; channel += 1) {
+      const data = decoded.getChannelData(channel);
+      for (let index = 0; index < length; index += 1) mono[index] += data[index + skip] / decoded.numberOfChannels;
+    }
+    // Loudness in 5 ms windows; the quietest tenth is the room.
+    const size = Math.floor(rate * 0.005);
+    const levels = new Float32Array(Math.floor(length / size));
+    for (let block = 0; block < levels.length; block += 1) {
+      let sum = 0;
+      for (let index = block * size; index < (block + 1) * size; index += 1) sum += mono[index] * mono[index];
+      levels[block] = Math.sqrt(sum / size);
+    }
+    const floor = [...levels].sort((a, b) => a - b)[Math.floor(levels.length * 0.1)];
+    const threshold = floor * 3.5;
+    // The gate opens fast on a key and closes over about 60 ms, so keys keep their tails.
+    const onsets: number[] = [];
+    let open = 0;
+    let lastOnset = -1;
+    let peak = 0;
+    for (let block = 0; block < levels.length; block += 1) {
+      const loud = levels[block] > threshold;
+      if (loud && (block === 0 || levels[block - 1] <= threshold) && block - lastOnset > 12) {
+        onsets.push(Math.max(0, block * size - rate * 0.01) / rate);
+        lastOnset = block;
+      }
+      const target = loud ? 1 : 0.03;
+      for (let index = block * size; index < (block + 1) * size; index += 1) {
+        open = target > open ? open + (target - open) * 0.2 : open + (target - open) * 0.0004;
+        mono[index] *= open;
+        peak = Math.max(peak, Math.abs(mono[index]));
+      }
+    }
+    const lift = peak > 0 ? 0.9 / peak : 1;
+    for (let index = 0; index < length; index += 1) mono[index] *= lift;
+    const buffer = context.createBuffer(1, length, rate);
+    buffer.copyToChannel(mono, 0);
+    return { buffer, onsets: onsets.filter((at) => at < buffer.duration - 4) };
+  } catch {
+    return null;
+  }
+}
+
+/** A burst of real typing, from a random keystroke, slightly faster or slower each time. Returns its length. */
+function typeBurst(base: Base, typing: Typing, at: number, pan: number, gain: number) {
+  const { context, master } = base;
+  const source = context.createBufferSource();
+  source.buffer = typing.buffer;
+  source.playbackRate.value = random(0.94, 1.06);
+  const length = random(0.9, 3.6);
+  const from = typing.onsets[Math.floor(Math.random() * typing.onsets.length)] ?? 0;
+  const filter = context.createBiquadFilter();
+  filter.type = "highpass";
+  filter.frequency.value = 140;
+  const level = context.createGain();
+  level.gain.setValueAtTime(0, at);
+  level.gain.linearRampToValueAtTime(gain, at + 0.004);
+  level.gain.setValueAtTime(gain, at + length - 0.12);
+  level.gain.linearRampToValueAtTime(0, at + length);
+  const panner = context.createStereoPanner();
+  panner.pan.value = pan;
+  source.connect(filter).connect(level).connect(panner).connect(master);
+  source.start(at, from, length * source.playbackRate.value + 0.05);
+  return length;
+}
+
 /** A soft tone: chirps, rings, hoots, chimes. */
 function tone(
   base: Base,
@@ -193,10 +281,22 @@ export function useHqSound({ enabled, ready, typing, night, sleeping, raining, p
     };
     const now = () => latest.current;
 
-    // Keyboards: up to four people typing in bursts, each from its own side, with mouse clicks between.
+    // The real keyboard recording, once it has loaded. Until then (or if it cannot load), keys are synthesized.
+    let typing: Typing | null = null;
+    void loadTyping(context).then((loaded) => {
+      typing = loaded;
+    });
+
+    // Keyboards: up to four people typing in bursts, each from its own side, with pauses between.
     const PANS = [-0.6, 0.5, -0.2, 0.8];
     const typist = (index: number) => {
       if (index >= Math.min(4, now().typing)) return later(1.5, () => typist(index));
+      if (typing) {
+        const at = context.currentTime + 0.05;
+        // Further from the middle is further away, so a little quieter.
+        const length = typeBurst(sound, typing, at, PANS[index], random(0.22, 0.32) * (1 - Math.abs(PANS[index]) * 0.3));
+        return later(length + random(0.4, 2.8), () => typist(index));
+      }
       let at = context.currentTime + 0.05;
       const keys = Math.round(random(3, 14));
       for (let key = 0; key < keys; key += 1) {
