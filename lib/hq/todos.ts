@@ -100,14 +100,15 @@ export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentS
     });
   }
 
-  const ideas = (data.backlog.Ideas ?? []).filter((item) => !item.done);
-  if (ideas.length === 0) {
+  // Only when the lesson writer has nothing at all to do next: with planned modules left, an empty Ideas lane is fine.
+  const open = (lane: string) => (data.backlog[lane] ?? []).filter((item) => !item.done).length;
+  if (open("Ideas") === 0 && open("Lesson writer") === 0) {
     todos.push({
-      text: "The Ideas lane is empty: add ideas for the lesson writer",
+      text: "The lesson writer has run out of work: add ideas",
       url: IDEAS_EDIT_URL,
       urgency: "soon",
       from: "Backlog board",
-      advice: "Add two or three lesson ideas under Ideas in the backlog. The lesson writer takes the first one each night; with none, it writes the next planned module, which is fine too.",
+      advice: "Both the Ideas lane and the planned modules are empty. Add two or three lesson ideas under Ideas in the backlog; the lesson writer takes the first one each night. With none, it invents an original module.",
     });
   }
 
