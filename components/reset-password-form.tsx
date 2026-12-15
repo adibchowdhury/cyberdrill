@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { updatePassword, type AuthState } from "@/app/auth/actions";
 
 const initialState: AuthState = { error: null, message: null };
@@ -10,6 +10,9 @@ const fieldClass =
 
 export function ResetPasswordForm() {
   const [state, formAction, pending] = useActionState(updatePassword, initialState);
+  const errorId = useId();
+  const hintId = useId();
+  const invalid = state.error ? true : undefined;
 
   return (
     <form action={formAction} className="mt-6 space-y-4">
@@ -21,8 +24,13 @@ export function ResetPasswordForm() {
           autoComplete="new-password"
           required
           minLength={8}
+          aria-invalid={invalid}
+          aria-describedby={state.error ? `${hintId} ${errorId}` : hintId}
           className={fieldClass}
         />
+        <span id={hintId} className="mt-1 block text-sm font-normal text-muted">
+          At least 8 characters.
+        </span>
       </label>
       <label className="block text-sm font-medium text-foreground">
         Confirm new password
@@ -32,11 +40,13 @@ export function ResetPasswordForm() {
           autoComplete="new-password"
           required
           minLength={8}
+          aria-invalid={invalid}
+          aria-describedby={state.error ? errorId : undefined}
           className={fieldClass}
         />
       </label>
       {state.error ? (
-        <p className="text-sm leading-6 text-warning-text" role="alert">
+        <p id={errorId} className="text-sm leading-6 text-warning-text" role="alert">
           {state.error}
         </p>
       ) : null}

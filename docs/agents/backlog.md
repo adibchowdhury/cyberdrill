@@ -164,7 +164,7 @@ Taken by the web engineer, after the Web engineer section. In the launch.
 
 - [x] Audit and fix the homepage, `/path` and a path page.
 - [ ] Audit and fix a lesson page, including embedded visuals.
-- [ ] Audit and fix sign up, log in and reset password forms.
+- [x] Audit and fix sign up, log in and reset password forms.
 - [ ] Audit and fix keyboard and screen-reader access in the simulator.
 
 ## SEO

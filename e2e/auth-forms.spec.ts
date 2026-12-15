@@ -136,3 +136,29 @@ test.describe("reset password page", () => {
     await expect(page.locator("main [role=alert]")).toContainText("invalid or has expired");
   });
 });
+
+test.describe("accessible form messages", () => {
+  test("sign up states the password rule and links it to the field", async ({ page }) => {
+    await page.goto("/signup");
+    await expect(page.getByLabel("Password")).toHaveAccessibleDescription("At least 8 characters.");
+  });
+
+  test("a server error is linked to the fields it concerns", async ({ page }) => {
+    await page.goto("/login");
+    await skipBrowserValidation(page);
+    await page.getByRole("button", { name: "Log in" }).click();
+    const alert = page.locator("main [role=alert]");
+    await expect(alert).toHaveText("Enter your email and password.");
+    await expect(page.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByLabel("Email")).toHaveAccessibleDescription("Enter your email and password.");
+    await expect(page.getByLabel("Password")).toHaveAccessibleDescription("Enter your email and password.");
+  });
+
+  test("forgot password links its error to the email field", async ({ page }) => {
+    await page.goto("/forgot-password");
+    await skipBrowserValidation(page);
+    await page.getByLabel("Email").fill("someone@localhost");
+    await page.getByRole("button", { name: "Send reset link" }).click();
+    await expect(page.getByLabel("Email")).toHaveAccessibleDescription("Enter a valid email address.");
+  });
+});

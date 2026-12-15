@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { useSearchParams } from "next/navigation";
 import { requestPasswordReset, type AuthState } from "@/app/auth/actions";
 
@@ -14,6 +14,7 @@ export function ForgotPasswordForm() {
   const params = useSearchParams();
   const linkInvalid = params.get("error") === "link_invalid";
   const [state, formAction, pending] = useActionState(requestPasswordReset, initialState);
+  const errorId = useId();
 
   if (state.message) {
     return (
@@ -39,10 +40,18 @@ export function ForgotPasswordForm() {
       ) : null}
       <label className="block text-sm font-medium text-foreground">
         Email
-        <input name="email" type="email" autoComplete="email" required className={fieldClass} />
+        <input
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          aria-invalid={state.error ? true : undefined}
+          aria-describedby={state.error ? errorId : undefined}
+          className={fieldClass}
+        />
       </label>
       {state.error ? (
-        <p className="text-sm leading-6 text-warning-text" role="alert">
+        <p id={errorId} className="text-sm leading-6 text-warning-text" role="alert">
           {state.error}
         </p>
       ) : null}
