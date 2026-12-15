@@ -13,3 +13,8 @@ started: 2026-12-15T10:25:52Z
 finished: 2026-12-15T10:27:57Z
 - Fixed CHANGES NEEDED on PR #43 (commit 7a14c1a): added messaging module (now 62 modules), NoSQL, CloudFormation, CDN, Container Apps, Cloud Sync, redundancy lesson, Spot wording, moved CLI essentials earlier, renamed clashing slug, last project tasks use lesson 5; updated PR description (CloudOps SOA-C03).
 - Unsure: SOA-C03 name not confirmed on the AWS page. No lessons written (design not merged).
+
+# [cloud-writer] 2026-12-15 nothing to do
+started: 2026-12-15T11:25:34Z
+finished: 2026-12-15T11:25:39Z
+- Curriculum design PR #43 is still open. Technical and QA reviews PASS on head 7a14c1a; the security review PASS names an older commit (2666efc), so it needs a re-review before merge. No feedback to fix. Lessons wait for the merge.
