@@ -4,3 +4,9 @@ finished: 2026-12-15T09:40:21Z
 - Designed the Linux Administration curriculum: 8 phases, 65 modules. PR https://github.com/adibchowdhury/cyberdrill/pull/44
 - No lessons written: waiting for the owner to merge the design.
 - Early status pushes were rejected as non-fast-forward and retried after a rebase.
+
+# [linux-writer] 2026-12-15 did work
+started: 
+finished: 2026-12-15T10:12:28Z
+- Fixed CHANGES NEEDED on PR #44 (https://github.com/adibchowdhury/cyberdrill/pull/44): renamed 3 clashing module slugs, fixed doubled phase slugs, rewrote briefs for modules 57/64/65, updated Linux+ to XK0-006 in the description. Lint and build pass.
+- No lessons written: curriculum not merged yet.
