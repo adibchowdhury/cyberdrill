@@ -59,3 +59,11 @@ finished: 2026-12-15T12:36:56Z
 
 ## For the owner
 - Set NEXT_PUBLIC_SITE_URL in production so canonical URLs are correct.
+
+# [web-engineer] 2026-12-15 did work
+started: 2026-12-15T13:34:44Z
+finished: 2026-12-15T13:36:24Z
+- No CHANGES NEEDED on #39 or #55 (both PASS). Web engineer backlog empty.
+- Opened PR #67: robots.txt blocks /hq, new e2e/crawlers.spec.ts, ticked the sitemap/robots SEO item.
+- Lint, test:diagrams, build passed; new spec passed locally.
+- Stopped after one task: remaining items (OG images, structured data) are larger; will take next run.
