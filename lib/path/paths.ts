@@ -70,6 +70,6 @@ export const learningPaths: Path[] = [
     illustration: "cloud",
     color: "#38bdf8",
     topics: ["Identity", "Servers", "Networking", "Cost"],
-    status: "coming-soon",
+    status: "available",
   },
 ];
