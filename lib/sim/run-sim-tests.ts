@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { execCmd } from "./cmd";
 import { reduce } from "./engine";
 import { applyFs, lookup } from "./fs";
+import { allows } from "./security";
 import { computerNameError, decideIpv4, remoteDesktopActions, renameAction } from "./admin";
 import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
 import { findSimProject } from "./projects";
+import { createFileServer } from "./machines/file-server";
+import { createFrontDeskPc } from "./machines/front-desk-pc";
+import { accountsOf, isMember } from "./accounts";
 import { acceptSaved, createMemoryStore } from "./persistence";
 import { buildDemoTimeline, replayDemoScript } from "./demo-script";
 import { execPowerShell } from "./powershell";
@@ -243,6 +247,7 @@ test("denies protected deletes, lets Deny win, and inherits a granted ACE", () =
 
   let lab = ps(state, "C:\\", "New-Item -ItemType Directory -Path C:\\Lab").state;
   lab = cmd(lab, "C:\\", "icacls C:\\Lab /inheritance:r").state;
+  lab = cmd(lab, "C:\\", "icacls C:\\Lab /remove Administrator").state;
   lab = cmd(lab, "C:\\", "icacls C:\\Lab /grant Administrator:(OI)(CI)M").state;
   lab = ps(lab, "C:\\Lab", "New-Item -ItemType File -Path child.txt -Value inherited").state;
   const listed = textOf(cmd(lab, "C:\\", "icacls C:\\Lab\\child.txt").lines);
@@ -466,6 +471,293 @@ test("homepage demo script finishes the server project without closing PowerShel
   const loop = timeline.find((event) => event.kind === "loop");
   assert.ok(toast && toast.at >= 23000 && toast.at <= 27000);
   assert.ok(loop && toast && loop.at === toast.at + 3000);
+});
+
+const ACCOUNT_PROJECT = ["windows-administration", "core-systems-administration", "local-users-and-groups", "set-up-accounts-on-a-shared-workstation"] as const;
+
+function accountTasks(state: MachineState) {
+  const project = findSimProject(...ACCOUNT_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function run(state: MachineState, shell: "ps" | "cmd", line: string) {
+  const result = shell === "ps" ? ps(state, "C:\\", line) : cmd(state, "C:\\", line);
+  return { state: result.state, text: textOf(result.lines) };
+}
+
+test("account project starts with nothing done", () => {
+  const state = createFrontDeskPc();
+  assert.deepEqual(accountTasks(state), { builtin: false, "admin-group": false, users: false, policy: false, laps: false });
+  assert.equal(state.hostname, "FRONTDESK-PC");
+});
+
+test("Get-LocalUser and Get-LocalGroup list accounts", () => {
+  const state = createFrontDeskPc();
+  const users = run(state, "ps", "Get-LocalUser").text;
+  assert.match(users, /Name\s+Enabled Description/);
+  assert.match(users, /Administrator\s+True\s+Built-in account/);
+  assert.match(users, /Guest\s+False/);
+  assert.match(users, /gkim\s+True/);
+  assert.match(run(state, "ps", "get-localuser -name nobody").text, /User nobody was not found\./);
+  assert.match(run(state, "ps", "Get-LocalGroup").text, /Remote Desktop Users/);
+  assert.match(run(state, "ps", "Get-LocalGroupMember -Group Administrators").text, /User\s+FRONTDESK-PC\\Administrator\s+Local/);
+});
+
+test("learner completes the account project in PowerShell", () => {
+  let state = createFrontDeskPc();
+  for (const name of ["jlopez", "mwhite", "tnguyen"]) {
+    const made = run(state, "ps", `New-LocalUser -Name ${name} -Password (ConvertTo-SecureString "Welcome!2026x" -AsPlainText -Force) -FullName "${name}"`);
+    assert.match(made.text, new RegExp(`${name}\\s+True`));
+    state = made.state;
+    state = run(state, "ps", `Add-LocalGroupMember -Group Users -Member ${name}`).state;
+  }
+  state = run(state, "ps", "Add-LocalGroupMember -Group Administrators -Member gkim").state;
+  state = run(state, "ps", "Rename-LocalUser -Name Administrator -NewName srv-localadmin").state;
+  state = run(state, "ps", "Disable-LocalUser -Name srv-localadmin").state;
+  state = run(state, "cmd", "net accounts /minpwlen:12").state;
+  assert.equal(accountTasks(state).policy, true);
+  state = run(state, "ps", "Set-ItemProperty -Path HKLM:\\SOFTWARE\\Microsoft\\Policies\\LAPS -Name BackupDirectory -Value 2").state;
+  assert.deepEqual(accountTasks(state), { builtin: true, "admin-group": true, users: true, policy: true, laps: true });
+  const admins = run(state, "ps", "Get-LocalGroupMember Administrators").text;
+  assert.match(admins, /srv-localadmin/);
+  assert.match(admins, /gkim/);
+  assert.equal(isMember(accountsOf(state), "Users", "jlopez"), true);
+});
+
+test("learner completes the account project with net commands", () => {
+  let state = createFrontDeskPc();
+  state = run(state, "cmd", "net accounts /minpwlen:12").state;
+  for (const name of ["jlopez", "mwhite", "tnguyen"]) {
+    const made = run(state, "cmd", `net user ${name} Welcome!2026x /add`);
+    assert.equal(made.text, "The command completed successfully.");
+    state = made.state;
+  }
+  assert.equal(isMember(accountsOf(state), "Users", "mwhite"), true);
+  state = run(state, "cmd", "net localgroup Administrators gkim /add").state;
+  state = run(state, "ps", "Rename-LocalUser Administrator localadmin").state;
+  state = run(state, "cmd", "net user localadmin /active:no").state;
+  state = run(state, "ps", "Set-ItemProperty HKLM:\\SOFTWARE\\Microsoft\\Policies\\LAPS BackupDirectory 1").state;
+  assert.equal(Object.values(accountTasks(state)).every(Boolean), true);
+  assert.match(run(state, "cmd", "net user").text, /User accounts for \\\\FRONTDESK-PC/);
+  assert.match(run(state, "cmd", "net localgroup Administrators").text, /gkim/);
+  assert.match(run(state, "cmd", "net user gkim").text, /Account active\s+Yes/);
+});
+
+test("account commands are case-insensitive and report common errors", () => {
+  let state = createFrontDeskPc();
+  state = run(state, "cmd", "net user JLOPEZ pw123456 /add").state;
+  assert.match(run(state, "cmd", "net user jlopez pw /add").text, /The account already exists\./);
+  assert.match(run(state, "cmd", "net user ghost").text, /The user name could not be found\./);
+  assert.match(run(state, "cmd", "net localgroup Nothing").text, /The specified local group does not exist\./);
+  assert.match(run(state, "cmd", "net localgroup Administrators gkim /add").text, /command completed/);
+  state = run(state, "cmd", "net localgroup administrators GKIM /add").state;
+  assert.match(run(state, "cmd", "net localgroup Administrators gkim /add").text, /System error 1378/);
+  const removed = run(state, "cmd", "net localgroup Administrators gkim /delete");
+  assert.match(removed.text, /command completed/);
+  assert.match(run(removed.state, "cmd", "net localgroup Administrators gkim /delete").text, /System error 1377/);
+  assert.match(run(state, "ps", "New-LocalUser -Name jlopez -NoPassword").text, /User JLOPEZ already exists\./);
+  assert.match(run(state, "ps", "Add-LocalGroupMember -Group Administrators -Member ghost").text, /Principal ghost was not found\./);
+  assert.match(run(state, "ps", "Add-LocalGroupMember -Group Admins -Member gkim").text, /Group Admins was not found\./);
+  assert.match(run(state, "ps", "Remove-LocalUser -Name Administrator").text, /built-in account/);
+});
+
+test("password policy applies to new accounts", () => {
+  let state = run(createFrontDeskPc(), "cmd", "net accounts /minpwlen:12").state;
+  const shortPassword = run(state, "cmd", "net user tnguyen short1 /add");
+  assert.match(shortPassword.text, /does not meet the password policy requirements/);
+  assert.equal(accountsOf(shortPassword.state).users.some((user) => user.name === "tnguyen"), false);
+  const psShort = run(state, "ps", 'New-LocalUser -Name tnguyen -Password (ConvertTo-SecureString "short1" -AsPlainText -Force)');
+  assert.match(psShort.text, /does not meet the password policy requirements/);
+  assert.match(run(state, "cmd", "net accounts").text, /Minimum password length:\s+12/);
+  state = run(state, "ps", "New-LocalUser -Name kiosk -NoPassword").state;
+  assert.equal(accountsOf(state).users.some((user) => user.name === "kiosk"), true);
+});
+
+test("common mistakes leave the account tasks unfinished", () => {
+  let state = createFrontDeskPc();
+  state = run(state, "ps", "Disable-LocalUser -Name Administrator").state;
+  assert.equal(accountTasks(state).builtin, false);
+  state = run(state, "ps", "Rename-LocalUser -Name Administrator -NewName boss").state;
+  assert.equal(accountTasks(state).builtin, true);
+  state = run(state, "cmd", "net user jlopez Welcome!2026x /add").state;
+  state = run(state, "cmd", "net localgroup Administrators jlopez /add").state;
+  assert.equal(accountTasks(state).users, false);
+  state = run(state, "cmd", "net localgroup Administrators gkim /add").state;
+  assert.equal(accountTasks(state)["admin-group"], false);
+  state = run(state, "cmd", "net localgroup Administrators jlopez /delete").state;
+  assert.equal(accountTasks(state)["admin-group"], true);
+  state = run(state, "cmd", "net accounts /minpwlen:8").state;
+  assert.equal(accountTasks(state).policy, false);
+  assert.equal(accountTasks(state).laps, false);
+  state = run(state, "ps", "Disable-LocalUser -Name nobody").state;
+  assert.equal(accountTasks(state).laps, false);
+});
+
+test("deleting an account removes its group memberships", () => {
+  let state = createFrontDeskPc();
+  state = run(state, "ps", "Remove-LocalUser -Name gkim").state;
+  assert.equal(isMember(accountsOf(state), "Users", "gkim"), false);
+  state = run(state, "ps", "New-LocalGroup -Name Reception -Description Front desk").state;
+  state = run(state, "ps", "New-LocalUser -Name amy -NoPassword").state;
+  state = run(state, "ps", "Add-LocalGroupMember -Group Reception -Member amy").state;
+  assert.match(run(state, "ps", "Get-LocalGroupMember Reception").text, /amy/);
+  state = run(state, "ps", "Remove-LocalGroupMember -Group Reception -Member amy").state;
+  assert.equal(run(state, "ps", "Get-LocalGroupMember Reception").text, "");
+  state = run(state, "ps", "Remove-LocalGroup -Name Reception").state;
+  assert.equal(accountsOf(state).groups.some((group) => group.name === "Reception"), false);
+  assert.match(run(state, "ps", "Remove-LocalGroup -Name Users").text, /built-in group/);
+});
+
+test("the original server machine still has default accounts and its project is unchanged", () => {
+  const state = createWindowsServer2025();
+  assert.equal(state.accounts, undefined);
+  assert.match(run(state, "cmd", "net user").text, /Administrator/);
+  assert.equal(accountsOf(state).users.some((user) => user.name === "gkim"), false);
+});
+
+const FOLDER_PROJECT = ["windows-administration", "core-systems-administration", "access-control", "fix-the-department-folder-permissions"] as const;
+
+function folderTasks(state: MachineState) {
+  const project = findSimProject(...FOLDER_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function runAll(state: MachineState, lines: string[]) {
+  return lines.reduce((current, line) => run(current, "cmd", line).state, state);
+}
+
+function aclOf(state: MachineState, path: string) {
+  return textOf(cmd(state, "C:\\", `icacls ${path}`).lines);
+}
+
+const FIX_FINANCE = [
+  "icacls D:\\Finance /grant:r Finance-RW:(OI)(CI)M",
+  "icacls D:\\Finance /grant Finance-RO:(OI)(CI)(RX)",
+  "icacls D:\\Finance /remove priya",
+  "icacls D:\\Finance /remove dan",
+  "icacls D:\\Finance /remove omar",
+];
+const FIX_BUDGETS = ["icacls D:\\Finance\\Budgets /remove omar", "icacls D:\\Finance\\Budgets /inheritance:e"];
+const FIX_PAYROLL = ["icacls D:\\Payroll /inheritance:r", "icacls D:\\Payroll /grant Payroll-RW:(OI)(CI)M", "icacls D:\\Payroll /remove omar", "icacls D:\\Payroll /remove priya"];
+
+test("folder project starts broken for the staff in the ticket", () => {
+  const state = createFileServer();
+  assert.equal(state.hostname, "FS01");
+  assert.deepEqual(folderTasks(state), { "finance-groups": false, individuals: false, "finance-access": false, payroll: false });
+  const payroll = nodeAt(state, "D:\\Payroll");
+  assert.ok(payroll);
+  assert.equal(allows(state.fs, payroll, "intern", "Read"), true);
+  const budgets = nodeAt(state, "D:\\Finance\\Budgets");
+  assert.ok(budgets);
+  assert.equal(allows(state.fs, budgets, "priya", "Write"), false);
+  assert.match(textOf(ps(state, "C:\\", "Get-ChildItem D:\\").lines), /Payroll/);
+});
+
+test("learner completes the folder project with icacls", () => {
+  const state = runAll(createFileServer(), [...FIX_FINANCE, ...FIX_BUDGETS, ...FIX_PAYROLL]);
+  assert.deepEqual(folderTasks(state), { "finance-groups": true, individuals: true, "finance-access": true, payroll: true });
+  const intern = nodeAt(state, "D:\\Payroll\\December-payroll.xlsx");
+  assert.ok(intern);
+  assert.equal(allows(state.fs, intern, "lee", "Write"), true);
+  assert.equal(allows(state.fs, intern, "intern", "Read"), false);
+  assert.equal(allows(state.fs, intern, "priya", "Read"), false);
+  const budget = nodeAt(state, "D:\\Finance\\Budgets\\FY2026-budget.xlsx");
+  assert.ok(budget);
+  assert.equal(allows(state.fs, budget, "dan", "Write"), true);
+  assert.equal(allows(state.fs, budget, "sam", "Write"), false);
+  assert.equal(allows(state.fs, budget, "sam", "Read"), true);
+});
+
+test("learner completes the folder project with reset and PowerShell-made groups", () => {
+  let state = createFileServer();
+  state = runAll(state, ["icacls D:\\Finance /reset /T", "icacls D:\\Finance /grant FS01\\Finance-RW:(OI)(CI)M", "icacls D:\\Finance /grant Finance-RO:(OI)(CI)R"]);
+  assert.equal(folderTasks(state)["finance-groups"], true);
+  assert.equal(folderTasks(state)["finance-access"], true);
+  state = run(state, "ps", "Add-LocalGroupMember -Group Finance-RO -Member lee").state;
+  const invoice = nodeAt(state, "D:\\Finance\\Invoice-log.xlsx");
+  assert.ok(invoice);
+  assert.equal(allows(state.fs, invoice, "lee", "Read"), true);
+  assert.equal(allows(state.fs, invoice, "lee", "Write"), false);
+  state = run(state, "ps", "New-LocalGroup -Name Auditors").state;
+  state = run(state, "ps", "Add-LocalGroupMember -Group Auditors -Member intern").state;
+  state = runAll(state, ["icacls D:\\Finance /grant Auditors:(OI)(CI)R"]);
+  assert.equal(allows(state.fs, nodeAt(state, "D:\\Finance\\Invoice-log.xlsx")!, "intern", "Read"), true);
+});
+
+test("common mistakes leave the folder tasks unfinished", () => {
+  const groupsOnly = runAll(createFileServer(), ["icacls D:\\Finance /grant Finance-RW:M", "icacls D:\\Finance /grant Finance-RO:R"]);
+  assert.equal(folderTasks(groupsOnly)["finance-groups"], false, "no (OI)(CI) means children do not get the group");
+  const noBudgets = runAll(createFileServer(), FIX_FINANCE);
+  assert.equal(folderTasks(noBudgets)["finance-groups"], true);
+  assert.equal(folderTasks(noBudgets).individuals, false, "Budgets still has omar");
+  assert.equal(folderTasks(noBudgets)["finance-access"], false, "Budgets still blocks inheritance");
+  const keepInheritance = runAll(createFileServer(), ["icacls D:\\Payroll /grant Payroll-RW:(OI)(CI)M", "icacls D:\\Payroll /remove omar", "icacls D:\\Payroll /remove priya"]);
+  assert.equal(folderTasks(keepInheritance).payroll, false, "Users group still reads Payroll through inheritance");
+  const denyIntern = runAll(createFileServer(), ["icacls D:\\Payroll /deny intern:(OI)(CI)R"]);
+  assert.equal(folderTasks(denyIntern).payroll, false);
+  assert.equal(folderTasks(denyIntern).individuals, false, "a deny entry for a person is still an individual entry");
+  const readOnlyWrite = runAll(createFileServer(), ["icacls D:\\Finance /grant Finance-RO:(OI)(CI)M"]);
+  assert.equal(folderTasks(readOnlyWrite)["finance-groups"], false);
+  const removedAll = runAll(createFileServer(), ["icacls D:\\Payroll /inheritance:r", "icacls D:\\Payroll /remove omar", "icacls D:\\Payroll /remove priya"]);
+  assert.equal(folderTasks(removedAll).payroll, false, "nobody can write once everything is removed");
+});
+
+test("icacls changes flow down to children that inherit", () => {
+  let state = createFileServer();
+  state = runAll(state, ["icacls D:\\Finance /grant Finance-RW:(OI)(CI)M"]);
+  assert.match(aclOf(state, "D:\\Finance\\Reports\\Q3-summary.docx"), /Finance-RW:\(I\)\(M\)/);
+  assert.match(aclOf(state, "D:\\Finance\\Reports"), /Finance-RW:\(I\)\(OI\)\(CI\)\(M\)/);
+  assert.doesNotMatch(aclOf(state, "D:\\Finance\\Budgets\\FY2026-budget.xlsx"), /Finance-RW/);
+  state = runAll(state, ["icacls D:\\Finance /remove Finance-RW"]);
+  assert.doesNotMatch(aclOf(state, "D:\\Finance\\Reports\\Q3-summary.docx"), /Finance-RW/);
+});
+
+test("icacls grant adds to, merges with or replaces earlier entries", () => {
+  let state = createFileServer();
+  state = runAll(state, ["icacls D:\\Finance /grant Finance-RW:(OI)(CI)R", "icacls D:\\Finance /grant Finance-RW:(OI)(CI)W"]);
+  const finance = nodeAt(state, "D:\\Finance")!;
+  const entries = finance.acl.filter((ace) => ace.principal === "Finance-RW");
+  assert.equal(entries.length, 1);
+  assert.deepEqual([...entries[0].rights].sort(), ["Read", "Write"]);
+  state = runAll(state, ["icacls D:\\Finance /grant:r Finance-RW:(OI)(CI)RX"]);
+  assert.deepEqual(nodeAt(state, "D:\\Finance")!.acl.filter((ace) => ace.principal === "Finance-RW").map((ace) => ace.rights), [["ReadAndExecute"]]);
+  assert.match(aclOf(state, "D:\\Finance"), /Finance-RW:\(OI\)\(CI\)\(RX\)/);
+});
+
+test("icacls output puts the first entry on the path line and reports bad input", () => {
+  const state = createFileServer();
+  const lines = cmd(state, "C:\\", "icacls D:\\Payroll").lines;
+  assert.equal(lines[0].startsWith("D:\\Payroll omar:(OI)(CI)(M)"), true);
+  assert.equal(lines[1].startsWith(" ".repeat("D:\\Payroll ".length)), true);
+  assert.equal(lines.at(-1), "Successfully processed 1 files; Failed processing 0 files");
+  assert.match(textOf(cmd(state, "C:\\", "icacls D:\\Payroll /grant nobody:(M)").lines), /No mapping between account names and security IDs was done|not found|cannot find/i);
+  assert.match(textOf(cmd(state, "C:\\", "icacls D:\\Nope").lines), /cannot find the file/);
+  assert.match(textOf(cmd(state, "C:\\", "icacls D:\\Payroll /grant omar:(ZZ)").lines), /Failed processing 1 files/);
+});
+
+test("the owner group keeps the right to change permissions after inheritance is removed", () => {
+  let state = createFileServer();
+  state = runAll(state, ["icacls D:\\Payroll /inheritance:r"]);
+  assert.doesNotMatch(aclOf(state, "D:\\Payroll"), /SYSTEM|Administrators|Users/);
+  const fixed = run(state, "cmd", "icacls D:\\Payroll /grant Payroll-RW:(OI)(CI)M");
+  assert.match(fixed.text, /Successfully processed 1 files/);
+  const converted = runAll(createFileServer(), ["icacls D:\\Payroll /inheritance:d"]);
+  assert.match(aclOf(converted, "D:\\Payroll"), /Users:\(OI\)\(CI\)\(RX\)/);
+  assert.doesNotMatch(aclOf(converted, "D:\\Payroll"), /\(I\)/);
+});
+
+test("Get-Acl shows the owner and entries on the file server", () => {
+  const state = createFileServer();
+  const text = run(state, "ps", "Get-Acl D:\\Payroll").text;
+  assert.match(text, /Owner\s+: BUILTIN\\Administrators/);
+  assert.match(text, /omar Allow\s+Modify/);
+});
+
+test("the original machines are unchanged by the file server", () => {
+  assert.equal(nodeAt(createWindowsServer2025(), "D:\\"), null);
+  assert.equal(nodeAt(createFrontDeskPc(), "D:\\Finance"), null);
 });
 
 void Promise.all(pending).then(() => {

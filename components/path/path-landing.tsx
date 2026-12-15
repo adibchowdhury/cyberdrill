@@ -55,7 +55,7 @@ function PathMarketingCard({ path }: { path: Path }) {
   );
 
   if (!available) {
-    return <article className={`${cardClass} opacity-80`}>{body}</article>;
+    return <article className={`${cardClass} border-dashed`}>{body}</article>;
   }
 
   return (
