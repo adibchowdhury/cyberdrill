@@ -1,6 +1,6 @@
 import { byteLength, wildMatch } from "./format";
 import { allows, inheritAces, parseAceSpec, resolvePrincipal } from "./security";
-import type { Action, FileAttributes, FileSystem, FsChannel, FsFailure, FsNode, MachineState, Volume } from "./types";
+import type { Ace, Action, FileAttributes, FileSystem, FsChannel, FsFailure, FsNode, MachineState, Volume } from "./types";
 import { MAX_PATH } from "./types";
 
 const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
@@ -652,6 +652,16 @@ function walk(fs: FileSystem, node: FsNode): FsNode[] {
   return [node, ...childrenOf(fs, node).flatMap((child) => walk(fs, child))];
 }
 
+function propagate(state: MachineState, parent: FsNode) {
+  if (parent.type === "file") return;
+  for (const child of childrenOf(state.fs, parent)) {
+    if (!child.inherit) continue;
+    const inherited = inheritAces(parent, child.type, child.owner).filter((ace) => ace.inherited);
+    child.acl = [...child.acl.filter((ace) => !ace.inherited), ...inherited];
+    propagate(state, child);
+  }
+}
+
 function secureOne(state: MachineState, node: FsNode, path: string, action: Extract<Action, { type: "fs.acl" }>, now: string) {
   if (action.setOwner) {
     const owner = resolvePrincipal(state.fs, action.setOwner) ?? (action.setOwner.toLowerCase() === user(state).toLowerCase() ? user(state) : null);
@@ -662,6 +672,12 @@ function secureOne(state: MachineState, node: FsNode, path: string, action: Extr
     return null;
   }
   if (!allows(state.fs, node, user(state), "ChangePermissions")) return fail("denied", path);
+  const error = changeAcl(state, node, action);
+  if (!error) propagate(state, node);
+  return error;
+}
+
+function changeAcl(state: MachineState, node: FsNode, action: Extract<Action, { type: "fs.acl" }>) {
   if (action.reset) {
     const parent = node.parentId ? state.fs.nodes[node.parentId] : null;
     node.inherit = true;
@@ -681,7 +697,7 @@ function secureOne(state: MachineState, node: FsNode, path: string, action: Extr
   if (action.inheritance === "e") {
     const parent = node.parentId ? state.fs.nodes[node.parentId] : null;
     node.inherit = true;
-    if (parent) node.acl = [...node.acl.filter((ace) => !ace.inherited), ...inheritAces(parent, node.type, node.owner)];
+    if (parent) node.acl = [...node.acl.filter((ace) => !ace.inherited), ...inheritAces(parent, node.type, node.owner).filter((ace) => ace.inherited)];
     return null;
   }
   if (action.removePrincipal) {
@@ -696,7 +712,12 @@ function secureOne(state: MachineState, node: FsNode, path: string, action: Extr
   if (!parsed) return fail("invalid-name", spec);
   const principal = resolvePrincipal(state.fs, parsed.principal);
   if (!principal) return fail("not-found", parsed.principal);
-  node.acl.push({ principal, access: action.deny ? "Deny" : "Allow", inherited: false, ...parsed.ace });
+  const access = action.deny ? "Deny" : "Allow";
+  const same = (ace: Ace) => !ace.inherited && ace.access === access && ace.principal.toLowerCase() === principal.toLowerCase();
+  if (action.replace) node.acl = node.acl.filter((ace) => !same(ace));
+  const twin = node.acl.find((ace) => same(ace) && ace.thisFolder === parsed.ace.thisFolder && ace.subfolders === parsed.ace.subfolders && ace.files === parsed.ace.files && ace.inheritOnly === parsed.ace.inheritOnly);
+  if (twin) twin.rights = [...new Set([...twin.rights, ...parsed.ace.rights])];
+  else node.acl.push({ principal, access, inherited: false, ...parsed.ace });
   return null;
 }
 
