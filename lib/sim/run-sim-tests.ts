@@ -1348,6 +1348,7 @@ test("other machines have no storage layout and keep their shell behavior", () =
   assert.equal(createWindowsServer2025().storage, undefined);
   assert.equal(createDepartmentDrive().storage, undefined);
   assert.match(run(createWindowsServer2025(), "ps", "Get-Process").text, /Handles|ProcessName/);
+});
 
 const REG_PROJECT = ["windows-administration", "windows-foundations", "windows-registry", "fix-a-setting-through-the-registry"] as const;
 const LEDGER = "HKLM:\\SOFTWARE\\Harborline\\LedgerApp";
