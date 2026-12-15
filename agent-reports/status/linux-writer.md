@@ -1,7 +1,7 @@
-# [linux-writer] working
+# [linux-writer] finished
 started: 2026-12-15T15:10:39Z
-updated: 2026-12-15T15:10:45Z
-task: Writing Linux module 4: Navigating the Filesystem
+updated: 2026-12-15T15:12:57Z
+finished: 2026-12-15T15:12:57Z
+task: Wrote Linux module 4 (PR #73)
 
-- 2026-12-15T15:10:39Z Started the run
-- 2026-12-15T15:10:45Z Picked module 4 (module 1 PR #60 already open with 3 PASS)
+- 2026-12-15T15:12:57Z Opened PR #73; lint, diagram tests and build pass
