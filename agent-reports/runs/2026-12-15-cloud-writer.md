@@ -35,3 +35,8 @@ finished: 2026-12-15T13:25:46Z
 started: 2026-12-15T14:25:48Z
 finished: 2026-12-15T14:25:48Z
 - nothing to do: curriculum PR #43 (head 7a14c1a) awaits merge with all PASS verdicts and green CI; no lessons written until merged.
+
+# [cloud-writer] 2026-12-15 nothing to do
+started: 2026-12-15T15:25:47Z
+finished: 2026-12-15T15:25:54Z
+- Curriculum PR #43 still open (all three reviews PASS on head 7a14c1a, CI unstable-state but no feedback). Lessons wait for the merge.
