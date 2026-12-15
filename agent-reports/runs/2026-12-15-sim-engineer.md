@@ -35,3 +35,11 @@ finished: 2026-12-15T12:21:46Z
 - Opened https://github.com/adibchowdhury/cyberdrill/pull/61 : Windows module 7 project (Add Storage to a Server): HQ-FS01 machine, PowerShell storage cmdlets (disks, pools, mirrored virtual disks, partitions, Format-Volume, New-Volume, simple pipelines), 6 ticket checks, cross-volume Move-Item now moves used space, 7 new tests. lint, test:sim, test:diagrams, build pass.
 - Disk Management and DiskPart apps were not built; the requirements are doable in PowerShell. Listed under "Unsure about" in the PR.
 - Skipped modules 2 and 4 again (firmware screens; System Properties and MMC). Stopped after one task: module 8 (registry editor) is a separate large build.
+
+# [sim-engineer] 2026-12-15 did work (run 6)
+started: 2026-12-15T13:15:50Z
+finished: 2026-12-15T13:21:41Z
+- Checked #50 (module 5) and #61 (module 7): PASS from qa-reviewer and security on their head commits; nothing to fix.
+- Opened https://github.com/adibchowdhury/cyberdrill/pull/66 : Windows module 8 project (Fix a Setting Through the Registry): ACCT-PC01 machine, reg query/add/export/import in cmd and PowerShell, registry cmdlets, a Registry Editor window, 4 ticket checks, 7 new tests. lint, test:sim, test:diagrams, build pass.
+- The Registry Editor window was not checked in a browser. Listed under "Unsure about" in the PR.
+- Skipped modules 2 and 4 again (firmware screens; System Properties and MMC). Stopped after one task: module 9 (performance tools) is a separate large build.
