@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ProjectBrief } from "@/components/path/project-brief";
 import { RecordVisit } from "@/components/path/record-visit";
 import { WindowsServer } from "@/components/sim/windows-server";
+import { pageMeta } from "@/lib/site";
 import { findModuleProject, getCurriculum, phasePath, projectPath } from "@/lib/path/data";
 import { learningPaths } from "@/lib/path/paths";
 import { findSimProject } from "@/lib/sim/projects";
@@ -31,7 +32,10 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { path, phase, module: moduleSlug, project } = await params;
   const found = findModuleProject(path, phase, moduleSlug, project);
   if (!found) notFound();
-  return { title: found.project.title };
+  return {
+    ...pageMeta(found.project.title, `Project for Module ${found.module.number}, ${found.module.title}: ${found.project.scenario}`),
+    alternates: { canonical: projectPath(path, phase, moduleSlug, project) },
+  };
 }
 
 export default function ProjectPage({ params }: { params: Promise<Params> }) {

@@ -9,6 +9,7 @@ import { ModuleLessonList } from "@/components/path/module-lessons";
 import { RecordVisit } from "@/components/path/record-visit";
 import { SequenceNav } from "@/components/path/sequence-nav";
 import { PriorityChip } from "@/components/path/ticket-chip";
+import { pageMeta } from "@/lib/site";
 import { findModule, getCurriculum, modulePath, projectPath } from "@/lib/path/data";
 import { getModuleIntroduction } from "@/lib/path/lessons";
 import { learningPaths } from "@/lib/path/paths";
@@ -37,7 +38,14 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { path, phase, module: moduleSlug } = await params;
   const found = findModule(path, phase, moduleSlug);
   if (!found) notFound();
-  return { title: `Module ${found.module.number}. ${found.module.title}` };
+  const pathTitle = getCurriculum(path)?.title ?? "CyberDrill";
+  return {
+    ...pageMeta(
+      `Module ${found.module.number}. ${found.module.title}`,
+      `Module ${found.module.number} of the ${pathTitle} path: ${found.module.project.lessons.length} lessons and a project.`,
+    ),
+    alternates: { canonical: modulePath(path, phase, moduleSlug) },
+  };
 }
 
 export default function ModulePage({ params }: { params: Promise<Params> }) {
