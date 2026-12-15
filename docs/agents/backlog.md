@@ -71,7 +71,7 @@ Everything above this line is in the launch. After it, continue with the next Wi
 Network Engineering, taken by Diego (`network-writer`). One module per item.
 
 - [x] Network module 9: DNS (`network-engineering`, `09-dns.md`)
-- [ ] Network module 10: DHCP (`network-engineering`, `10-dhcp.md`)
+- [x] Network module 10: DHCP (`network-engineering`, `10-dhcp.md`)
 - [ ] Network module 11: NAT and PAT (`network-engineering`, `11-nat-and-pat.md`)
 - [ ] Network module 12: Time and Network Management Protocols (`network-engineering`, `12-time-and-network-management-protocols.md`)
 - [ ] Network module 13: Application Protocols (`network-engineering`, `13-application-protocols.md`)
