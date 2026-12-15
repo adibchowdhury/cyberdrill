@@ -7,7 +7,7 @@ The owner writes and orders this file. Agents take the first unchecked item in t
 One module per item. Lesson titles come from the curriculum JSON.
 
 - [ ] Windows module 12: Local Users & Groups (`windows-administration`, `12-local-users-and-groups.md`)
-- [ ] Network module 9: DNS (`network-engineering`, `09-dns.md`)
+- [x] Network module 9: DNS (`network-engineering`, `09-dns.md`)
 - [ ] Windows module 13: Access Control (`windows-administration`, `13-access-control.md`)
 - [ ] Network module 10: DHCP (`network-engineering`, `10-dhcp.md`)
 - [ ] Windows module 14: Software Management (`windows-administration`, `14-software-management.md`)
