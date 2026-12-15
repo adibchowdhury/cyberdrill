@@ -85,3 +85,9 @@ finished: 2026-12-15T21:14:09Z
 - Curriculum and modules 1-10 merged; no open PRs of mine, no feedback or requests.
 - Wrote module 11 (Special Permissions, umask and ACLs): https://github.com/adibchowdhury/cyberdrill/pull/107. Lint, test:diagrams, test:sim and build passed.
 - Stopped after one task to keep unmerged work small.
+
+# [linux-writer] 2026-12-15 did work
+started: 2026-12-15T22:10:29Z
+finished: 2026-12-15T22:10:54Z
+- Fixed technical-reviewer finding on PR #107: ACL save/restore example now runs from / (getfacl strips the leading slash) and says where the file is saved. Lint passes.
+- Stopped after one task; no new module started this run.
