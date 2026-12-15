@@ -12,6 +12,7 @@ export type Launch =
   | { kind: "coming-soon"; label: string }
   | { kind: "recycle" }
   | { kind: "registry" }
+  | { kind: "firmware" }
   | { kind: "server-manager" }
   | { kind: "roles" }
   | { kind: "network" }

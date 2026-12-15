@@ -38,6 +38,7 @@ import type { Action, FsFailure, FsNode, MachineState, SimWindow, WindowPayload 
 import { AdminBody, RunDialog } from "./admin-windows";
 import { Dialog, dialogButton, dialogFooter, menuPanel, menuRow } from "./dialog";
 import { ExplorerWindow, RecycleWindow } from "./explorer-window";
+import { FirmwareWindow } from "./firmware-window";
 import { NotepadWindow } from "./notepad-window";
 import { RegistryWindow } from "./registry-window";
 import { SimContext, useDemoRun, useSim } from "./sim-context";
@@ -391,6 +392,7 @@ function presetFor(state: MachineState, launch: Launch): { title: string; width:
     return notepadPreset(launch.path, node);
   }
   if (launch.kind === "registry") return { title: "Registry Editor", width: 880, height: 520, payload: { app: "registry", selected: "HKLM:" } };
+  if (launch.kind === "firmware") return { title: "Firmware Setup (PC console)", width: 860, height: 560, payload: { app: "firmware", pc: null, tab: "main" } };
   if (launch.kind === "recycle") return { title: "Recycle Bin", width: 520, height: 360, payload: { app: "recycle" } };
   if (launch.kind === "server-manager") return { title: "Server Manager", width: 980, height: 640, payload: { app: "server-manager", page: "dashboard" } };
   if (launch.kind === "roles") return { title: "Add Roles and Features Wizard", width: 860, height: 560, payload: { app: "roles" } };
@@ -433,6 +435,10 @@ function matchingWindow(state: MachineState, launch: Launch): { id: string; payl
   }
   if (launch.kind === "registry") {
     const found = windows.find((win) => win.payload.app === "registry");
+    return found ? { id: found.id } : null;
+  }
+  if (launch.kind === "firmware") {
+    const found = windows.find((win) => win.payload.app === "firmware");
     return found ? { id: found.id } : null;
   }
   if (launch.kind === "coming-soon") {
@@ -867,7 +873,7 @@ function Taskbar() {
             </form>
             <h2 className="mt-5 text-sm font-semibold">Pinned</h2>
             <div className="mt-2 grid grid-cols-5 gap-1">
-              {(startQuery ? START_APPS.filter((app) => app.label.toLowerCase().includes(startQuery.toLowerCase())) : START_APPS).map((app) => (
+              {(startQuery ? startApps(state).filter((app) => app.label.toLowerCase().includes(startQuery.toLowerCase())) : startApps(state)).map((app) => (
                 <button key={app.label} type="button" className="flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#0067c0]" onClick={() => launchApp(app.launch)}>
                   <AppGlyph icon={app.icon} large />
                   <span className="line-clamp-2 text-xs leading-tight">{app.label}{app.soon ? " (Coming soon)" : ""}</span>
@@ -912,12 +918,16 @@ const START_APPS: Array<{ label: string; icon: LucideIcon; launch: Launch; soon?
   { label: "Control Panel", icon: Wrench, launch: { kind: "control", page: "home" } },
 ];
 
+function startApps(state: MachineState) {
+  return state.fleet ? [...START_APPS, { label: "Firmware Setup", icon: Wrench, launch: { kind: "firmware" } as Launch }] : START_APPS;
+}
+
 type SearchEntry = { kind: "app"; label: string; launch: Launch } | { kind: "item"; label: string; path: string; node: FsNode };
 
 function filterEntries(state: MachineState, query: string): SearchEntry[] {
   const text = query.trim().toLowerCase();
   if (!text) return [];
-  const apps: SearchEntry[] = START_APPS.filter((app) => app.label.toLowerCase().includes(text)).map((app) => ({ kind: "app", label: app.label, launch: app.launch }));
+  const apps: SearchEntry[] = startApps(state).filter((app) => app.label.toLowerCase().includes(text)).map((app) => ({ kind: "app", label: app.label, launch: app.launch }));
   const items: SearchEntry[] = Object.values(state.fs.nodes)
     .filter((node) => node.parentId && !node.attributes.hidden && !node.attributes.system && node.name.toLowerCase().includes(text))
     .slice(0, 8)
@@ -996,6 +1006,7 @@ function launchFor(win: SimWindow): Launch {
   if (win.payload.app === "notepad") return { kind: "notepad" };
   if (win.payload.app === "recycle") return { kind: "recycle" };
   if (win.payload.app === "registry") return { kind: "registry" };
+  if (win.payload.app === "firmware") return { kind: "firmware" };
   if (win.payload.app === "explorer") return { kind: "explorer", path: "This PC" };
   if (win.payload.app === "server-manager") return { kind: "server-manager" };
   if (win.payload.app === "roles") return { kind: "roles" };
@@ -1014,6 +1025,7 @@ function iconFor(win: SimWindow): LucideIcon {
   if (win.payload.app === "notepad") return FileText;
   if (win.payload.app === "recycle") return Trash2;
   if (win.payload.app === "registry") return Wrench;
+  if (win.payload.app === "firmware") return Wrench;
   if (win.payload.app === "server-manager" || win.payload.app === "roles") return Server;
   if (win.payload.app === "settings") return Settings;
   if (win.payload.app === "network" || win.payload.app === "adapter") return Wifi;
@@ -1233,6 +1245,7 @@ function WindowBody({ win }: { win: SimWindow }) {
   if (win.payload.app === "notepad") return <NotepadWindow win={win} />;
   if (win.payload.app === "recycle") return <RecycleWindow />;
   if (win.payload.app === "registry") return <RegistryWindow win={win} />;
+  if (win.payload.app === "firmware") return <FirmwareWindow win={win} />;
   if (win.payload.app === "server-manager" || win.payload.app === "roles" || win.payload.app === "network" || win.payload.app === "adapter" || win.payload.app === "system" || win.payload.app === "settings" || win.payload.app === "control") return <AdminBody win={win} />;
   return <p className="grid h-full place-items-center bg-[#f8fafc] text-base text-[#1a1a1a]">Coming soon</p>;
 }

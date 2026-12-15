@@ -247,6 +247,7 @@ export type WindowPayload =
   | SystemPayload
   | SettingsPayload
   | RegistryPayload
+  | FirmwarePayload
   | ControlPayload;
 
 export type ConsoleLaunch =
@@ -347,6 +348,28 @@ export type StoragePool = { name: string; diskNumbers: number[] };
 export type VirtualDisk = { name: string; pool: string; resiliency: "Simple" | "Mirror" | "Parity"; size: number; diskNumber: number };
 
 export type StorageState = { disks: SimDisk[]; pools: StoragePool[]; virtualDisks: VirtualDisk[] };
+export type BootDevice = "disk" | "usb" | "network";
+
+export type FleetPc = {
+  id: string;
+  user: string;
+  cpu: string;
+  cpuSupported: boolean;
+  cores: number;
+  ramGb: number;
+  storageGb: number;
+  firmwareMode: "UEFI" | "Legacy";
+  tpm: "none" | "1.2" | "2.0";
+  tpmEnabled: boolean;
+  secureBootCapable: boolean;
+  secureBoot: boolean;
+  bootOrder: BootDevice[];
+  inspected: boolean;
+};
+
+export type FleetSettings = Pick<FleetPc, "firmwareMode" | "tpmEnabled" | "secureBoot" | "bootOrder">;
+
+export type FirmwarePayload = { app: "firmware"; pc: string | null; tab: "main" | "boot" | "security" };
 
 export type MachineState = {
   version: number;
@@ -375,6 +398,7 @@ export type MachineState = {
   hotfixes?: HotFix[];
   psVars?: Record<string, PsVariable>;
   storage?: StorageState;
+  fleet?: FleetPc[];
 };
 
 export type FsCreate = {
@@ -497,6 +521,8 @@ export type Action =
       exitCode?: number;
       bootStarted?: boolean;
     }
+  | { type: "pc.inspect"; id: string }
+  | { type: "pc.firmware"; id: string; settings: FleetSettings }
   | { type: "ui.open"; title: string; x: number; y: number; width: number; height: number; payload: WindowPayload }
   | { type: "ui.close"; id: string }
   | { type: "ui.focus"; id: string }

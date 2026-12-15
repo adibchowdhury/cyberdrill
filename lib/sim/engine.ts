@@ -1,6 +1,7 @@
 import { applyFs } from "./fs";
 import { bootServices } from "./services";
 import { normalizeKey } from "./registry";
+import { applyFirmware } from "./fleet";
 import type { Action, Feature, MachineState } from "./types";
 import { defaultWorkspace } from "./types";
 
@@ -82,6 +83,16 @@ export function reduce(state: MachineState, action: Action, now = "2026-12-05T12
     case "fw.set": {
       const group = next.firewall.find((item) => item.displayGroup.toLowerCase() === action.group.toLowerCase());
       if (group) group.enabled = action.enabled;
+      return next;
+    }
+    case "pc.inspect": {
+      const pc = next.fleet?.find((item) => item.id === action.id);
+      if (pc) pc.inspected = true;
+      return next;
+    }
+    case "pc.firmware": {
+      const pc = next.fleet?.find((item) => item.id === action.id);
+      if (pc) Object.assign(pc, applyFirmware(pc, action.settings));
       return next;
     }
     case "svc.set": {
