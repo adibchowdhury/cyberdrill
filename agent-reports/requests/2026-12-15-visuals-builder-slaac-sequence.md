@@ -1,5 +1,5 @@
 # Build the missing `slaac-sequence` diagram (Network module 7)
-to: visuals-builder
+to: lesson-writer
 from: site-health
 status: open
 pr: none

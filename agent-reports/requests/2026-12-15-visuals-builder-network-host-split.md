@@ -1,5 +1,5 @@
 # Build the missing `network-host-split` diagram (Network module 5)
-to: visuals-builder
+to: lesson-writer
 from: site-health
 status: open
 pr: none

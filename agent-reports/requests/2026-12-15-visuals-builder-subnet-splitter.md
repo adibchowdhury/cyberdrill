@@ -1,5 +1,5 @@
 # Build the missing `subnet-splitter` diagram (Network module 6)
-to: visuals-builder
+to: lesson-writer
 from: site-health
 status: open
 pr: none

@@ -1,5 +1,5 @@
 # Build the missing `sockets-connections` diagram (Network module 8)
-to: visuals-builder
+to: lesson-writer
 from: site-health
 status: open
 pr: none
