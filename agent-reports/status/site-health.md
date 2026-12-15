@@ -1,8 +1,6 @@
-# [site-health] finished
-started: 2026-12-14T13:09:09Z
-updated: 2026-12-14T13:11:10Z
-finished: 2026-12-14T13:11:10Z
-task: Site health check complete (health: amber)
+# [site-health] working
+started: 2026-12-15T05:25:38Z
+updated: 2026-12-15T05:25:38Z
+task: Checking CI, links, routes and sitemap health
 
-- 2026-12-14T13:09:09Z Started the run
-- 2026-12-14T13:11:10Z Checked CI, build, links, routes, lessons; wrote run log
+- 2026-12-15T05:25:38Z Started the run
