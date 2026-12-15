@@ -11,6 +11,6 @@ export function pageMeta(title: string, description: string): Metadata {
     title,
     description,
     openGraph: { title: fullTitle, description },
-    twitter: { card: "summary", title: fullTitle, description },
+    twitter: { card: "summary_large_image", title: fullTitle, description },
   };
 }
