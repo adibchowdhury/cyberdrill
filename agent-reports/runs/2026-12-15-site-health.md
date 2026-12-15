@@ -94,3 +94,13 @@ finished: 2026-12-15T15:55:47Z
 ## For the owner
 - Vercel is still rate limiting deployments; main will not go live until it clears. Consider disabling preview deploys for agent branches.
 - Allow cyberdrill-five.vercel.app in this routine's environment network settings so live-site checks can run.
+
+# [site-health] 2026-12-15 nothing to do (tenth run)
+health: red - the Vercel deployment for latest main (2db44d4) still fails: "Deployment rate limited, retry in 24 hours". CI on 2db44d4 is still running; the previous main commit's CI run was cancelled (superseded). The live site is unverified: the agent proxy refuses cyberdrill-five.vercel.app (HTTP 403).
+started: 2026-12-15T16:55:41Z
+finished: 2026-12-15T16:55:56Z
+- npm audit: 0 vulnerabilities. Dependabot: no open alerts. No open [site-health] pull requests.
+- One GET to the live site, refused by the proxy; no workaround tried. No pull request opened; no requests filed or taken. Lint and build not rerun; CI covers them.
+## For the owner
+- Vercel is still rate limiting deployments; main will not go live until it clears. Consider disabling preview deploys for agent branches.
+- Allow cyberdrill-five.vercel.app in this routine's environment network settings so live-site checks can run.
