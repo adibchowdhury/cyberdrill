@@ -583,6 +583,11 @@ export function CommandCenter({
 
       <Section title={`Requests between agents · ${data.requests.filter((request) => request.status === "open" || request.status === "taken").length} open`}>
         {data.requests.some((request) => request.status === "open" || request.status === "taken") ? (
+          <p className="text-xs text-muted">
+            Work agents handed to each other. Nothing here needs you: &quot;Waiting&quot; is in that agent&apos;s queue for its next shift, &quot;In progress&quot; has a pull request open, and the manager closes each one when its pull request is merged.
+          </p>
+        ) : null}
+        {data.requests.some((request) => request.status === "open" || request.status === "taken") ? (
           <RequestList requests={data.requests.filter((request) => request.status === "open" || request.status === "taken")} />
         ) : (
           <p className="text-sm text-muted">None open. When an agent finds a problem another agent can fix, it files a request here and that agent takes it on its next shift.</p>
