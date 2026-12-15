@@ -4,23 +4,25 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 
 ## Who is on the team
 
-| Agent | Definition | Does |
-|---|---|---|
-| Manager | `.claude/agents/manager.md` | Checks that the others ran and followed the process. Writes the daily report. |
-| Lesson writer | `.claude/agents/lesson-writer.md` | Writes one lesson module per run. |
-| Technical reviewer | `.claude/agents/technical-reviewer.md` | Fact-checks lesson pull requests. |
-| QA reviewer | `.claude/agents/qa-reviewer.md` | Checks CI and reviews the code in every agent pull request. |
-| Security | `.claude/agents/security.md` | Reviews pull requests for security problems, audits the repo, fixes vulnerabilities. |
-| Sim engineer | `.claude/agents/sim-engineer.md` | Builds working simulations for projects, with tests. |
-| Visuals builder | `.claude/agents/visuals-builder.md` | Builds interactive lesson diagrams and embeds them. |
-| Maintainer | `.claude/agents/maintainer.md` | Keeps dependencies current and the code tidy. |
-| Accessibility | `.claude/agents/accessibility.md` | Audits and fixes accessibility problems. |
-| SEO | `.claude/agents/seo.md` | Improves search and sharing: metadata, sitemap, structured data. |
-| Performance | `.claude/agents/performance.md` | Measures and improves page speed and bundle size. |
-| End-to-end tester | `.claude/agents/e2e-tester.md` | Writes and runs browser tests of the key user journeys. |
-| Content editor | `.claude/agents/content-editor.md` | Edits published lessons for consistency, clarity and cross-links. |
-| Site health | `.claude/agents/site-health.md` | Checks builds, deploys, broken links and routes; fixes small problems. |
-| Visionary | `.claude/agents/visionary.md` | Writes a weekly memo of ideas to grow the business, content and customer experience. |
+| Agent | Department | Definition | Does |
+|---|---|---|---|
+| Manager | Executive Management | `.claude/agents/manager.md` | Checks that the others ran and followed the process. Writes the daily report. |
+| Lesson writer | Curriculum Development | `.claude/agents/lesson-writer.md` | Writes one lesson module per run. |
+| Technical reviewer | Quality Assurance | `.claude/agents/technical-reviewer.md` | Fact-checks lesson pull requests. |
+| QA reviewer | Quality Assurance | `.claude/agents/qa-reviewer.md` | Checks CI and reviews the code in every agent pull request. |
+| Security | IT & Security | `.claude/agents/security.md` | Reviews pull requests for security problems, audits the repo, fixes vulnerabilities. |
+| Sim engineer | Engineering | `.claude/agents/sim-engineer.md` | Builds working simulations for projects, with tests. |
+| Visuals builder | Curriculum Development | `.claude/agents/visuals-builder.md` | Builds interactive lesson diagrams and embeds them. |
+| Maintainer | IT & Security | `.claude/agents/maintainer.md` | Keeps dependencies current and the code tidy. |
+| Accessibility | Quality Assurance | `.claude/agents/accessibility.md` | Audits and fixes accessibility problems. |
+| SEO | Marketing | `.claude/agents/seo.md` | Improves search and sharing: metadata, sitemap, structured data. |
+| Performance | Engineering | `.claude/agents/performance.md` | Measures and improves page speed and bundle size. |
+| End-to-end tester | Quality Assurance | `.claude/agents/e2e-tester.md` | Writes and runs browser tests of the key user journeys. |
+| Content editor | Curriculum Development | `.claude/agents/content-editor.md` | Edits published lessons for consistency, clarity and cross-links. |
+| Site health | IT & Security | `.claude/agents/site-health.md` | Checks builds, deploys, broken links and routes; fixes small problems. |
+| Visionary | Research & Development | `.claude/agents/visionary.md` | Writes a weekly memo of ideas to grow the business, content and customer experience. |
+
+Departments: Executive Management (the owner and the manager), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Marketing, Customer Success and Finance. Customer Success and Finance have no agent yet. Stay within your own department's work.
 
 Schedule (US Central time), in three shifts so no 5-hour usage window carries too many runs and the owner's evenings stay free: night shift (writers): midnight lesson writer, 1am sim engineer, 2am visuals builder Mon/Wed/Fri, performance Tue/Thu/Sat and content editor Sundays, 3am maintainer Mondays; morning shift (reviews and report): 5am technical reviewer, 6am security, 7am QA reviewer, 8am site health, 9am manager; midday shift (audits): 10am accessibility, 11am end-to-end tester, noon SEO, 1pm visionary on Mondays. Pull requests opened after the reviewers' shift are reviewed the next morning.
 

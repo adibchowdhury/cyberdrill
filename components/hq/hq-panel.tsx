@@ -4,7 +4,7 @@ import { ChevronDown, ExternalLink, GitMerge, Plus, X } from "lucide-react";
 import { useState, useTransition, type ReactNode } from "react";
 import { mergePullRequest, type MergeResult } from "@/app/hq/actions";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
-import { AGENTS, REVIEWERS, agentInfo, agentLabel, type AgentId } from "@/lib/hq/agents";
+import { AGENTS, DEPARTMENTS, REVIEWERS, agentInfo, agentLabel, departmentOf, type AgentId } from "@/lib/hq/agents";
 import { inBuilding } from "@/lib/hq/life";
 import { STATE_LABEL, formatShift, formatStamp, formatTime, isLive, lastScheduled, reportsUrl, repoUrl, type AgentPr, type AgentStatus, type Backlog, type HqData, type LiveStatus, type RunLog } from "@/lib/hq/data";
 import { HQ_REPORTS_BRANCH } from "@/lib/hq/agents";
@@ -197,6 +197,7 @@ function AgentDetail({ id, status, data, now }: { id: AgentId; status: AgentStat
           </h2>
         </div>
         <p className="text-sm text-muted">{info.role}</p>
+        <p className="text-xs text-muted">Department: {departmentOf(id).name}</p>
       </div>
       {isLive(live, now) ? (
         <LiveNow live={live} now={now} pick={nextUp(id, data.backlog)} />
@@ -483,27 +484,48 @@ function CommandCenter({
         )}
       </Section>
 
-      <Section title="The team">
-        <ul className="space-y-0.5 text-sm">
-          {AGENTS.map((agent) => {
-            const status = statuses[agent.id];
+      <Section title="The team, by department">
+        <div className="space-y-3">
+          {DEPARTMENTS.map((department) => {
+            const members = AGENTS.filter((agent) => agent.department === department.id);
             return (
-              <li key={agent.id}>
-                <button
-                  type="button"
-                  onClick={() => onSelect({ kind: "agent", id: agent.id })}
-                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <span className={`h-2 w-2 shrink-0 rounded-full ${STATE_DOT[status.state]}`} aria-hidden />
-                  <span className="min-w-0 flex-1 truncate">
-                    {agent.first} <span className="text-muted">· {agent.name}</span>
-                  </span>
-                  <span className="shrink-0 text-xs text-muted">{status.state === "working" ? "On shift" : STATE_LABEL[status.state]}</span>
-                </button>
-              </li>
+              <div key={department.id} className="space-y-0.5">
+                <p className="px-2 text-xs font-medium" title={department.does}>
+                  {department.name}
+                </p>
+                <ul className="space-y-0.5 text-sm">
+                  {department.id === "executive" ? (
+                    <li className="flex items-center gap-2 px-2 py-1.5">
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate">
+                        You <span className="text-muted">· Founder</span>
+                      </span>
+                    </li>
+                  ) : null}
+                  {members.map((agent) => {
+                    const status = statuses[agent.id];
+                    return (
+                      <li key={agent.id}>
+                        <button
+                          type="button"
+                          onClick={() => onSelect({ kind: "agent", id: agent.id })}
+                          className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                          <span className={`h-2 w-2 shrink-0 rounded-full ${STATE_DOT[status.state]}`} aria-hidden />
+                          <span className="min-w-0 flex-1 truncate">
+                            {agent.first} <span className="text-muted">· {agent.name}</span>
+                          </span>
+                          <span className="shrink-0 text-xs text-muted">{status.state === "working" ? "On shift" : STATE_LABEL[status.state]}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {members.length === 0 && department.id !== "executive" ? <li className="px-2 py-1 text-xs text-muted">No agent yet. {department.does}</li> : null}
+                </ul>
+              </div>
             );
           })}
-        </ul>
+        </div>
         <p className="text-xs text-muted">Click an agent for what it is doing and its recent shifts.</p>
       </Section>
 
