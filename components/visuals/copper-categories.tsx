@@ -18,7 +18,7 @@ export function CopperCategories() {
     <AnimatedFigure
       title="Copper categories: speed and distance"
       description="Four twisted-pair cables from a switch, each drawn as long as it can run. Cat5e carries 1 Gbps up to 100 metres. Cat6 carries 10 Gbps up to about 55 metres. Cat6a carries 10 Gbps the full 100 metres. Cat8 carries 40 Gbps but only up to 30 metres. More packets on a cable means more bandwidth."
-      size={{ wide: [720, 330], narrow: [340, 360] }}
+      size={{ wide: [720, 300], narrow: [340, 360] }}
       loop={LOOP}
     >
       {(narrow) => {
