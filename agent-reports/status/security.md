@@ -1,6 +1,7 @@
-# [security] working
-started: 2026-12-15T09:33:29Z
-updated: 2026-12-15T09:33:29Z
-task: Adding security headers (CSP, frame options, referrer policy) to next.config.ts
+# [security] finished
+started: 2026-12-15T09:33:24Z
+updated: 2026-12-15T09:35:16Z
+finished: 2026-12-15T09:35:16Z
+task: Opened PR #37 adding security headers to next.config.ts
 
-- 2026-12-15T09:33:29Z Started the run; PRs #11 and #32 already reviewed at current heads
+- 2026-12-15T09:35:16Z PR #37 opened, run logged
