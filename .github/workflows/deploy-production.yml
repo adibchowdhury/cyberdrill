@@ -1,0 +1,67 @@
+name: Deploy production
+
+# The live site deploys from the `production` branch, not `main`, so that
+# Vercel's 100-deployments-a-day limit is never reached by a busy `main`.
+# Once an hour this moves `production` up to the newest `main` commit that
+# passed CI. Vercel deploys `production` when it changes.
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  promote:
+    name: Move production to the newest green main
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Find the newest main commit that passed CI
+        id: green
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push \
+            --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
+          if [ -z "$sha" ]; then
+            echo "No green CI run on main yet; nothing to deploy."
+            exit 0
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Move production forward
+        if: steps.green.outputs.sha != ''
+        env:
+          SHA: ${{ steps.green.outputs.sha }}
+        run: |
+          if git ls-remote --exit-code --heads origin production >/dev/null; then
+            git fetch origin production
+            current=$(git rev-parse origin/production)
+            if [ "$current" = "$SHA" ]; then
+              echo "production is already at $SHA; nothing to deploy."
+              exit 0
+            fi
+            if git merge-base --is-ancestor "$SHA" "$current"; then
+              echo "production ($current) already includes $SHA; nothing to deploy."
+              exit 0
+            fi
+            if ! git merge-base --is-ancestor "$current" "$SHA"; then
+              echo "::error::production ($current) is not behind main's green commit ($SHA). Someone changed production by hand; fix it before the next run."
+              exit 1
+            fi
+          fi
+          git push origin "$SHA:refs/heads/production"
+          echo "production moved to $SHA; Vercel deploys it now."
