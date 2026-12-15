@@ -1,7 +1,6 @@
-# [web-engineer] finished
-started: 2026-12-15T16:34:46Z
-updated: 2026-12-15T16:37:11Z
-finished: 2026-12-15T16:37:11Z
-task: Open Graph and Twitter share images (PR #80)
+# [web-engineer] working
+started: 2026-12-15T17:34:52Z
+updated: 2026-12-15T17:34:52Z
+task: Choosing today's work from the backlog
 
-- 2026-12-15T16:37:11Z Opened PR #80; run complete
+- 2026-12-15T17:34:52Z Started the run
