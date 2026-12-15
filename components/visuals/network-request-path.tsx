@@ -1,106 +1,153 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { buttonClass, usePlayback, VisualFrame } from "@/components/visuals/frame";
-import { Glyph, type GlyphName } from "@/components/visuals/glyphs";
+import { NetworkScene, type SceneField, type SceneLink, type SceneNode, type SceneStep } from "@/components/visuals/scene";
 
-const devices: { id: string; name: string; glyph: GlyphName }[] = [
-  { id: "laptop", name: "Laptop", glyph: "laptop" },
-  { id: "switch", name: "Switch", glyph: "switch" },
-  { id: "router", name: "Router", glyph: "router" },
-  { id: "firewall", name: "Firewall", glyph: "firewall" },
-  { id: "internet", name: "Internet", glyph: "cloud" },
-  { id: "server", name: "Web server", glyph: "server" },
+// Addresses come from the private range (192.168.1.0/24) and the
+// documentation ranges (203.0.113.0/24, 198.51.100.0/24), so none is real.
+const LAPTOP_IP = "192.168.1.20";
+const PUBLIC_IP = "203.0.113.10";
+const SERVER_IP = "198.51.100.20";
+
+const nodes: SceneNode[] = [
+  { id: "laptop", glyph: "laptop", label: "Laptop", detail: LAPTOP_IP, wide: { x: 60, y: 92 }, narrow: { x: 62, y: 72 } },
+  { id: "switch", glyph: "switch", label: "Switch", wide: { x: 190, y: 92 }, narrow: { x: 170, y: 72 } },
+  { id: "router", glyph: "router", label: "Router", wide: { x: 320, y: 92 }, narrow: { x: 278, y: 72 } },
+  { id: "firewall", glyph: "firewall", label: "Firewall", detail: PUBLIC_IP, wide: { x: 450, y: 92 }, narrow: { x: 278, y: 222 } },
+  { id: "internet", glyph: "cloud", label: "Internet", wide: { x: 580, y: 92 }, narrow: { x: 170, y: 222 } },
+  { id: "server", glyph: "server", label: "Web server", detail: SERVER_IP, wide: { x: 710, y: 92 }, narrow: { x: 62, y: 222 } },
 ];
 
-const order = [0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0];
-const last = order.length - 1;
-
-const teaching = [
-  { id: "switch", text: "Switch forwards by MAC" },
-  { id: "router", text: "Router forwards by IP" },
-  { id: "firewall", text: "Firewall checks rules" },
+const links: SceneLink[] = [
+  { from: "laptop", to: "switch" },
+  { from: "switch", to: "router" },
+  { from: "router", to: "firewall" },
+  { from: "firewall", to: "internet", dashed: true },
+  { from: "internet", to: "server", dashed: true },
 ];
 
-function noteFor(id: string, phase: "request" | "response") {
-  if (id === "laptop") return phase === "response" ? "The response is back at the laptop." : "The laptop sends the request.";
-  if (id === "switch") return "Switch forwards by MAC";
-  if (id === "router") return "Router forwards by IP";
-  if (id === "firewall") return "Firewall checks rules";
-  if (id === "internet") return "The packet crosses the internet.";
-  return phase === "response" ? "The web server sends the response." : "The web server receives the request.";
+function request(nextStop: string, from: string, changed: ("next" | "from")[] = []): SceneField[] {
+  return [
+    { label: "Next stop on this link (MAC)", value: nextStop, changed: changed.includes("next") },
+    { label: "From (IP)", value: from, changed: changed.includes("from") },
+    { label: "To (IP)", value: SERVER_IP },
+    { label: "Carrying", value: "Request for the home page" },
+  ];
 }
 
+function reply(nextStop: string, to: string, changed: ("next" | "to")[] = []): SceneField[] {
+  return [
+    { label: "Next stop on this link (MAC)", value: nextStop, changed: changed.includes("next") },
+    { label: "From (IP)", value: SERVER_IP },
+    { label: "To (IP)", value: to, changed: changed.includes("to") },
+    { label: "Carrying", value: "The home page" },
+  ];
+}
+
+const steps: SceneStep[] = [
+  {
+    at: "laptop",
+    packet: "Request",
+    title: "The laptop builds a request",
+    text: `You open a website. The laptop puts the request in a packet addressed to the web server's IP, ${SERVER_IP}. That address is not on the office network, so the first stop is the router, the office's default gateway.`,
+    fields: request("Router", LAPTOP_IP),
+  },
+  {
+    at: "switch",
+    from: "laptop",
+    packet: "Request",
+    title: "The switch forwards by MAC address",
+    text: "The switch reads only the next-stop MAC address. Its table says the router is on one particular port, so it sends the frame out that port and nowhere else. It never looks at the IP address.",
+    fields: request("Router", LAPTOP_IP),
+  },
+  {
+    at: "router",
+    from: "switch",
+    packet: "Request",
+    title: "The router forwards by IP address",
+    text: `The router reads the destination IP, ${SERVER_IP}. Its routing table says that network is reached through the firewall, so it wraps the packet in a new frame whose next stop is the firewall.`,
+    fields: request("Firewall", LAPTOP_IP, ["next"]),
+  },
+  {
+    at: "firewall",
+    from: "router",
+    packet: "Request",
+    title: "The firewall checks its rules",
+    text: `A rule allows web traffic out, so the packet may pass. The firewall also swaps the private source address for the office's public one, ${PUBLIC_IP}, so the reply can find its way back. This is called NAT.`,
+    fields: request("Internet provider's router", PUBLIC_IP, ["next", "from"]),
+  },
+  {
+    at: "internet",
+    from: "firewall",
+    packet: "Request",
+    title: "Across the internet",
+    text: "Routers run by internet providers pass the packet on, hop by hop. Each one reads the destination IP and picks the next router. The MAC address changes at every hop; the IP addresses do not.",
+    fields: request("Changes at every hop", PUBLIC_IP, ["next"]),
+  },
+  {
+    at: "server",
+    from: "internet",
+    packet: "Request",
+    title: "The web server answers",
+    text: `The server receives the request and sends back the page. The reply is addressed to ${PUBLIC_IP}, the address the request came from.`,
+    fields: request("Web server", PUBLIC_IP, ["next"]),
+  },
+  {
+    at: "internet",
+    from: "server",
+    packet: "Reply",
+    tone: "reply",
+    title: "The reply starts back",
+    text: `The reply crosses the internet the same way: hop by hop, each router reading the destination IP, ${PUBLIC_IP}.`,
+    fields: reply("Changes at every hop", PUBLIC_IP),
+  },
+  {
+    at: "firewall",
+    from: "internet",
+    packet: "Reply",
+    tone: "reply",
+    title: "The firewall lets the reply in",
+    text: `The firewall remembers that the laptop started this conversation, so it allows the reply. It swaps the destination back to the laptop's private address, ${LAPTOP_IP}.`,
+    fields: reply("Firewall", LAPTOP_IP, ["to"]),
+  },
+  {
+    at: "router",
+    from: "firewall",
+    packet: "Reply",
+    tone: "reply",
+    title: "The router sends it to the office network",
+    text: `The router sees ${LAPTOP_IP} is on its office network, so it delivers directly: the next stop is the laptop itself.`,
+    fields: reply("Laptop", LAPTOP_IP, ["next"]),
+  },
+  {
+    at: "switch",
+    from: "router",
+    packet: "Reply",
+    tone: "reply",
+    title: "The switch forwards by MAC again",
+    text: "The switch looks up the laptop's MAC address and sends the frame out the laptop's port only.",
+    fields: reply("Laptop", LAPTOP_IP),
+  },
+  {
+    at: "laptop",
+    from: "switch",
+    packet: "Reply",
+    tone: "reply",
+    title: "The page arrives",
+    text: "The laptop receives the reply and shows the page. The whole round trip usually takes a fraction of a second.",
+    fields: reply("Laptop", LAPTOP_IP),
+  },
+];
+
 export function NetworkRequestPath() {
-  const { active, reduced, replayKey } = usePlayback();
-  const [step, setStep] = useState(-1);
-  const [running, setRunning] = useState(false);
-  const [seenReplay, setSeenReplay] = useState(replayKey);
-  if (seenReplay !== replayKey) {
-    setSeenReplay(replayKey);
-    setRunning(!reduced);
-    setStep(reduced ? last : 0);
-  }
-
-  useEffect(() => {
-    if (!running || reduced || !active || step < 0 || step >= last) return;
-    const id = window.setTimeout(() => setStep((value) => value + 1), 700);
-    return () => window.clearTimeout(id);
-  }, [running, reduced, active, step]);
-
-  function send() {
-    if (reduced) {
-      setRunning(false);
-      setStep(last);
-      return;
-    }
-    setStep(0);
-    setRunning(true);
-  }
-
-  const current = step < 0 ? -1 : order[step];
-  const phase = step < 0 ? null : step <= 5 ? "request" : "response";
-  const currentId = current < 0 ? "" : devices[current].id;
-  const note = phase && currentId ? noteFor(currentId, phase) : "Press Send request to watch one packet cross the path.";
-
   return (
-    <VisualFrame
-      animated
+    <NetworkScene
       title="A request across the network"
-      caption="A request and its response pass each device. Switches use MAC addresses, routers use IP, and firewalls check rules."
-      description="Animated path of a packet from a laptop through a switch, router, firewall and the internet to a web server, then back. The switch forwards by MAC, the router forwards by IP, and the firewall checks rules."
-    >
-      <button type="button" className={buttonClass} onClick={send}>
-        Send request
-      </button>
-      <ol className="mt-3 grid grid-cols-2 gap-2 min-[720px]:grid-cols-6">
-        {devices.map((device, index) => {
-          const on = index === current;
-          return (
-            <li
-              key={device.id}
-              className={`rounded-lg border px-2 py-2 text-center ${on ? "border-accent bg-selected" : "border-line bg-background"}`}
-              aria-current={on ? "step" : undefined}
-            >
-              <span className="mx-auto flex justify-center">
-                <Glyph name={device.glyph} />
-              </span>
-              <span className="mt-1 block text-[13px] font-medium text-foreground">{device.name}</span>
-              <span className={`mx-auto mt-1 block h-2.5 w-2.5 rounded-full ${on ? "bg-accent" : "bg-transparent"}`} />
-            </li>
-          );
-        })}
-      </ol>
-      <p aria-live="polite" className="mt-3 min-h-6 text-sm text-accent">
-        {phase ? `${phase === "request" ? "Request" : "Response"}. ${note}` : note}
-      </p>
-      <ul className="mt-2 grid gap-1 text-[13px] min-[720px]:grid-cols-3">
-        {teaching.map((item) => (
-          <li key={item.id} className={currentId === item.id ? "text-accent" : "text-foreground"}>
-            {item.text}
-          </li>
-        ))}
-      </ul>
-    </VisualFrame>
+      caption="Switches forward by MAC address, routers forward by IP address, and the firewall decides what may pass. The IP addresses stay the same end to end, except where the firewall translates them."
+      description="A laptop sends a request through a switch, a router, a firewall and the internet to a web server, and the reply comes back the same way. Step through it to see what each device does and what changes inside the packet."
+      nodes={nodes}
+      links={links}
+      steps={steps}
+      size={{ wide: [770, 180], narrow: [340, 300] }}
+    />
   );
 }

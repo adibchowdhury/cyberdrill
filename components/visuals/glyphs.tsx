@@ -16,6 +16,15 @@ export type GlyphName =
 export function Glyph({ name }: { name: GlyphName }) {
   return (
     <svg viewBox="0 0 48 32" className="h-8 w-12 shrink-0 text-accent" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <GlyphShape name={name} />
+    </svg>
+  );
+}
+
+/** The device drawing alone, in a 48 x 32 box, for use inside a larger SVG. */
+export function GlyphShape({ name }: { name: GlyphName }) {
+  return (
+    <>
       {name === "laptop" ? (
         <>
           <rect x="8" y="6" width="32" height="16" rx="2" />
@@ -95,6 +104,6 @@ export function Glyph({ name }: { name: GlyphName }) {
           <rect x="30" y="18" width="10" height="8" rx="1.5" />
         </>
       ) : null}
-    </svg>
+    </>
   );
 }
