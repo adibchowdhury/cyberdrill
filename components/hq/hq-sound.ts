@@ -321,20 +321,21 @@ export function useHqSound({ enabled, ready, typing, night, sleeping, raining, p
     };
     PANS.forEach((_, index) => later(random(0, 1.5), () => typist(index)));
 
-    // Crickets at night: a few of them, each with its own pitch, chirping in little trains.
+    // Crickets at night, far off outside: two of them, faint and soft-edged, with long quiet gaps.
     const cricket = (pitch: number, pan: number) => {
       if (!now().night) return later(3, () => cricket(pitch, pan));
       let at = context.currentTime + 0.05;
-      const chirps = Math.round(random(4, 10));
+      const chirps = Math.round(random(3, 7));
       for (let chirp = 0; chirp < chirps; chirp += 1) {
-        for (let pulse = 0; pulse < 3; pulse += 1) tone(sound, at + pulse * 0.04, { frequency: pitch, gain: random(0.006, 0.012), length: 0.025, pan });
-        at += random(0.45, 0.7);
+        for (let pulse = 0; pulse < 3; pulse += 1) {
+          tone(sound, at + pulse * 0.045, { frequency: pitch, gain: random(0.0012, 0.0024), length: 0.035, attack: 0.012, pan });
+        }
+        at += random(0.55, 0.85);
       }
-      later(at - context.currentTime + random(1, 6), () => cricket(pitch, pan));
+      later(at - context.currentTime + random(4, 14), () => cricket(pitch, pan));
     };
-    cricket(4300, -0.7);
-    later(0.8, () => cricket(4750, 0.6));
-    later(1.7, () => cricket(5150, 0.1));
+    later(2, () => cricket(4100, -0.8));
+    later(7, () => cricket(4600, 0.75));
 
     // At night, whoever is asleep in the office snores now and then: more sleepers, more often.
     const snorer = () => {
