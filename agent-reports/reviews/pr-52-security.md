@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 25c7a514e7c3a049a4fa85b6a55fadd24b76eef8
+commit: b14335b54d803dfdcad8e6809c75b9db987a4b66
 
-Lesson markdown only. No raw HTML, scripts, links or secrets. Passwords shown are marked placeholders, and the text warns against clear-text protocols and weak credentials. No dangerous advice without context.
+- Re-reviewed after head change. Lesson markdown only; no raw HTML, links, secrets or unsafe advice.
