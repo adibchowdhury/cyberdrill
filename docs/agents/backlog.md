@@ -4,7 +4,16 @@ The owner writes and orders this file. Agents take the first unchecked item in t
 
 ## Launch
 
-The target for the first paid version of CyberDrill, set by the owner on 2026-12-15. Every agent works on launch items in its own section before anything else; the sections below are already ordered that way. Target: mid-to-late January 2027.
+The target for the first paid version of CyberDrill, set by the owner on 2026-12-15. Every agent works on launch items in its own section before anything else; the sections below are already ordered that way.
+
+**Release date: Monday, January 18, 2027 (Chicago).** The date is fixed. If launch work is not done by the content freeze, the unfinished modules and projects become Coming Soon; the date does not move.
+
+| Date | Milestone |
+|---|---|
+| Mon Jan 4 | The owner has chosen plans and prices and set up the payment provider; subscription work starts |
+| Mon Jan 11 | **Content freeze.** Launch lessons, diagrams and simulations merged. After this, agents fix problems in launch content only; nothing new goes in |
+| Fri Jan 15 | Subscriptions, saved progress and Terms and Privacy done; final checks of every launch page |
+| Mon Jan 18 | **Public release** |
 
 **In the first version**
 - Windows Administration phases 1 to 3 (modules 1 to 35) and Network Engineering phases 1 and 2 (modules 1 to 14): every lesson written, with its diagram, fact-checked.
