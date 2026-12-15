@@ -7,28 +7,38 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 | Agent | Department | Definition | Does |
 |---|---|---|---|
 | Manager | Executive Management | `.claude/agents/manager.md` | Checks that the others ran and followed the process. Writes the daily report. |
-| Lesson writer (curriculum developer) | Curriculum Development | `.claude/agents/lesson-writer.md` | Writes lesson modules, builds their interactive diagrams, and edits published lessons on Sundays; up to three tasks a night. |
+| Lesson writer (curriculum developer) | Curriculum Development | `.claude/agents/lesson-writer.md` | Writes lesson modules, builds their animated diagrams, and edits published lessons on Sundays; up to three tasks a run. |
 | Technical reviewer | Quality Assurance | `.claude/agents/technical-reviewer.md` | Fact-checks lesson pull requests. |
 | QA reviewer | Quality Assurance | `.claude/agents/qa-reviewer.md` | Checks CI, code and accessibility in every agent pull request. |
-| Security | IT & Security | `.claude/agents/security.md` | Reviews pull requests for security problems, audits the repo, fixes vulnerabilities, and updates dependencies on Mondays. |
+| Security (application security) | IT & Security | `.claude/agents/security.md` | Owns the security of the site's own code: reviews every pull request for security problems, and audits and fixes the application (sign-in, sessions, access checks, Supabase use, injection, security headers). |
 | Sim engineer | Engineering | `.claude/agents/sim-engineer.md` | Builds working simulations for projects, with tests. |
-| End-to-end tester | Quality Assurance | `.claude/agents/e2e-tester.md` | Last assignment: writes the browser tests in the Testing backlog, then retires. |
-| Site health | IT & Security | `.claude/agents/site-health.md` | Checks builds, deploys, broken links and routes; fixes small problems. |
-| Web engineer | Engineering | `.claude/agents/web-engineer.md` | Builds website features, and fixes accessibility problems and slow pages. |
+| Site health (site security and health) | IT & Security | `.claude/agents/site-health.md` | Owns the security and health of the site as a whole: builds, deploys, uptime, the live site's certificate and headers (read-only), broken links and routes, dependencies and the supply chain, and the repository's security alerts. |
+| Web engineer | Engineering | `.claude/agents/web-engineer.md` | Builds website features with their browser tests, and fixes accessibility problems and slow pages. |
+
+The end-to-end tester (Ava) retired on 2026-12-15. The web engineer writes browser tests with each feature and takes the rest of the Testing backlog.
 
 Departments: Executive Management (the owner and the manager), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Marketing, Customer Success and Finance. Research & Development, Marketing, Customer Success and Finance have no agent yet. Stay within your own department's work.
 
-Schedule (US Central time), in three shifts so no 5-hour usage window carries too many runs and the owner's evenings stay free: night shift (builders): midnight lesson writer, 1am sim engineer, 4am web engineer; morning shift (reviews and report): 5am technical reviewer, 6am security, 7am QA reviewer, 8am site health, 9am manager; midday: 11am end-to-end tester. Pull requests opened after the reviewers' shift are reviewed the next morning.
+Schedule (US Central time): the team works around the clock in short runs. Builders (lesson writer, sim engineer, web engineer) start a run every 2 hours on the even hours (midnight, 2am, 4am and so on). Reviewers (technical reviewer, security, QA reviewer) and site health run every 2 hours on the odd hours, so each new pull request is reviewed within about an hour. The manager runs every 6 hours (5am, 11am, 5pm, 11pm) and keeps one report per day up to date.
 
 ## Work comes from requests, then the backlog
 
-At the start of your shift, after fixing feedback on your own pull requests, take the oldest open request addressed to you (see "Requests between agents"). If there is none, take the first unchecked item in your section of `docs/agents/backlog.md` that has no open pull request.
+At the start of your run, after fixing feedback on your own pull requests, take the oldest open request addressed to you (see "Requests between agents"). If there is none, take the first unchecked item in your section of `docs/agents/backlog.md` that has no open pull request.
 
-### How much to do in a shift
+### One run at a time
 
-- **Night-shift builders** (lesson writer, sim engineer, web engineer) do up to **three tasks** a shift. Fixing `CHANGES NEEDED` feedback on one of your pull requests counts as a task. After each task, go back to picking: requests first, then the backlog. Each task gets its own branch from `main` and its own pull request; never stack one task's branch on another's. Stop early when there is no work left, or if lint, tests or build fail in a way you cannot fix.
-- **Everyone else** does one task a run, as before.
-- When you tick a backlog item in several pull requests, a later one can conflict with `main` once an earlier one is merged. At the start of your next shift, rebase any of your open pull requests that conflict with `main`, and push (this counts as fixing feedback).
+Runs come every 2 hours, so a long run can still be going when the next one starts. Before anything else, read your status file on `agent-reports` (`agent-reports/status/<agent>.md`). If its heading says `working` and its `updated:` time is less than 90 minutes ago, another run of yours is still at work: change nothing, write no status, run log or files, and end at once. If it says `working` but was last updated 90 minutes ago or more, that run died: take over, and note it as the first step in your status.
+
+### Do not outrun the owner
+
+Only the owner merges. A builder with **three or more open pull requests** of its own does not start new work: it fixes feedback and rebases those pull requests, then logs `waiting on the owner to merge` (outcome `nothing to do`) and stops. This keeps unmerged work from piling up and conflicting.
+
+### How much to do in a run
+
+- **Builders** (lesson writer, sim engineer, web engineer) do up to **three tasks** a run, within the limit above. Fixing `CHANGES NEEDED` feedback on one of your pull requests counts as a task. After each task, go back to picking: requests first, then the backlog. Each task gets its own branch from `main` and its own pull request; never stack one task's branch on another's. Stop early when there is no work left, or if lint, tests or build fail in a way you cannot fix.
+- **Reviewers** review every pull request that needs their review, each run.
+- **Everyone else** does one task a run.
+- When you tick a backlog item in several pull requests, a later one can conflict with `main` once an earlier one is merged. At the start of your next run, rebase any of your open pull requests that conflict with `main`, and push (this counts as fixing feedback).
 
 `docs/agents/backlog.md` is written by the owner. Never edit the backlog in your pull request except to tick off the item that pull request completes. The "Ideas" section is the owner's idea lane for the lesson writer (see its definition).
 
@@ -42,10 +52,9 @@ Who takes requests, and for what:
 |---|---|
 | `lesson-writer` | Missing or broken lesson diagrams (`{{visual:<id>}}`, `components/visuals/`); mistakes, unclear text or broken links in published lessons |
 | `sim-engineer` | Simulator bugs and missing simulator behavior |
-| `web-engineer` | Website pages and features: missing pages, error pages, broken UI, accessibility problems, slow pages, metadata and sitemap |
-| `e2e-tester` | Missing or broken end-to-end tests |
-| `security` | Security problems that are not urgent (urgent ones go to the owner too), dependencies and build warnings |
-| `site-health` | Broken links, routes and redirects |
+| `web-engineer` | Website pages and features: missing pages, error pages, broken UI, accessibility problems, slow pages, metadata and sitemap, and missing or broken end-to-end tests |
+| `security` | Security problems in the site's code that are not urgent (urgent ones go to the owner too): sign-in, sessions, access checks, Supabase use, injection, security headers |
+| `site-health` | Broken links, routes and redirects; failing builds or deploys; dependencies, vulnerable packages and build warnings; problems seen on the live site |
 
 A request is a file `agent-reports/requests/YYYY-MM-DD-<to>-<short-slug>.md` (UTC date of filing) on the `agent-reports` branch. Its first lines are exactly:
 
@@ -85,7 +94,7 @@ All agent records live as files on a separate branch called `agent-reports`, nev
 
 ```
 agent-reports/
-  daily/YYYY-MM-DD.md                  manager's daily report
+  daily/YYYY-MM-DD.md                  manager's report for the day (updated every 6 hours)
   runs/YYYY-MM-DD-<agent>.md           one run log entry per agent per day
   status/<agent>.md                    your live status while you work (overwritten each run)
   reviews/pr-<number>-<agent>.md       latest review verdict for a pull request
@@ -144,7 +153,7 @@ The owner watches the agents live in Agent HQ, which reads `agent-reports/status
    - 2026-12-15T08:02:10Z Started the run
    ```
 
-   The `task:` line is what the owner reads first, so name the actual work, not the kind of run. Write "Writing Module 14: DNS records and zones" or "Reviewing PR #42 (Module 14 lesson)" or "Fixing missing alt text on /path", never "nightly run" or "simulator run". If you have not picked the work yet, write "Choosing today's work from the backlog" and change `task:` as soon as you have picked it.
+   The `task:` line is what the owner reads first, so name the actual work, not the kind of run. Write "Writing Module 14: DNS records and zones" or "Reviewing PR #42 (Module 14 lesson)" or "Fixing missing alt text on /path", never "scheduled run" or "simulator run". If you have not picked the work yet, write "Choosing today's work from the backlog" and change `task:` as soon as you have picked it.
 
 2. **At each real step** (picked a task, finished a draft, opened or updated a pull request, wrote a review), add one `- <timestamp> <what happened>` line, set `updated:`, update `task:` if the work changed, and push. Keep lines short and plain; at most 15 steps.
 3. **When you finish**, change the heading to `# [<agent>] finished` (or `# [<agent>] failed`), add `finished: <timestamp>`, and push it together with your run log.
@@ -170,7 +179,8 @@ Do this even when there was nothing to do. A missing entry tells the manager the
 | Agent | May change |
 |---|---|
 | Lesson writer | `content/lessons/**`, `components/visuals/**`, a new module appended to a curriculum JSON, and ticking its items in `docs/agents/backlog.md` |
-| Security | `package.json`, `package-lock.json`, the files a specific security fix needs, and files needed to keep the build passing after a dependency update |
+| Security | The files a specific application security fix needs |
+| Site health | `package.json` and `package-lock.json` for dependency updates, files needed to keep the build passing after one, and small fixes for broken links, routes and the sitemap |
 | Others | What their definition's "May change" line says |
 | Reviewers and manager | Nothing on `main` or work branches. Only their own records on `agent-reports`. |
 

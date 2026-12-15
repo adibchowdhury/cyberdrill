@@ -28,7 +28,8 @@ One module per item. Lesson titles come from the curriculum JSON.
 
 ## Security
 
-- [ ] Fix the dependency vulnerabilities reported by `npm audit` and GitHub Dependabot (1 critical, 2 high, 1 low at last count).
+Taken by security (Rosa): the security of the site's own code. Dependencies are in Maintenance.
+
 - [ ] Review the password reset and recovery flow (`app/auth/`, `lib/auth/recovery.ts`, `components/reset-password-form.tsx`) and report findings in the run log.
 - [x] Review the `next` redirect parameter handling (`lib/auth/next.ts`) for open redirects and report findings in the run log.
 - [ ] Propose security headers (Content-Security-Policy, frame options, referrer policy) for `next.config.ts` in a pull request. This item allows changing `next.config.ts`.
@@ -77,7 +78,7 @@ Paused: no performance agent right now. The web engineer fixes slow pages when s
 
 ## Testing
 
-The end-to-end tester's last assignment. When it is done, the tester retires.
+Taken by the web engineer (the end-to-end tester retired on 2026-12-15).
 
 - [x] Set up Playwright with a smoke test that every public page loads without errors.
 - [x] Test opening a path, a module and a lesson, and that lesson progress saves.
@@ -98,6 +99,7 @@ Taken by the lesson writer on Sundays.
 
 ## Maintenance
 
-Taken by security on Mondays.
+Taken by site health (Zara).
 
+- [ ] Fix the dependency vulnerabilities reported by `npm audit` and GitHub Dependabot (1 critical, 2 high, 1 low at last count).
 - [ ] Update dependencies to their latest minor and patch versions.

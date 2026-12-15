@@ -412,31 +412,44 @@ function runsOn(days: number[] | undefined, y: number, m: number, d: number) {
   return !days || days.includes(new Date(Date.UTC(y, m, d)).getUTCDay());
 }
 
+/** The hours of the day an agent runs: `hour`, then every `every` hours after it. */
+export function runHours(hour: number, every = 24) {
+  const hours: number[] = [];
+  for (let h = hour % every; h < 24; h += every) hours.push(h);
+  return hours;
+}
+
 /** The most recent scheduled run at or before now (looking back up to a week). */
-export function lastScheduled(hour: number, now: number, days?: number[]) {
+export function lastScheduled(hour: number, now: number, days?: number[], every?: number) {
   const today = zoneDate(now);
+  const hours = runHours(hour, every).reverse();
   for (let back = 0; back <= 7; back += 1) {
     if (!runsOn(days, today.y, today.m, today.d - back)) continue;
-    const run = zoned(today.y, today.m, today.d - back, hour);
-    if (run <= now) return run;
+    for (const h of hours) {
+      const run = zoned(today.y, today.m, today.d - back, h);
+      if (run <= now) return run;
+    }
   }
   return zoned(today.y, today.m, today.d - 7, hour);
 }
 
 /** The next scheduled run after now. */
-export function nextScheduled(hour: number, now: number, days?: number[]) {
+export function nextScheduled(hour: number, now: number, days?: number[], every?: number) {
   const today = zoneDate(now);
+  const hours = runHours(hour, every);
   for (let ahead = 0; ahead <= 7; ahead += 1) {
     if (!runsOn(days, today.y, today.m, today.d + ahead)) continue;
-    const run = zoned(today.y, today.m, today.d + ahead, hour);
-    if (run > now) return run;
+    for (const h of hours) {
+      const run = zoned(today.y, today.m, today.d + ahead, h);
+      if (run > now) return run;
+    }
   }
   return zoned(today.y, today.m, today.d + 7, hour);
 }
 
 const RUN_WINDOW_MS = 45 * 60 * 1000;
 
-export type AgentState = "working" | "done" | "idle" | "failed" | "missed" | "waiting";
+export type AgentState = "working" | "done" | "idle" | "failed" | "missed" | "waiting" | "retired";
 
 export type AgentStatus = {
   state: AgentState;
@@ -445,11 +458,12 @@ export type AgentStatus = {
 };
 
 export function agentStatus(agent: AgentId, runs: RunLog[], now: number, live?: LiveStatus): AgentStatus {
-  const { hour, days, since } = agentInfo(agent);
+  const { hour, days, since, every, retired } = agentInfo(agent);
   const mine = runs.filter((run) => run.agent === agent).sort((a, b) => a.date.localeCompare(b.date));
   const lastRun = mine.at(-1) ?? null;
-  const scheduled = lastScheduled(hour, now, days);
-  const nextRun = nextScheduled(hour, now, days);
+  if (retired !== undefined && now >= retired) return { state: "retired", lastRun, nextRun: Number.POSITIVE_INFINITY };
+  const scheduled = lastScheduled(hour, now, days, every);
+  const nextRun = nextScheduled(hour, now, days, every);
   const cycleDate = new Date(scheduled).toISOString().slice(0, 10);
   const thisCycle = mine.filter((run) => run.date >= cycleDate).at(-1) ?? null;
 
@@ -470,11 +484,12 @@ export function agentStatus(agent: AgentId, runs: RunLog[], now: number, live?: 
 
 export const STATE_LABEL: Record<AgentState, string> = {
   working: "Working now",
-  done: "Finished its shift",
+  done: "Finished its run",
   idle: "Nothing to do",
   failed: "Last run failed",
-  missed: "Missed its shift",
-  waiting: "Waiting for first shift",
+  missed: "Missed its run",
+  waiting: "Waiting for first run",
+  retired: "Retired",
 };
 
 export function formatClock(instant: number) {
@@ -488,6 +503,7 @@ export function formatClock(instant: number) {
 
 /** When a shift is, relative to now: "today at 2 AM", "tomorrow at 1 AM", "Thu at 3 AM", "Mon, Dec 21 at 1 AM". */
 export function formatShift(instant: number, now: number) {
+  if (!Number.isFinite(instant)) return "never: retired";
   const day = (value: number) => new Intl.DateTimeFormat("en-CA", { timeZone: HQ_TIME_ZONE }).format(new Date(value));
   const time = new Intl.DateTimeFormat("en-US", { timeZone: HQ_TIME_ZONE, hour: "numeric", minute: "2-digit" }).format(new Date(instant)).replace(":00", "");
   const days = Math.round((Date.parse(day(instant)) - Date.parse(day(now))) / 86_400_000);
