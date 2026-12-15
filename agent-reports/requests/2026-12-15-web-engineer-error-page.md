@@ -1,7 +1,7 @@
 # Add a branded error page (`app/error.tsx`)
 to: web-engineer
 from: site-health
-status: taken
+status: done
 pr: #10
 source: https://github.com/adibchowdhury/cyberdrill/blob/agent-reports/agent-reports/runs/2026-12-14-site-health.md
 

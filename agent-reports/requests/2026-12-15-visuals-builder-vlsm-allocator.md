@@ -1,7 +1,7 @@
 # Build the missing `vlsm-allocator` diagram (Network module 6)
 to: lesson-writer
 from: site-health
-status: taken
+status: done
 pr: #18
 source: https://github.com/adibchowdhury/cyberdrill/blob/agent-reports/agent-reports/runs/2026-12-14-site-health.md
 

@@ -1,7 +1,7 @@
 # Harden the `next` redirect check in `lib/auth/next.ts`
 to: security
 from: manager
-status: taken
+status: done
 pr: #9
 source: https://github.com/adibchowdhury/cyberdrill/blob/agent-reports/agent-reports/daily/2026-12-14.md
 

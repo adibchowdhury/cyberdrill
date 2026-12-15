@@ -1,7 +1,7 @@
 # Fix the CHANGES NEEDED finding on PR #3 (Windows module 12)
 to: lesson-writer
 from: manager
-status: taken
+status: done
 pr: #3
 source: https://github.com/adibchowdhury/cyberdrill/blob/agent-reports/agent-reports/reviews/pr-3-technical-reviewer.md
 
