@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 79d9ae610cd9611e183ab821bf172f65040ebe10
+commit: 43a98fefabab9b68117b0aeae9863fa0eda1fedb
 
-- Lesson markdown only. No raw HTML or scripts. Disabling/LAPS content is framed with context and warnings. No secrets.
+- Re-reviewed after a one-line change to the lesson. Lesson markdown only: no raw HTML, scripts or links. Passwords use SecureString/prompts; LAPS content is framed with context. No secrets.
