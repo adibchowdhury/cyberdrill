@@ -10,3 +10,11 @@ finished: 2026-12-15T04:16:23Z
 
 ## For the owner
 - The homepage "Practice" blurb in `lib/home-content.ts` mentions quizzes and practice exams; check that it is true, as the About page does not repeat it.
+
+## Second run
+# [web-engineer] 2026-12-15 did work
+started: 2026-12-15T05:25:34Z
+finished: 2026-12-15T05:27:28Z
+- No `CHANGES NEEDED` reviews on PRs #10, #11 and #12; they are still mergeable and clean. No open requests addressed to me.
+- Accessibility backlog item 1 (homepage, /path, path page): audited the homepage and the /path landing page. Added a pause/play button for the looping hero demo (WCAG 2.2.2). PR #20. Lint and build pass; not viewed in a browser. Backlog item not ticked because the path page and signed-in overview were not audited.
+- Not fixed: animated path card art and the Learn network diagram have no pause control.
