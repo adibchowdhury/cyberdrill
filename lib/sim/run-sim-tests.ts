@@ -16,6 +16,7 @@ import { accountsOf, isMember } from "./accounts";
 import { createItLaptop } from "./machines/it-laptop";
 import { reportOk } from "./projects/prepare-a-pc-for-windows-11";
 import { applyFirmware, bootName, createFleet, verdictFor } from "./fleet";
+import { reportOk } from "./projects/prepare-a-pc-for-windows-11";
 import { acceptSaved, createMemoryStore } from "./persistence";
 import { buildDemoTimeline, replayDemoScript } from "./demo-script";
 import { execPowerShell } from "./powershell";
