@@ -5,7 +5,7 @@ import { useState, useTransition, type ReactNode } from "react";
 import { mergePullRequest, type MergeResult } from "@/app/hq/actions";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
 import { AGENTS, DEPARTMENTS, REVIEWERS, agentInfo, agentLabel, departmentOf, type AgentId } from "@/lib/hq/agents";
-import { STATE_LABEL, formatShift, formatStamp, formatTime, isLive, lastScheduled, reportsUrl, repoUrl, type AgentPr, type AgentStatus, type Backlog, type HqData, type LiveStatus, type RunLog } from "@/lib/hq/data";
+import { STATE_LABEL, formatShift, formatStamp, formatTime, isLive, lastScheduled, reportsUrl, repoUrl, type AgentPr, type AgentRequest, type AgentStatus, type Backlog, type HqData, type LiveStatus, type RunLog } from "@/lib/hq/data";
 import { HQ_REPORTS_BRANCH, HQ_TIME_ZONE } from "@/lib/hq/agents";
 import type { Selection } from "@/components/hq/office-scene";
 import { IDEAS_EDIT_URL, ownerTodos, siteHealth, type OwnerTodo } from "@/lib/hq/todos";
@@ -64,6 +64,27 @@ function whereNow(id: AgentId, status: AgentStatus, data: HqData, now: number) {
   return night
     ? `Off shift and asleep in the office: dozing at its desk or napping on a sofa until its next shift, ${formatShift(status.nextRun, now)}.`
     : `Off shift and taking it easy in the office: on a break, in the lounge or at its desk until its next shift, ${formatShift(status.nextRun, now)}.`;
+}
+
+const REQUEST_LABEL: Record<AgentRequest["status"], string> = { open: "Waiting", taken: "In progress", done: "Done", declined: "Declined" };
+
+/** Requests between agents: what, from whom to whom, and where it stands. */
+function RequestList({ requests }: { requests: AgentRequest[] }) {
+  return (
+    <ul className="space-y-1.5 text-sm">
+      {requests.map((request) => (
+        <li key={request.url} className="rounded-lg border border-line bg-surface p-2.5">
+          <a href={request.url} target="_blank" rel="noreferrer" className={linkClass}>
+            {request.title} <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
+          </a>
+          <p className="mt-1 text-xs text-muted">
+            {request.from ? agentInfo(request.from).first : "An agent"} → {agentInfo(request.to).first} ({agentInfo(request.to).name.toLowerCase()}) · {REQUEST_LABEL[request.status]}
+            {request.pr ? ` · #${request.pr}` : ""} · filed {request.filed}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function PrLine({ pr }: { pr: AgentPr }) {
@@ -202,7 +223,7 @@ function AgentDetail({ id, status, data, now }: { id: AgentId; status: AgentStat
         <p className="text-xs text-muted">Department: {departmentOf(id).name}</p>
       </div>
       {isLive(live, now) ? (
-        <LiveNow live={live} now={now} pick={nextUp(id, data.backlog)} />
+        <LiveNow live={live} now={now} pick={nextUp(id, data)} />
       ) : status.state === "working" ? (
         <WorkingNoStatus id={id} data={data} now={now} />
       ) : (
@@ -218,6 +239,11 @@ function AgentDetail({ id, status, data, now }: { id: AgentId; status: AgentStat
       <Section title="Recent shifts">
         <ShiftLog runs={shifts} />
       </Section>
+      {data.requests.some((request) => request.status !== "done" && request.status !== "declined" && (request.to === id || request.from === id)) ? (
+        <Section title="Requests">
+          <RequestList requests={data.requests.filter((request) => request.status !== "done" && request.status !== "declined" && (request.to === id || request.from === id))} />
+        </Section>
+      ) : null}
       {authored.length ? (
         <Section title="Its open pull requests">
           <ul className="space-y-2">
@@ -254,8 +280,11 @@ function AgentDetail({ id, status, data, now }: { id: AgentId; status: AgentStat
   );
 }
 
-/** What an agent picks up when its shift starts, from the backlog (the lesson writer takes the first idea). */
-function nextUp(id: AgentId, backlog: Backlog) {
+/** What an agent picks up when its shift starts: the oldest open request to it, then its backlog (the lesson writer takes the first idea). */
+function nextUp(id: AgentId, data: HqData) {
+  const request = data.requests.find((item) => item.to === id && item.status === "open");
+  if (request) return `${request.title} (a request from ${request.from ? agentInfo(request.from).first : "another agent"})`;
+  const backlog = data.backlog;
   const open = (lane: string) => (backlog[lane] ?? []).find((item) => !item.done)?.text;
   if (id === "lesson-writer") return open("Ideas") ?? open("Lesson writer") ?? "An original module (the Ideas lane and planned modules are empty)";
   const lane = agentInfo(id).lane;
@@ -266,7 +295,7 @@ function nextUp(id: AgentId, backlog: Backlog) {
 function WorkingNoStatus({ id, data, now }: { id: AgentId; data: HqData; now: number }) {
   const info = agentInfo(id);
   const started = lastScheduled(info.hour, now, info.days);
-  const pick = nextUp(id, data.backlog);
+  const pick = nextUp(id, data);
   return (
     <Section title="Working on now">
       <div className="space-y-2 rounded-lg border border-accent/40 bg-surface p-3 text-sm">
@@ -529,6 +558,14 @@ function CommandCenter({
           })}
         </div>
         <p className="text-xs text-muted">Click an agent for what it is doing and its recent shifts.</p>
+      </Section>
+
+      <Section title={`Requests between agents · ${data.requests.filter((request) => request.status === "open" || request.status === "taken").length} open`}>
+        {data.requests.some((request) => request.status === "open" || request.status === "taken") ? (
+          <RequestList requests={data.requests.filter((request) => request.status === "open" || request.status === "taken")} />
+        ) : (
+          <p className="text-sm text-muted">None open. When an agent finds a problem another agent can fix, it files a request here and that agent takes it on its next shift.</p>
+        )}
       </Section>
 
       <Section title="Site health">

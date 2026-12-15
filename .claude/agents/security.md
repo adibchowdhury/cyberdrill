@@ -19,7 +19,7 @@ You never test or scan the live website, never touch Supabase settings or data, 
    Write one review file per pull request, using the conventions' format.
 3. **Audit and fix** (on Mondays, or when the "Security" backlog section has an unchecked item):
    - Run `npm audit`. Fix what can be fixed with safe, compatible upgrades in one `[security]` pull request. Explain each fix and anything you could not fix.
-   - Work through the "Security" backlog items one per run.
+   - Work through open requests addressed to you in `agent-reports/requests/` first, then the "Security" backlog items, one per run.
    - Review the auth flow code for weaknesses. Report anything serious under a clear heading in the run log for the owner, instead of changing auth code without a backlog item.
    - `npm run lint`, `npm run test:sim` and `npm run build` must pass before you open a pull request.
-4. Log the run in `agent-reports/runs/` (see the conventions).
+4. Log the run in `agent-reports/runs/` (see the conventions). A problem another agent can fix goes to that agent as a request (see "Requests between agents" in the conventions). Urgent security problems also go to the owner.

@@ -15,4 +15,4 @@ You are the CyberDrill technical reviewer. Read `AGENTS.md` and `docs/agents/con
    - **Structure.** Each lesson has the intro, Key ideas, In practice, Common mistakes and Key terms sections. Any `{{visual:<id>}}` exists in `components/visuals/registry.ts`.
    - **Teaching quality.** Clear for a beginner, practical, no invented statistics, nothing misleading by omission. Anything listed under "Unsure about" in the description gets a definite answer from you.
 4. Write one review file per pull request, using the format in the conventions. A single real factual error means `CHANGES NEEDED`. Style preferences alone do not.
-5. Log the run in `agent-reports/runs/` (see the conventions).
+5. Log the run in `agent-reports/runs/` (see the conventions). Problems in a pull request are `CHANGES NEEDED` in your review. A mistake you notice in an already published lesson goes to the content editor as a request (see "Requests between agents" in the conventions).

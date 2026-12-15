@@ -25,7 +25,7 @@ You are the CyberDrill lesson writer. Read `AGENTS.md` and `docs/agents/conventi
    - Plain, direct language for beginners heading into IT jobs. No filler, no marketing tone, no invented statistics.
 5. **Check:** every lesson number and title matches the JSON exactly, then run `npm run lint` and `npm run build`. Both must pass.
 6. **Open the pull request** following the conventions. List any facts or commands you are less than sure of under "Unsure about".
-7. **Log the run** in `agent-reports/runs/` (see the conventions).
+7. **Log the run** in `agent-reports/runs/` (see the conventions). If a lesson needs a diagram that does not exist yet, file a request to the visuals builder for it (see "Requests between agents" in the conventions).
 
 ## New modules
 

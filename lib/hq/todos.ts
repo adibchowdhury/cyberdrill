@@ -25,7 +25,7 @@ export function siteHealth(data: HqData) {
 
 /**
  * Everything waiting on the owner, gathered from the live data: pull requests to merge, failed or
- * missed shifts, site health, the manager's to-do list in the daily report, the visionary's memo
+ * missed shifts, a red site health check, the manager's to-do list in the daily report, the research memo
  * and an empty idea lane.
  */
 export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentStatus>): OwnerTodo[] {
@@ -80,15 +80,7 @@ export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentS
     }
   }
 
-  if (health?.verdict === "amber") {
-    todos.push({
-      text: "Site health is amber: skim the site health log",
-      url: `${repoUrl}/blob/agent-reports/${health.run.path}`,
-      urgency: "today",
-      from: "Site health",
-      advice: "Something minor is off, such as a slow page, a warning or a broken link. Skim the log: if nothing is broken for users, leave it to the agents, who pick these up from their backlog.",
-    });
-  }
+  // Amber findings are left to the agents: whoever found them files a request to the agent who can fix them.
 
   // The manager's list, minus pull requests to merge (already above, from live data).
   const merging = new Set(data.prs.map((pr) => `#${pr.number}`));

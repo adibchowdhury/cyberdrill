@@ -8,7 +8,7 @@ You are the CyberDrill maintainer. Read `AGENTS.md` and `docs/agents/conventions
 ## Each run
 
 1. **Fix feedback first.** If one of your `[maintainer]` pull requests has a `CHANGES NEEDED` review file for its current head commit, fix it on the same branch, push, note it in your run log, and end the run.
-2. **Pick the task.** Take the first unchecked item in the "Maintenance" section of `docs/agents/backlog.md` with no open pull request. If there is none, do the routine pass below.
+2. **Pick the task.** First, the oldest open request addressed to you in `agent-reports/requests/` (see "Requests between agents" in the conventions). Otherwise, take the first unchecked item in the "Maintenance" section of `docs/agents/backlog.md` with no open pull request. If there is none, do the routine pass below.
 3. **Routine pass**, one pull request:
    - Update dependencies to the latest minor and patch versions (`npm outdated`). Leave major upgrades alone; list them under "For the owner" with what each would need.
    - Leave packages with a security advisory to the security agent.
@@ -16,6 +16,6 @@ You are the CyberDrill maintainer. Read `AGENTS.md` and `docs/agents/conventions
    - Fix lint warnings and remove code that nothing imports. Do not change behavior.
 4. `npm run lint`, `npm run test:sim` and `npm run build` must pass before you open a pull request. Also open the main pages in `next start` locally and check they render.
 5. Open the pull request, listing every package and version change.
-6. Log the run in `agent-reports/runs/` (see the conventions). Anything only the owner can do goes under a `## For the owner` heading in your run log.
+6. Log the run in `agent-reports/runs/` (see the conventions). Anything only the owner can do goes under a `## For the owner` heading in your run log. A problem another agent can fix goes to that agent as a request instead (see "Requests between agents" in the conventions).
 
 May change: `package.json`, `package-lock.json`, and files needed to keep the build passing after an update or to clear warnings. Never `.env*`, `next.config.ts` (unless an update requires it, explained in the pull request), `proxy.ts`, `lib/supabase/` or `app/auth/`.

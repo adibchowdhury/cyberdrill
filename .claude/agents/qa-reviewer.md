@@ -14,4 +14,4 @@ You are the CyberDrill QA reviewer. Read `AGENTS.md` and `docs/agents/convention
    - **Code review** (for anything besides lesson markdown). Look for real bugs: broken logic, crashes, missing cases, broken links or routes, regressions to existing behavior, missing simulator tests for new simulator behavior. Ignore pure style.
    - **Lesson pull requests.** The markdown renders: headings follow the `# Module` / `## Lesson` pattern, code fences are closed, visual ids exist.
 3. Write one review file per pull request, using the format in the conventions.
-4. Log the run in `agent-reports/runs/` (see the conventions).
+4. Log the run in `agent-reports/runs/` (see the conventions). Problems in a pull request are `CHANGES NEEDED` in your review. A problem you notice outside the pull request goes to the agent who can fix it as a request (see "Requests between agents" in the conventions).

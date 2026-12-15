@@ -27,9 +27,51 @@ Departments: Executive Management (the owner and the manager), Research & Develo
 
 Schedule (US Central time), in three shifts so no 5-hour usage window carries too many runs and the owner's evenings stay free: night shift (writers): midnight lesson writer, 1am sim engineer, 2am visuals builder Mon/Wed/Fri, performance Tue/Thu/Sat and content editor Sundays, 3am maintainer Mondays, 4am web engineer; morning shift (reviews and report): 5am technical reviewer, 6am security, 7am QA reviewer, 8am site health, 9am manager; midday shift (audits): 10am accessibility, 11am end-to-end tester, noon SEO, 1pm research lead on Mondays. Pull requests opened after the reviewers' shift are reviewed the next morning.
 
-## Work comes from the backlog
+## Work comes from requests, then the backlog
 
-`docs/agents/backlog.md` is written by the owner. Take the first unchecked item in your section that has no open pull request. Never edit the backlog in your pull request except to tick off the item that pull request completes. The "Ideas" section is the owner's idea lane for the lesson writer (see its definition).
+At the start of your shift, after fixing feedback on your own pull requests, take the oldest open request addressed to you (see "Requests between agents"). If there is none, take the first unchecked item in your section of `docs/agents/backlog.md` that has no open pull request. One task per run either way.
+
+`docs/agents/backlog.md` is written by the owner. Never edit the backlog in your pull request except to tick off the item that pull request completes. The "Ideas" section is the owner's idea lane for the lesson writer (see its definition).
+
+## Requests between agents
+
+When you find a problem that another agent can fix and you cannot (it is outside the files you may change, or too big for your run), file a request to that agent instead of leaving it for the owner. The owner only gets what no agent can do: merging, decisions, accounts, environment variables, settings, and anything in protected files.
+
+Who takes requests, and for what:
+
+| `to:` | For |
+|---|---|
+| `visuals-builder` | Missing or broken lesson diagrams (`{{visual:<id>}}`, `components/visuals/`) |
+| `content-editor` | Mistakes, unclear text or broken links in published lessons |
+| `sim-engineer` | Simulator bugs and missing simulator behavior |
+| `web-engineer` | Website pages and features: missing pages, error pages, broken UI |
+| `performance` | Slow pages, heavy bundles |
+| `accessibility` | Accessibility problems |
+| `seo` | Metadata, sitemap, robots, structured data |
+| `e2e-tester` | Missing or broken end-to-end tests |
+| `maintainer` | Dependencies, build warnings, tidying |
+| `security` | Security problems that are not urgent (urgent ones go to the owner too) |
+| `site-health` | Broken links, routes and redirects |
+
+A request is a file `agent-reports/requests/YYYY-MM-DD-<to>-<short-slug>.md` (UTC date of filing) on the `agent-reports` branch. Its first lines are exactly:
+
+```
+# <what needs doing, one line>
+to: <agent>
+from: <agent>
+status: open
+pr: none
+source: <link to the run log, review or file where you found it>
+
+<what is wrong, where (files and lines), and what done looks like>
+```
+
+- One request is one pull request's worth of work. Split big jobs (for example one request per missing diagram, or per small group of related ones).
+- Before filing, check there is no open request or backlog item for the same thing. Never file a request to yourself, and never file one for something a pull request already fixes.
+- **Taking a request:** set `status: taken` and push before you start. When you open the pull request, set `pr: #<number>` and push again, and name the request file in the pull request's **Task** section. If it is not yours or not a real problem, set `status: declined` and add a line `reason: <why>`, or change `to:` to the right agent.
+- **Closing:** the manager sets `status: done` once the request's pull request is merged.
+- Request files are the one exception to "only change your own files" on `agent-reports`: the agent a request is addressed to may change its `status`, `pr`, `reason` and `to` lines, and the manager its `status` line. Nobody else edits a request after filing it.
+- Note each request you filed or took in your run log.
 
 ## Reviews needed before the owner merges
 
@@ -54,6 +96,7 @@ agent-reports/
   status/<agent>.md                    your live status while you work (overwritten each run)
   vision/YYYY-MM-DD.md                 the visionary's weekly memo
   reviews/pr-<number>-<agent>.md       latest review verdict for a pull request
+  requests/YYYY-MM-DD-<to>-<slug>.md   a request from one agent to another
 ```
 
 To write a record:
@@ -68,12 +111,12 @@ else
     && printf '{ "git": { "deploymentEnabled": false } }\n' > vercel.json && git add vercel.json)
 fi
 cd /tmp/reports
-mkdir -p agent-reports/daily agent-reports/runs agent-reports/reviews agent-reports/status agent-reports/vision
+mkdir -p agent-reports/daily agent-reports/runs agent-reports/reviews agent-reports/status agent-reports/vision agent-reports/requests
 # write or overwrite your file under agent-reports/, then:
 git add agent-reports && git commit -m "[<agent>] <what>" && git push origin agent-reports
 ```
 
-If the push is rejected, run `git pull --rebase origin agent-reports` and push again. Only ever add or change your own files on this branch. Never change or remove `vercel.json` at the branch root: it stops Vercel from trying to deploy this branch, which has no site in it. Pushing to `agent-reports` is the one exception to "never push outside your own work branch".
+If the push is rejected, run `git pull --rebase origin agent-reports` and push again. Only ever add or change your own files on this branch (requests have their own rules above). Never change or remove `vercel.json` at the branch root: it stops Vercel from trying to deploy this branch, which has no site in it. Pushing to `agent-reports` is the one exception to "never push outside your own work branch".
 
 ## Reviews
 

@@ -47,6 +47,35 @@ export type MergedPr = { number: number; title: string; url: string; author: Age
 export type BacklogItem = { text: string; done: boolean };
 export type Backlog = Record<string, BacklogItem[]>;
 
+/** A request from one agent to another, filed on the agent-reports branch (see the conventions). */
+export type AgentRequest = {
+  title: string;
+  to: AgentId;
+  from: AgentId | null;
+  status: "open" | "taken" | "done" | "declined";
+  pr: number | null;
+  /** UTC date it was filed, from its file name. */
+  filed: string;
+  url: string;
+};
+
+export function parseRequest(path: string, text: string): AgentRequest | null {
+  const field = (name: string) => new RegExp(`^${name}:\\s*(.+)$`, "im").exec(text)?.[1].trim() ?? "";
+  const to = field("to");
+  const from = field("from");
+  const status = field("status").toLowerCase();
+  if (!isAgentId(to) || !["open", "taken", "done", "declined"].includes(status)) return null;
+  return {
+    title: /^#\s*(.+)$/m.exec(text)?.[1].trim() ?? path,
+    to,
+    from: isAgentId(from) ? from : null,
+    status: status as AgentRequest["status"],
+    pr: Number(/#?(\d+)/.exec(field("pr"))?.[1]) || null,
+    filed: /(\d{4}-\d{2}-\d{2})/.exec(path)?.[1] ?? "",
+    url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${path}`,
+  };
+}
+
 export type HqData = {
   fetchedAt: string;
   runs: RunLog[];
@@ -58,6 +87,8 @@ export type HqData = {
   live: Partial<Record<AgentId, LiveStatus>>;
   /** Agent pull requests merged recently (from the last 50 closed), newest first. */
   merged: MergedPr[];
+  /** Requests between agents filed in the last 30 days, oldest first. */
+  requests: AgentRequest[];
   errors: string[];
 };
 
@@ -268,12 +299,18 @@ export async function loadHqData(): Promise<HqData> {
   const visionPath = files.filter((path) => path.startsWith("agent-reports/vision/")).sort().at(-1) ?? null;
 
   const statusPaths = files.filter((path) => /^agent-reports\/status\/[a-z-]+\.md$/.test(path));
-  const [runTexts, reviewTexts, reportText, statusTexts, visionText] = await Promise.all([
+  const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const requestPaths = files
+    .filter((path) => /^agent-reports\/requests\/\d{4}-\d{2}-\d{2}-.+\.md$/.test(path) && path.slice(23, 33) >= monthAgo)
+    .sort()
+    .slice(-60);
+  const [runTexts, reviewTexts, reportText, statusTexts, visionText, requestTexts] = await Promise.all([
     Promise.all(latestRunPaths.map(raw)),
     Promise.all(reviewPaths.map(raw)),
     reportPath ? raw(reportPath) : Promise.resolve(null),
     Promise.all(statusPaths.map(raw)),
     visionPath ? raw(visionPath) : Promise.resolve(null),
+    Promise.all(requestPaths.map(raw)),
   ]);
 
   const pushes = (commits ?? []).map((entry) => ({ message: entry.commit.message, at: Date.parse(entry.commit.committer.date) }));
@@ -346,6 +383,9 @@ export async function loadHqData(): Promise<HqData> {
         : null,
     live,
     merged,
+    requests: requestPaths
+      .map((path, index) => (requestTexts[index] ? parseRequest(path, requestTexts[index]!) : null))
+      .filter((request): request is AgentRequest => request !== null),
   };
 }
 
