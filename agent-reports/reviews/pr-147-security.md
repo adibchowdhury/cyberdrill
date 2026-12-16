@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: faf72a1c9db87b85abd796636977a941bf7f684b
+commit: caf30de9af752062b6b2febba8893dd498ff144e
 
-- Markdown lesson only: no scripts, raw HTML, external links, secrets or dangerous advice without context. Placeholder shared secret (UseALongRandomSecret) is clearly an example, not a credential.
+- Lesson markdown and backlog tick only: no raw HTML, links or secrets. Password and credential advice is sound.

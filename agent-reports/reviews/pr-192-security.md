@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: 146b651220d206081f4b0b3b9e9789092732005b
+commit: d90a4b9337a6dc8f19d87356a6e3e56abffeac53
 
-- Lesson markdown and a backlog tick; only example hostnames on .local; no secrets.
-- No secrets, no dangerouslySetInnerHTML, no new dependencies, no auth files touched.
+- Lesson markdown and backlog tick only. RDP content warns against exposing 3389 and weak sign-in.

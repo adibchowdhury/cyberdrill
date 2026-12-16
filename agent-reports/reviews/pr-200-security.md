@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: 65f1ed0518a909c5b8e7c84133a7abf9313ade41
+commit: ca30011bbd320cc63f51a9bde11f4cd4f68c2aab
 
-- Diagram component only; no raw HTML, links, storage or network.
-- No secrets, no dangerouslySetInnerHTML, no new dependencies, no auth files touched.
+- New diagram component (static SVG/React, no network, storage, raw HTML or external links), one registry line and a visual tag in the lesson. No secrets or dependencies.
