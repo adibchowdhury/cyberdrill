@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-16T22:37:45Z
-updated: 2026-12-16T22:40:49Z
-finished: 2026-12-16T22:40:49Z
-task: Reviewed #337, aligned Terms tax wording in #303, IP audit
+# [legal-counsel] working
+started: 2026-12-16T23:37:42Z
+updated: 2026-12-16T23:37:42Z
+task: Choosing legal reviews and today's task
 
-- 2026-12-16T22:40:49Z Finished the run
+- 2026-12-16T23:37:42Z Started the run
