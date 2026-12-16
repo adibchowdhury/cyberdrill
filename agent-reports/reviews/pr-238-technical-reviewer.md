@@ -1,5 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: d8431a9e59b19a2580c726692f831754e644bfda
+commit: ccd063ec7ad7efa07b4fce7a922c4e39fdb407e9
 
-- Checked against docs/agents/diagram-standard.md: built on NetworkMap, two-dimensional layout, looping coloured traffic, no step text or controls, registered, lesson title and section structure unchanged, no check files touched. Linux module 8 lesson 3. Only stdout travels through a pipe and stderr goes to the terminal: correct (bash manual, Redirections and Pipelines). grep, sort, uniq -c is a valid pipeline. Top row is four devices but the terminal below and the stderr branch make it a real picture.
-- Nit: the file to grep arrow is a file read, not a pipe; harmless.
+Diagram is built on NetworkMap with a real two-dimensional layout, zones, looping coloured traffic, a legend and no step panels or controls. The visual id is registered in components/visuals/registry.ts and embedded in the matching lesson. No change to the diagram checks. Technically right: stdout of each command feeds the next stdin, stderr skips the pipe and goes to the terminal.

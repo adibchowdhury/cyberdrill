@@ -1,4 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: 2aa8b2b04b99aa3be9884bca02456d5ec3baa07a
+commit: 810983ee0350695cc2db717766b994020078b106
 
-- man-page-lookup: apropos searches the summary (whatis) index, man opens the page from /usr/share/man in a pager (less, q to quit). All correct per man-pages docs. NetworkMap, looping; registered and embedded; check files untouched.
+Diagram is built on NetworkMap with a real two-dimensional layout, zones, looping coloured traffic, a legend and no step panels or controls. The visual id is registered in components/visuals/registry.ts and embedded in the matching lesson. No change to the diagram checks. apropos searches the summary index and man opens the page from /usr/share/man in a pager (less, q to quit): correct.

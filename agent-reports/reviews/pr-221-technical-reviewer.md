@@ -1,4 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: 3400e7c6592ab8eea8e6960ae1cbf637a7d49575
+commit: 937f33a022fbc0c788f3539ad67fdc3a506b92d2
 
-- copy-vs-move: cp leaves the original and makes a second file; mv leaves one file at the destination (a rename on the same filesystem). Accurate for the lesson. NetworkMap, looping, no step text; registered and embedded; check files untouched.
+Diagram is built on NetworkMap with a real two-dimensional layout, zones, looping coloured traffic, a legend and no step panels or controls. The visual id is registered in components/visuals/registry.ts and embedded in the matching lesson. No change to the diagram checks. cp leaves the original, mv removes it from the source: correct.
