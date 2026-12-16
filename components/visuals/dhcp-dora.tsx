@@ -4,18 +4,22 @@ import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapT
 
 // A new laptop has no address. It broadcasts Discover; the server offers, the laptop requests, the server acknowledges.
 const nodes: MapNode[] = [
-  { id: "laptop", glyph: "laptop", label: "New laptop", detail: "no address yet", wide: { x: 90, y: 170 }, narrow: { x: 60, y: 70 } },
-  { id: "switch", glyph: "switch", label: "Switch", wide: { x: 300, y: 170 }, narrow: { x: 170, y: 150 } },
-  { id: "server", glyph: "server", label: "DHCP server", detail: "10.0.10.2", mono: true, wide: { x: 560, y: 170 }, narrow: { x: 170, y: 290 } },
+  { id: "laptop", glyph: "laptop", label: "New laptop", detail: "no address yet", wide: { x: 90, y: 90 }, narrow: { x: 60, y: 70 } },
+  { id: "pc", glyph: "laptop", label: "Other PC", detail: "10.0.10.20", mono: true, wide: { x: 90, y: 255 }, narrow: { x: 280, y: 70 } },
+  { id: "switch", glyph: "switch", label: "Switch", wide: { x: 310, y: 170 }, narrow: { x: 170, y: 200 } },
+  { id: "server", glyph: "server", label: "DHCP server", detail: "10.0.10.2", mono: true, wide: { x: 560, y: 95 }, narrow: { x: 60, y: 330 } },
+  { id: "router", glyph: "router", label: "Gateway", detail: "10.0.10.1", mono: true, wide: { x: 560, y: 250 }, narrow: { x: 280, y: 330 } },
 ];
 
 const links: MapLink[] = [
   { from: "laptop", to: "switch" },
+  { from: "pc", to: "switch" },
   { from: "switch", to: "server" },
+  { from: "switch", to: "router" },
 ];
 
 const zones: MapZone[] = [
-  { label: "Office network 10.0.10.0/24", tone: "lan", wide: { x: 14, y: 40, w: 672, h: 250 }, narrow: { x: 8, y: 8, w: 324, h: 380 } },
+  { label: "Office network 10.0.10.0/24", tone: "lan", wide: { x: 14, y: 30, w: 672, h: 285 }, narrow: { x: 8, y: 8, w: 324, h: 430 } },
 ];
 
 const flows: MapFlow[] = [
@@ -58,7 +62,7 @@ export function DhcpDora() {
       tags={tags}
       tables={tables}
       loop={13.4}
-      size={{ wide: [700, 330], narrow: [340, 410] }}
+      size={{ wide: [700, 340], narrow: [340, 460] }}
     />
   );
 }
