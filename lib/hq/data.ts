@@ -127,7 +127,7 @@ function writeCache(url: string, value: Cached) {
  * the next request asks "changed since?": an unchanged answer (304) does not count against the limit.
  * If GitHub refuses anyway, the last saved answer is used.
  */
-async function getJson<T>(url: string): Promise<T | null> {
+export async function getJson<T>(url: string): Promise<T | null> {
   const cached = typeof window === "undefined" ? null : readCache(url);
   const headers: Record<string, string> = { Accept: "application/vnd.github+json" };
   if (cached?.etag) headers["If-None-Match"] = cached.etag;
@@ -152,7 +152,7 @@ async function getJson<T>(url: string): Promise<T | null> {
   return body;
 }
 
-async function getText(url: string) {
+export async function getText(url: string) {
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) return null;
   return response.text();

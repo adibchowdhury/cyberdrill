@@ -1994,7 +1994,7 @@
               "deliverable": "A file server configured to the ticket's requirements and manageable remotely."
             }
           },
-          "launch": false,
+          "launch": true,
           "tier": "pro"
         },
         {
@@ -2006,7 +2006,7 @@
             "role installation",
             "feature management"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "prepare-a-server-for-its-new-roles",
@@ -2097,7 +2097,7 @@
             "trusts",
             "domain controllers"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "build-the-company-s-first-domain",
@@ -2199,7 +2199,7 @@
             "groups",
             "delegation"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "onboard-and-offboard-employees",
@@ -2298,7 +2298,7 @@
             "subnets",
             "Global Catalog"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "add-a-branch-office-domain-controller",
@@ -2390,7 +2390,7 @@
             "filtering",
             "loopback processing"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "standardize-workstations-with-group-policy",
@@ -2490,7 +2490,7 @@
             "reverse lookup",
             "dynamic updates"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "fix-name-resolution-across-the-company",
@@ -2591,7 +2591,7 @@
             "options",
             "failover"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "set-up-dhcp-for-a-new-floor",
@@ -2681,7 +2681,7 @@
             "quotas",
             "access-based enumeration"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "build-a-departmental-file-server",
@@ -2772,7 +2772,7 @@
             "queues",
             "permissions"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "centralize-the-office-printers",
@@ -2864,7 +2864,7 @@
             "enrollment",
             "revocation"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "issue-certificates-for-internal-services",
@@ -2956,7 +2956,7 @@
             "HTTPS",
             "logging"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "host-the-company-intranet",
@@ -3046,7 +3046,7 @@
             "licensing",
             "connection brokers"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "give-remote-staff-a-desktop",
@@ -3138,7 +3138,7 @@
             "imaging",
             "provisioning"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "image-twenty-new-laptops",
@@ -3227,7 +3227,7 @@
             "Windows Time Service",
             "domain time hierarchy"
           ],
-          "launch": false,
+          "launch": true,
           "tier": "pro",
           "project": {
             "slug": "fix-time-drift-breaking-logons",

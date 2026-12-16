@@ -14,6 +14,7 @@ import {
   Mail,
   Network,
   Power,
+  Rocket,
   ScrollText,
   Search,
   Trash2,
@@ -25,6 +26,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import { HQ_TIME_ZONE, agentInfo, type AgentId } from "@/lib/hq/agents";
 import type { AgentStatus, HqData } from "@/lib/hq/data";
 import { LIGHT_CSS, CalendarApp, CommandCenterApp, DocumentApp, MailApp, OrgChartApp, PerformanceApp, ProfileApp, TasksApp, UsageApp, type AppProps } from "./apps";
+import { LaunchProgressApp } from "./launch-app";
 import { buildDesktop, folderAt, type PcApp, type PcIcon, type PcItem } from "./files";
 
 const WALLPAPER = "/sim/wallpapers/default.png";
@@ -35,6 +37,7 @@ const ICONS: Record<PcIcon, { icon: LucideIcon; tint: string }> = {
   doc: { icon: FileText, tint: "text-[#2b579a]" },
   log: { icon: ScrollText, tint: "text-[#5c5c5c]" },
   command: { icon: LayoutDashboard, tint: "text-[#b45309]" },
+  launch: { icon: Rocket, tint: "text-[#c2410c]" },
   calendar: { icon: CalendarDays, tint: "text-[#0f6cbd]" },
   mail: { icon: Mail, tint: "text-[#0f6cbd]" },
   tasks: { icon: KanbanSquare, tint: "text-[#7c3aed]" },
@@ -54,6 +57,7 @@ function appIcon(app: PcApp): PcIcon {
     explorer: "folder",
     document: "doc",
     "command-center": "command",
+    launch: "launch",
     calendar: "calendar",
     mail: "mail",
     tasks: "tasks",
@@ -74,6 +78,8 @@ function appTitle(app: PcApp): string {
       return app.title;
     case "command-center":
       return "Command Center";
+    case "launch":
+      return "Launch Progress";
     case "calendar":
       return "Company Calendar";
     case "mail":
@@ -97,6 +103,7 @@ const SIZES: Partial<Record<PcApp["app"], [number, number]>> = {
   explorer: [820, 500],
   document: [820, 600],
   "command-center": [560, 640],
+  launch: [760, 680],
   calendar: [960, 560],
   mail: [980, 580],
   tasks: [1120, 580],
@@ -462,6 +469,8 @@ function WindowBody({ app, desktop, props, navigate }: { app: PcApp; desktop: Pc
       return <DocumentApp app={app} />;
     case "command-center":
       return <CommandCenterApp {...props} />;
+    case "launch":
+      return <LaunchProgressApp />;
     case "calendar":
       return <CalendarApp {...props} />;
     case "mail":
@@ -595,7 +604,7 @@ function Explorer({ path, desktop, onNavigate, onOpen }: { path: string[]; deskt
 
 /* ---------- taskbar and Start ---------- */
 
-const PINNED: PcApp[] = [{ app: "explorer", path: [] }, { app: "command-center" }, { app: "mail" }, { app: "calendar" }, { app: "tasks" }];
+const PINNED: PcApp[] = [{ app: "explorer", path: [] }, { app: "command-center" }, { app: "launch" }, { app: "mail" }, { app: "calendar" }, { app: "tasks" }];
 
 function Taskbar({
   windows,
