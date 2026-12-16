@@ -33,6 +33,10 @@ A lab lets you see what an attack or a misconfiguration looks like in the logs a
 
 A virtual machine (VM) is a complete computer running as software on your own. VMs let you run several operating systems at once, and snapshots let you undo any mistake.
 
+{{visual:isolated-lab}}
+
+The diagram shows a lab on a host-only network: the machines talk to each other, the analyst machine records a copy, and nothing gets out to the home network.
+
 ### Key ideas
 - A **hypervisor** runs virtual machines. **Type 2** hypervisors run on top of a normal operating system: VirtualBox, VMware Workstation, and Hyper-V on Windows Pro (turned on as a feature). **Type 1** hypervisors run directly on hardware, such as Proxmox VE or VMware ESXi, and suit a dedicated lab machine.
 - The **host** is your real computer. A **guest** is a virtual machine inside it.
