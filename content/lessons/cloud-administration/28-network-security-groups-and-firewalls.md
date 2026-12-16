@@ -154,7 +154,7 @@ az network nsg rule create --resource-group rg-net --nsg-name nsg-data --name al
 - Typing a server's IP address into a rule. When the server is rebuilt with a new address, the rule is wrong.
 - Allowing the `VirtualNetwork` tag and thinking it means "this subnet". It covers the whole virtual network and everything connected to it.
 - Forgetting to add the new server's NIC to its ASG, so it matches no rule.
-- Treating the `Internet` tag as "the bad part of the internet". It means everything outside the virtual network that is not an Azure-internal range.
+- Treating the `Internet` tag as "the bad part of the internet". It means the address space outside the virtual network that is reachable from the public internet, including Azure-owned public IP addresses.
 
 ### Key terms
 - **Service tag:** a Microsoft-maintained name for a set of IP ranges, used in rules.
@@ -234,7 +234,7 @@ NSGs and security groups look at addresses and ports. A cloud firewall is a mana
 - A firewall does not replace NSGs. Use them together: the firewall is the central control and egress filter, and NSGs are the close-in, per-subnet control.
 - **Azure Bastion** is the managed answer to remote admin access. It lets you reach a VM's RDP or SSH session from the portal over TLS on port 443, so the VM itself needs **no public IP and no open management port**. AWS offers **Systems Manager Session Manager**, which does the same without an open port.
 - Azure also has **just-in-time VM access** (in Microsoft Defender for Cloud), which opens a management port for one approved IP address for a limited time, then closes it.
-- Log what the controls decide. Turn on NSG flow logs or the firewall's logs so you can see what was blocked.
+- Log what the controls decide. Turn on virtual network flow logs (in Network Watcher) or the firewall's logs so you can see what was blocked. NSG flow logs are being retired in favour of virtual network flow logs.
 
 ### In practice
 - Create an Azure Bastion host for a virtual network. It needs a subnet named `AzureBastionSubnet`, and a public IP address for the Bastion itself:
