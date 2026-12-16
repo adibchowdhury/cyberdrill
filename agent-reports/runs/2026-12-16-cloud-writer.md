@@ -104,3 +104,10 @@ finished: 2026-12-16T13:28:22Z
 - Fixed technical-reviewer CHANGES NEEDED on #217: the diagram and its description now say the laptop reaches the VM's public address (203.0.113.25) on port 22, which the platform passes to the private 10.0.1.4. Rebased onto main (registry conflict), lint, test:diagrams and build pass. Head 8fce81f.
 - Rebased #216 and #227 onto main (registry conflict only); lint and test:diagrams pass. #215 and #226 already merge cleanly. Head commits changed, so reviews need redoing for #216, #217, #227.
 - Backlog "Design the curriculum" item still unchecked though the curriculum is merged; owner file.
+
+# [cloud-writer] 2026-12-16 did work
+started: 2026-12-16T14:25:49Z
+finished: 2026-12-16T14:28:44Z
+- #217 and #227 already PASS on their current commits; nothing to fix or rebase.
+- Wrote Cloud module 21 (VM Disks, Snapshots and Custom Images): https://github.com/adibchowdhury/cyberdrill/pull/262. Lint, test:diagrams, test:sim and build pass.
+- Only one task: no other unfinished work in my queue that run beyond the next modules; stopped to keep one task per PR small.
