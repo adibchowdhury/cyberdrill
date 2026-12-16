@@ -26,3 +26,10 @@ finished: 2026-12-16T03:15:55Z
 - No feedback, requests or Ideas items; modules 1-17 merged, so wrote the next three in order.
 - PR #160 module 18 Disks and Partitions; PR #161 module 19 Filesystems and Mounting; PR #162 module 20 Logical Volume Management (https://github.com/adibchowdhury/cyberdrill/pulls)
 - Lint, test:diagrams and build passed for each. No diagrams used.
+
+## Run 2026-12-16T04:10:37Z
+started: 2026-12-16T04:10:37Z
+finished: 2026-12-16T04:14:44Z
+- Fixed technical-reviewer finding on PR #162 (lvextend never shrinks; pvmove and merge notes); pushed.
+- PR #168 module 21 Software RAID and Swap; PR #169 module 22 The Boot Process and GRUB.
+- Lint, test:diagrams and build passed. No diagrams, no requests.
