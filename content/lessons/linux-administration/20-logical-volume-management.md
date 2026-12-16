@@ -152,7 +152,7 @@ sudo xfs_growfs /srv/app
 - Extending the logical volume and forgetting the filesystem, so `df` shows no change.
 - Giving `xfs_growfs` the device instead of the mount point.
 - Trying to extend when the volume group is full.
-- Using `-L 20G` when you meant `-L +20G`, which would set the total to 20 GiB and fail or shrink.
+- Using `-L 20G` when you meant `-L +20G`, which asks for a total size of 20 GiB. If the volume is already larger, `lvextend` refuses with an error; it never shrinks a volume (shrinking is `lvreduce` or `lvresize`, and is risky).
 
 ### Key terms
 - **lvextend**: grows a logical volume.
@@ -174,7 +174,7 @@ Shrinking is possible with some filesystems, but it carries real risk and usuall
 - Take a verified backup before any shrink. A mistake or a power cut mid-operation can corrupt the filesystem.
 - Often the better answer is not to shrink. Move the data to a new volume of the right size, or leave the extra space until it is needed.
 - Freed extents return to the volume group, where other volumes or `vgreduce` can use them. To remove a disk from a group, move its data first with `pvmove` and then run `vgreduce`.
-- `pvmove /dev/sdb1` moves the extents off a disk while the system is running, so you can retire a disk without downtime.
+- `pvmove /dev/sdb1` moves the extents off a disk while the system is running, so you can retire a disk without downtime, as long as the other physical volumes in the group have enough free extents to receive the data.
 
 ### In practice
 - Check how much data is used before shrinking, then shrink an unmounted ext4 volume to 30 GiB:
@@ -219,7 +219,7 @@ A snapshot freezes a view of a volume at one moment. It is useful for backups an
 - The volume group needs free extents for the snapshot. This is a reason to keep some space unallocated.
 - Use cases: take a consistent backup of a busy volume, then delete the snapshot; test an upgrade and roll back if it fails.
 - A snapshot on the same disks as the origin is not a backup. If the disk fails, both are lost. Copy the data to other storage.
-- **Merge** rolls the origin back to the snapshot: `lvconvert --merge`. The merge happens when the origin is next activated, which for a mounted volume means after unmounting it or after a reboot. The snapshot is removed once it is merged.
+- **Merge** rolls the origin back to the snapshot: `lvconvert --merge`. The merge happens when the origin is next activated, which for a mounted volume means after it is deactivated and activated again (for example, unmount and `lvchange -an` then `-ay`) or after a reboot. If the origin or snapshot is open, LVM defers the merge until then. The snapshot is removed once it is merged.
 - Snapshots slow writes to the origin while they exist, so remove them when you are done.
 - For a filesystem snapshot to be consistent, quiesce the application or unmount first if you can, or accept a crash-consistent copy.
 
