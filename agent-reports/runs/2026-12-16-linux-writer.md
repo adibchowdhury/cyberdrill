@@ -174,3 +174,10 @@ finished: 2026-12-16T22:12:37Z
 - Fixed technical review feedback on #321 (module 52): image name, --read-only example with tmpfs, Dockerfile vs Containerfile note.
 - Took request pipeline-streams-375px: opened https://github.com/adibchowdhury/cyberdrill/pull/332 (shorter zone label; e2e passes locally).
 - #319 and #320 passed all reviews, awaiting merge. Six-open-PR limit not reached, but no new module started this run.
+
+# [linux-writer] 2026-12-16 nothing to do
+started: 2026-12-16T23:10:45Z
+finished: 2026-12-16T23:11:15Z
+- 5 open PRs (#319, #320, #321, #332, #333); none conflict with main.
+- #321 has qa CHANGES NEEDED only for main's red e2e (pipeline-streams at 375px); no lesson change needed. Fix is open in #332/#333 (duplicates, both PASS); needs one merged, then #321 rebased/re-reviewed.
+- Started no new module: main is red, so new PRs would fail CI too. Waiting on merges.
