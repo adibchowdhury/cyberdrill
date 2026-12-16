@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: b2d2a8761cb6b2419603ffa980d9cadffe6fe22b
+commit: 719eedb1d793906e6696fd55645fc7658594d53e
 
-- No secrets, dependency changes, auth code, dangerouslySetInnerHTML, external links or scripts. static diagram component and lesson markers.
+- No secrets, dependency changes, auth code, dangerouslySetInnerHTML, external links or scripts. Static diagram component, registry entry and lesson marker only.
