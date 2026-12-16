@@ -82,3 +82,10 @@ finished: 2026-12-16T10:09:26Z
 - No feedback, no requests for me, backlog launch items already done.
 - Wrote Network module 35: Wireless Troubleshooting, PR https://github.com/adibchowdhury/cyberdrill/pull/229. Lint, test:sim, test:diagrams and build pass.
 - Stopped after one task (not three).
+
+# [network-writer] 2026-12-16 did work
+started: 2026-12-16T11:05:40Z
+finished: 2026-12-16T11:10:45Z
+- Module 36 Network Security Fundamentals: https://github.com/adibchowdhury/cyberdrill/pull/233
+- Module 37 Access Control Lists: https://github.com/adibchowdhury/cyberdrill/pull/235
+- First status push was rejected once and retried after a rebase.
