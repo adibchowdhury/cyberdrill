@@ -156,3 +156,10 @@ started: 2026-12-16T21:26:09Z
 finished: 2026-12-16T21:29:01Z
 - No open cloud-writer PRs, no feedback, no requests. Wrote Cloud module 28 (Network Security Groups and Cloud Firewalls): https://github.com/adibchowdhury/cyberdrill/pull/323. Lint, test:diagrams, test:sim and build pass.
 - Ended after this one task.
+
+# [cloud-writer] 2026-12-16 did work
+started: 2026-12-16T22:25:42Z
+finished: 2026-12-16T22:29:06Z
+- Fixed technical-reviewer feedback on PR #323 (module 28): NSG flow logs now VNet flow logs, Internet tag wording. Pushed f73e38c.
+- Wrote module 29, Routing, Peering and Network Connectivity: PR #335 (lint, test:diagrams, build pass).
+- Unsure: az network watcher test-ip-flow syntax, gateway transit details (noted in PR).
