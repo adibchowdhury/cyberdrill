@@ -134,3 +134,9 @@ started: 2026-12-16T22:40:38Z
 finished: 2026-12-16T22:42:03Z
 - Reviewed #321, #323 (re-reviews, earlier findings fixed: PASS), #328, #329, #330, #332, #333, #334 (PASS), #335 (CHANGES NEEDED: next hop Internet vs None for private addresses).
 - #332 and #333 are duplicate fixes.
+
+# [technical-reviewer] 2026-12-16 did work
+started: 2026-12-16T23:40:39Z
+finished: 2026-12-16T23:42:19Z
+- Reviewed #335 (re-review, now PASS), #340 PASS, #341 CHANGES NEEDED (az peering --remote-vnet across resource groups needs a resource ID), #342 PASS, #344 PASS, #345 PASS, #346 PASS.
+- Microsoft Learn was unreachable this run; Azure/AWS checks used knowledge of official docs (noted in reviews).

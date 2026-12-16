@@ -1,6 +1,6 @@
-[technical-reviewer] verdict: CHANGES NEEDED
-commit: aaa1b0f6645668ab9fef2246725f261e4c342f06
+[technical-reviewer] verdict: PASS
+commit: 7db02e5a250c2ac6b167f17e311cd5dd5cf060f9
 
-- content/lessons/cloud-administration/29-routing-peering-and-vnet-connectivity.md, lesson 5 Key ideas (last-but-one bullet): 'A next hop of Internet for a private address means the destination is not in any peered or local range' is wrong and contradicts lesson 1. Azure's default system routes send unused private ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10) to None, so a private address outside every VNet and peering shows next hop None. Internet appears for public addresses (or if a UDR sends the traffic there). Reword, and explain None as a possible cause of 'no peering or range covers this address' as well as a UDR drop. Source: Microsoft Learn, Virtual network traffic routing.
-- Lesson 5 In practice sample record: 'Next hop: VNetPeering'. Confirm the string Network Watcher show-next-hop really returns for peered traffic; if not certain, write 'next hop is the peered virtual network (not Internet or None)' instead.
-- Everything else checked and correct: system routes, route precedence (UDR over BGP over system), one route table per subnet, next hop types, IP forwarding, peering non-transitive, Initiated vs Connected, gateway transit and use remote gateways, az and PowerShell commands, AWS peering and route steps, Transit Gateway. Titles, sections and JSON match.
+- Both earlier findings are fixed (only lesson 5 changed, 2 lines). Next hop None is now explained as a UDR to None or the default system route for unused private ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10); Internet is for public addresses or a UDR. This matches Microsoft Learn, Virtual network traffic routing, and lesson 1.
+- The sample record no longer quotes the unverified "VNetPeering" string; it says the next hop is the peered virtual network (not Internet or None).
+- Rest of the lesson unchanged from the first review, which found it correct.
