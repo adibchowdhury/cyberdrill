@@ -1,4 +1,5 @@
 [qa-reviewer] verdict: PASS
-commit: dddc3681b83d2dda6a52484026beccaa9b1c84f5
+commit: f73e38c412c1b6e2d1511f2aa2fc26b736dac515
 
-CI (Lint, test and build) passed on this commit. Rules: title, branch, base main, one task, description with Task / What changed / Unsure about, and only files the author may change. Lesson markdown: heading pattern matches the curriculum JSON (module title and all 5 lesson titles), code fences are balanced. No visual ids used.
+- CI passed on this (new) head commit. Rules OK, one lesson file.
+- Lesson: '# Module 28' heading, 5 lessons matching the JSON titles, fences balanced, no visual ids.

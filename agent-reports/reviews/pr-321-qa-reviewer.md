@@ -1,4 +1,5 @@
-[qa-reviewer] verdict: PASS
-commit: 94104578cb26fb2d2141651699db7d4d8da2edde
+[qa-reviewer] verdict: CHANGES NEEDED
+commit: d35e49194a26f07a7b88e60400b37fe013a0acda
 
-CI (Lint, test and build) passed on this commit. Rules: title, branch, base main, one task, description with Task / What changed / Unsure about, and only files the author may change. Lesson markdown: heading pattern matches the curriculum JSON (module title and all 5 lesson titles), code fences are balanced. No visual ids used.
+- CI failed: e2e pipeline-streams at 375px (main is red on this; fixed by #333/#332). Rebase once that merges; no lesson change needed.
+- Lesson otherwise OK: '# Module 52', 5 lessons match JSON, fences balanced.

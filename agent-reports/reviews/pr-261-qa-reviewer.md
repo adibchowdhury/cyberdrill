@@ -1,6 +1,5 @@
-[qa-reviewer] verdict: PASS
-commit: 23a9d8b6ff729678aa36a27821fd2f85878ad36f
+[qa-reviewer] verdict: CHANGES NEEDED
+commit: 848ee4d1d51a433e7623896a88b0ea9c041aa4bf
 
-- CI passed on this commit (lint, sim tests, diagrams, build). Title, branch, base main, description (Task, What changed, Unsure about) are correct; the description notes it replaces an earlier PR rebuilt on current main.
-- Only files under lib/sim, components/sim, the curriculum wiring and the backlog tick changed, which sim-engineer may change.
-- New simulator behavior has new tests in lib/sim/run-sim-tests.ts. No bug found in the changed logic by reading; the Unsure about items are factual wording points, not defects.
+- CI failed: e2e pipeline-streams at 375px (main is red on this; fixed by #333/#332). Rebase once that merges.
+- Code looked sound: install/uninstall tree logic, Get-WindowsFeature in a pipeline, Out-File, and 7 new sim tests. The description says '175 pass' in one line and '239' in another; please state the correct count after the rebase.
