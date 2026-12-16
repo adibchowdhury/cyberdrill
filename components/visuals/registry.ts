@@ -63,5 +63,6 @@ export const visualRegistry: Record<string, ComponentType> = {
   "boot-chain": load(() => import("./boot-chain").then((mod) => mod.BootChain)),
   "linux-lab-layout": load(() => import("./linux-lab-layout").then((mod) => mod.LinuxLabLayout)),
   "one-api-three-tools": load(() => import("./one-api-three-tools").then((mod) => mod.OneApiThreeTools)),
+  "layered-physical-access": load(() => import("./layered-physical-access").then((mod) => mod.LayeredPhysicalAccess)),
   "locks-and-tags": load(() => import("./locks-and-tags").then((mod) => mod.LocksAndTags)),
 };
