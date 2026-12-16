@@ -1,7 +1,6 @@
-# [linux-writer] finished
-started: 2026-12-16T00:10:48Z
-updated: 2026-12-16T00:11:06Z
-finished: 2026-12-16T00:11:06Z
-task: Fixed technical-review feedback on PR #123 (sudo module)
+# [linux-writer] working
+started: 2026-12-16T01:10:48Z
+updated: 2026-12-16T01:10:48Z
+task: Writing Linux module 13: Package Management
 
-- 2026-12-16T00:11:06Z Pushed fix to PR #123
+- 2026-12-16T01:10:48Z Started the run; picked Linux module 13 (next with no lesson file)
