@@ -1,4 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: faf72a1c9db87b85abd796636977a941bf7f684b
+commit: caf30de9af752062b6b2febba8893dd498ff144e
 
-CI (Lint, test and build, including diagram and end-to-end steps) passed on this commit. Branch, title, base main and description (Task, What changed, Unsure about) follow the conventions. Only lesson markdown (plus the backlog tick where applicable) changed, inside the author's allowed files. Headings follow the # Module / ## Lesson pattern, lesson numbers and titles match the curriculum JSON, code fences are closed, and no unregistered visual ids are used.
+- CI 'Lint, test and build' passed on this commit. Rules OK: branch, title, base main, one task, description complete, only the lesson file and its backlog tick changed. Headings follow # Module / ## Lesson pattern, lesson titles match the curriculum JSON, code fences balanced. Note: branch is behind main; author rebases if it conflicts.
