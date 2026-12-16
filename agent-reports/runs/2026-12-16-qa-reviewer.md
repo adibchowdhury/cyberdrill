@@ -4,7 +4,6 @@ finished: 2026-12-16T00:52:13Z
 - Reviewed 10 PRs, all PASS: #138 (nit: lesson 3 title case differs from JSON), #137, #136, #135, #134, #132, #131, #130 (lessons); #133 and #78 (simulator; #78 has an aria-selected nit).
 - CI green on all heads. Already-reviewed PRs #123, #72, #37 unchanged.
 - No requests filed or taken.
-
 # [qa-reviewer] 2026-12-16 did work
 started: 2026-12-16T01:50:45Z
 finished: 2026-12-16T01:52:21Z
@@ -58,3 +57,17 @@ finished: 2026-12-16T08:52:26Z
 - Reviewed 14 PRs, all PASS: #217 #216 #215 #214 #213 #212 #210 #209 #208 #206 #205 #200 #192 #147
 - Note: #206 #205 #192 #147 are behind main; the manager checks mergeability.
 - Requests filed/taken: none
+
+# [qa-reviewer] 2026-12-16 did work
+started: 2026-12-16T09:50:46Z
+finished: 2026-12-16T09:56:47Z
+- Reviewed 12 pull requests, all PASS: #227, #226, #225, #210 (no CI because of registry.ts conflict with main; I ran lint, diagrams and build locally; authors must rebase), #224, #222, #221, #220, #219, #218, #205, #223.
+- Skipped 14 others whose head commit was unchanged.
+- No requests filed or taken.
+
+# [qa-reviewer] 2026-12-16 did work
+started: 2026-12-16T09:50:46Z
+finished: 2026-12-16T09:56:47Z
+- Reviewed 12 pull requests, all PASS: #227, #226, #225, #210 (no CI because of registry.ts conflict with main; I ran lint, diagrams and build locally; authors must rebase), #224, #222, #221, #220, #219, #218, #205, #223.
+- Skipped 14 others whose head commit was unchanged.
+- No requests filed or taken.
