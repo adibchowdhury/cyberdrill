@@ -47,5 +47,6 @@ export const visualRegistry: Record<string, ComponentType> = {
   "network-host-split": load(() => import("./network-host-split").then((mod) => mod.NetworkHostSplit)),
   "address-classifier": load(() => import("./address-classifier").then((mod) => mod.AddressClassifier)),
   "local-or-gateway": load(() => import("./local-or-gateway").then((mod) => mod.LocalOrGateway)),
+  "cloud-on-demand": load(() => import("./cloud-on-demand").then((mod) => mod.CloudOnDemand)),
   "traffic-types": load(() => import("./traffic-types").then((mod) => mod.TrafficTypes)),
 };
