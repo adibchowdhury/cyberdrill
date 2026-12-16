@@ -14,6 +14,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "path-search": load(() => import("./path-search").then((mod) => mod.PathSearch)),
   "powershell-pipeline": load(() => import("./powershell-pipeline").then((mod) => mod.PowershellPipeline)),
   "junction-hard-link": load(() => import("./junction-hard-link").then((mod) => mod.JunctionHardLink)),
+  "storage-spaces-mirror": load(() => import("./storage-spaces-mirror").then((mod) => mod.StorageSpacesMirror)),
   "network-request-path": load(() => import("./network-request-path").then((mod) => mod.NetworkRequestPath)),
   "lan-wan-map": load(() => import("./lan-wan-map").then((mod) => mod.LanWanMap)),
   packetization: load(() => import("./packetization").then((mod) => mod.Packetization)),
