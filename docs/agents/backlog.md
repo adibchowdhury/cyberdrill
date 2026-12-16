@@ -13,7 +13,7 @@ The target for the first paid version of CyberDrill, set by the owner on 2026-12
 | Mon Jan 4 | The owner has chosen plans and prices and set up the payment provider; subscription work starts |
 | Mon Jan 11 | **Content freeze.** Launch lessons, diagrams and simulations merged. After this, agents fix problems in launch content only; nothing new goes in |
 | Fri Jan 15 | Subscriptions, saved progress and Terms and Privacy done; final checks of every launch page |
-| Mon Jan 18 | **Public release** |
+| Mon Jan 18 | **Public release** at the latest; it happens as soon as payments work |
 
 **In the first version**
 - All five paths, each with its own curriculum developer:
@@ -29,28 +29,30 @@ The target for the first paid version of CyberDrill, set by the owner on 2026-12
 
 ## Owner launch work
 
+When an item is ticked, end it with `(done YYYY-MM-DD)`. The owner's Launch Progress app forecasts the launch date from how fast these items get done.
+
 Everything the launch needs that only the owner can do or approve, built by the owner with Claude. Agents never take these items and never change payments, subscriptions or accounts; Rosa reviews the pull requests. Tick an item when its pull request is merged or the decision is made. The Launch Progress app counts this section.
 
 **Decisions (by Mon Jan 4)**
-- [x] Review and merge the Linux Administration, Cybersecurity and Cloud Administration curricula.
-- [x] Choose the plans and prices: one plan, CyberDrill Pro, at $9.99 a month or $99 a year (decided 2026-12-16).
-- [x] No free trial and no launch offer: the free tier is the trial (decided 2026-12-16).
-- [x] Free tier: phase 1 of every path (its lessons, diagrams, projects and simulations) is free; everything after phase 1 needs Pro (decided 2026-12-16).
-- [x] Payment provider: Stripe Managed Payments, so Stripe is the seller of record and handles sales tax, VAT, fraud and chargebacks; checkout uses Stripe's hosted Checkout (decided 2026-12-16).
-- [x] A free account is needed for everything: visitors see the path and module outlines, and reading a lesson or opening a project asks them to sign up (decided 2026-12-16).
-- [x] The Interview Academy is all Pro (decided 2026-12-16).
-- [x] Refunds: cancel anytime, no refunds; Pro stays active until the end of the period already paid (decided 2026-12-16).
+- [x] Review and merge the Linux Administration, Cybersecurity and Cloud Administration curricula. (done 2026-12-16)
+- [x] Choose the plans and prices: one plan, CyberDrill Pro, at $9.99 a month or $99 a year (done 2026-12-16).
+- [x] No free trial and no launch offer: the free tier is the trial (done 2026-12-16).
+- [x] Free tier: phase 1 of every path (its lessons, diagrams, projects and simulations) is free; everything after phase 1 needs Pro (done 2026-12-16).
+- [x] Payment provider: Stripe Managed Payments, so Stripe is the seller of record and handles sales tax, VAT, fraud and chargebacks; checkout uses Stripe's hosted Checkout (done 2026-12-16).
+- [x] A free account is needed for everything: signed-out visitors cannot open path, module, lesson or project pages (done 2026-12-16).
+- [x] The Interview Academy is all Pro (done 2026-12-16).
+- [x] Refunds: cancel anytime, no refunds; Pro stays active until the end of the period already paid (done 2026-12-16).
 - [ ] Open the Stripe account, turn on Managed Payments (Stripe reviews the business), and keep the test and live keys out of the repository.
 
 **Payments and subscriptions (by Fri Jan 15)**
-- [x] Pricing page: CyberDrill Pro at $9.99 a month or $99 a year, what it includes, and what is free. Its Pro button says "Available Jan 18" until checkout works.
-- [x] Mark each module free or Pro in every curriculum (`"tier"`): phase 1 free, everything after it Pro.
-- [x] Sign-in gate: signed-out visitors cannot open path, module, lesson or project pages; they are sent to log in, then back. Only the public pages are in the sitemap. The /projects catalog shows them titles only.
+- [x] Pricing page: CyberDrill Pro at $9.99 a month or $99 a year, what it includes, and what is free. Its Pro button says "Coming soon" until checkout works. (done 2026-12-16)
+- [x] Mark each module free or Pro in every curriculum (`"tier"`): phase 1 free, everything after it Pro. (done 2026-12-16)
+- [x] Sign-in gate: signed-out visitors cannot open path, module, lesson or project pages; they are sent to log in, then back. Only the public pages are in the sitemap. The /projects catalog shows them titles only. (done 2026-12-16)
 - [ ] Checkout: from the pricing page or sign-up to a paid subscription, using the provider's hosted checkout.
 - [ ] Subscription records: the provider's webhooks keep each account's plan, status and renewal date in Supabase.
-- [x] Paywall on paid lessons: a free account sees a Pro notice instead of the lesson; phase 1 stays open. Pro is decided in `lib/access.ts`.
-- [x] Paywall on paid simulations and projects.
-- [x] Paywall on the Interview Academy (all Pro).
+- [x] Paywall on paid lessons: a free account sees a Pro notice instead of the lesson; phase 1 stays open. Pro is decided in `lib/access.ts`. (done 2026-12-16)
+- [x] Paywall on paid simulations and projects. (done 2026-12-16)
+- [x] Paywall on the Interview Academy (all Pro). (done 2026-12-16)
 - [ ] Add your own account id (and any reviewers') to `CYBERDRILL_PRO_USER_IDS` in Vercel's environment settings, so you can open Pro content before subscriptions exist. Your id is on the Supabase Authentication page; never put it in the repository.
 - [ ] Make `lib/access.ts` also give Pro to accounts with an active subscription, once subscription records exist.
 - [ ] Pricing page: turn the Pro button into checkout once Stripe works.

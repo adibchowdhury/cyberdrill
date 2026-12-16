@@ -51,9 +51,23 @@ export type LaunchArea = {
   parts?: { title: string; done: number; total: number; items?: { text: string; done: boolean }[] }[];
 };
 
+/** When the site launches: as soon as the owner's launch tasks are done, and no later than the release date. */
+export type LaunchForecast = {
+  at: number;
+  /** "pace": forecast from dated, finished tasks; "deadline": too few to measure, so the release date; "ready": all done. */
+  basis: "pace" | "deadline" | "ready";
+  done: number;
+  total: number;
+  /** Tasks finished a day over the measured window, when basis is "pace". */
+  perDay: number | null;
+  /** The pace finishes after the release date, so the release date is shown. */
+  late: boolean;
+};
+
 export type LaunchProgress = {
   fetchedAt: number;
   release: Milestone | null;
+  launch: LaunchForecast | null;
   milestones: Milestone[];
   areas: LaunchArea[];
   done: number;
@@ -98,7 +112,8 @@ export function parseLaunchDates(backlogText: string): { release: Milestone | nu
   return { release, milestones };
 }
 
-export type OwnerGroup = { title: string; due: number | null; items: { text: string; done: boolean }[] };
+export type OwnerItem = { text: string; done: boolean; doneAt: number | null };
+export type OwnerGroup = { title: string; due: number | null; items: OwnerItem[] };
 
 /** The owner's launch work: the "Owner launch work" section, in groups headed by bold lines such as "**Accounts (by Fri Jan 15)**". */
 export function parseOwnerWork(backlogText: string, releaseAt: number | null): OwnerGroup[] {
@@ -122,9 +137,37 @@ export function parseOwnerWork(backlogText: string, releaseAt: number | null): O
     const item = /^\s*-\s+\[( |x|X)\]\s+(.+)$/.exec(line);
     if (!item) continue;
     if (!groups.length) groups.push({ title: "Launch tasks", due: null, items: [] });
-    groups[groups.length - 1].items.push({ text: item[2].trim(), done: item[1] !== " " });
+    const done = item[1] !== " ";
+    const date = /\((?:done|decided) (\d{4})-(\d{2})-(\d{2})\)/.exec(item[2]);
+    const doneAt = done && date ? zonedMidnight(Number(date[1]), Number(date[2]) - 1, Number(date[3])) : null;
+    groups[groups.length - 1].items.push({ text: item[2].trim(), done, doneAt });
   }
   return groups.filter((group) => group.items.length);
+}
+
+const FORECAST_WINDOW_DAYS = 7;
+
+/**
+ * Forecasts launch from the owner's launch tasks: the tasks left, at the pace
+ * of dated tasks finished over the last week (or since the first one, if longer
+ * ago). Never later than the release date.
+ */
+export function forecastLaunch(groups: OwnerGroup[], releaseAt: number | null, now: number): LaunchForecast | null {
+  const items = groups.flatMap((group) => group.items);
+  if (!items.length) return releaseAt === null ? null : { at: releaseAt, basis: "deadline", done: 0, total: 0, perDay: null, late: false };
+  const done = items.filter((item) => item.done).length;
+  const total = items.length;
+  if (done === total) return { at: now, basis: "ready", done, total, perDay: null, late: false };
+  const dated = items.map((item) => item.doneAt).filter((at): at is number => at !== null && at <= now);
+  const fallback = releaseAt === null ? null : { at: releaseAt, basis: "deadline" as const, done, total, perDay: null, late: false };
+  if (dated.length < 2) return fallback;
+  const windowDays = Math.max(FORECAST_WINDOW_DAYS, (now - Math.min(...dated)) / DAY);
+  const recent = dated.filter((at) => at >= now - windowDays * DAY).length;
+  const perDay = recent / windowDays;
+  if (!perDay) return fallback;
+  const at = now + ((total - done) / perDay) * DAY;
+  if (releaseAt !== null && at > releaseAt) return { at: releaseAt, basis: "pace", done, total, perDay, late: true };
+  return { at, basis: "pace", done, total, perDay, late: false };
 }
 
 type Module = { number: number; title: string; launch?: boolean };
@@ -281,6 +324,7 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
   return {
     fetchedAt: now,
     release,
+    launch: forecastLaunch(ownerGroups, release?.at ?? null, now),
     milestones,
     areas,
     done: areas.reduce((sum, area) => sum + area.done, 0),
