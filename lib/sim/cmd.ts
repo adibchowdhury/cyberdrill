@@ -6,6 +6,7 @@ import { cmdNotRecognized, formatCmdDate, formatNumber, padLeft } from "./format
 import { applyFs, childrenOf, cmdFsError, driveOf, listingError, lookup, normalizePath, readContent } from "./fs";
 import { regCommand } from "./registry";
 import { hasProcesses, tasklistCommand, taskkillCommand } from "./processes";
+import { remotingStep } from "./remoting";
 import { icaclsAce } from "./security";
 import { runNet, runSc } from "./services";
 import { runSchtasks, runWevtutil } from "./tasks";
@@ -61,6 +62,8 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
     const result = first === "tasklist" ? tasklistCommand(state, rest) : taskkillCommand(state, rest);
     return { cwd, lines: result.lines, actions: result.stop.map((pid) => ({ type: "proc.stop" as const, pid })), clear: false, exit: false };
   }
+  const remote = state.remoting && /^winrm(\.cmd)?\b/i.test(statement.trim()) ? remotingStep(state, statement) : null;
+  if (remote) return { cwd, lines: remote.lines, actions: [], clear: false, exit: false, state: remote.state, confirm: remote.confirm };
   const parsed = parseCommand(statement);
   if (!parsed) return { cwd, lines: [] as string[], actions: [], clear: false, exit: false };
   const command = parsed.command.toLowerCase();

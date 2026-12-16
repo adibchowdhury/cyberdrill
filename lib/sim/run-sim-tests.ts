@@ -2661,6 +2661,132 @@ test("driver project common mistakes do not pass", () => {
   assert.equal(display.drivers?.devices[0].driver, "oem17.inf");
 });
 
+const REMOTE_PROJECT = ["windows-administration", "core-systems-administration", "remote-administration", "manage-servers-without-leaving-your-desk"] as const;
+
+function remoteMachine() {
+  const project = findSimProject(...REMOTE_PROJECT);
+  assert.ok(project);
+  return { project, state: project.machine.create() };
+}
+
+const RD_KEY = "HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server";
+const NLA_PATH = `${RD_KEY}\\WinStations\\RDP-Tcp`;
+
+function enableRdp(state: MachineState) {
+  let next = psRun(state, `Set-ItemProperty -Path '${RD_KEY}' -Name fDenyTSConnections -Value 0`).state;
+  next = psRun(next, `Set-ItemProperty -Path '${NLA_PATH}' -Name UserAuthentication -Value 1`).state;
+  return psRun(next, 'Enable-NetFirewallRule -DisplayGroup "Remote Desktop"').state;
+}
+
+test("remote administration project starts with nothing done", () => {
+  const { project, state } = remoteMachine();
+  assert.equal(state.hostname, "HQ-FS01");
+  assert.deepEqual(softwareStates(project, state), { rdp: false, remoting: false, rsat: false, scope: false });
+  assert.equal(state.registry[NLA_PATH].UserAuthentication, 0);
+  assert.match(psRun(state, "Get-Service WinRM").text, /Stopped/);
+});
+
+test("Test-WSMan fails until remoting is enabled, then answers", () => {
+  const { state } = remoteMachine();
+  assert.match(psRun(state, "Test-WSMan -ComputerName localhost").text, /The client cannot connect to the destination specified in the request/);
+  const on = psRun(state, "Enable-PSRemoting -Force").state;
+  const answer = psRun(on, "Test-WSMan localhost").text;
+  assert.match(answer, /ProductVendor\s+: Microsoft Corporation/);
+  assert.match(answer, /wsmid/);
+});
+
+test("Enable-PSRemoting -Force starts WinRM automatically, opens its firewall group and is repeatable", () => {
+  const { project, state } = remoteMachine();
+  const result = psRun(state, "Enable-PSRemoting -Force");
+  assert.match(result.text, /WinRM service started\./);
+  assert.match(result.text, /Created a WinRM listener on HTTP:\/\/\*/);
+  assert.equal(softwareStates(project, result.state).remoting, true);
+  assert.match(psRun(result.state, "Get-Service WinRM").text, /Running/);
+  assert.match(psRun(result.state, 'Get-NetFirewallRule -DisplayGroup "Windows Remote Management"').text, /Enabled\s+: True/);
+  assert.match(psRun(result.state, "Enable-PSRemoting -Force").text, /already set up/);
+  // The original machine did not change.
+  assert.equal(softwareStates(project, state).remoting, false);
+});
+
+test("Enable-PSRemoting without -Force asks first and changes nothing until confirmed", () => {
+  const { project, state } = remoteMachine();
+  const asked = ps(state, "C:\\", "Enable-PSRemoting");
+  assert.ok(asked.confirm);
+  assert.match(textOf(asked.lines), /Do you want to continue\?/);
+  assert.equal(softwareStates(project, asked.state).remoting, false);
+  assert.equal(softwareStates(project, reduce(asked.state, asked.confirm.action)).remoting, true);
+});
+
+test("winrm quickconfig works from cmd and PowerShell, and -q skips the question", () => {
+  const { project, state } = remoteMachine();
+  const asked = cmd(state, "C:\\", "winrm quickconfig");
+  assert.ok(asked.confirm);
+  assert.match(textOf(asked.lines), /Make these changes \[y\/n\]\?/);
+  assert.equal(softwareStates(project, asked.state).remoting, false);
+  const quiet = cmd(state, "C:\\", "winrm quickconfig -q");
+  assert.equal(softwareStates(project, quiet.state).remoting, true);
+  assert.match(textOf(cmd(quiet.state, "C:\\", "winrm quickconfig").lines), /already set up for remote management/);
+  assert.equal(softwareStates(project, psRun(state, "winrm quickconfig -q").state).remoting, true);
+});
+
+test("remoting is not done when only the service runs or the firewall is closed", () => {
+  const { project, state } = remoteMachine();
+  const started = psRun(psRun(state, "Set-Service -Name WinRM -StartupType Automatic").state, "Start-Service WinRM").state;
+  assert.equal(softwareStates(project, started).remoting, false);
+  const open = psRun(started, 'Enable-NetFirewallRule -DisplayGroup "Windows Remote Management"').state;
+  assert.equal(softwareStates(project, open).remoting, false);
+});
+
+test("Remote Desktop needs the registry value, NLA and the firewall group", () => {
+  const { project, state } = remoteMachine();
+  assert.equal(softwareStates(project, enableRdp(state)).rdp, true);
+  const noNla = psRun(psRun(state, `Set-ItemProperty -Path '${RD_KEY}' -Name fDenyTSConnections -Value 0`).state, 'Enable-NetFirewallRule -DisplayGroup "Remote Desktop"').state;
+  assert.equal(softwareStates(project, noNla).rdp, false);
+  const noFirewall = psRun(psRun(state, `Set-ItemProperty -Path '${RD_KEY}' -Name fDenyTSConnections -Value 0`).state, `Set-ItemProperty -Path '${NLA_PATH}' -Name UserAuthentication -Value 1`).state;
+  assert.equal(softwareStates(project, noFirewall).rdp, false);
+});
+
+test("Set-NetFirewallRule limits a group to a subnet and Get-NetFirewallAddressFilter shows it", () => {
+  const { state } = remoteMachine();
+  assert.match(psRun(state, 'Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Get-NetFirewallAddressFilter').text, /RemoteAddress : Any/);
+  const scoped = psRun(state, 'Set-NetFirewallRule -DisplayGroup "remote desktop" -RemoteAddress 10.0.50.0/24');
+  assert.equal(scoped.text, "");
+  assert.match(psRun(scoped.state, 'Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Get-NetFirewallAddressFilter').text, /RemoteAddress : 10\.0\.50\.0\/255\.255\.255\.0/);
+  assert.match(psRun(state, 'Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress banana').text, /Invalid remote address/);
+  assert.match(psRun(state, 'Set-NetFirewallRule -DisplayGroup "Nope" -RemoteAddress Any').text, /No MSFT_NetFirewallRule objects found/);
+});
+
+test("a host address inside the subnet is stored as the subnet, and a wrong subnet fails the check", () => {
+  const { project, state } = remoteMachine();
+  let ready = enableRdp(psRun(state, "Enable-PSRemoting -Force").state);
+  ready = psRun(ready, "Install-WindowsFeature RSAT").state;
+  const wrong = psRun(psRun(ready, 'Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress 10.0.60.0/24').state, 'Set-NetFirewallRule -DisplayGroup "Windows Remote Management" -RemoteAddress 10.0.50.0/24').state;
+  assert.equal(softwareStates(project, wrong).scope, false);
+  const half = psRun(ready, 'Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress 10.0.50.0/24').state;
+  assert.equal(softwareStates(project, half).scope, false);
+  const done = psRun(psRun(ready, 'Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress 10.0.50.7/24').state, 'Set-NetFirewallRule -DisplayGroup "Windows Remote Management" -RemoteAddress 10.0.50.0/255.255.255.0').state;
+  assert.deepEqual(softwareStates(project, done), { rdp: true, remoting: true, rsat: true, scope: true });
+});
+
+test("scoping a rule group that is turned off does not count", () => {
+  const { project, state } = remoteMachine();
+  const scoped = psRun(psRun(state, 'Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress 10.0.50.0/24').state, 'Set-NetFirewallRule -DisplayGroup "Windows Remote Management" -RemoteAddress 10.0.50.0/24').state;
+  assert.equal(softwareStates(project, scoped).scope, false);
+});
+
+test("remoting commands do nothing special on other machines", () => {
+  const state = createWindowsServer2025();
+  assert.match(psRun(state, "Enable-PSRemoting -Force").text, /not recognized/);
+  assert.match(psRun(state, "Test-WSMan localhost").text, /not recognized/);
+});
+
+test("RSAT installs through Install-WindowsFeature and is a task on its own", () => {
+  const { project, state } = remoteMachine();
+  const result = psRun(state, "Install-WindowsFeature RSAT");
+  assert.equal(softwareStates(project, result.state).rsat, true);
+  assert.equal(softwareStates(project, state).rsat, false);
+});
+
 void Promise.all(pending).then(() => {
   if (process.exitCode) process.exit(process.exitCode);
   console.log(`${passed} tests passed`);

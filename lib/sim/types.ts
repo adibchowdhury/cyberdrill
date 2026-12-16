@@ -192,6 +192,8 @@ export type Process = {
 export type FirewallGroup = {
   displayGroup: string;
   enabled: boolean;
+  // Who the rules in the group accept connections from. Missing means Any.
+  remoteAddress?: string;
 };
 
 export type NotepadPayload = {
@@ -488,6 +490,8 @@ export type MachineState = {
   features: Feature[];
   registry: Record<string, Record<string, string | number>>;
   firewall: FirewallGroup[];
+  // Present on machines where WinRM (PowerShell remoting) has to be switched on by the learner.
+  remoting?: { listener: boolean };
   services: Service[];
   // Local accounts that exist on the machine and their passwords (only set for projects that need them).
   localAccounts?: Record<string, string>;

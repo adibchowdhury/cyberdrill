@@ -8,6 +8,7 @@ import { configureNetworkingForANewOffice } from "./configure-networking-for-a-n
 import { configureAWorkstationToStandard } from "./configure-a-workstation-to-standard";
 import { findWhatIsSlowingTheServer } from "./find-what-is-slowing-the-server";
 import { fixTheDepartmentFolderPermissions } from "./fix-the-department-folder-permissions";
+import { manageServersWithoutLeavingYourDesk } from "./manage-servers-without-leaving-your-desk";
 import { organizeADepartmentDrive } from "./organize-a-department-drive";
 import { prepareAPcForWindows11 } from "./prepare-a-pc-for-windows-11";
 import { restoreConnectivityForADepartment } from "./restore-connectivity-for-a-department";
@@ -33,6 +34,7 @@ const projects: SimProject[] = [
   configureNetworkingForANewOffice,
   restoreConnectivityForADepartment,
   recoverFromABadDriverUpdate,
+  manageServersWithoutLeavingYourDesk,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {
