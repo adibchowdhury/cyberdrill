@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-16T21:35:39Z
-updated: 2026-12-16T21:36:08Z
-finished: 2026-12-16T21:36:08Z
-task: Applied reviewed learner_progress migration for PR #302
+# [accounts-ux] working
+started: 2026-12-16T22:05:24Z
+updated: 2026-12-16T22:05:24Z
+task: Choosing today's work from the backlog
 
-- 2026-12-16T21:36:08Z Applied migration, noted on PR #302
+- 2026-12-16T22:05:24Z Started the run
