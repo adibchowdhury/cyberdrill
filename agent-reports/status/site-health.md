@@ -1,6 +1,7 @@
-# [site-health] working
-started: 2026-12-16T17:55:39Z
-updated: 2026-12-16T17:55:39Z
-task: Checking main CI, deploy status and live site health
+# [site-health] finished
+started: 2026-12-16T17:55:35Z
+updated: 2026-12-16T17:55:52Z
+finished: 2026-12-16T17:55:52Z
+task: Main CI in progress, Vercel rate limited, live site blocked by proxy
 
-- 2026-12-16T17:55:39Z Started the run
+- 2026-12-16T17:55:52Z Checks done, run log written
