@@ -13,3 +13,7 @@ finished: 2026-12-16T20:40:46Z
 - Legal reviews: #302 (PASS, learner_progress migration), #313 (PASS, Stripe checklist docs). #303 is mine.
 - Task: backlog "Update the Privacy page". Opened https://github.com/adibchowdhury/cyberdrill/pull/315 (lint and build pass). Audited code: no analytics; Supabase, Stripe, Vercel; localStorage/IndexedDB keys.
 - Mailed owner: contact email, business name, lawyer review. Merge #315 after #302.
+
+## Run at 2026-12-16T21:40:12Z
+- No legal-file PRs needing review: #302 and #313 already have my PASS for their head commits; #303 is mine (QA and security PASS); #325 changes only docs.
+- Task: backlog "Legal counsel" renewal-law check. Pricing page fixed in PR https://github.com/adibchowdhury/cyberdrill/pull/326 (lint and build pass). Sign-up has no Terms/Privacy notice or 13+ statement: filed request to accounts-ux (requests/2026-12-16-accounts-ux-signup-terms-notice.md). Item left unticked until sign-up is done.

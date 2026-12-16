@@ -1,6 +1,7 @@
-# [legal-counsel] working
-started: 2026-12-16T21:37:49Z
-updated: 2026-12-16T21:37:49Z
-task: Choosing today's work from the backlog
+# [legal-counsel] finished
+started: 2026-12-16T21:37:47Z
+updated: 2026-12-16T21:40:12Z
+finished: 2026-12-16T21:40:12Z
+task: Pricing page renewal disclosure (PR #326) and sign-up request
 
-- 2026-12-16T21:37:49Z Started the run
+- Opened PR #326; filed request to accounts-ux for the sign-up notice
