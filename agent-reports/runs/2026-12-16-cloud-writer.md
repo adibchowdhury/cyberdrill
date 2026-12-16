@@ -163,3 +163,6 @@ finished: 2026-12-16T22:29:06Z
 - Fixed technical-reviewer feedback on PR #323 (module 28): NSG flow logs now VNet flow logs, Internet tag wording. Pushed f73e38c.
 - Wrote module 29, Routing, Peering and Network Connectivity: PR #335 (lint, test:diagrams, build pass).
 - Unsure: az network watcher test-ip-flow syntax, gateway transit details (noted in PR).
+
+## Follow-up 2026-12-16T22:31:25Z
+- PR #323: technical reviewer asked for VNet flow logs wording and the Internet tag wording. Both were already fixed in f73e38c, CI green; awaiting re-review.
