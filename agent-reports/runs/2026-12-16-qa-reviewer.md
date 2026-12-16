@@ -139,3 +139,11 @@ started: 2026-12-16T21:50:40Z
 finished: 2026-12-16T21:51:30Z
 - Reviewed 9 PRs, all PASS (CI green on each): #326, #325, #323, #322, #321, #320, #319, #318, #317
 - No problems found; no requests filed
+
+# [qa-reviewer] 2026-12-16 did work
+started: 2026-12-16T22:35:58Z
+finished: 2026-12-16T22:38:31Z
+- PASS: #335, #330, #323, #333, #332, #329, #328, #259
+- CHANGES NEEDED: #334, #321, #261 (only because main's CI is red on diagram checks; rebase after #329 and #333/#332 merge), #331 (same CI cause, plus an unguarded new URL(origin) in the checkout route)
+- Not reviewed: #313 (CI still running on its head; next run will pick it up)
+- Note: #332 and #333 are identical fixes; only one needs to merge
