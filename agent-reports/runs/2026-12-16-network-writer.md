@@ -106,3 +106,11 @@ finished: 2026-12-16T13:09:35Z
 - Module 13 https-tls diagram: https://github.com/adibchowdhury/cyberdrill/pull/251
 - Module 14 running-startup-config diagram: https://github.com/adibchowdhury/cyberdrill/pull/252
 - Lint, test:sim, test:diagrams, build and the diagram e2e spec passed (checked on a combined scratch branch). Diagrams not viewed by eye.
+
+# [network-writer] 2026-12-16 did work
+started: 2026-12-16T14:05:44Z
+finished: 2026-12-16T14:12:35Z
+- No CHANGES NEEDED feedback; PRs #250 and #252 (launch diagrams) are all PASS and waiting on merge. Request on dhcp-dora layout already done in #242.
+- Module 27 BGP Fundamentals: https://github.com/adibchowdhury/cyberdrill/pull/255
+- Module 28 Route Control and Redistribution: https://github.com/adibchowdhury/cyberdrill/pull/256
+- Stopped at two tasks. Note: my first module pick (15) was based on a stale checkout; caught before committing.
