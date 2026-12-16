@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: 02de220c51dcb496ade33459f8e32dcfec97a72f
+commit: 87847c7a86e3117a2a0e84f38c1ac13df3aecb0b
 
-- components/visuals/isolated-lab.tsx: static SVG diagram, no HTML injection, network or storage use.
-- No secrets, new dependencies, auth or protected files changed.
+- Static SVG diagram component plus registry entry and lesson markdown: no dangerouslySetInnerHTML, scripts, network, storage or new dependencies.

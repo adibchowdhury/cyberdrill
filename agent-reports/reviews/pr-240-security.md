@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: 5801be7d179c8b815cd7dd9bf3cfec346cb768b8
+commit: 46261b76671286a586829475ed00699c9f9d3c38
 
-- components/visuals/framework-to-evidence.tsx: static SVG diagram, no HTML injection, network or storage use.
-- No secrets, new dependencies, auth or protected files changed.
+- Static SVG diagram component plus registry entry and lesson markdown: no dangerouslySetInnerHTML, scripts, network, storage or new dependencies.

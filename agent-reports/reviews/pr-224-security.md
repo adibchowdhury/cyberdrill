@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 08ba334f719119552fec1cfbae378c04af895e9a
+commit: c6e480921c9d5089e8fe52423794704d1f5e6214
 
-- Static SVG diagram component plus a registry line and a visual tag in lesson markdown. No dangerouslySetInnerHTML, network, storage or new dependencies.
+- Static SVG diagram component plus registry entry and lesson markdown: no dangerouslySetInnerHTML, scripts, network, storage or new dependencies.
