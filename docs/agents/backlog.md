@@ -31,7 +31,7 @@ The target for the first paid version of CyberDrill, set by the owner on 2026-12
 
 When an item is ticked, end it with `(done YYYY-MM-DD)`. The owner's Launch Progress app forecasts the launch date from how fast these items get done.
 
-Everything the launch needs that only the owner can do or approve, built by the owner with Claude. Agents never take these items and never change payments, subscriptions or accounts; Rosa reviews the pull requests. Tick an item when its pull request is merged or the decision is made. The Launch Progress app counts this section.
+Everything the launch needs that only the owner can do or approve, built by the owner with Claude. Agents never take these items, except one tagged with their agent id (`[accounts-ux]`, `[legal-counsel]`, `[cpa]`), and never change payments or subscriptions; Rosa reviews the pull requests. Tick an item when its pull request is merged or the decision is made. The Launch Progress app counts this section.
 
 **Decisions (by Mon Jan 4)**
 - [x] Review and merge the Linux Administration, Cybersecurity and Cloud Administration curricula. (done 2026-12-16)
@@ -62,13 +62,35 @@ Everything the launch needs that only the owner can do or approve, built by the 
 - [ ] Switch to live keys, then make one real purchase and refund it.
 
 **Accounts (by Fri Jan 15)**
-- [ ] Save learner progress to the account in Supabase, and bring over existing browser progress at the first sign-in, so it follows the learner to every device.
-- [ ] Dashboard shows the learner's plan and their progress from the account.
-- [ ] Delete the account and its data from the account page.
+- [ ] [accounts-ux] Save learner progress to the account in Supabase, and bring over existing browser progress at the first sign-in, so it follows the learner to every device.
+- [ ] [accounts-ux] Dashboard shows the learner's plan and their progress from the account.
+- [ ] [accounts-ux] Delete the account and its data from the account page.
 
 **Legal (by Fri Jan 15)**
-- [ ] Update the Terms for paid subscriptions: billing, renewal, cancellation and refunds.
-- [ ] Update the Privacy page: the payment provider, and what is stored about each account.
+- [ ] [legal-counsel] Update the Terms for paid subscriptions: billing, renewal, cancellation and refunds.
+- [ ] [legal-counsel] Update the Privacy page: the payment provider, and what is stored about each account.
+
+## Accounts and UX
+
+- [ ] Read the Supabase security and performance advisors and fix every warning in the CyberDrill project with a reviewed migration (row level security on every table learners' data is in).
+- [ ] Walk the journey from the homepage to sign-up, email confirmation and the first phase 1 lesson on a phone and a desktop; fix what is confusing or broken.
+- [ ] When a free account reaches Pro content, the lock explains what Pro adds and how to get back to free lessons, with no dead ends.
+- [ ] Friendly errors and empty states for every account page: wrong password, expired reset link, unconfirmed email, no progress yet.
+
+## Legal counsel
+
+- [ ] Audit the Privacy page against what the code actually collects and stores (Supabase, Vercel, localStorage, IndexedDB, cookies, any analytics), and fix it.
+- [ ] Terms: acceptable use of the security training (only on systems you own or are authorised to test), no use under 13, trademarks belong to their owners, no job or certification guarantees.
+- [ ] Check the pricing page and sign-up for automatic-renewal law: renewal terms next to the button, easy cancellation, link to the Terms.
+- [ ] Check every page for marketing claims that are not true yet (numbers, testimonials, guarantees, "free").
+
+## Finance
+
+- [ ] Write `docs/finance/stripe-setup.md`: a checklist of every Stripe setting CyberDrill needs (product, two prices, customer portal, emails, statement descriptor, Managed Payments, payouts), with where each is in the Stripe Dashboard. No figures.
+- [ ] Mail the owner the steps to create a restricted Stripe key for the CPA, and to add it as `STRIPE_CPA_KEY` in the CPA's own cloud environment (never in the repository or in Vercel).
+- [ ] Once the key works: check the CyberDrill Pro product and prices against `lib/pricing.ts`, and set up the customer portal (cancel at period end, switch monthly and yearly, update card).
+- [ ] Write `docs/finance/tax-calendar.md`: US estimated tax dates, the 1099-K, records to keep, and what to ask a licensed CPA. Mail reminders two weeks before each date.
+- [ ] Write `docs/finance/costs.md`: each service the business uses, its plan, its published price and its limits, and when to upgrade.
 
 ## Ideas
 

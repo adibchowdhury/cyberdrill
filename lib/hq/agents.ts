@@ -15,10 +15,13 @@ export type AgentId =
   | "network-writer"
   | "linux-writer"
   | "cyber-writer"
-  | "cloud-writer";
+  | "cloud-writer"
+  | "accounts-ux"
+  | "legal-counsel"
+  | "cpa";
 
 /** The company's departments. Some have no agent yet; they are listed so the gaps stay visible. */
-export type DepartmentId = "executive" | "research" | "curriculum" | "engineering" | "qa" | "it-security" | "marketing" | "customer-success" | "finance";
+export type DepartmentId = "executive" | "research" | "curriculum" | "engineering" | "qa" | "it-security" | "legal" | "marketing" | "customer-success" | "finance";
 
 export const DEPARTMENTS: { id: DepartmentId; name: string; does: string }[] = [
   { id: "executive", name: "Executive Management", does: "Business strategy, planning and approvals: you and the manager." },
@@ -27,6 +30,7 @@ export const DEPARTMENTS: { id: DepartmentId; name: string; does: string }[] = [
   { id: "engineering", name: "Engineering", does: "Develops website features, simulations and projects." },
   { id: "qa", name: "Quality Assurance", does: "Tests functionality and verifies technical accuracy." },
   { id: "it-security", name: "IT & Security", does: "Infrastructure, security and system maintenance." },
+  { id: "legal", name: "Legal", does: "Terms, privacy, compliance and anything with legal risk." },
   { id: "marketing", name: "Marketing", does: "SEO, advertising and customer acquisition." },
   { id: "customer-success", name: "Customer Success", does: "User feedback and customer support." },
   { id: "finance", name: "Finance", does: "Revenue, expenses and operating costs." },
@@ -66,6 +70,8 @@ const EXPANDED_TEAM = Date.UTC(2026, 11, 14, 7, 30, 0);
 const AROUND_THE_CLOCK = Date.UTC(2026, 11, 15, 8, 0, 0);
 /** One curriculum developer per path. */
 const PATH_WRITERS = Date.UTC(2026, 11, 15, 9, 30, 0);
+/** Accounts and UX, legal counsel and the CPA joined. */
+const BUSINESS_TEAM = Date.UTC(2026, 11, 17, 6, 0, 0);
 
 export const AGENTS: AgentInfo[] = [
   { id: "lesson-writer", first: "Maya", name: "Windows curriculum developer", lane: "Lesson writer", department: "curriculum", role: "Windows Administration expert: writes its lesson modules and animated diagrams, and edits them on Sundays. Up to three tasks a run, every hour.", color: "#60a5fa", hour: 0, minute: 0, every: 1, since: AROUND_THE_CLOCK },
@@ -81,6 +87,9 @@ export const AGENTS: AgentInfo[] = [
   { id: "linux-writer", first: "Priya", name: "Linux curriculum developer", lane: "Linux writer", department: "curriculum", role: "Linux Administration expert: designs the path's curriculum, then writes its lessons and diagrams. Up to three tasks a run, every hour.", color: "#fb923c", hour: 0, minute: 10, every: 1, since: PATH_WRITERS },
   { id: "cyber-writer", first: "Omar", name: "Cybersecurity curriculum developer", lane: "Cyber writer", department: "curriculum", role: "Cybersecurity expert: designs the path's curriculum, then writes its lessons and diagrams. Up to three tasks a run, every hour.", color: "#a78bfa", hour: 0, minute: 20, every: 1, since: PATH_WRITERS },
   { id: "cloud-writer", first: "Lena", name: "Cloud curriculum developer", lane: "Cloud writer", department: "curriculum", role: "Cloud Administration expert: designs the path's curriculum, then writes its lessons and diagrams. Up to three tasks a run, every hour.", color: "#7dd3fc", hour: 0, minute: 25, every: 1, since: PATH_WRITERS },
+  { id: "accounts-ux", first: "Jordan", name: "Accounts and UX engineer", lane: "Accounts and UX", department: "customer-success", role: "Owns sign-up, sign-in, the dashboard, saved progress and the Supabase database behind them, and makes the whole site easy for learners. Up to three tasks a run, every hour.", color: "#f472b6", hour: 0, minute: 35, every: 1, since: BUSINESS_TEAM },
+  { id: "legal-counsel", first: "Nadia", name: "Legal counsel", lane: "Legal counsel", department: "legal", role: "Keeps the Terms, privacy policy, pricing and marketing lawful, and reviews pull requests that touch them, every hour. Not a licensed attorney.", color: "#94a3b8", hour: 0, minute: 37, every: 1, since: BUSINESS_TEAM },
+  { id: "cpa", first: "Felix", name: "CPA", lane: "Finance", department: "finance", role: "Owns the money side: the Stripe setup, subscription health, costs, tax dates and records, and mails you what only you can do, every hour. Not a licensed CPA.", color: "#facc15", hour: 0, minute: 33, every: 1, since: BUSINESS_TEAM },
 ];
 
 /** Agents whose pull requests change lesson content, and so also need the technical reviewer. */

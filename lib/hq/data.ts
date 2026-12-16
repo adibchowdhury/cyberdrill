@@ -76,6 +76,36 @@ export function parseRequest(path: string, text: string): AgentRequest | null {
   };
 }
 
+/** Mail from an agent to the owner, filed on the agent-reports branch (see "Mail to the owner" in the conventions). */
+export type OwnerMail = {
+  subject: string;
+  from: AgentId;
+  urgent: boolean;
+  open: boolean;
+  due: string | null;
+  /** UTC date it was sent, from its file name. */
+  sent: string;
+  text: string;
+  url: string;
+};
+
+export function parseMail(path: string, text: string): OwnerMail | null {
+  const field = (name: string) => new RegExp(`^${name}:\\s*(.+)$`, "im").exec(text)?.[1].trim() ?? "";
+  const from = field("from");
+  if (!isAgentId(from)) return null;
+  const due = /^\d{4}-\d{2}-\d{2}$/.exec(field("due"))?.[0] ?? null;
+  return {
+    subject: /^#\s*(.+)$/m.exec(text)?.[1].trim() ?? path,
+    from,
+    urgent: field("priority").toLowerCase() === "urgent",
+    open: field("status").toLowerCase() !== "done",
+    due,
+    sent: /(\d{4}-\d{2}-\d{2})/.exec(path)?.[1] ?? "",
+    text,
+    url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${path}`,
+  };
+}
+
 export type HqData = {
   fetchedAt: string;
   runs: RunLog[];
@@ -87,6 +117,8 @@ export type HqData = {
   merged: MergedPr[];
   /** Requests between agents filed in the last 30 days, oldest first. */
   requests: AgentRequest[];
+  /** Mail from agents to the owner, sent in the last 60 days. */
+  mail: OwnerMail[];
   errors: string[];
 };
 
@@ -301,12 +333,18 @@ export async function loadHqData(): Promise<HqData> {
     .filter((path) => /^agent-reports\/requests\/\d{4}-\d{2}-\d{2}-.+\.md$/.test(path) && path.slice(23, 33) >= monthAgo)
     .sort()
     .slice(-60);
-  const [runTexts, reviewTexts, reportText, statusTexts, requestTexts] = await Promise.all([
+  const twoMonthsAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const mailPaths = files
+    .filter((path) => /^agent-reports\/mail\/\d{4}-\d{2}-\d{2}-.+\.md$/.test(path) && path.slice(19, 29) >= twoMonthsAgo)
+    .sort()
+    .slice(-40);
+  const [runTexts, reviewTexts, reportText, statusTexts, requestTexts, mailTexts] = await Promise.all([
     Promise.all(latestRunPaths.map(raw)),
     Promise.all(reviewPaths.map(raw)),
     reportPath ? raw(reportPath) : Promise.resolve(null),
     Promise.all(statusPaths.map(raw)),
     Promise.all(requestPaths.map(raw)),
+    Promise.all(mailPaths.map(raw)),
   ]);
 
   const pushes = (commits ?? []).map((entry) => ({ message: entry.commit.message, at: Date.parse(entry.commit.committer.date) }));
@@ -374,6 +412,9 @@ export async function loadHqData(): Promise<HqData> {
     requests: requestPaths
       .map((path, index) => (requestTexts[index] ? parseRequest(path, requestTexts[index]!) : null))
       .filter((request): request is AgentRequest => request !== null),
+    mail: mailPaths
+      .map((path, index) => (mailTexts[index] ? parseMail(path, mailTexts[index]!) : null))
+      .filter((mail): mail is OwnerMail => mail !== null),
   };
 }
 

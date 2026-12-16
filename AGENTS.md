@@ -76,6 +76,7 @@ Old routes (`/careers`, `/jobs`, `/assessment`, `/training`, `/demonstrate`, `/h
 - Work on a new branch and open a pull request. Never commit or push to `main`, and never merge. The one exception: the manager merges agent pull requests that pass every review and check, as `docs/agents/conventions.md` ("Merging") describes.
 - One task per pull request. Stay in the files your task needs.
 - Do not edit `.env*` files, `next.config.ts`, `vercel.json`, `proxy.ts`, `lib/supabase/`, or `app/auth/` unless the task is specifically about them.
-- Never change Supabase settings, data or policies.
+- Never change Supabase settings, data or policies. The one exception is the accounts and UX agent (`.claude/agents/accounts-ux.md`), which applies reviewed migrations with the Supabase connector as its definition describes.
+- The repository is public. Never put financial figures, personal data or secrets in it, on the `agent-reports` branch or in mail to the owner.
 - Before opening a pull request, `npm run lint` and `npm run build` must pass, plus `npm run test:diagrams` for any lesson or diagram change.
 - Keep content technically accurate. If unsure about a command or fact, say so in the pull request instead of guessing.

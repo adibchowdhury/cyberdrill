@@ -24,6 +24,7 @@ First follow "One run at a time" in the conventions. Many runs start because a r
    - The same failure or mistake repeating across runs.
    - Agents logging "nothing to do" while their backlog section still has items or an open request is addressed to them.
    - **Requests** in `agent-reports/requests/`: set `status: done` on every request whose pull request is merged, and push. Flag requests open for more than 3 days, taken with no pull request after a day, declined without a reason, or addressed to an agent that cannot do them.
+   - **Mail to the owner** in `agent-reports/mail/`: every mail with `status: open` goes in "Your to-do" with its link and priority (urgent first). Flag mail that contains a secret, personal data or a financial figure as a top problem, and mail sent for something an agent could do.
    - **Route what agents left for the owner.** For each item under "For the owner" in the run logs that an agent could fix (see the table in the conventions), file the request yourself if there is none yet, and leave it off the owner's to-do. Only what no agent can do goes to the owner.
 5. **Merge.** Follow "Merging" in the conventions: go through the open agent pull requests oldest first and merge each one that meets every condition, checking again after each merge. Note what you merged and, for each one you did not, why.
 6. **Write the day's report** to `agent-reports/daily/YYYY-MM-DD.md` (UTC date) and push it. The first run of the day creates it; later runs rewrite it with everything so far that day, keeping the owner's ticks (`- [x]`). It is the owner's rundown of the day, so make it readable on its own:
@@ -39,6 +40,7 @@ First follow "One run at a time" in the conventions. Many runs start because a r
 - **Technical reviewer:** <verdicts given, with links>
 - **Security:** <reviews, audits, fixes, with links>
 - **QA reviewer:** <verdicts given, with links>
+- **Legal counsel, Accounts and UX, CPA:** <what each did, with links, and mail they sent you>
 - <one line for every other agent that was due, the same way>
 
 ## Your to-do
