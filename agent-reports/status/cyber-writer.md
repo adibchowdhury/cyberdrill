@@ -1,8 +1,6 @@
-# [cyber-writer] finished
-started: 2026-12-16T00:20:53Z
-updated: 2026-12-16T00:26:35Z
-finished: 2026-12-16T00:26:35Z
-task: Wrote Cybersecurity modules 14, 15 and 16 (PRs #132, #134, #135)
+# [cyber-writer] working
+started: 2026-12-16T01:20:50Z
+updated: 2026-12-16T01:20:50Z
+task: Writing Cybersecurity Module 17: Email and Phishing Defence
 
-- 2026-12-16T00:20:53Z Started the run
-- 2026-12-16T00:26:35Z Opened PRs #132, #134, #135; lint, diagrams and build pass
+- 2026-12-16T01:20:50Z Started the run; curriculum merged, no open PRs or feedback
