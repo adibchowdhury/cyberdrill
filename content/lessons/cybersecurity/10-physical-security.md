@@ -6,6 +6,8 @@ If someone can walk up to a server, plug into a network port or take a laptop, s
 
 Physical and digital security overlap. A stolen unencrypted laptop is a data breach. An open network port in a waiting room is a way onto the internal network. A server room with a broken lock undermines every other control.
 
+{{visual:layered-physical-access}}
+
 ### Key ideas
 - **Physical security** is the set of controls that stop unauthorised people from reaching places, devices and information, and that protect them from damage such as fire and water.
 - It supports the CIA triad: confidentiality (no one reads what they should not), integrity (no one tampers with devices), and availability (equipment stays powered and cool).
