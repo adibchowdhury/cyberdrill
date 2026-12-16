@@ -1,4 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: 87847c7a86e3117a2a0e84f38c1ac13df3aecb0b
+commit: 74d6573c8f4005356089c2d3a0d89bb4744b2afa
 
-Diagram isolated-lab (Cybersecurity module 8): registered, embedded once in 08-security-lab-and-toolkit.md. NetworkMap, two zones (lab, home network), virtual switch with three VMs and a hidden edge, separate narrow layout, no controls. Technically sound: host-only network has no route out, so a packet to the home side is dropped (red cross); analyst VM captures a copy (needs promiscuous/mirror setting, a detail the lesson text covers). 192.168.56.x is the VirtualBox host-only default and is private. Checks files not changed.
+Diagram review, Cybersecurity module 8, isolated-lab. Two lab VMs talk through a host-only virtual switch (192.168.56.x is the VirtualBox host-only default), the analyst VM captures a copy, and a packet aimed at the home router is stopped because the lab has no route out. Accurate; 2D layout. Registered once in components/visuals/registry.ts, embedded once in the lesson, built on NetworkMap, description matches the picture, check files (run-diagram-checks.ts, e2e/diagrams.spec.ts) not changed.

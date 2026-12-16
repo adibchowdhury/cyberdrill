@@ -1,4 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: c6e480921c9d5089e8fe52423794704d1f5e6214
+commit: ba2fa6072a7e353b45f56245d541fef50182745f
 
-Diagram certificate-chain (Cybersecurity module 5): registered, embedded once in 05-cryptography-basics.md. NetworkMap; browser requests over HTTPS, server sends its certificate chain, browser validates name, dates and signatures against a root already in its local trust store. The Root CA is correctly placed in the Your computer zone (no network trip to the root), and the chain server cert -> intermediate -> root is right. Minor, non-blocking: revocation checking is not shown, which is fine for an intro. Checks files not changed. Re-reviewed on the new head commit.
+Diagram review, Cybersecurity module 5, certificate-chain. Server certificate signed by an intermediate CA, signed by a root already in the local trust store; name and date checks; the root correctly sits on the user's computer. Chain direction correct. 2D layout. Non-blocking: revocation is not shown, fine for an intro. Registered once in components/visuals/registry.ts, embedded once in the lesson, built on NetworkMap, description matches the picture, check files (run-diagram-checks.ts, e2e/diagrams.spec.ts) not changed.

@@ -1,0 +1,4 @@
+[technical-reviewer] verdict: PASS
+commit: c38bfd5ce565e0382e5daf2872a8b0aaef5c623e
+
+Linux module 38 (Authentication, PAM and Password Policy). Structure, titles and order match the JSON. Checked against pam.d, pam_faillock, pwquality.conf, chage, authselect and OpenSSH docs and NIST SP 800-63B: PAM types and control flags, common-* vs system-auth/password-auth with authselect, pwquality options (enforce_for_root, credits, minclass), pwscore, chage flags, login.defs affects new accounts only, faillock.conf options and /run/faillock, pam_tally2 removed, authselect with-faillock, Debian faillock preauth/authfail/authsucc ordering, AuthenticationMethods publickey,keyboard-interactive, KbdInteractiveAuthentication rename, ed25519-sk needs OpenSSH 8.2, auth.log vs secure, last/lastb/lastlog. Safety advice (second root session, test with new login) is sound.
