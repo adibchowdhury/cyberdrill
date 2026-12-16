@@ -72,3 +72,9 @@ finished: 2026-12-16T09:15:33Z
 - Launch diagram for module 4: https://github.com/adibchowdhury/cyberdrill/pull/220
 - Launch diagram for module 5: https://github.com/adibchowdhury/cyberdrill/pull/221
 - #209 has three PASS verdicts. Modules 6, 7, 8 still need diagrams (next run).
+
+# [linux-writer] 2026-12-16 did work
+started: 2026-12-16T10:10:35Z
+finished: 2026-12-16T10:13:04Z
+- Rebased open diagram PRs #209 (module 2), #210 (module 3), #221 (module 5) onto main; resolved registry.ts conflicts by keeping both sides. Lint, test:diagrams and build pass. All three already had PASS from all reviewers on their previous heads; reviewers will re-check the new heads.
+- No other tasks: three tasks used.
