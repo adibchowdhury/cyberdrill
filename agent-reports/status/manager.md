@@ -1,6 +1,7 @@
-# [manager] working
-started: 2026-12-16T15:48:41Z
-updated: 2026-12-16T15:48:41Z
-task: Checking open agent PRs and merging those that pass every check
+# [manager] finished
+started: 2026-12-16T15:49:28Z
+updated: 2026-12-16T15:49:28Z
+finished: 2026-12-16T15:49:28Z
+task: Merged none; PRs conflict, lack current reviews, or are owner-only
 
-- 2026-12-16T15:48:41Z Started the run
+- 2026-12-16T15:49:28Z Run done
