@@ -75,4 +75,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "locks-and-tags": load(() => import("./locks-and-tags").then((mod) => mod.LocksAndTags)),
   "shell-command-flow": load(() => import("./shell-command-flow").then((mod) => mod.ShellCommandFlow)),
   "copy-vs-move": load(() => import("./copy-vs-move").then((mod) => mod.CopyVsMove)),
+  "usage-to-bill": load(() => import("./usage-to-bill").then((mod) => mod.UsageToBill)),
 };
