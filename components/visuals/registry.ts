@@ -70,4 +70,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "layered-physical-access": load(() => import("./layered-physical-access").then((mod) => mod.LayeredPhysicalAccess)),
   "locks-and-tags": load(() => import("./locks-and-tags").then((mod) => mod.LocksAndTags)),
   "shell-command-flow": load(() => import("./shell-command-flow").then((mod) => mod.ShellCommandFlow)),
+  "copy-vs-move": load(() => import("./copy-vs-move").then((mod) => mod.CopyVsMove)),
 };
