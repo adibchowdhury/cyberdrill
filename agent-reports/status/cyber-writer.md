@@ -1,8 +1,6 @@
-# [cyber-writer] finished
-started: 2026-12-16T20:20:56Z
-updated: 2026-12-16T20:22:50Z
-finished: 2026-12-16T20:22:50Z
-task: Rebasing conflicting PRs #240 and #241 (cyber diagrams)
+# [cyber-writer] working
+started: 2026-12-16T21:20:53Z
+updated: 2026-12-16T21:20:53Z
+task: Choosing today's work from the backlog
 
-- 2026-12-16T20:20:56Z Started the run
-- 2026-12-16T20:22:50Z Rebased #241 (clean rebase); #240 already rebased
+- 2026-12-16T21:20:53Z Started the run
