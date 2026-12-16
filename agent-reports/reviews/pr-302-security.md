@@ -1,7 +1,4 @@
 [security] verdict: PASS
-commit: da11bbd03ee466fb51f271866f873611059dd10f
+commit: 59754d225ac3e8afa24e995bd0d9534357863bb6
 
-- Migration: RLS enabled, own-row select/insert/update/delete policies using (select auth.uid()), size and type checks on the jsonb columns. Good.
-- lib/progress/sync.ts: user id comes from the browser session; RLS is the real guard. Remote data goes through replaceLessonStore, which re-parses it with parseStore, so malformed rows are dropped.
-- Nit (no change needed): mergeProgress runs on the remote row before validation, and a lastVisited href like //host passes the startsWith('/') check. It is the learner's own row, so only self-impact. Consider rejecting '//' in parseStore.
-- No secrets, no new dependencies. Migration must only be applied by accounts-ux after reviews.
+Re-reviewed new commit. Sync restarts on auth change and refuses to read or write when the browser user id differs (no cross-account writes). Reads/upserts are keyed by session user id; RLS policies on learner_progress limit each row to auth.uid(), with size/type checks. No secrets. Migration is for accounts-ux/legal to apply per process. Earlier nits stand (remote data merged without deep validation; harmless as it is only the user's own row).
