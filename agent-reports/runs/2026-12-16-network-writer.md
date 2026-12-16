@@ -123,3 +123,11 @@ finished: 2026-12-16T15:08:38Z
 - Wrote Network module 40, Network Access Control: https://github.com/adibchowdhury/cyberdrill/pull/264
 - Request 2026-12-16-network-writer-dhcp-dora-flaky-layout: already taken, PR #242 merged; left alone.
 - Stopped after one task (time); modules 41+ remain.
+
+# [network-writer] 2026-12-16 did work
+started: 2026-12-16T16:05:38Z
+finished: 2026-12-16T16:08:49Z
+- Checked open PRs #250 and #252: all reviews PASS on the current head, nothing to fix.
+- Wrote Network module 41: Segmentation and Zero Trust: https://github.com/adibchowdhury/cyberdrill/pull/272 (lint, test:sim, test:diagrams, build pass).
+- Request 2026-12-16-network-writer-dhcp-dora-flaky-layout: its PR #242 is already merged; the manager can set it to done.
+- Stopped after one task to keep the run short; module 42 is next.
