@@ -1,4 +1,5 @@
 [technical-reviewer] verdict: PASS
-commit: bf6a0786925a315ccf224bd070ef390edcc3416f
+commit: ce33e79fc1c3e8257c98a5a96d721f29151da94e
 
-- Previous finding fixed: dhcp-dora.tsx now has a two-dimensional layout (two clients, switch, DHCP server and gateway in a 10.0.10.0/24 zone). DORA order, broadcasts, 10.0.10.57 offer from 10.0.10.2, lease table and NetworkMap use are correct; narrow layout present; registry entry and {{visual:dhcp-dora}} fine; no diagram-check files changed.
+- Head commit changed (branch rebased onto main); the diagram content is the same as the version already reviewed: two-dimensional NetworkMap layout, DORA order and addresses (offer 10.0.10.57 from 10.0.10.2, gateway 10.0.10.1) correct, narrow layout present, lease table fills in after the ACK, registry entry and {{visual:dhcp-dora}} valid. Only the four expected files changed; no diagram-check files touched.
+- Could not run npm run test:diagrams (no node_modules here); CI covers it.

@@ -1,6 +1,5 @@
-[technical-reviewer] verdict: CHANGES NEEDED
-commit: 61215bf814fa4c47fede7fc72fd0a24e530234d7
+[technical-reviewer] verdict: PASS
+commit: e1d681120efe0277c6594f47a4839dd527f71c24
 
-- 21-network-segmentation-and-zero-trust.md Lesson 5 In practice (~line 211-216): the intro says 'Block inbound SMB and RDP ... except an administration subnet', but the command only creates an Allow rule for TCP 3389 from 203.0.113.0/28 and nothing for SMB (445). An allow rule does not block anyone: the built-in Remote Desktop inbound rules (any remote address) stay enabled if RDP was already turned on, so the server would still accept RDP from everywhere. Fix: say the example restricts RDP only, tell the learner to disable the built-in 'Remote Desktop' rule group first (Disable-NetFirewallRule -DisplayGroup 'Remote Desktop') or set -RemoteAddress on those rules, and add or drop the SMB claim (an equivalent TCP 445 rule, or reword the sentence). Source: Microsoft Learn, New-NetFirewallRule / Windows Firewall rule precedence.
-- Optional: Lesson 3 flow table says App server to Database TCP 5432 while 'DMZ to Internal LAN: deny'; say the database sits in its own inner zone (not the LAN) so the table and the nft drop rule do not contradict each other.
-Everything else checked correct: TA0008, NIST SP 800-207 PDP/PEP, 802.1Q, Cisco ACL syntax and wildcard masks, nftables rules, NetworkPolicy YAML. Structure and lesson titles match the JSON.
+- Previous findings fixed: Lesson 5 now disables the built-in Remote Desktop and File and Printer Sharing rule groups before adding RDP 3389 and SMB 445 allow rules scoped to 203.0.113.0/28, and explains why; Lesson 3 table now says the database sits in its own inner zone.
+- Structure, titles and all other commands unchanged and correct (checked against NIST SP 800-207, MITRE TA0008, Microsoft Learn New-NetFirewallRule).
