@@ -634,7 +634,7 @@ export type Action =
     }
   | { type: "computer.pending"; name: string }
   | { type: "computer.restart" }
-  | { type: "feature.install"; name: string }
+  | { type: "feature.install"; name: string; tools?: boolean }
   | { type: "feature.uninstall"; name: string }
   | { type: "reg.set"; path: string; name: string; value: string | number; create?: boolean }
   | { type: "fw.set"; group: string; enabled: boolean }

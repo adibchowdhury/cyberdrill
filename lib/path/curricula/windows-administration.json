@@ -2012,7 +2012,7 @@
             "slug": "prepare-a-server-for-its-new-roles",
             "title": "Prepare a Server for Its New Roles",
             "scenario": "A new server must host file and web services. Install exactly what is needed and nothing more.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

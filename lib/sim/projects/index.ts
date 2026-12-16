@@ -11,6 +11,7 @@ import { fixTheDepartmentFolderPermissions } from "./fix-the-department-folder-p
 import { organizeADepartmentDrive } from "./organize-a-department-drive";
 import { prepareAPcForWindows11 } from "./prepare-a-pc-for-windows-11";
 import { restoreConnectivityForADepartment } from "./restore-connectivity-for-a-department";
+import { prepareAServerForItsNewRoles } from "./prepare-a-server-for-its-new-roles";
 import { recoverFromABadDriverUpdate } from "./recover-from-a-bad-driver-update";
 import { rollOutABusinessApplication } from "./roll-out-a-business-application";
 import { setUpAccountsOnASharedWorkstation } from "./set-up-accounts-on-a-shared-workstation";
@@ -33,6 +34,7 @@ const projects: SimProject[] = [
   configureNetworkingForANewOffice,
   restoreConnectivityForADepartment,
   recoverFromABadDriverUpdate,
+  prepareAServerForItsNewRoles,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {
