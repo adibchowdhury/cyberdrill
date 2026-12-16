@@ -12,7 +12,8 @@ export function canOpen(viewer: Viewer, tier: "free" | "pro") {
 
 /**
  * Account ids with Pro before subscriptions exist, set by the owner in the
- * hosting settings (comma or space separated). Stripe subscriptions add to this later.
+ * hosting settings (comma or space separated). Everyone else gets Pro from an
+ * active Stripe subscription (lib/billing/subscription.ts).
  */
 export function proUserIds(raw: string | undefined) {
   return new Set((raw ?? "").split(/[\s,]+/).filter(Boolean));

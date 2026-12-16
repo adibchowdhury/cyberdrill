@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Check } from "lucide-react";
+import { SubscribeButtons } from "@/components/billing/subscribe-buttons";
 import { PageHeader } from "@/components/journey/page-header";
 import { PRO_PLAN, pathOffers, simulationCounts } from "@/lib/pricing";
 
@@ -22,7 +24,28 @@ function Feature({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function PricingPage() {
+const CHECKOUT_NOTICES: Record<string, { tone: "ok" | "warn"; text: string }> = {
+  success: { tone: "ok", text: "Thank you. Your payment went through on Stripe. Pro is linked to your account automatically; if it does not show within a few minutes, contact us and we will sort it out." },
+  cancelled: { tone: "warn", text: "Checkout was cancelled and you have not been charged. You can subscribe whenever you are ready." },
+  unavailable: { tone: "warn", text: "Pro checkout is not open yet. You have not been charged. Phase 1 of every path stays free with your account." },
+  error: { tone: "warn", text: "We could not start checkout, and you have not been charged. Please try again in a moment." },
+};
+
+async function CheckoutNotice({ searchParams }: { searchParams: Promise<{ checkout?: string | string[] }> }) {
+  const { checkout } = await searchParams;
+  const notice = typeof checkout === "string" && Object.hasOwn(CHECKOUT_NOTICES, checkout) ? CHECKOUT_NOTICES[checkout] : null;
+  if (!notice) return null;
+  return (
+    <p
+      role="status"
+      className={`rounded-lg border px-4 py-3 text-sm leading-6 ${notice.tone === "ok" ? "border-accent bg-accent/10 text-foreground" : "border-line bg-surface text-foreground"}`}
+    >
+      {notice.text}
+    </p>
+  );
+}
+
+export default function PricingPage({ searchParams }: { searchParams: Promise<{ checkout?: string | string[] }> }) {
   const offers = pathOffers();
   const sims = simulationCounts();
   const freeModules = offers.reduce((sum, offer) => sum + offer.free, 0);
@@ -32,7 +55,7 @@ export default function PricingPage() {
   const faq = [
     {
       question: "When can I subscribe to Pro?",
-      answer: "Very soon: Pro opens as soon as checkout is ready. Until then, a free account includes phase 1 of every path, and the later phases and the Interview Academy are locked.",
+      answer: "Very soon: checkout is being tested and Pro opens as soon as it is ready. Until then, a free account includes phase 1 of every path, and the later phases and the Interview Academy are locked.",
     },
     {
       question: "Is there a free trial?",
@@ -40,7 +63,11 @@ export default function PricingPage() {
     },
     {
       question: "Can I cancel?",
-      answer: "Yes, at any time from your account. Pro stays active until the end of the month or year you have paid for, and then your account returns to the free plan. Payments are not refunded.",
+      answer: "Yes, at any time online, without contacting anyone: choose Manage billing on your dashboard. Pro stays active until the end of the month or year you have paid for, and then your account returns to the free plan. Payments are not refunded, except where the law says they must be. See the Terms for the details.",
+    },
+    {
+      question: "Does Pro renew automatically?",
+      answer: `Yes. Pro renews automatically every month (${PRO_PLAN.monthly}) or every year (${PRO_PLAN.yearly}), at the price you chose, until you cancel. Cancel before the renewal date to avoid the next charge. You will get a confirmation of your purchase and of any cancellation by email.`,
     },
     {
       question: "Monthly or yearly?",
@@ -67,6 +94,10 @@ export default function PricingPage() {
         title="Start free. Go Pro for every path."
         description="Phase 1 of every learning path is free with an account. One simple plan unlocks everything else."
       />
+
+      <Suspense fallback={null}>
+        <CheckoutNotice searchParams={searchParams} />
+      </Suspense>
 
       <section aria-label="Plans" className="grid gap-5 md:grid-cols-2">
         <article className="flex flex-col rounded-xl border border-line bg-surface p-6 shadow-sm">
@@ -112,14 +143,17 @@ export default function PricingPage() {
             <Feature>The Interview Academy</Feature>
             <Feature>Cancel anytime</Feature>
           </ul>
-          <button
-            type="button"
-            disabled
-            aria-disabled="true"
-            className="mt-7 inline-flex h-11 cursor-not-allowed items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent opacity-60 shadow-sm"
-          >
-            {PRO_PLAN.opensShort}
-          </button>
+          <p className="mt-4 text-xs leading-5 text-muted">
+            Renews automatically each month or year until you cancel. Cancel anytime online; no refunds except where required by law. By subscribing you agree to the{" "}
+            <Link href="/terms" className={`underline hover:text-foreground ${focusRing}`}>
+              Terms
+            </Link>
+            .
+          </p>
+          <SubscribeButtons />
+          <p className="mt-3 text-xs leading-5 text-muted">
+            You pay on Stripe&apos;s secure page, and sign in first if you have not. Plus sales tax or VAT where it applies. Manage or cancel anytime from your dashboard.
+          </p>
         </article>
       </section>
 
