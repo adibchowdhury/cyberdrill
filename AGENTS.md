@@ -61,6 +61,7 @@ The previous Linux product lives in git tag `legacy-linux-v1`.
 
 **Accounts**
 - Supabase handles sign-in (`lib/supabase/`, `proxy.ts`, `app/auth/`). Progress is saved in the browser (localStorage and IndexedDB), keyed by user id.
+- Access (`lib/access.ts`, `lib/access-rules.ts`): signed-out visitors cannot open path, module, lesson or project pages. A free account opens phase 1 of every path (modules marked `"tier": "free"`); everything else, and the Interview Academy, needs CyberDrill Pro. Agents do not change these files.
 
 ## Routes
 

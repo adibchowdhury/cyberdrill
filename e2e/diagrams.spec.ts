@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "@playwright/test";
+import { asViewer } from "./viewer";
+
+// Learning content needs an account: these pages are checked as a Pro account.
+test.use({ storageState: asViewer("pro") });
 
 // Opens every lesson that embeds a diagram, on desktop and on a phone, and checks the
 // layout rules in docs/agents/diagram-standard.md that need a browser:

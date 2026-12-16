@@ -1,4 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+import { asViewer } from "./viewer";
+
+// Learning content needs an account: these pages are checked as a Pro account.
+test.use({ storageState: asViewer("pro") });
 
 async function imageUrl(page: Page, property: string, attr: "property" | "name") {
   return page.locator(`meta[${attr}="${property}"]`).first().getAttribute("content");

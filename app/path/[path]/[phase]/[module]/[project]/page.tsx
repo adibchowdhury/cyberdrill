@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ProLocked } from "@/components/access/pro-locked";
+import { requireAccess } from "@/lib/access";
 import { Suspense } from "react";
 import { ProjectBrief } from "@/components/path/project-brief";
 import { RecordVisit } from "@/components/path/record-visit";
@@ -54,6 +56,19 @@ async function ProjectDetails({ params }: { params: Promise<Params> }) {
   const { phase, module: pathModule, project } = found;
   const sim = findSimProject(pathSlug, phase.slug, pathModule.slug, project.slug);
   const href = projectPath(pathSlug, phase.slug, pathModule.slug, project.slug);
+  const { allowed } = await requireAccess(pathModule.tier, href);
+  if (!allowed) {
+    const firstPhase = getCurriculum(pathSlug)?.phases[0];
+    return (
+      <ProLocked
+        eyebrow={`Module ${pathModule.number} · Project`}
+        title={project.title}
+        what="This project"
+        backHref={phasePath(pathSlug, firstPhase?.slug ?? phase.slug)}
+        backLabel="Go to phase 1"
+      />
+    );
+  }
   if (project.status === "available" && sim) {
     return (
       <>

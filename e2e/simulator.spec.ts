@@ -1,4 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { asViewer } from "./viewer";
+
+// Learning content needs an account: these pages are checked as a Pro account.
+test.use({ storageState: asViewer("pro") });
 
 const SIM_URL = "/path/windows-administration/windows-server-infrastructure/windows-server-deployment/build-a-windows-server";
 

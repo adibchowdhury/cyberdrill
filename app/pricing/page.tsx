@@ -32,7 +32,7 @@ export default function PricingPage() {
   const faq = [
     {
       question: "When can I subscribe to Pro?",
-      answer: `Pro opens on ${PRO_PLAN.opens}, when CyberDrill launches. Until then you can use the site for free while we finish building it.`,
+      answer: "Very soon: Pro opens as soon as checkout is ready. Until then, a free account includes phase 1 of every path, and the later phases and the Interview Academy are locked.",
     },
     {
       question: "Is there a free trial?",
@@ -92,7 +92,7 @@ export default function PricingPage() {
         <article className="flex flex-col rounded-xl border-2 border-accent bg-surface p-6 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">{PRO_PLAN.name}</h2>
-            <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-accent">Opens {PRO_PLAN.opensShort}</span>
+            <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-accent">{PRO_PLAN.opensShort}</span>
           </div>
           <p className="mt-3 text-4xl font-semibold tracking-tight">
             {PRO_PLAN.monthly}
@@ -118,7 +118,7 @@ export default function PricingPage() {
             aria-disabled="true"
             className="mt-7 inline-flex h-11 cursor-not-allowed items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent opacity-60 shadow-sm"
           >
-            Available {PRO_PLAN.opensShort}
+            {PRO_PLAN.opensShort}
           </button>
         </article>
       </section>

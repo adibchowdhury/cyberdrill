@@ -18,6 +18,8 @@ export default defineConfig({
     command: `npx next start -p ${PORT}`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,
+    // Lets tests act as a free or Pro account with a cookie (see lib/access-rules.ts).
+    env: { ...(process.env as Record<string, string>), CYBERDRILL_E2E: "1" },
     timeout: 120_000,
   },
 });

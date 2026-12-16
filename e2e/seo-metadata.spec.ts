@@ -1,4 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { asViewer } from "./viewer";
+
+// Learning content needs an account: these pages are checked as a Pro account.
+test.use({ storageState: asViewer("pro") });
 
 // Every public page has a unique title, a description and a canonical URL that points at itself.
 const PAGES = ["/", "/learn", "/path", "/projects", "/interview-academy", "/pricing", "/about", "/contact", "/privacy", "/terms", "/path/windows-administration"];

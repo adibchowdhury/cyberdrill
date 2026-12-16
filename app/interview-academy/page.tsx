@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AcademyLanding } from "@/components/academy/academy-landing";
-import { academySignedIn } from "@/lib/academy/access";
+import { ProLocked } from "@/components/access/pro-locked";
+import { getViewer } from "@/lib/access";
 import { academy } from "@/lib/academy/data";
 import { defaultAcademyRole } from "@/lib/academy/role";
 import { pageMeta } from "@/lib/site";
@@ -25,7 +26,8 @@ export default function InterviewAcademyPage({ searchParams }: { searchParams: P
 }
 
 async function Gate({ searchParams }: { searchParams: Promise<{ role?: string | string[] }> }) {
-  if (!(await academySignedIn())) {
+  const viewer = await getViewer();
+  if (!viewer.signedIn) {
     const hiringManager = academy.stages.find((stage) => stage.slug === "hiring-manager-interview") ?? academy.stages[1];
     return (
       <AcademyLanding
@@ -35,6 +37,18 @@ async function Gate({ searchParams }: { searchParams: Promise<{ role?: string | 
           interview: hiringManager.interview,
           roleLabel: academy.roleLabels[defaultAcademyRole],
         }}
+      />
+    );
+  }
+
+  if (!viewer.pro) {
+    return (
+      <ProLocked
+        eyebrow="Interview Academy"
+        title="Prepare for every stage of the interview"
+        what="The Interview Academy"
+        backHref="/path"
+        backLabel="Go to your learning paths"
       />
     );
   }
