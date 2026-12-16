@@ -4,6 +4,7 @@ import { featureResult, formatPsDate, isIpv4, missingParam, padLeft, padRight, p
 import { applyFs, canRead, driveOf, listingError, listChildren, lookup, modeOf, normalizePath, pathOf, psFsError, readContent } from "./fs";
 import { aceLabel, attributeText, sddlOf } from "./security";
 import { canReach, ipconfigLines, netstatLines, nslookupLines, pingHost, tracertLines } from "./network";
+import { noteLookup, networkDown } from "./drivers";
 import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
 import { resolveConsoleCommand } from "./admin";
 import { isPipelineStatement, runPipeline } from "./pipeline";
@@ -254,6 +255,7 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (/^\$env:[A-Za-z_][A-Za-z0-9_]*$/i.test(raw) && tokenize(statement).length === 1) {
     return { state, cwd: ctx.cwd, lines: [envValue(state, raw.slice(5))], actions: [] };
   }
+  if (state.drivers) state = noteLookup(state, statement);
   if (state.software) {
     const soft = softwareStep(state, ctx, statement);
     if (soft) return soft;
@@ -278,7 +280,7 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   }
   const parsed = parseCommand(statement);
   if (!parsed) return { state, cwd: ctx.cwd, lines: [], actions: [] };
-  if (["sc.exe", "net", "net.exe", "schtasks", "schtasks.exe", "wevtutil", "wevtutil.exe"].includes(parsed.command)) {
+  if (["sc.exe", "net", "net.exe", "schtasks", "schtasks.exe", "wevtutil", "wevtutil.exe", "pnputil", "pnputil.exe", "driverquery", "driverquery.exe"].includes(parsed.command)) {
     const result = execCmd(state, ctx, statement);
     return { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] };
   }
@@ -953,6 +955,7 @@ function featureLines(state: MachineState, name?: string) {
 }
 
 function adapterLines(state: MachineState) {
+  if (networkDown(state)) return [];
   const lines = ["", "Name     InterfaceDescription                  ifIndex Status MacAddress          LinkSpeed", "----     --------------------                  ------- ------ ----------          ---------"];
   for (const adapter of state.adapters) {
     lines.push(`${padRight(adapter.alias, 9)}${padRight(adapter.description, 38)}${padLeft(String(adapter.ifIndex), 7)} Up     ${padRight(adapter.mac, 18)}1 Gbps`);
@@ -961,6 +964,7 @@ function adapterLines(state: MachineState) {
 }
 
 function addressLines(state: MachineState, alias?: string, family?: string) {
+  if (networkDown(state)) return [];
   if (family && family.toLowerCase() !== "ipv4") return [];
   const adapters = state.adapters.filter((adapter) => !alias || adapter.alias.toLowerCase() === alias.toLowerCase());
   return adapters.flatMap((adapter) => [
@@ -974,6 +978,7 @@ function addressLines(state: MachineState, alias?: string, family?: string) {
 }
 
 function configurationLines(state: MachineState) {
+  if (networkDown(state)) return [];
   return state.adapters.flatMap((adapter) => [
     "",
     `InterfaceAlias     : ${adapter.alias}`,

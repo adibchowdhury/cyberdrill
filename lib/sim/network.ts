@@ -1,4 +1,5 @@
 import { prefixToMask } from "./format";
+import { networkDown } from "./drivers";
 import type { Adapter, MachineState } from "./types";
 
 const ALWAYS = new Set(["10.0.10.1", "10.0.10.10", "10.0.10.11"]);
@@ -20,6 +21,7 @@ function gatewayWorks(state: MachineState, adapter: Adapter) {
 
 export function canReach(state: MachineState, target: string) {
   const needle = target.trim().toLowerCase();
+  if (networkDown(state)) return false;
   if (needle === "127.0.0.1" || needle === "localhost") return true;
   if (state.adapters.some((adapter) => adapter.ipv4.toLowerCase() === needle)) return true;
   // On an office network, a device answers only when this machine has an address on its subnet.
@@ -153,6 +155,7 @@ export function netstatLines(state: MachineState, args: string[]) {
 export function ipconfigLines(state: MachineState, all: boolean) {
   const adapter = state.adapters[0];
   const lines = ["", "Windows IP Configuration", ""];
+  if (networkDown(state)) return lines;
   if (all) {
     lines.push(
       `   Host Name . . . . . . . . . . . . : ${state.hostname}`,

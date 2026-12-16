@@ -1,5 +1,6 @@
 import { applyFs, lookup, normalizePath, psFsError, readContent } from "./fs";
 import { padLeft, padRight, psTermError } from "./format";
+import { pnpDeviceRows, pnpEntityRows, signedDriverRows, windowsDriverRows } from "./drivers";
 import { packageRows, productRows } from "./software";
 import type { MachineState, PsObject, PsScalar, PsVariable, ShellContext } from "./types";
 
@@ -12,7 +13,7 @@ type Outcome = { state: MachineState; lines: string[] };
 
 const GB = 1024 ** 3;
 const STAGES = new Set(["where-object", "where", "?", "select-object", "select", "sort-object", "sort", "export-csv", "convertto-csv", "format-table", "ft", "format-list", "fl", "measure-object", "measure", "foreach-object", "foreach", "%", "out-null", "import-csv"]);
-const SOURCES = new Set(["get-hotfix", "get-volume", "get-ciminstance", "gcim", "get-wmiobject", "gwmi", "get-computerinfo", "get-service", "get-package", "import-csv"]);
+const SOURCES = new Set(["get-hotfix", "get-volume", "get-ciminstance", "gcim", "get-wmiobject", "gwmi", "get-computerinfo", "get-service", "get-package", "get-pnpdevice", "get-windowsdriver", "import-csv"]);
 const PIPE_LABELS: Record<string, string> = {
   "get-hotfix": "Get-HotFix",
   "get-volume": "Get-Volume",
@@ -21,6 +22,8 @@ const PIPE_LABELS: Record<string, string> = {
   "get-computerinfo": "Get-ComputerInfo",
   "get-service": "Get-Service",
   "get-package": "Get-Package",
+  "get-pnpdevice": "Get-PnpDevice",
+  "get-windowsdriver": "Get-WindowsDriver",
   "import-csv": "Import-Csv",
   "export-csv": "Export-Csv",
   "select-object": "Select-Object",
@@ -601,6 +604,8 @@ function sourceRows(state: MachineState, name: string, args: Args): { type: stri
       };
     }
     if (lower === "win32_product" && state.software) return { type: "Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_Product", rows: withComputer(state, productRows(state)) };
+    if (lower === "win32_pnpentity" && state.drivers) return { type: "Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_PnPEntity", rows: pnpEntityRows(state) };
+    if (lower === "win32_pnpsigneddriver" && state.drivers) return { type: "Microsoft.Management.Infrastructure.CimInstance#root/cimv2/Win32_PnPSignedDriver", rows: signedDriverRows(state) };
     if (lower === "win32_quickfixengineering") return sourceRows(state, "get-hotfix", { params: {}, positional: [] });
     return `${label} : Invalid class `;
   }
@@ -616,6 +621,18 @@ function sourceRows(state: MachineState, name: string, args: Args): { type: stri
     const rows = packageRows(state, wanted);
     if (wanted && rows.length === 0) return `Get-Package : No package found for '${wanted[0]}'.`;
     return { type: "Microsoft.PackageManagement.Packaging.SoftwareIdentity", rows: withComputer(state, rows) };
+  }
+  if (name === "get-pnpdevice") {
+    if (!state.drivers) return "Get-PnpDevice : The term 'Get-PnpDevice' is not recognized as a name of a cmdlet, function, script file, or executable program.";
+    const list = (names: string[]) => paramOf(args, names)?.map(unquote);
+    const rows = pnpDeviceRows(state, { classes: list(["class"]), names: list(["friendlyname"]), status: list(["status"]) });
+    if (rows.length === 0 && (args.params.class || args.params.friendlyname)) return `Get-PnpDevice : No matching Win32_PnPEntity objects found by Class '${args.params.class?.[0] ?? ""}'.`;
+    return { type: "Microsoft.Management.Infrastructure.CimInstance#ROOT/cimv2/Win32_PnPEntity", rows };
+  }
+  if (name === "get-windowsdriver") {
+    if (!state.drivers) return "Get-WindowsDriver : The term 'Get-WindowsDriver' is not recognized as a name of a cmdlet, function, script file, or executable program.";
+    if (!args.params.online) return "Get-WindowsDriver : Cannot process command because of one or more missing mandatory parameters: Online.";
+    return { type: "Microsoft.Dism.Commands.BasicDriverObject", rows: windowsDriverRows(state) };
   }
   if (name === "get-service") {
     const wanted = paramOf(args, ["name"], 0)?.map(unquote);
@@ -684,6 +701,7 @@ function defaultView(rows: Row[]) {
   if (HOTFIX_VIEW.every((item) => keys.includes(item))) return HOTFIX_VIEW;
   if (VOLUME_VIEW.every((item) => keys.includes(item))) return VOLUME_VIEW;
   if (keys.includes("Status") && keys.includes("Name") && keys.includes("DisplayName")) return ["Status", "Name", "DisplayName"];
+  if (keys.includes("Status") && keys.includes("Class") && keys.includes("FriendlyName") && keys.includes("InstanceId")) return ["Status", "Class", "FriendlyName", "InstanceId"];
   return null;
 }
 
@@ -917,7 +935,7 @@ function runFlow(state: MachineState, ctx: ShellContext, pipeline: string): { st
     if (typeof imported === "string") return imported;
     flow = imported.flow;
   } else if (SOURCES.has(name)) {
-    const source = sourceRows(state, name, readArgs(words(first.rest), ["id", "driveletter", "classname", "class", "name", "property"], []));
+    const source = sourceRows(state, name, readArgs(words(first.rest), ["id", "driveletter", "classname", "class", "name", "property", "friendlyname", "status"], ["online", "all", "presentonly"]));
     if (typeof source === "string") return source;
     flow = { type: source.type, rows: source.rows };
   } else if (name.startsWith("$") || name.startsWith("[") || name.startsWith("'") || name.startsWith('"') || /^\d/.test(name)) {

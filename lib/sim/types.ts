@@ -441,6 +441,40 @@ export type SoftwareState = {
   verified: string[];
 };
 
+export type DriverPackage = {
+  // The name the driver store gave it when it was added: oem17.inf.
+  published: string;
+  original: string;
+  provider: string;
+  className: string;
+  classGuid: string;
+  version: string;
+  // yyyy-mm-dd
+  date: string;
+  signed: boolean;
+  signer: string;
+  // True for a driver that loads but cannot start its device (Device Manager Code 10).
+  faulty: boolean;
+};
+
+export type DriverDevice = {
+  instanceId: string;
+  name: string;
+  className: string;
+  manufacturer: string;
+  // The published name of the driver package the device uses, or null when it has none.
+  driver: string | null;
+};
+
+export type DriverState = {
+  packages: DriverPackage[];
+  devices: DriverDevice[];
+  // What the learner has looked at, for the ticket panel.
+  looked: { devices: boolean; versions: boolean; store: boolean };
+  // The learner checked the signing of the working driver, after it was restored.
+  signingChecked: boolean;
+};
+
 export type FirmwarePayload = { app: "firmware"; pc: string | null; tab: "main" | "boot" | "security" };
 
 export type MachineState = {
@@ -492,6 +526,7 @@ export type MachineState = {
     // Open connections to other machines, shown by netstat.
     sessions?: Array<{ foreign: string; port: number; localPort: number; pid: number }>;
   };
+  drivers?: DriverState;
 };
 
 export type FsCreate = {
