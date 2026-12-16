@@ -71,7 +71,7 @@ Get-MgUserAuthenticationMethod -UserId ana.silva@contoso.com
 - **Number matching**: a prompt that requires typing a number shown on the sign-in screen.
 - **Authentication strength**: a Conditional Access setting that requires a class of MFA method.
 
-## Lesson 3: Conditional Access policies
+## Lesson 3: Conditional access policies
 
 MFA on every sign-in is safe but annoying. Conditional Access is the rules engine that asks for more proof only when it should.
 
