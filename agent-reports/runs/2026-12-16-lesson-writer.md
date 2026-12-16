@@ -10,3 +10,10 @@ started: 2026-12-16T01:03:52Z
 finished: 2026-12-16T01:06:10Z
 - Task 1: Windows module 27: DNS Administration, PR #139 (lint, test:sim, test:diagrams, build pass).
 - No CHANGES NEEDED feedback, requests or ideas. Stopped after one task: no other module without an open PR and lesson file except 28+ (left for next run).
+
+# [lesson-writer] 2026-12-16 did work
+started: 2026-12-16T02:03:45Z
+finished: 2026-12-16T02:06:29Z
+- Fixed CHANGES NEEDED on PR #139: removed the duplicate {{visual:dns-resolution}} embed that broke e2e. Pushed b1487e0.
+- Picked planned module "Windows module 28: DHCP Administration": PR #147
+- PR #72 awaits merge (all PASS). No ideas or requests open.
