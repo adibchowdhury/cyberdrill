@@ -27,3 +27,10 @@ finished: 2026-12-16T22:12:21Z
 - Task: backlog "Checkout" item. Opened https://github.com/adibchowdhury/cyberdrill/pull/331 (route, pricing buttons, tests). Found the site CSP form-action 'self' would block a form redirect to Stripe, so the buttons use fetch.
 - Not done: webhook / subscription records (next run); webhook-address mail waits for that route. Supabase advisors not read this run (connector not used).
 - Unsure: whether Managed Payments needs a Stripe-Version header.
+
+# [accounts-ux] 2026-12-16 did work
+started: 2026-12-16T22:33:26Z
+finished: 2026-12-16T22:36:01Z
+- Took request 2026-12-16-accounts-ux-signup-terms-notice: opened PR #337 (sign-up Terms, Privacy and 13+ notice, with e2e test).
+- PR #302 (learner_progress) already has migration applied and all PASS on head; waiting on the secretary to merge. PR #331 awaiting reviews.
+- Did not read Supabase advisors this run.
