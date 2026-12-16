@@ -92,7 +92,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 
 ## Finance
 
-- [ ] Write `docs/finance/stripe-setup.md`: a checklist of every Stripe setting CyberDrill needs (product, two prices, customer portal, emails, statement descriptor, Managed Payments, payouts), with where each is in the Stripe Dashboard. No figures.
+- [x] Write `docs/finance/stripe-setup.md`: a checklist of every Stripe setting CyberDrill needs (product, two prices, customer portal, emails, statement descriptor, Managed Payments, payouts), with where each is in the Stripe Dashboard. No figures.
 - [x] Mail the owner the steps to create a restricted Stripe key for the CPA, and to add it to the CPA's own cloud environment (never in the repository or in Vercel). (done 2026-12-16: the owner got these steps from Claude instead; the key is a network secret)
 - [ ] Write `docs/finance/tax-calendar.md`: US estimated tax dates, the 1099-K, records to keep, and what to ask a licensed CPA. Mail reminders two weeks before each date.
 - [ ] Write `docs/finance/costs.md`: each service the business uses, its plan, its published price and its limits, and when to upgrade.
