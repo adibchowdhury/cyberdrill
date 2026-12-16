@@ -50,6 +50,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "local-or-gateway": load(() => import("./local-or-gateway").then((mod) => mod.LocalOrGateway)),
   "cloud-on-demand": load(() => import("./cloud-on-demand").then((mod) => mod.CloudOnDemand)),
   "defence-in-depth": load(() => import("./defence-in-depth").then((mod) => mod.DefenceInDepth)),
+  "dns-log-beacon": load(() => import("./dns-log-beacon").then((mod) => mod.DnsLogBeacon)),
   "traffic-types": load(() => import("./traffic-types").then((mod) => mod.TrafficTypes)),
   "linux-kernel-stack": load(() => import("./linux-kernel-stack").then((mod) => mod.LinuxKernelStack)),
   "absolute-relative-paths": load(() => import("./absolute-relative-paths").then((mod) => mod.AbsoluteRelativePaths)),
