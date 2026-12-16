@@ -101,6 +101,8 @@ wc -l < /etc/passwd
 
 A pipe connects the stdout of one command directly to the stdin of the next. No temporary file is needed.
 
+{{visual:pipeline-streams}}
+
 ### Key ideas
 - The pipe character `|` goes between two commands. The left command's stdout becomes the right command's stdin.
 - Commands in a pipeline run at the same time, and data flows through as it is produced. This makes pipelines fast, even on large files.
