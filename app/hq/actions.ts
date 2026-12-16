@@ -4,6 +4,7 @@ import { HQ_REPO } from "@/lib/hq/agents";
 import { createClient } from "@/lib/supabase/server";
 
 export type MergeResult = { ok: true } | { ok: false; error: string; signIn?: boolean };
+export type DecisionResult = MergeResult;
 
 const GITHUB = `https://api.github.com/repos/${HQ_REPO}`;
 
@@ -72,4 +73,38 @@ export async function mergePullRequest(number: number, sha: string): Promise<Mer
   if (merge.status === 409) return { ok: false, error: `#${number} changed since it was reviewed.` };
   if (merge.status === 401 || merge.status === 403) return { ok: false, error: "The GitHub token in Vercel cannot merge: check it has Pull requests and Contents write access to this repository." };
   return { ok: false, error: `GitHub refused the merge (${merge.status})${reason ? `: ${reason}` : ""}.` };
+}
+
+const IDEA_PATH = /^agent-reports\/ideas\/\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md$/;
+
+/**
+ * Approves or declines an idea an agent proposed, from the owner's command center: sets the idea
+ * file's status on the agent-reports branch. The secretary adds approved ideas to the backlog.
+ */
+export async function decideIdea(path: string, decision: "approved" | "declined"): Promise<DecisionResult> {
+  if (!IDEA_PATH.test(path) || (decision !== "approved" && decision !== "declined")) {
+    return { ok: false, error: "That is not an idea this page knows." };
+  }
+  const who = await caller();
+  if (who === "signed out") return { ok: false, error: "Sign in to CyberDrill to decide from here.", signIn: true };
+  if (who !== "owner") return { ok: false, error: "Only the owner can approve or decline ideas." };
+
+  const token = process.env.HQ_GITHUB_TOKEN;
+  if (!token) return { ok: false, error: "Deciding from Agent HQ is not set up yet: add HQ_GITHUB_TOKEN in Vercel." };
+
+  const file = await github(`/contents/${path}?ref=agent-reports`, token);
+  if (!file.ok) return { ok: false, error: `GitHub could not find the idea (${file.status}).` };
+  const { content, sha } = (await file.json()) as { content: string; sha: string };
+  const text = Buffer.from(content, "base64").toString("utf8");
+  if (!/^status:\s*proposed\s*$/im.test(text)) return { ok: true };
+  const updated = text.replace(/^status:\s*proposed\s*$/im, `status: ${decision}\ndecided: ${new Date().toISOString().slice(0, 19)}Z`);
+
+  const put = await github(`/contents/${path}`, token, {
+    method: "PUT",
+    body: JSON.stringify({ message: `[owner] ${decision === "approved" ? "Approve" : "Decline"} idea ${path.split("/").pop()}`, content: Buffer.from(updated, "utf8").toString("base64"), sha, branch: "agent-reports" }),
+  });
+  if (put.ok) return { ok: true };
+  if (put.status === 409) return { ok: false, error: "The idea changed while you were deciding. Reload and try again." };
+  if (put.status === 401 || put.status === 403) return { ok: false, error: "The GitHub token in Vercel cannot write: check it has Contents write access to this repository." };
+  return { ok: false, error: `GitHub refused the change (${put.status}).` };
 }

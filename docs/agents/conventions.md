@@ -7,6 +7,7 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 | Agent | Department | Definition | Does |
 |---|---|---|---|
 | Manager | Executive Management | `.claude/agents/manager.md` | Checks that the others ran and followed the process. Writes the daily report. |
+| Secretary (Hannah) | Executive Management | `.claude/agents/secretary.md` | Supports the owner: keeps their to-do list down to manual setup and ideas to approve, routes everything else to the agent who can do it, and checks and merges the risky pull requests. |
 | Lesson writer (Windows Administration curriculum developer) | Curriculum Development | `.claude/agents/lesson-writer.md` | Writes the Windows Administration lessons and their animated diagrams, and edits them on Sundays; up to three tasks a run. Its file is the playbook all curriculum developers follow. |
 | Network writer (Network Engineering curriculum developer) | Curriculum Development | `.claude/agents/network-writer.md` | The same, for Network Engineering. |
 | Linux writer (Linux Administration curriculum developer) | Curriculum Development | `.claude/agents/linux-writer.md` | Designs the Linux Administration curriculum, then writes its lessons and diagrams. |
@@ -24,9 +25,9 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 
 The end-to-end tester (Ava) retired on 2026-12-15. The web engineer writes browser tests with each feature and takes the rest of the Testing backlog.
 
-Departments: Executive Management (the owner and the manager), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Legal, Marketing, Customer Success and Finance. Research & Development and Marketing have no agent yet. Stay within your own department's work.
+Departments: Executive Management (the owner, the manager and the secretary), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Legal, Marketing, Customer Success and Finance. Research & Development and Marketing have no agent yet. Stay within your own department's work.
 
-Schedule (US Central time): the team works around the clock in short runs. Builders (the five curriculum developers, sim engineer, web engineer) start a run every hour, in the first half of the hour, a few minutes apart (:00 to :30). Accounts and UX (:35) builds every hour like them, with the CPA (:33) and legal counsel (:37) just before the reviewers. Reviewers (technical reviewer at :40, security at :45, QA reviewer at :50) and site health (:55) run every hour after them, so each new pull request is reviewed within the hour it was opened. The manager runs every hour at :58, and also straight away whenever a reviewer pushes a review file to `agent-reports/reviews/`, so a pull request is merged minutes after its last review passes. Each run merges what passed (see "Merging") and keeps one report per day up to date. If a review lands while the manager is already working, the "One run at a time" check ends the new run, and the next one picks the pull request up.
+Schedule (US Central time): the team works around the clock in short runs. Builders (the five curriculum developers, sim engineer, web engineer) start a run every hour, in the first half of the hour, a few minutes apart (:00 to :30). Accounts and UX (:35) builds every hour like them, with the CPA (:33) and legal counsel (:37) just before the reviewers. Reviewers (technical reviewer at :40, security at :45, QA reviewer at :50) and site health (:55) run every hour after them, so each new pull request is reviewed within the hour it was opened. The secretary runs every hour at :03, after the manager's report. The manager runs every hour at :58, and also straight away whenever a reviewer pushes a review file to `agent-reports/reviews/`, so a pull request is merged minutes after its last review passes. Each run merges what passed (see "Merging") and keeps one report per day up to date. If a review lands while the manager is already working, the "One run at a time" check ends the new run, and the next one picks the pull request up.
 
 ## Work comes from requests, then the backlog
 
@@ -49,11 +50,11 @@ The manager merges pull requests that pass every check (see "Merging"); the owne
 
 **The launch comes first.** The "Launch" section at the top of the backlog is the owner's target for the first paid version. Your section is ordered so launch work comes first; do not skip ahead to work outside the launch while launch items in your section are open. Never take an item in the "Owner launch work" section, except one tagged with your agent id, like `[accounts-ux]`.
 
-`docs/agents/backlog.md` is written by the owner. Never edit the backlog in your pull request except to tick off the item that pull request completes. The "Ideas" section is the owner's idea lane for the curriculum developers: an idea tagged with a path, like `[linux]`, goes to that path's developer; an untagged idea goes to the Windows developer (`lesson-writer`).
+`docs/agents/backlog.md` is written by the owner. Never edit the backlog in your pull request except to tick off the item that pull request completes (the secretary also adds approved ideas and tags launch items). The "Ideas" section is the owner's idea lane for the curriculum developers: an idea tagged with a path, like `[linux]`, goes to that path's developer; an untagged idea goes to the Windows developer (`lesson-writer`).
 
 ## Requests between agents
 
-When you find a problem that another agent can fix and you cannot (it is outside the files you may change, or too big for your run), file a request to that agent instead of leaving it for the owner. The owner only gets what no agent can do: merging, decisions, accounts, environment variables, settings, and anything in protected files.
+When you find a problem that another agent can fix and you cannot (it is outside the files you may change, or too big for your run), file a request to that agent instead of leaving it for the owner. The owner only gets manual setup no agent can do (accounts, keys, environment variables, dashboard settings) and ideas to approve; the secretary decides what reaches them.
 
 Who takes requests, and for what:
 
@@ -88,9 +89,24 @@ source: <link to the run log, review or file where you found it>
 - Request files are the one exception to "only change your own files" on `agent-reports`: the agent a request is addressed to may change its `status`, `pr`, `reason` and `to` lines, and the manager its `status` line. Nobody else edits a request after filing it.
 - Note each request you filed or took in your run log.
 
+## Ideas
+
+An agent with an idea beyond its backlog (a new lesson, page, feature, path or way of working) proposes it as a file `agent-reports/ideas/YYYY-MM-DD-<agent>-<short-slug>.md` on `agent-reports`, never as a to-do or mail:
+
+```
+# <the idea, one line>
+from: <agent>
+for: <the agent who would do it>
+status: proposed
+
+<what it is, why it helps learners or the business, and roughly how big it is>
+```
+
+The owner approves or declines it with one click in Agent HQ, which sets `status: approved` or `status: declined`. The secretary adds approved ideas to the backlog. Only the proposing agent writes the file; after that only the owner (through Agent HQ) and the secretary change its `status`, `reason` and `pr` lines. The owner adds their own ideas straight to the backlog.
+
 ## Mail to the owner
 
-When only the owner can do something, an agent mails them: a file `agent-reports/mail/YYYY-MM-DD-<agent>-<short-slug>.md` (UTC date) on the `agent-reports` branch. It appears in the Mail app on the owner's PC in Agent HQ, under "To you". Its first lines are exactly:
+When only the owner can do something, an agent mails them (the secretary reads every mail and puts what is really manual on the owner's to-do list): a file `agent-reports/mail/YYYY-MM-DD-<agent>-<short-slug>.md` (UTC date) on the `agent-reports` branch. It appears in the Mail app on the owner's PC in Agent HQ, under "To you". Its first lines are exactly:
 
 ```
 # <what the owner needs to do, one line>
@@ -103,7 +119,7 @@ due: <YYYY-MM-DD or none>
 ```
 
 - Mail only what no agent can do. Check for an open mail about the same thing first; update it instead of sending another.
-- The sender sets `status: done` once it can see the step was done (or the owner ticked it in the daily report), and nobody else edits it. The manager lists open mail in the owner's to-do.
+- The sender (or the secretary) sets `status: done` once it can see the step was done. The secretary decides whether it goes on the owner's to-do list.
 - `urgent` is for things that hurt learners or the business today: the site down, payments failing, a legal or security exposure.
 - The repository is public, so mail is too.
 
@@ -179,7 +195,8 @@ The manager merges, so finished work does not wait for the owner. Each run it go
 - Every required verdict (above) is `PASS` and names the pull request's current head commit, or names an earlier commit of which the head is a **clean rebase** (see "Conflicts and rebases" below).
 - CI ("Lint, test and build") passes on that head commit, and GitHub reports the pull request mergeable with no conflicts. Agent branches get no Vercel preview (`vercel.json` turns them off to stay inside Vercel's daily deployment limit), so ignore a missing or failing Vercel status on a pull request; CI's build is the check that counts. A failing Vercel status on `main` is not a reason to stop merging, but put it in the report.
 - Every changed file is one its author may change (see "Which files each agent may change").
-- It changes none of the **owner-only files**: `.github/`, `.claude/`, `scripts/agents/`, `AGENTS.md`, `docs/agents/conventions.md`, `.env*`, `next.config.ts`, `vercel.json`, `package.json`, `package-lock.json`, `lib/access.ts`, `lib/access-rules.ts`, or anything about payments, checkout or subscriptions. `proxy.ts`, `lib/supabase/`, `app/auth/` and other account files may be merged only when the author is `accounts-ux`. A pull request with a file in `supabase/migrations/` is merged only once its author has noted `migration applied:` on it. Those stay under "Ready for you to merge" in the report for the owner.
+- It changes none of the **agent rules** (`.github/`, `.claude/`, `scripts/agents/`, `AGENTS.md`, `docs/agents/conventions.md`), which no agent merges: they change only in the owner's sessions with Claude.
+- It changes none of the **risky files**: `next.config.ts`, `vercel.json`, `package.json`, `package-lock.json`, `proxy.ts`, `lib/supabase/`, `app/auth/`, `lib/access.ts`, `lib/access-rules.ts`, `supabase/migrations/`, or anything about payments, checkout or subscriptions. The **secretary** merges those, after reading the whole diff (see `.claude/agents/secretary.md`); a migration only once its author has noted `migration applied:`. `.env*` files are never changed. Nothing waits for the owner to merge.
 - `main` itself is green: if CI failed on the latest commit of `main`, merge nothing, and put the failure at the top of the owner's to-do.
 
 Merge with a squash merge and delete the branch (`gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`). After each merge, look again before the next one: an earlier merge can leave the next pull request conflicting (see below). Never merge with a failing or missing check, never bypass a check, never push to `main`, never close a pull request. If the merge is refused (permissions), say why in the report.
@@ -236,7 +253,7 @@ Do this even when there was nothing to do. A missing entry tells the manager the
 | Security | The files a specific application security fix needs |
 | Site health | `package.json` and `package-lock.json` for dependency updates, files needed to keep the build passing after one, and small fixes for broken links, routes and the sitemap |
 | Accounts and UX, legal counsel, CPA | What their definition's "May change" line says |
-| Others | What their definition's "May change" line says |
+| Others, including the secretary | What their definition's "May change" line says |
 | Reviewers and manager | Nothing on `main` or work branches. Only their own records on `agent-reports`. The manager merges as "Merging" describes. |
 
 Nobody changes `.env*`, Supabase settings or data (except accounts and UX, through reviewed migrations, as its definition says), `.github/`, `.claude/`, `AGENTS.md` or `docs/agents/conventions.md`. Those belong to the owner.

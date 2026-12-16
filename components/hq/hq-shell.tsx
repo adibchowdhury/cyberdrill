@@ -109,7 +109,6 @@ export function HqShell() {
   const shownMinute = preview ?? liveMinute;
 
   const backlog = useMemo(() => data?.backlog ?? {}, [data]);
-  const ready = data?.prs.filter((pr) => pr.ready && pr.ownerOnly && !pr.conflicting).length ?? 0;
   const { resolved } = useResolvedTodos();
   const todoCount = useMemo(() => ownerTodos(data, statuses, resolved).length, [data, statuses, resolved]);
   // What each working agent says it is doing: the newest step of its live status.
@@ -138,7 +137,7 @@ export function HqShell() {
     sleeping: night ? AGENTS.length - working : 0,
     raining,
     printing: statuses.manager.state === "working",
-    ready,
+    ready: 0,
     choices: soundChoices.choices,
     volume: soundChoices.volume,
   });
@@ -215,7 +214,6 @@ export function HqShell() {
               </p>
               <p>
                 {working ? `${working} agent${working === 1 ? "" : "s"} working now` : "Nobody is working right now"}
-                <span className={ready ? "font-medium text-success-text" : "text-muted"}> · {ready} waiting for you to merge</span>
               </p>
               {now ? (
                 <div>

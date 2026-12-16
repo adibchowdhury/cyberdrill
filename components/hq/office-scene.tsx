@@ -3024,6 +3024,10 @@ function OwnerOffice({ todoCount, readyCount, selected, onSelect }: { todoCount:
       <Chair position={[-17.4, 0, -5.35]} color="#1c1917" />
       <Chair position={[-18.0, 0, -3.15]} rotation={Math.PI} color="#a8a29e" />
       <Chair position={[-16.8, 0, -3.15]} rotation={Math.PI} color="#a8a29e" />
+      {/* the secretary's desk, by the door */}
+      <Desk position={[-15.6, 0, -1.95]} width={1.4} depth={0.7} color="#5b4030" />
+      <Monitor position={[-15.6, 0.76, -2.1]} rotation={Math.PI} color="#fecdd3" />
+      <Chair position={[-15.6, 0, -1.25]} rotation={Math.PI} color="#1c1917" />
       <Bookshelf position={[-13.45, 0, -6.2]} rotation={-Math.PI / 2} width={1.6} />
       <Armchair position={[-20.6, 0, -1.6]} rotation={Math.PI / 4} color="#57534e" />
       <FloorLamp position={[IN_W + 0.45, 0, -0.95]} />
