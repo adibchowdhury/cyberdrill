@@ -68,13 +68,13 @@ export function reduce(state: MachineState, action: Action, now = "2026-12-05T12
       bootServices(next);
       return next;
     case "feature.install": {
-      const installed = installFeature(next.features, action.name);
+      const installed = installFeature(next.features, action.name, action.tools);
       if (installed) next.features = installed;
       return next;
     }
     case "feature.uninstall": {
-      const feature = findFeature(next.features, action.name);
-      if (feature) feature.installed = false;
+      const removed = uninstallFeature(next.features, action.name);
+      if (removed) next.features = removed;
       return next;
     }
     case "reg.set": {
@@ -189,17 +189,58 @@ export function findFeature(features: Feature[], name: string) {
   return features.find((feature) => feature.name.toLowerCase() === needle || feature.displayName.toLowerCase() === needle) ?? null;
 }
 
-export function installFeature(features: Feature[], name: string) {
+// Installing a role also installs the sub-features Windows selects by default.
+const DEFAULT_CHILDREN: Record<string, string[]> = {
+  "web-server": ["Web-WebServer", "Web-Common-Http", "Web-Default-Doc", "Web-Static-Content"],
+};
+// The management tools Windows adds when the install includes management tools.
+const MANAGEMENT_TOOLS: Record<string, string[]> = {
+  "web-server": ["Web-Mgmt-Tools", "Web-Mgmt-Console"],
+};
+
+export function installFeature(features: Feature[], name: string, tools = false) {
   const index = features.findIndex((feature) => feature.name.toLowerCase() === name.toLowerCase() || feature.displayName.toLowerCase() === name.toLowerCase());
   if (index < 0) return null;
   const next = features.map((feature) => ({ ...feature }));
-  next[index].installed = true;
-  let depth = next[index].depth;
-  for (let cursor = index - 1; cursor >= 0 && depth > 0; cursor -= 1) {
-    if (next[cursor].depth < depth) {
-      next[cursor].installed = true;
-      depth = next[cursor].depth;
+  const mark = (at: number) => {
+    next[at].installed = true;
+    let depth = next[at].depth;
+    for (let cursor = at - 1; cursor >= 0 && depth > 0; cursor -= 1) {
+      if (next[cursor].depth < depth) {
+        next[cursor].installed = true;
+        depth = next[cursor].depth;
+      }
     }
+  };
+  mark(index);
+  const extra = [...(DEFAULT_CHILDREN[next[index].name.toLowerCase()] ?? []), ...(tools ? MANAGEMENT_TOOLS[next[index].name.toLowerCase()] ?? [] : [])];
+  for (const child of extra) {
+    const at = next.findIndex((feature) => feature.name === child);
+    if (at >= 0) mark(at);
+  }
+  return next;
+}
+
+// Removing a role or feature removes everything under it, then any parent left with nothing installed beneath it.
+export function uninstallFeature(features: Feature[], name: string) {
+  const index = features.findIndex((feature) => feature.name.toLowerCase() === name.toLowerCase() || feature.displayName.toLowerCase() === name.toLowerCase());
+  if (index < 0) return null;
+  const next = features.map((feature) => ({ ...feature }));
+  const depth = next[index].depth;
+  next[index].installed = false;
+  for (let cursor = index + 1; cursor < next.length && next[cursor].depth > depth; cursor += 1) next[cursor].installed = false;
+  let level = depth;
+  for (let cursor = index - 1; cursor >= 0 && level > 0; cursor -= 1) {
+    if (next[cursor].depth >= level) continue;
+    level = next[cursor].depth;
+    let end = cursor + 1;
+    let any = false;
+    while (end < next.length && next[end].depth > level) {
+      if (next[end].installed) any = true;
+      end += 1;
+    }
+    if (any) break;
+    next[cursor].installed = false;
   }
   return next;
 }

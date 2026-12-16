@@ -3879,6 +3879,12 @@ function hireMachine() {
   return { project: project!, state: project!.machine.create() };
 }
 
+function rolesMachine() {
+  const project = findSimProject("windows-administration", "windows-server-infrastructure", "server-roles-and-features", "prepare-a-server-for-its-new-roles");
+  assert.ok(project);
+  return { project: project!, state: project!.machine.create() };
+}
+
 function withScript(state: MachineState, lines: string[], path = "C:\\Scripts\\New-Hire.ps1") {
   return applyFs(state, { type: "fs.write", path, cwd: "C:\\", content: lines.join("\r\n") }, "2026-12-05T12:00:00.000Z").state;
 }
@@ -4888,6 +4894,131 @@ test("RSAT installs through Install-WindowsFeature and is a task on its own", ()
   const result = psRun(state, "Install-WindowsFeature RSAT");
   assert.equal(softwareStates(project, result.state).rsat, true);
   assert.equal(softwareStates(project, state).rsat, false);
+});
+
+function rolesStates(project: NonNullable<ReturnType<typeof findSimProject>>, state: MachineState) {
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function isInstalled(state: MachineState, name: string) {
+  return state.features.find((feature) => feature.name === name)?.installed;
+}
+
+test("the roles server starts with Print Server installed and nothing done", () => {
+  const { project, state } = rolesMachine();
+  assert.equal(state.hostname, "HQ-APP01");
+  assert.equal(project.ticket.access.password, project.machine.administratorPassword);
+  assert.equal(isInstalled(state, "Print-Server"), true);
+  assert.equal(isInstalled(state, "Web-Server"), false);
+  assert.deepEqual(rolesStates(project, state), { iis: false, files: false, tools: false, noextra: false, print: false, report: false });
+  assert.match(psRun(state, "Get-WindowsFeature Print-Server").text, /\[X\] Print Server\s+Print-Server\s+Installed/);
+});
+
+test("Install-WindowsFeature installs several names, default sub-features and optional tools", () => {
+  const { state } = rolesMachine();
+  const plain = psRun(state, "Install-WindowsFeature -Name Web-Server");
+  assert.match(plain.text, /Success\s+Restart Needed\s+Exit Code/);
+  assert.match(plain.text, /True\s+No\s+Success/);
+  assert.equal(isInstalled(plain.state, "Web-WebServer"), true);
+  assert.equal(isInstalled(plain.state, "Web-Default-Doc"), true);
+  // Management tools only come with -IncludeManagementTools.
+  assert.equal(isInstalled(plain.state, "Web-Mgmt-Console"), false);
+  const again = psRun(plain.state, "Install-WindowsFeature Web-Server");
+  assert.match(again.text, /NoChangeNeeded/);
+  const both = psRun(state, "Install-WindowsFeature Web-Server, FS-FileServer -IncludeManagementTools");
+  assert.equal(isInstalled(both.state, "Web-Mgmt-Console"), true);
+  assert.equal(isInstalled(both.state, "FS-FileServer"), true);
+  assert.equal(isInstalled(both.state, "File-Services"), true);
+  assert.equal(isInstalled(both.state, "Web-Server"), true);
+  const named = psRun(state, "Install-WindowsFeature -Name Web-Server,FS-FileServer");
+  assert.equal(isInstalled(named.state, "FS-FileServer"), true);
+  assert.equal(isInstalled(named.state, "Web-Server"), true);
+  // Names are not case sensitive.
+  assert.equal(isInstalled(psRun(state, "install-windowsfeature web-server").state, "Web-Server"), true);
+});
+
+test("a wrong feature name changes nothing", () => {
+  const { state } = rolesMachine();
+  const bad = psRun(state, "Install-WindowsFeature Web-Sever, FS-FileServer");
+  assert.match(bad.text, /ArgumentNotValid: The role, role service, or feature name is not valid: 'Web-Sever'/);
+  assert.equal(isInstalled(bad.state, "FS-FileServer"), false);
+  assert.match(psRun(state, "Install-WindowsFeature").text, /Name/);
+});
+
+test("Uninstall-WindowsFeature removes a role with what is under it and empty parents", () => {
+  const { state } = rolesMachine();
+  const removed = psRun(state, "Uninstall-WindowsFeature Print-Server");
+  assert.match(removed.text, /Uninstallation progress: 100%/);
+  assert.equal(isInstalled(removed.state, "Print-Server"), false);
+  assert.equal(isInstalled(removed.state, "Print-Services"), false);
+  const again = psRun(removed.state, "Uninstall-WindowsFeature Print-Server");
+  assert.match(again.text, /NoChangeNeeded/);
+  // Removing the IIS role removes its sub-features and management tools too.
+  const web = psRun(state, "Install-WindowsFeature Web-Server -IncludeManagementTools").state;
+  const gone = psRun(web, "Uninstall-WindowsFeature Web-Server").state;
+  for (const name of ["Web-Server", "Web-WebServer", "Web-Default-Doc", "Web-Mgmt-Tools", "Web-Mgmt-Console"]) assert.equal(isInstalled(gone, name), false, name);
+  // Removing only the tools keeps the web server.
+  const tools = psRun(web, "Uninstall-WindowsFeature Web-Mgmt-Tools").state;
+  assert.equal(isInstalled(tools, "Web-Mgmt-Console"), false);
+  assert.equal(isInstalled(tools, "Web-Server"), true);
+  // Removing one of two file role services keeps File and iSCSI Services.
+  const files = psRun(state, "Install-WindowsFeature FS-FileServer, FS-DFS-Namespace").state;
+  const one = psRun(files, "Uninstall-WindowsFeature FS-DFS-Namespace").state;
+  assert.equal(isInstalled(one, "FS-FileServer"), true);
+  assert.equal(isInstalled(one, "File-Services"), true);
+  assert.equal(isInstalled(psRun(one, "Uninstall-WindowsFeature FS-FileServer").state, "File-Services"), false);
+  assert.equal(isInstalled(psRun(one, "Uninstall-WindowsFeature FS-FileServer").state, "FileAndStorage-Services"), true);
+});
+
+test("Get-WindowsFeature works in a pipeline", () => {
+  const { state } = rolesMachine();
+  const web = psRun(state, "Install-WindowsFeature Web-Server -IncludeManagementTools").state;
+  const list = psRun(web, "Get-WindowsFeature | Where-Object Installed").text;
+  assert.match(list, /Display Name\s+Name\s+Install State/);
+  assert.match(list, /\[X\] Web Server \(IIS\)\s+Web-Server\s+Installed/);
+  assert.match(list, /IIS Management Console/);
+  assert.match(list, /Print Server/);
+  assert.doesNotMatch(list, /\[ \]/);
+  assert.doesNotMatch(psRun(web, "Get-WindowsFeature | Where-Object { $_.Installed -eq $true }").text, /DHCP/);
+  assert.match(psRun(web, "Get-WindowsFeature -Name Web-* | Where-Object Installed").text, /Default Document/);
+  assert.match(psRun(web, "Get-WindowsFeature | Where-Object Installed | Select-Object Name").text, /Web-Server/);
+  assert.match(psRun(web, "Get-WindowsFeature FS-FileServer").text, /\[ \] File Server/);
+});
+
+test("a learner completes the roles project", () => {
+  const { project, state: start } = rolesMachine();
+  let state = start;
+  const step = (line: string) => {
+    state = psRun(state, line).state;
+  };
+  step("Install-WindowsFeature -Name Web-Server -IncludeManagementTools");
+  assert.deepEqual(rolesStates(project, state), { iis: true, files: false, tools: true, noextra: false, print: false, report: false });
+  step("Install-WindowsFeature -Name FS-FileServer");
+  assert.equal(rolesStates(project, state).noextra, true);
+  step("Uninstall-WindowsFeature -Name Print-Server");
+  assert.equal(rolesStates(project, state).print, true);
+  step("Get-WindowsFeature | Where-Object Installed | Out-File C:\\IT\\installed-features.txt");
+  assert.deepEqual(rolesStates(project, state), { iis: true, files: true, tools: true, noextra: true, print: true, report: true });
+});
+
+test("roles project common mistakes do not pass", () => {
+  const { project, state } = rolesMachine();
+  // A report written before the Print Server role is removed lists it.
+  const everything = psRun(psRun(state, "Install-WindowsFeature Web-Server, FS-FileServer -IncludeManagementTools").state, "Get-WindowsFeature | Where-Object Installed | Out-File C:\\IT\\installed-features.txt").state;
+  assert.equal(rolesStates(project, everything).report, false);
+  // Without -IncludeManagementTools there is no IIS console.
+  const noTools = psRun(state, "Install-WindowsFeature Web-Server, FS-FileServer").state;
+  assert.equal(rolesStates(project, noTools).tools, false);
+  assert.equal(rolesStates(project, noTools).iis, true);
+  // An extra role fails "nothing extra".
+  const extra = psRun(noTools, "Install-WindowsFeature DHCP").state;
+  assert.equal(rolesStates(project, extra).noextra, false);
+  // Removing the role is not the same as installing the others.
+  const removedOnly = psRun(state, "Uninstall-WindowsFeature Print-Server").state;
+  assert.deepEqual(rolesStates(project, removedOnly), { iis: false, files: false, tools: false, noextra: false, print: true, report: false });
+  // The report has to list the management console, not just the roles.
+  const roles = psRun(noTools, "Get-WindowsFeature | Where-Object Installed | Out-File C:\\IT\\installed-features.txt").state;
+  assert.equal(rolesStates(project, roles).report, false);
 });
 
 void Promise.all(pending).then(() => {

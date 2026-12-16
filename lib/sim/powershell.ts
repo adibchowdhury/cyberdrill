@@ -5,7 +5,7 @@ import { fileServicesStatement } from "./fileservices";
 import { dnsStatement } from "./dns";
 import { groupPolicyStatement } from "./grouppolicy";
 import { regCommand, keyExists, keyOf, normalizeKey, subkeysOf, valueName, setRegistryValue } from "./registry";
-import { findAdapter, findFeature, reduce, registryPath } from "./engine";
+import { findAdapter, findFeature, installFeature, reduce, registryPath, uninstallFeature } from "./engine";
 import { featureResult, formatPsDate, isIpv4, missingParam, padLeft, padRight, psTermError, wildMatch } from "./format";
 import { applyFs, canRead, driveOf, listingError, listChildren, lookup, modeOf, normalizePath, pathOf, psFsError, readContent } from "./fs";
 import { aceLabel, attributeText, sddlOf } from "./security";
@@ -664,17 +664,28 @@ function commandWithActions(
       return fail(featureLines(state, takeOne(parsed, ["name"], 0)));
     case "install-windowsfeature":
     case "uninstall-windowsfeature": {
-      const name = takeOne(parsed, ["name"], 0);
-      if (!name) return fail([missingParam(label, "Name")]);
-      const feature = findFeature(state.features, name);
-      if (!feature) return fail([`${label} : The specified feature name '${name}' was not found.`]);
+      const names = parsed.named.name?.length ? parsed.named.name : parsed.positional;
+      if (names.length === 0) return fail([missingParam(label, "Name")]);
       const removing = command === "uninstall-windowsfeature";
-      const changed = removing ? feature.installed : !feature.installed;
+      const tools = !removing && hasSwitch(parsed, ["includemanagementtools"]);
+      const actions: Action[] = [];
+      let features = state.features;
+      let changed = false;
+      for (const name of names) {
+        const feature = findFeature(features, name);
+        if (!feature) return fail([`${label} : ArgumentNotValid: The role, role service, or feature name is not valid: '${name}'. The name was not found.`]);
+        const next = removing ? uninstallFeature(features, feature.name) : installFeature(features, feature.name, tools);
+        if (!next) continue;
+        if (JSON.stringify(next) !== JSON.stringify(features)) changed = true;
+        features = next;
+        actions.push(removing ? { type: "feature.uninstall", name: feature.name } : { type: "feature.install", name: feature.name, tools });
+      }
+      const shown = names.map((name) => findFeature(state.features, name)?.name ?? name).join(", ");
       return {
         state,
         cwd: ctx.cwd,
-        lines: featureResult(feature.name, changed ? "Success" : "NoChangeNeeded", removing),
-        actions: changed ? [{ type: removing ? "feature.uninstall" : "feature.install", name: feature.name }] : [],
+        lines: featureResult(shown, changed ? "Success" : "NoChangeNeeded", removing),
+        actions: changed ? actions : [],
       };
     }
     case "get-itemproperty": {
