@@ -8,6 +8,7 @@ import { applyFs, canRead, driveOf, listingError, listChildren, lookup, modeOf, 
 import { aceLabel, attributeText, sddlOf } from "./security";
 import { canReach, ipconfigLines, netstatLines, nslookupLines, pingHost, tracertLines } from "./network";
 import { noteLookup, networkDown } from "./drivers";
+import { policyStep, scriptStep, whatIfText } from "./script";
 import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
 import { resolveConsoleCommand } from "./admin";
 import { isPipelineStatement, runPipeline } from "./pipeline";
@@ -281,6 +282,12 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (/^\$env:[A-Za-z_][A-Za-z0-9_]*$/i.test(raw) && tokenize(statement).length === 1) {
     return { state, cwd: ctx.cwd, lines: [envValue(state, raw.slice(5))], actions: [] };
   }
+  const policy = policyStep(state, statement);
+  if (policy) return { state: policy.state, cwd: ctx.cwd, lines: policy.lines, actions: [], confirm: policy.confirm };
+  const script = scriptStep(state, ctx, statement, (next, context, line) => execPowerShell(next, context, line));
+  if (script) return { state: script.state, cwd: ctx.cwd, lines: script.lines, actions: [], confirm: script.confirm };
+  const preview = /\s-whatif\b(?!:\s*\$false)/i.test(statement) ? whatIfText(statement.replace(/\s-whatif\b(?::\$true)?/gi, "")) : null;
+  if (preview) return { state, cwd: ctx.cwd, lines: [preview], actions: [] };
   if (state.drivers) state = noteLookup(state, statement);
   if (state.software) {
     const soft = softwareStep(state, ctx, statement);
@@ -306,7 +313,7 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   }
   const parsed = parseCommand(statement);
   if (!parsed) return { state, cwd: ctx.cwd, lines: [], actions: [] };
-  if (["sc.exe", "net", "net.exe", "schtasks", "schtasks.exe", "wevtutil", "wevtutil.exe", "pnputil", "pnputil.exe", "driverquery", "driverquery.exe"].includes(parsed.command)) {
+  if (["sc.exe", "net", "net.exe", "schtasks", "schtasks.exe", "wevtutil", "wevtutil.exe", "icacls", "icacls.exe", "pnputil", "pnputil.exe", "driverquery", "driverquery.exe"].includes(parsed.command)) {
     const result = execCmd(state, ctx, statement);
     return { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] };
   }

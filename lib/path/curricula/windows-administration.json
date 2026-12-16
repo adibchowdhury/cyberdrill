@@ -1812,7 +1812,7 @@
             "slug": "automate-new-hire-setup",
             "title": "Automate New-Hire Setup",
             "scenario": "Account and folder setup for each new hire takes an hour. Automate it with a reliable script.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

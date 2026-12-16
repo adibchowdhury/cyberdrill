@@ -664,6 +664,8 @@ export type MachineState = {
   features: Feature[];
   registry: Record<string, Record<string, string | number>>;
   firewall: FirewallGroup[];
+  // Present on machines where the learner runs PowerShell scripts: the execution policy and what has been run.
+  scripting?: { policy: string; runs: number; whatIfRuns: number };
   services: Service[];
   // Local accounts that exist on the machine and their passwords (only set for projects that need them).
   localAccounts?: Record<string, string>;

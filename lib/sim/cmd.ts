@@ -132,7 +132,7 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
   if (command === "mklink") return mklinkCommand(state, cwd, stamp, flags);
   if (command === "compact") return compactCommand(state, cwd, stamp, flags);
   if (command === "attrib") return attribCommand(state, cwd, stamp, flags);
-  if (command === "icacls") return icaclsCommand(state, cwd, stamp, flags);
+  if (command === "icacls") return icaclsCommand(state, cwd, stamp, flags, statement);
   if (command === "takeown") return takeownCommand(state, cwd, stamp, flags);
   if (command === "fsutil") return fail(fsutilCommand(state, flags));
   if (command === "tree") return fail(treeCommand(state, cwd, flags));
@@ -335,7 +335,7 @@ function attribCommand(state: MachineState, cwd: string, stamp: string, flags: R
   return applyCommand(state, cwd, stamp, { type: "fs.attributes", path: target, cwd, ...attributes }, []);
 }
 
-function icaclsCommand(state: MachineState, cwd: string, stamp: string, flags: ReturnType<typeof cmdFlags>) {
+function icaclsCommand(state: MachineState, cwd: string, stamp: string, flags: ReturnType<typeof cmdFlags>, statement = "") {
   const target = flags.positional[0];
   if (!target) return { cwd, lines: ["The syntax of the command is incorrect."], actions: [] as Action[], clear: false, exit: false };
   const found = lookup(state.fs, normalizePath(target, cwd));
@@ -347,6 +347,22 @@ function icaclsCommand(state: MachineState, cwd: string, stamp: string, flags: R
     const lines = visible.length ? visible.map((text, index) => (index === 0 ? `${found.path} ${text}` : `${" ".repeat(found.path.length + 1)}${text}`)) : [found.path];
     lines.push("", "Successfully processed 1 files; Failed processing 0 files");
     return { cwd, lines, actions: [] as Action[], clear: false, exit: false };
+  }
+  // icacls takes several /grant switches in one command: apply each in turn.
+  const tokens = tokenize(statement).slice(1);
+  const grants = tokens.flatMap((token, index) => (/^\/grant(?::r)?$/i.test(token) && tokens[index + 1] ? [{ replace: /:r$/i.test(token), spec: tokens[index + 1] }] : []));
+  if (grants.length > 1 || (grants.length === 1 && inheritance)) {
+    let current = state;
+    const steps: Action[] = [
+      ...(inheritance ? [{ type: "fs.acl" as const, path: target, cwd, inheritance, recurse: flags.has("t") }] : []),
+      ...grants.map((item) => ({ type: "fs.acl" as const, path: target, cwd, grant: item.spec, replace: item.replace, recurse: flags.has("t") })),
+    ];
+    for (const step of steps) {
+      const done = applyFs(current, step, stamp);
+      if (done.error) return { cwd, lines: [`${found.path}: ${cmdFsError(done.error)}`, "Successfully processed 0 files; Failed processing 1 files"], actions: [] as Action[], clear: false, exit: false };
+      current = done.state;
+    }
+    return { cwd, lines: [`processed file: ${found.path}`, "Successfully processed 1 files; Failed processing 0 files"], actions: [] as Action[], clear: false, exit: false, state: current };
   }
   const action: Action = {
     type: "fs.acl",
