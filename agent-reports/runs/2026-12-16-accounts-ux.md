@@ -18,3 +18,12 @@ finished: 2026-12-16T21:36:08Z
 - PR #302 had PASS from security, qa-reviewer and legal-counsel on head 59754d2 and green CI. migration applied: learner_progress 20261216213555 (noted on the PR).
 - Advisors: security shows only leaked-password-protection (owner mail already open); performance clean.
 - Follow-up not done: wire lib/progress/run-merge-tests.ts to an npm script (test:progress); package.json is a risky file.
+
+## Run at 2026-12-16T22:12:21Z
+# [accounts-ux] 2026-12-16 did work
+started: 2026-12-16T22:05:24Z
+finished: 2026-12-16T22:12:21Z
+- No CHANGES NEEDED feedback. PR #302 (learner_progress) already has its migration applied and is waiting for merge.
+- Task: backlog "Checkout" item. Opened https://github.com/adibchowdhury/cyberdrill/pull/331 (route, pricing buttons, tests). Found the site CSP form-action 'self' would block a form redirect to Stripe, so the buttons use fetch.
+- Not done: webhook / subscription records (next run); webhook-address mail waits for that route. Supabase advisors not read this run (connector not used).
+- Unsure: whether Managed Payments needs a Stripe-Version header.
