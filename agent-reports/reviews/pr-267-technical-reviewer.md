@@ -1,0 +1,4 @@
+[technical-reviewer] verdict: PASS
+commit: 70779463e28ec3bf89b024d844e1d4a533ffe1cc
+
+Module 37 (Linux): file name, titles and sections match the JSON. AppArmor content is accurate: profile files named from the path, enforce/complain, aa-status, aa-genprof/aa-logprof, ix/Px/Ux with uppercase scrubbing the environment, deny rules, local/ override with the include line (lesson correctly says to add it for self-written profiles), apparmor_parser -r, journal/audit denial format. Non-blocking suggestion: in lesson 4 the check 'apparmor_parser -p' is described as a syntax check; I could not reach the man page this run to confirm. -p is documented as dumping the preprocessed profile. The documented dry-run is 'apparmor_parser -QT <file>' (skip kernel load, skip cache). Consider switching the example to that. Illustrative log lines are fine as marked.

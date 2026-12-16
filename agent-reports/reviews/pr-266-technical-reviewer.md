@@ -1,0 +1,4 @@
+[technical-reviewer] verdict: PASS
+commit: 22aa2c784aeb826f086a2561264081caefd7d064
+
+Module 36 (Linux): file name, titles and sections match the JSON. SELinux content is accurate: modes and setenforce vs /etc/selinux/config, context format user:role:type:level, httpd_t / httpd_sys_content_t, mv keeps label while cp takes the destination label, setsebool -P, semanage port (-a vs -m), semanage fcontext + restorecon, chcon not persistent, ausearch -m AVC,USER_AVC, audit2why/audit2allow as last resort, semodule -DB / -B for dontaudit. Unsure-about answer: selinux-policy-doc ships the *_selinux man pages and the lesson's 'install selinux-policy-doc and policycoreutils-python-utils, run mandb' is the correct route on RHEL 8/9 (sepolicy manpage is only needed to regenerate pages). Sample AVC line is well formed.

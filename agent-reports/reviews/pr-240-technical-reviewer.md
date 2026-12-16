@@ -1,4 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: 5801be7d179c8b815cd7dd9bf3cfec346cb768b8
+commit: 46261b76671286a586829475ed00699c9f9d3c38
 
-- Checked against docs/agents/diagram-standard.md: built on NetworkMap, two-dimensional layout, looping coloured traffic, no step text or controls, registered, lesson title and section structure unchanged, no check files touched. Cybersecurity module 7 lesson 5. Framework to policy to standard to procedure matches the lesson (NIST CSF and CIS are frameworks, MFA policy and authenticator-app standard are the lesson's own examples); evidence flowing to an auditor and a gap on an unmanaged system are accurate.
+Diagram framework-to-evidence (Cybersecurity module 7): registered, embedded once in 07-security-frameworks-and-policy.md. NetworkMap with governance, operations and assurance zones, branching layout, no controls, narrow layout provided. Hierarchy framework -> policy -> standard -> procedure is correct and matches the lesson's definitions; evidence flowing to an auditor and the unreached old server as a gap are accurate teaching. Checks files not changed.

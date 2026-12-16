@@ -1,0 +1,4 @@
+[technical-reviewer] verdict: PASS
+commit: 9856dfca209129374fba2cf9d5c6b18b1fe1fbee
+
+Module 22 (Cloud): file name, five lesson titles in order, and all sections match the curriculum JSON. Checked against Microsoft Learn (availability sets, availability zones, VM SLA, Flexible vs Uniform scale sets): fault domains up to 3 and update domains default 5 / max 20; SLAs 99.9% single VM with premium disks, 99.95% availability set, 99.99% zones; a VM cannot be in both a set and a zone; downtime arithmetic (8.8 h, 4.4 h, 53 min per year; 99.94% composite) is right. az commands and flags (availability-set create, vm create --zone, vmss create --orchestration-mode Flexible --zones, public-ip create --zone) are valid. Lesson tells learners to re-check current SLA and pricing, which answers the Unsure-about items. The Ubuntu2204 alias is valid though older; not an error. No diagram in this PR.

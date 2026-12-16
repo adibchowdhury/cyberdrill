@@ -1,0 +1,4 @@
+[technical-reviewer] verdict: PASS
+commit: f153b889eb9d45ac747dfc968235696ca20661d9
+
+Module 24 (Cybersecurity): file name, titles and sections match the JSON. Checked against IEEE 802.11 / Wi-Fi Alliance WPA3 material, RFC 2865/2866 and MITRE ATT&CK T1557. Correct: WEP/TKIP broken or deprecated; WPA2 AES-CCMP; WPA3-Personal uses SAE (no offline guessing, forward secrecy); PMF required by WPA3; WPA3-Enterprise 192-bit mode; transition mode downgrade risk; WPS PIN flaw; RADIUS UDP 1812/1813; EAP-TLS/PEAP/TTLS roles. Unsure-about answers: radtest order <user> <password> <server> <nas-port> <secret> is correct as written; a 15-character random passphrase minimum is a sensible, defensible guideline. netsh and nmcli commands are valid. Documentation addresses used. Defender-only framing with a written-permission warning is appropriate.

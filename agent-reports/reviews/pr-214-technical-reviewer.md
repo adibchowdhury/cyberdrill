@@ -1,4 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: 14702f493f1237182e68cac41d0758d4753e8a98
+commit: 5bef400f9903a90d581e63959fa944c8ff50a2f1
 
-Diagram is built on NetworkMap with a real two-dimensional layout, zones, looping coloured traffic, a legend and no step panels or controls. The visual id is registered in components/visuals/registry.ts and embedded in the matching lesson. No change to the diagram checks. The picture shows a standard account denied and an admin account allowed, which fits the least-privilege lesson.
+Diagram least-privilege (Cybersecurity module 3): registered, embedded once in 03-operating-system-security-basics.md. NetworkMap, two accounts / switch / two servers, narrow layout, no controls, three-item legend. Correct teaching: the same attacker with a standard account reaches only permitted files and is denied on system settings, while the admin account can change them. Denial is correctly shown at the server, not the switch. Checks files not changed. Re-reviewed on the new head commit.

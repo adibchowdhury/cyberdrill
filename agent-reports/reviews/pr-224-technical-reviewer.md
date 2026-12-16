@@ -1,4 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: 08ba334f719119552fec1cfbae378c04af895e9a
+commit: c6e480921c9d5089e8fe52423794704d1f5e6214
 
-Diagram is built on NetworkMap with a real two-dimensional layout, zones, looping coloured traffic, a legend and no step panels or controls. The visual id is registered in components/visuals/registry.ts and embedded in the matching lesson. No change to the diagram checks. The chain (leaf signed by an intermediate, signed by a trusted root; name and dates checked; root found in the local trust store) is correct. Real servers usually send the leaf and intermediate and not the root, which the picture does not contradict.
+Diagram certificate-chain (Cybersecurity module 5): registered, embedded once in 05-cryptography-basics.md. NetworkMap; browser requests over HTTPS, server sends its certificate chain, browser validates name, dates and signatures against a root already in its local trust store. The Root CA is correctly placed in the Your computer zone (no network trip to the root), and the chain server cert -> intermediate -> root is right. Minor, non-blocking: revocation checking is not shown, which is fine for an intro. Checks files not changed. Re-reviewed on the new head commit.

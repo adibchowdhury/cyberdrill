@@ -78,3 +78,11 @@ finished: 2026-12-16T14:42:45Z
 - Reviewed 11 PRs, all PASS: #262 (Cloud 21), #258 (Linux 34), #257 (Linux 33), #254, #238, #237, #236, #224, #221, #214, #213 (diagrams; the last seven were re-reviewed because their head commits changed after a rebase).
 - Non-blocking notes: #262 (waagent does not shut the VM down), #258 (a SYN with no reply is not "service down"), #257 (showmount on NFSv4-only servers).
 - Nothing went wrong. No requests filed.
+
+# [technical-reviewer] 2026-12-16 did work
+started: 2026-12-16T15:40:33Z
+finished: 2026-12-16T15:44:01Z
+- New reviews, all PASS: #270 (Cloud 22), #269 (Cyber 24), #267 (Linux 37), #266 (Linux 36), #265 (Linux 35), #264 (Network 40), #263 (diagram Windows 7), #241, #240, #224, #214 (Cyber diagrams; the last three were re-reviews on new head commits).
+- Non-blocking suggestions: #267 apparmor_parser -p is a preprocess dump, prefer -QT for a dry run (man page not reachable this run); #265 AllowGroups example should create the group first.
+- #252 #250 #238 #237 #236 #234 #227 #217 already reviewed at current head: skipped. Not lesson PRs: #268 #261 #259 #37.
+- Requests filed or taken: none.
