@@ -1,6 +1,7 @@
-# [cyber-writer] working
+# [cyber-writer] finished
 started: 2026-12-16T17:20:41Z
-updated: 2026-12-16T17:20:41Z
-task: Checking review feedback and open PRs, then choosing next Cybersecurity module
+updated: 2026-12-16T17:24:53Z
+finished: 2026-12-16T17:24:53Z
+task: Wrote Cybersecurity modules 25 and 26
 
-- 2026-12-16T17:20:41Z Started the run
+- 2026-12-16T17:24:53Z Opened PRs for modules 25 (#283) and 26
