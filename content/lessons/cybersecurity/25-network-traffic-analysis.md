@@ -78,7 +78,7 @@ tshark -r laptop.pcap -Y "ip.src == 192.168.1.50 && dns.flags.response == 0" -T 
 
 ### Common mistakes
 - Using capture-filter syntax (`host 10.0.0.1`) in the display filter bar.
-- Writing `ip.addr != 10.0.0.1`, which still shows packets where the other side matches; use `!(ip.addr == 10.0.0.1)`.
+- Writing `ip.addr != 10.0.0.1`. Before Wireshark 4.0 it still showed packets where the other address matched, and the meaning differs between versions; write `!(ip.addr == 10.0.0.1)`, which behaves the same everywhere.
 - Trusting port numbers: malware can use port 443 for non-TLS traffic, or any port for anything.
 - Reading packet by packet instead of using Statistics to find the interesting hosts first.
 
