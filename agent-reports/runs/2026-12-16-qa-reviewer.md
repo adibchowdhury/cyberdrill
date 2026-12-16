@@ -65,9 +65,3 @@ finished: 2026-12-16T09:56:47Z
 - Skipped 14 others whose head commit was unchanged.
 - No requests filed or taken.
 
-# [qa-reviewer] 2026-12-16 did work
-started: 2026-12-16T09:50:46Z
-finished: 2026-12-16T09:56:47Z
-- Reviewed 12 pull requests, all PASS: #227, #226, #225, #210 (no CI because of registry.ts conflict with main; I ran lint, diagrams and build locally; authors must rebase), #224, #222, #221, #220, #219, #218, #205, #223.
-- Skipped 14 others whose head commit was unchanged.
-- No requests filed or taken.
