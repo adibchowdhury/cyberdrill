@@ -484,6 +484,8 @@ export type SmbShare = {
   path: string;
   description: string;
   access: Array<{ account: string; right: SmbRight }>;
+  // Access-based enumeration: hide the items a user cannot read. Unrestricted when absent.
+  enumeration?: "Unrestricted" | "AccessBased";
 };
 
 export type PrinterEntry = {
@@ -687,6 +689,27 @@ export type DhcpState = {
   failovers: DhcpFailover[];
 };
 
+export type FsrmThreshold = { percentage: number; actions: string[] };
+
+export type FsrmTemplate = { name: string; size: number; softLimit: boolean; thresholds: FsrmThreshold[]; description: string };
+
+export type FsrmQuota = { path: string; template: string; size: number; softLimit: boolean; thresholds: FsrmThreshold[] };
+
+export type FsrmFileScreen = { path: string; includeGroups: string[]; active: boolean };
+
+// What New-FsrmAction and New-FsrmQuotaThreshold return, kept in a PowerShell variable until a cmdlet uses it.
+export type FsrmValue = { kind: "action"; text: string } | { kind: "threshold"; percentage: number; actions: string[] };
+
+// DFS Namespaces and File Server Resource Manager on a file server.
+export type FileServicesState = {
+  roots: Array<{ path: string; type: "DomainV2" | "Standalone"; targets: string[]; abe: boolean }>;
+  folders: Array<{ path: string; targets: string[] }>;
+  templates: FsrmTemplate[];
+  quotas: FsrmQuota[];
+  screens: FsrmFileScreen[];
+  values: Record<string, FsrmValue>;
+};
+
 export type MachineState = {
   version: number;
   hostname: string;
@@ -745,6 +768,7 @@ export type MachineState = {
   gpo?: GpoState;
   dns?: DnsState;
   dhcp?: DhcpState;
+  fileServices?: FileServicesState;
 };
 
 export type FsCreate = {

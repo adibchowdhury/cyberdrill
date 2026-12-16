@@ -2687,7 +2687,7 @@
             "slug": "build-a-departmental-file-server",
             "title": "Build a Departmental File Server",
             "scenario": "Three departments need shared storage with quotas, the right access and one path that never changes.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -11,6 +11,7 @@ import { createDomainController } from "./machines/domain-controller";
 import { createBranchOfficeServer } from "./machines/branch-office-server";
 import { createStaffDomainController } from "./machines/staff-domain-controller";
 import { createDhcpServer } from "./machines/dhcp-server";
+import { createDepartmentFileServer } from "./machines/department-file-server";
 import { createDnsFaultServer } from "./machines/dns-fault-server";
 import { createWorkstationPolicyServer } from "./machines/workstation-policy-server";
 import { createPrintFileServer } from "./machines/print-file-server";
@@ -4296,6 +4297,219 @@ test("Remove-DhcpServerv4Scope asks to confirm and cmdlet names are case-insensi
   assert.match(textOf(asked.lines), /Are you sure you want to perform this action/);
   assert.equal(reduce(asked.state, asked.confirm.action).dhcp?.scopes.length, 0);
   assert.equal(run(state, "ps", "Remove-DhcpServerv4Scope -ScopeId 10.20.33.0 -Force").state.dhcp?.scopes.length, 0);
+});
+
+const FS_PROJECT = ["windows-administration", "windows-server-infrastructure", "file-server-administration", "build-a-departmental-file-server"] as const;
+
+function fsTasks(state: MachineState) {
+  const project = findSimProject(...FS_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const FS_PLAN = "Replicate the Finance folder D:\\Shares\\Finance.\nMembers: HQ-FS01 and BR-FS01.\nHQ-FS01 is the primary member for the first sync.\nCheck the backlog with Get-DfsrBacklog until it is empty.";
+
+function fsWritePlan(state: MachineState, content = FS_PLAN) {
+  return applyFs(state, { type: "fs.create", path: "C:\\IT\\dfsr-plan.txt", cwd: "C:\\", item: "file", content, channel: "explorer" }, now.toISOString()).state;
+}
+
+function fsShares(state: MachineState) {
+  let next = state;
+  for (const name of ["Finance", "Marketing", "Shipping"]) next = run(next, "ps", `New-SmbShare -Name ${name} -Path D:\\Shares\\${name} -ChangeAccess "HARBORLINE\\${name}-Modify"`).state;
+  return next;
+}
+
+function fsFeatures(state: MachineState) {
+  let next = state;
+  for (const name of ["FS-DFS-Namespace", "FS-Resource-Manager"]) next = reduce(next, { type: "feature.install", name });
+  return next;
+}
+
+function fsNamespace(state: MachineState) {
+  let next = state;
+  for (const line of [
+    "New-Item -Path D:\\DFSRoots\\Departments -ItemType Directory",
+    "New-SmbShare -Name Departments -Path D:\\DFSRoots\\Departments -FullAccess Everyone",
+    'New-DfsnRoot -Path "\\\\harborline.local\\Departments" -TargetPath "\\\\HQ-FS01\\Departments" -Type DomainV2',
+    ...["Finance", "Marketing", "Shipping"].map((name) => `New-DfsnFolder -Path "\\\\harborline.local\\Departments\\${name}" -TargetPath "\\\\HQ-FS01\\${name}"`),
+  ]) next = run(next, "ps", line).state;
+  return next;
+}
+
+const FS_QUOTA_LINES = [
+  '$warn = New-FsrmAction -Type Event -EventType Warning -Body "Quota 85% used on [Quota Path]"',
+  "$t85 = New-FsrmQuotaThreshold -Percentage 85 -Action $warn",
+  'New-FsrmQuotaTemplate -Name "Department 10 GB" -Size 10GB -Threshold $t85',
+  ...["Finance", "Marketing", "Shipping"].map((name) => `New-FsrmQuota -Path "D:\\Shares\\${name}" -Template "Department 10 GB"`),
+  'New-FsrmFileScreen -Path "D:\\Shares\\Marketing" -IncludeGroup "Executable Files" -Active',
+];
+
+function fsQuotas(state: MachineState) {
+  let next = state;
+  for (const line of FS_QUOTA_LINES) next = run(next, "ps", line).state;
+  return next;
+}
+
+const FS_ABE_LINES = [
+  ...["Finance", "Marketing", "Shipping"].map((name) => `Set-SmbShare -Name ${name} -FolderEnumerationMode AccessBased -Force`),
+  'Set-DfsnRoot -Path "\\\\harborline.local\\Departments" -EnableAccessBasedEnumeration $true',
+];
+
+test("the file server project starts with nothing done", () => {
+  const state = createDepartmentFileServer();
+  assert.deepEqual(fsTasks(state), { shares: false, namespace: false, replication: false, fsrm: false, abe: false });
+  assert.equal(state.hostname, "HQ-FS01");
+  assert.ok(lookup(state.fs, "D:\\Shares\\Marketing").node);
+});
+
+test("a learner completes the departmental file server project", () => {
+  let state = fsFeatures(fsShares(createDepartmentFileServer()));
+  state = fsNamespace(state);
+  state = fsQuotas(state);
+  for (const line of FS_ABE_LINES) state = run(state, "ps", line).state;
+  state = fsWritePlan(state);
+  assert.deepEqual(fsTasks(state), { shares: true, namespace: true, replication: true, fsrm: true, abe: true });
+});
+
+test("DFS and FSRM cmdlets need their role services", () => {
+  const state = fsShares(createDepartmentFileServer());
+  assert.match(run(state, "ps", 'New-DfsnRoot -Path "\\\\harborline.local\\Departments" -TargetPath "\\\\HQ-FS01\\Finance" -Type DomainV2').text, /not recognized/);
+  assert.match(run(state, "ps", "Get-FsrmQuota").text, /not recognized/);
+  const installed = fsFeatures(state);
+  assert.doesNotMatch(run(installed, "ps", "Get-FsrmQuota").text, /not recognized/);
+});
+
+test("New-DfsnRoot and New-DfsnFolder check the namespace, the domain and the target share", () => {
+  const state = fsFeatures(fsShares(createDepartmentFileServer()));
+  assert.match(run(state, "ps", 'New-DfsnRoot -Path "\\\\other.local\\Departments" -TargetPath "\\\\HQ-FS01\\Finance" -Type DomainV2').text, /could not be found/);
+  assert.match(run(state, "ps", 'New-DfsnRoot -Path "\\\\harborline.local\\Departments" -TargetPath "\\\\HQ-FS01\\Missing" -Type DomainV2').text, /does not exist/);
+  assert.match(run(state, "ps", 'New-DfsnRoot -Path "\\\\harborline.local\\Departments" -TargetPath "\\\\HQ-FS01\\Finance" -Type Wrong').text, /ValidateSet/);
+  assert.match(run(state, "ps", 'New-DfsnFolder -Path "\\\\harborline.local\\Departments\\Finance" -TargetPath "\\\\HQ-FS01\\Finance"').text, /does not exist\. Create it with New-DfsnRoot/);
+  const built = fsNamespace(state);
+  assert.match(run(built, "ps", 'New-DfsnRoot -Path "\\\\harborline.local\\Departments" -TargetPath "\\\\HQ-FS01\\Departments" -Type DomainV2').text, /already exists/);
+  assert.match(run(built, "ps", 'New-DfsnFolder -Path "\\\\harborline.local\\Departments\\Finance" -TargetPath "\\\\HQ-FS01\\Finance"').text, /already exists/);
+  assert.match(run(built, "ps", 'New-DfsnFolder -Path "\\\\harborline.local\\Departments\\Legal" -TargetPath "\\\\HQ-FS02\\Legal"').text, /Cannot reach the target server/);
+  const folders = run(built, "ps", 'Get-DfsnFolder -Path "\\\\harborline.local\\Departments\\*"').text;
+  assert.match(folders, /Departments\\Finance/);
+  assert.match(folders, /Departments\\Shipping/);
+  assert.match(run(built, "ps", 'Get-DfsnFolderTarget -Path "\\\\harborline.local\\Departments\\Finance"').text, /\\\\HQ-FS01\\Finance\s+Online/);
+  assert.match(run(built, "ps", "Get-DfsnRoot").text, /DomainV2/);
+});
+
+test("a namespace folder that points at the wrong share does not complete the namespace task", () => {
+  let state = fsFeatures(fsShares(createDepartmentFileServer()));
+  state = fsNamespace(state);
+  assert.equal(fsTasks(state).namespace, true);
+  state = run(state, "ps", 'Remove-DfsnFolder -Path "\\\\harborline.local\\Departments\\Shipping" -Force').state;
+  assert.equal(fsTasks(state).namespace, false);
+  state = run(state, "ps", 'New-DfsnFolder -Path "\\\\harborline.local\\Departments\\Shipping" -TargetPath "\\\\HQ-FS01\\Finance"').state;
+  assert.equal(fsTasks(state).namespace, false);
+});
+
+test("Set-DfsnRoot turns access-based enumeration on and off", () => {
+  let state = fsNamespace(fsFeatures(fsShares(createDepartmentFileServer())));
+  assert.match(run(state, "ps", 'Get-DfsnRoot -Path "\\\\harborline.local\\Departments" | Format-List').text, /EnableAccessBasedEnumeration : False/);
+  state = run(state, "ps", 'Set-DfsnRoot -Path "\\\\harborline.local\\Departments" -EnableAccessBasedEnumeration $true').state;
+  assert.match(run(state, "ps", 'Get-DfsnRoot -Path "\\\\harborline.local\\Departments" | Format-List').text, /EnableAccessBasedEnumeration : True/);
+  assert.match(run(state, "ps", 'Set-DfsnRoot -Path "\\\\harborline.local\\Nope" -EnableAccessBasedEnumeration $true').text, /Cannot find the namespace/);
+  assert.match(run(state, "ps", 'Set-DfsnRoot -Path "\\\\harborline.local\\Departments" -EnableAccessBasedEnumeration maybe').text, /Cannot convert value/);
+});
+
+test("the FSRM quota tasks need 10 GB, an 85% warning and the right paths", () => {
+  const state = fsFeatures(fsShares(createDepartmentFileServer()));
+  assert.equal(fsTasks(fsQuotas(state)).fsrm, true);
+  const out = run(fsQuotas(state), "ps", "Get-FsrmQuota -Path D:\\Shares\\Finance").text;
+  assert.match(out, /Size\s+: 10737418240/);
+  assert.match(out, /Template\s+: Department 10 GB/);
+  assert.match(out, /Percentage = 85/);
+
+  // The quota on the parent folder, not on each department, leaves the tasks undone.
+  const parent = run(run(state, "ps", FS_QUOTA_LINES[0]).state, "ps", FS_QUOTA_LINES[1]).state;
+  let wrong = run(parent, "ps", FS_QUOTA_LINES[2]).state;
+  wrong = run(wrong, "ps", 'New-FsrmQuota -Path "D:\\Shares" -Template "Department 10 GB"').state;
+  assert.equal(fsTasks(wrong).fsrm, false);
+
+  // A template with no warning threshold, or a soft limit, is not what was asked for.
+  const noWarning = run(state, "ps", 'New-FsrmQuotaTemplate -Name Plain -Size 10GB').state;
+  let plain = noWarning;
+  for (const name of ["Finance", "Marketing", "Shipping"]) plain = run(plain, "ps", `New-FsrmQuota -Path D:\\Shares\\${name} -Template Plain`).state;
+  plain = run(plain, "ps", 'New-FsrmFileScreen -Path D:\\Shares\\Marketing -IncludeGroup "Executable Files" -Active').state;
+  assert.equal(fsTasks(plain).fsrm, false);
+});
+
+test("a passive file screen or a screen on the wrong share does not block executables", () => {
+  let state = fsQuotas(fsFeatures(fsShares(createDepartmentFileServer())));
+  state = run(state, "ps", "Remove-FsrmFileScreen -Path D:\\Shares\\Marketing -Confirm:$false").state;
+  assert.equal(fsTasks(state).fsrm, false);
+  const passive = run(state, "ps", 'New-FsrmFileScreen -Path D:\\Shares\\Marketing -IncludeGroup "Executable Files"').state;
+  assert.equal(fsTasks(passive).fsrm, false);
+  assert.match(run(passive, "ps", "Get-FsrmFileScreen").text, /Active\s+: False/);
+  const wrongShare = run(state, "ps", 'New-FsrmFileScreen -Path D:\\Shares\\Finance -IncludeGroup "Executable Files" -Active').state;
+  assert.equal(fsTasks(wrongShare).fsrm, false);
+});
+
+test("FSRM cmdlets report bad sizes, missing paths, duplicates and unknown groups", () => {
+  const state = fsFeatures(fsShares(createDepartmentFileServer()));
+  assert.match(run(state, "ps", "New-FsrmQuotaTemplate -Name T -Size lots").text, /Cannot bind parameter 'Size'/);
+  assert.match(run(state, "ps", "New-FsrmQuotaTemplate -Size 10GB").text, /Name/);
+  assert.match(run(state, "ps", "New-FsrmQuota -Path D:\\Shares\\Nope -Size 1GB").text, /does not exist or is not a folder/);
+  assert.match(run(state, "ps", "New-FsrmQuota -Path D:\\Shares\\Finance -Template Missing").text, /does not exist/);
+  assert.match(run(state, "ps", "New-FsrmQuota -Path D:\\Shares\\Finance").text, /-Size/);
+  assert.match(run(state, "ps", "New-FsrmFileScreen -Path D:\\Shares\\Finance -IncludeGroup Nonsense -Active").text, /Get-FsrmFileGroup/);
+  assert.match(run(state, "ps", "New-FsrmAction -Type Event").text, /\$name = New-FsrmAction|Cannot|EventType|only useful/);
+  assert.match(run(state, "ps", "$a = New-FsrmAction -Type Event").text, /EventType/);
+  assert.match(run(state, "ps", "$t = New-FsrmQuotaThreshold -Percentage 85 -Action $nothing").text, /not a variable/);
+  assert.match(run(state, "ps", "$t = New-FsrmQuotaThreshold -Percentage lots").text, /Percentage/);
+  assert.match(run(state, "ps", "Get-FsrmFileGroup").text, /Executable Files\s+\{\*\.bat/);
+  const made = run(state, "ps", "New-FsrmQuota -Path D:\\Shares\\Finance -Size 5GB").state;
+  assert.match(run(made, "ps", "New-FsrmQuota -Path D:\\Shares\\Finance -Size 5GB").text, /already exists/);
+  const asked = ps(made, "C:\\", "Remove-FsrmQuota -Path D:\\Shares\\Finance");
+  assert.ok(asked.confirm);
+  assert.equal(reduce(asked.state, asked.confirm.action).fileServices?.quotas.length, 0);
+  assert.equal(run(made, "ps", "Remove-FsrmQuota -Path D:\\Shares\\Finance -Confirm:$false").state.fileServices?.quotas.length, 0);
+});
+
+test("access-based enumeration is set per share with Set-SmbShare or New-SmbShare and shown by Get-SmbShare", () => {
+  let state = fsShares(createDepartmentFileServer());
+  assert.match(run(state, "ps", "Get-SmbShare -Name Finance | Select-Object Name, FolderEnumerationMode").text, /Finance\s+Unrestricted/);
+  const asked = ps(state, "C:\\", "Set-SmbShare -Name Finance -FolderEnumerationMode AccessBased");
+  assert.ok(asked.confirm);
+  assert.equal(reduce(asked.state, asked.confirm.action).sharing?.shares.find((item) => item.name === "Finance")?.enumeration, "AccessBased");
+  state = run(state, "ps", "Set-SmbShare -Name Finance -FolderEnumerationMode AccessBased -Force").state;
+  assert.match(run(state, "ps", "Get-SmbShare -Name Finance | Select-Object Name, FolderEnumerationMode").text, /Finance\s+AccessBased/);
+  assert.match(run(state, "ps", "Get-SmbShare -Name Finance | Format-List Name, FolderEnumerationMode").text, /FolderEnumerationMode : AccessBased/);
+  assert.match(run(state, "ps", "Set-SmbShare -Name Finance -FolderEnumerationMode Hidden -Force").text, /Unable to match the identifier name Hidden/);
+  assert.match(run(state, "ps", "Set-SmbShare -Name Nope -FolderEnumerationMode AccessBased -Force").text, /No MSFT_SmbShare objects found/);
+  const created = run(createDepartmentFileServer(), "ps", "New-SmbShare -Name Shipping -Path D:\\Shares\\Shipping -FolderEnumerationMode AccessBased").state;
+  assert.equal(created.sharing?.shares[0].enumeration, "AccessBased");
+  assert.match(run(createDepartmentFileServer(), "ps", "New-SmbShare -Name Shipping -Path D:\\Shares\\Shipping -FolderEnumerationMode Nope").text, /Unable to match the identifier name Nope/);
+});
+
+test("access-based enumeration on the shares alone, or on the namespace alone, is not enough", () => {
+  let state = fsNamespace(fsFeatures(fsShares(createDepartmentFileServer())));
+  for (const line of FS_ABE_LINES.slice(0, 2)) state = run(state, "ps", line).state;
+  assert.equal(fsTasks(state).abe, false);
+  state = run(state, "ps", FS_ABE_LINES[3]).state;
+  assert.equal(fsTasks(state).abe, false);
+  state = run(state, "ps", "Set-SmbShare -Name Shipping -FolderEnumerationMode AccessBased -Force").state;
+  assert.equal(fsTasks(state).abe, true);
+  const namespaceOnly = run(fsNamespace(fsFeatures(fsShares(createDepartmentFileServer()))), "ps", FS_ABE_LINES[3]).state;
+  assert.equal(fsTasks(namespaceOnly).abe, false);
+});
+
+test("the replication plan needs the folder, two servers, the primary member and the backlog", () => {
+  const state = createDepartmentFileServer();
+  assert.equal(fsTasks(fsWritePlan(state)).replication, true);
+  assert.equal(fsTasks(fsWritePlan(state, "Replicate Finance.\nServers: HQ-FS01 only.\nPrimary: HQ-FS01.\nBacklog: check it.")).replication, false);
+  assert.equal(fsTasks(fsWritePlan(state, "Replicate Finance between HQ-FS01 and BR-FS01.\nUse DFS Replication.\nWatch it.\nLater.")).replication, false);
+  assert.equal(fsTasks(fsWritePlan(state, "HQ-FS01 BR-FS01 primary backlog Finance")).replication, false);
+});
+
+test("the file server's state survives a page reload", () => {
+  const state = fsQuotas(fsNamespace(fsFeatures(fsShares(createDepartmentFileServer()))));
+  const restored = JSON.parse(JSON.stringify(state)) as MachineState;
+  assert.equal(fsTasks(restored).fsrm, true);
+  assert.equal(fsTasks(restored).namespace, true);
 });
 
 void Promise.all(pending).then(() => {

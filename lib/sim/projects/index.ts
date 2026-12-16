@@ -2,6 +2,7 @@ import { addABranchOfficeDomainController } from "./add-a-branch-office-domain-c
 import { addStorageToAServer } from "./add-storage-to-a-server";
 import { automateNewHireSetup } from "./automate-new-hire-setup";
 import { automateNightlyMaintenance } from "./automate-nightly-maintenance";
+import { buildADepartmentalFileServer } from "./build-a-departmental-file-server";
 import { buildASystemInventoryReport } from "./build-a-system-inventory-report";
 import { buildTheCompanysFirstDomain } from "./build-the-company-s-first-domain";
 import { buildAWindowsServer } from "./build-a-windows-server";
@@ -26,6 +27,7 @@ import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
   buildAWindowsServer,
+  buildADepartmentalFileServer,
   setUpAccountsOnASharedWorkstation,
   fixTheDepartmentFolderPermissions,
   organizeADepartmentDrive,
