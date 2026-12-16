@@ -49,5 +49,6 @@ export const visualRegistry: Record<string, ComponentType> = {
   "address-classifier": load(() => import("./address-classifier").then((mod) => mod.AddressClassifier)),
   "local-or-gateway": load(() => import("./local-or-gateway").then((mod) => mod.LocalOrGateway)),
   "cloud-on-demand": load(() => import("./cloud-on-demand").then((mod) => mod.CloudOnDemand)),
+  "defence-in-depth": load(() => import("./defence-in-depth").then((mod) => mod.DefenceInDepth)),
   "traffic-types": load(() => import("./traffic-types").then((mod) => mod.TrafficTypes)),
 };
