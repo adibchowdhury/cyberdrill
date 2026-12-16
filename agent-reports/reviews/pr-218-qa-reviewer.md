@@ -1,5 +1,6 @@
-[qa-reviewer] verdict: CHANGES NEEDED
-commit: 5e48c37df6952e0559e81e412dd609d61059ec7f
+[qa-reviewer] verdict: PASS
+commit: 1f6f3f59d609ec5db7fa50d341d213f5ef2e9056
 
-- GitHub reports this PR as not mergeable (conflicts with main; main has moved on, the branch is based on an older main) and CI has not reported a result on this commit. Rebase onto current main (docs/agents/backlog.md is the likely conflict), push, and let CI run.
-- Lesson markdown itself looks well-formed: # Module 35 heading, 5 Lesson headings, code fences closed. Technical accuracy is the technical reviewer's call.
+- CI 'Lint, test and build' passed on this commit; mergeable with main; title, branch, base and description (Task, What changed, Unsure about) follow the conventions; only allowed files changed.
+- The earlier conflict is resolved (rebased; CI now green).
+- Lesson markdown: '# Module 35' heading, 5 '## Lesson N' headings, code fences closed. Backlog change only ticks this item. Technical accuracy is the technical reviewer's call.
