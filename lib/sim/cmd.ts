@@ -1,5 +1,6 @@
 import { isTopologyNative, topologyStatement } from "./adtopology";
 import { dsaclsStatement, isDsacls } from "./adadmin";
+import { dnsStatement } from "./dns";
 import { groupPolicyStatement } from "./grouppolicy";
 import { resolveConsoleCommand } from "./admin";
 import { setxCommand } from "./regcmd";
@@ -54,6 +55,10 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
 } {
   const opened = resolveConsoleCommand(statement);
   if (opened) return { cwd, lines: [], actions: [], clear: false, exit: false, launch: opened };
+  if (state.dns) {
+    const named = dnsStatement(state, statement);
+    if (named) return { cwd, lines: named.lines, actions: [], clear: false, exit: false, confirm: named.confirm, state: named.state };
+  }
   if (state.gpo) {
     const policy = groupPolicyStatement(state, statement, stamp);
     if (policy) return { cwd, lines: policy.lines, actions: [], clear: false, exit: false, state: policy.state };

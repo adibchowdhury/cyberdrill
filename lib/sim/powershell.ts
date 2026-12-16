@@ -1,4 +1,5 @@
 import { topologyStatement } from "./adtopology";
+import { dnsStatement } from "./dns";
 import { groupPolicyStatement } from "./grouppolicy";
 import { regCommand, keyExists, keyOf, normalizeKey, subkeysOf, valueName, setRegistryValue } from "./registry";
 import { findAdapter, findFeature, reduce, registryPath } from "./engine";
@@ -251,6 +252,10 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  if (state.dns) {
+    const named = dnsStatement(state, statement);
+    if (named) return { state: named.state, cwd: ctx.cwd, lines: named.lines, actions: [], confirm: named.confirm };
+  }
   if (state.gpo) {
     const policy = groupPolicyStatement(state, statement, ctx.now.toISOString());
     if (policy) return { state: policy.state, cwd: ctx.cwd, lines: policy.lines, actions: [] };

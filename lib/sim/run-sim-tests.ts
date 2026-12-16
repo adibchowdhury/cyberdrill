@@ -10,6 +10,7 @@ import { createFileServer } from "./machines/file-server";
 import { createDomainController } from "./machines/domain-controller";
 import { createBranchOfficeServer } from "./machines/branch-office-server";
 import { createStaffDomainController } from "./machines/staff-domain-controller";
+import { createDnsFaultServer } from "./machines/dns-fault-server";
 import { createWorkstationPolicyServer } from "./machines/workstation-policy-server";
 import { createPrintFileServer } from "./machines/print-file-server";
 import { effectiveAccess } from "./sharing";
@@ -3620,6 +3621,208 @@ test("gpupdate, Invoke-GPUpdate and gpresult errors", () => {
 
 test("group policy cmdlets ignore other machines", () => {
   assert.match(run(createWindowsServer2025(), "ps", "New-GPO -Name X").text, /not recognized/);
+});
+
+const DNS_PROJECT = ["windows-administration", "windows-server-infrastructure", "dns-administration", "fix-name-resolution-across-the-company"] as const;
+
+function dnsTasks(state: MachineState) {
+  const project = findSimProject(...DNS_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function dnsSteps(state: MachineState, lines: string[]) {
+  let current = state;
+  for (const line of lines) current = run(current, "ps", line).state;
+  return current;
+}
+
+const DNS_FIX_A = [
+  "Remove-DnsServerResourceRecord -ZoneName harborline.local -Name hq-app01 -RRType A -Force",
+  "Add-DnsServerResourceRecordA -ZoneName harborline.local -Name hq-app01 -IPv4Address 10.20.30.30",
+];
+const DNS_CNAME = 'Add-DnsServerResourceRecordCName -ZoneName harborline.local -Name intranet -HostNameAlias "hq-app01.harborline.local."';
+const DNS_REVERSE = 'Add-DnsServerPrimaryZone -NetworkId "10.20.30.0/24" -ReplicationScope Domain';
+const DNS_FORWARDERS = "Set-DnsServerForwarder -IPAddress 198.51.100.53, 198.51.100.54";
+const DNS_SECURE = ["Set-DnsServerPrimaryZone -Name harborline.local -DynamicUpdate Secure", "Set-DnsServerPrimaryZone -Name 30.20.10.in-addr.arpa -DynamicUpdate Secure"];
+
+test("dns project starts with a stale record, no alias, no reverse zone and no forwarders", () => {
+  const state = createDnsFaultServer();
+  assert.equal(findSimProject(...DNS_PROJECT)?.machine.id, "dns-fault-server");
+  assert.deepEqual(dnsTasks(state), { "a-record": false, cname: false, forwarders: false, reverse: false, secure: false, verify: false });
+  const zones = run(state, "ps", "Get-DnsServerZone").text;
+  assert.match(zones, /harborline\.local\s+Primary\s+False\s+True\s+False/);
+  assert.doesNotMatch(zones, /30\.20\.10/);
+  assert.match(run(state, "ps", "Get-DnsServerResourceRecord -ZoneName harborline.local -Name hq-app01").text, /hq-app01\s+A\s+1\s+0\s+01:00:00\s+10\.20\.30\.25/);
+  assert.match(run(state, "ps", "Get-DnsServerForwarder").text, /IPAddress\s+: \{\}/);
+  const stale = run(state, "cmd", "nslookup hq-app01").text;
+  assert.match(stale, /\*\*\* Can't find server name for address 10\.20\.30\.10: Non-existent domain/);
+  assert.match(stale, /Server:  UnKnown/);
+  assert.match(stale, /Name:    hq-app01\.harborline\.local\s+Address:  10\.20\.30\.25/);
+  assert.match(run(state, "cmd", "nslookup intranet").text, /can't find intranet: Non-existent domain/);
+});
+
+test("Get-DnsServerResourceRecord filters and validates", () => {
+  const state = createDnsFaultServer();
+  const all = run(state, "ps", "Get-DnsServerResourceRecord -ZoneName harborline.local").text;
+  assert.match(all, /HostName\s+RecordType\s+Type\s+Timestamp\s+TimeToLive\s+RecordData/);
+  assert.match(all, /@\s+NS\s+2/);
+  assert.match(all, /hq-fs01\s+A\s+1\s+0\s+01:00:00\s+10\.20\.30\.20/);
+  const onlyA = run(state, "ps", "Get-DnsServerResourceRecord harborline.local -RRType A").text;
+  assert.doesNotMatch(onlyA, /\sNS\s/);
+  assert.match(run(state, "ps", "Get-DnsServerResourceRecord -ZoneName harborline.local -Name nope").text, /The DNS name does not exist/);
+  assert.match(run(state, "ps", "Get-DnsServerResourceRecord -ZoneName nope.local").text, /Failed to get zone information for nope\.local/);
+  assert.match(run(state, "ps", "Get-DnsServerResourceRecord").text, /Missing an argument for parameter 'ZoneName'/);
+  assert.match(run(state, "ps", "Get-DnsServerResourceRecord -ZoneName harborline.local -RRType Bogus").text, /RRType/);
+  assert.match(run(state, "ps", "Get-DnsServerZone -Name harborline.local | Format-List").text, /DynamicUpdate\s+: None/);
+  assert.match(run(state, "ps", "Get-DnsServerZone -Name nope.local").text, /Failed to get zone information/);
+});
+
+test("adding a second A record leaves the stale address, so name resolution is still wrong", () => {
+  let state = run(createDnsFaultServer(), "ps", "Add-DnsServerResourceRecordA -ZoneName harborline.local -Name hq-app01 -IPv4Address 10.20.30.30").state;
+  assert.equal(dnsTasks(state)["a-record"], false);
+  const text = run(state, "cmd", "nslookup hq-app01").text;
+  assert.match(text, /Addresses:  10\.20\.30\.25\s+10\.20\.30\.30/);
+  state = run(state, "ps", "Remove-DnsServerResourceRecord -ZoneName harborline.local -Name hq-app01 -RRType A -RecordData 10.20.30.25 -Force").state;
+  assert.equal(dnsTasks(state)["a-record"], true);
+  assert.match(run(state, "cmd", "nslookup hq-app01.harborline.local").text, /Address:  10\.20\.30\.30/);
+});
+
+test("Remove-DnsServerResourceRecord asks to confirm unless -Force is given", () => {
+  const state = createDnsFaultServer();
+  const asked = ps(state, "C:\\", "Remove-DnsServerResourceRecord -ZoneName harborline.local -Name hq-app01 -RRType A");
+  assert.ok(asked.confirm);
+  assert.match(textOf(asked.lines), /Are you sure you want to perform this action/);
+  assert.equal(dnsTasks(asked.state)["a-record"], false);
+  assert.equal(run(reduce(asked.state, asked.confirm.action), "ps", "Get-DnsServerResourceRecord -ZoneName harborline.local -Name hq-app01 -RRType A").text.includes("10.20.30.25"), false);
+  assert.match(run(state, "ps", "Remove-DnsServerResourceRecord -ZoneName harborline.local -Name hq-app01").text, /Missing an argument for parameter 'RRType'/);
+  assert.match(run(state, "ps", "Remove-DnsServerResourceRecord -ZoneName harborline.local -Name ghost -RRType A -Force").text, /does not exist/);
+  assert.match(run(state, "ps", "Remove-DnsServerResourceRecord -Name hq-app01 -RRType A -Force").text, /Missing an argument for parameter 'ZoneName'/);
+});
+
+test("CNAME records: alias, collisions and bad targets", () => {
+  let state = dnsSteps(createDnsFaultServer(), DNS_FIX_A);
+  const created = run(state, "ps", DNS_CNAME);
+  assert.equal(textOf([created.text]).trim(), "");
+  state = created.state;
+  assert.equal(dnsTasks(state).cname, true);
+  const lookup = run(state, "cmd", "nslookup intranet").text;
+  assert.match(lookup, /Name:    hq-app01\.harborline\.local/);
+  assert.match(lookup, /Address:  10\.20\.30\.30/);
+  assert.match(lookup, /Aliases:  intranet\.harborline\.local/);
+  assert.match(run(state, "ps", DNS_CNAME).text, /already exists/);
+  // A CNAME cannot sit where another record already is.
+  assert.match(run(state, "ps", 'Add-DnsServerResourceRecordCName -ZoneName harborline.local -Name hq-fs01 -HostNameAlias "hq-app01.harborline.local."').text, /CNAME collision/);
+  assert.match(run(state, "ps", "Add-DnsServerResourceRecordA -ZoneName harborline.local -Name intranet -IPv4Address 10.20.30.31").text, /CNAME collision/);
+  assert.match(run(state, "ps", "Add-DnsServerResourceRecordCName -ZoneName harborline.local -Name intranet2").text, /Missing an argument for parameter 'HostNameAlias'/);
+  assert.match(run(state, "ps", "Add-DnsServerResourceRecordA -ZoneName harborline.local -Name x -IPv4Address 10.20.30").text, /invalid IP address/);
+  // An alias to a name that does not exist leaves the check failing.
+  const dangling = run(createDnsFaultServer(), "ps", 'Add-DnsServerResourceRecordCName -ZoneName harborline.local -Name intranet -HostNameAlias "hq-web01.harborline.local."').state;
+  assert.equal(dnsTasks(dangling).cname, false);
+  assert.match(run(dangling, "cmd", "nslookup intranet").text, /Non-existent domain/);
+  // An alias to the stale record still reaches the wrong address until the A record is fixed.
+  const early = run(createDnsFaultServer(), "ps", DNS_CNAME).state;
+  assert.equal(dnsTasks(early).cname, false);
+  assert.match(run(early, "cmd", "nslookup intranet").text, /Address:  10\.20\.30\.25/);
+});
+
+test("reverse zones: created from a network ID, AD-integrated, with PTR lookups", () => {
+  const state = createDnsFaultServer();
+  assert.match(run(state, "ps", 'Add-DnsServerPrimaryZone -NetworkId "10.20.30.0"').text, /NetworkId/);
+  assert.match(run(state, "ps", 'Add-DnsServerPrimaryZone -NetworkId "10.20.30.0/24"').text, /Parameter set cannot be resolved/);
+  assert.match(run(state, "ps", "Add-DnsServerPrimaryZone").text, /Missing an argument for parameter 'Name'/);
+  assert.match(run(state, "ps", 'Add-DnsServerPrimaryZone -NetworkId "10.20.30.0/24" -ReplicationScope Bogus').text, /does not belong to the set/);
+  const created = run(state, "ps", DNS_REVERSE).state;
+  assert.equal(dnsTasks(created).reverse, true);
+  assert.match(run(created, "ps", "Get-DnsServerZone").text, /30\.20\.10\.in-addr\.arpa\s+Primary\s+False\s+True\s+True/);
+  assert.match(run(created, "ps", DNS_REVERSE).text, /already exists/);
+  // The server still has no PTR record for its own address.
+  assert.match(run(created, "cmd", "nslookup hq-fs01").text, /Server:  UnKnown/);
+  const withPtr = dnsSteps(created, [
+    "Add-DnsServerResourceRecordPtr -ZoneName 30.20.10.in-addr.arpa -Name 10 -PtrDomainName hq-dc01.harborline.local",
+    "Add-DnsServerResourceRecordPtr -ZoneName 30.20.10.in-addr.arpa -Name 20 -PtrDomainName hq-fs01.harborline.local.",
+  ]);
+  assert.match(run(withPtr, "cmd", "nslookup hq-fs01").text, /^Server:  hq-dc01\.harborline\.local/m);
+  assert.match(run(withPtr, "cmd", "nslookup 10.20.30.20").text, /Name:    hq-fs01\.harborline\.local/);
+  assert.match(run(withPtr, "cmd", "nslookup 10.20.30.99").text, /can't find 10\.20\.30\.99: Non-existent domain/);
+  // Also by zone name.
+  assert.equal(dnsTasks(run(state, "ps", "Add-DnsServerPrimaryZone -Name 30.20.10.in-addr.arpa -ReplicationScope Forest").state).reverse, true);
+  // A file-backed reverse zone is not AD-integrated, and cannot use secure updates.
+  const file = run(state, "ps", 'Add-DnsServerPrimaryZone -NetworkId "10.20.30.0/24" -ZoneFile "30.20.10.in-addr.arpa.dns"').state;
+  assert.equal(dnsTasks(file).reverse, false);
+  assert.match(run(file, "ps", "Set-DnsServerPrimaryZone -Name 30.20.10.in-addr.arpa -DynamicUpdate Secure").text, /only for Active Directory-integrated zones/);
+  const removed = ps(file, "C:\\", "Remove-DnsServerZone -Name 30.20.10.in-addr.arpa");
+  assert.ok(removed.confirm);
+  assert.doesNotMatch(run(reduce(removed.state, removed.confirm.action), "ps", "Get-DnsServerZone").text, /30\.20\.10/);
+  assert.doesNotMatch(run(file, "ps", "Remove-DnsServerZone -Name 30.20.10.in-addr.arpa -Force").text, /Failed/);
+  assert.match(run(file, "ps", "Remove-DnsServerZone -Name nope -Force").text, /Failed to get zone information/);
+});
+
+test("forwarders: set, add, remove and validate", () => {
+  const state = createDnsFaultServer();
+  assert.match(run(state, "ps", "Set-DnsServerForwarder").text, /Missing an argument for parameter 'IPAddress'/);
+  assert.match(run(state, "ps", "Set-DnsServerForwarder -IPAddress 198.51.100").text, /invalid IP address/);
+  const set = run(state, "ps", DNS_FORWARDERS).state;
+  assert.equal(dnsTasks(set).forwarders, true);
+  assert.match(run(set, "ps", "Get-DnsServerForwarder").text, /IPAddress\s+: \{198\.51\.100\.53, 198\.51\.100\.54\}/);
+  // A wrong address is a mistake the check catches.
+  const wrong = run(state, "ps", "Set-DnsServerForwarder -IPAddress 198.51.100.53,8.8.8.8").state;
+  assert.equal(dnsTasks(wrong).forwarders, false);
+  assert.equal(dnsTasks(run(state, "ps", "Set-DnsServerForwarder -IPAddress 8.8.8.8").state).forwarders, false);
+  const added = run(run(state, "ps", "Add-DnsServerForwarder -IPAddress 198.51.100.53").state, "ps", "Add-DnsServerForwarder -IPAddress 198.51.100.54, 198.51.100.53").state;
+  assert.match(run(added, "ps", "Get-DnsServerForwarder").text, /\{198\.51\.100\.53, 198\.51\.100\.54\}/);
+  assert.match(run(state, "ps", "Remove-DnsServerForwarder -IPAddress 198.51.100.53 -Force").text, /not configured/);
+  const removed = run(set, "ps", "Remove-DnsServerForwarder -IPAddress 198.51.100.54 -Force").state;
+  assert.match(run(removed, "ps", "Get-DnsServerForwarder").text, /\{198\.51\.100\.53\}/);
+  assert.ok(ps(set, "C:\\", "Remove-DnsServerForwarder -IPAddress 198.51.100.54").confirm);
+  assert.ok(ps(state, "C:\\", "Clear-DnsServerCache").confirm);
+  assert.deepEqual(ps(state, "C:\\", "Clear-DnsServerCache -Force").lines, []);
+});
+
+test("secure dynamic updates need an AD-integrated zone and a valid mode", () => {
+  const state = createDnsFaultServer();
+  assert.match(run(state, "ps", "Set-DnsServerPrimaryZone -Name harborline.local -DynamicUpdate Everyone").text, /does not belong to the set/);
+  assert.match(run(state, "ps", "Set-DnsServerPrimaryZone -Name nope.local -DynamicUpdate Secure").text, /Failed to get zone information/);
+  assert.match(run(state, "ps", "Set-DnsServerPrimaryZone -DynamicUpdate Secure").text, /Missing an argument for parameter 'Name'/);
+  const one = run(state, "ps", DNS_SECURE[0]).state;
+  assert.match(run(one, "ps", "Get-DnsServerZone -Name harborline.local | Format-List").text, /DynamicUpdate\s+: Secure/);
+  assert.equal(dnsTasks(one).secure, false);
+  const loose = dnsSteps(createDnsFaultServer(), [DNS_REVERSE, "Set-DnsServerPrimaryZone -Name harborline.local -DynamicUpdate NonsecureAndSecure", DNS_SECURE[1]]);
+  assert.equal(dnsTasks(loose).secure, false);
+});
+
+test("a learner completes the dns project", () => {
+  let state = createDnsFaultServer();
+  state = dnsSteps(state, [...DNS_FIX_A, DNS_CNAME, DNS_REVERSE, DNS_FORWARDERS, ...DNS_SECURE]);
+  let tasks = dnsTasks(state);
+  assert.deepEqual(tasks, { "a-record": true, cname: true, forwarders: true, reverse: true, secure: true, verify: false });
+  // Checking only one name is not enough.
+  state = run(state, "cmd", "nslookup intranet").state;
+  assert.equal(dnsTasks(state).verify, false);
+  state = run(state, "ps", "nslookup hq-app01").state;
+  tasks = dnsTasks(state);
+  assert.equal(Object.values(tasks).every(Boolean), true);
+  // Names outside the company resolve as non-authoritative answers.
+  assert.match(run(state, "cmd", "nslookup www.example.com").text, /Non-authoritative answer:\s+Name:    www\.example\.com\s+Address:  93\.184\.216\.34/);
+  assert.match(run(state, "cmd", "nslookup nothing.example.org").text, /Non-existent domain/);
+});
+
+test("nslookup before the fix does not count as verification, and a later break undoes it", () => {
+  let state = dnsSteps(createDnsFaultServer(), [DNS_CNAME]);
+  state = run(run(state, "cmd", "nslookup intranet").state, "cmd", "nslookup hq-app01").state;
+  assert.equal(dnsTasks(state).verify, false);
+  const fixed = dnsSteps(createDnsFaultServer(), [...DNS_FIX_A, DNS_CNAME]);
+  const looked = run(run(fixed, "cmd", "nslookup intranet").state, "cmd", "nslookup hq-app01").state;
+  assert.equal(dnsTasks(looked).verify, true);
+  const broken = run(looked, "ps", "Remove-DnsServerResourceRecord -ZoneName harborline.local -Name intranet -RRType CNAME -Force").state;
+  assert.equal(dnsTasks(broken).verify, false);
+  // nslookup pointed at another server is not answered from this server's zones.
+  assert.doesNotMatch(run(createDnsFaultServer(), "cmd", "nslookup hq-app01 10.20.30.1").text, /Name:    hq-app01/);
+  assert.match(run(createDnsFaultServer(), "cmd", "nslookup").text, /Interactive nslookup is not supported/);
+});
+
+test("dns cmdlets ignore other machines", () => {
+  assert.match(run(createWindowsServer2025(), "ps", "Add-DnsServerForwarder -IPAddress 198.51.100.53").text, /not recognized/);
 });
 
 void Promise.all(pending).then(() => {

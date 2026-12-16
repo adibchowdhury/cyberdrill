@@ -19,6 +19,7 @@ import { setUpSharedFilesAndPrinting } from "./set-up-shared-files-and-printing"
 import { rollOutABusinessApplication } from "./roll-out-a-business-application";
 import { setUpAccountsOnASharedWorkstation } from "./set-up-accounts-on-a-shared-workstation";
 import { standardizeWorkstationsWithGroupPolicy } from "./standardize-workstations-with-group-policy";
+import { fixNameResolutionAcrossTheCompany } from "./fix-name-resolution-across-the-company";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
@@ -43,6 +44,7 @@ const projects: SimProject[] = [
   onboardAndOffboardEmployees,
   addABranchOfficeDomainController,
   standardizeWorkstationsWithGroupPolicy,
+  fixNameResolutionAcrossTheCompany,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {
