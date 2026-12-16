@@ -28,6 +28,8 @@ Windows is distributed as an **ISO**, a single file containing the installation 
 
 During installation, Windows creates partitions on the disk. Knowing what each one is for helps you install correctly, recover machines and avoid deleting something critical.
 
+{{visual:install-partitions}}
+
 ### Key ideas
 - **GPT** (GUID Partition Table) is the modern partition style, required to boot Windows in UEFI mode. It supports very large disks and many partitions.
 - **MBR** (Master Boot Record) is the legacy style, limited to 2 TB and four primary partitions.
