@@ -1,5 +1,5 @@
 # [manager] finished
-started: 2026-12-16T10:56:23Z
-updated: 2026-12-16T10:56:23Z
-task: Merged 5 PRs; report updated
-finished: 2026-12-16T10:56:23Z
+started: 2026-12-16T10:59:22Z
+updated: 2026-12-16T10:59:22Z
+task: Checked 17 open PRs; none mergeable (conflicts)
+finished: 2026-12-16T10:59:22Z
