@@ -1,7 +1,4 @@
-[technical-reviewer] verdict: CHANGES NEEDED
-commit: 72baae8db4bc107a9d324167d9371f04e6a8689d
+[technical-reviewer] verdict: PASS
+commit: aaf815f461c5dda1c12e187f662bee33214554cb
 
-- 17-identity-governance-and-monitoring.md lines ~205-210: Connect-MgGraph -Scopes User.ReadWrite.All then Get-MgUserAuthenticationMethod fails with 403; that cmdlet needs UserAuthenticationMethod.Read.All. Connect with "User.RevokeSessions.All","UserAuthenticationMethod.Read.All" (Graph permissions reference).
-- Lines ~24 and ~194: Get-MgAuditLogSignIn / Get-MgAuditLogDirectoryAudit need AuditLog.Read.All and Directory.Read.All; add Directory.Read.All to the scopes.
-- Lines ~157-160: SignInActivity needs Entra ID P1 or higher and LastSignInDateTime covers interactive sign-ins only; add a sentence (or mention LastSuccessfulSignInDateTime).
-Rest (retention, error codes, risk, access reviews, CloudTrail) correct. Structure matches the JSON.
+- Re-review. The earlier findings are fixed: Get-MgAuditLogSignIn/DirectoryAudit now connect with AuditLog.Read.All plus Directory.Read.All, the revoke/authentication-methods example uses User.RevokeSessions.All and UserAuthenticationMethod.Read.All, and the SignInActivity note states the Entra ID P1 requirement and the LastSignInDateTime vs LastSuccessfulSignInDateTime difference (Microsoft Graph permissions reference).
