@@ -135,14 +135,14 @@ Sysmon (System Monitor) is a free tool from Microsoft Sysinternals that adds det
   - **23**: file deleted, optionally with the file archived.
 - The **parent-child** relationship is one of the best clues. A Word document should not start `powershell.exe`, and a web server process should not start `cmd.exe`.
 - The **hash** in event 1 lets you check a file against threat intelligence and search all machines for the same file.
-- Sysmon is a **logging** tool. It does not block anything, and an attacker with administrator rights may try to stop or tamper with it. Alert if the service stops and protect the config.
+- Sysmon is a **logging** tool. Its blocking options are limited (Sysmon 14 and later can block some executable file creation and file shredding) and are no substitute for endpoint protection. An attacker with administrator rights may try to stop or tamper with it. Alert if the service stops and protect the config.
 - Write **include** rules narrowly and **exclude** rules carefully: an over-broad exclusion is a hiding place.
 
 ### In practice
 Install Sysmon with a configuration, from an elevated prompt, using files downloaded from the official Sysinternals site:
 
 ```powershell
-sysmon64.exe -accepting -i sysmonconfig.xml
+sysmon64.exe -accepteula -i sysmonconfig.xml
 sysmon64.exe -c sysmonconfig.xml
 sysmon64.exe -c
 ```
