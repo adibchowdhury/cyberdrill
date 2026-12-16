@@ -34,12 +34,14 @@ Everything the launch needs that only the owner can do or approve, built by the 
 **Decisions (by Mon Jan 4)**
 - [x] Review and merge the Linux Administration, Cybersecurity and Cloud Administration curricula.
 - [x] Choose the plans and prices: one plan, CyberDrill Pro, at $9.99 a month or $99 a year (decided 2026-12-16).
-- [ ] Decide on a free trial or a launch offer, or neither.
-- [ ] Decide what visitors and free accounts can use: which modules, lessons and simulations are free.
-- [ ] Choose the payment provider, open the account, and get its test and live keys.
+- [x] No free trial and no launch offer: the free tier is the trial (decided 2026-12-16).
+- [x] Free tier: phase 1 of every path (its lessons, diagrams, projects and simulations) is free; everything after phase 1 needs Pro (decided 2026-12-16).
+- [x] Payment provider: Stripe Managed Payments, so Stripe is the seller of record and handles sales tax, VAT, fraud and chargebacks; checkout uses Stripe's hosted Checkout (decided 2026-12-16).
+- [ ] Open the Stripe account, turn on Managed Payments (Stripe reviews the business), and keep the test and live keys out of the repository.
 
 **Payments and subscriptions (by Fri Jan 15)**
-- [ ] Pricing page: the plans, what each includes, and what is free.
+- [ ] Pricing page: CyberDrill Pro at $9.99 a month or $99 a year, what it includes, and what is free.
+- [ ] Mark each module free or Pro in every curriculum (`"tier"`): phase 1 free, everything after it Pro.
 - [ ] Checkout: from the pricing page or sign-up to a paid subscription, using the provider's hosted checkout.
 - [ ] Subscription records: the provider's webhooks keep each account's plan, status and renewal date in Supabase.
 - [ ] Paywall on paid lessons, with an honest preview and an upgrade prompt.
