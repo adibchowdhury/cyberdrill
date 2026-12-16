@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 3bff689284d1c9a55e64259a6631816753a515ba
+commit: 08ba334f719119552fec1cfbae378c04af895e9a
 
-- No secrets, dependency changes, auth code, dangerouslySetInnerHTML, external links or scripts. static diagram component and lesson markers.
+- Static SVG diagram component plus a registry line and a visual tag in lesson markdown. No dangerouslySetInnerHTML, network, storage or new dependencies.

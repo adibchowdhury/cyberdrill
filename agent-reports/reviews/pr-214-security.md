@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: f8bc628b116e78f97a834622e820c4e805d79ad9
+commit: 14702f493f1237182e68cac41d0758d4753e8a98
 
-- New diagram component (static SVG/React, no network, storage, raw HTML or external links), one registry line and a visual tag in the lesson. No secrets or dependencies.
+- Static SVG diagram component plus a registry line and a visual tag in lesson markdown. No dangerouslySetInnerHTML, network, storage or new dependencies.

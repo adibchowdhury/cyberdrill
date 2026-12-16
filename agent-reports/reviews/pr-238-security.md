@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: d8431a9e59b19a2580c726692f831754e644bfda
+commit: ccd063ec7ad7efa07b4fce7a922c4e39fdb407e9
 
-- components/visuals/pipeline-streams.tsx: static SVG diagram, no HTML injection, network or storage use.
-- No secrets, new dependencies, auth or protected files changed.
+- Static SVG diagram component plus a registry line and a visual tag in lesson markdown. No dangerouslySetInnerHTML, network, storage or new dependencies.

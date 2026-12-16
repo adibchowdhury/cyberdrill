@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: 54720bb91e02a6acb70d9e00e6da1a48e648fe43
+commit: c5320d30adaeab1ef122c740088c049097add24c
 
-- components/visuals/safe-config-edit.tsx: static SVG diagram, no HTML injection, network or storage use.
-- No secrets, new dependencies, auth or protected files changed.
+- Static SVG diagram component plus a registry line and a visual tag in lesson markdown. No dangerouslySetInnerHTML, network, storage or new dependencies.
