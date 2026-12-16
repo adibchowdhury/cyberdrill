@@ -19,3 +19,10 @@ finished: 2026-12-16T02:18:15Z
 - Curriculum merged and modules 1-14 merged, so wrote the next three modules in order.
 - PR #151 module 15 Services with systemd; PR #152 module 16 Logging and Log Management; PR #153 module 17 Scheduling Tasks
 - Lint, test:diagrams and build passed for each. No requests filed or taken.
+
+## Run 2026-12-16T03:10:46Z
+started: 2026-12-16T03:10:46Z
+finished: 2026-12-16T03:15:55Z
+- No feedback, requests or Ideas items; modules 1-17 merged, so wrote the next three in order.
+- PR #160 module 18 Disks and Partitions; PR #161 module 19 Filesystems and Mounting; PR #162 module 20 Logical Volume Management (https://github.com/adibchowdhury/cyberdrill/pulls)
+- Lint, test:diagrams and build passed for each. No diagrams used.
