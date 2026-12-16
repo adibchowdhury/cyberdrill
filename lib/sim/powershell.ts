@@ -12,6 +12,7 @@ import { aceLabel, attributeText, sddlOf } from "./security";
 import { canReach, ipconfigLines, netstatLines, nslookupLines, pingHost, tracertLines } from "./network";
 import { noteLookup, networkDown } from "./drivers";
 import { policyStep, scriptStep, whatIfText } from "./script";
+import { remotingStep } from "./remoting";
 import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
 import { resolveConsoleCommand } from "./admin";
 import { isPipelineStatement, runPipeline } from "./pipeline";
@@ -317,6 +318,8 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (processResult) return { state, cwd: ctx.cwd, lines: processResult.lines, actions: processResult.stop.map((pid) => ({ type: "proc.stop" as const, pid })) };
   const storage = state.storage ? storageCommand(state, statement) : null;
   if (storage) return { state: storage.state, cwd: ctx.cwd, lines: storage.lines, actions: [], confirm: storage.confirm };
+  const remote = state.remoting ? remotingStep(state, statement) : null;
+  if (remote) return { state: remote.state, cwd: ctx.cwd, lines: remote.lines, actions: [], confirm: remote.confirm };
   if (isPipelineStatement(statement)) {
     const piped = runPipeline(state, ctx, statement);
     return { state: piped.state, cwd: ctx.cwd, lines: piped.lines, actions: [] };

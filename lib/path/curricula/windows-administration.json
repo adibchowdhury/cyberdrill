@@ -1719,7 +1719,7 @@
             "slug": "manage-servers-without-leaving-your-desk",
             "title": "Manage Servers Without Leaving Your Desk",
             "scenario": "IT wants to stop walking to the server room. Enable and secure remote management for every server.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
