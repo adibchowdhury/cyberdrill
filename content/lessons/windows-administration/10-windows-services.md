@@ -108,6 +108,8 @@ Some services cannot run without others. These **dependencies** decide start ord
 - If a dependency is disabled or fails, the dependent service fails with "The dependency service or group failed to start".
 - Dependencies are visible in the service's Properties > Dependencies tab.
 
+{{visual:service-dependencies-recovery}}
+
 ### In practice
 - PowerShell: `Get-Service -Name LanmanServer -DependentServices` and `Get-Service -Name LanmanServer -RequiredServices`.
 - sc.exe: `sc.exe qc <name>` shows DEPENDENCIES; `sc.exe enumdepend <name>` lists services that depend on it.
