@@ -130,6 +130,8 @@ export type Adapter = {
   dnsFromDhcp: boolean;
   suffix: string;
   lease: AdapterLease;
+  // The IPv6 binding (ms_tcpip6). Missing means enabled, as on a fresh install.
+  ipv6?: boolean;
 };
 
 export type Feature = {
@@ -478,6 +480,8 @@ export type MachineState = {
   taskHistory?: boolean;
   taskEvents?: TaskEvent[];
   software?: SoftwareState;
+  // Machines on a small office network: the addresses of the other devices that answer ping when this machine is on their subnet.
+  lan?: { peers: string[] };
 };
 
 export type FsCreate = {
@@ -581,6 +585,7 @@ export type Action =
       dns?: string[] | "reset";
       clearAddress?: boolean;
       clearGateway?: boolean;
+      ipv6?: boolean;
     }
   | { type: "computer.pending"; name: string }
   | { type: "computer.restart" }

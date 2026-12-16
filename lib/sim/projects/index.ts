@@ -4,6 +4,7 @@ import { buildASystemInventoryReport } from "./build-a-system-inventory-report";
 import { buildAWindowsServer } from "./build-a-windows-server";
 import { fixAServiceThatWillNotStart } from "./fix-a-service-that-will-not-start";
 import { fixASettingThroughTheRegistry } from "./fix-a-setting-through-the-registry";
+import { configureNetworkingForANewOffice } from "./configure-networking-for-a-new-office";
 import { configureAWorkstationToStandard } from "./configure-a-workstation-to-standard";
 import { findWhatIsSlowingTheServer } from "./find-what-is-slowing-the-server";
 import { fixTheDepartmentFolderPermissions } from "./fix-the-department-folder-permissions";
@@ -27,6 +28,7 @@ const projects: SimProject[] = [
   configureAWorkstationToStandard,
   rollOutABusinessApplication,
   findWhatIsSlowingTheServer,
+  configureNetworkingForANewOffice,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

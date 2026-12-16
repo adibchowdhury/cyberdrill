@@ -40,6 +40,7 @@ export function reduce(state: MachineState, action: Action, now = "2026-12-05T12
       if (action.gateway !== undefined) adapter.gateway = action.gateway;
       if (action.clearAddress) adapter.ipv4 = "";
       if (action.clearGateway) adapter.gateway = "";
+      if (action.ipv6 !== undefined) adapter.ipv6 = action.ipv6;
       if (action.dns === "reset") {
         adapter.dns = [...adapter.lease.dns];
         adapter.dnsFromDhcp = true;

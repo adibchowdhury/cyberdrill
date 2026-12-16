@@ -1437,7 +1437,7 @@
             "slug": "configure-networking-for-a-new-office",
             "title": "Configure Networking for a New Office",
             "scenario": "A small office is moving to a new subnet. Plan the addresses and configure every device.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

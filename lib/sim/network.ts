@@ -3,10 +3,23 @@ import type { Adapter, MachineState } from "./types";
 
 const ALWAYS = new Set(["10.0.10.1", "10.0.10.10", "10.0.10.11"]);
 
+function toInt(address: string) {
+  const parts = address.split(".").map(Number);
+  return (((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3]) >>> 0;
+}
+
+function onSubnet(adapter: Adapter, address: string) {
+  if (!adapter.ipv4 || adapter.prefix < 1 || !/^\d+\.\d+\.\d+\.\d+$/.test(address)) return false;
+  const mask = (0xffffffff << (32 - adapter.prefix)) >>> 0;
+  return (toInt(adapter.ipv4) & mask) === (toInt(address) & mask);
+}
+
 export function canReach(state: MachineState, target: string) {
   const needle = target.trim().toLowerCase();
-  if (ALWAYS.has(needle)) return true;
-  return state.adapters.some((adapter) => adapter.ipv4.toLowerCase() === needle);
+  if (state.adapters.some((adapter) => adapter.ipv4.toLowerCase() === needle)) return true;
+  // On an office network, a device answers only when this machine has an address on its subnet.
+  if (state.lan) return state.lan.peers.includes(needle) && state.adapters.some((adapter) => onSubnet(adapter, needle));
+  return ALWAYS.has(needle);
 }
 
 export function ipconfigLines(state: MachineState, all: boolean) {
