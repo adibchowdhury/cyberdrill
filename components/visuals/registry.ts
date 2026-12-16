@@ -58,6 +58,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "mfa-second-factor": load(() => import("./mfa-second-factor").then((mod) => mod.MfaSecondFactor)),
   "shared-responsibility-map": load(() => import("./shared-responsibility-map").then((mod) => mod.SharedResponsibilityMap)),
   "tenant-subscriptions": load(() => import("./tenant-subscriptions").then((mod) => mod.TenantSubscriptions)),
+  "zones-failover": load(() => import("./zones-failover").then((mod) => mod.ZonesFailover)),
   "traffic-types": load(() => import("./traffic-types").then((mod) => mod.TrafficTypes)),
   "linux-kernel-stack": load(() => import("./linux-kernel-stack").then((mod) => mod.LinuxKernelStack)),
   "user-kernel-mode": load(() => import("./user-kernel-mode").then((mod) => mod.UserKernelMode)),
