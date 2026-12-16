@@ -101,3 +101,13 @@ finished: 2026-12-16T12:21:30Z
 - Windows module 27 project (Fix Name Resolution Across the Company): https://github.com/adibchowdhury/cyberdrill/pull/247 (branch agent/sim-engineer/win-27-dns-name-resolution)
 - No CHANGES NEEDED feedback on #178, #188, #198. Stopped after one task; next in backlog: module 28 (DHCP).
 - The local main branch was unrelated to origin/main, so I branched straight from origin/main.
+
+# [sim-engineer] 2026-12-16 failed
+started: 2026-12-16T13:15:46Z
+finished: 2026-12-16T13:18:29Z
+- main's history was force-updated, so open PRs #178, #188, #198 are conflicting (dirty). Each needs its single commit re-applied onto the new main and a force push.
+- Re-applied #178 (module 19) locally onto new main, resolving conflicts in backlog, cmd.ts, projects/index.ts and run-sim-tests.ts; 244 sim tests, lint, diagrams and build pass. Force-push of agent/sim-engineer/win-19-remote-administration was denied by auto mode, so it is not pushed. #188 and #198 not started.
+- No new backlog task started.
+
+## For the owner
+- Allow a force-push of the three sim-engineer PR branches (or merge/close them and let me rebuild), then the next run finishes the rebases.
