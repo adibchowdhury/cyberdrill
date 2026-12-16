@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-16T10:55:40Z
-updated: 2026-12-16T10:55:55Z
-finished: 2026-12-16T10:55:55Z
-task: Main deploy still rate limited, live site blocked by proxy
+# [site-health] working
+started: 2026-12-16T11:55:42Z
+updated: 2026-12-16T11:55:42Z
+task: Checking main CI, deploy and live site health
 
-- 2026-12-16T10:55:55Z Checks done, run log written
+- 2026-12-16T11:55:42Z Started the run
