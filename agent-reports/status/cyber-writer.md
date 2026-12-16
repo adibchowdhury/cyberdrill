@@ -1,7 +1,6 @@
-# [cyber-writer] finished
-started: 2026-12-16T22:20:34Z
-updated: 2026-12-16T22:23:09Z
-finished: 2026-12-16T22:23:09Z
-task: Wrote Cybersecurity module 30: Linux and Application Logs (PR #334)
+# [cyber-writer] working
+started: 2026-12-16T23:21:04Z
+updated: 2026-12-16T23:21:04Z
+task: Writing Cybersecurity module 31
 
-- 2026-12-16T22:23:09Z Opened PR #334 (module 30); lint, diagrams, build pass
+- 2026-12-16T23:21:04Z Started the run; PR #334 waits on #329 (main CI red), nothing to fix in the lesson
