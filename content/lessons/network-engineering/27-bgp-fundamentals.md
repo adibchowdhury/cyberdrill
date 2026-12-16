@@ -23,7 +23,7 @@ R1# show ip bgp summary
 R1# show ip bgp
 ```
 
-- BGP gives the best route in its table to the routing table, which also holds OSPF, connected and static routes. The routing table then picks among protocols by administrative distance, as in module 24.
+- BGP gives the best route in its table to the routing table, which also holds OSPF, connected and static routes. The routing table then picks among protocols by administrative distance, as in module 22.
 
 ```
 R1# show ip route bgp
@@ -58,10 +58,10 @@ BGP routes between autonomous systems, so the first thing to understand is what 
 - Within AS_PATH, **path length** is simply the number of ASNs. A shorter list is preferred when other things are equal.
 
 ### In practice
-- A company with ASN `64500` buys internet from provider A (`64496`) and provider B (`64497`). A distant network sees the company's prefix `198.51.100.0/24` with a path such as `64496 64500` or `64497 64500`:
+- A company with ASN `64500` buys internet from provider A (`64496`) and provider B (`64497`). A distant network (here router R9 in AS `64510`) sees the company's prefix `198.51.100.0/24` with a path such as `64496 64500` or `64497 64500`:
 
 ```
-R1# show ip bgp 198.51.100.0/24
+R9# show ip bgp 198.51.100.0/24
 BGP routing table entry for 198.51.100.0/24
   64496 64500
     203.0.113.2 from 203.0.113.2 (192.0.2.1)
@@ -293,7 +293,7 @@ Most BGP faults fall into two stages. First, the session does not come up. Secon
   - eBGP peers **more than one hop away** with no `ebgp-multihop`.
   - Peering between loopbacks without **`update-source`**, so the packet comes from the wrong address.
   - A **password mismatch** when TCP MD5 authentication is set on one side only or differently on each.
-  - Differing **hold time** settings. The lower of the two is used. The Cisco default is 180 seconds, with keepalives every 60 seconds.
+  - An **unacceptable hold time**. Routers negotiate the lower of the two configured values, so a mismatch alone does not break the session, but a value of 1 or 2 seconds is rejected (RFC 4271). The Cisco default is 180 seconds, with keepalives every 60 seconds.
 - Once the session is Established, the number in the **PfxRcd** column is how many prefixes the neighbor sent you.
 - If a route is missing, check in order: is the neighbor sending it, did your inbound policy reject it, is it in the BGP table, is it the best path, and was it installed in the routing table? A route is not installed if another source has a lower administrative distance.
 - A route you advertise might not appear at the neighbor. Check that the `network` prefix and mask match a routing table entry exactly, and that your outbound policy permits it.
@@ -331,7 +331,7 @@ R1# show ip bgp neighbors 203.0.113.2 advertised-routes
 R1# show ip bgp neighbors 203.0.113.2 routes
 ```
 
-- If the neighbor's next hop is unreachable, test it with `show ip route 203.0.113.2` and fix the IGP or add `next-hop-self`.
+- If the neighbor's next hop is unreachable, test the route's next-hop address with `show ip route <next-hop>` and fix the IGP or add `next-hop-self`.
 
 ### Common mistakes
 - Reading `Active` as "active and fine."
