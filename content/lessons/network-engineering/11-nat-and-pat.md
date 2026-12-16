@@ -89,6 +89,8 @@ You will see a line with the inside local address on one side and the inside glo
 
 When many inside hosts need internet access, giving each its own public address is wasteful or impossible. Dynamic NAT and PAT share public addresses.
 
+{{visual:nat-pat}}
+
 ### Key ideas
 - **Dynamic NAT** maps inside hosts to addresses from a **pool** of public addresses, first come first served. The mapping lasts while the host is active and is removed after a timeout. It is still one-to-one at any moment, so when the pool is empty, the next host cannot get out.
 - **PAT** (Port Address Translation), also called **NAT overload**, lets many inside hosts share one public address. The device distinguishes conversations by rewriting the **source port** as well as the source address.
