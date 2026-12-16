@@ -28,6 +28,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "arp-exchange": load(() => import("./arp-exchange").then((mod) => mod.ArpExchange)),
   "dns-resolution": load(() => import("./dns-resolution").then((mod) => mod.DnsResolution)),
   "nat-pat": load(() => import("./nat-pat").then((mod) => mod.NatPat)),
+  "https-tls": load(() => import("./https-tls").then((mod) => mod.HttpsTls)),
   "dhcp-dora": load(() => import("./dhcp-dora").then((mod) => mod.DhcpDora)),
   "duplex-mismatch": load(() => import("./duplex-mismatch").then((mod) => mod.DuplexMismatch)),
   "copper-categories": load(() => import("./copper-categories").then((mod) => mod.CopperCategories)),
