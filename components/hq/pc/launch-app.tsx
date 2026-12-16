@@ -176,9 +176,11 @@ export function LaunchProgressApp() {
         ? `At the recent pace, the agents' launch work is done around ${dateLabel(finish)}, ${margin} day${margin === 1 ? "" : "s"} before launch.`
         : `At the recent pace, the agents' launch work runs about ${-margin} day${margin === -1 ? "" : "s"} past launch (around ${dateLabel(finish)}). Unfinished modules would become Coming Soon.`;
   } else forecast = finish ? `At the recent pace, the agents' launch work is done around ${dateLabel(finish)}.` : "";
-  const yours = progress.areas.find((area) => area.owner === "owner" && area.total > area.done);
-  const firstOwnerMilestone = progress.milestones.find((milestone) => milestone.at > now && /owner/i.test(milestone.text));
-  if (yours) forecast += ` Your ${yours.total - yours.done} business setup task${yours.total - yours.done === 1 ? "" : "s"} are not in this estimate${firstOwnerMilestone ? `; the first is due ${dateLabel(firstOwnerMilestone.at)}` : ""}.`;
+  const yours = progress.areas.filter((area) => area.owner === "owner" && area.total > area.done);
+  const yoursLeft = yours.reduce((sum, area) => sum + area.total - area.done, 0);
+  const yoursDue = yours.map((area) => area.deadline?.at ?? Infinity).sort((x, y) => x - y)[0];
+  if (yoursLeft)
+    forecast += ` Your ${yoursLeft} launch task${yoursLeft === 1 ? "" : "s"} (decisions, payments, accounts, legal) are not in this estimate${Number.isFinite(yoursDue) ? `; the first ${yours.length > 1 ? "group is" : "is"} due ${dateLabel(yoursDue)}` : ""}.`;
 
   return (
     <div className="flex h-full flex-col bg-white text-[#1a1a1a]">
@@ -230,7 +232,7 @@ export function LaunchProgressApp() {
               <ul className="mt-1">
                 {progress.areas
                   .filter((area) => area.group === group)
-                  .sort((a, b) => pct(a.done, a.total) - pct(b.done, b.total))
+                  .sort((a, b) => (a.owner === "owner" && b.owner === "owner" ? (a.deadline?.at ?? Infinity) - (b.deadline?.at ?? Infinity) : 0) || pct(a.done, a.total) - pct(b.done, b.total))
                   .map((area) => (
                     <AreaRow key={area.key} area={area} now={now} />
                   ))}
@@ -258,8 +260,8 @@ export function LaunchProgressApp() {
 
       <div className="flex shrink-0 items-start gap-3 border-t border-[#e1e1e1] bg-[#f7f7f7] px-3 py-2 text-[11px] leading-snug text-[#5c5c5c]">
         <p className="min-w-0 flex-1">
-          Measured live from GitHub: lesson files on main for each path&apos;s launch modules (marked in its curriculum), ticked items in the backlog, and your tasks under Launch. Every
-          task counts the same. Estimates use pull requests merged over the last {progress.paceDays >= 1.5 ? `${Math.round(progress.paceDays)} days` : `${Math.round(progress.paceDays * 24)} hours`}, so they move as the pace
+          Measured live from GitHub: for each path&apos;s launch modules (marked in its curriculum), the lesson file on main and a diagram in it; ticked items in the backlog; and your
+          tasks in &ldquo;Owner launch work&rdquo;. Every task counts the same. Estimates use pull requests merged over the last {progress.paceDays >= 1.5 ? `${Math.round(progress.paceDays)} days` : `${Math.round(progress.paceDays * 24)} hours`}, so they move as the pace
           changes; a new path or backlog section appears on the next refresh.
           {progress.errors.length ? <span className="text-[#a4262c]"> Some data is missing: {progress.errors.join("; ")}.</span> : null}
         </p>

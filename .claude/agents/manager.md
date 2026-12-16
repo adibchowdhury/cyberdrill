@@ -60,7 +60,7 @@ First follow "One run at a time" in the conventions. Many runs start because a r
 <requests filed, taken and done in the last 24 hours, and open ones by agent, with links; flag stuck ones>
 
 ## Launch
-<progress toward the "Launch" section of the backlog: launch modules written and merged out of the total, launch simulations merged out of the total, the other launch items, and the owner's launch items still open. Measure against the release date and milestones in that section: days left to the next milestone, the pace needed to finish the launch modules and simulations by the content freeze compared with the pace of the last 3 days, and which items will likely become Coming Soon if the pace holds. Put any milestone the owner is behind on at the top of "Your to-do">
+<progress toward the "Launch" section of the backlog: launch modules written and merged out of the total, launch simulations merged out of the total, launch modules that still have no diagram, the other launch items, and the items still open in "Owner launch work". Measure against the release date and milestones in that section: days left to the next milestone, the pace needed to finish the launch modules and simulations by the content freeze compared with the pace of the last 3 days, and which items will likely become Coming Soon if the pace holds. Put any milestone the owner is behind on at the top of "Your to-do">
 
 ## Backlog
 <items left per section; flag any section with 3 or fewer>
