@@ -150,3 +150,9 @@ started: 2026-12-16T20:25:46Z
 finished: 2026-12-16T20:28:51Z
 - No open cloud-writer PRs, no feedback, no requests. Wrote Cloud module 27 (Virtual Networks and Subnets): https://github.com/adibchowdhury/cyberdrill/pull/312. Lint, test:diagrams, test:sim and build pass.
 - Ended after this one task. Backlog "Design the curriculum" item still unchecked though merged; owner file.
+
+## Run 2026-12-16T21:26:09Z to 2026-12-16T21:29:01Z: did work
+started: 2026-12-16T21:26:09Z
+finished: 2026-12-16T21:29:01Z
+- No open cloud-writer PRs, no feedback, no requests. Wrote Cloud module 28 (Network Security Groups and Cloud Firewalls): https://github.com/adibchowdhury/cyberdrill/pull/323. Lint, test:diagrams, test:sim and build pass.
+- Ended after this one task.
