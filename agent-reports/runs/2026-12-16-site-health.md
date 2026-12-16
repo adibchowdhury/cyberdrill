@@ -68,3 +68,12 @@ finished: 2026-12-16T07:55:57Z
 - One GET to the live site refused by the proxy; nothing else tried. Dependabot alerts: 0 open. Other security checks done earlier today. 9 open agent pull requests, none from site-health; none opened; no requests filed or taken.
 ## For the owner
 - Allow cyberdrill-five.vercel.app in this routine's network settings so live-site checks (certificate, headers, status codes) can run.
+
+# [site-health] 2026-12-16 nothing to do (run at 08:55Z)
+health: red - Vercel deployment of main (f4b5837, and 7c832e7 before it) fails again: "Deployment rate limited — retry in 24 hours" (it had cleared at 06:54Z). CI "Lint, test and build" on main still in progress. Live site still unverified: the agent proxy refuses cyberdrill-five.vercel.app (HTTP 403).
+started: 2026-12-16T08:55:32Z
+finished: 2026-12-16T08:55:55Z
+- One GET to the live site refused by the proxy; nothing else tried. Dependabot alerts: 0 open. Other security checks done earlier today. No open [site-health] pull requests; none opened; no requests filed or taken.
+## For the owner
+- Vercel rate limits deployments again, so merged work is not going live. Resolve the limit or plan.
+- Allow cyberdrill-five.vercel.app in this routine's network settings so live-site checks can run.
