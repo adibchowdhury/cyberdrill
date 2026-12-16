@@ -12,3 +12,10 @@ finished: 2026-12-16T01:15:01Z
 - Task 2: Linux module 14, Processes and Job Control: https://github.com/adibchowdhury/cyberdrill/pull/142
 - PR #123 (module 12) has PASS from all three reviewers; no feedback to fix. QA's PASS names an older commit, so the manager may need a re-review.
 - Lint, test:diagrams and build passed on both. No diagrams used.
+
+# [linux-writer] 2026-12-16 did work
+started: 2026-12-16T02:10:51Z
+finished: 2026-12-16T02:18:15Z
+- Curriculum merged and modules 1-14 merged, so wrote the next three modules in order.
+- PR #151 module 15 Services with systemd; PR #152 module 16 Logging and Log Management; PR #153 module 17 Scheduling Tasks
+- Lint, test:diagrams and build passed for each. No requests filed or taken.

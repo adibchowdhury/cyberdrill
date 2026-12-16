@@ -1,6 +1,7 @@
-# [linux-writer] working
+# [linux-writer] finished
 started: 2026-12-16T02:10:51Z
-updated: 2026-12-16T02:10:51Z
-task: Writing Linux Module 15: Services with systemd
+updated: 2026-12-16T02:18:15Z
+finished: 2026-12-16T02:18:15Z
+task: Wrote Linux modules 15, 16 and 17
 
-- 2026-12-16T02:10:51Z Started the run; curriculum merged, modules 1-14 merged, no open linux PRs
+- 2026-12-16T02:18:15Z Opened PRs #151 (module 15), #152 (module 16), #153 (module 17)
