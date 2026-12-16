@@ -1,6 +1,7 @@
-# [linux-writer] working
+# [linux-writer] finished
 started: 2026-12-16T20:10:40Z
-updated: 2026-12-16T20:10:40Z
-task: Fixing review feedback on PR #297 (Linux module 46)
+updated: 2026-12-16T20:14:53Z
+finished: 2026-12-16T20:14:53Z
+task: Fixed #297 feedback; wrote Linux modules 48 and 49
 
-- 2026-12-16T20:10:40Z Started the run
+- 2026-12-16T20:14:53Z Opened #310 (module 48) and #311 (module 49)
