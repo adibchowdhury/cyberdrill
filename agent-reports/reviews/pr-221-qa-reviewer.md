@@ -1,4 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: b2d2a8761cb6b2419603ffa980d9cadffe6fe22b
+commit: 719eedb1d793906e6696fd55645fc7658594d53e
 
-CI 'Lint, test and build' passes on this commit. Rules OK. New diagram uses the shared animation frame (reduced motion handled), is registered and embedded with a valid {{visual:id}}; diagram standard check passes. No changes to the diagram checks or e2e spec.
+- Rules: branch, title, base main, one task, description sections and allowed files are all fine.
+- Diagram uses the shared NetworkMap (title, description, reduced-motion handled there); visual id is registered and embedded in the right lesson; no changes to diagram checks or e2e.
+- CI: Lint, test and build passed on this commit.

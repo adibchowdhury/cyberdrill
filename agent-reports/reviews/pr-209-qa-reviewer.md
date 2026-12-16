@@ -1,4 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: b823542497496ed7b7a2cf4082f7a97c0de1ba5a
+commit: 18ab74e89131f2cae5c51c3a65977a5e1935f341
 
-- CI 'Lint, test and build' passed on this commit. Rules OK: branch, title, base main, one task, description has Task/What changed/Unsure about, only the author's allowed files. Diagram uses the shared NetworkMap component (title, description, reduced-motion handling); id is registered and matches the lesson's {{visual:}}; no change to diagram checks.
+- Rules: branch, title, base main, one task, description sections and allowed files are all fine.
+- Diagram uses the shared NetworkMap (title, description, reduced-motion handled there); visual id is registered and embedded in the right lesson; no changes to diagram checks or e2e.
+- CI: Lint, test and build passed on this commit.
