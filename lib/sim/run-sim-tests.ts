@@ -10,6 +10,7 @@ import { createFileServer } from "./machines/file-server";
 import { createDomainController } from "./machines/domain-controller";
 import { createBranchOfficeServer } from "./machines/branch-office-server";
 import { createStaffDomainController } from "./machines/staff-domain-controller";
+import { createDhcpServer } from "./machines/dhcp-server";
 import { createDnsFaultServer } from "./machines/dns-fault-server";
 import { createWorkstationPolicyServer } from "./machines/workstation-policy-server";
 import { createPrintFileServer } from "./machines/print-file-server";
@@ -4082,6 +4083,219 @@ test("running the new-hire script twice reports the accounts that now exist", ()
   state = ps(state, "C:\\Scripts", ".\\New-Hire.ps1").state;
   assert.match(logOf(state), /ERROR for atorres: User atorres already exists/);
   assert.equal(state.scripting?.runs, 2);
+});
+
+const DHCP_PROJECT = ["windows-administration", "windows-server-infrastructure", "dhcp-administration", "set-up-dhcp-for-a-new-floor"] as const;
+
+function dhcpTasks(state: MachineState) {
+  const project = findSimProject(...DHCP_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const DHCP_SCOPE = "Add-DhcpServerv4Scope -Name Floor3 -StartRange 10.20.33.100 -EndRange 10.20.33.250 -SubnetMask 255.255.255.0 -State Active";
+const DHCP_LEASE = "Set-DhcpServerv4Scope -ScopeId 10.20.33.0 -LeaseDuration 1.00:00:00";
+const DHCP_EXCLUDE = "Add-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.100 -EndRange 10.20.33.110";
+const DHCP_RESERVE = [
+  'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.120 -ClientId "00-11-22-33-44-55" -Name PRN-F3-01',
+  'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.121 -ClientId "00-11-22-33-44-56" -Name PRN-F3-02',
+  'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.122 -ClientId "00-11-22-33-44-57" -Name PRN-F3-03',
+];
+const DHCP_OPTIONS = "Set-DhcpServerv4OptionValue -ScopeId 10.20.33.0 -Router 10.20.33.1 -DnsServer 10.20.30.10,10.20.30.11 -DnsDomain harborline.local";
+const DHCP_FAILOVER = 'Add-DhcpServerv4Failover -ComputerName HQ-DC01 -PartnerServer HQ-DC02 -Name Floor3-Failover -ScopeId 10.20.33.0 -LoadBalancePercent 50 -SharedSecret "UseALongRandomSecret"';
+
+test("dhcp project starts on HQ-DC02 with no scope and nothing done", () => {
+  const state = createDhcpServer();
+  assert.equal(findSimProject(...DHCP_PROJECT)?.machine.id, "dhcp-server");
+  assert.equal(state.hostname, "HQ-DC02");
+  assert.deepEqual(dhcpTasks(state), { scope: false, lease: false, exclusions: false, options: false, failover: false });
+  assert.equal(run(state, "ps", "Get-DhcpServerv4Scope").text, "");
+  assert.match(run(state, "ps", "Get-DhcpServerInDC").text, /10\.20\.30\.11\s+HQ-DC02\.harborline\.local/);
+  assert.match(run(state, "ps", "Add-DhcpServerInDC").text, /already authorized/);
+});
+
+test("dhcp cmdlets ignore other machines", () => {
+  assert.match(run(createWindowsServer2025(), "ps", "Get-DhcpServerv4Scope").text, /not recognized/);
+});
+
+test("Add-DhcpServerv4Scope creates the scope and Get-DhcpServerv4Scope shows it", () => {
+  const state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  assert.equal(dhcpTasks(state).scope, true);
+  const shown = run(state, "ps", "Get-DhcpServerv4Scope").text;
+  assert.match(shown, /ScopeId\s+SubnetMask\s+Name\s+State\s+StartRange\s+EndRange\s+LeaseDuration/);
+  assert.match(shown, /10\.20\.33\.0\s+255\.255\.255\.0\s+Floor3\s+Active\s+10\.20\.33\.100\s+10\.20\.33\.250\s+8\.00:00:00/);
+  assert.match(run(state, "ps", "Get-DhcpServerv4Scope -ScopeId 10.20.33.0").text, /Floor3/);
+  assert.match(run(state, "ps", "Get-DhcpServerv4Scope -ScopeId 10.20.99.0").text, /scope does not exist/);
+  assert.equal(run(state, "ps", "Get-DhcpServerv4Lease -ScopeId 10.20.33.0").text, "");
+});
+
+test("Add-DhcpServerv4Scope rejects bad input and overlapping scopes", () => {
+  const state = createDhcpServer();
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -Name X -StartRange 10.20.33.100 -EndRange 10.20.33.250").text, /Missing an argument for parameter 'SubnetMask'/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -StartRange 10.20.33.100 -EndRange 10.20.33.250 -SubnetMask 255.255.255.0").text, /Missing an argument for parameter 'Name'/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -Name X -StartRange 10.20.33.300 -EndRange 10.20.33.250 -SubnetMask 255.255.255.0").text, /StartRange/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -Name X -StartRange 10.20.33.100 -EndRange 10.20.33.250 -SubnetMask 255.0.255.0").text, /not a valid subnet mask/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -Name X -StartRange 10.20.33.250 -EndRange 10.20.33.100 -SubnetMask 255.255.255.0").text, /lower than the end/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -Name X -StartRange 10.20.33.100 -EndRange 10.20.34.250 -SubnetMask 255.255.255.0").text, /same subnet/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -Name X -StartRange 10.20.33.100 -EndRange 10.20.33.250 -SubnetMask 255.255.255.0 -LeaseDuration 8").text, /LeaseDuration/);
+  const made = run(state, "ps", DHCP_SCOPE).state;
+  assert.match(run(made, "ps", "Add-DhcpServerv4Scope -Name Again -StartRange 10.20.33.200 -EndRange 10.20.33.230 -SubnetMask 255.255.255.0").text, /conflicts with an existing scope/);
+});
+
+test("a scope left inactive or with the wrong range does not pass", () => {
+  const inactive = run(createDhcpServer(), "ps", `${DHCP_SCOPE.replace("-State Active", "-State Inactive")}`).state;
+  assert.equal(dhcpTasks(inactive).scope, false);
+  assert.match(run(inactive, "ps", "Get-DhcpServerv4Scope").text, /Inactive/);
+  const fixed = run(inactive, "ps", "Set-DhcpServerv4Scope -ScopeId 10.20.33.0 -State Active").state;
+  assert.equal(dhcpTasks(fixed).scope, true);
+  const wrong = run(createDhcpServer(), "ps", "Add-DhcpServerv4Scope -Name Floor3 -StartRange 10.20.33.1 -EndRange 10.20.33.250 -SubnetMask 255.255.255.0").state;
+  assert.equal(dhcpTasks(wrong).scope, false);
+  const wide = run(createDhcpServer(), "ps", "Add-DhcpServerv4Scope -Name Floor3 -StartRange 10.20.33.100 -EndRange 10.20.33.250 -SubnetMask 255.255.0.0").state;
+  assert.equal(dhcpTasks(wide).scope, false);
+  assert.equal(wide.dhcp?.scopes[0].id, "10.20.0.0");
+});
+
+test("Set-DhcpServerv4Scope sets the lease duration", () => {
+  let state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  assert.equal(dhcpTasks(state).lease, false);
+  assert.match(run(state, "ps", "Set-DhcpServerv4Scope -ScopeId 10.20.33.0 -LeaseDuration 1").text, /LeaseDuration/);
+  assert.match(run(state, "ps", "Set-DhcpServerv4Scope -LeaseDuration 1.00:00:00").text, /Missing an argument for parameter 'ScopeId'/);
+  assert.match(run(state, "ps", "Set-DhcpServerv4Scope -ScopeId 10.20.34.0 -LeaseDuration 1.00:00:00").text, /scope does not exist/);
+  state = run(state, "ps", "Set-DhcpServerv4Scope -ScopeId 10.20.33.0 -LeaseDuration 0.04:00:00").state;
+  assert.equal(dhcpTasks(state).lease, false);
+  state = run(state, "ps", DHCP_LEASE).state;
+  assert.equal(dhcpTasks(state).lease, true);
+  assert.match(run(state, "ps", "Get-DhcpServerv4Scope").text, /1\.00:00:00/);
+  assert.match(run(state, "ps", "Get-DhcpServerv4Scope | Select-Object Name").text, /without the pipeline/);
+});
+
+test("exclusion ranges must fall inside the scope and not overlap", () => {
+  let state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  assert.match(run(state, "ps", "Add-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.1 -EndRange 10.20.33.10").text, /not within the scope's address range/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.110 -EndRange 10.20.33.100").text, /lower than the end/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.100").text, /Missing an argument for parameter 'EndRange'/);
+  state = run(state, "ps", DHCP_EXCLUDE).state;
+  assert.match(run(state, "ps", "Get-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0").text, /10\.20\.33\.0\s+10\.20\.33\.100\s+10\.20\.33\.110/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.105 -EndRange 10.20.33.120").text, /overlaps/);
+  const stats = run(state, "ps", "Get-DhcpServerv4ScopeStatistics -ScopeId 10.20.33.0").text;
+  assert.match(stats, /10\.20\.33\.0\s+140\s+0\s+0\s+0/);
+  const removed = run(state, "ps", "Remove-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.100 -EndRange 10.20.33.110").state;
+  assert.equal(run(removed, "ps", "Get-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0").text, "");
+  assert.match(run(removed, "ps", "Remove-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.100 -EndRange 10.20.33.110").text, /does not exist/);
+});
+
+test("reservations take a MAC address, stay in the scope and cannot repeat", () => {
+  let state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  state = run(state, "ps", DHCP_RESERVE[0]).state;
+  const shown = run(state, "ps", "Get-DhcpServerv4Reservation -ScopeId 10.20.33.0").text;
+  assert.match(shown, /IPAddress\s+ScopeId\s+ClientId\s+Name\s+Type\s+Description/);
+  assert.match(shown, /10\.20\.33\.120\s+10\.20\.33\.0\s+00-11-22-33-44-55\s+PRN-F3-01\s+Dhcp/);
+  assert.match(run(state, "ps", "Get-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.120 | Format-List").text, /ClientId\s+: 00-11-22-33-44-55/);
+  assert.match(run(state, "ps", 'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.130 -ClientId "00-11-22-33-44"').text, /not a valid client ID/);
+  assert.match(run(state, "ps", 'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.34.5 -ClientId "00-11-22-33-44-99"').text, /not within the scope's address range/);
+  assert.match(run(state, "ps", 'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.120 -ClientId "00-11-22-33-44-99"').text, /already reserved/);
+  assert.match(run(state, "ps", 'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.130 -ClientId "00-11-22-33-44-55"').text, /already has a reservation/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.130").text, /Missing an argument for parameter 'ClientId'/);
+  // A MAC typed without dashes is stored the way Windows shows it.
+  const plain = run(state, "ps", 'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.121 -ClientId 001122334456 -Name PRN-F3-02').state;
+  assert.match(run(plain, "ps", "Get-DhcpServerv4Reservation -ScopeId 10.20.33.0").text, /00-11-22-33-44-56/);
+  assert.match(run(state, "ps", "Remove-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.99").text, /does not exist/);
+});
+
+test("the exclusions task needs the exclusion and all three printer reservations with the right MACs", () => {
+  let state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  state = run(state, "ps", DHCP_EXCLUDE).state;
+  assert.equal(dhcpTasks(state).exclusions, false);
+  state = run(state, "ps", DHCP_RESERVE[0]).state;
+  state = run(state, "ps", DHCP_RESERVE[1]).state;
+  assert.equal(dhcpTasks(state).exclusions, false);
+  // A mistyped MAC address reserves the address for the wrong device.
+  const wrong = run(state, "ps", 'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.122 -ClientId "00-11-22-33-44-58"').state;
+  assert.equal(dhcpTasks(wrong).exclusions, false);
+  state = run(state, "ps", DHCP_RESERVE[2]).state;
+  assert.equal(dhcpTasks(state).exclusions, true);
+  assert.match(run(state, "ps", "Get-DhcpServerv4ScopeStatistics -ScopeId 10.20.33.0").text, /137\s+0\s+3\s+0/);
+  const noExclusion = DHCP_RESERVE.reduce((current, line) => run(current, "ps", line).state, run(createDhcpServer(), "ps", DHCP_SCOPE).state);
+  assert.equal(dhcpTasks(noExclusion).exclusions, false);
+});
+
+test("option values show the router, DNS servers and domain in order", () => {
+  let state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  assert.equal(run(state, "ps", "Get-DhcpServerv4OptionValue -ScopeId 10.20.33.0").text, "");
+  state = run(state, "ps", DHCP_OPTIONS).state;
+  assert.equal(dhcpTasks(state).options, true);
+  const shown = run(state, "ps", "Get-DhcpServerv4OptionValue -ScopeId 10.20.33.0").text;
+  assert.match(shown, /OptionId\s+Name\s+Type\s+Value/);
+  assert.match(shown, /3\s+Router\s+IPv4Address\s+\{10\.20\.33\.1\}/);
+  assert.match(shown, /6\s+DNS Servers\s+IPv4Address\s+\{10\.20\.30\.10, 10\.20\.30\.11\}/);
+  assert.match(shown, /15\s+DNS Domain Name\s+String\s+\{harborline\.local\}/);
+  const swapped = run(state, "ps", "Set-DhcpServerv4OptionValue -ScopeId 10.20.33.0 -DnsServer 10.20.30.11,10.20.30.10").state;
+  assert.equal(dhcpTasks(swapped).options, false);
+  const wrongRouter = run(state, "ps", "Set-DhcpServerv4OptionValue -ScopeId 10.20.33.0 -Router 10.20.30.1").state;
+  assert.equal(dhcpTasks(wrongRouter).options, false);
+  assert.match(run(state, "ps", "Set-DhcpServerv4OptionValue -ScopeId 10.20.33.0 -Router 10.20.33.999").text, /Router/);
+  assert.match(run(state, "ps", "Set-DhcpServerv4OptionValue -ScopeId 10.20.33.0").text, /at least one option/);
+  assert.match(run(state, "ps", "Set-DhcpServerv4OptionValue -ScopeId 10.20.40.0 -Router 10.20.40.1").text, /scope does not exist/);
+});
+
+test("failover needs the scope and an authorized partner, and defaults to load balance at 50 percent", () => {
+  const empty = createDhcpServer();
+  assert.match(run(empty, "ps", DHCP_FAILOVER).text, /scope does not exist/);
+  const state = run(empty, "ps", DHCP_SCOPE).state;
+  assert.match(run(state, "ps", DHCP_FAILOVER.replace("-PartnerServer HQ-DC02", "-PartnerServer HQ-DC09")).text, /could not be reached/);
+  assert.match(run(state, "ps", DHCP_FAILOVER.replace("-ComputerName HQ-DC01 ", "-ComputerName HQ-DC07 ")).text, /Failed to connect/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Failover -Name F -ScopeId 10.20.33.0").text, /Missing an argument for parameter 'PartnerServer'/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Failover -PartnerServer HQ-DC01 -ScopeId 10.20.33.0 -Name F -LoadBalancePercent 50 -ServerRole Active").text, /Parameter set cannot be resolved/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Failover -PartnerServer HQ-DC01 -ScopeId 10.20.33.0 -Name F -LoadBalancePercent 150").text, /out of range/);
+  const done = run(state, "ps", "Add-DhcpServerv4Failover -PartnerServer HQ-DC01 -ScopeId 10.20.33.0 -Name Floor3-Failover").state;
+  assert.equal(dhcpTasks(done).failover, true);
+  const shown = run(done, "ps", "Get-DhcpServerv4Failover").text;
+  assert.match(shown, /Name\s+: Floor3-Failover/);
+  assert.match(shown, /SecondaryServerName\s+: hq-dc01\.harborline\.local/);
+  assert.match(shown, /Mode\s+: LoadBalance/);
+  assert.match(shown, /LoadBalancePercent\s+: 50/);
+  assert.match(shown, /ScopeId\s+: \{10\.20\.33\.0\}/);
+  assert.match(run(done, "ps", "Add-DhcpServerv4Failover -PartnerServer HQ-DC01 -ScopeId 10.20.33.0 -Name Other").text, /already part of a failover relationship/);
+  assert.match(run(done, "ps", "Add-DhcpServerv4Failover -PartnerServer HQ-DC01 -ScopeId 10.20.33.0 -Name floor3-failover").text, /already exists/);
+  assert.match(run(done, "ps", "Get-DhcpServerv4Failover -Name Nope").text, /does not exist/);
+  assert.match(run(done, "ps", "Remove-DhcpServerv4Scope -ScopeId 10.20.33.0 -Force").text, /part of a failover relationship/);
+});
+
+test("the lesson's ComputerName and PartnerServer order also works, and hot standby does not pass", () => {
+  const state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  assert.equal(dhcpTasks(run(state, "ps", DHCP_FAILOVER).state).failover, true);
+  const standby = run(state, "ps", "Add-DhcpServerv4Failover -PartnerServer HQ-DC01 -ScopeId 10.20.33.0 -Name S -ServerRole Active -ReservePercent 5").state;
+  assert.equal(dhcpTasks(standby).failover, false);
+  const shown = run(standby, "ps", "Get-DhcpServerv4Failover").text;
+  assert.match(shown, /Mode\s+: HotStandby/);
+  assert.match(shown, /ReservePercent\s+: 5/);
+});
+
+test("changing the scope after failover must be replicated to the partner", () => {
+  let state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  state = run(state, "ps", DHCP_FAILOVER).state;
+  assert.equal(dhcpTasks(state).failover, true);
+  state = run(state, "ps", DHCP_OPTIONS).state;
+  assert.equal(dhcpTasks(state).failover, false);
+  assert.match(run(state, "ps", "Invoke-DhcpServerv4FailoverReplication -ScopeId 10.20.34.0").text, /no failover relationship/);
+  state = run(state, "ps", "Invoke-DhcpServerv4FailoverReplication -ComputerName HQ-DC01 -ScopeId 10.20.33.0 -Force").state;
+  assert.equal(dhcpTasks(state).failover, true);
+});
+
+test("a learner completes the DHCP project", () => {
+  let state = createDhcpServer();
+  for (const line of [DHCP_SCOPE, DHCP_LEASE, DHCP_EXCLUDE, ...DHCP_RESERVE, DHCP_OPTIONS, DHCP_FAILOVER]) state = run(state, "ps", line).state;
+  assert.deepEqual(dhcpTasks(state), { scope: true, lease: true, exclusions: true, options: true, failover: true });
+});
+
+test("Remove-DhcpServerv4Scope asks to confirm and cmdlet names are case-insensitive", () => {
+  const state = run(createDhcpServer(), "ps", "add-dhcpserverv4scope -name Floor3 -startrange 10.20.33.100 -endrange 10.20.33.250 -subnetmask 255.255.255.0").state;
+  assert.equal(dhcpTasks(state).scope, true);
+  const asked = ps(state, "C:\\", "Remove-DhcpServerv4Scope -ScopeId 10.20.33.0");
+  assert.ok(asked.confirm);
+  assert.match(textOf(asked.lines), /Are you sure you want to perform this action/);
+  assert.equal(reduce(asked.state, asked.confirm.action).dhcp?.scopes.length, 0);
+  assert.equal(run(state, "ps", "Remove-DhcpServerv4Scope -ScopeId 10.20.33.0 -Force").state.dhcp?.scopes.length, 0);
 });
 
 void Promise.all(pending).then(() => {

@@ -1,4 +1,5 @@
 import { topologyStatement } from "./adtopology";
+import { dhcpStatement } from "./dhcp";
 import { dnsStatement } from "./dns";
 import { groupPolicyStatement } from "./grouppolicy";
 import { regCommand, keyExists, keyOf, normalizeKey, subkeysOf, valueName, setRegistryValue } from "./registry";
@@ -253,6 +254,10 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  if (state.dhcp) {
+    const leased = dhcpStatement(state, statement);
+    if (leased) return { state: leased.state, cwd: ctx.cwd, lines: leased.lines, actions: [], confirm: leased.confirm };
+  }
   if (state.dns) {
     const named = dnsStatement(state, statement);
     if (named) return { state: named.state, cwd: ctx.cwd, lines: named.lines, actions: [], confirm: named.confirm };

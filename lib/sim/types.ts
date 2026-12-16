@@ -653,6 +653,40 @@ export type DnsState = {
   verified: string[];
 };
 
+export type DhcpScope = {
+  id: string;
+  name: string;
+  mask: string;
+  start: string;
+  end: string;
+  state: "Active" | "Inactive";
+  // days.hh:mm:ss, as PowerShell shows a TimeSpan.
+  lease: string;
+  exclusions: Array<{ start: string; end: string }>;
+  reservations: Array<{ ip: string; clientId: string; name: string; description: string }>;
+  router: string[];
+  dnsServers: string[];
+  dnsDomain: string;
+};
+
+export type DhcpFailover = {
+  name: string;
+  scopeIds: string[];
+  partner: string;
+  mode: "LoadBalance" | "HotStandby";
+  loadBalancePercent: number;
+  serverRole: "Active" | "Standby";
+  reservePercent: number;
+  // True when a scope in the relationship changed after the partner last received it.
+  dirty: boolean;
+};
+
+export type DhcpState = {
+  authorized: boolean;
+  scopes: DhcpScope[];
+  failovers: DhcpFailover[];
+};
+
 export type MachineState = {
   version: number;
   hostname: string;
@@ -710,6 +744,7 @@ export type MachineState = {
   topology?: AdTopology;
   gpo?: GpoState;
   dns?: DnsState;
+  dhcp?: DhcpState;
 };
 
 export type FsCreate = {

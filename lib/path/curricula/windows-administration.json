@@ -2597,7 +2597,7 @@
             "slug": "set-up-dhcp-for-a-new-floor",
             "title": "Set Up DHCP for a New Floor",
             "scenario": "A new floor of staff needs addresses. Configure DHCP with reservations for printers and make it resilient.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

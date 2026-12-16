@@ -21,6 +21,7 @@ import { rollOutABusinessApplication } from "./roll-out-a-business-application";
 import { setUpAccountsOnASharedWorkstation } from "./set-up-accounts-on-a-shared-workstation";
 import { standardizeWorkstationsWithGroupPolicy } from "./standardize-workstations-with-group-policy";
 import { fixNameResolutionAcrossTheCompany } from "./fix-name-resolution-across-the-company";
+import { setUpDhcpForANewFloor } from "./set-up-dhcp-for-a-new-floor";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
@@ -47,6 +48,7 @@ const projects: SimProject[] = [
   standardizeWorkstationsWithGroupPolicy,
   fixNameResolutionAcrossTheCompany,
   automateNewHireSetup,
+  setUpDhcpForANewFloor,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {
