@@ -46,3 +46,12 @@ started: 2026-12-16T06:10:59Z
 finished: 2026-12-16T06:16:32Z
 - Wrote Linux modules 26, 27, 28: PRs #184, #185, #186
 - Lint, diagram tests and build passed on each
+
+# [linux-writer] 2026-12-16 did work
+started: 2026-12-16T07:10:42Z
+finished: 2026-12-16T07:20:23Z
+- Module 29 SSH Keys and Hardening: https://github.com/adibchowdhury/cyberdrill/pull/196
+- Module 30 Firewalls: https://github.com/adibchowdhury/cyberdrill/pull/197
+- Module 31 DHCP and Time Synchronisation: opened from agent/linux-writer/linux-31-dhcp-and-time
+- Lint, diagram checks and build passed for each. No open feedback or requests addressed to me.
+- Went wrong: a shell heredoc ended early on the first write of module 29 and ran lesson text as commands; checked, nothing was installed or changed, file rewritten.
