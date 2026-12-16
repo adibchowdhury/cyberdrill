@@ -560,6 +560,20 @@ export type AdObjects = {
   nextRid: number;
 };
 
+// The replication topology of an existing domain, seen from a server that is joining it as a new
+// domain controller: sites, subnets, site links, the domain controllers and who holds the FSMO roles.
+export type AdTopologyDc = { name: string; ip: string; site: string; gc: boolean };
+export type AdTopology = {
+  forest: string;
+  netbios: string;
+  sites: string[];
+  subnets: Array<{ cidr: string; site: string }>;
+  siteLinks: Array<{ name: string; sites: string[]; cost: number; interval: number }>;
+  dcs: AdTopologyDc[];
+  fsmo: Record<"SchemaMaster" | "DomainNamingMaster" | "PDCEmulator" | "RIDMaster" | "InfrastructureMaster", string>;
+  secrets: Record<string, string>;
+};
+
 export type DirectoryState = {
   // The address of this server, which clients must use for DNS.
   address: string;
@@ -628,6 +642,7 @@ export type MachineState = {
   };
   drivers?: DriverState;
   directory?: DirectoryState;
+  topology?: AdTopology;
 };
 
 export type FsCreate = {

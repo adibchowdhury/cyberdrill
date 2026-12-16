@@ -173,7 +173,7 @@ Taken by security (Rosa): the security of the site's own code. Dependencies are 
 - [ ] Windows module 22 project (Prepare a Server for Its New Roles): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 23 project (Build the Company's First Domain): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 24 project (Onboard and Offboard Employees): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [ ] Windows module 25 project (Add a Branch Office Domain Controller): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 25 project (Add a Branch Office Domain Controller): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [ ] Windows module 26 project (Standardize Workstations With Group Policy): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [ ] Windows module 27 project (Fix Name Resolution Across the Company): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [ ] Windows module 28 project (Set Up DHCP for a New Floor): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.

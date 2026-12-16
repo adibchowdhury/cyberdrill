@@ -8,6 +8,7 @@ import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } fr
 import { findSimProject } from "./projects";
 import { createFileServer } from "./machines/file-server";
 import { createDomainController } from "./machines/domain-controller";
+import { createBranchOfficeServer } from "./machines/branch-office-server";
 import { createStaffDomainController } from "./machines/staff-domain-controller";
 import { createPrintFileServer } from "./machines/print-file-server";
 import { effectiveAccess } from "./sharing";
@@ -3243,6 +3244,169 @@ test("a freshly promoted domain starts with the built-in accounts and groups", (
   assert.match(run(state, "ps", "Get-ADUser -Identity Administrator -Properties MemberOf").text, /CN=Domain Admins,CN=Users,DC=harborline,DC=local/);
   state = run(state, "ps", 'New-ADUser -Name "Pat Doe" -SamAccountName pdoe -AccountPassword (ConvertTo-SecureString "Welcome#2026" -AsPlainText -Force) -Enabled $true').state;
   assert.match(run(state, "ps", "Get-ADUser pdoe").text, /DistinguishedName\s+: CN=Pat Doe,CN=Users,DC=harborline,DC=local/);
+});
+
+const BRANCH_PROJECT = ["windows-administration", "windows-server-infrastructure", "advanced-active-directory", "add-a-branch-office-domain-controller"] as const;
+const BRANCH_PROMOTE = 'Install-ADDSDomainController -DomainName harborline.local -SiteName Denver -InstallDns -SafeModeAdministratorPassword (ConvertTo-SecureString "Dsrm#2026Pass" -AsPlainText -Force) -Force';
+
+function branchTasks(state: MachineState) {
+  const project = findSimProject(...BRANCH_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function branchSteps(state: MachineState, lines: string[]) {
+  let current = state;
+  for (const line of lines) current = run(current, "ps", line).state;
+  return current;
+}
+
+const BRANCH_SITE = ["New-ADReplicationSite -Name Denver", "New-ADReplicationSubnet -Name 10.40.0.0/24 -Site Denver"];
+const BRANCH_LINK = ["Set-ADReplicationSiteLink -Identity DEFAULTIPSITELINK -SitesIncluded @{Add='Denver'}"];
+const BRANCH_ROLE = ["Install-WindowsFeature AD-Domain-Services -IncludeManagementTools"];
+
+test("branch office project starts with the domain's single site and the FSMO roles at HQ", () => {
+  const state = createBranchOfficeServer();
+  assert.equal(findSimProject(...BRANCH_PROJECT)?.machine.id, "branch-office-server");
+  assert.equal(state.hostname, "BR-DC01");
+  assert.deepEqual(branchTasks(state), { "site-subnet": false, promote: false, "global-catalog": false, replication: false, fsmo: false, dcdiag: false });
+  assert.match(run(state, "ps", "Get-ADReplicationSite -Filter *").text, /Name\s+: Default-First-Site-Name/);
+  assert.match(run(state, "ps", "Get-ADReplicationSiteLink -Filter *").text, /Name\s+: DEFAULTIPSITELINK/);
+  assert.match(run(state, "ps", "Get-ADReplicationSubnet -Filter * | Select-Object Name,Site").text, /10\.20\.30\.0\/24/);
+  const roles = run(state, "cmd", "netdom query fsmo").text;
+  assert.match(roles, /Schema master\s+hq-dc01\.harborline\.local/);
+  assert.match(roles, /Infrastructure master\s+hq-dc01\.harborline\.local/);
+  assert.match(roles, /The command completed successfully\./);
+  assert.match(run(state, "ps", "Get-ADDomain").text, /PDCEmulator\s+: hq-dc01\.harborline\.local/);
+  assert.match(run(state, "ps", "Get-ADForest").text, /Sites\s+: \{Default-First-Site-Name\}/);
+  assert.match(run(state, "cmd", "nltest /dsgetsite").text, /ERROR_NO_SITENAME/);
+});
+
+test("New-ADReplicationSite and New-ADReplicationSubnet validate their input", () => {
+  let state = createBranchOfficeServer();
+  assert.match(run(state, "ps", "New-ADReplicationSite").text, /Missing an argument for parameter 'Name'/);
+  assert.match(run(state, "ps", "New-ADReplicationSite -Name default-first-site-name").text, /name that is already in use/);
+  assert.match(run(state, "ps", "New-ADReplicationSubnet -Name 10.40.0.0/24 -Site Denver").text, /Directory object not found/);
+  state = run(state, "ps", "New-ADReplicationSite -Name Denver").state;
+  assert.match(run(state, "ps", "Get-ADReplicationSite -Identity Denver").text, /DistinguishedName\s+: CN=Denver,CN=Sites,CN=Configuration,DC=harborline,DC=local/);
+  assert.match(run(state, "ps", "Get-ADReplicationSite -Identity Boulder").text, /Cannot find an object with identity: 'Boulder'/);
+  assert.match(run(state, "ps", "New-ADReplicationSubnet -Name 10.40.0.5/24 -Site Denver").text, /host bits set/);
+  assert.match(run(state, "ps", "New-ADReplicationSubnet -Name 10.40.0.0/40 -Site Denver").text, /subnet name is not valid/);
+  assert.match(run(state, "ps", "New-ADReplicationSubnet -Name 10.20.30.0/24 -Site Denver").text, /already in use/);
+  state = run(state, "ps", "New-ADReplicationSubnet -Name 10.40.0.0/24 -Site Denver").state;
+  assert.match(run(state, "ps", "Get-ADReplicationSubnet -Filter {Name -eq '10.40.0.0/24'}").text, /Site\s+: CN=Denver,CN=Sites/);
+  assert.equal(branchTasks(state)["site-subnet"], true);
+  assert.match(run(state, "cmd", "nltest /dsgetsite").text, /^Denver/);
+});
+
+test("site links: a new site is not linked until it is added, and bad links are refused", () => {
+  let state = branchSteps(createBranchOfficeServer(), BRANCH_SITE);
+  assert.match(run(state, "ps", "Set-ADReplicationSiteLink -Identity DEFAULTIPSITELINK -SitesIncluded @{Add='Boulder'}").text, /Directory object not found/);
+  assert.match(run(state, "ps", "Set-ADReplicationSiteLink -Identity NOPE -SitesIncluded @{Add='Denver'}").text, /Cannot find an object with identity: 'NOPE'/);
+  assert.match(run(state, "ps", "New-ADReplicationSiteLink -Name Solo -SitesIncluded Denver").text, /at least two sites/);
+  assert.match(run(state, "ps", "New-ADReplicationSiteLink -Name L -SitesIncluded Denver,Default-First-Site-Name -ReplicationFrequencyInMinutes 5").text, /between 15 and 10080/);
+  assert.match(run(state, "ps", "New-ADReplicationSiteLink -Name L -SitesIncluded Denver,Default-First-Site-Name -Cost 0").text, /Cost/);
+  state = run(state, "ps", "New-ADReplicationSiteLink -Name HQ-Denver -SitesIncluded Default-First-Site-Name,Denver -Cost 100 -ReplicationFrequencyInMinutes 15").state;
+  assert.match(run(state, "ps", "Get-ADReplicationSiteLink -Identity HQ-Denver").text, /ReplicationFrequencyInMinutes\s+: 15/);
+  assert.match(run(state, "ps", "New-ADReplicationSiteLink -Name HQ-Denver -SitesIncluded Default-First-Site-Name,Denver").text, /already in use/);
+  const edited = run(branchSteps(createBranchOfficeServer(), BRANCH_SITE), "ps", BRANCH_LINK[0]).state;
+  assert.match(run(edited, "ps", "Get-ADReplicationSiteLink -Filter * | Format-List Name,SitesIncluded").text, /SitesIncluded\s+: \{CN=Default-First-Site-Name.*CN=Denver/);
+});
+
+test("promoting BR-DC01 needs the role, DNS, a good domain and a strong restore password", () => {
+  let state = branchSteps(createBranchOfficeServer(), BRANCH_SITE);
+  assert.match(run(state, "ps", BRANCH_PROMOTE).text, /not recognized/);
+  state = run(state, "ps", BRANCH_ROLE[0]).state;
+  assert.match(run(state, "ps", "Install-ADDSDomainController -SafeModeAdministratorPassword x -Force").text, /Missing an argument for parameter 'DomainName'/);
+  assert.match(run(state, "ps", BRANCH_PROMOTE.replace("harborline.local", "contoso.com")).text, /either does not exist or could not be contacted/);
+  assert.match(run(state, "ps", "Install-ADDSDomainController -DomainName harborline.local -Force").text, /SafeModeAdministratorPassword/);
+  assert.match(run(state, "ps", BRANCH_PROMOTE.replace("Dsrm#2026Pass", "password")).text, /complexity requirements/);
+  assert.match(run(state, "ps", BRANCH_PROMOTE.replace("-SiteName Denver", "-SiteName Boulder")).text, /site name "Boulder" does not exist/);
+  const wrongDns = run(state, "ps", "Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 10.40.0.1").state;
+  assert.match(run(wrongDns, "ps", BRANCH_PROMOTE).text, /DNS client at 10\.20\.30\.10/);
+  const asked = ps(state, "C:\\", BRANCH_PROMOTE.replace(/ -Force$/, ""));
+  assert.ok(asked.confirm);
+  assert.equal(asked.state.topology?.dcs.length, 1);
+  assert.ok(!state.restarts);
+});
+
+test("a learner completes the branch office project", () => {
+  let state = branchSteps(createBranchOfficeServer(), [...BRANCH_SITE, ...BRANCH_LINK, ...BRANCH_ROLE]);
+  const promoted = run(state, "ps", BRANCH_PROMOTE);
+  state = promoted.state;
+  assert.equal(state.restarts, 1);
+  assert.match(run(state, "ps", BRANCH_PROMOTE).text, /already a domain controller/);
+  assert.match(run(state, "ps", "Get-ADDomainController -Filter * | Select-Object Name,Site,IsGlobalCatalog").text, /BR-DC01\s+Denver\s+True/);
+  assert.match(run(state, "ps", "Get-ADDomainController -Identity BR-DC01").text, /NTDSSettingsObjectDN\s+: CN=NTDS Settings,CN=BR-DC01,CN=Servers,CN=Denver,CN=Sites/);
+  assert.match(run(state, "ps", "Get-ADForest").text, /GlobalCatalogs\s+: \{hq-dc01\.harborline\.local, br-dc01\.harborline\.local\}/);
+  assert.match(run(state, "cmd", "nltest /dsgetsite").text, /^Denver/);
+  assert.match(run(state, "cmd", "nltest /dsgetdc:harborline.local").text, /Dc Site Name: Denver/);
+  assert.match(run(state, "cmd", "repadmin /replsummary").text, /BR-DC01\s+04m:12s\s+0 \/   1/);
+  assert.match(run(state, "cmd", "repadmin /showrepl").text, /Default-First-Site-Name\\HQ-DC01 via RPC/);
+  assert.match(run(state, "cmd", "repadmin /syncall /AdeP").text, /SyncAll terminated with no errors/);
+  const diag = run(state, "cmd", "dcdiag /s:BR-DC01 /a").text;
+  assert.match(diag, /Home Server = BR-DC01/);
+  assert.match(diag, /HQ-DC01 passed test Replications/);
+  assert.match(diag, /BR-DC01 passed test Replications/);
+  assert.doesNotMatch(diag, /failed test/);
+  assert.deepEqual(branchTasks(state), { "site-subnet": true, promote: true, "global-catalog": true, replication: true, fsmo: true, dcdiag: true });
+});
+
+test("common mistakes: no site link, promoting before the site exists, no Global Catalog, moved roles", () => {
+  // Site and subnet but no site link: the promotion works, replication does not.
+  let state = branchSteps(createBranchOfficeServer(), [...BRANCH_SITE, ...BRANCH_ROLE, BRANCH_PROMOTE]);
+  const tasks = branchTasks(state);
+  assert.equal(tasks.promote, true);
+  assert.equal(tasks.replication, false);
+  assert.equal(tasks.dcdiag, false);
+  assert.match(run(state, "cmd", "dcdiag /a").text, /BR-DC01 failed test Replications/);
+  assert.match(run(state, "cmd", "repadmin /showrepl").text, /no inbound neighbors/);
+  assert.match(run(state, "cmd", "repadmin /replsummary").text, /No inbound replication partners were found/);
+  assert.match(run(state, "cmd", "repadmin /syncall").text, /terminated with errors/);
+  state = branchSteps(state, BRANCH_LINK);
+  assert.deepEqual(branchTasks(state), { "site-subnet": true, promote: true, "global-catalog": true, replication: true, fsmo: true, dcdiag: true });
+
+  // Promoting before the site exists drops the server into the HQ site; Move-ADDirectoryServer fixes it.
+  const early = branchSteps(createBranchOfficeServer(), [...BRANCH_ROLE, BRANCH_PROMOTE.replace("-SiteName Denver ", "")]);
+  assert.match(run(early, "ps", "Get-ADDomainController -Identity BR-DC01 | Select-Object Name,Site").text, /BR-DC01\s+Default-First-Site-Name/);
+  assert.equal(branchTasks(early).promote, false);
+  assert.match(run(early, "cmd", "nltest /dsgetsite").text, /^Default-First-Site-Name/);
+  assert.match(run(early, "ps", "Move-ADDirectoryServer -Identity BR-DC01 -Site Denver").text, /Directory object not found/);
+  let fixed = branchSteps(early, [...BRANCH_SITE, ...BRANCH_LINK, "Move-ADDirectoryServer -Identity BR-DC01 -Site Denver"]);
+  assert.equal(branchTasks(fixed).promote, true);
+  assert.equal(branchTasks(fixed).replication, true);
+  assert.match(run(fixed, "ps", "Move-ADDirectoryServer -Identity NOPE -Site Denver").text, /Cannot find an object with identity: 'NOPE'/);
+
+  // -NoGlobalCatalog leaves the branch without one until the NTDS Settings options are set.
+  const nogc = branchSteps(createBranchOfficeServer(), [...BRANCH_SITE, ...BRANCH_LINK, ...BRANCH_ROLE, BRANCH_PROMOTE.replace(/ -Force$/, " -NoGlobalCatalog -Force")]);
+  assert.equal(branchTasks(nogc)["global-catalog"], false);
+  const ntds = "CN=NTDS Settings,CN=BR-DC01,CN=Servers,CN=Denver,CN=Sites,CN=Configuration,DC=harborline,DC=local";
+  assert.match(run(nogc, "ps", "Set-ADObject -Identity CN=Nope -Replace @{options='1'}").text, /Cannot find an object/);
+  fixed = run(nogc, "ps", `Set-ADObject -Identity "${ntds}" -Replace @{options='1'}`).state;
+  assert.equal(branchTasks(fixed)["global-catalog"], true);
+
+  // Moving a role away from HQ breaks the requirement; moving it back restores it.
+  const full = branchSteps(createBranchOfficeServer(), [...BRANCH_SITE, ...BRANCH_LINK, ...BRANCH_ROLE, BRANCH_PROMOTE]);
+  const askedMove = ps(full, "C:\\", "Move-ADDirectoryServerOperationMasterRole -Identity BR-DC01 -OperationMasterRole PDCEmulator");
+  assert.ok(askedMove.confirm);
+  assert.equal(branchTasks(full).fsmo, true);
+  const moved = run(full, "ps", "Move-ADDirectoryServerOperationMasterRole -Identity BR-DC01 -OperationMasterRole PDCEmulator,RIDMaster -Force").state;
+  assert.equal(branchTasks(moved).fsmo, false);
+  assert.match(run(moved, "cmd", "netdom query fsmo").text, /PDC\s+br-dc01\.harborline\.local/);
+  assert.match(run(moved, "ps", "Get-ADDomainController -Filter * | Format-List Name,OperationMasterRoles").text, /OperationMasterRoles : \{PDCEmulator, RIDMaster\}/);
+  assert.match(run(full, "ps", "Move-ADDirectoryServerOperationMasterRole -Identity BR-DC01 -OperationMasterRole Bogus -Force").text, /Cannot convert value "Bogus"/);
+  const back = run(moved, "ps", "Move-ADDirectoryServerOperationMasterRole -Identity HQ-DC01 -OperationMasterRole 0,1 -Force").state;
+  assert.equal(branchTasks(back).fsmo, true);
+});
+
+test("dcdiag and repadmin on a server that is not yet a domain controller", () => {
+  const state = createBranchOfficeServer();
+  assert.match(run(state, "cmd", "dcdiag").text, /not a domain controller/);
+  assert.match(run(state, "cmd", "dcdiag /s:HQ-DC01").text, /Home Server = HQ-DC01/);
+  assert.match(run(state, "cmd", "dcdiag /s:NOPE").text, /LDAP bind failed/);
+  assert.match(run(state, "cmd", "repadmin /replsummary").text, /HQ-DC01/);
+  assert.match(run(state, "cmd", "netdom query").text, /syntax/);
+  assert.match(run(state, "cmd", "nltest").text, /Usage: nltest/);
 });
 
 void Promise.all(pending).then(() => {
