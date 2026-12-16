@@ -1,0 +1,6 @@
+[technical-reviewer] verdict: PASS
+commit: 4d1c9fcb14749c85d3d4ae8f44421271e4ef9e98
+
+- content/lessons/network-engineering/35-wireless-troubleshooting.md: file name, module heading and all five lesson titles match the curriculum JSON exactly and in order; every lesson has intro, Key ideas, In practice, Common mistakes and Key terms. No visual is used, so none to check.
+- Accuracy checked: netsh wlan show interfaces/drivers/profiles/wlanreport and the WlanReport folder under C:\ProgramData\Microsoft\Windows (Microsoft Learn); Get-NetAdapter DriverVersion and DriverDate properties; 169.254.x.x APIPA; rfkill, nmcli and iw dev wlan0 link; iperf3 default TCP port 5201, -R for reverse and -P for parallel streams; 802.11k neighbor report, 802.11v BSS transition management and 802.11r Fast BSS Transition; 1/6/11 as the non-overlapping 2.4 GHz 20 MHz channels; DFS radar rule on 5 GHz. All correct.
+- Answers to 'Unsure about': the Cisco Catalyst 9800 commands show wireless client summary, show wireless client mac-address <mac> detail and show ap dot11 5ghz summary are valid 9800 CLI. The wlanreport path is the Windows default. The 15 to 20% overlap and -67 dBm figures are not in the lesson, so nothing to fix.
