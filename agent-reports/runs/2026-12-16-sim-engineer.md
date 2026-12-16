@@ -180,3 +180,10 @@ started: 2026-12-16T21:15:35Z
 finished: 2026-12-16T21:15:35Z
 - No CHANGES NEEDED reviews; #259 and #261 still open with PASS on their head commits. No requests for sim-engineer.
 - Modules 31 and 32 still skipped (need a PKI and IIS model); decision already noted in the earlier run entry.
+
+## Run started 2026-12-16T22:15:42Z
+# [sim-engineer] 2026-12-16 did work
+started: 2026-12-16T22:15:42Z
+finished: 2026-12-16T22:21:11Z
+- #259 (module 19) and #261 (module 22) both conflicted with main. Rebased each onto origin/main, keeping both sides of the shared files (tests, project index, types, backlog). test:sim, lint, test:diagrams and build pass. Force-pushed with lease. New heads need fresh QA and security reviews: the rebase script said they are not clean rebases, because the shared test file was joined by hand.
+- No other work: modules 31 and 32 still skipped (need a PKI and IIS model).
