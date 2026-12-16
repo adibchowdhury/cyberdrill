@@ -63,7 +63,11 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
     },
     {
       question: "Can I cancel?",
-      answer: "Yes, at any time from your account. Pro stays active until the end of the month or year you have paid for, and then your account returns to the free plan. Payments are not refunded.",
+      answer: "Yes, at any time online, without contacting anyone: choose Manage billing on your dashboard. Pro stays active until the end of the month or year you have paid for, and then your account returns to the free plan. Payments are not refunded, except where the law says they must be. See the Terms for the details.",
+    },
+    {
+      question: "Does Pro renew automatically?",
+      answer: `Yes. Pro renews automatically every month (${PRO_PLAN.monthly}) or every year (${PRO_PLAN.yearly}), at the price you chose, until you cancel. Cancel before the renewal date to avoid the next charge. You will get a confirmation of your purchase and of any cancellation by email.`,
     },
     {
       question: "Monthly or yearly?",
@@ -139,9 +143,16 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
             <Feature>The Interview Academy</Feature>
             <Feature>Cancel anytime</Feature>
           </ul>
+          <p className="mt-4 text-xs leading-5 text-muted">
+            Renews automatically each month or year until you cancel. Cancel anytime online; no refunds except where required by law. By subscribing you agree to the{" "}
+            <Link href="/terms" className={`underline hover:text-foreground ${focusRing}`}>
+              Terms
+            </Link>
+            .
+          </p>
           <SubscribeButtons />
           <p className="mt-3 text-xs leading-5 text-muted">
-            You pay on Stripe&apos;s secure page, and sign in first if you have not. Checkout is still being tested, so Pro may not switch on straight after payment yet.
+            You pay on Stripe&apos;s secure page, and sign in first if you have not. Plus sales tax or VAT where it applies. Manage or cancel anytime from your dashboard.
           </p>
         </article>
       </section>

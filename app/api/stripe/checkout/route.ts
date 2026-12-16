@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { checkoutBody, isStripeCheckoutUrl, parsePlan, priceIdFor, sameOrigin } from "@/lib/billing/checkout";
+import { getOwnSubscription } from "@/lib/billing/subscription";
+import { proUserIds } from "@/lib/access-rules";
+import { checkoutBody, checkoutOpenFor, isStripeCheckoutUrl, parsePlan, priceIdFor, sameOrigin } from "@/lib/billing/checkout";
 
 // The page calls this with fetch and then navigates to the returned address.
 // A plain form post cannot work: the site's Content-Security-Policy has
 // `form-action 'self'`, which also blocks the redirect to Stripe.
-function reply(body: { url: string } | { error: "unavailable" | "error" }, status = 200) {
+function reply(body: { url: string } | { error: "unavailable" | "error" | "already" }, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
@@ -32,9 +34,14 @@ export async function POST(request: Request) {
   }
   if (!userId) return new NextResponse(JSON.stringify({ error: "signin" }), { status: 401, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
+  // One subscription per account: someone who already has Pro manages it in the billing portal instead.
+  if ((await getOwnSubscription(userId))?.pro) return reply({ error: "already" }, 409);
+
   const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
   const priceId = priceIdFor(plan, process.env);
   if (!secretKey || !priceId) return reply({ error: "unavailable" }, 503);
+  const testers = proUserIds(process.env.CYBERDRILL_PRO_USER_IDS);
+  if (!checkoutOpenFor({ secretKey, vercelEnv: process.env.VERCEL_ENV, userId, testers })) return reply({ error: "unavailable" }, 503);
 
   const returnOrigin = claimed ?? origin;
   try {

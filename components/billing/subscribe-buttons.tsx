@@ -30,6 +30,10 @@ export function SubscribeButtons() {
         window.location.assign(data.url);
         return;
       }
+      if (data?.error === "already") {
+        router.push("/dashboard");
+        return;
+      }
       router.push(`/pricing?checkout=${data?.error === "unavailable" ? "unavailable" : "error"}`);
     } catch {
       router.push("/pricing?checkout=error");

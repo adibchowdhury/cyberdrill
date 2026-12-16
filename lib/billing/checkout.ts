@@ -45,3 +45,34 @@ export function isStripeCheckoutUrl(value: unknown): value is string {
 export function sameOrigin(originHeader: string | null, origin: string) {
   return originHeader === null || originHeader === origin;
 }
+
+/** The form body for a Stripe customer portal session that returns to the dashboard. */
+export function portalBody(input: { customerId: string; origin: string }) {
+  const body = new URLSearchParams();
+  body.set("customer", input.customerId);
+  body.set("return_url", `${input.origin}/dashboard`);
+  return body;
+}
+
+/** Only Stripe's own billing portal is an acceptable place to send a learner to manage billing. */
+export function isStripePortalUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname === "billing.stripe.com";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether this account may start checkout. With Stripe test keys on the live
+ * site, test cards would hand out free Pro, so only the owner's accounts in
+ * CYBERDRILL_PRO_USER_IDS may check out there; everyone else sees "not open
+ * yet" until the live keys are in. Previews and local runs are always open.
+ */
+export function checkoutOpenFor(input: { secretKey: string; vercelEnv: string | undefined; userId: string; testers: Set<string> }) {
+  const testMode = /^(sk|rk)_test_/.test(input.secretKey);
+  if (!testMode || input.vercelEnv !== "production") return true;
+  return input.testers.has(input.userId);
+}

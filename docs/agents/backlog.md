@@ -46,23 +46,23 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [ ] Open a separate Stripe account for CyberDrill under your existing Stripe login, activate it and turn on Managed Payments (Stripe reviews the business).
 - [x] Create Felix's restricted Stripe test key and a separate cloud environment for him, with the key as a network secret for `api.stripe.com` (not an environment variable), and move Felix's schedule onto it (done 2026-12-16).
 - [x] In Vercel, add the Stripe test key for checkout, `STRIPE_SECRET_KEY` (done 2026-12-16).
-- [ ] In Vercel, add `STRIPE_WEBHOOK_SECRET` once Jordan mails you the webhook address. Never paste keys in chat or the repository.
+- [ ] In Stripe (sandbox), add a webhook endpoint `https://<site>/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created`, `.updated` and `.deleted`; then in Vercel add its signing secret as `STRIPE_WEBHOOK_SECRET` and the Supabase secret key (Project settings → API keys) as `SUPABASE_SECRET_KEY`, and redeploy. Never paste keys in chat or the repository.
 
 **Payments and subscriptions (by Fri Jan 15)**
 - [x] Pricing page: CyberDrill Pro at $9.99 a month or $99 a year, what it includes, and what is free. Its Pro button says "Coming soon" until checkout works. (done 2026-12-16)
 - [x] Mark each module free or Pro in every curriculum (`"tier"`): phase 1 free, everything after it Pro. (done 2026-12-16)
 - [x] Sign-in gate: signed-out visitors cannot open path, module, lesson or project pages; they are sent to log in, then back. Only the public pages are in the sitemap. The /projects catalog shows them titles only. (done 2026-12-16)
-- [ ] [accounts-ux] Checkout: from the pricing page or sign-up to a paid subscription, using the provider's hosted checkout. **Ready to build now (2026-12-16):** Vercel has `STRIPE_SECRET_KEY` (test mode), `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY`. Create Checkout Sessions with `mode=subscription` and `managed_payments[enabled]=true` (Managed Payments only works through Checkout or Payment Links). Mail the owner the webhook address and the events to send as soon as the webhook route exists, so they can add `STRIPE_WEBHOOK_SECRET`.
+- [x] [accounts-ux] Checkout: from the pricing page to a paid subscription, using Stripe's hosted Checkout with Managed Payments. With test keys on the live site only the owner's accounts can check out. (done 2026-12-16 in the owner's session with Claude)
 - [x] [cpa] Create the CyberDrill Pro product, its monthly and yearly prices and the customer portal in Stripe test mode, matching `lib/pricing.ts`, and mail the owner the two price ids to add in Vercel as `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY`. (done 2026-12-16; the owner added both in Vercel)
-- [ ] [accounts-ux] Subscription records: the provider's webhooks keep each account's plan, status and renewal date in Supabase.
+- [x] [accounts-ux] Subscription records: the Stripe webhook (`app/api/stripe/webhook`) keeps each account's plan, status and renewal date in `public.subscriptions`. (done 2026-12-16 in the owner's session with Claude)
 - [x] Paywall on paid lessons: a free account sees a Pro notice instead of the lesson; phase 1 stays open. Pro is decided in `lib/access.ts`. (done 2026-12-16)
 - [x] Paywall on paid simulations and projects. (done 2026-12-16)
 - [x] Paywall on the Interview Academy (all Pro). (done 2026-12-16)
 - [ ] Add your own account id (and any reviewers') to `CYBERDRILL_PRO_USER_IDS` in Vercel's environment settings, so you can open Pro content before subscriptions exist. Your id is on the Supabase Authentication page; never put it in the repository.
-- [ ] [accounts-ux] Make `lib/access.ts` also give Pro to accounts with an active subscription, once subscription records exist.
-- [ ] [accounts-ux] Pricing page: turn the Pro button into checkout once Stripe works.
-- [ ] [accounts-ux] Pricing page: say the prices are plus applicable sales tax or VAT, calculated at checkout. [legal-counsel] makes the Terms say the same.
-- [ ] [accounts-ux] Billing in the account: see the plan, change the card, cancel (the provider's customer portal).
+- [x] [accounts-ux] Make `lib/access.ts` also give Pro to accounts with an active subscription. (done 2026-12-16 in the owner's session with Claude)
+- [x] [accounts-ux] Pricing page: turn the Pro button into checkout, with the automatic-renewal notice. (done 2026-12-16 in the owner's session with Claude)
+- [x] [accounts-ux] Pricing page: say the prices are plus applicable sales tax or VAT, calculated at checkout (done 2026-12-16 in the owner's session with Claude). [legal-counsel] makes the Terms say the same.
+- [x] [accounts-ux] Billing in the account: the dashboard shows the plan, and Manage billing opens Stripe's customer portal to change the card, switch plan or cancel. (done 2026-12-16 in the owner's session with Claude)
 - [ ] [accounts-ux] Emails for a new subscription, a receipt and a failed payment (from the provider or Supabase).
 - [ ] [accounts-ux] Tests for free, paid, cancelled and past-due accounts, in the provider's test mode.
 - [ ] Switch to live keys, then make one real purchase and refund it.

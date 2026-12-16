@@ -1,4 +1,6 @@
-import { checkoutBody, isStripeCheckoutUrl, parsePlan, priceIdFor, sameOrigin } from "../billing/checkout";
+import { createHmac } from "node:crypto";
+import { checkoutBody, checkoutOpenFor, isStripeCheckoutUrl, isStripePortalUrl, parsePlan, portalBody, priceIdFor, sameOrigin } from "../billing/checkout";
+import { isProStatus, shouldReplace, subscriptionIdFromEvent, subscriptionRow, verifyStripeSignature } from "../billing/webhook";
 
 let failed = 0;
 let count = 0;
@@ -34,6 +36,58 @@ check("non-strings refused", !isStripeCheckoutUrl(undefined) && !isStripeCheckou
 
 check("same origin ok", sameOrigin("https://a.example", "https://a.example") && sameOrigin(null, "https://a.example"));
 check("cross origin refused", !sameOrigin("https://evil.example", "https://a.example"));
+
+// Test-mode checkout on the live site is for the owner's accounts only.
+const testers = new Set(["owner"]);
+check("live keys open checkout for everyone", checkoutOpenFor({ secretKey: "sk_live_1", vercelEnv: "production", userId: "u1", testers }));
+check("test keys in production are owner-only", !checkoutOpenFor({ secretKey: "sk_test_1", vercelEnv: "production", userId: "u1", testers }) && checkoutOpenFor({ secretKey: "sk_test_1", vercelEnv: "production", userId: "owner", testers }));
+check("restricted test keys count as test", !checkoutOpenFor({ secretKey: "rk_test_1", vercelEnv: "production", userId: "u1", testers }));
+check("previews and local runs stay open", checkoutOpenFor({ secretKey: "sk_test_1", vercelEnv: "preview", userId: "u1", testers }) && checkoutOpenFor({ secretKey: "sk_test_1", vercelEnv: undefined, userId: "u1", testers }));
+
+// Customer portal.
+const portal = portalBody({ customerId: "cus_1", origin: "https://cyberdrill.example" });
+check("portal returns to the dashboard", portal.get("customer") === "cus_1" && portal.get("return_url") === "https://cyberdrill.example/dashboard");
+check("stripe portal url ok", isStripePortalUrl("https://billing.stripe.com/p/session/test_1"));
+check("other portal hosts refused", !isStripePortalUrl("https://billing.stripe.com.evil.example/") && !isStripePortalUrl("http://billing.stripe.com/x") && !isStripePortalUrl(null));
+
+// Webhook signatures.
+const secret = "whsec_test";
+const payload = JSON.stringify({ id: "evt_1", type: "customer.subscription.updated" });
+const sign = (t: number, body = payload, key = secret) => createHmac("sha256", key).update(`${t}.${body}`).digest("hex");
+const now = 1_800_000_000;
+check("valid signature", verifyStripeSignature(payload, `t=${now},v1=${sign(now)}`, secret, now));
+check("one of several v1 signatures may match", verifyStripeSignature(payload, `t=${now},v1=deadbeef,v1=${sign(now)},v0=x`, secret, now));
+check("wrong secret refused", !verifyStripeSignature(payload, `t=${now},v1=${sign(now, payload, "whsec_other")}`, secret, now));
+check("changed body refused", !verifyStripeSignature(payload + " ", `t=${now},v1=${sign(now)}`, secret, now));
+check("old signature refused", !verifyStripeSignature(payload, `t=${now - 301},v1=${sign(now - 301)}`, secret, now));
+check("missing or malformed header refused", !verifyStripeSignature(payload, null, secret, now) && !verifyStripeSignature(payload, "garbage", secret, now) && !verifyStripeSignature(payload, `v1=${sign(now)}`, secret, now));
+check("empty secret refused", !verifyStripeSignature(payload, `t=${now},v1=${sign(now, payload, "")}`, "", now));
+
+// Which subscription an event is about.
+check("subscription events", subscriptionIdFromEvent({ type: "customer.subscription.deleted", data: { object: { id: "sub_1" } } }) === "sub_1");
+check("checkout completion", subscriptionIdFromEvent({ type: "checkout.session.completed", data: { object: { mode: "subscription", subscription: "sub_2" } } }) === "sub_2");
+check("one-off checkout ignored", subscriptionIdFromEvent({ type: "checkout.session.completed", data: { object: { mode: "payment", subscription: null } } }) === null);
+check("other events ignored", subscriptionIdFromEvent({ type: "invoice.paid", data: { object: { id: "in_1" } } }) === null && subscriptionIdFromEvent(null) === null);
+
+// Subscription rows.
+const user = "7d38cfb0-0000-4000-8000-000000000001";
+const at = new Date("2026-12-16T00:00:00Z");
+const sub = { id: "sub_1", customer: "cus_1", status: "active", cancel_at_period_end: false, metadata: { user_id: user }, items: { data: [{ price: { id: "price_M1" }, current_period_end: 1_800_000_000 }] } };
+const row = subscriptionRow(sub, at);
+check("row from a subscription", row?.user_id === user && row.stripe_customer_id === "cus_1" && row.stripe_subscription_id === "sub_1" && row.status === "active" && row.price_id === "price_M1");
+check("period end from the item (new API versions)", row?.current_period_end === new Date(1_800_000_000_000).toISOString());
+check("period end from the subscription (older API versions)", subscriptionRow({ ...sub, current_period_end: 1_700_000_000 }, at)?.current_period_end === new Date(1_700_000_000_000).toISOString());
+check("expanded customer object", subscriptionRow({ ...sub, customer: { id: "cus_9" } }, at)?.stripe_customer_id === "cus_9");
+check("no account id, no row", subscriptionRow({ ...sub, metadata: {} }, at) === null && subscriptionRow({ ...sub, metadata: { user_id: "not-a-uuid" } }, at) === null);
+
+// Pro statuses and replacing rows.
+check("pro statuses", isProStatus("active") && isProStatus("trialing") && isProStatus("past_due"));
+check("not pro", !isProStatus("canceled") && !isProStatus("unpaid") && !isProStatus("incomplete") && !isProStatus("incomplete_expired") && !isProStatus(undefined));
+const active = { stripe_subscription_id: "sub_1", status: "active" };
+check("first row is written", shouldReplace(null, row!));
+check("same subscription always updates", shouldReplace(active, { ...row!, status: "canceled" }));
+check("a cancelled stray subscription does not end Pro", !shouldReplace(active, { ...row!, stripe_subscription_id: "sub_2", status: "canceled" }));
+check("a new active subscription replaces an ended one", shouldReplace({ stripe_subscription_id: "sub_1", status: "canceled" }, { ...row!, stripe_subscription_id: "sub_2", status: "active" }));
 
 if (failed) process.exit(1);
 console.log(`billing: ${count} cases passed`);
