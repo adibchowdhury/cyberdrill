@@ -18,6 +18,7 @@ import { recoverFromABadDriverUpdate } from "./recover-from-a-bad-driver-update"
 import { setUpSharedFilesAndPrinting } from "./set-up-shared-files-and-printing";
 import { rollOutABusinessApplication } from "./roll-out-a-business-application";
 import { setUpAccountsOnASharedWorkstation } from "./set-up-accounts-on-a-shared-workstation";
+import { standardizeWorkstationsWithGroupPolicy } from "./standardize-workstations-with-group-policy";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
@@ -41,6 +42,7 @@ const projects: SimProject[] = [
   buildTheCompanysFirstDomain,
   onboardAndOffboardEmployees,
   addABranchOfficeDomainController,
+  standardizeWorkstationsWithGroupPolicy,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

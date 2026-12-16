@@ -2396,7 +2396,7 @@
             "slug": "standardize-workstations-with-group-policy",
             "title": "Standardize Workstations With Group Policy",
             "scenario": "Every workstation needs the same drives, printers and security settings without visiting each one.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

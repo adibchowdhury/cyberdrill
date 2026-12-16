@@ -590,6 +590,51 @@ export type DirectoryState = {
   objects?: AdObjects;
 };
 
+export type GpoSetting = {
+  side: "computer" | "user";
+  kind: "policy" | "preference";
+  // The registry key in short form, for example HKCU\Network\S.
+  key: string;
+  name: string;
+  type: string;
+  value: string;
+};
+
+export type GpoPermission = { trustee: string; level: "GpoApply" | "GpoRead" | "GpoEdit" | "GpoEditDeleteModifySecurity" };
+
+export type Gpo = {
+  name: string;
+  id: string;
+  comment: string;
+  created: string;
+  modified: string;
+  settings: GpoSetting[];
+  permissions: GpoPermission[];
+};
+
+export type GpoLink = { gpo: string; target: string; enabled: boolean; enforced: boolean; order: number };
+
+// What a computer last received from Group Policy; gpresult reports this, not the live configuration.
+export type GpoSnapshot = {
+  at: string;
+  computer: string[];
+  user: string[];
+  filteredComputer: string[];
+  filteredUser: string[];
+};
+
+export type GpoComputer = { name: string; dn: string; user: string; snapshot: GpoSnapshot | null };
+
+export type GpoState = {
+  gpos: Gpo[];
+  links: GpoLink[];
+  // Containers (domain or OU distinguished names) that block inheritance.
+  blocked: string[];
+  computers: GpoComputer[];
+  // GPO names that the learner has seen applied in a gpresult report.
+  verified: string[];
+};
+
 export type MachineState = {
   version: number;
   hostname: string;
@@ -643,6 +688,7 @@ export type MachineState = {
   drivers?: DriverState;
   directory?: DirectoryState;
   topology?: AdTopology;
+  gpo?: GpoState;
 };
 
 export type FsCreate = {

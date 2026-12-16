@@ -10,6 +10,7 @@ import { createFileServer } from "./machines/file-server";
 import { createDomainController } from "./machines/domain-controller";
 import { createBranchOfficeServer } from "./machines/branch-office-server";
 import { createStaffDomainController } from "./machines/staff-domain-controller";
+import { createWorkstationPolicyServer } from "./machines/workstation-policy-server";
 import { createPrintFileServer } from "./machines/print-file-server";
 import { effectiveAccess } from "./sharing";
 import { createInventoryServer } from "./machines/inventory-server";
@@ -3407,6 +3408,218 @@ test("dcdiag and repadmin on a server that is not yet a domain controller", () =
   assert.match(run(state, "cmd", "repadmin /replsummary").text, /HQ-DC01/);
   assert.match(run(state, "cmd", "netdom query").text, /syntax/);
   assert.match(run(state, "cmd", "nltest").text, /Usage: nltest/);
+});
+
+const GP_PROJECT = ["windows-administration", "windows-server-infrastructure", "group-policy-management", "standardize-workstations-with-group-policy"] as const;
+const GP_OU = "OU=Workstations,OU=Harborline,DC=harborline,DC=local";
+
+function gpTasks(state: MachineState) {
+  const project = findSimProject(...GP_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function gpSteps(state: MachineState, lines: string[]) {
+  let current = state;
+  for (const line of lines) current = run(current, "ps", line).state;
+  return current;
+}
+
+const GP_CREATE = ['New-GPO -Name "Workstation Baseline"', `New-GPLink -Name "Workstation Baseline" -Target "${GP_OU}"`];
+const GP_SETTINGS = [
+  'Set-GPPrefRegistryValue -Name "Workstation Baseline" -Context User -Key "HKCU\\Network\\S" -ValueName RemotePath -Type String -Value "\\\\HQ-FS01\\Shared"',
+  'Set-GPPrefRegistryValue -Name "Workstation Baseline" -Context User -Key "HKCU\\Printers\\Connections\\,,HQ-FS01,OFFICE-PRN01" -ValueName Provider -Type String -Value win32spl.dll',
+  'Set-GPRegistryValue -Name "Workstation Baseline" -Key "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" -ValueName InactivityTimeoutSecs -Type DWord -Value 600',
+];
+const GP_LOOPBACK = 'Set-GPRegistryValue -Name "Workstation Baseline" -Key "HKLM\\Software\\Policies\\Microsoft\\Windows\\System" -ValueName UserPolicyMode -Type DWord -Value 1';
+const GP_REFRESH = ["Invoke-GPUpdate -Computer ACC-PC07 -Force", "Invoke-GPUpdate -Computer SHP-PC03 -Force"];
+
+test("group policy project starts with two GPOs, three computers and nothing done", () => {
+  const state = createWorkstationPolicyServer();
+  assert.equal(findSimProject(...GP_PROJECT)?.machine.id, "workstation-policy-server");
+  assert.equal(state.hostname, "HQ-DC01");
+  assert.deepEqual(gpTasks(state), { create: false, link: false, drive: false, printer: false, lock: false, loopback: false, reach: false, verify: false });
+  const all = run(state, "ps", "Get-GPO -All").text;
+  assert.match(all, /DisplayName\s+: Default Domain Policy/);
+  assert.match(all, /DisplayName\s+: Legacy Desktop Policy/);
+  const before = run(state, "cmd", "gpresult /s ACC-PC07 /r").text;
+  assert.match(before, /RSOP data for HARBORLINE\\jlee on ACC-PC07 : Logging Mode/);
+  assert.match(before, /Legacy Desktop Policy/);
+  assert.doesNotMatch(before, /Workstation Baseline/);
+});
+
+test("New-GPO, New-GPLink and Get-GPInheritance", () => {
+  let state = createWorkstationPolicyServer();
+  const created = run(state, "ps", 'New-GPO -Name "Workstation Baseline" -Comment "Drives, printer, lock"');
+  assert.match(created.text, /DisplayName\s+: Workstation Baseline/);
+  assert.match(created.text, /GpoStatus\s+: AllSettingsEnabled/);
+  assert.match(created.text, /Id\s+: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/);
+  state = created.state;
+  assert.equal(gpTasks(state).create, true);
+  assert.equal(gpTasks(state).link, false);
+  assert.match(run(state, "ps", 'New-GPO -Name "workstation baseline"').text, /already exists/);
+  assert.match(run(state, "ps", "New-GPO").text, /Missing an argument for parameter 'Name'/);
+  assert.match(run(state, "ps", 'Get-GPO -Name "Nope"').text, /was not found/);
+  assert.match(run(state, "ps", 'New-GPLink -Name "Workstation Baseline" -Target "OU=Nope,DC=harborline,DC=local"').text, /was not found/);
+  assert.match(run(state, "ps", 'New-GPLink -Name "Nope" -Target "' + GP_OU + '"').text, /was not found/);
+  const linked = run(state, "ps", `New-GPLink -Name "Workstation Baseline" -Target "${GP_OU}" -LinkEnabled Yes`);
+  assert.match(linked.text, /Enabled\s+: True/);
+  assert.match(linked.text, /Order\s+: 1/);
+  assert.equal(gpTasks(linked.state).link, true);
+  assert.match(run(linked.state, "ps", `New-GPLink -Name "Workstation Baseline" -Target "${GP_OU}"`).text, /already linked/);
+  const inheritance = run(linked.state, "ps", `Get-GPInheritance -Target "${GP_OU}"`).text;
+  assert.match(inheritance, /GpoLinks\s+: \{Workstation Baseline\}/);
+  assert.match(inheritance, /InheritedGpoLinks\s+: \{Workstation Baseline, Legacy Desktop Policy, Default Domain Policy\}/);
+  // A disabled link does not count.
+  const off = run(linked.state, "ps", `Set-GPLink -Name "Workstation Baseline" -Target "${GP_OU}" -LinkEnabled No`).state;
+  assert.equal(gpTasks(off).link, false);
+  assert.equal(gpTasks(run(off, "ps", `Remove-GPLink -Name "Workstation Baseline" -Target "${GP_OU}"`).state).link, false);
+});
+
+test("Set-GPRegistryValue and Set-GPPrefRegistryValue validate their arguments", () => {
+  const state = run(createWorkstationPolicyServer(), "ps", 'New-GPO -Name "Workstation Baseline"').state;
+  assert.match(run(state, "ps", 'Set-GPRegistryValue -Name "Nope" -Key "HKLM\\Software\\X" -ValueName A -Type DWord -Value 1').text, /was not found/);
+  assert.match(run(state, "ps", 'Set-GPRegistryValue -Name "Workstation Baseline" -Key "HKLM\\Software\\X" -ValueName A -Type Bogus -Value 1').text, /does not belong to the set/);
+  assert.match(run(state, "ps", 'Set-GPRegistryValue -Name "Workstation Baseline" -Key "HKLM\\Software\\X" -ValueName A -Type DWord -Value ten').text, /Cannot convert value "ten"/);
+  assert.match(run(state, "ps", 'Set-GPRegistryValue -Name "Workstation Baseline" -Key "C:\\X" -ValueName A -Type DWord -Value 1').text, /is not valid/);
+  assert.match(run(state, "ps", 'Set-GPPrefRegistryValue -Name "Workstation Baseline" -Key "HKCU\\Network\\S" -ValueName RemotePath -Type String -Value x').text, /Missing an argument for parameter 'Context'/);
+  assert.match(run(state, "ps", 'Set-GPPrefRegistryValue -Name "Workstation Baseline" -Context Computer -Key "HKCU\\Network\\S" -ValueName RemotePath -Type String -Value x').text, /does not match the computer context/);
+  const set = run(state, "ps", 'Set-GPRegistryValue -Name "Workstation Baseline" -Key "HKEY_LOCAL_MACHINE\\Software\\Policies\\X" -ValueName A -Type DWord -Value 1');
+  assert.match(set.text, /ComputerVersion\s+: AD Version: 1, SysVol Version: 1/);
+  assert.match(set.text, /UserVersion\s+: AD Version: 0, SysVol Version: 0/);
+});
+
+test("a learner completes the group policy project", () => {
+  let state = gpSteps(createWorkstationPolicyServer(), [...GP_CREATE, ...GP_SETTINGS]);
+  let tasks = gpTasks(state);
+  assert.equal(tasks.create && tasks.link && tasks.drive && tasks.printer && tasks.lock, true);
+  // The drive and printer are user settings in a computer OU: without loopback they never arrive.
+  assert.equal(tasks.loopback, false);
+  assert.equal(tasks.reach, false);
+  state = run(state, "ps", GP_LOOPBACK).state;
+  tasks = gpTasks(state);
+  assert.equal(tasks.loopback, true);
+  assert.equal(tasks.reach, true);
+  assert.equal(tasks.verify, false);
+  // gpresult shows what the last refresh gave, so it still lacks the GPO before Invoke-GPUpdate.
+  assert.doesNotMatch(run(state, "cmd", "gpresult /s ACC-PC07 /r").text, /Workstation Baseline/);
+  assert.equal(gpTasks(run(state, "cmd", "gpresult /s ACC-PC07 /r").state).verify, false);
+  state = gpSteps(state, GP_REFRESH);
+  const report = run(state, "cmd", "gpresult /s ACC-PC07 /r");
+  assert.match(report.text, /COMPUTER SETTINGS/);
+  assert.match(report.text, /USER SETTINGS/);
+  assert.match(report.text, /CN=ACC-PC07,OU=Workstations,OU=Harborline,DC=harborline,DC=local/);
+  assert.match(report.text, /Applied Group Policy Objects\s+-+\s+Workstation Baseline\s+Default Domain Policy/);
+  assert.match(report.text, /Applied Group Policy Objects\s+-+\s+Workstation Baseline\s+Legacy Desktop Policy/);
+  assert.equal(gpTasks(report.state).verify, true);
+  const tbrooks = run(state, "cmd", "gpresult /s SHP-PC03 /scope user /r").text;
+  assert.match(tbrooks, /RSOP data for HARBORLINE\\tbrooks on SHP-PC03/);
+  assert.match(tbrooks, /Workstation Baseline/);
+  assert.doesNotMatch(tbrooks, /COMPUTER SETTINGS/);
+  assert.deepEqual(Object.values(gpTasks(report.state)).every(Boolean), true);
+});
+
+test("the secure screen saver also counts as the 10-minute lock", () => {
+  const key = '"HKCU\\Software\\Policies\\Microsoft\\Windows\\Control Panel\\Desktop"';
+  const saver = (name: string, type: string, value: string) => `Set-GPRegistryValue -Name "Workstation Baseline" -Key ${key} -ValueName ${name} -Type ${type} -Value ${value}`;
+  let state = gpSteps(createWorkstationPolicyServer(), [...GP_CREATE, GP_SETTINGS[0], GP_SETTINGS[1], GP_LOOPBACK, saver("ScreenSaveTimeOut", "String", "600")]);
+  assert.equal(gpTasks(state).lock, false);
+  state = gpSteps(state, [saver("ScreenSaveActive", "String", "1"), saver("ScreenSaverIsSecure", "String", "1")]);
+  assert.equal(gpTasks(state).lock, true);
+  assert.equal(gpTasks(state).reach, true);
+  // A wrong time (10 minutes typed as 10) does not count.
+  const wrong = gpSteps(createWorkstationPolicyServer(), [...GP_CREATE, GP_SETTINGS[2].replace("-Value 600", "-Value 10")]);
+  assert.equal(gpTasks(wrong).lock, false);
+});
+
+test("the user settings do not reach users without loopback, and the old policy wins until the new one is closer", () => {
+  const key = '"HKCU\\Software\\Policies\\Microsoft\\Windows\\Control Panel\\Desktop"';
+  const lines = ["ScreenSaveTimeOut|600", "ScreenSaveActive|1", "ScreenSaverIsSecure|1"].map((item) => {
+    const [name, value] = item.split("|");
+    return `Set-GPRegistryValue -Name "Workstation Baseline" -Key ${key} -ValueName ${name} -Type String -Value ${value}`;
+  });
+  const state = gpSteps(createWorkstationPolicyServer(), [...GP_CREATE, GP_SETTINGS[0], GP_SETTINGS[1], ...lines]);
+  assert.equal(gpTasks(state).reach, false);
+  // With loopback in Replace mode only the computer's OU chain supplies user settings. OU=Workstations sits under
+  // OU=Harborline, so the old policy still reaches the user that way, listed after the baseline that beats it.
+  const replace = run(gpSteps(state, GP_REFRESH), "ps", GP_LOOPBACK.replace("-Value 1", "-Value 2")).state;
+  assert.equal(gpTasks(replace).loopback, true);
+  assert.equal(gpTasks(replace).reach, true);
+  const replaced = gpSteps(replace, GP_REFRESH);
+  assert.match(run(replaced, "cmd", "gpresult /s ACC-PC07 /scope user /r").text, /Applied Group Policy Objects\s+-+\s+Workstation Baseline\s+Legacy Desktop Policy\s+The following/);
+  // With loopback in Merge mode both apply and the baseline, applied last, wins.
+  const merge = gpSteps(state, [GP_LOOPBACK, ...GP_REFRESH]);
+  const mergedText = run(merge, "cmd", "gpresult /s ACC-PC07 /scope user /r").text;
+  assert.match(mergedText, /Workstation Baseline\s+Legacy Desktop Policy/);
+  assert.equal(mergedText.split("Legacy Desktop Policy").length, 2);
+  assert.equal(gpTasks(merge).reach, true);
+});
+
+test("security filtering, enforced links and blocked inheritance change what reaches the workstations", () => {
+  const base = gpSteps(createWorkstationPolicyServer(), [...GP_CREATE, ...GP_SETTINGS, GP_LOOPBACK]);
+  assert.equal(gpTasks(base).reach, true);
+  // Filtering to a group that holds neither the computers nor the users keeps the GPO off both.
+  assert.match(run(base, "ps", 'Set-GPPermission -Name "Workstation Baseline" -TargetName Nobody -TargetType Group -PermissionLevel GpoApply').text, /could not be found/);
+  assert.match(run(base, "ps", 'Set-GPPermission -Name "Workstation Baseline" -TargetName Finance -TargetType Group -PermissionLevel Bogus').text, /does not belong to the set/);
+  const filtered = gpSteps(base, [
+    'Set-GPPermission -Name "Workstation Baseline" -TargetName "Authenticated Users" -TargetType Group -PermissionLevel None',
+    'Set-GPPermission -Name "Workstation Baseline" -TargetName Finance -TargetType Group -PermissionLevel GpoApply',
+    ...GP_REFRESH,
+  ]);
+  assert.equal(gpTasks(filtered).reach, false);
+  const out = run(filtered, "cmd", "gpresult /s ACC-PC07 /r").text;
+  assert.match(out, /Workstation Baseline\s+Filtering:\s+Denied \(Security\)/);
+  // Adding Domain Computers and the Finance group restores it for Finance staff, but tbrooks is in Shipping.
+  const partial = gpSteps(filtered, ['Set-GPPermission -Name "Workstation Baseline" -TargetName "Domain Computers" -TargetType Group -PermissionLevel GpoApply']);
+  assert.equal(gpTasks(partial).reach, false);
+  const fixed = gpSteps(partial, ['Set-GPPermission -Name "Workstation Baseline" -TargetName "Domain Users" -TargetType Group -PermissionLevel GpoApply']);
+  assert.equal(gpTasks(fixed).reach, true);
+  // GpoRead alone does not apply the policy.
+  const readOnly = run(base, "ps", 'Set-GPPermission -Name "Workstation Baseline" -TargetName "Authenticated Users" -TargetType Group -PermissionLevel GpoRead').state;
+  assert.equal(gpTasks(readOnly).reach, false);
+  // Blocking inheritance on OU=Workstations drops the old policy but not the baseline linked there.
+  const blocked = run(base, "ps", `Set-GPInheritance -Target "${GP_OU}" -IsBlocked Yes`);
+  assert.match(blocked.text, /GpoInheritanceBlocked\s+: Yes/);
+  assert.match(blocked.text, /InheritedGpoLinks\s+: \{Workstation Baseline\}/);
+  assert.equal(gpTasks(blocked.state).reach, true);
+  // An enforced link on a parent OU beats the baseline for the same setting.
+  const enforced = gpSteps(base, [
+    'Set-GPRegistryValue -Name "Legacy Desktop Policy" -Key "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" -ValueName InactivityTimeoutSecs -Type DWord -Value 1800',
+    `Set-GPLink -Name "Legacy Desktop Policy" -Target "OU=Harborline,DC=harborline,DC=local" -Enforced Yes`,
+    `Set-GPInheritance -Target "${GP_OU}" -IsBlocked Yes`,
+  ]);
+  assert.equal(gpTasks(enforced).reach, false);
+  assert.match(run(enforced, "ps", `Get-GPInheritance -Target "${GP_OU}"`).text, /InheritedGpoLinks\s+: \{Legacy Desktop Policy, Workstation Baseline\}/);
+});
+
+test("gpupdate, Invoke-GPUpdate and gpresult errors", () => {
+  const state = gpSteps(createWorkstationPolicyServer(), [...GP_CREATE, ...GP_SETTINGS, GP_LOOPBACK]);
+  const local = run(state, "cmd", "gpupdate /force").text;
+  assert.match(local, /Updating policy\.\.\./);
+  assert.match(local, /Computer Policy update has completed successfully\./);
+  assert.match(local, /User Policy update has completed successfully\./);
+  assert.doesNotMatch(run(state, "cmd", "gpupdate /target:computer").text, /User Policy/);
+  assert.match(run(state, "cmd", "gpupdate /bogus").text, /Invalid Argument/);
+  // A local gpupdate refreshes the domain controller only, not the workstations.
+  assert.doesNotMatch(run(run(state, "cmd", "gpupdate /force").state, "cmd", "gpresult /s ACC-PC07 /r").text, /Workstation Baseline/);
+  assert.match(run(state, "ps", "Invoke-GPUpdate -Computer NOPE-PC -Force").text, /could not be reached/);
+  assert.match(run(state, "ps", "Invoke-GPUpdate -Computer ACC-PC07 -Target Bogus").text, /does not belong to the set/);
+  assert.match(run(state, "cmd", "gpresult /s NOPE-PC /r").text, /RPC server is unavailable/);
+  assert.match(run(state, "cmd", "gpresult /s ACC-PC07 /user nobody /r").text, /does not have RSOP data/);
+  assert.match(run(state, "cmd", "gpresult /bogus").text, /Invalid argument/);
+  // The domain controller's own report lists the Default Domain Policy.
+  assert.match(run(state, "cmd", "gpresult /r").text, /RSOP data for HARBORLINE\\Administrator on HQ-DC01/);
+  // The same commands work from PowerShell.
+  assert.match(run(state, "ps", "gpresult /s SHP-PC03 /scope computer /r").text, /COMPUTER SETTINGS/);
+  // Refreshing only the user side leaves the computer side as it was.
+  const userOnly = run(state, "ps", "Invoke-GPUpdate -Computer ACC-PC07 -Target User -Force").state;
+  const text = run(userOnly, "cmd", "gpresult /s ACC-PC07 /r").text;
+  assert.match(text, /USER SETTINGS[\s\S]*Workstation Baseline/);
+  assert.doesNotMatch(text.split("USER SETTINGS")[0], /Workstation Baseline/);
+});
+
+test("group policy cmdlets ignore other machines", () => {
+  assert.match(run(createWindowsServer2025(), "ps", "New-GPO -Name X").text, /not recognized/);
 });
 
 void Promise.all(pending).then(() => {

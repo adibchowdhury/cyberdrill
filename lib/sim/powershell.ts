@@ -1,4 +1,5 @@
 import { topologyStatement } from "./adtopology";
+import { groupPolicyStatement } from "./grouppolicy";
 import { regCommand, keyExists, keyOf, normalizeKey, subkeysOf, valueName, setRegistryValue } from "./registry";
 import { findAdapter, findFeature, reduce, registryPath } from "./engine";
 import { featureResult, formatPsDate, isIpv4, missingParam, padLeft, padRight, psTermError, wildMatch } from "./format";
@@ -250,6 +251,10 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  if (state.gpo) {
+    const policy = groupPolicyStatement(state, statement, ctx.now.toISOString());
+    if (policy) return { state: policy.state, cwd: ctx.cwd, lines: policy.lines, actions: [] };
+  }
   if (state.topology) {
     const routed = topologyStatement(state, statement, ctx.now.toISOString());
     if (routed) return { state: routed.state, cwd: ctx.cwd, lines: routed.lines, actions: [], confirm: routed.confirm, restart: routed.restart };
