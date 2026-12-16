@@ -54,6 +54,8 @@ Accounts are how people and programs get access. The privileges attached to each
 - Remove or disable accounts that are no longer needed, and review who is in privileged groups regularly.
 - Shared accounts hide who did what. Use one account per person where possible.
 
+{{visual:least-privilege}}
+
 ### In practice
 - List local administrators on Windows:
 
