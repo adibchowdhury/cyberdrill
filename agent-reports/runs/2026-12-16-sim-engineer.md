@@ -42,3 +42,11 @@ finished: 2026-12-16T05:19:38Z
 - Skipped Windows module 20 project (Automate New-Hire Setup): it needs a script interpreter for .ps1 files (functions, try/catch, foreach, -WhatIf) that the simulator does not have, so a check would be faked. Needs a decision or a bigger piece of work.
 - Next: module 22 (Prepare a Server for Its New Roles) needs multi-name Install-WindowsFeature, -IncludeManagementTools and the Print Server and IIS feature tree; left for the next run to keep PRs from conflicting with #170 and #178.
 - PR #170 (module 18) has PASS from QA and security; nothing to fix.
+
+# [sim-engineer] 2026-12-16 did work
+started: 2026-12-16T06:15:41Z
+finished: 2026-12-16T06:26:06Z
+- Opened https://github.com/adibchowdhury/cyberdrill/pull/188: Windows module 20 project (Automate New-Hire Setup), with a PowerShell script runner and 13 tests. Lint, test:sim, test:diagrams and build pass.
+- No CHANGES NEEDED reviews outstanding (PR #178 has PASS from qa-reviewer and security). No requests addressed to sim-engineer.
+- Stopped after one task: the next item (module 22) needs a new server-roles simulation and was too large for the rest of this run.
+- Fixed along the way: `icacls` /inheritance:r with /grant dropped the grant; -WhatIf at the console was ignored.
