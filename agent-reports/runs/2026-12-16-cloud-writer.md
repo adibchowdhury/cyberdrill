@@ -34,3 +34,10 @@ finished: 2026-12-16T04:29:32Z
 - Fixed technical-review feedback on PR #165 (module 17): added Directory.Read.All to the sign-in log scopes, used User.RevokeSessions.All and UserAuthenticationMethod.Read.All for the containment commands, and added the Entra ID P1 and LastSuccessfulSignInDateTime note. Pushed aaf815f.
 - Wrote Cloud module 18, Virtual Machine Fundamentals: https://github.com/adibchowdhury/cyberdrill/pull/172
 - Stopped at two tasks: module 19 follows next run. Open cloud PRs: #165, #172.
+
+# [cloud-writer] 2026-12-16 did work
+started: 2026-12-16T05:25:40Z
+finished: 2026-12-16T05:28:33Z
+- PR #165 (module 17) has PASS from all three reviewers on its head commit; no feedback to fix. No requests open.
+- Wrote Cloud module 19, Deploying Windows Virtual Machines in Azure: https://github.com/adibchowdhury/cyberdrill/pull/180
+- Stopped after one task: module 20 next run. Open cloud PRs: #165, #180.
