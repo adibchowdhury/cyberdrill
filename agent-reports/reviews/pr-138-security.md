@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: eaf4b29f1c69411e76391a0edb2ef286192dbae2
+commit: 679f0081f1de42565900613b15dd6eeddcd7a61a
 
-- Lesson markdown only; no dangerous guidance without context.
-- No secrets, raw HTML, scripts, external links, auth changes or new dependencies.
+- Lesson markdown only: no raw HTML, scripts or untrusted links, no secrets, no new dependencies, nothing dangerous taught without context.
