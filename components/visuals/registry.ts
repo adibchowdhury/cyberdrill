@@ -51,6 +51,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "cloud-on-demand": load(() => import("./cloud-on-demand").then((mod) => mod.CloudOnDemand)),
   "defence-in-depth": load(() => import("./defence-in-depth").then((mod) => mod.DefenceInDepth)),
   "dns-log-beacon": load(() => import("./dns-log-beacon").then((mod) => mod.DnsLogBeacon)),
+  "mfa-second-factor": load(() => import("./mfa-second-factor").then((mod) => mod.MfaSecondFactor)),
   "traffic-types": load(() => import("./traffic-types").then((mod) => mod.TrafficTypes)),
   "linux-kernel-stack": load(() => import("./linux-kernel-stack").then((mod) => mod.LinuxKernelStack)),
   "absolute-relative-paths": load(() => import("./absolute-relative-paths").then((mod) => mod.AbsoluteRelativePaths)),
