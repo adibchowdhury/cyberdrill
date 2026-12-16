@@ -6,6 +6,8 @@ Before you type a single command, you need to know what you are actually running
 
 An **operating system** (OS) manages the hardware of a computer and gives programs a safe, shared way to use it. Without one, every program would have to talk to the disk, the network card and the memory directly, and two programs would constantly interfere with each other.
 
+{{visual:linux-kernel-stack}}
+
 ### Key ideas
 - The **kernel** is the core of the operating system. It runs with full access to the hardware and decides which program gets the CPU, how memory is divided, and how data reaches disks and network cards.
 - **Programs never touch hardware directly.** They ask the kernel through **system calls**, such as "open this file" or "send these bytes". The kernel checks the request and does the work.

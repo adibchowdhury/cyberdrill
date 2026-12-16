@@ -50,4 +50,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "local-or-gateway": load(() => import("./local-or-gateway").then((mod) => mod.LocalOrGateway)),
   "cloud-on-demand": load(() => import("./cloud-on-demand").then((mod) => mod.CloudOnDemand)),
   "traffic-types": load(() => import("./traffic-types").then((mod) => mod.TrafficTypes)),
+  "linux-kernel-stack": load(() => import("./linux-kernel-stack").then((mod) => mod.LinuxKernelStack)),
 };
