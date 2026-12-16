@@ -33,7 +33,8 @@ Everything the launch needs that only the owner can do or approve, built by the 
 
 **Decisions (by Mon Jan 4)**
 - [x] Review and merge the Linux Administration, Cybersecurity and Cloud Administration curricula.
-- [ ] Choose the plans and prices (monthly, yearly, any free trial).
+- [x] Choose the plans and prices: one plan, CyberDrill Pro, at $9.99 a month or $99 a year (decided 2026-12-16).
+- [ ] Decide on a free trial or a launch offer, or neither.
 - [ ] Decide what visitors and free accounts can use: which modules, lessons and simulations are free.
 - [ ] Choose the payment provider, open the account, and get its test and live keys.
 
