@@ -12,6 +12,7 @@ import { runSchtasks, runWevtutil } from "./tasks";
 import { driverquery, noteLookup, pnputil } from "./drivers";
 import { markVerified, msiexec, winget } from "./software";
 import { ipconfigLines, netshLines, netstatLines, nslookupLines, pingHost, tracertLines } from "./network";
+import { rewriteSharePaths, sharingStatement } from "./sharing";
 import { parseCommand, splitStatements, tokenize } from "./parse";
 import { OS_BUILD } from "./types";
 import type { Action, ConsoleLaunch, FsNode, MachineState, ShellContext, ShellResult } from "./types";
@@ -50,6 +51,11 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
 } {
   const opened = resolveConsoleCommand(statement);
   if (opened) return { cwd, lines: [], actions: [], clear: false, exit: false, launch: opened };
+  if (state.sharing) {
+    const shared = sharingStatement(state, statement, cwd);
+    if (shared) return { cwd, lines: shared.lines, actions: [], clear: false, exit: false, confirm: shared.confirm, state: shared.state };
+    statement = rewriteSharePaths(state, statement);
+  }
   const words = tokenize(statement);
   if (/^reg(\.exe)?$/i.test(words[0] ?? "")) {
     const result = regCommand(state, words.slice(1), cwd, stamp);

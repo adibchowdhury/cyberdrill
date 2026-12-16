@@ -477,6 +477,35 @@ export type DriverState = {
 
 export type FirmwarePayload = { app: "firmware"; pc: string | null; tab: "main" | "boot" | "security" };
 
+export type SmbRight = "Full" | "Change" | "Read";
+
+export type SmbShare = {
+  name: string;
+  path: string;
+  description: string;
+  access: Array<{ account: string; right: SmbRight }>;
+};
+
+export type PrinterEntry = {
+  name: string;
+  driver: string;
+  port: string;
+  shared: boolean;
+  shareName: string;
+  location: string;
+  // A connection to a printer shared by another computer, such as \\HQ-FS01\MKT-PRN01.
+  connection: boolean;
+};
+
+// Shared folders, mapped drives and printers on a file and print server.
+export type SharingState = {
+  shares: SmbShare[];
+  mappings: Array<{ letter: string; remote: string; persistent: boolean }>;
+  printers: PrinterEntry[];
+  drivers: string[];
+  ports: Array<{ name: string; host: string }>;
+};
+
 export type MachineState = {
   version: number;
   hostname: string;
@@ -514,6 +543,7 @@ export type MachineState = {
   taskHistory?: boolean;
   taskEvents?: TaskEvent[];
   software?: SoftwareState;
+  sharing?: SharingState;
   // Machines on a small office network: the addresses of the other devices that answer ping when this machine is on their subnet.
   lan?: {
     peers: string[];
