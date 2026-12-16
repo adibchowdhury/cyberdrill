@@ -15,6 +15,7 @@ import { createDepartmentFileServer } from "./machines/department-file-server";
 import { createDnsFaultServer } from "./machines/dns-fault-server";
 import { createWorkstationPolicyServer } from "./machines/workstation-policy-server";
 import { createPrintFileServer } from "./machines/print-file-server";
+import { createPrintServer } from "./machines/print-server";
 import { effectiveAccess } from "./sharing";
 import { createInventoryServer } from "./machines/inventory-server";
 import { createFrontDeskPc } from "./machines/front-desk-pc";
@@ -4511,6 +4512,153 @@ test("the file server's state survives a page reload", () => {
   assert.equal(fsTasks(restored).fsrm, true);
   assert.equal(fsTasks(restored).namespace, true);
 });
+
+const PS_PROJECT = ["windows-administration", "windows-server-infrastructure", "print-server-administration", "centralize-the-office-printers"] as const;
+
+function psTasks(state: MachineState) {
+  const project = findSimProject(...PS_PROJECT)!;
+  return taskStates(project, state);
+}
+
+function runLines(state: MachineState, lines: string[]) {
+  return lines.reduce((current, line) => run(current, "ps", line).state, state);
+}
+
+const PS_ROLE = ["Install-WindowsFeature -Name Print-Server -IncludeManagementTools"];
+const PS_PRINTERS = [
+  "Add-PrinterDriver -Name 'Microsoft PCL6 Class Driver'",
+  "Add-PrinterDriver -Name 'Microsoft PS Class Driver'",
+  "Add-PrinterPort -Name IP_10.20.30.31 -PrinterHostAddress 10.20.30.31",
+  "Add-PrinterPort -Name IP_10.20.30.32 -PrinterHostAddress 10.20.30.32",
+  "Add-PrinterPort -Name IP_10.20.30.33 -PrinterHostAddress 10.20.30.33",
+  "Add-Printer -Name OFFICE-PRN01 -DriverName 'Microsoft PCL6 Class Driver' -PortName IP_10.20.30.31 -Shared -ShareName OFFICE-PRN01",
+  "Add-Printer -Name MKT-PRN01 -DriverName 'Microsoft PS Class Driver' -PortName IP_10.20.30.32 -Shared -ShareName MKT-PRN01",
+  "Add-Printer -Name SHIP-PRN01 -DriverName 'Microsoft PCL6 Class Driver' -PortName IP_10.20.30.33 -Shared -ShareName SHIP-PRN01",
+];
+const PS_SPOOLER = ["sc.exe failure Spooler reset= 86400 actions= restart/60000/restart/60000/restart/60000"];
+function shippingSddl(state: MachineState) {
+  const group = state.directory!.objects!.groups.find((item) => item.name === "Shipping-Print")!;
+  return `G:SYD:(A;;LCSWSDRCWDWO;;;BA)(A;OIIO;RPWPSDRCWDWO;;;BA)(A;;SWRC;;;S-1-5-21-3623811015-3361044348-30300820-${group.rid})(A;CIIO;RC;;;CO)(A;OIIO;RPWPSDRCWDWO;;;CO)`;
+}
+const PS_DEPLOY = [
+  "New-GPO -Name 'Printers - Everyone'",
+  "New-GPO -Name 'Printers - Marketing'",
+  "New-GPO -Name 'Printers - Shipping'",
+  "Set-GPPrefRegistryValue -Name 'Printers - Everyone' -Key 'HKCU\\Printers\\Connections\\,,HQ-APP01,OFFICE-PRN01' -ValueName Server -Type String -Value HQ-APP01 -Context User -Action Create",
+  "Set-GPPrefRegistryValue -Name 'Printers - Marketing' -Key 'HKCU\\Printers\\Connections\\,,HQ-APP01,MKT-PRN01' -ValueName Server -Type String -Value HQ-APP01 -Context User -Action Create",
+  "Set-GPPrefRegistryValue -Name 'Printers - Shipping' -Key 'HKCU\\Printers\\Connections\\,,HQ-APP01,SHIP-PRN01' -ValueName Server -Type String -Value HQ-APP01 -Context User -Action Create",
+  "New-GPLink -Name 'Printers - Everyone' -Target 'OU=Harborline,DC=harborline,DC=local'",
+  "New-GPLink -Name 'Printers - Marketing' -Target 'OU=Marketing,OU=Harborline,DC=harborline,DC=local'",
+  "New-GPLink -Name 'Printers - Shipping' -Target 'OU=Shipping,OU=Harborline,DC=harborline,DC=local'",
+];
+
+test("print server project starts with nothing done on HQ-APP01", () => {
+  const state = createPrintServer();
+  assert.equal(state.hostname, "HQ-APP01");
+  assert.deepEqual(psTasks(state), { role: false, printers: false, spooler: false, permissions: false, deploy: false });
+  assert.doesNotMatch(run(state, "ps", "Get-Printer").text, /OFFICE-PRN01/);
+  assert.doesNotMatch(run(state, "ps", "Get-PrinterDriver").text, /PCL6/);
+});
+
+test("learner completes the print server project", () => {
+  let state = runLines(createPrintServer(), PS_ROLE);
+  assert.match(run(state, "ps", "Get-WindowsFeature Print-Server").text, /\[X\] Print Server/);
+  assert.equal(psTasks(state).role, true);
+  state = runLines(state, PS_PRINTERS);
+  assert.equal(psTasks(state).printers, true);
+  assert.match(run(state, "ps", "Get-Printer -Name MKT-PRN01").text, /MKT-PRN01\s+Local\s+Microsoft PS Class Driver\s+IP_10.20.30.32\s+True/);
+  state = runLines(state, PS_SPOOLER);
+  assert.equal(psTasks(state).spooler, true);
+  assert.match(run(state, "cmd", "sc.exe qfailure Spooler").text, /RESTART -- Delay = 60000 milliseconds/);
+  state = runLines(state, [`Set-Printer -Name SHIP-PRN01 -PermissionSDDL "${shippingSddl(state)}"`]);
+  assert.equal(psTasks(state).permissions, true);
+  assert.equal(psTasks(state).deploy, false);
+  state = runLines(state, PS_DEPLOY);
+  assert.deepEqual(psTasks(state), { role: true, printers: true, spooler: true, permissions: true, deploy: true });
+  assert.doesNotMatch(run(state, "ps", "gpresult /s MKT-PC02 /r").text, /Printers - Marketing/);
+  state = run(state, "ps", "Invoke-GPUpdate -Computer MKT-PC02 -Force").state;
+  assert.match(run(state, "ps", "gpresult /s MKT-PC02 /r").text, /Printers - Marketing/);
+});
+
+test("add-printerdriver adds only drivers that are in the driver store", () => {
+  const state = createPrintServer();
+  assert.match(run(state, "ps", "Add-PrinterDriver -Name 'Acme LaserJet 9000'").text, /does not exist in the driver store/);
+  assert.match(run(state, "ps", "Add-PrinterDriver").text, /Name/);
+  const added = run(state, "ps", "Add-PrinterDriver -Name 'microsoft pcl6 class driver'").state;
+  assert.match(run(added, "ps", "Get-PrinterDriver").text, /Microsoft PCL6 Class Driver/);
+  assert.equal(run(added, "ps", "Add-PrinterDriver -Name 'Microsoft PCL6 Class Driver'").state.sharing?.drivers.length, added.sharing?.drivers.length);
+});
+
+test("a printer cannot be added until its driver and port exist", () => {
+  const state = createPrintServer();
+  assert.match(run(state, "ps", "Add-Printer -Name SHIP-PRN01 -DriverName 'Microsoft PCL6 Class Driver' -PortName IP_10.20.30.33").text, /driver does not exist/);
+  const withDriver = run(state, "ps", "Add-PrinterDriver -Name 'Microsoft PCL6 Class Driver'").state;
+  assert.match(run(withDriver, "ps", "Add-Printer -Name SHIP-PRN01 -DriverName 'Microsoft PCL6 Class Driver' -PortName IP_10.20.30.33").text, /port does not exist/);
+});
+
+test("wrong driver, port address or missing share leave the printers task undone", () => {
+  const base = runLines(createPrintServer(), PS_ROLE);
+  const swap = (from: string, to: string) => runLines(base, PS_PRINTERS.map((line) => line.replace(from, to)));
+  assert.equal(psTasks(swap("-DriverName 'Microsoft PS Class Driver'", "-DriverName 'Microsoft PCL6 Class Driver'")).printers, false);
+  assert.equal(psTasks(swap("Add-PrinterPort -Name IP_10.20.30.33 -PrinterHostAddress 10.20.30.33", "Add-PrinterPort -Name IP_10.20.30.33 -PrinterHostAddress 10.20.30.99")).printers, false);
+  assert.equal(psTasks(runLines(base, PS_PRINTERS.map((line) => line.replace(" -Shared -ShareName SHIP-PRN01", "")))).printers, false);
+  assert.equal(psTasks(runLines(base, PS_PRINTERS.slice(0, 7))).printers, false);
+});
+
+test("printer permissions: the default lets Everyone print, and adding the group without removing Everyone is not enough", () => {
+  const state = runLines(createPrintServer(), [...PS_PRINTERS]);
+  assert.match(run(state, "ps", "(Get-Printer -Name SHIP-PRN01 -Full).PermissionSDDL").text, /\(A;;SWRC;;;WD\)/);
+  assert.match(run(state, "ps", "Get-Printer -Name SHIP-PRN01 -Full | Format-List Name, PermissionSDDL").text, /PermissionSDDL : G:SYD:/);
+  assert.equal(psTasks(state).permissions, false);
+  const group = state.directory!.objects!.groups.find((item) => item.name === "Shipping-Print")!;
+  const sid = `S-1-5-21-3623811015-3361044348-30300820-${group.rid}`;
+  assert.match(run(state, "ps", "Get-ADGroup Shipping-Print").text, new RegExp(sid));
+  const keepsEveryone = run(state, "ps", `Set-Printer -Name SHIP-PRN01 -PermissionSDDL "${shippingSddl(state)}(A;;SWRC;;;WD)"`).state;
+  assert.equal(psTasks(keepsEveryone).permissions, false);
+  const usersToo = run(state, "ps", `Set-Printer -Name SHIP-PRN01 -PermissionSDDL "${shippingSddl(state)}(A;;SWRC;;;AU)"`).state;
+  assert.equal(psTasks(usersToo).permissions, false);
+  const noGroup = run(state, "ps", `Set-Printer -Name SHIP-PRN01 -PermissionSDDL "G:SYD:(A;;LCSWSDRCWDWO;;;BA)"`).state;
+  assert.equal(psTasks(noGroup).permissions, false);
+  const done = run(state, "ps", `Set-Printer -Name SHIP-PRN01 -PermissionSDDL "${shippingSddl(state)}"`).state;
+  assert.equal(psTasks(done).permissions, true);
+  assert.match(run(done, "ps", "(Get-Printer -Name SHIP-PRN01 -Full).PermissionSDDL").text, new RegExp(sid));
+  assert.match(run(state, "ps", "Set-Printer -Name SHIP-PRN01 -PermissionSDDL nonsense").text, /security descriptor structure is invalid/);
+  assert.match(run(state, "ps", "(Get-Printer -Name Nope -Full).PermissionSDDL").text, /No MSFT_Printer objects found/);
+});
+
+test("the spooler needs restart on all three failures", () => {
+  const state = createPrintServer();
+  assert.equal(psTasks(state).spooler, false);
+  assert.equal(psTasks(runLines(state, ["sc.exe failure Spooler reset= 86400 actions= restart/60000/restart/60000/none/0"])).spooler, false);
+  assert.equal(psTasks(runLines(state, ["sc.exe failure Spooler reset= 86400 actions= restart/60000"])).spooler, false);
+  assert.equal(psTasks(runLines(state, PS_SPOOLER)).spooler, true);
+  assert.equal(psTasks(runLines(runLines(state, PS_SPOOLER), ["Set-Service Spooler -StartupType Disabled"])).spooler, false);
+});
+
+test("deployment by department: one GPO linked to the whole company, or to the wrong OU, fails", () => {
+  const base = runLines(createPrintServer(), []);
+  const everything = runLines(base, [
+    "New-GPO -Name All",
+    ...["OFFICE-PRN01", "MKT-PRN01", "SHIP-PRN01"].map((name) => `Set-GPPrefRegistryValue -Name All -Key 'HKCU\\Printers\\Connections\\,,HQ-APP01,${name}' -ValueName Server -Type String -Value HQ-APP01 -Context User -Action Create`),
+    "New-GPLink -Name All -Target 'OU=Harborline,DC=harborline,DC=local'",
+  ]);
+  assert.equal(psTasks(everything).deploy, false);
+  const swapped = runLines(base, PS_DEPLOY.map((line) => (line.includes("'Printers - Shipping' -Target") ? line.replace("OU=Shipping", "OU=Finance") : line)));
+  assert.equal(psTasks(swapped).deploy, false);
+  const unlinked = runLines(base, PS_DEPLOY.filter((line) => !line.includes("Marketing' -Target")));
+  assert.equal(psTasks(unlinked).deploy, false);
+  const wrongServer = runLines(base, PS_DEPLOY.map((line) => line.replace(/,,HQ-APP01,MKT-PRN01/, ",,HQ-FS01,MKT-PRN01")));
+  assert.equal(psTasks(wrongServer).deploy, false);
+  assert.equal(psTasks(runLines(base, PS_DEPLOY)).deploy, true);
+});
+
+test("the print server's state survives a page reload", () => {
+  const state = runLines(createPrintServer(), [...PS_ROLE, ...PS_PRINTERS, ...PS_SPOOLER, ...PS_DEPLOY]);
+  const restored = JSON.parse(JSON.stringify(state)) as MachineState;
+  assert.equal(psTasks(restored).printers, true);
+  assert.equal(psTasks(restored).deploy, true);
+});
+
 
 void Promise.all(pending).then(() => {
   if (process.exitCode) process.exit(process.exitCode);

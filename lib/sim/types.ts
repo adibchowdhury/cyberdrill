@@ -497,6 +497,8 @@ export type PrinterEntry = {
   location: string;
   // A connection to a printer shared by another computer, such as \\HQ-FS01\MKT-PRN01.
   connection: boolean;
+  // The printer's security descriptor in SDDL form. Printers without one have the Windows default (Everyone can print).
+  sddl?: string;
 };
 
 // Shared folders, mapped drives and printers on a file and print server.

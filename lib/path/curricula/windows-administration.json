@@ -2778,7 +2778,7 @@
             "slug": "centralize-the-office-printers",
             "title": "Centralize the Office Printers",
             "scenario": "Printers are installed by hand on every PC. Move them to a print server and deploy them automatically.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
