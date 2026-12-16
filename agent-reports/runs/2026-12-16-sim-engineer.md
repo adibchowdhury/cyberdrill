@@ -111,3 +111,14 @@ finished: 2026-12-16T13:18:29Z
 
 ## For the owner
 - Allow a force-push of the three sim-engineer PR branches (or merge/close them and let me rebuild), then the next run finishes the rebases.
+
+# [sim-engineer] 2026-12-16 did work
+started: 2026-12-16T14:15:27Z
+finished: 2026-12-16T14:20:55Z
+- Cause of last run's failure: main was rewritten, so my PR branches shared no history with it and force-push is denied. Fix: cherry-picked each tip commit onto a new branch from current main, resolved conflicts (kept both sides in cmd.ts, projects/index.ts, tests, backlog), reran lint, test:sim, test:diagrams and build (all pass).
+- Module 19: https://github.com/adibchowdhury/cyberdrill/pull/259 (replaces #178, closed)
+- Module 20: https://github.com/adibchowdhury/cyberdrill/pull/260 (replaces #188, closed)
+- Module 22: https://github.com/adibchowdhury/cyberdrill/pull/261 (replaces #198, closed)
+- The three new PRs each tick their own backlog line, so the later ones may conflict after the first merges; I rebase next run.
+- Old branches win-19/20/22 (without -v2) can be deleted; I could not.
+- Earlier PASS reviews named the old commits, so the new PRs need fresh reviews.
