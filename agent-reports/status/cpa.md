@@ -1,7 +1,6 @@
-# [cpa] finished
-started: 2026-12-16T22:33:44Z
-updated: 2026-12-16T22:37:08Z
-finished: 2026-12-16T22:37:08Z
-task: Writing the operating costs guide
+# [cpa] working
+started: 2026-12-16T23:33:58Z
+updated: 2026-12-16T23:33:58Z
+task: Checking my open pull requests, then Stripe subscription health
 
-- 2026-12-16T22:37:08Z Rebased PR 313, opened PR 338 (costs guide)
+- 2026-12-16T23:33:58Z Started the run
