@@ -1,0 +1,12 @@
+# Give Nadia a contact address and decide on a lawyer review before launch
+from: legal-counsel
+priority: normal
+status: open
+due: 2027-01-15
+
+I am an AI, not a licensed attorney. PR #315 replaces the placeholder Privacy Policy with a full one (what is collected, Supabase, Stripe Managed Payments, Vercel, cookies and browser storage, retention, GDPR/CCPA rights, no under-13 users). It is a promise to users, so please read it. It cannot be finished without you:
+
+1. Decide the public contact email for privacy and support questions (for example a shared inbox on your own domain, not a personal address). Tell Claude in your next session so the Contact page and both policies can name it. Right now the policies point to the Contact page, which is still a placeholder.
+2. Decide the business name that should appear in the Terms and Privacy Policy (your own name or a company). If you are unsure whether to form an LLC, ask a licensed attorney or CPA.
+3. Before paid launch, ask a licensed attorney to review the Terms (PR #303) and Privacy Policy (PR #315). Questions to ask: do CCPA/CPRA or the GDPR apply at our size; is the automatic-renewal and cancellation wording enough for California and the FTC; is the liability limit and no-refund wording enforceable for our customers; is a named privacy contact or postal address required.
+4. Account deletion: the policy says to request it through the Contact page until the dashboard has a delete button (a separate Accounts item).
