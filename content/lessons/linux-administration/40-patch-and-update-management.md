@@ -105,7 +105,7 @@ sudo apt-mark unhold nginx
 On RHEL-family systems, the `versionlock` plugin does the same job with `dnf versionlock add nginx`.
 
 ### Common mistakes
-- Running `apt upgrade` and assuming it applied everything. Some updates, such as those needing new dependencies, wait for `full-upgrade`.
+- Running `apt upgrade` and assuming it applied everything. It never removes packages, so an update that needs a removal is kept back until `full-upgrade`.
 - Forgetting `apt update` first, so the list of updates is stale.
 - Leaving holds in place for years.
 - Forgetting packages installed from outside the distribution's repositories.
