@@ -8,6 +8,7 @@ import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } fro
 import { resolveConsoleCommand } from "./admin";
 import { isPipelineStatement, runPipeline } from "./pipeline";
 import { storageCommand } from "./storage";
+import { powershellProcess } from "./processes";
 import { netAccountCommand, psAccountCommand } from "./accounts";
 import { execCmd } from "./cmd";
 import { isTaskStatement, runTaskCmdlet, TASK_CMDLET_HELP } from "./tasks";
@@ -251,6 +252,8 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
     const result = runTaskCmdlet(state, ctx, statement);
     return { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] };
   }
+  const processResult = powershellProcess(state, statement);
+  if (processResult) return { state, cwd: ctx.cwd, lines: processResult.lines, actions: processResult.stop.map((pid) => ({ type: "proc.stop" as const, pid })) };
   const storage = state.storage ? storageCommand(state, statement) : null;
   if (storage) return { state: storage.state, cwd: ctx.cwd, lines: storage.lines, actions: [], confirm: storage.confirm };
   if (isPipelineStatement(statement)) {

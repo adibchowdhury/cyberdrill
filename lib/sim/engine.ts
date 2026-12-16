@@ -52,7 +52,11 @@ export function reduce(state: MachineState, action: Action, now = "2026-12-05T12
     case "computer.pending":
       next.pendingHostname = action.name;
       return next;
+    case "proc.stop":
+      if (next.processes) next.processes = next.processes.filter((item) => item.pid !== action.pid);
+      return next;
     case "computer.restart":
+      next.restarts = (next.restarts ?? 0) + 1;
       if (next.pendingHostname) {
         next.hostname = next.pendingHostname;
         next.env.COMPUTERNAME = next.pendingHostname;

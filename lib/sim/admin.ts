@@ -216,6 +216,8 @@ const CONSOLE_COMMANDS: Record<string, ConsoleLaunch> = {
   notepad: { kind: "notepad" },
   regedit: { kind: "registry" },
   "regedit.exe": { kind: "registry" },
+  taskmgr: { kind: "task-manager" },
+  "taskmgr.exe": { kind: "task-manager" },
   explorer: { kind: "explorer" },
   "ms-settings:": { kind: "settings", page: "home" },
   "ms-settings:network-ethernet": { kind: "settings", page: "ethernet" },

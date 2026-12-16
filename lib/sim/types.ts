@@ -170,6 +170,23 @@ export type Service = {
   bootStarted?: boolean;
 };
 
+export type Process = {
+  pid: number;
+  name: string;
+  session: number;
+  user: string;
+  handles: number;
+  npm: number;
+  pm: number;
+  ws: number;
+  cpuSeconds: number;
+  cpuPercent: number;
+  diskMBps: number;
+  services: string[];
+  protected?: boolean;
+  forceOnly?: boolean;
+};
+
 export type FirewallGroup = {
   displayGroup: string;
   enabled: boolean;
@@ -213,6 +230,8 @@ export type ServerManagerPayload = {
   page: "dashboard" | "local" | "servers" | "files";
 };
 
+export type TaskManagerPayload = { app: "task-manager"; sort: "name" | "cpu" | "memory" | "disk"; selected: number | null };
+
 export type RolesPayload = { app: "roles" };
 
 export type NetworkPayload = { app: "network" };
@@ -244,6 +263,7 @@ export type WindowPayload =
   | RecyclePayload
   | ServerManagerPayload
   | RolesPayload
+  | TaskManagerPayload
   | NetworkPayload
   | AdapterPayload
   | SystemPayload
@@ -263,6 +283,7 @@ export type ConsoleLaunch =
   | { kind: "cmd" }
   | { kind: "notepad" }
   | { kind: "registry" }
+  | { kind: "task-manager" }
   | { kind: "explorer" }
   | { kind: "settings"; page: string };
 
@@ -434,6 +455,10 @@ export type MachineState = {
   services: Service[];
   // Local accounts that exist on the machine and their passwords (only set for projects that need them).
   localAccounts?: Record<string, string>;
+  // Running processes. Machines that do not list any keep the default Get-Process output.
+  processes?: Process[];
+  // How many times the learner restarted the computer.
+  restarts?: number;
   env: Record<string, string>;
   fs: FileSystem;
   desktop: {
@@ -577,6 +602,7 @@ export type Action =
     }
   | { type: "pc.inspect"; id: string }
   | { type: "pc.firmware"; id: string; settings: FleetSettings }
+  | { type: "proc.stop"; pid: number }
   | { type: "ui.open"; title: string; x: number; y: number; width: number; height: number; payload: WindowPayload }
   | { type: "ui.close"; id: string }
   | { type: "ui.focus"; id: string }
