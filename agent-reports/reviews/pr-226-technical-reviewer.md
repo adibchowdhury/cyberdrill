@@ -1,4 +1,5 @@
 [technical-reviewer] verdict: PASS
-commit: d1b21a42e93b9a91dda794b309f316cd7cd3a0f1
+commit: 1c45851d9d345152dcd69423013e513363eced3b
 
-- Previous finding fixed: components/visuals/locks-and-tags.tsx now puts the owner tag on a VM in each group, the cost flows read 'Usage of tagged VMs', and the description says a tag on the group alone is not inherited by default. This matches the lesson (line 98) and Azure behaviour (Microsoft Learn: tags are not inherited unless Azure Policy or Cost Management tag inheritance is used). The lock half (delete allowed on the test group, refused on the CanNotDelete group) is still correct.
+- Checked against docs/agents/diagram-standard.md: built on NetworkMap, two-dimensional layout, looping coloured traffic, no step text or controls, registered, lesson title and section structure unchanged, no check files touched. Cloud module 7 lesson 5. A CanNotDelete lock on a resource group blocks deletion even for an admin, and tags on resources are not inherited from the group by default: both correct per Microsoft Learn (lock resources, tag resources).
+- Nit (not blocking): the test group is deleted at the start but later still sends usage to the cost report; a short note that the test group's VM remains or a different cue would remove that inconsistency.

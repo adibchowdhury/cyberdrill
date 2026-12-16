@@ -1,5 +1,5 @@
 [technical-reviewer] verdict: PASS
-commit: 4c3446df1064d9b6cd852310ae899fdc1210c29e
+commit: 5bc764779e47a9dae76831a0f6f86ad38159cce4
 
-- components/visuals/one-api-three-tools.tsx: correct. Portal, Azure CLI and Azure PowerShell all call Azure Resource Manager, which authenticates and checks RBAC before acting. Registered and embedded in Cloud module 6 lesson 5.
-- Nit (not blocking): the diagram is Azure-only while lesson 5 and the module also cover AWS; the title says Azure so it is not misleading.
+- Checked against docs/agents/diagram-standard.md: built on NetworkMap, two-dimensional layout, looping coloured traffic, no step text or controls, registered, lesson title and section structure unchanged, no check files touched. Cloud module 6 lesson 5. Portal, Azure CLI and Azure PowerShell all call Azure Resource Manager, which authenticates and applies RBAC: correct per Microsoft Learn (Azure Resource Manager overview).
+- Nit: the lesson text does not name Azure Resource Manager; a sentence in the lesson would help.

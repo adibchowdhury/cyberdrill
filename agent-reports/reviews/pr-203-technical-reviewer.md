@@ -1,6 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: dfd55d9d14b28c2862fb2fe0af5b2fa57e766464
+commit: f62acd06bfeb29c375c0fc9f594f1120f04559f1
 
-- Adds only the diagram shared-responsibility-map (NetworkMap), its registry entry and one {{visual:}} line in Cloud module 2. No checks or e2e files changed.
-- Real two-dimensional layout with zones; admin signs in with MFA (green round trip), attacker dropped at sign-in (red), provider hardware loop (amber). Legend colours match what moves; split of customer (identity, data, settings) vs provider (facility, hardware) matches the shared responsibility model for IaaS/PaaS.
-- No addresses, no step text, no controls. Wide 740x360, narrow 340x576 layout is separate. I did not run test:diagrams or view it in a browser (read the code only).
+- Checked against docs/agents/diagram-standard.md: built on NetworkMap, two-dimensional layout, looping coloured traffic, no step text or controls, registered, lesson title and section structure unchanged, no check files touched. Cloud module 2 lesson 1. Customer owns identity, data and settings; provider owns data centre, physical hosts and hardware: correct per Microsoft Learn (shared responsibility in the cloud) and AWS shared responsibility model.

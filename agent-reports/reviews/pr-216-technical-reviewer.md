@@ -1,4 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: 32be4657fdf3739f841c55006a25f94d9dd08b1b
+commit: 22eba8fba29a87b453c70c37c992941dd616cb45
 
-- zones-failover is built on NetworkMap, registered, embedded in Cloud module 4 lesson 2. Zone-redundant load balancer, two zones in one region, zone 1 failure dropped and traffic continuing in zone 2 is correct. Legend colours match what moves. No check files changed.
+- Checked against docs/agents/diagram-standard.md: built on NetworkMap, two-dimensional layout, looping coloured traffic, no step text or controls, registered, lesson title and section structure unchanged, no check files touched. Cloud module 4 lesson 2. Zone-redundant load balancer across two zones, traffic continuing in zone 2 after zone 1 fails: correct per Microsoft Learn (Azure availability zones, Standard Load Balancer zone redundancy).

@@ -1,5 +1,5 @@
 [technical-reviewer] verdict: PASS
-commit: ebd04aa9cfc05342e94d0b9a4fbd538152fc024f
+commit: aebe20ea45fda03893f65817390373760b0b1b73
 
-- Diagram built on NetworkMap, registered as address-and-port, embedded in Cloud module 5 lesson 1. Real layout, looping traffic, no step text; port 22 allowed and 3389 blocked by a firewall is technically right. Addresses are private (10.0.0.0/16, 10.0.1.4).
-- Nit (not blocking): the VM shows only its private address; reaching it from the internet needs a public IP or NAT, which the lesson text covers.
+- Checked against docs/agents/diagram-standard.md: built on NetworkMap, two-dimensional layout, looping coloured traffic, no step text or controls, registered, lesson title and section structure unchanged, no check files touched. Cloud module 5 lesson 1. Port 22 allowed and 3389 blocked by a cloud firewall (NSG or security group) is right; addresses are private ranges.
+- Nit (not blocking): the internet laptop reaches the VM's private address 10.0.1.4 with no public IP or NAT shown. In reality it would connect to the VM's public IP. The lesson text covers public versus private; a public address label would make the picture exact.

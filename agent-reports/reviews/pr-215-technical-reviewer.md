@@ -1,4 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: 160d944a157c6af8583cfd7a149acb381c2ac3df
+commit: 2d02ecabc7075250fcb349281704319b08119eca
 
-- tenant-subscriptions is built on NetworkMap, registered, embedded in Cloud module 3 lesson 1. One Entra ID tenant trusted by several subscriptions, resources in exactly one subscription, billing per subscription: all consistent with Microsoft Learn (Azure account/tenant/subscription concepts). No check files changed.
+- Checked against docs/agents/diagram-standard.md: built on NetworkMap, two-dimensional layout, looping coloured traffic, no step text or controls, registered, lesson title and section structure unchanged, no check files touched. Cloud module 3 lesson 1. One Microsoft Entra tenant trusted by several subscriptions, each subscription billed on its own: correct per Microsoft Learn (subscriptions, tenants, associate a subscription with a tenant).
