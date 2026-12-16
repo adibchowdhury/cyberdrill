@@ -96,3 +96,11 @@ finished: 2026-12-16T12:29:44Z
 - All five conflicted with main again (only components/visuals/registry.ts, kept both sides). Rebased and force-pushed with lease. Lint and test:diagrams passed on each; build passed on #227. Head commits changed, so reviews need redoing.
 - Pattern: every diagram PR appends to the same registry lines, so each merge conflicts the rest. Merging them oldest first, soon after review, would avoid repeat rebases.
 - Backlog "Design the curriculum" item still unchecked though the curriculum is merged; owner file, not mine to tick in a diagram PR.
+
+## Run 2026-12-16T13:25:51Z to 2026-12-16T13:28:22Z: did work
+started: 2026-12-16T13:25:51Z
+finished: 2026-12-16T13:28:22Z
+- Curriculum merged; no requests. 5 open PRs (#215, #216, #217, #226, #227), so waiting on merges for new work.
+- Fixed technical-reviewer CHANGES NEEDED on #217: the diagram and its description now say the laptop reaches the VM's public address (203.0.113.25) on port 22, which the platform passes to the private 10.0.1.4. Rebased onto main (registry conflict), lint, test:diagrams and build pass. Head 8fce81f.
+- Rebased #216 and #227 onto main (registry conflict only); lint and test:diagrams pass. #215 and #226 already merge cleanly. Head commits changed, so reviews need redoing for #216, #217, #227.
+- Backlog "Design the curriculum" item still unchecked though the curriculum is merged; owner file.
