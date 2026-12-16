@@ -1,0 +1,8 @@
+# [site-health] 2026-12-16 nothing to do (run at 00:55Z)
+health: red - Vercel deployment of production (a655350) still fails: "Deployment rate limited — retry in 24 hours"; production is 17 commits behind main (0fef459), whose CI is still in progress. Live site unverified: the agent proxy refuses cyberdrill-five.vercel.app (HTTP 403).
+started: 2026-12-16T00:55:45Z
+finished: 2026-12-16T00:56:04Z
+- "Deploy production" workflow's latest run succeeded. One GET to the live site, refused by the proxy; no workaround tried. Security checks were done yesterday; none repeated before the first run of the UTC day. No open [site-health] pull requests; none opened; no requests filed or taken.
+## For the owner
+- Vercel is still rate limiting deployments, so merged work is not going live. Resolve the limit or plan.
+- Allow cyberdrill-five.vercel.app in this routine's network settings so live-site checks can run.
