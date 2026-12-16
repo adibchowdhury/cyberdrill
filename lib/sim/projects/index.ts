@@ -3,6 +3,7 @@ import { addStorageToAServer } from "./add-storage-to-a-server";
 import { automateNewHireSetup } from "./automate-new-hire-setup";
 import { automateNightlyMaintenance } from "./automate-nightly-maintenance";
 import { buildADepartmentalFileServer } from "./build-a-departmental-file-server";
+import { centralizeTheOfficePrinters } from "./centralize-the-office-printers";
 import { buildASystemInventoryReport } from "./build-a-system-inventory-report";
 import { buildTheCompanysFirstDomain } from "./build-the-company-s-first-domain";
 import { buildAWindowsServer } from "./build-a-windows-server";
@@ -28,6 +29,7 @@ import type { SimProject } from "./types";
 const projects: SimProject[] = [
   buildAWindowsServer,
   buildADepartmentalFileServer,
+  centralizeTheOfficePrinters,
   setUpAccountsOnASharedWorkstation,
   fixTheDepartmentFolderPermissions,
   organizeADepartmentDrive,

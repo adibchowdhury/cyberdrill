@@ -156,11 +156,74 @@ function shareProjection(state: MachineState, statement: string): SharingResult 
 
 const POWERSHELL = new Set([
   "new-smbshare", "get-smbshare", "set-smbshare", "remove-smbshare", "grant-smbshareaccess", "revoke-smbshareaccess", "get-smbshareaccess", "get-smbmapping", "remove-smbmapping", "new-psdrive", "remove-psdrive",
-  "get-printer", "get-printerdriver", "get-printerport", "add-printerport", "add-printer", "set-printer", "remove-printer",
+  "get-printer", "add-printerdriver", "get-printerdriver", "get-printerport", "add-printerport", "add-printer", "set-printer", "remove-printer",
 ]);
+
+// The security descriptor Windows gives a new printer: Everyone can print, Administrators manage the printer and its documents.
+export const DEFAULT_PRINTER_SDDL =
+  "G:SYD:(A;;LCSWSDRCWDWO;;;BA)(A;OIIO;RPWPSDRCWDWO;;;BA)(A;;SWRC;;;WD)(A;CIIO;RC;;;CO)(A;OIIO;RPWPSDRCWDWO;;;CO)(A;OIIO;GA;;;CO)(A;;SWRC;;;AC)(A;CIIO;RC;;;AC)(A;OIIO;RPWPSDRCWDWO;;;AC)";
+
+// Drivers that ship in the Windows driver store and can be added to a print server without a vendor package.
+const INBOX_DRIVERS = ["Microsoft IPP Class Driver", "Microsoft enhanced Point and Print compatibility driver", "Microsoft PCL6 Class Driver", "Microsoft PS Class Driver"];
+
+export function printerSddl(printer: PrinterEntry) {
+  return printer.sddl ?? DEFAULT_PRINTER_SDDL;
+}
+
+function validSddl(text: string) {
+  const match = /^(?:O:[^GD()]*)?(?:G:[^GD()]*)?D:[A-Z]*((?:\([^()]*\))+)$/.exec(text.trim());
+  if (!match) return false;
+  return (match[1].match(/\(([^()]*)\)/g) ?? []).every((ace) => /^\([AD];[A-Z]*;[A-Z]+;[^;]*;[^;]*;[^;)]+\)$/.test(ace));
+}
+
+// The trustees (alias or SID) whose Allow entries include the Print right (SW), minus any Deny entry for the same trustee.
+export function printTrustees(sddl: string) {
+  const aces = [...sddl.matchAll(/\(([AD]);([A-Z]*);([A-Z]+);[^;]*;[^;]*;([^;)]+)\)/g)];
+  const has = (rights: string) => ((rights.match(/../g) ?? []) as string[]).includes("SW");
+  const denied = new Set(aces.filter((ace) => ace[1] === "D" && has(ace[3])).map((ace) => ace[4].toUpperCase()));
+  return aces.filter((ace) => ace[1] === "A" && has(ace[3]) && !/IO/.test(ace[2])).map((ace) => ace[4].toUpperCase()).filter((who) => !denied.has(who));
+}
+
+const PRINTER_PROJECTION = ["Name", "PermissionSDDL"];
+
+// Get-Printer -Name X -Full | Format-List Name, PermissionSDDL, and (Get-Printer -Name X -Full).PermissionSDDL.
+function printerFull(state: MachineState, statement: string): SharingResult | null {
+  const sharing = state.sharing!;
+  const grouped = /^\(\s*(get-printer\b[^)]*)\)\s*\.\s*(permissionsddl|name)\s*$/i.exec(statement.trim());
+  const piped = statement.split("|");
+  let source = "";
+  let columns: string[] = [];
+  let asList = false;
+  if (grouped) {
+    source = grouped[1];
+    columns = [grouped[2]];
+  } else if (piped.length === 2 && /^\s*get-printer\b/i.test(piped[0])) {
+    const stage = piped[1].trim().match(/^(select-object|select|format-table|ft|format-list|fl)\s+(.+)$/i);
+    if (!stage) return null;
+    source = piped[0];
+    columns = stage[2].split(/[\s,]+/).filter((item) => item && !/^-/.test(item)).map((item) => item.replace(/^["']|["']$/g, ""));
+    asList = /^(format-list|fl)$/i.test(stage[1]);
+  } else return null;
+  const parsed = parseCommand(source.trim());
+  if (!parsed || parsed.command !== "get-printer") return null;
+  const wanted = columns.map((item) => PRINTER_PROJECTION.find((known) => eq(known, item)));
+  if (wanted.length === 0 || wanted.some((item) => !item) || !wanted.includes("PermissionSDDL") || !parsed.switches.has("full")) return null;
+  const name = one(parsed, ["name"], 0);
+  const rows = name ? sharing.printers.filter((printer) => eq(printer.name, name)) : sharing.printers;
+  if (name && rows.length === 0) return { state, lines: [`Get-Printer : No MSFT_Printer objects found with property 'Name' equal to '${name}'.  Verify the value of the property and retry.`] };
+  const headers = wanted as string[];
+  const value = (printer: PrinterEntry, header: string) => (header === "Name" ? printer.name : printerSddl(printer));
+  if (grouped) return { state, lines: rows.map((printer) => value(printer, headers[0])) };
+  if (asList) {
+    const width = Math.max(...headers.map((header) => header.length));
+    return { state, lines: rows.flatMap((printer) => ["", ...headers.map((header) => `${header.padEnd(width)} : ${value(printer, header)}`)]).concat("") };
+  }
+  return { state, lines: table(headers, rows.map((printer) => headers.map((header) => value(printer, header)))) };
+}
 
 export function isSharingStatement(state: MachineState, statement: string) {
   if (!state.sharing) return false;
+  if (/^\(\s*get-printer\b/i.test(statement.trim())) return true;
   const tokens = tokenize(statement);
   const first = (tokens[0] ?? "").toLowerCase();
   if (first === "net" || first === "net.exe") return ["share", "use"].includes((tokens[1] ?? "").toLowerCase());
@@ -174,6 +237,11 @@ export function sharingStatement(state: MachineState, statement: string, cwd: st
   if (first === "net" || first === "net.exe") return tokens[1].toLowerCase() === "share" ? netShare(state, tokens.slice(2), cwd) : netUse(state, tokens.slice(2));
   const projected = first === "get-smbshare" ? shareProjection(state, statement) : null;
   if (projected) return projected;
+  if (first === "get-printer" || first.startsWith("(")) {
+    const full = printerFull(state, statement);
+    if (full) return full;
+    if (first.startsWith("(")) return null;
+  }
   const plain = stripFormatting(statement);
   if (plain === null) return null;
   const parsed = parseCommand(plain);
@@ -314,6 +382,17 @@ function powershell(state: MachineState, parsed: Parsed, statement: string, cwd:
 
   if (command === "get-printerdriver") {
     return { state, lines: table(["Name", "PrinterEnvironment", "MajorVersion", "Manufacturer"], sharing.drivers.map((name) => [name, "Windows x64", "4", "Microsoft"])) };
+  }
+
+  if (command === "add-printerdriver") {
+    const name = one(parsed, ["name"], 0);
+    if (!name) return { state, lines: [missingParam("Add-PrinterDriver", "Name")] };
+    if (sharing.drivers.some((item) => eq(item, name))) return { state, lines: [] };
+    const known = INBOX_DRIVERS.find((item) => eq(item, name));
+    if (!known) return fail("Add-PrinterDriver", "The specified driver does not exist in the driver store.");
+    const { next, sharing: draft } = clone(state);
+    draft.drivers.push(known);
+    return { state: next, lines: [] };
   }
 
   if (command === "get-printerport") {
@@ -469,6 +548,17 @@ function setPrinter(state: MachineState, parsed: Parsed): SharingResult {
   }
   const location = one(parsed, ["location"]);
   if (location !== undefined) printer.location = location;
+  const sddl = one(parsed, ["permissionsddl"]);
+  if (sddl !== undefined) {
+    if (!validSddl(sddl)) return { state, lines: ["Set-Printer : The security descriptor structure is invalid."] };
+    printer.sddl = sddl;
+  }
+  const driver = one(parsed, ["drivername"]);
+  if (driver !== undefined) {
+    const installed = draft.drivers.find((item) => eq(item, driver));
+    if (!installed) return { state, lines: ["Set-Printer : The specified driver does not exist in the driver store."] };
+    printer.driver = installed;
+  }
   const port = one(parsed, ["portname"]);
   if (port !== undefined) {
     const known = draft.ports.find((item) => eq(item.name, port));
