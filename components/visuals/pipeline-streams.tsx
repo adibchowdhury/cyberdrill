@@ -20,7 +20,7 @@ const links: MapLink[] = [
 ];
 
 const zones: MapZone[] = [
-  { label: "Pipeline: each | joins stdout to the next stdin", tone: "lan", wide: { x: 14, y: 14, w: 712, h: 170 }, narrow: { x: 8, y: 8, w: 324, h: 270 } },
+  { label: "Pipeline: stdout to stdin", tone: "lan", wide: { x: 14, y: 14, w: 712, h: 170 }, narrow: { x: 8, y: 8, w: 324, h: 270 } },
   { label: "Your terminal", tone: "lan2", wide: { x: 230, y: 214, w: 260, h: 132 }, narrow: { x: 8, y: 300, w: 324, h: 200 } },
 ];
 
