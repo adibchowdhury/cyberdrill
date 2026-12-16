@@ -21,7 +21,7 @@ export function startProgressSync(): () => void {
     if (!userId) return;
     const supabase = createClient();
     const { data, error } = await supabase.from("learner_progress").select("lessons, projects, last_visited").eq("user_id", userId).maybeSingle();
-    if (error || stopped) return;
+    if (error || stopped || currentBrowserUserId() !== userId) return;
 
     const local = readLessonStore();
     const remote: ProgressData = {
@@ -33,7 +33,8 @@ export function startProgressSync(): () => void {
     if (!sameProgress(merged, local)) replaceLessonStore(merged);
 
     async function save() {
-      if (stopped) return;
+      // Never write one account's progress into another's row (sign-out, account switch).
+      if (stopped || currentBrowserUserId() !== userId) return;
       const current = readLessonStore();
       await supabase.from("learner_progress").upsert({
         user_id: userId,
@@ -45,6 +46,7 @@ export function startProgressSync(): () => void {
     }
 
     if (!data || !sameProgress(merged, remote)) await save();
+    if (stopped) return;
     unsubscribe = subscribeLessons(() => {
       clearTimeout(timer);
       timer = setTimeout(() => void save().catch(() => undefined), 2000);
