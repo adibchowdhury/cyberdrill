@@ -2496,7 +2496,7 @@
             "slug": "fix-name-resolution-across-the-company",
             "title": "Fix Name Resolution Across the Company",
             "scenario": "Some names resolve and others do not. Repair the zones and configure forwarding.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -635,6 +635,24 @@ export type GpoState = {
   verified: string[];
 };
 
+export type DnsRecord = { name: string; type: "A" | "CNAME" | "NS" | "PTR" | "SOA"; data: string; ttl: string };
+
+export type DnsZone = {
+  name: string;
+  reverse: boolean;
+  // Active Directory-integrated zones can use secure dynamic updates; file-backed zones cannot.
+  ds: boolean;
+  dynamicUpdate: "None" | "NonsecureAndSecure" | "Secure";
+  records: DnsRecord[];
+};
+
+export type DnsState = {
+  zones: DnsZone[];
+  forwarders: string[];
+  // Names the learner has looked up with nslookup and got the right answer for.
+  verified: string[];
+};
+
 export type MachineState = {
   version: number;
   hostname: string;
@@ -689,6 +707,7 @@ export type MachineState = {
   directory?: DirectoryState;
   topology?: AdTopology;
   gpo?: GpoState;
+  dns?: DnsState;
 };
 
 export type FsCreate = {
