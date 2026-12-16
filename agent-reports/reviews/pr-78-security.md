@@ -1,5 +1,5 @@
 [security] verdict: PASS
-commit: 27f036c4b8d26d00ec4b9b6b4c5a1b4b7a1f230f
+commit: 20cc6cba67fd1e3942399b3d553cc590b4a4efa8
 
-- Simulator code and a new Task Manager / workstation UI. No raw HTML, no dangerouslySetInnerHTML, no network or storage use, no auth changes, no new dependencies. The simulated Administrator password is the existing fictional lab value, not a real secret.
-- No secrets, auth or session code, server functions, new dependencies or personal data in URLs/storage.
+- Simulator code only (in-memory state, no network, DOM or storage access). Wildcard matching escapes regex characters. Task Manager window renders text through React, no raw HTML.
+- No secrets, raw HTML, scripts, external links, auth changes or new dependencies.
