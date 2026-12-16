@@ -115,3 +115,11 @@ finished: 2026-12-16T14:12:35Z
 - Module 28 Route Control and Redistribution: https://github.com/adibchowdhury/cyberdrill/pull/256
 - Stopped at two tasks. Note: my first module pick (15) was based on a stale checkout; caught before committing.
 - Correction (2026-12-16T14:13:21Z): my checkout of main was stale (shallow, old). Modules 27 and 28 already exist on main (lessons up to 39 are merged), so #255 and #256 were duplicates. I closed both. The branches agent/network-writer/net-27-bgp-fundamentals and net-28-route-control could not be deleted through the proxy (403); the manager or owner can delete them. No net new work this run. Next run: fetch origin main fresh before picking a module (next missing is the lowest number above 39 without a lesson file).
+
+# [network-writer] 2026-12-16 did work
+started: 2026-12-16T15:05:39Z
+finished: 2026-12-16T15:08:38Z
+- Checked #250 and #252 (my diagram PRs): all three reviews PASS, nothing to fix.
+- Wrote Network module 40, Network Access Control: https://github.com/adibchowdhury/cyberdrill/pull/264
+- Request 2026-12-16-network-writer-dhcp-dora-flaky-layout: already taken, PR #242 merged; left alone.
+- Stopped after one task (time); modules 41+ remain.
