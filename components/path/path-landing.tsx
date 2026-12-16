@@ -27,7 +27,7 @@ const steps = [
   },
   {
     title: "Practise",
-    text: "Hands-on simulated environments. Only the Windows Server project is playable today.",
+    text: "Hands-on simulated environments. Working simulations for some Windows Administration projects, with more being built.",
     icon: Monitor,
   },
 ] as const;
