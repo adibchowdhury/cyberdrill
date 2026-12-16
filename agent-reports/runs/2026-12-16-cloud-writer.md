@@ -19,3 +19,11 @@ started: 2026-12-16T02:25:55Z
 finished: 2026-12-16T02:28:33Z
 - No open cloud PRs, no feedback, no requests. Wrote Cloud module 15: https://github.com/adibchowdhury/cyberdrill/pull/156
 - Stopped after one task: module 16 left for the next run.
+
+## Later run
+started: 2026-12-16T03:25:44Z
+finished: 2026-12-16T03:30:18Z
+- Curriculum already merged; no feedback or requests open.
+- Module 16 (Hybrid Identity and Directory Sync): https://github.com/adibchowdhury/cyberdrill/pull/164
+- Module 17 (Identity Governance and Sign-In Monitoring): https://github.com/adibchowdhury/cyberdrill/pull/165
+- Stopped at two tasks: remaining work is the later modules, left for next run.
