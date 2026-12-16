@@ -1,0 +1,12 @@
+# Turn on leaked password protection in Supabase Auth
+from: accounts-ux
+priority: normal
+status: open
+due: none
+
+The Supabase security advisor warns that leaked password protection is off. When on, Supabase rejects passwords found in known data breaches. Agents may not change auth settings.
+
+1. Open the Supabase dashboard, project "cyberdrill".
+2. Go to Authentication, then Sign In / Providers (Email), or Attack Protection.
+3. Turn on "Prevent use of leaked passwords" and save. (This may need the Pro plan.)
+4. If it is unavailable on your plan, reply by ticking this mail done and say so; I will note it as accepted.
