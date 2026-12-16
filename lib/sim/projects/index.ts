@@ -26,6 +26,7 @@ import { rollOutABusinessApplication } from "./roll-out-a-business-application";
 import { setUpAccountsOnASharedWorkstation } from "./set-up-accounts-on-a-shared-workstation";
 import { standardizeWorkstationsWithGroupPolicy } from "./standardize-workstations-with-group-policy";
 import { fixNameResolutionAcrossTheCompany } from "./fix-name-resolution-across-the-company";
+import { issueCertificatesForInternalServices } from "./issue-certificates-for-internal-services";
 import { setUpDhcpForANewFloor } from "./set-up-dhcp-for-a-new-floor";
 import type { SimProject } from "./types";
 
@@ -56,6 +57,7 @@ const projects: SimProject[] = [
   fixNameResolutionAcrossTheCompany,
   automateNewHireSetup,
   setUpDhcpForANewFloor,
+  issueCertificatesForInternalServices,
   fixTimeDriftBreakingLogons,
   manageServersWithoutLeavingYourDesk,
   prepareAServerForItsNewRoles,

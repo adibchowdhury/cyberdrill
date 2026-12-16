@@ -2870,7 +2870,7 @@
             "slug": "issue-certificates-for-internal-services",
             "title": "Issue Certificates for Internal Services",
             "scenario": "Internal websites show certificate warnings. Set up an internal CA and issue trusted certificates.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
