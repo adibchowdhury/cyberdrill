@@ -97,8 +97,6 @@ Remove-DnsServerResourceRecord -ZoneName "harborline.local" -Name "HQ-APP01" -RR
 
 Your DNS server is authoritative for your own zones, but users also look up names such as `microsoft.com`. The server does not know those. It needs a way to ask someone who does.
 
-{{visual:dns-resolution}}
-
 ### Key ideas
 - A DNS server answers from its own zones first, then from its cache. For anything else it **resolves recursively**.
 - A **forwarder** is another DNS server that your server hands those queries to, such as your ISP's resolver or a public resolver your organization approves. The forwarder does the work and returns the answer.
