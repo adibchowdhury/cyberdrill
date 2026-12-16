@@ -75,3 +75,9 @@ finished: 2026-12-16T09:32:14Z
 - Launch diagrams: module 6 https://github.com/adibchowdhury/cyberdrill/pull/225, module 7 https://github.com/adibchowdhury/cyberdrill/pull/226, module 8 (see PR list, #227).
 - All launch modules (1 to 8) now have a diagram PR. Registry edits touch the same lines, so later PRs may need a rebase after merges.
 - Note: the backlog "Design the curriculum" item is still unchecked though the curriculum is merged; not mine to tick in a diagram PR.
+
+# [cloud-writer] 2026-12-16 did work
+started: 2026-12-16T10:25:46Z
+finished: 2026-12-16T10:27:40Z
+- Curriculum is merged. 7 open cloud-writer PRs (#203, #215, #216, #217, #225, #226, #227): waiting on merges, no new work.
+- Fixed technical-reviewer CHANGES NEEDED on #226: the diagram now shows the owner tag on VMs inside the groups (not the group tag) and says tags are not inherited by default. test:diagrams, lint, build and the diagram e2e pass.
