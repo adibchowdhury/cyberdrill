@@ -358,12 +358,13 @@ export function lessonHref(pathSlug: string, projectSlug: string, lessonSlug: st
   return pathHref(pathSlug);
 }
 
-export function firstAvailableModule(pathSlug: string) {
+/** The first module with a working project; with freeOnly, the first one in a free module. */
+export function firstAvailableModule(pathSlug: string, freeOnly = false) {
   const curriculum = getCurriculum(pathSlug);
   if (!curriculum) return null;
   for (const phase of curriculum.phases) {
     for (const pathModule of phase.modules) {
-      if (pathModule.status === "available") return { phase, module: pathModule, project: pathModule.project };
+      if (pathModule.status === "available" && (!freeOnly || pathModule.tier === "free")) return { phase, module: pathModule, project: pathModule.project };
     }
   }
   return null;

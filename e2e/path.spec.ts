@@ -1,4 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { asViewer } from "./viewer";
+
+// Learning content needs an account: these pages are checked as a Pro account.
+test.use({ storageState: asViewer("pro") });
 
 const PATH_URL = "/path/windows-administration";
 const MODULE_URL = `${PATH_URL}/windows-foundations/windows-architecture`;
@@ -57,7 +61,7 @@ test("lesson progress is stored in the browser, not the server", async ({ page, 
   expect(stored).toContain("windows-administration:1:1");
 
   // A fresh browser context has no saved progress.
-  const fresh = await context.browser()!.newContext();
+  const fresh = await context.browser()!.newContext({ storageState: asViewer("pro") });
   const other = await fresh.newPage();
   await other.goto(`http://127.0.0.1:3100${LESSON_URL}`);
   await expect(other.getByRole("button", { name: "Mark as complete" })).toBeVisible();

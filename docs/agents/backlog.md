@@ -6,7 +6,7 @@ The owner writes and orders this file. Agents take the first unchecked item in t
 
 The target for the first paid version of CyberDrill, set by the owner on 2026-12-15. Every agent works on launch items in its own section before anything else; the sections below are already ordered that way.
 
-**Release date: Monday, January 18, 2027 (Chicago).** The date is fixed. If launch work is not done by the content freeze, the unfinished modules and projects become Coming Soon; the date does not move.
+**Release date: Monday, January 18, 2027 (Chicago), at the latest.** The owner decided on 2026-12-16 that CyberDrill Pro opens, and the site launches, as soon as payments work, which may be before this date. Content keeps growing after launch. If launch work is not done by the content freeze, the unfinished modules and projects become Coming Soon; the date does not move later.
 
 | Date | Milestone |
 |---|---|
@@ -45,12 +45,14 @@ Everything the launch needs that only the owner can do or approve, built by the 
 **Payments and subscriptions (by Fri Jan 15)**
 - [x] Pricing page: CyberDrill Pro at $9.99 a month or $99 a year, what it includes, and what is free. Its Pro button says "Available Jan 18" until checkout works.
 - [x] Mark each module free or Pro in every curriculum (`"tier"`): phase 1 free, everything after it Pro.
-- [ ] Sign-in gate: lessons and projects ask visitors to create a free account; path and module outlines stay public.
+- [x] Sign-in gate: signed-out visitors cannot open path, module, lesson or project pages; they are sent to log in, then back. Only the public pages are in the sitemap. The /projects catalog shows them titles only.
 - [ ] Checkout: from the pricing page or sign-up to a paid subscription, using the provider's hosted checkout.
 - [ ] Subscription records: the provider's webhooks keep each account's plan, status and renewal date in Supabase.
-- [ ] Paywall on paid lessons, with an honest preview and an upgrade prompt.
-- [ ] Paywall on paid simulations and projects.
-- [ ] Paywall on the Interview Academy (all Pro).
+- [x] Paywall on paid lessons: a free account sees a Pro notice instead of the lesson; phase 1 stays open. Pro is decided in `lib/access.ts`.
+- [x] Paywall on paid simulations and projects.
+- [x] Paywall on the Interview Academy (all Pro).
+- [ ] Add your own account id (and any reviewers') to `CYBERDRILL_PRO_USER_IDS` in Vercel's environment settings, so you can open Pro content before subscriptions exist. Your id is on the Supabase Authentication page; never put it in the repository.
+- [ ] Make `lib/access.ts` also give Pro to accounts with an active subscription, once subscription records exist.
 - [ ] Pricing page: turn the Pro button into checkout once Stripe works.
 - [ ] Billing in the account: see the plan, change the card, cancel (the provider's customer portal).
 - [ ] Emails for a new subscription, a receipt and a failed payment (from the provider or Supabase).

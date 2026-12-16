@@ -33,6 +33,9 @@ jobs:
       - name: Simulator tests
         run: npm run test:sim
 
+      - name: Sign-in and access tests
+        run: npm run test:auth
+
       - name: Diagram standard
         run: npm run test:diagrams
 
