@@ -1,0 +1,5 @@
+[technical-reviewer] verdict: CHANGES NEEDED
+commit: 8f8f7bfd1345c6151fa23829df70ae7d87422257
+
+- components/visuals/shell-command-flow.tsx (flow 'Its output is shown on your screen' path program -> shell -> terminal, and the description 'its output travels back through the shell'): this is factually wrong. The shell forks the program, which inherits the terminal as its standard output (stdout) and writes to it directly; the shell just waits for it to finish and then shows the next prompt. Output does not pass through the shell (it only does when the shell sets up a pipe or redirection). The lesson is about how the shell works and later modules teach pipes and redirection, so this would plant a misconception. Fix: send the output flow from the program straight to the terminal (add a program-terminal link or route it so it does not pass through the shell) and correct the description.
+- Everything else is correct: PATH search, /usr/bin/ls, the program reading /etc. Diagram otherwise fine (NetworkMap, registered, embedded in Linux module 3 lesson 1).

@@ -1,6 +1,5 @@
 [technical-reviewer] verdict: PASS
-commit: faf72a1c9db87b85abd796636977a941bf7f684b
+commit: caf30de9af752062b6b2febba8893dd498ff144e
 
-- Fit: 5 lessons, titles and order match Windows module 28; file name correct; all sections present; no visuals; only other change is ticking the backlog item.
-- Accuracy (Microsoft Learn DhcpServer module, DHCP failover docs): Install-WindowsFeature DHCP, Add-DhcpServerInDC, Add-DhcpServerSecurityGroup, Add-DhcpServerv4Scope -State Active, exclusions, reservations by ClientId, Set-DhcpServerv4OptionValue, lease format days.hh:mm:ss, 8-day default lease, T1 50% and T2 87.5%, APIPA, option 3/6/15 and level precedence, failover load balance 50/50, hot standby 5% reserve, MCLT 1 hour, TCP 647, Invoke-DhcpServerv4FailoverReplication are correct.
-- Nit (not blocking): the module file has no short intro paragraph before Lesson 1, unlike neighbouring modules.
+- 28-dhcp-administration.md: file name, five lesson titles and order match the JSON; all sections present.
+- Checked against Microsoft Learn (DhcpServer module): 8-day default lease, renew at 50% and rebind at 87.5%, DORA, options 003/006/015/044/046/066/067, option precedence, Add-DhcpServerv4Scope/Failover/Reservation/ExclusionRange parameters, failover defaults (50% load balance, 5% reserve, MCLT 1 hour), TCP 647, IPv4-only failover, APIPA 169.254.0.0/16 are all correct.
