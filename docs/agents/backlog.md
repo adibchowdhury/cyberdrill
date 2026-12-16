@@ -155,7 +155,7 @@ All of these are in the launch. If a project cannot be done honestly in the simu
 Each item is taken by the curriculum developer of its path (these three are Network Engineering, for `network-writer`). Every item follows `docs/agents/diagram-standard.md`; the reference is the Network module 1 lesson 1 diagram, "An office network at work". The owner and Claude are rebuilding the existing Network diagrams in this style; do not rebuild an existing diagram. Take only the new diagrams below. One pull request per item.
 
 - [x] DNS resolution: a query going from client to resolver, root, TLD and authoritative server (Network module 9).
-- [ ] DHCP DORA exchange: Discover, Offer, Request, Acknowledge between a client and server (Network module 10).
+- [x] DHCP DORA exchange: Discover, Offer, Request, Acknowledge between a client and server (Network module 10).
 - [x] NAT and PAT: inside hosts sharing one public address as their traffic leaves the firewall (Network module 11).
 
 ## Accessibility
