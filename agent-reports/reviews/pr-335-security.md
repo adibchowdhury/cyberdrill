@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: aaa1b0f6645668ab9fef2246725f261e4c342f06
+commit: 7db02e5a250c2ac6b167f17e311cd5dd5cf060f9
 
-- Lesson markdown only. No raw HTML, scripts or unsafe links; defensive networking content with context. No findings.
+- Markdown lesson only. No raw HTML, scripts or links, no secrets. Commands use documentation addresses/placeholders; open-to-the-world rules (0.0.0.0/0) appear with warnings, not as advice.
