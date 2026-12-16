@@ -93,3 +93,10 @@ finished: 2026-12-16T16:43:26Z
 - Reviewed 11 PRs. PASS: #277 (Cloud 23), #274 (Linux 39), #273 (Linux 38), #272 (Network 41), #241, #240, #227, #224, #217 (diagrams, re-reviewed after new head commits).
 - CHANGES NEEDED: #275 (Linux 40: apt upgrade wrongly said to hold back updates that need new dependencies), #271 (Windows 8 diagram: devices in a straight line).
 - No requests filed or taken.
+
+## Run 2026-12-16T17:40:49Z
+# [technical-reviewer] 2026-12-16 did work
+started: 2026-12-16T17:40:49Z
+finished: 2026-12-16T17:42:31Z
+- Reviewed PRs: #285 PASS, #284 PASS, #283 CHANGES NEEDED (Wireshark != behaviour outdated since 4.0), #281 PASS, #280 PASS, #279 PASS, #278 PASS, #275 PASS (re-review, fix confirmed), #271 PASS (re-review, layout fixed)
+- Other open PRs already had current reviews or are not lesson PRs.

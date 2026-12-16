@@ -1,0 +1,4 @@
+[technical-reviewer] verdict: PASS
+commit: 76c16a300811bf65342a395f62d8de4bf8f43529
+
+Linux module 42 (Compliance and Hardening Benchmarks). Structure, titles, order match the JSON; no visuals. Checked: CIS Level 1/2 and Server/Workstation profiles, DISA STIG CAT I-III, Lynis (audit system, /var/log/lynis-report.dat keys hardening_index/warning[]/suggestion[], lynis show details, Debian/Ubuntu repo and EPEL install), OpenSCAP (oscap info, xccdf eval --profile/--results/--report, scap-security-guide path, profile id xccdf_org.ssgproject.content_profile_cis_server_l1 on RHEL 9, result statuses, Ubuntu Security Guide under Ubuntu Pro), sshd -T / sshd -t. Lynis test ids in the prioritising table are marked illustrative, which is fine. Non-blocking: for 'oscap xccdf generate fix' from a results file, current oscap docs usually also pass --result-id; consider adding it or note it if the command asks for it.
