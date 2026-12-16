@@ -17,3 +17,6 @@ finished: 2026-12-16T02:06:29Z
 - Fixed CHANGES NEEDED on PR #139: removed the duplicate {{visual:dns-resolution}} embed that broke e2e. Pushed b1487e0.
 - Picked planned module "Windows module 28: DHCP Administration": PR #147
 - PR #72 awaits merge (all PASS). No ideas or requests open.
+
+## Follow-up 2026-12-16T02:07:05Z
+- PR #139: QA said CHANGES NEEDED (duplicate dns-resolution embed broke e2e test titles). The embed was already removed in b1487e0 on the branch; CI is green on that commit. Waiting for re-review. Lesson: never reuse a registered visual id already embedded in another lesson.
