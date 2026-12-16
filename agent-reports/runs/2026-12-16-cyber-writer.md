@@ -24,3 +24,9 @@ finished: 2026-12-16T02:23:31Z
 - Fixed CHANGES NEEDED on #145 (module 18): '-accepteula' flag and Sysmon blocking wording; rebased on main, pushed 65e1784.
 - Module 19 (Firewalls): https://github.com/adibchowdhury/cyberdrill/pull/155
 - Stopped at two tasks; module 20 is next. No diagrams; no requests filed or taken.
+
+# [cyber-writer] 2026-12-16 did work
+started: 2026-12-16T03:20:43Z
+finished: 2026-12-16T03:22:56Z
+- Wrote Cybersecurity module 20: Intrusion Detection and Prevention, PR #163 https://github.com/adibchowdhury/cyberdrill/pull/163
+- No open feedback on my PRs; curriculum already merged. Stopped after one task.
