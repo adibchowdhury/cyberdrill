@@ -73,6 +73,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "linux-kernel-stack": load(() => import("./linux-kernel-stack").then((mod) => mod.LinuxKernelStack)),
   "user-kernel-mode": load(() => import("./user-kernel-mode").then((mod) => mod.UserKernelMode)),
   "file-in-use-handle": load(() => import("./file-in-use-handle").then((mod) => mod.FileInUseHandle)),
+  "service-dependencies-recovery": load(() => import("./service-dependencies-recovery").then((mod) => mod.ServiceDependenciesRecovery)),
   "absolute-relative-paths": load(() => import("./absolute-relative-paths").then((mod) => mod.AbsoluteRelativePaths)),
   "boot-chain": load(() => import("./boot-chain").then((mod) => mod.BootChain)),
   "linux-lab-layout": load(() => import("./linux-lab-layout").then((mod) => mod.LinuxLabLayout)),
