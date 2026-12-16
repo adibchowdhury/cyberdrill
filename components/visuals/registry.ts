@@ -16,6 +16,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "junction-hard-link": load(() => import("./junction-hard-link").then((mod) => mod.JunctionHardLink)),
   "storage-spaces-mirror": load(() => import("./storage-spaces-mirror").then((mod) => mod.StorageSpacesMirror)),
   "registry-export-rollback": load(() => import("./registry-export-rollback").then((mod) => mod.RegistryExportRollback)),
+  "task-trigger-to-result": load(() => import("./task-trigger-to-result").then((mod) => mod.TaskTriggerToResult)),
   "network-request-path": load(() => import("./network-request-path").then((mod) => mod.NetworkRequestPath)),
   "lan-wan-map": load(() => import("./lan-wan-map").then((mod) => mod.LanWanMap)),
   packetization: load(() => import("./packetization").then((mod) => mod.Packetization)),
