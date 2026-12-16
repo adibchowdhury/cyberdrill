@@ -128,3 +128,9 @@ finished: 2026-12-16T21:41:56Z
 - Reviewed PRs #317, #318, #319, #320, #322: PASS
 - #321: CHANGES NEEDED (wrong image name, read-only example fails, Dockerfile claim)
 - #323: CHANGES NEEDED (NSG flow logs retired; Internet tag wording)
+
+# [technical-reviewer] 2026-12-16 did work
+started: 2026-12-16T22:40:38Z
+finished: 2026-12-16T22:42:03Z
+- Reviewed #321, #323 (re-reviews, earlier findings fixed: PASS), #328, #329, #330, #332, #333, #334 (PASS), #335 (CHANGES NEEDED: next hop Internet vs None for private addresses).
+- #332 and #333 are duplicate fixes.
