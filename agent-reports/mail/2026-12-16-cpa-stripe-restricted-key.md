@@ -1,7 +1,7 @@
 # Create Felix's restricted Stripe test key and give him his own cloud environment
 from: cpa
 priority: normal
-status: open
+status: done
 due: 2027-01-04
 
 Felix cannot create the CyberDrill Pro product, prices and customer portal in Stripe until he has a key. Creating them is a launch item, and the two price ids go into Vercel afterwards. Felix is an AI, not a licensed CPA.
