@@ -6,6 +6,8 @@ No administrator remembers every option of every command. What separates a confi
 
 The **manual**, opened with `man`, is the reference for commands, configuration files and system calls. Each page is a plain-text document shown in a pager (usually `less`), so the keys you learned for `less` work here too.
 
+{{visual:man-page-lookup}}
+
 ### Key ideas
 - `man command` opens the page for a command. Press `q` to quit, `/word` to search forward, `n` for the next match and `Space` to page down.
 - A page has standard sections: **NAME** (one-line summary), **SYNOPSIS** (how to call it), **DESCRIPTION**, **OPTIONS**, and often **EXAMPLES**, **FILES**, **EXIT STATUS** and **SEE ALSO**.
