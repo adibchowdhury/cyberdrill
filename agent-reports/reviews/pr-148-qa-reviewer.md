@@ -1,4 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: bf6a0786925a315ccf224bd070ef390edcc3416f
+commit: ce33e79fc1c3e8257c98a5a96d721f29151da94e
 
-No CI result exists on this commit, so I ran it myself on the PR head: npm ci, lint, test:sim (150 passed), test:diagrams (37 diagrams meet the standard) and build all passed. Diagram uses the shared NetworkMap component, which carries the title and text description; the lesson embeds {{visual:dhcp-dora}} and the id is registered. Checks files untouched. Note: GitHub reports this PR as conflicting with main (components/visuals/registry.ts and docs/agents/backlog.md). Not a code defect: the author should rebase on its next run before it can merge.
+- Diagram PR. CI (incl. Diagram standard) passes. dhcp-dora registered in components/visuals/registry.ts and used once in 10-dhcp.md; the component sets a title and a text description. Does not touch run-diagram-checks.ts or e2e/diagrams.spec.ts. Backlog tick only otherwise.
