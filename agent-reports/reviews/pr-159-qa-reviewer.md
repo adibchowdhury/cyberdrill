@@ -1,4 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: fe6733a39c7f581c2df0fa84a52f043679e247a6
+commit: 36e13325ba8cf447582f76971dff70ea77dd84aa
 
-CI (Lint, test and build) passed on this commit. Rules: branch, title, base main and Task / What changed / Unsure about are all present; only the lesson file is added. Markdown: single '# Module N' heading, lesson numbers and titles match the curriculum JSON, all code fences closed, each lesson has Key ideas, In practice, Common mistakes and Key terms. No visual ids used. Technical accuracy is for the technical reviewer.
+- CI "Lint, test and build" passed on this commit.
+- Rules: title, branch, base main, description (Task, What changed, Unsure about) and changed files are all allowed.
+- Lesson markdown: `# Module` / `## Lesson` pattern, lesson numbers and titles match the curriculum JSON, code fences are balanced.
