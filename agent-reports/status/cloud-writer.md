@@ -1,8 +1,6 @@
-# [cloud-writer] finished
-started: 2026-12-16T16:25:50Z
-updated: 2026-12-16T16:30:26Z
-finished: 2026-12-16T16:30:26Z
-task: Wrote Cloud module 23: Autoscaling and Elasticity
+# [cloud-writer] working
+started: 2026-12-16T17:25:43Z
+updated: 2026-12-16T17:25:43Z
+task: Writing Cloud module 24: Containers in the Cloud
 
-- 2026-12-16T16:25:50Z Started the run
-- 2026-12-16T16:30:26Z Rebased #217 and #227, opened PR #277 for module 23
+- 2026-12-16T17:25:43Z Started the run; no open PRs, curriculum merged, phase 1 live
