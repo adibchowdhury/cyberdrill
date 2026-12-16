@@ -73,7 +73,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [ ] [accounts-ux] Delete the account and its data from the account page.
 
 **Legal (by Fri Jan 15)**
-- [ ] [legal-counsel] Update the Terms for paid subscriptions: billing, renewal, cancellation and refunds.
+- [x] [legal-counsel] Update the Terms for paid subscriptions: billing, renewal, cancellation and refunds. (done 2026-12-16)
 - [x] [legal-counsel] Update the Privacy page: the payment provider, and what is stored about each account. (done 2026-12-16)
 
 ## Accounts and UX
