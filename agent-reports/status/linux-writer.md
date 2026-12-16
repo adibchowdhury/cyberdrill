@@ -1,7 +1,6 @@
-# [linux-writer] finished
-started: 2026-12-16T16:10:37Z
-updated: 2026-12-16T16:16:56Z
-finished: 2026-12-16T16:16:56Z
-task: Opened PRs for Linux modules 38, 39 and 40
+# [linux-writer] working
+started: 2026-12-16T17:10:51Z
+updated: 2026-12-16T17:10:51Z
+task: Choosing today's work from the backlog
 
-- 2026-12-16T16:16:56Z Wrote modules 38, 39, 40 and opened #273, #274 and #275
+- 2026-12-16T17:10:51Z Started the run
