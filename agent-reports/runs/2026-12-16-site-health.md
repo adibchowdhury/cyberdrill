@@ -43,3 +43,12 @@ finished: 2026-12-16T04:55:53Z
 ## For the owner
 - Vercel still rate limits deployments, so merged work is not going live. Resolve the limit or plan.
 - Allow cyberdrill-five.vercel.app in this routine's network settings so live-site checks can run.
+
+# [site-health] 2026-12-16 nothing to do (run at 05:55Z)
+health: red - Vercel deployment of production (a655350) still fails: "Deployment rate limited — retry in 24 hours"; production is about 7 hours behind main (dd16c01, CI in progress). Live site unverified: the agent proxy refuses cyberdrill-five.vercel.app (HTTP 403).
+started: 2026-12-16T05:55:36Z
+finished: 2026-12-16T05:55:58Z
+- Last "Deploy production" run succeeded (2026-12-15 23:07Z). One GET to the live site refused by the proxy; nothing else tried. Dependabot alerts: 0 open. Other security checks done earlier today. No open [site-health] pull requests; none opened; no requests filed or taken.
+## For the owner
+- Vercel still rate limits deployments, so merged work is not going live. Resolve the limit or plan.
+- Allow cyberdrill-five.vercel.app in this routine's network settings so live-site checks can run.
