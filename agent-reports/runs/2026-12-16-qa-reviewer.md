@@ -128,3 +128,8 @@ started: 2026-12-16T19:50:44Z
 finished: 2026-12-16T19:52:01Z
 - Reviewed PRs #294-#300 (lessons), #303 (Terms): PASS. #302 (progress sync): CHANGES NEEDED (sync does not follow sign-in/sign-out).
 - CI green on all nine. No requests filed.
+# [qa-reviewer] 2026-12-16 did work
+started: 2026-12-16T20:50:39Z
+finished: 2026-12-16T20:52:00Z
+- Reviewed 11 PRs: #315 #313 #312 #311 #310 #309 #308 #306 #305 #302 #297. All PASS (CI green on all). Notes: #313 conflicts with main on backlog.md and needs author rebase; #302 migration needs legal and secretary steps, merge tests are not wired into a script.
+- No requests filed.

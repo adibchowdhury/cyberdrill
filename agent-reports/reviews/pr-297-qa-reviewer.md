@@ -1,6 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: 9705a553e80b876a23fc7c715d5a30de30429bbf
+commit: c6bb8f302df24aca384e4e2bf0abbf0df3a57d74
 
-- CI (Lint, test and build) passed on the head commit.
-- Rules: branch, title, base main, Task / What changed / Unsure about present; one new lesson file only.
-- Markdown: starts with `# Module N`, five `## Lesson` headings whose titles match the curriculum JSON, code fences closed, no visual ids to check.
+CI (Lint, test and build) passed on the head commit. Branch, title, base main, and Task/What changed/Unsure sections are in order; only the lesson markdown changed, which the author may change. Heading pattern is correct (# Module, 5 x ## Lesson), titles and numbers match the curriculum JSON, code fences are balanced, and the lesson uses no visual ids.
