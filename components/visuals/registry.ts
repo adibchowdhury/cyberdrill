@@ -79,4 +79,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "copy-vs-move": load(() => import("./copy-vs-move").then((mod) => mod.CopyVsMove)),
   "usage-to-bill": load(() => import("./usage-to-bill").then((mod) => mod.UsageToBill)),
   "man-page-lookup": load(() => import("./man-page-lookup").then((mod) => mod.ManPageLookup)),
+  "safe-config-edit": load(() => import("./safe-config-edit").then((mod) => mod.SafeConfigEdit)),
 };
