@@ -187,3 +187,11 @@ started: 2026-12-16T22:15:42Z
 finished: 2026-12-16T22:21:11Z
 - #259 (module 19) and #261 (module 22) both conflicted with main. Rebased each onto origin/main, keeping both sides of the shared files (tests, project index, types, backlog). test:sim, lint, test:diagrams and build pass. Force-pushed with lease. New heads need fresh QA and security reviews: the rebase script said they are not clean rebases, because the shared test file was joined by hand.
 - No other work: modules 31 and 32 still skipped (need a PKI and IIS model).
+
+# [sim-engineer] 2026-12-16 did work
+started: 2026-12-16T23:15:33Z
+finished: 2026-12-16T23:22:14Z
+- Task: Windows module 31 project (Issue Certificates for Internal Services). PR https://github.com/adibchowdhury/cyberdrill/pull/343 : new AD CS simulation (lib/sim/pki.ts), HQ-CA01 machine, five checked tasks, 11 new tests (300 pass), lint, diagrams and build pass.
+- Feedback check: #259 has PASS from both reviewers, no change needed. #261 has CHANGES NEEDED from QA only because CI is red on main's pipeline-streams check (fixed by #333/#332) and a test count in its description; left until those merge, then rebase. Not touched this run.
+- Stopped after one task: module 32 (IIS) is next on the backlog; the machine and CA work in #343 is the base it will want.
+- Unsure about: exact output text for Install-AdcsCertificationAuthority, Get-Certificate and some certutil failures (listed in the PR).
