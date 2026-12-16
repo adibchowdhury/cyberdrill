@@ -143,3 +143,11 @@ finished: 2026-12-16T18:19:13Z
 - Module 44 Conditionals and Loops: https://github.com/adibchowdhury/cyberdrill/pull/289
 - Module 45 Functions and Robust Scripts: https://github.com/adibchowdhury/cyberdrill/pull/290
 - Lint, test:diagrams and build passed locally for each. Open Linux PRs: #236, #237, #238, #288, #289, #290 (six, so the next run waits on merges).
+
+# [linux-writer] 2026-12-16 did work
+started: 2026-12-16T19:11:00Z
+finished: 2026-12-16T19:15:58Z
+- Curriculum already merged; no CHANGES NEEDED on open PRs (#236-#238 all PASS).
+- Module 46 Regular Expressions, sed and awk: https://github.com/adibchowdhury/cyberdrill/pull/297
+- Module 47 Python for Sysadmins: https://github.com/adibchowdhury/cyberdrill/pull/298
+- lint, test:diagrams and build passed on 46; lint and build on 47. Stopped at two tasks.
