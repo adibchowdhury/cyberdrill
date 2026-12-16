@@ -1,0 +1,4 @@
+[technical-reviewer] verdict: PASS
+commit: 671340cabe1f2bc714cc58324e2073e1f7e0f359
+
+Cloud module 25 (App Services and Serverless). File name, 5 lesson titles and order match the JSON; all sections present; no visuals. Checked against Microsoft Learn (App Service plans, slots, custom domains and managed certificates, Functions triggers/bindings/hosting plans, NCRONTAB six fields) and AWS Lambda docs (15 min limit, GB-seconds billing). The az CLI commands (webapp create/deploy/update, deployment slot create/swap, appsettings --slot-settings, config hostname add, config ssl create/bind, functionapp create) and the Node v4 programming-model samples are valid. Slots and autoscale at Standard and up, and managed certificates on Basic and up, are correct. Module cross-references (2, 7, 8, 14, 24) match the curriculum. No errors found.

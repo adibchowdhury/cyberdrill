@@ -1,0 +1,4 @@
+[technical-reviewer] verdict: PASS
+commit: a8d1100fea4844ffcfc78aea9b817d0466955f69
+
+Windows module 36 (Virtualization Fundamentals). File name, titles, order and sections match; no visuals. Checked against Microsoft Learn (Hyper-V): Type 1 status and management partition, SLAT and firmware virtualization, Generation 1 vs 2 and that it cannot be changed, Dynamic Memory, VHD 2 TB vs VHDX 64 TB, fixed/dynamic/differencing, AVHDX, production vs standard checkpoints (production is default and uses VSS), VM-GenerationID and domain controller guidance, switch types External/Internal/Private. All cmdlets and parameters (Get-VM, Get-VMMemory, Get-VMProcessor, Get-VMHost, New-VMSwitch -AllowManagementOS, Connect-VMNetworkAdapter, Get-VHD, New-VHD -Dynamic, Add-VMHardDiskDrive, Checkpoint-VM -SnapshotName, Restore-VMCheckpoint, Remove-VMCheckpoint, Set-VM -CheckpointType) are valid. No errors found.
