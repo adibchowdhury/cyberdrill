@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronRight, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { HQ_TIME_ZONE, agentInfo } from "@/lib/hq/agents";
-import { loadLaunchProgress, type LaunchArea, type LaunchProgress, type Milestone } from "@/lib/hq/launch";
+import { loadLaunchProgress, type LaunchArea, type LaunchProgress } from "@/lib/hq/launch";
 
 const DAY = 86_400_000;
 
@@ -43,8 +43,8 @@ function ownerName(area: LaunchArea) {
   return `${agent.first}, ${agent.name}`;
 }
 
-function Countdown({ release, now }: { release: Milestone; now: number }) {
-  const left = Math.max(0, release.at - now);
+function Countdown({ target, now }: { target: number; now: number }) {
+  const left = Math.max(0, target - now);
   const units = [
     { label: "days", value: Math.floor(left / DAY) },
     { label: "hours", value: Math.floor((left % DAY) / 3_600_000) },
@@ -164,13 +164,23 @@ export function LaunchProgressApp() {
   const finish = working.length && !unestimated.length ? Math.max(...working.map((area) => area.eta ?? 0)) : null;
   const nextMilestone = progress.milestones.find((milestone) => milestone.at > now);
   const release = progress.release;
+  const launch = progress.launch;
+  const launchAt = launch?.at ?? release?.at ?? null;
+  const yearOf = (at: number) => new Date(at).toLocaleDateString("en-US", { timeZone: HQ_TIME_ZONE, year: "numeric" });
+  let launchNote = "";
+  if (launch?.basis === "ready") launchNote = "All your launch tasks are done: ready to launch.";
+  else if (launch?.basis === "pace")
+    launchNote = launch.late
+      ? `At your pace (${launch.done} of ${launch.total} tasks done, about ${launch.perDay!.toFixed(1)} a day) your launch tasks finish after ${release ? dateLabel(release.at) : "the release date"}, the latest date, so it counts down to that.`
+      : `Forecast from your launch tasks: ${launch.done} of ${launch.total} done, about ${launch.perDay!.toFixed(1)} a day.${release ? ` Latest date: ${dateLabel(release.at)}.` : ""}`;
+  else if (launch?.basis === "deadline") launchNote = "Too few finished launch tasks to forecast yet, so this counts down to the latest date.";
   const groups = [...new Set(progress.areas.map((area) => area.group))];
 
   let forecast: string;
   if (!working.length) forecast = "Everything the agents do for launch is merged.";
   else if (unestimated.length) forecast = `No finish date yet: ${unestimated.map((area) => area.title).join(", ")} ${unestimated.length === 1 ? "has" : "have"} no recent merges to measure.`;
-  else if (finish && release) {
-    const margin = Math.round((release.at - finish) / DAY);
+  else if (finish && launchAt !== null) {
+    const margin = Math.round((launchAt - finish) / DAY);
     forecast =
       margin >= 0
         ? `At the recent pace, the agents' launch work is done around ${dateLabel(finish)}, ${margin} day${margin === 1 ? "" : "s"} before launch.`
@@ -180,7 +190,7 @@ export function LaunchProgressApp() {
   const yoursLeft = yours.reduce((sum, area) => sum + area.total - area.done, 0);
   const yoursDue = yours.map((area) => area.deadline?.at ?? Infinity).sort((x, y) => x - y)[0];
   if (yoursLeft)
-    forecast += ` Your ${yoursLeft} launch task${yoursLeft === 1 ? "" : "s"} (decisions, payments, accounts, legal) are not in this estimate${Number.isFinite(yoursDue) ? `; the first ${yours.length > 1 ? "group is" : "is"} due ${dateLabel(yoursDue)}` : ""}.`;
+    forecast += ` Your ${yoursLeft} launch task${yoursLeft === 1 ? "" : "s"} (decisions, payments, accounts, legal) set the launch date${Number.isFinite(yoursDue) ? `; the first ${yours.length > 1 ? "group is" : "is"} due ${dateLabel(yoursDue)}` : ""}.`;
 
   return (
     <div className="flex h-full flex-col bg-white text-[#1a1a1a]">
@@ -188,15 +198,18 @@ export function LaunchProgressApp() {
         <section className="bg-gradient-to-br from-[#0f3e6b] to-[#0f6cbd] px-5 py-4 text-white">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-white/70">Countdown to launch</p>
-              <p className="mt-0.5 text-lg font-semibold">{release ? `${dateLabel(release.at)}, ${new Date(release.at).toLocaleDateString("en-US", { timeZone: HQ_TIME_ZONE, year: "numeric" })}` : "No release date in the backlog"}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-white/70">
+                {launch?.basis === "pace" && !launch.late ? "Forecast launch" : launch?.basis === "ready" ? "Launch" : "Countdown to launch"}
+              </p>
+              <p className="mt-0.5 text-lg font-semibold">{launchAt !== null ? `${dateLabel(launchAt)}, ${yearOf(launchAt)}` : "No release date in the backlog"}</p>
+              {launchNote ? <p className="mt-1 max-w-md text-[12px] leading-snug text-white/80">{launchNote}</p> : null}
               {nextMilestone && nextMilestone !== release ? (
                 <p className="mt-1 max-w-md text-[12px] leading-snug text-white/80">
                   Next: <span className="font-semibold text-white">{dateLabel(nextMilestone.at)}</span> ({daysUntil(nextMilestone.at, now)} days) · {nextMilestone.text}
                 </p>
               ) : null}
             </div>
-            {release ? <Countdown release={release} now={now} /> : null}
+            {launchAt !== null ? <Countdown target={launchAt} now={now} /> : null}
           </div>
 
           <div className="mt-4">
