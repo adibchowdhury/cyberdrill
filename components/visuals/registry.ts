@@ -53,5 +53,6 @@ export const visualRegistry: Record<string, ComponentType> = {
   "dns-log-beacon": load(() => import("./dns-log-beacon").then((mod) => mod.DnsLogBeacon)),
   "traffic-types": load(() => import("./traffic-types").then((mod) => mod.TrafficTypes)),
   "linux-kernel-stack": load(() => import("./linux-kernel-stack").then((mod) => mod.LinuxKernelStack)),
+  "user-kernel-mode": load(() => import("./user-kernel-mode").then((mod) => mod.UserKernelMode)),
   "absolute-relative-paths": load(() => import("./absolute-relative-paths").then((mod) => mod.AbsoluteRelativePaths)),
 };
