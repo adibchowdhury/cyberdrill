@@ -1,7 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: 593cac6987af521b8507e1a4a40e2e75b66888a9
+commit: 3d3ca0204450ad7c993ab701ac0b6af86d64a056
 
-- CI "Lint, test and build" passed on this commit; PR is mergeable, base main.
-- Rules: branch and title follow the convention; description has Task, What changed and Unsure about; one added lesson file in the author's own path.
-- Lesson markdown: starts with `# Module N: Title`, five `## Lesson` headings whose numbers and titles match the curriculum JSON, code fences closed, no `{{visual:}}` ids used.
-- No code, page or diagram changes, so no accessibility review needed.
+CI (Lint, test and build) passed on this commit. Branch, title, base main and description (Task, What changed, Unsure about) follow the conventions. Only this lesson's markdown changed, inside the author's path. Headings follow the # Module / ## Lesson pattern, lesson numbers and titles match the curriculum JSON, code fences are closed, each lesson has Key ideas, In practice, Common mistakes and Key terms. No visual ids used.

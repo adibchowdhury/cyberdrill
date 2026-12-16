@@ -1,9 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: eaf4b29f1c69411e76391a0edb2ef286192dbae2
+commit: 679f0081f1de42565900613b15dd6eeddcd7a61a
 
-- Rules: title, branch and base main OK; one task; description has Task, What changed and Unsure about; only the lesson file changed (allowed).
-- CI "Lint, test and build" passed on this commit; mergeable, no conflicts.
-- Markdown: one `# Module` heading, `## Lesson` headings numbered in order, code fences balanced, no visual ids embedded.
-- Lesson titles match the curriculum JSON.
-- Nit (not blocking): Lesson 3 is headed "Conditional Access policies" but the curriculum JSON says "Conditional access policies". lib/path/lessons.ts only warns and shows the curriculum title, so it still renders. Change the capital A to match on a later edit.
-- Technical accuracy is for the technical reviewer.
+CI (Lint, test and build) passed on this commit. Branch, title, base main and description (Task, What changed, Unsure about) follow the conventions. Only this lesson's markdown changed, inside the author's path. Headings follow the # Module / ## Lesson pattern, lesson numbers and titles match the curriculum JSON, code fences are closed, each lesson has Key ideas, In practice, Common mistakes and Key terms. No visual ids used.
