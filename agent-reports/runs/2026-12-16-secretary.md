@@ -13,3 +13,11 @@ finished: 2026-12-16T21:04:06Z
 - Merged nothing. #302 (accounts-ux, learner_progress migration) has every PASS and green CI but its author has not noted `migration applied:`, so it waits; accounts-ux applies migrations itself, no request needed.
 - #313 (cpa docs) is docs only and reported conflicting with main; the author rebases it. Other open PRs have no risky files.
 - No ideas files. Rewrote the owner's to-do (added the Stripe price ids and privacy contact mails).
+
+# [secretary] 2026-12-16 nothing to do (22:03Z run)
+started: 2026-12-16T22:03:52Z
+finished: 2026-12-16T22:04:35Z
+- Read the whole diff of #302 (progress sync, additive migration, RLS own-row policies, no secrets; migration applied noted; QA, security, legal PASS on head 59754d2, CI green, clean). It passes, but main CI is red (e2e 375px diagram layout), so I did not merge it. It merges on the next run once main is green.
+- #313 (Stripe setup checklist, docs only): all PASS. It lists the public list prices, so I am leaving it for the next run to decide when main is green.
+- Filed request to web-engineer: make the 375px diagram check reliable. Requests to linux-writer and network-writer for the individual diagrams already exist (still open).
+- To-do: removed the Stripe price-id item (mail done); owner list is the legal, leaked-password and HTTPS items.
