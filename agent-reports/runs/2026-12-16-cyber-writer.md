@@ -36,3 +36,10 @@ started: 2026-12-16T04:20:53Z
 finished: 2026-12-16T04:23:21Z
 - Wrote module 21: https://github.com/adibchowdhury/cyberdrill/pull/171
 - Curriculum already merged; no feedback or open PRs of mine. Stopped after one task (module 22 next).
+
+# [cyber-writer] 2026-12-16 did work
+started: 2026-12-16T05:20:30Z
+finished: 2026-12-16T05:23:23Z
+- Fixed technical-reviewer CHANGES NEEDED on PR #171 (RDP/SMB firewall example now disables built-in rules first; DMZ table clarified): pushed e1d6811
+- Wrote module 22 VPNs and Remote Access: https://github.com/adibchowdhury/cyberdrill/pull/179
+- Lint, test:diagrams and build pass on module 22.
