@@ -73,7 +73,7 @@ export function buildDesktop(data: HqData | null): PcItem[] {
 
   const directory: PcItem[] = [
     { kind: "file", name: "Org chart", type: "Application", icon: "org", open: { app: "org-chart" } },
-    ...DEPARTMENTS.filter((department) => department.id !== "customer-success" && department.id !== "finance").map((department) => ({
+    ...DEPARTMENTS.filter((department) => AGENTS.some((agent) => agent.department === department.id)).map((department) => ({
       kind: "folder" as const,
       name: department.name,
       children: AGENTS.filter((agent) => agent.department === department.id).map((agent) => ({
