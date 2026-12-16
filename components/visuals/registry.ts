@@ -63,6 +63,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "zones-failover": load(() => import("./zones-failover").then((mod) => mod.ZonesFailover)),
   "kill-chain-breaks": load(() => import("./kill-chain-breaks").then((mod) => mod.KillChainBreaks)),
   "least-privilege": load(() => import("./least-privilege").then((mod) => mod.LeastPrivilege)),
+  "address-and-port": load(() => import("./address-and-port").then((mod) => mod.AddressAndPort)),
   "traffic-types": load(() => import("./traffic-types").then((mod) => mod.TrafficTypes)),
   "linux-kernel-stack": load(() => import("./linux-kernel-stack").then((mod) => mod.LinuxKernelStack)),
   "user-kernel-mode": load(() => import("./user-kernel-mode").then((mod) => mod.UserKernelMode)),
