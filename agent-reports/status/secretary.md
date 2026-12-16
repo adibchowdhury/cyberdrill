@@ -1,7 +1,7 @@
 # [secretary] finished
-started: 2026-12-16T22:37:05Z
-updated: 2026-12-16T22:37:05Z
-finished: 2026-12-16T22:37:05Z
+started: 2026-12-16T23:03:36Z
+updated: 2026-12-16T23:16:00Z
+finished: 2026-12-16T23:16:00Z
 task: Checking risky pull requests and writing the owner's to-do
 
-- 2026-12-16T22:37:05Z Main CI red; merged nothing; updated the to-do
+- 2026-12-16T23:16:00Z Merged #302 and #313; updated the to-do

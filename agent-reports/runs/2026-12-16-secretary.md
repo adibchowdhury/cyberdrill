@@ -28,3 +28,11 @@ finished: 2026-12-16T22:37:05Z
 - Merged nothing: main CI (7de1203) is still red on the 375px diagram e2e check. Risky PRs #302 (progress sync migration) and #331 (Stripe Checkout, new this run, awaiting security and QA reviews) are not merged; #302 merges when main is green.
 - The flaky check lives in an owner-only file and the web-engineer declined the request, so I put it first on the owner's to-do.
 - No ideas files. Other open PRs have no risky files.
+
+# [secretary] 2026-12-16 did work (23:03Z run)
+started: 2026-12-16T23:03:36Z
+finished: 2026-12-16T23:16:00Z
+- Main CI green. Read whole diffs and merged #302 (progress sync migration, migration applied noted, all PASS) and #313 (Stripe setup checklist doc, QA and security PASS on head).
+- Other open PRs have no risky files; left for the manager. No ideas files.
+- Branch deletion after merge is blocked by the proxy; branches remain.
+- To-do: kept the flaky e2e check, legal, leaked-password and HTTPS items; added the media licence mail.
