@@ -50,6 +50,8 @@ Instead of giving rights to each person, Windows gives rights to **groups** and 
 - **Power Users** is a legacy group kept for compatibility with old applications. It has no special rights on modern Windows, so do not rely on it.
 - Group membership is read when a user signs in. After changing a user's groups, they must sign out and back in before the change takes effect.
 
+{{visual:group-membership-access}}
+
 ### In practice
 - List groups and their members:
   ```powershell
