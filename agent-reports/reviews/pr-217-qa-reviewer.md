@@ -1,5 +1,8 @@
 [qa-reviewer] verdict: PASS
-commit: 60f8338fc175fd87c3e129b3b707d77aa8f55774
+commit: 8fce81f00bed0da68ecdcc483fe13f2fa6a06a7e
 
-- CI 'Lint, test and build' passed on this commit; mergeable with main; title, branch, base and description (Task, What changed, Unsure about) follow the conventions; only allowed files changed.
-- components/visuals/<new>.tsx builds on the shared NetworkMap component, is registered in registry.ts, and the {{visual:<id>}} in the lesson matches the registered id. Diagram standard is part of the passing CI. No change to run-diagram-checks.ts or e2e/diagrams.spec.ts. Reduced motion and labels come from the shared component.
+- CI "Lint, test and build" passed on this commit (includes the diagram standard step); mergeable, base main.
+- Title, branch, and description (Task, What changed, Unsure about) follow the conventions.
+- Only a new diagram component, one registry.ts line and the lesson's {{visual:id}} line changed; all allowed for the author. No changes to the diagram checks or e2e spec.
+- The registry id, component export and lesson visual id match.
+- Diagram is built on the shared accessible diagram components; no accessibility regression seen.

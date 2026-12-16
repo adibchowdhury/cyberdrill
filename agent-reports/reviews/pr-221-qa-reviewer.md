@@ -1,6 +1,8 @@
 [qa-reviewer] verdict: PASS
-commit: 719eedb1d793906e6696fd55645fc7658594d53e
+commit: 3400e7c6592ab8eea8e6960ae1cbf637a7d49575
 
-- Rules: branch, title, base main, one task, description sections and allowed files are all fine.
-- Diagram uses the shared NetworkMap (title, description, reduced-motion handled there); visual id is registered and embedded in the right lesson; no changes to diagram checks or e2e.
-- CI: Lint, test and build passed on this commit.
+- CI "Lint, test and build" passed on this commit (includes the diagram standard step); mergeable, base main.
+- Title, branch, and description (Task, What changed, Unsure about) follow the conventions.
+- Only a new diagram component, one registry.ts line and the lesson's {{visual:id}} line changed; all allowed for the author. No changes to the diagram checks or e2e spec.
+- The registry id, component export and lesson visual id match.
+- Diagram is built on the shared accessible diagram components; no accessibility regression seen.
