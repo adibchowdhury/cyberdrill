@@ -76,6 +76,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "file-in-use-handle": load(() => import("./file-in-use-handle").then((mod) => mod.FileInUseHandle)),
   "absolute-relative-paths": load(() => import("./absolute-relative-paths").then((mod) => mod.AbsoluteRelativePaths)),
   "boot-chain": load(() => import("./boot-chain").then((mod) => mod.BootChain)),
+  "install-partitions": load(() => import("./install-partitions").then((mod) => mod.InstallPartitions)),
   "linux-lab-layout": load(() => import("./linux-lab-layout").then((mod) => mod.LinuxLabLayout)),
   "one-api-three-tools": load(() => import("./one-api-three-tools").then((mod) => mod.OneApiThreeTools)),
   "layered-physical-access": load(() => import("./layered-physical-access").then((mod) => mod.LayeredPhysicalAccess)),
