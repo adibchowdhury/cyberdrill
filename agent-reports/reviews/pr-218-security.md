@@ -1,4 +1,5 @@
 [security] verdict: PASS
-commit: eba11aa233351ac3240909b8782b64d8ee85b374
+commit: 5e48c37df6952e0559e81e412dd609d61059ec7f
 
-- No secrets, dependency changes, auth code, dangerouslySetInnerHTML, external links or scripts. lesson markdown only; troubleshooting advice is sound, no security features disabled.
+- Lesson markdown only: no raw HTML, scripts or external links. Time-sync settings are explained with their cause and effect, nothing that disables a security feature.
+- No secrets, new dependencies, auth or protected files changed.

@@ -1,4 +1,5 @@
 [security] verdict: PASS
-commit: 4c3446df1064d9b6cd852310ae899fdc1210c29e
+commit: 5bc764779e47a9dae76831a0f6f86ad38159cce4
 
-- No secrets, dependency changes, auth code, dangerouslySetInnerHTML, external links or scripts. static diagram component and lesson markers.
+- components/visuals/one-api-three-tools.tsx: static SVG diagram, no HTML injection, network or storage use.
+- No secrets, new dependencies, auth or protected files changed.

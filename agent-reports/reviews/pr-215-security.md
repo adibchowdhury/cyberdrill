@@ -1,4 +1,5 @@
 [security] verdict: PASS
-commit: 160d944a157c6af8583cfd7a149acb381c2ac3df
+commit: 2d02ecabc7075250fcb349281704319b08119eca
 
-- New diagram component (static SVG/React, no network, storage, raw HTML or external links), one registry line and a visual tag in the lesson. No secrets or dependencies.
+- components/visuals/tenant-subscriptions.tsx: static SVG diagram, no HTML injection, network or storage use.
+- No secrets, new dependencies, auth or protected files changed.

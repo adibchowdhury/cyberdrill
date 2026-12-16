@@ -1,4 +1,5 @@
 [security] verdict: PASS
-commit: d000a268ed9bb3ddfb2379304b8b53384924e897
+commit: 963eb1b9fe89665a9c164f2a2c909a7d67a4f0dd
 
-- No secrets, dependency changes, auth code, dangerouslySetInnerHTML, external links or scripts. static diagram component and lesson markers.
+- components/visuals/usage-to-bill.tsx: static SVG diagram, no HTML injection, network or storage use.
+- No secrets, new dependencies, auth or protected files changed.

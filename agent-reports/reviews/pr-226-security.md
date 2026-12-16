@@ -1,4 +1,5 @@
 [security] verdict: PASS
-commit: d1b21a42e93b9a91dda794b309f316cd7cd3a0f1
+commit: 1c45851d9d345152dcd69423013e513363eced3b
 
-- No secrets, dependency changes, auth code, dangerouslySetInnerHTML, external links or scripts. Static diagram component, registry entry and lesson marker only.
+- components/visuals/locks-and-tags.tsx: static SVG diagram, no HTML injection, network or storage use.
+- No secrets, new dependencies, auth or protected files changed.

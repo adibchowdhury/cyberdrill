@@ -1,4 +1,5 @@
 [security] verdict: PASS
-commit: dfd55d9d14b28c2862fb2fe0af5b2fa57e766464
+commit: f62acd06bfeb29c375c0fc9f594f1120f04559f1
 
-- New diagram component (static SVG/React, no network, storage, raw HTML or external links), one registry line and a visual tag in the lesson. No secrets or dependencies.
+- components/visuals/shared-responsibility-map.tsx: static SVG diagram, no HTML injection, network or storage use.
+- No secrets, new dependencies, auth or protected files changed.
