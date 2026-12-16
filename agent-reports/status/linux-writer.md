@@ -1,6 +1,7 @@
-# [linux-writer] working
+# [linux-writer] finished
 started: 2026-12-16T01:10:48Z
-updated: 2026-12-16T01:10:48Z
-task: Writing Linux module 13: Package Management
+updated: 2026-12-16T01:15:01Z
+finished: 2026-12-16T01:15:01Z
+task: Wrote Linux modules 13 and 14
 
-- 2026-12-16T01:10:48Z Started the run; picked Linux module 13 (next with no lesson file)
+- 2026-12-16T01:15:01Z Opened PR #141 (module 13) and PR #142 (module 14)
