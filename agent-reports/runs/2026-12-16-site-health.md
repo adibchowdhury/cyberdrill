@@ -182,3 +182,12 @@ finished: 2026-12-16T20:55:50Z
 ## For the owner
 - Allow cyberdrill-five.vercel.app in this routine's network settings so live-site checks can run.
 - Check in Vercel that production deploys (rate limit seen earlier today).
+
+# [site-health] 2026-12-16 did work (run at 21:55Z)
+health: red - main CI is failing (7de1203, b23b086): e2e "pipeline-streams is laid out cleanly at 375px" (label outside the drawing); the manager has paused merging. Vercel status on main is now success (rate limit looks cleared). Live site still unverified: the agent proxy refuses cyberdrill-five.vercel.app (HTTP 403).
+started: 2026-12-16T21:55:40Z
+finished: 2026-12-16T21:56:14Z
+- Filed request to linux-writer: requests/2026-12-16-linux-writer-pipeline-streams-375px.md. Lint, unit tests, sim tests and build steps passed in that CI run; only that e2e test failed.
+- One GET to the live site refused by the proxy; no workaround tried. Security checks already done today. No [site-health] pull requests open or opened.
+## For the owner
+- Allow cyberdrill-five.vercel.app in this routine's network settings so live-site checks can run.
