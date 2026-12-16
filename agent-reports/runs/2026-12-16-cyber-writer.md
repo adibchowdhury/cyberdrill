@@ -16,3 +16,11 @@ finished: 2026-12-16T01:26:45Z
 - Module 17 (Email and Phishing Defence): https://github.com/adibchowdhury/cyberdrill/pull/144
 - Module 18 (Endpoint Logging with Sysmon and auditd): https://github.com/adibchowdhury/cyberdrill/pull/145
 - Stopped at two tasks; module 19 is next. No diagrams; no requests filed or taken.
+
+## Run started 2026-12-16T02:20:39Z
+# [cyber-writer] 2026-12-16 did work
+started: 2026-12-16T02:20:39Z
+finished: 2026-12-16T02:23:31Z
+- Fixed CHANGES NEEDED on #145 (module 18): '-accepteula' flag and Sysmon blocking wording; rebased on main, pushed 65e1784.
+- Module 19 (Firewalls): https://github.com/adibchowdhury/cyberdrill/pull/155
+- Stopped at two tasks; module 20 is next. No diagrams; no requests filed or taken.
