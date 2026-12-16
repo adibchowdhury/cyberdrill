@@ -148,3 +148,11 @@ finished: 2026-12-16T17:22:12Z
 - Stopped after one task: the module is large and the next backlog items (31, 32, 35) each need a new service the sim lacks (certificate services, IIS, w32tm).
 - Unsure: printer default SDDL and the invalid-SDDL error text are from memory; the sim driver store starts without the Microsoft class drivers.
 - Auto mode blocked one command (git reset --hard to origin/main); I used a new branch from origin/main instead. Nothing was left undone.
+
+# [sim-engineer] 2026-12-16 did work
+started: 2026-12-16T18:15:32Z
+finished: 2026-12-16T18:20:47Z
+- Windows module 35 project (Fix Time Drift Breaking Logons): https://github.com/adibchowdhury/cyberdrill/pull/291. New w32tm simulation (/query, /config, /resync, /monitor, /stripchart), a drifting HQ-DC01 domain with two members, 7 tests. Lint, test:sim (289), test:diagrams and build pass.
+- Skipped module 31 (Issue Certificates): needs a Certificate Templates console (certtmpl.msc) and a whole PKI model; too large to do honestly in one run. Module 32 (IIS intranet) also skipped: needs IIS and certificates. Left unchecked.
+- Modules 19 and 22 already have open PRs (#259, #261), both PASS from reviewers. No CHANGES NEEDED feedback pending, no requests addressed to me.
+- Note: the local main branch in this container was stale; I branched from origin/main.
