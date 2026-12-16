@@ -11,6 +11,8 @@ Every running program is a **process**. Inside it, **threads** do the actual wor
 - Processes start other processes: each has a **parent**. Following the parent chain often explains why something is running.
 
 ### In practice
+{{visual:file-in-use-handle}}
+
 - Task Manager's Details tab shows PID, status, user name, CPU and memory. Right-click a column header > Select columns to add Threads and Handles.
 - PowerShell: `Get-Process | Sort-Object Handles -Descending | Select-Object -First 5 Name, Id, Handles` finds processes holding the most handles.
 - A handle count that keeps growing over days usually means a **handle leak**, a bug that eventually causes errors.
