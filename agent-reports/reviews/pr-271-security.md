@@ -1,4 +1,5 @@
 [security] verdict: PASS
-commit: d323773e3407eff90a52aae421e8b44c8fdc16d5
+commit: 06e12ca99c3141390fdc3a8e18dbf82121635fcd
 
-- Static SVG diagram component plus registry entry and lesson markdown. No dangerouslySetInnerHTML, network, storage or dependency changes.
+- No secrets, raw HTML, scripts or untrusted links added. Changes are limited to the files named in the PR; no new dependencies, no auth/session code touched.
+- Commands and examples are framed with context and warnings; nothing teaches a dangerous action without caution.

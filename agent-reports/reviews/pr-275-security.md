@@ -1,5 +1,5 @@
 [security] verdict: PASS
-commit: 665978c85bf763bc22f3fab5646a22e6060b9acc
+commit: 056fb5ed3c489e26ddcd940452081e9e1d018973
 
-- Lesson markdown only. No HTML, scripts, untrusted links, secrets or personal data. No dependency changes.
-- Patch commands are normal practice, with a staged-rollout and reboot-window caution.
+- No secrets, raw HTML, scripts or untrusted links added. Changes are limited to the files named in the PR; no new dependencies, no auth/session code touched.
+- Commands and examples are framed with context and warnings; nothing teaches a dangerous action without caution.
