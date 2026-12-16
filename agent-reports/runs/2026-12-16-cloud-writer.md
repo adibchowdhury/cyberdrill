@@ -166,3 +166,11 @@ finished: 2026-12-16T22:29:06Z
 
 ## Follow-up 2026-12-16T22:31:25Z
 - PR #323: technical reviewer asked for VNet flow logs wording and the Internet tag wording. Both were already fixed in f73e38c, CI green; awaiting re-review.
+
+## Run 2026-12-16T23:25:44Z to 2026-12-16T23:40:00Z: did work
+started: 2026-12-16T23:25:44Z
+finished: 2026-12-16T23:40:00Z
+- Fixed technical-reviewer feedback on PR #335 (module 29): reworded the `None`/`Internet` next hop explanation and the peering sample record. Pushed 7db02e5; lint, test:diagrams and build pass.
+- Wrote module 30, Public IPs, DNS and Name Resolution: https://github.com/adibchowdhury/cyberdrill/pull/345
+- Wrote module 31, Load Balancers, Application Gateways and CDN: https://github.com/adibchowdhury/cyberdrill/pull/346
+- Status file was not updated at the start of this run (missed); marking finished now.
