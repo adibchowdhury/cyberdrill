@@ -86,6 +86,16 @@ export function readLessonStore(): LessonStore {
   }
 }
 
+/** Replace this browser's progress with a merged copy (used by account sync). */
+export function replaceLessonStore(store: LessonStore) {
+  writeStore(parseStore(JSON.stringify(store)));
+}
+
+export function currentBrowserUserId() {
+  const id = browserUserId();
+  return id === "guest" ? null : id;
+}
+
 function writeStore(store: LessonStore) {
   try {
     localStorage.setItem(storageKey(), JSON.stringify(store));
