@@ -1,7 +1,7 @@
-# [linux-writer] finished
-started: 2026-12-16T18:10:00Z
-updated: 2026-12-16T18:19:13Z
-finished: 2026-12-16T18:19:13Z
-task: Wrote Linux modules 43, 44 and 45
+# [linux-writer] working
+started: 2026-12-16T19:11:00Z
+updated: 2026-12-16T19:11:00Z
+task: Writing Linux module 46: Regular Expressions, sed and awk
 
-- 2026-12-16T18:19:13Z Opened #288, #289 and #290
+- 2026-12-16T19:11:00Z Started the run; curriculum merged, no CHANGES NEEDED to fix
+- 2026-12-16T19:11:00Z Picked module 46 (lowest without lesson file or open PR)
