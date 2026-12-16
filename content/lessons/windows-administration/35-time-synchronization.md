@@ -277,7 +277,7 @@ w32tm /stripchart /computer:HQ-DC01 /samples:5 /dataonly
 ```cmd
 w32tm /query /status
 w32tm /query /configuration
-Get-Service w32time
+sc query w32time
 ```
 
 Read `Source`, `Type` and whether the service is running.
