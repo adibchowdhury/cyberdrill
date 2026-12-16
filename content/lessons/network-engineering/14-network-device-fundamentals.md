@@ -55,6 +55,8 @@ Router# show interfaces GigabitEthernet0/0
 
 A device keeps two configurations, and mixing them up causes some of the most common surprises in networking.
 
+{{visual:running-startup-config}}
+
 ### Key ideas
 - The **running configuration** (`running-config`) is held in RAM. It is what the device is doing now, and every command you type changes it **immediately**.
 - The **startup configuration** (`startup-config`) is stored in non-volatile memory (NVRAM on classic IOS). It is what the device loads when it **boots**.
