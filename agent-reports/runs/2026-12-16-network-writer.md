@@ -36,3 +36,4 @@ finished: 2026-12-16T04:09:18Z
 - Fixed finding on PR #159 (route-map counter wording, added prefix-list hit-count check).
 - Wrote Network module 29: https://github.com/adibchowdhury/cyberdrill/pull/167
 - PR #148 already has all PASS; nothing to do.
+- 2026-12-16T04:09:21Z Follow-up: technical review of #157 and #159 said CHANGES NEEDED. Fixes already on both branches (fbf1741, 36e1332): AD cross-reference to module 22, BGP sample shown from a router in another AS, hold-time wording, next-hop test, and route-map counter wording. #148 now has PASS from all three reviewers.
