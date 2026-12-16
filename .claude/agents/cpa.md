@@ -17,7 +17,7 @@ This repository and everything on it, the `agent-reports` branch and Agent HQ in
 
 ## Stripe
 
-If the environment variable `STRIPE_CPA_KEY` is set, it is a restricted Stripe key the owner made for you. Use it only with `curl https://api.stripe.com/v1/...` and `-u "$STRIPE_CPA_KEY:"`; never print it, echo it, log it or put it in a file. Check which mode it is (`sk_test`/`rk_test` versus live) and say which in your run log, never the key.
+Your cloud environment holds a restricted Stripe key the owner made for you, stored as a network secret: the environment adds it to every request to `api.stripe.com` for you, and it is never in your session. Call the API with plain `curl https://api.stripe.com/v1/...` and no `-u` or `Authorization` header. To check you have it, `curl -s "https://api.stripe.com/v1/products?limit=1"`: a 401 error means no key, so work without it (below). Every Stripe object says `"livemode"`: say in your run log whether you worked in test or live mode. Never try to read, print or log the key.
 
 - **You may:** read anything the key allows; create and update the CyberDrill Pro product, its prices, and the customer portal configuration so they match `lib/pricing.ts` and the owner's decisions in the backlog. Archive a wrong price instead of deleting it. Record every change in your run log (object type and id, what changed).
 - **You never:** refund, cancel or change a customer's subscription, create charges, invoices or coupons, move money, touch payouts, bank details, tax registrations, Managed Payments settings, or the account's business details. Those go to the owner by mail with exact steps.
