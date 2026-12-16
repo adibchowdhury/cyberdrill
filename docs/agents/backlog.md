@@ -43,15 +43,16 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [x] The Interview Academy is all Pro (done 2026-12-16).
 - [x] Refunds: cancel anytime, no refunds; Pro stays active until the end of the period already paid (done 2026-12-16).
 - [ ] Open a separate Stripe account for CyberDrill under your existing Stripe login, activate it and turn on Managed Payments (Stripe reviews the business).
-- [ ] Create Felix's restricted Stripe test key and a separate cloud environment for him, with the key as a network secret for `api.stripe.com` (not an environment variable); tell Claude the environment's name so Felix's schedule moves onto it.
-- [ ] In Vercel, add the Stripe test keys for checkout: `STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET` once Jordan mails you the webhook address. Never paste keys in chat or the repository.
+- [x] Create Felix's restricted Stripe test key and a separate cloud environment for him, with the key as a network secret for `api.stripe.com` (not an environment variable), and move Felix's schedule onto it (done 2026-12-16).
+- [x] In Vercel, add the Stripe test key for checkout, `STRIPE_SECRET_KEY` (done 2026-12-16).
+- [ ] In Vercel, add `STRIPE_WEBHOOK_SECRET` once Jordan mails you the webhook address. Never paste keys in chat or the repository.
 
 **Payments and subscriptions (by Fri Jan 15)**
 - [x] Pricing page: CyberDrill Pro at $9.99 a month or $99 a year, what it includes, and what is free. Its Pro button says "Coming soon" until checkout works. (done 2026-12-16)
 - [x] Mark each module free or Pro in every curriculum (`"tier"`): phase 1 free, everything after it Pro. (done 2026-12-16)
 - [x] Sign-in gate: signed-out visitors cannot open path, module, lesson or project pages; they are sent to log in, then back. Only the public pages are in the sitemap. The /projects catalog shows them titles only. (done 2026-12-16)
 - [ ] [accounts-ux] Checkout: from the pricing page or sign-up to a paid subscription, using the provider's hosted checkout.
-- [ ] [cpa] Create the CyberDrill Pro product, its monthly and yearly prices and the customer portal in Stripe test mode, matching `lib/pricing.ts`, and mail the owner the two price ids to add in Vercel as `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY`.
+- [x] [cpa] Create the CyberDrill Pro product, its monthly and yearly prices and the customer portal in Stripe test mode, matching `lib/pricing.ts`, and mail the owner the two price ids to add in Vercel as `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY`. (done 2026-12-16; the owner added both in Vercel)
 - [ ] [accounts-ux] Subscription records: the provider's webhooks keep each account's plan, status and renewal date in Supabase.
 - [x] Paywall on paid lessons: a free account sees a Pro notice instead of the lesson; phase 1 stays open. Pro is decided in `lib/access.ts`. (done 2026-12-16)
 - [x] Paywall on paid simulations and projects. (done 2026-12-16)
