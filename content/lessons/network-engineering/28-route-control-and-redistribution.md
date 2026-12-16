@@ -82,7 +82,7 @@ route-map FROM-BRANCH deny 20
 ```
 
 - The final `deny 20` is optional because of the implicit deny, but writing it makes the intent plain.
-- Read the route map and see how many routes each statement matched:
+- Read the route map's match and set clauses. The packet counter at the end only counts packets handled by policy-based routing, so it means nothing for redistribution or BGP policy:
 
 ```
 R1# show route-map FROM-BRANCH
@@ -91,8 +91,9 @@ route-map FROM-BRANCH, permit, sequence 10
     ip address prefix-lists: INTERNAL
   Set clauses:
     tag 100
-  Policy routing matches: 0 packets, 0 bytes
 ```
+
+- To confirm a route map is doing its job, check `show ip prefix-list detail` (it shows hit counts per entry) and `show ip route` for the routes that should or should not appear.
 
 ### Common mistakes
 - Leaving off the final `permit` and finding that everything else was silently dropped.
