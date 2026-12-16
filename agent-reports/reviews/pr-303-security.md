@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: b9b1976e9aa73b4d4097bf2a6d734c342e63f049
+commit: e4ffa800740dfdf7363b116a25ce7c1368a8a8b1
 
-- app/terms/page.tsx: static JSX, internal links only, no raw HTML or scripts. Nothing to change.
+`app/terms/page.tsx` is static JSX text with internal `next/link` links only (`/privacy`, `/contact`, `/pricing`). No raw HTML, scripts, external links, secrets or data handling. Backlog tick only otherwise.
