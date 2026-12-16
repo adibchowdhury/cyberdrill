@@ -43,7 +43,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [x] The Interview Academy is all Pro (done 2026-12-16).
 - [x] Refunds: cancel anytime, no refunds; Pro stays active until the end of the period already paid (done 2026-12-16).
 - [ ] Open a separate Stripe account for CyberDrill under your existing Stripe login, activate it and turn on Managed Payments (Stripe reviews the business).
-- [ ] Create Felix's restricted Stripe test key and a separate cloud environment for him with it as `STRIPE_CPA_KEY`; tell Claude the environment's name so Felix's schedule moves onto it.
+- [ ] Create Felix's restricted Stripe test key and a separate cloud environment for him, with the key as a network secret for `api.stripe.com` (not an environment variable); tell Claude the environment's name so Felix's schedule moves onto it.
 - [ ] In Vercel, add the Stripe test keys for checkout: `STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET` once Jordan mails you the webhook address. Never paste keys in chat or the repository.
 
 **Payments and subscriptions (by Fri Jan 15)**
@@ -90,7 +90,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 ## Finance
 
 - [ ] Write `docs/finance/stripe-setup.md`: a checklist of every Stripe setting CyberDrill needs (product, two prices, customer portal, emails, statement descriptor, Managed Payments, payouts), with where each is in the Stripe Dashboard. No figures.
-- [ ] Mail the owner the steps to create a restricted Stripe key for the CPA, and to add it as `STRIPE_CPA_KEY` in the CPA's own cloud environment (never in the repository or in Vercel).
+- [x] Mail the owner the steps to create a restricted Stripe key for the CPA, and to add it to the CPA's own cloud environment (never in the repository or in Vercel). (done 2026-12-16: the owner got these steps from Claude instead; the key is a network secret)
 - [ ] Write `docs/finance/tax-calendar.md`: US estimated tax dates, the 1099-K, records to keep, and what to ask a licensed CPA. Mail reminders two weeks before each date.
 - [ ] Write `docs/finance/costs.md`: each service the business uses, its plan, its published price and its limits, and when to upgrade.
 
