@@ -11,6 +11,7 @@ function load(loader: () => Promise<ComponentType>) {
 }
 
 export const visualRegistry: Record<string, ComponentType> = {
+  "path-search": load(() => import("./path-search").then((mod) => mod.PathSearch)),
   "network-request-path": load(() => import("./network-request-path").then((mod) => mod.NetworkRequestPath)),
   "lan-wan-map": load(() => import("./lan-wan-map").then((mod) => mod.LanWanMap)),
   packetization: load(() => import("./packetization").then((mod) => mod.Packetization)),
