@@ -21,7 +21,7 @@ Logs answer two questions: who signed in, and who changed what. You need both to
 - Query sign-ins with Microsoft Graph PowerShell:
 
 ```powershell
-Connect-MgGraph -Scopes "AuditLog.Read.All"
+Connect-MgGraph -Scopes "AuditLog.Read.All","Directory.Read.All"
 Get-MgAuditLogSignIn -Filter "userPrincipalName eq 'dana@contoso.com'" -Top 20 |
     Select-Object CreatedDateTime, AppDisplayName, IPAddress,
         @{n='Country';e={$_.Location.CountryOrRegion}},
@@ -160,6 +160,8 @@ Get-MgUser -Filter "userType eq 'Guest'" -Property DisplayName,UserPrincipalName
         @{n='LastSignIn';e={$_.SignInActivity.LastSignInDateTime}}
 ```
 
+The `SignInActivity` property needs Microsoft Entra ID P1 or higher. `LastSignInDateTime` covers interactive sign-ins only; `LastSuccessfulSignInDateTime` also counts non-interactive ones, so check both before calling a guest stale.
+
 ### Common mistakes
 - Picking reviewers who do not know the person and click Approve on everything.
 - Setting "no response" to keep access, so ignored reviews do nothing.
@@ -191,7 +193,7 @@ An alert says the finance director signed in from another country. This lesson p
 - Find the alert in Identity Protection, then open the user's sign-ins and compare the flagged one with the previous two weeks:
 
 ```powershell
-Connect-MgGraph -Scopes "AuditLog.Read.All"
+Connect-MgGraph -Scopes "AuditLog.Read.All","Directory.Read.All"
 Get-MgAuditLogSignIn -Filter "userPrincipalName eq 'dana@contoso.com' and createdDateTime ge 2026-12-01T00:00:00Z" -All |
     Sort-Object CreatedDateTime |
     Select-Object CreatedDateTime, IPAddress,
@@ -203,7 +205,7 @@ Get-MgAuditLogSignIn -Filter "userPrincipalName eq 'dana@contoso.com' and create
 - If the case is a compromise, contain it:
 
 ```powershell
-Connect-MgGraph -Scopes "User.ReadWrite.All"
+Connect-MgGraph -Scopes "User.RevokeSessions.All","UserAuthenticationMethod.Read.All"
 # Invalidate refresh tokens and session cookies
 Revoke-MgUserSignInSession -UserId dana@contoso.com
 # Check which authentication methods are registered
