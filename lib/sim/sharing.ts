@@ -123,8 +123,39 @@ function stripFormatting(statement: string) {
   return parts.slice(1).every((part) => FORMAT_STAGE.test(part)) ? parts[0].trim() : null;
 }
 
+const ENUMERATION_MODES = ["Unrestricted", "AccessBased"] as const;
+const PROJECTABLE = ["Name", "ScopeName", "Path", "Description", "FolderEnumerationMode"];
+
+function enumerationError(label: string, value: string) {
+  return `${label} : Cannot process argument transformation on parameter 'FolderEnumerationMode'. Cannot convert value "${value}" to type "Microsoft.PowerShell.Cmdletization.GeneratedTypes.SmbShare.FolderEnumerationMode". Error: "Unable to match the identifier name ${value} to a valid enumerator name.  Specify one of the following enumerator names and try again: Unrestricted, AccessBased"`;
+}
+
+// Get-SmbShare | Select-Object / Format-Table / Format-List with a property list, such as Name, FolderEnumerationMode.
+function shareProjection(state: MachineState, statement: string): SharingResult | null {
+  const parts = statement.split("|");
+  if (parts.length !== 2) return null;
+  const stage = parts[1].trim().match(/^(select-object|select|format-table|ft|format-list|fl)\s+(.+)$/i);
+  if (!stage) return null;
+  const columns = stage[2].split(/[\s,]+/).filter((item) => item && !/^-/.test(item)).map((item) => item.replace(/^["']|["']$/g, ""));
+  const wanted = columns.map((item) => (item === "*" ? "*" : PROJECTABLE.find((known) => eq(known, item))));
+  if (wanted.length === 0 || wanted.some((item) => !item)) return null;
+  const headers = wanted.includes("*") ? PROJECTABLE : (wanted as string[]);
+  const parsed = parseCommand(parts[0].trim());
+  if (!parsed) return null;
+  const name = one(parsed, ["name"], 0);
+  const all = [...specialShares(state).map((item) => ({ ...item, enumeration: "Unrestricted" as string })), ...state.sharing!.shares.map((share) => ({ name: share.name, path: share.path, description: share.description, enumeration: share.enumeration ?? "Unrestricted" }))];
+  const rows = name ? all.filter((item) => eq(item.name, name)) : all;
+  if (name && rows.length === 0) return { state, lines: [`Get-SmbShare : No MSFT_SmbShare objects found with property 'Name' equal to '${name}'.  Verify the value of the property and retry.`] };
+  const value = (item: (typeof all)[number], header: string) => (header === "Name" ? item.name : header === "ScopeName" ? "*" : header === "Path" ? item.path : header === "Description" ? item.description : item.enumeration);
+  if (/^(format-list|fl)$/i.test(stage[1])) {
+    const width = Math.max(...headers.map((header) => header.length));
+    return { state, lines: rows.flatMap((item) => ["", ...headers.map((header) => `${header.padEnd(width)} : ${value(item, header)}`)]).concat("") };
+  }
+  return { state, lines: table(headers, rows.map((item) => headers.map((header) => value(item, header)))) };
+}
+
 const POWERSHELL = new Set([
-  "new-smbshare", "get-smbshare", "remove-smbshare", "grant-smbshareaccess", "revoke-smbshareaccess", "get-smbshareaccess", "get-smbmapping", "remove-smbmapping", "new-psdrive", "remove-psdrive",
+  "new-smbshare", "get-smbshare", "set-smbshare", "remove-smbshare", "grant-smbshareaccess", "revoke-smbshareaccess", "get-smbshareaccess", "get-smbmapping", "remove-smbmapping", "new-psdrive", "remove-psdrive",
   "get-printer", "get-printerdriver", "get-printerport", "add-printerport", "add-printer", "set-printer", "remove-printer",
 ]);
 
@@ -141,6 +172,8 @@ export function sharingStatement(state: MachineState, statement: string, cwd: st
   const tokens = tokenize(statement);
   const first = tokens[0].toLowerCase();
   if (first === "net" || first === "net.exe") return tokens[1].toLowerCase() === "share" ? netShare(state, tokens.slice(2), cwd) : netUse(state, tokens.slice(2));
+  const projected = first === "get-smbshare" ? shareProjection(state, statement) : null;
+  if (projected) return projected;
   const plain = stripFormatting(statement);
   if (plain === null) return null;
   const parsed = parseCommand(plain);
@@ -179,13 +212,31 @@ function powershell(state: MachineState, parsed: Parsed, statement: string, cwd:
   if (command === "new-smbshare") {
     const name = one(parsed, ["name"], 0);
     const path = one(parsed, ["path"], 1);
+    const mode = one(parsed, ["folderenumerationmode"]);
     if (!name) return { state, lines: [missingParam("New-SmbShare", "Name")] };
     if (!path) return { state, lines: [missingParam("New-SmbShare", "Path")] };
     return createShare(state, name, normalizePath(path, cwd), one(parsed, ["description"]) ?? "", {
       full: many(parsed, "fullaccess"),
       change: many(parsed, "changeaccess"),
       read: many(parsed, "readaccess"),
-    }, (text) => ({ state, lines: [`New-SmbShare : ${text}`] }), (next, share) => ({ state: next, lines: shareLines([share]) }));
+    }, (text) => ({ state, lines: [`New-SmbShare : ${text}`] }), (next, share) => {
+      if (mode) share.enumeration = ENUMERATION_MODES.find((item) => eq(item, mode));
+      return { state: next, lines: shareLines([share]) };
+    }, mode && !ENUMERATION_MODES.some((item) => eq(item, mode)) ? mode : undefined);
+  }
+
+  if (command === "set-smbshare") {
+    const name = one(parsed, ["name"], 0);
+    if (!name) return { state, lines: [missingParam("Set-SmbShare", "Name")] };
+    if (!findShare(sharing, name)) return fail("Set-SmbShare", `No MSFT_SmbShare objects found with property 'Name' equal to '${name}'.  Verify the value of the property and retry.`);
+    const mode = one(parsed, ["folderenumerationmode"]);
+    if (mode && !ENUMERATION_MODES.some((item) => eq(item, mode))) return { state, lines: [enumerationError("Set-SmbShare", mode)] };
+    const description = one(parsed, ["description"]);
+    const { next, sharing: draft } = clone(state);
+    const target = findShare(draft, name)!;
+    if (mode) target.enumeration = ENUMERATION_MODES.find((item) => eq(item, mode));
+    if (description !== undefined) target.description = description;
+    return force ? { state: next, lines: [] } : confirmed(state, next, "Set-SmbShare", name);
   }
 
   if (command === "remove-smbshare") {
@@ -318,8 +369,10 @@ function createShare(
   lists: AccessLists,
   fail: (text: string) => SharingResult,
   done: (next: MachineState, share: SmbShare) => SharingResult,
+  badMode?: string,
 ): SharingResult {
   const sharing = state.sharing!;
+  if (badMode) return { state, lines: [enumerationError("New-SmbShare", badMode)] };
   if (/["\\/:*?<>|]/.test(name) || name.length > 80) return fail("The share name is not valid.");
   if (findShare(sharing, name) || specialShares(state).some((item) => eq(item.name, name))) return fail("The name has already been shared.");
   const found = lookup(state.fs, path);
