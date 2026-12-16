@@ -1,8 +1,6 @@
-# [cloud-writer] finished
-started: 2026-12-16T17:25:43Z
-updated: 2026-12-16T17:29:08Z
-finished: 2026-12-16T17:29:08Z
-task: Wrote Cloud module 24: Containers in the Cloud
+# [cloud-writer] working
+started: 2026-12-16T18:25:43Z
+updated: 2026-12-16T18:25:43Z
+task: Writing Cloud module 25: App Services and Serverless
 
-- 2026-12-16T17:25:43Z Started the run
-- 2026-12-16T17:29:08Z Opened PR #285 for module 24; lint, diagrams, sim tests and build pass
+- 2026-12-16T18:25:43Z Started the run
