@@ -31,7 +31,7 @@ The target for the first paid version of CyberDrill, set by the owner on 2026-12
 
 When an item is ticked, end it with `(done YYYY-MM-DD)`. The owner's Launch Progress app forecasts the launch date from how fast these items get done.
 
-Everything the launch needs that only the owner can do or approve, built by the owner with Claude. Agents never take these items, except one tagged with their agent id (`[accounts-ux]`, `[legal-counsel]`, `[cpa]`), and never change payments or subscriptions; Rosa reviews the pull requests. Tick an item when its pull request is merged or the decision is made. The Launch Progress app counts this section.
+Everything the launch needs beyond the curricula and simulations. An item tagged with an agent id (`[accounts-ux]`, `[legal-counsel]`, `[cpa]`) is that agent's: only it takes the item. **Untagged items are the owner's manual setup** (accounts, keys, environment variables, dashboard settings): no agent takes them, and the secretary keeps them on the owner's to-do list with steps. Rosa and Nadia review the pull requests. Tick an item when its pull request is merged or the decision is made. The Launch Progress app counts this section.
 
 **Decisions (by Mon Jan 4)**
 - [x] Review and merge the Linux Administration, Cybersecurity and Cloud Administration curricula. (done 2026-12-16)
@@ -42,23 +42,26 @@ Everything the launch needs that only the owner can do or approve, built by the 
 - [x] A free account is needed for everything: signed-out visitors cannot open path, module, lesson or project pages (done 2026-12-16).
 - [x] The Interview Academy is all Pro (done 2026-12-16).
 - [x] Refunds: cancel anytime, no refunds; Pro stays active until the end of the period already paid (done 2026-12-16).
-- [ ] Open the Stripe account, turn on Managed Payments (Stripe reviews the business), and keep the test and live keys out of the repository.
+- [ ] Open a separate Stripe account for CyberDrill under your existing Stripe login, activate it and turn on Managed Payments (Stripe reviews the business).
+- [ ] Create Felix's restricted Stripe test key and a separate cloud environment for him with it as `STRIPE_CPA_KEY`; tell Claude the environment's name so Felix's schedule moves onto it.
+- [ ] In Vercel, add the Stripe test keys for checkout: `STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET` once Jordan mails you the webhook address. Never paste keys in chat or the repository.
 
 **Payments and subscriptions (by Fri Jan 15)**
 - [x] Pricing page: CyberDrill Pro at $9.99 a month or $99 a year, what it includes, and what is free. Its Pro button says "Coming soon" until checkout works. (done 2026-12-16)
 - [x] Mark each module free or Pro in every curriculum (`"tier"`): phase 1 free, everything after it Pro. (done 2026-12-16)
 - [x] Sign-in gate: signed-out visitors cannot open path, module, lesson or project pages; they are sent to log in, then back. Only the public pages are in the sitemap. The /projects catalog shows them titles only. (done 2026-12-16)
-- [ ] Checkout: from the pricing page or sign-up to a paid subscription, using the provider's hosted checkout.
-- [ ] Subscription records: the provider's webhooks keep each account's plan, status and renewal date in Supabase.
+- [ ] [accounts-ux] Checkout: from the pricing page or sign-up to a paid subscription, using the provider's hosted checkout.
+- [ ] [cpa] Create the CyberDrill Pro product, its monthly and yearly prices and the customer portal in Stripe test mode, matching `lib/pricing.ts`, and mail the owner the two price ids to add in Vercel as `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY`.
+- [ ] [accounts-ux] Subscription records: the provider's webhooks keep each account's plan, status and renewal date in Supabase.
 - [x] Paywall on paid lessons: a free account sees a Pro notice instead of the lesson; phase 1 stays open. Pro is decided in `lib/access.ts`. (done 2026-12-16)
 - [x] Paywall on paid simulations and projects. (done 2026-12-16)
 - [x] Paywall on the Interview Academy (all Pro). (done 2026-12-16)
 - [ ] Add your own account id (and any reviewers') to `CYBERDRILL_PRO_USER_IDS` in Vercel's environment settings, so you can open Pro content before subscriptions exist. Your id is on the Supabase Authentication page; never put it in the repository.
-- [ ] Make `lib/access.ts` also give Pro to accounts with an active subscription, once subscription records exist.
-- [ ] Pricing page: turn the Pro button into checkout once Stripe works.
-- [ ] Billing in the account: see the plan, change the card, cancel (the provider's customer portal).
-- [ ] Emails for a new subscription, a receipt and a failed payment (from the provider or Supabase).
-- [ ] Tests for free, paid, cancelled and past-due accounts, in the provider's test mode.
+- [ ] [accounts-ux] Make `lib/access.ts` also give Pro to accounts with an active subscription, once subscription records exist.
+- [ ] [accounts-ux] Pricing page: turn the Pro button into checkout once Stripe works.
+- [ ] [accounts-ux] Billing in the account: see the plan, change the card, cancel (the provider's customer portal).
+- [ ] [accounts-ux] Emails for a new subscription, a receipt and a failed payment (from the provider or Supabase).
+- [ ] [accounts-ux] Tests for free, paid, cancelled and past-due accounts, in the provider's test mode.
 - [ ] Switch to live keys, then make one real purchase and refund it.
 
 **Accounts (by Fri Jan 15)**
@@ -88,7 +91,6 @@ Everything the launch needs that only the owner can do or approve, built by the 
 
 - [ ] Write `docs/finance/stripe-setup.md`: a checklist of every Stripe setting CyberDrill needs (product, two prices, customer portal, emails, statement descriptor, Managed Payments, payouts), with where each is in the Stripe Dashboard. No figures.
 - [ ] Mail the owner the steps to create a restricted Stripe key for the CPA, and to add it as `STRIPE_CPA_KEY` in the CPA's own cloud environment (never in the repository or in Vercel).
-- [ ] Once the key works: check the CyberDrill Pro product and prices against `lib/pricing.ts`, and set up the customer portal (cancel at period end, switch monthly and yearly, update card).
 - [ ] Write `docs/finance/tax-calendar.md`: US estimated tax dates, the 1099-K, records to keep, and what to ask a licensed CPA. Mail reminders two weeks before each date.
 - [ ] Write `docs/finance/costs.md`: each service the business uses, its plan, its published price and its limits, and when to upgrade.
 

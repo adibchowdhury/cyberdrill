@@ -179,6 +179,8 @@ export type Place = { key: string; node: NodeId; approach: Point[]; face: number
 /** From each agent's seat out to its office or pod: seat first, the corridor junction last (not included). */
 const OFFICE_EXIT = {
   // Operations, in the west column: the desk faces east, the door is in the east wall
+  // The founder's office: the secretary's desk by the door, facing the window wall
+  secretary: { node: "w_f", points: [[-15.6, -1.25], [-14.4, -1.25], [-14.4, -4], [-13.6, -4]], face: Math.PI },
   manager: { node: "w_o", points: [[-17.4, 1.65], [-14.4, 1.65], [-14.4, 2.5], [-13.6, 2.5]], face: 0 },
   // Security Ops and IT & Systems, in the north row: desks face the screens on the north wall
   security: { node: "n_e", points: [[15.5, -9.6], [14.2, -9.6], [13.0, -8.4], [12.25, -8.1]], face: Math.PI },

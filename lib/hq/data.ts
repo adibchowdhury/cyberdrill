@@ -118,6 +118,35 @@ export function parseMail(path: string, text: string): OwnerMail | null {
   };
 }
 
+/** An idea an agent proposed, for the owner to approve or decline in Agent HQ (see "Ideas" in the conventions). */
+export type Idea = {
+  title: string;
+  from: AgentId | null;
+  for: AgentId | null;
+  status: "proposed" | "approved" | "declined" | "added";
+  /** Its path on the agent-reports branch. */
+  path: string;
+  text: string;
+  url: string;
+};
+
+export function parseIdea(path: string, text: string): Idea | null {
+  const field = (name: string) => new RegExp(`^${name}:\\s*(.+)$`, "im").exec(text)?.[1].trim() ?? "";
+  const status = field("status").toLowerCase();
+  if (!["proposed", "approved", "declined", "added"].includes(status)) return null;
+  const from = field("from");
+  const forAgent = field("for");
+  return {
+    title: /^#\s*(.+)$/m.exec(text)?.[1].trim() ?? path,
+    from: isAgentId(from) ? from : null,
+    for: isAgentId(forAgent) ? forAgent : null,
+    status: status as Idea["status"],
+    path,
+    text,
+    url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${path}`,
+  };
+}
+
 export type HqData = {
   fetchedAt: string;
   runs: RunLog[];
@@ -131,6 +160,10 @@ export type HqData = {
   requests: AgentRequest[];
   /** Mail from agents to the owner, sent in the last 60 days. */
   mail: OwnerMail[];
+  /** The secretary's to-do list for the owner (agent-reports/owner/todo.md). */
+  ownerTodo: { text: string; url: string } | null;
+  /** Ideas proposed in the last 60 days. */
+  ideas: Idea[];
   errors: string[];
 };
 
@@ -350,13 +383,20 @@ export async function loadHqData(): Promise<HqData> {
     .filter((path) => /^agent-reports\/mail\/\d{4}-\d{2}-\d{2}-.+\.md$/.test(path) && path.slice(19, 29) >= twoMonthsAgo)
     .sort()
     .slice(-40);
-  const [runTexts, reviewTexts, reportText, statusTexts, requestTexts, mailTexts] = await Promise.all([
+  const ideaPaths = files
+    .filter((path) => /^agent-reports\/ideas\/\d{4}-\d{2}-\d{2}-.+\.md$/.test(path) && path.slice(20, 30) >= twoMonthsAgo)
+    .sort()
+    .slice(-40);
+  const todoPath = files.includes("agent-reports/owner/todo.md") ? "agent-reports/owner/todo.md" : null;
+  const [runTexts, reviewTexts, reportText, statusTexts, requestTexts, mailTexts, ideaTexts, todoText] = await Promise.all([
     Promise.all(latestRunPaths.map(raw)),
     Promise.all(reviewPaths.map(raw)),
     reportPath ? raw(reportPath) : Promise.resolve(null),
     Promise.all(statusPaths.map(raw)),
     Promise.all(requestPaths.map(raw)),
     Promise.all(mailPaths.map(raw)),
+    Promise.all(ideaPaths.map(raw)),
+    todoPath ? raw(todoPath) : Promise.resolve(null),
   ]);
 
   const pushes = (commits ?? []).map((entry) => ({ message: entry.commit.message, at: Date.parse(entry.commit.committer.date) }));
@@ -446,6 +486,10 @@ export async function loadHqData(): Promise<HqData> {
     mail: mailPaths
       .map((path, index) => (mailTexts[index] ? parseMail(path, mailTexts[index]!) : null))
       .filter((mail): mail is OwnerMail => mail !== null),
+    ownerTodo: todoPath && todoText ? { text: todoText, url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${todoPath}` } : null,
+    ideas: ideaPaths
+      .map((path, index) => (ideaTexts[index] ? parseIdea(path, ideaTexts[index]!) : null))
+      .filter((idea): idea is Idea => idea !== null),
   };
 }
 

@@ -1,4 +1,4 @@
-import { HQ_REPO, HQ_TIME_ZONE, isAgentId, type AgentId } from "@/lib/hq/agents";
+import { HQ_REPO, HQ_TIME_ZONE, agentInfo, isAgentId, type AgentId } from "@/lib/hq/agents";
 import { getJson, getText, parseBacklog } from "@/lib/hq/data";
 
 /**
@@ -112,7 +112,8 @@ export function parseLaunchDates(backlogText: string): { release: Milestone | nu
   return { release, milestones };
 }
 
-export type OwnerItem = { text: string; done: boolean; doneAt: number | null };
+/** A launch task; `agent` is set when the item is tagged with an agent id, like "[accounts-ux]", and is that agent's work. */
+export type OwnerItem = { text: string; done: boolean; doneAt: number | null; agent: AgentId | null };
 export type OwnerGroup = { title: string; due: number | null; items: OwnerItem[] };
 
 /** The owner's launch work: the "Owner launch work" section, in groups headed by bold lines such as "**Accounts (by Fri Jan 15)**". */
@@ -140,7 +141,9 @@ export function parseOwnerWork(backlogText: string, releaseAt: number | null): O
     const done = item[1] !== " ";
     const date = /\((?:done|decided) (\d{4})-(\d{2})-(\d{2})\)/.exec(item[2]);
     const doneAt = done && date ? zonedMidnight(Number(date[1]), Number(date[2]) - 1, Number(date[3])) : null;
-    groups[groups.length - 1].items.push({ text: item[2].trim(), done, doneAt });
+    const tag = /^\[([a-z-]+)\]\s*/.exec(item[2]);
+    const agent = tag && isAgentId(tag[1]) ? tag[1] : null;
+    groups[groups.length - 1].items.push({ text: (agent ? item[2].slice(tag![0].length) : item[2]).trim(), done, doneAt, agent });
   }
   return groups.filter((group) => group.items.length);
 }
@@ -294,7 +297,28 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
   const website = websiteParts.reduce((sum, part) => ({ done: sum.done + part.done, total: sum.total + part.total }), { done: 0, total: 0 });
   const webPace = paceOf("web-engineer");
 
-  const ownerGroups = backlogText ? parseOwnerWork(backlogText, release?.at ?? null) : [];
+  const launchGroups = backlogText ? parseOwnerWork(backlogText, release?.at ?? null) : [];
+  // Untagged items are the owner's manual setup; tagged ones are the agents' and count under their name.
+  const ownerGroups = launchGroups.map((group) => ({ ...group, items: group.items.filter((item) => !item.agent) })).filter((group) => group.items.length);
+  const agentItems = launchGroups.flatMap((group) => group.items.filter((item) => item.agent).map((item) => ({ ...item, due: group.due })));
+  const agentAreas: LaunchArea[] = [...new Set(agentItems.map((item) => item.agent!))].map((agent) => {
+    const items = agentItems.filter((item) => item.agent === agent);
+    const tally = count(items);
+    const due = Math.min(...items.map((item) => item.due ?? Infinity));
+    const pace = paceOf(agent);
+    return {
+      key: `launch-${agent}`,
+      group: "Website and features" as const,
+      title: `${agentInfo(agent).name} launch work`,
+      unit: "tasks",
+      owner: agent,
+      deadline: Number.isFinite(due) ? (milestones.find((milestone) => milestone.at === due) ?? { at: due, text: "Launch work" }) : finalChecks,
+      ...tally,
+      pace,
+      eta: etaOf(tally.total - tally.done, pace),
+      parts: items.map((item) => ({ title: item.text, done: item.done ? 1 : 0, total: 1 })),
+    };
+  });
   const ownerAreas: LaunchArea[] = ownerGroups.map((group) => {
     const tally = count(group.items);
     const deadline = group.due ? (milestones.find((milestone) => milestone.at === group.due) ?? { at: group.due, text: group.title }) : finalChecks;
@@ -317,6 +341,7 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
     { key: "simulations", group: "Simulations", title: "Windows simulations", unit: "simulations", owner: "sim-engineer", deadline: freeze, ...simulator, pace: simPace, eta: etaOf(simulator.total - simulator.done, simPace) },
     { key: "website", group: "Website and features", title: "Website and features", unit: "tasks", owner: "web-engineer", deadline: finalChecks, ...website, pace: webPace, eta: etaOf(website.total - website.done, webPace), parts: websiteParts },
     { key: "security", group: "Security", title: "Security reviews and fixes", unit: "tasks", owner: "security", deadline: finalChecks, ...security, pace: securityPace, eta: etaOf(security.total - security.done, securityPace) },
+    ...agentAreas,
     ...ownerAreas,
   ];
   const areas = allAreas.filter((area) => area.total > 0);
