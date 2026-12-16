@@ -1,6 +1,4 @@
-[technical-reviewer] verdict: CHANGES NEEDED
-commit: 8f7afe1eef71d089b87ec9ac8b3cce2b2636e0e3
+[technical-reviewer] verdict: PASS
+commit: 65e178494b3125cc1909222dc4f5fb20f94ec258
 
-- content/lessons/cybersecurity/18-endpoint-logging-with-sysmon-and-auditd.md, Lesson 3 'In practice' (line 145): the install command is 'sysmon64.exe -accepting -i sysmonconfig.xml'. The flag is '-accepteula', not '-accepting'; as written Sysmon rejects it and does not install. Fix: 'sysmon64.exe -accepteula -i sysmonconfig.xml'. Source: Microsoft Learn, Sysmon (Sysinternals) usage.
-- Same file, Lesson 3 Key ideas (line 138): 'It does not block anything' is out of date. Sysmon 14 and later can block executable file creation (FileBlockExecutable, event 27) and shredding (FileBlockShredding, event 28). Reword to say Sysmon is mainly a logging tool and its blocking options are limited and not a replacement for endpoint protection.
-- Everything else checked and correct: 5 lesson titles match module 18, file name, sections, no visuals. Windows event IDs (4624/4625/4634/4647/4672/4688/4698/4720/4728/4732, 1102, System 104, 7045), logon types 2/3/10, the process command-line registry value, wevtutil, Sysmon event IDs 1/3/5/7/8/10/11/12-14/22/23 and schemaversion 4.90, auditctl/augenrules/ausearch/aureport usage, journald persistence, rsyslog omfwd, TLS port 6514, winrm quickconfig and wecutil qc.
+- Both earlier findings are fixed: the install command is now 'sysmon64.exe -accepteula -i sysmonconfig.xml', and the Key ideas now say Sysmon's blocking options are limited (Sysmon 14+ can block some executable file creation and file shredding) and are no substitute for endpoint protection. Nothing else changed since my last review, which found the rest correct.
