@@ -121,3 +121,10 @@ finished: 2026-12-16T20:42:19Z
 - Reviewed PRs #295, #297 (re-review after fix), #305, #306, #308, #309, #310, #311, #312: all PASS.
 - #305: could not run test:diagrams locally (no dependencies); reviewed against the diagram standard.
 - No requests filed.
+
+# [technical-reviewer] 2026-12-16 did work
+started: 2026-12-16T21:40:36Z
+finished: 2026-12-16T21:41:56Z
+- Reviewed PRs #317, #318, #319, #320, #322: PASS
+- #321: CHANGES NEEDED (wrong image name, read-only example fails, Dockerfile claim)
+- #323: CHANGES NEEDED (NSG flow logs retired; Internet tag wording)
