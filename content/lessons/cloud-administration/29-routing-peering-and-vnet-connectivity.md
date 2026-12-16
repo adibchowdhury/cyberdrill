@@ -223,7 +223,7 @@ When a connection fails, work through the layers in order instead of guessing. M
 - Check in this order: both resources running; addresses correct; **effective routes** on the source; **peering state** on both sides; **security rules** on both subnets and NICs; the guest firewall inside the operating system; the application itself.
 - Azure Network Watcher gives you the tools: **next hop** shows where a packet from a VM would go, **IP flow verify** tells you which NSG rule would allow or deny a given packet, and **connection troubleshoot** tests a path between two resources.
 - In AWS, **VPC Reachability Analyzer** checks a path between two endpoints and names the component that blocks it, and VPC flow logs show accepted and rejected traffic.
-- A next hop of `None` means a route is dropping the traffic. A next hop of `Internet` for a private address means the destination is not in any peered or local range.
+- A next hop of `None` means a route is dropping the traffic. For a private address, that is either a route you added (a user-defined route to `None`) or the default system route for unused private ranges: no virtual network and no peering covers the address. `Internet` is the next hop for public addresses, or for traffic a user-defined route sends there.
 - Change one thing at a time and retest, and write down what you tried. The notes become the record in the ticket.
 
 ### In practice
@@ -245,7 +245,7 @@ az network watcher test-ip-flow --resource-group rg-fin --vm vm-fin01 \
 
 ```text
 Test: vm-fin01 (10.20.1.4) -> vm-shared01 (10.10.1.4) port 443
-Result: success. Next hop: VNetPeering
+Result: success. Next hop: the peered virtual network (not Internet or None)
 Test: vm-fin01 (10.20.1.4) -> vm-sales01 (10.30.1.4) port 443
 Result: timeout, as designed. No peering between the networks.
 ```
