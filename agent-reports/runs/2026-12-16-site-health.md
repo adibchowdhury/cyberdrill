@@ -138,3 +138,11 @@ finished: 2026-12-16T15:56:02Z
 - One GET to the live site refused by the proxy; nothing else tried. Security checks already done today. No open [site-health] pull requests; none opened; no requests filed or taken.
 ## For the owner
 - Allow cyberdrill-five.vercel.app in this routine's network settings so live-site checks can run.
+
+# [site-health] 2026-12-16 nothing to do (run at 16:55Z)
+health: amber - main (938f6c9): CI "Lint, test and build" in progress and Vercel deployment pending ("deploying your app"), no failure. Live site still unverified: the agent proxy refuses cyberdrill-five.vercel.app (HTTP 403).
+started: 2026-12-16T16:55:47Z
+finished: 2026-12-16T16:55:58Z
+- One GET to the live site refused by the proxy; nothing else tried. Security checks already done today. No open [site-health] pull requests; none opened; no requests filed or taken.
+## For the owner
+- Allow cyberdrill-five.vercel.app in this routine's network settings so live-site checks can run.
