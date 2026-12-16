@@ -80,3 +80,11 @@ finished: 2026-12-16T10:06:33Z
 - 34 launch modules still have no diagram; next runs continue from module 2.
 ## For the owner
 - Tick backlog item "Windows module 23" (file already merged).
+
+# [lesson-writer] 2026-12-16 did work
+started: 2026-12-16T12:03:34Z
+finished: 2026-12-16T12:13:00Z
+- PR #218 (Windows module 35) had QA CHANGES NEEDED for conflicts. main had been force-updated, so I cherry-picked its two commits onto the new main (resolving backlog.md) and force-pushed. Lint, diagrams and build pass. Needs fresh reviews on the new head commit.
+- PR #234 (module 3 diagram) already sits on the new main with PASS from all three reviewers; no change.
+- Opened PR #245: diagram for Windows module 4 (path-search, in lesson 4). Checked at desktop and phone width.
+- Stopped at two tasks: no ideas in the backlog and every planned module has a file or PR, so the rest of the launch work is diagrams (modules 5 onward) for the next run.
