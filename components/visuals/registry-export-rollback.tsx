@@ -4,9 +4,9 @@ import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapT
 
 // reg export saves a key to a .reg file; a change can then be undone with reg import.
 const nodes: MapNode[] = [
-  { id: "admin", glyph: "laptop", label: "Admin", detail: "PowerShell or regedit", wide: { x: 90, y: 200 }, narrow: { x: 170, y: 55 } },
-  { id: "key", glyph: "server", label: "Registry key", detail: "HKLM\\Software\\Contoso", wide: { x: 370, y: 200 }, narrow: { x: 170, y: 215 } },
-  { id: "bak", glyph: "host", label: "Backup file", detail: "contoso.reg", wide: { x: 650, y: 200 }, narrow: { x: 170, y: 410 } },
+  { id: "admin", glyph: "laptop", label: "Admin", detail: "PowerShell or regedit", wide: { x: 100, y: 110 }, narrow: { x: 80, y: 70 } },
+  { id: "key", glyph: "server", label: "Registry key", detail: "HKLM\\Software\\Contoso", wide: { x: 370, y: 220 }, narrow: { x: 225, y: 215 } },
+  { id: "bak", glyph: "host", label: "Backup file", detail: "contoso.reg", wide: { x: 630, y: 310 }, narrow: { x: 110, y: 430 } },
 ];
 
 const links: MapLink[] = [
@@ -15,8 +15,8 @@ const links: MapLink[] = [
 ];
 
 const zones: MapZone[] = [
-  { label: "This server", tone: "lan", wide: { x: 8, y: 60, w: 450, h: 280 }, narrow: { x: 8, y: 8, w: 324, h: 360 } },
-  { label: "Safe copy", tone: "lan2", wide: { x: 540, y: 60, w: 192, h: 280 }, narrow: { x: 8, y: 372, w: 324, h: 150 } },
+  { label: "This server", tone: "lan", wide: { x: 8, y: 20, w: 460, h: 290 }, narrow: { x: 8, y: 8, w: 324, h: 330 } },
+  { label: "Safe copy", tone: "lan2", wide: { x: 530, y: 230, w: 202, h: 160 }, narrow: { x: 8, y: 360, w: 324, h: 165 } },
 ];
 
 const flows: MapFlow[] = [
