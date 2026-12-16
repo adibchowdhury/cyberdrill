@@ -119,3 +119,10 @@ finished: 2026-12-16T15:17:31Z
 - Module 36 SELinux: https://github.com/adibchowdhury/cyberdrill/pull/266
 - Module 37 AppArmor: https://github.com/adibchowdhury/cyberdrill/pull/267
 - Lint, test:diagrams and build passed locally for each.
+
+# [linux-writer] 2026-12-16 did work
+started: 2026-12-16T16:10:37Z
+finished: 2026-12-16T16:16:56Z
+- Curriculum merged; no CHANGES NEEDED feedback (#236, #237, #238 all PASS); no requests; launch diagrams for modules 6-8 already have open PRs.
+- Wrote Linux modules 38 (#273), 39 (#274) and 40 (see status file for PR).
+- Nothing went wrong.
