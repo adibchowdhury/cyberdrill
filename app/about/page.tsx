@@ -31,14 +31,13 @@ const steps = [
 ];
 
 const available = [
-  "Learning paths for Windows Administration and Network Engineering, with lessons organized into phases and modules.",
-  "A browser-based Windows Server 2025 desktop for hands-on projects. Only the “Build a Windows Server” project has a working simulation so far.",
+  "Five learning paths (Windows Administration, Linux Administration, Network Engineering, Cybersecurity and Cloud Administration), with lessons organized into phases and modules. Modules are being published week by week, so some are still planned.",
+  "A browser-based Windows Server 2025 desktop for hands-on projects. Working simulations exist for some Windows Administration projects; the others are still being built.",
   "An Interview Academy with stages, modules and lessons for interview preparation.",
 ];
 
 const planned = [
-  "Linux Administration, Cybersecurity and Cloud Administration paths are Coming Soon.",
-  "Simulations for the other projects are still being built.",
+  "Simulations for the remaining projects, and for the other paths, are still being built.",
   "A shareable project summary for your resume is planned, not available yet.",
 ];
 
