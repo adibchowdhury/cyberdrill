@@ -7,3 +7,12 @@ finished: 2026-12-16T00:26:35Z
 - Module 15 (Secure Configuration Management): https://github.com/adibchowdhury/cyberdrill/pull/134
 - Module 16 (Mobile and Removable Device Security): https://github.com/adibchowdhury/cyberdrill/pull/135
 - No diagrams; no requests filed or taken.
+
+## Run started 2026-12-16T01:20:50Z
+# [cyber-writer] 2026-12-16 did work
+started: 2026-12-16T01:20:50Z
+finished: 2026-12-16T01:26:45Z
+- Curriculum already merged; PRs #132, #134, #135 merged; no CHANGES NEEDED reviews outstanding.
+- Module 17 (Email and Phishing Defence): https://github.com/adibchowdhury/cyberdrill/pull/144
+- Module 18 (Endpoint Logging with Sysmon and auditd): https://github.com/adibchowdhury/cyberdrill/pull/145
+- Stopped at two tasks; module 19 is next. No diagrams; no requests filed or taken.
