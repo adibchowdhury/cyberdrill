@@ -69,3 +69,11 @@ finished: 2026-12-16T08:22:07Z
 
 ## For the owner
 - "DSRM password recorded in the vault" is not simulated (no vault in the sim); the ticket says the learner does it outside the sim. Say if you want it handled differently.
+
+# [sim-engineer] 2026-12-16 did work
+started: 2026-12-16T09:15:39Z
+finished: 2026-12-16T09:23:32Z
+- No CHANGES NEEDED feedback on #178, #188, #198 (all PASS on current heads); no open requests addressed to sim-engineer.
+- Task 1: Windows module 24 project (Onboard and Offboard Employees), PR https://github.com/adibchowdhury/cyberdrill/pull/223. New AD admin commands (OUs, users, groups, membership, Move-ADObject, dsacls), staff-domain machine, 5 checks, 16 tests.
+- Stopped after one task: the next backlog items (25 and later) each need large new simulation work, and I kept this run to one reviewable PR.
+- Unsure items (dsacls output wording, AD cmdlet property ordering, no ADUC window) are listed in the PR.
