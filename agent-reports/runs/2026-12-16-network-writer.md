@@ -114,3 +114,4 @@ finished: 2026-12-16T14:12:35Z
 - Module 27 BGP Fundamentals: https://github.com/adibchowdhury/cyberdrill/pull/255
 - Module 28 Route Control and Redistribution: https://github.com/adibchowdhury/cyberdrill/pull/256
 - Stopped at two tasks. Note: my first module pick (15) was based on a stale checkout; caught before committing.
+- Correction (2026-12-16T14:13:21Z): my checkout of main was stale (shallow, old). Modules 27 and 28 already exist on main (lessons up to 39 are merged), so #255 and #256 were duplicates. I closed both. The branches agent/network-writer/net-27-bgp-fundamentals and net-28-route-control could not be deleted through the proxy (403); the manager or owner can delete them. No net new work this run. Next run: fetch origin main fresh before picking a module (next missing is the lowest number above 39 without a lesson file).
