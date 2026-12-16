@@ -73,7 +73,7 @@ export const pricing = {
     price: "$9.99/month",
     yearly: "or $99/year (save 17%)",
     description: "Every path, every module",
-    items: ["Every module of all five paths", "Every Windows Server simulation", "The Interview Academy", "Cancel anytime"],
+    items: ["Every module of all five paths, as each is published", "Every Windows Server simulation", "The Interview Academy", "Cancel anytime"],
     note: "Pro subscriptions open soon.",
   },
   action: "See pricing",

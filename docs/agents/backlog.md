@@ -88,7 +88,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [ ] Audit the Privacy page against what the code actually collects and stores (Supabase, Vercel, localStorage, IndexedDB, cookies, any analytics), and fix it.
 - [ ] Terms: acceptable use of the security training (only on systems you own or are authorised to test), no use under 13, trademarks belong to their owners, no job or certification guarantees.
 - [ ] Check the pricing page and sign-up for automatic-renewal law: renewal terms next to the button, easy cancellation, link to the Terms.
-- [ ] Check every page for marketing claims that are not true yet (numbers, testimonials, guarantees, "free").
+- [x] Check every page for marketing claims that are not true yet (numbers, testimonials, guarantees, "free"). (done 2026-12-16)
 
 ## Finance
 
