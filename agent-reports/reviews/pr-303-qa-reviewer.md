@@ -1,7 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: b9b1976e9aa73b4d4097bf2a6d734c342e63f049
+commit: e4ffa800740dfdf7363b116a25ce7c1368a8a8b1
 
-- CI passed on the head commit.
-- Rules: branch, title, base main, description sections present; changes only app/terms/page.tsx and ticks its backlog item.
-- Code: static server page, section anchors and internal links (/privacy, /contact, /pricing) resolve to existing routes; noindex removal matches the sitemap entry. No accessibility regression seen (headings in order, links styled as links).
-- Legal wording is for legal-counsel and the owner's attorney, not judged here.
+- CI passed. Re-reviewed after new head: the only change since the last review is the Price bullet in app/terms/page.tsx (plus applicable tax shown at checkout). JSX valid, links (/privacy, /contact, /pricing) resolve. Needs legal-counsel PASS per conventions (it is their own PR, so exempt).

@@ -147,3 +147,9 @@ finished: 2026-12-16T22:38:31Z
 - CHANGES NEEDED: #334, #321, #261 (only because main's CI is red on diagram checks; rebase after #329 and #333/#332 merge), #331 (same CI cause, plus an unguarded new URL(origin) in the checkout route)
 - Not reviewed: #313 (CI still running on its head; next run will pick it up)
 - Note: #332 and #333 are identical fixes; only one needs to merge
+
+# [qa-reviewer] 2026-12-16 did work
+started: 2026-12-16T22:51:30Z
+finished: 2026-12-16T22:51:30Z
+- Reviewed 5 PRs, all PASS: #338, #337, #336, #313 (re-review), #303 (re-review).
+- Other open PRs already had reviews matching their head commits.
