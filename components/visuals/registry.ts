@@ -52,4 +52,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "defence-in-depth": load(() => import("./defence-in-depth").then((mod) => mod.DefenceInDepth)),
   "traffic-types": load(() => import("./traffic-types").then((mod) => mod.TrafficTypes)),
   "linux-kernel-stack": load(() => import("./linux-kernel-stack").then((mod) => mod.LinuxKernelStack)),
+  "absolute-relative-paths": load(() => import("./absolute-relative-paths").then((mod) => mod.AbsoluteRelativePaths)),
 };
