@@ -9,8 +9,8 @@ export const PRO_PLAN = {
   yearlyPerMonth: "$8.25",
   /** 12 monthly payments cost $119.88; the yearly plan saves $20.88. */
   yearlySaving: "17%",
-  /** Subscriptions open as soon as Stripe checkout works (owner, 2026-12-16). */
-  opensShort: "Coming soon",
+  /** Subscriptions opened with live Stripe checkout (owner, 2026-12-16). */
+  opensShort: "Available now",
 } as const;
 
 export type PathOffer = {
