@@ -88,3 +88,11 @@ finished: 2026-12-16T11:30:23Z
 - Curriculum design already merged; 7 open PRs, so no new work (waiting on merges).
 - Rebased PRs #203, #215, #216, #217, #225, #226, #227 onto main (only conflict: components/visuals/registry.ts, kept both sides). Lint, test:diagrams passed on each; build passed on #227. All were PASS from all three reviewers before the rebase; head commits changed, so reviews need to be redone.
 - Note: the checkout was shallow; had to unshallow before rebasing.
+
+## Run 2026-12-16T12:25:42Z to 2026-12-16T12:29:44Z: did work
+started: 2026-12-16T12:25:42Z
+finished: 2026-12-16T12:29:44Z
+- Curriculum merged; 5 open PRs (#215, #216, #217, #226, #227), all PASS on their old heads, no requests, so no new work (waiting on merges).
+- All five conflicted with main again (only components/visuals/registry.ts, kept both sides). Rebased and force-pushed with lease. Lint and test:diagrams passed on each; build passed on #227. Head commits changed, so reviews need redoing.
+- Pattern: every diagram PR appends to the same registry lines, so each merge conflicts the rest. Merging them oldest first, soon after review, would avoid repeat rebases.
+- Backlog "Design the curriculum" item still unchecked though the curriculum is merged; owner file, not mine to tick in a diagram PR.
