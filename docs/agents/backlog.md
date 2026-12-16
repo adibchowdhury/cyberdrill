@@ -21,6 +21,7 @@ The target for the first paid version of CyberDrill, set by the owner on 2026-12
   - Linux Administration, Cybersecurity and Cloud Administration: the curriculum designed and approved by the owner, then at least phase 1 written in full. Each developer keeps going into phase 2 if the pace allows.
 - A working simulation for every Windows project in modules 1 to 35 that can honestly be done in the simulated Windows Server (listed in the Simulator section). Projects that cannot (choosing an edition, installing Windows, imaging laptops, Remote Desktop Services) and the projects of the other four paths stay as planned tasks with honest copy: there is no network, Linux or cloud simulator yet.
 - Everything after those phases, and the other paths, stays Coming Soon.
+- The launch modules are marked `"launch": true` in each curriculum JSON; the owner's Launch Progress app counts those (a path with none marked counts its phase 1). Keep the marks in step with this list.
 - Accessibility, page titles, sitemap and security reviews of sign-in done.
 
 **Only the owner (with Claude) can do these.** No agent takes them.
