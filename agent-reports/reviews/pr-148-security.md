@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: bf6a0786925a315ccf224bd070ef390edcc3416f
+commit: ce33e79fc1c3e8257c98a5a96d721f29151da94e
 
-- Static SVG/TSX diagram: no dangerouslySetInnerHTML, links, network or storage use; registered in registry.ts.
+- New React diagram, registry entry and two lesson lines. No raw HTML, dangerouslySetInnerHTML, links or storage. No new dependencies.

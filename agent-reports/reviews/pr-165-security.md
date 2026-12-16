@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 72baae8db4bc107a9d324167d9371f04e6a8689d
+commit: aaf815f461c5dda1c12e187f662bee33214554cb
 
-- Lesson markdown and curriculum JSON only: no scripts, raw HTML, links or secrets. Risky commands shown (disk, partition, filesystem changes) come with warnings or checks.
+- Lesson markdown only. No raw HTML, scripts, external links, secrets or new dependencies. Commands that change security settings are given with context and warnings.
