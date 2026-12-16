@@ -58,3 +58,14 @@ finished: 2026-12-16T07:19:56Z
 - Task: Windows module 22 project (Prepare a Server for Its New Roles), PR #198: https://github.com/adibchowdhury/cyberdrill/pull/198
 - Stopped after one task; the next backlog items (modules 23 onward) need domain controller simulation, too large to add safely in the same run.
 - Nothing went wrong. Unsure: exact wording of the invalid feature name error; not done: `>` redirection and the Remove Roles wizard.
+
+# [sim-engineer] 2026-12-16 did work
+started: 2026-12-16T08:15:46Z
+finished: 2026-12-16T08:22:07Z
+- No feedback to fix: #178, #188, #198 all have PASS from QA and security on their head commits.
+- Task 1: Windows module 23 project (Build the Company's First Domain) -> https://github.com/adibchowdhury/cyberdrill/pull/212 (branch agent/sim-engineer/win-23-first-domain). 189 sim tests pass, lint, diagrams and build pass.
+- Stopped after one task: modules 24 to 26 build on this new Active Directory state and need it merged first (user, OU and Group Policy objects).
+- Nothing went wrong.
+
+## For the owner
+- "DSRM password recorded in the vault" is not simulated (no vault in the sim); the ticket says the learner does it outside the sim. Say if you want it handled differently.
