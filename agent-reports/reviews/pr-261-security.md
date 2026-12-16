@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 23a9d8b6ff729678aa36a27821fd2f85878ad36f
+commit: 848ee4d1d51a433e7623896a88b0ea9c041aa4bf
 
-- Simulator code only: no network, DOM, storage or env use; passwords are the fictional lab ones. No dependency changes.
+- Simulator code only; runs in the browser on fake state. The Administrator password is the simulation's fictional value. No network calls, raw HTML or injection paths. No findings.

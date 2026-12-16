@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: dddc3681b83d2dda6a52484026beccaa9b1c84f5
+commit: f73e38c412c1b6e2d1511f2aa2fc26b736dac515
 
-- Lesson markdown only; no scripts, raw HTML or unsafe links. Firewall guidance is in context.
-- No secrets, injection, auth or dependency changes.
+- Lesson markdown only (network security groups and firewalls). No raw HTML, scripts or unsafe advice. No findings.

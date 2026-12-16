@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 755bd3cc83ae2a81c34d49e2388cf91c017b51d6
+commit: 5ad64de399d896f486cea5ea26d70e383a699f6a
 
-- Simulator code only: no network, DOM, storage or env use; passwords are the fictional lab ones. No dependency changes.
+- Simulator code only (fake WinRM state, fictional credentials, no real network). No findings.

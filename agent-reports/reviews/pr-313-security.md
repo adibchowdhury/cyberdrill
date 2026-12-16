@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 035bca879bf083476b6f92ae8ec3ef69db3cd611
+commit: 6ec4103a82815e52f63f6008ccc5af1469b2b740
 
-docs/finance/stripe-setup.md: no keys or secrets; only env var names, and it says to keep secrets in Vercel. Nit: list prices ($9.99/$99) are public pricing, not financials, but check the 'no financial figures' rule before merge.
+- Docs and backlog tick only. No secrets, keys or financial figures seen. No findings.

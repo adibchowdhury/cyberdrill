@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: 94104578cb26fb2d2141651699db7d4d8da2edde
+commit: d35e49194a26f07a7b88e60400b37fe013a0acda
 
-- Lesson markdown only; warns against secrets in images.
-- No secrets, injection, auth or dependency changes.
+- Lesson markdown only (containers). Examples use localhost and no secrets. No findings.
