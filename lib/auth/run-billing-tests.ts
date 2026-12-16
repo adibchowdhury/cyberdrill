@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { checkoutBody, checkoutOpenFor, isStripeCheckoutUrl, isStripePortalUrl, parsePlan, portalBody, priceIdFor, sameOrigin } from "../billing/checkout";
+import { blockedBySubscription, confirmationMatches } from "../account/delete";
 import { isProStatus, shouldReplace, subscriptionIdFromEvent, subscriptionRow, verifyStripeSignature } from "../billing/webhook";
 
 let failed = 0;
@@ -88,6 +89,14 @@ check("first row is written", shouldReplace(null, row!));
 check("same subscription always updates", shouldReplace(active, { ...row!, status: "canceled" }));
 check("a cancelled stray subscription does not end Pro", !shouldReplace(active, { ...row!, stripe_subscription_id: "sub_2", status: "canceled" }));
 check("a new active subscription replaces an ended one", shouldReplace({ stripe_subscription_id: "sub_1", status: "canceled" }, { ...row!, stripe_subscription_id: "sub_2", status: "active" }));
+
+check("no subscription does not block deleting", !blockedBySubscription(null));
+check("a renewing subscription blocks deleting", blockedBySubscription({ pro: true, cancelAtPeriodEnd: false }));
+check("a cancelled-at-period-end subscription does not block", !blockedBySubscription({ pro: true, cancelAtPeriodEnd: true }));
+check("an ended subscription does not block", !blockedBySubscription({ pro: false, cancelAtPeriodEnd: false }));
+check("typed email matches ignoring case and spaces", confirmationMatches("  Ada@Example.com ", "ada@example.com"));
+check("a different email does not match", !confirmationMatches("bob@example.com", "ada@example.com"));
+check("empty or non-string confirmation does not match", !confirmationMatches("", "") && !confirmationMatches(42, "a@b.c") && !confirmationMatches("a@b.c", null));
 
 if (failed) process.exit(1);
 console.log(`billing: ${count} cases passed`);
