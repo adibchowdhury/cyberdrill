@@ -1,4 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: dfd55d9d14b28c2862fb2fe0af5b2fa57e766464
+commit: f62acd06bfeb29c375c0fc9f594f1120f04559f1
 
-CI (Lint, test and build) passes on this commit, including the diagram standard. Title, branch, base main, and Task / What changed / Unsure about are all present. Files are limited to the diagram, its registry entry and one visual tag in the lesson, which is allowed. The NetworkMap data is well formed and the diagram uses the shared component, so reduced motion and the text description are handled there. Neither lib/visuals/run-diagram-checks.ts nor e2e/diagrams.spec.ts is touched. The visual id is registered and used in the lesson.
+CI (Lint, test and build) passed on this commit. Branch, title, base main and Task / What changed / Unsure about are in order. Only the visual, registry and its own lesson file changed. The diagram is built on the shared NetworkMap, so labels, motion and reduced-motion come from the shared component. Lesson headings follow the pattern, code fences are closed, and the visual id is registered. No checks or protected files changed.

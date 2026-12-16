@@ -1,4 +1,5 @@
-[qa-reviewer] verdict: PASS
-commit: eba11aa233351ac3240909b8782b64d8ee85b374
+[qa-reviewer] verdict: CHANGES NEEDED
+commit: 5e48c37df6952e0559e81e412dd609d61059ec7f
 
-CI passes on this commit. Rules OK, one task, description complete, only lesson markdown and the backlog tick changed. Heading pattern is '# Module N' then '## Lesson N' with five lessons whose numbers and titles match the curriculum JSON; code fences are balanced.
+- GitHub reports this PR as not mergeable (conflicts with main; main has moved on, the branch is based on an older main) and CI has not reported a result on this commit. Rebase onto current main (docs/agents/backlog.md is the likely conflict), push, and let CI run.
+- Lesson markdown itself looks well-formed: # Module 35 heading, 5 Lesson headings, code fences closed. Technical accuracy is the technical reviewer's call.

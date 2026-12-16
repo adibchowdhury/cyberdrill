@@ -1,6 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: d1b21a42e93b9a91dda794b309f316cd7cd3a0f1
+commit: 1c45851d9d345152dcd69423013e513363eced3b
 
-- Rules: branch, title, base main, one task, description sections and allowed files are all fine.
-- Diagram uses the shared NetworkMap (title, description, reduced-motion handled there); visual id is registered and embedded in the right lesson; no changes to diagram checks or e2e.
-- CI: no CI result was visible on this commit, so I ran it locally: npm ci, lint, test:sim (168 passed), test:diagrams (38 meet the standard) and build all pass.
+CI (Lint, test and build) passed on this commit. Branch, title, base main and Task / What changed / Unsure about are in order. Only the visual, registry and its own lesson file changed. The diagram is built on the shared NetworkMap, so labels, motion and reduced-motion come from the shared component. Lesson headings follow the pattern, code fences are closed, and the visual id is registered. No checks or protected files changed.

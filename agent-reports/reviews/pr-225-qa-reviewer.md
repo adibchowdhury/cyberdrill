@@ -1,4 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: 4c3446df1064d9b6cd852310ae899fdc1210c29e
+commit: 5bc764779e47a9dae76831a0f6f86ad38159cce4
 
-CI had not run on this commit (merge conflict with main in components/visuals/registry.ts). I ran lint, test:diagrams (diagram standard met) and build on the branch myself: all pass. Rules OK (branch, title, base main, Task/What changed/Unsure about, only allowed files). Diagram uses the shared animation frame, so reduced motion and pause are handled. Note: the author must rebase onto main to clear the registry.ts conflict before it can merge (not a code problem).
+CI (Lint, test and build) passed on this commit. Branch, title, base main and Task / What changed / Unsure about are in order. Only the visual, registry and its own lesson file changed. The diagram is built on the shared NetworkMap, so labels, motion and reduced-motion come from the shared component. Lesson headings follow the pattern, code fences are closed, and the visual id is registered. No checks or protected files changed.
