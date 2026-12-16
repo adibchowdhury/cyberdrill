@@ -54,7 +54,7 @@ Windows Administration, taken by Maya (`lesson-writer`). One module per item. Le
 - [x] Windows module 24: Active Directory Administration (`windows-administration`, `24-active-directory-administration.md`)
 - [x] Windows module 25: Advanced Active Directory (`windows-administration`, `25-advanced-active-directory.md`)
 - [x] Windows module 26: Group Policy Management (`windows-administration`, `26-group-policy-management.md`)
-- [ ] Windows module 27: DNS Administration (`windows-administration`, `27-dns-administration.md`)
+- [x] Windows module 27: DNS Administration (`windows-administration`, `27-dns-administration.md`)
 - [ ] Windows module 28: DHCP Administration (`windows-administration`, `28-dhcp-administration.md`)
 - [ ] Windows module 29: File Server Administration (`windows-administration`, `29-file-server-administration.md`)
 - [ ] Windows module 30: Print Server Administration (`windows-administration`, `30-print-server-administration.md`)
