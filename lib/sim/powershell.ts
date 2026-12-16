@@ -3,7 +3,7 @@ import { findAdapter, findFeature, reduce, registryPath } from "./engine";
 import { featureResult, formatPsDate, isIpv4, missingParam, padLeft, padRight, psTermError, wildMatch } from "./format";
 import { applyFs, canRead, driveOf, listingError, listChildren, lookup, modeOf, normalizePath, pathOf, psFsError, readContent } from "./fs";
 import { aceLabel, attributeText, sddlOf } from "./security";
-import { canReach, ipconfigLines, pingLines } from "./network";
+import { canReach, ipconfigLines, netstatLines, nslookupLines, pingHost, tracertLines } from "./network";
 import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
 import { resolveConsoleCommand } from "./admin";
 import { isPipelineStatement, runPipeline } from "./pipeline";
@@ -87,6 +87,10 @@ const LABELS: Record<string, string> = {
   "set-dnsclientserveraddress": "Set-DnsClientServerAddress",
   "test-connection": "Test-Connection",
   ping: "ping",
+  tracert: "tracert",
+  nslookup: "nslookup",
+  netstat: "netstat",
+  "new-netroute": "New-NetRoute",
   "rename-computer": "Rename-Computer",
   "restart-computer": "Restart-Computer",
   "get-windowsfeature": "Get-WindowsFeature",
@@ -157,6 +161,7 @@ const HELP: Array<[string, string]> = [
   ["Get-DnsClientServerAddress", "Gets DNS server addresses."],
   ["New-NetIPAddress", "Assigns a static IP address."],
   ["Remove-NetIPAddress", "Removes an IP address."],
+  ["New-NetRoute", "Adds an IP route, such as the default gateway."],
   ["Remove-NetRoute", "Removes an IP route."],
   ["Set-NetIPInterface", "Enables or disables DHCP."],
   ["Set-DnsClientServerAddress", "Sets the DNS servers for an adapter."],
@@ -396,8 +401,14 @@ function dispatch(
     case "ping": {
       const target = need("TargetName", ["targetname", "computername"], 0);
       if (!target) return idle([missingParam(label, "TargetName")]);
-      return idle(pingLines(target, canReach(state, target)));
+      return idle(pingHost(state, target));
     }
+    case "tracert":
+      return idle(tracertLines(state, parsed.args));
+    case "nslookup":
+      return idle(nslookupLines(state, parsed.args));
+    case "netstat":
+      return idle(netstatLines(state, parsed.args));
     case "test-connection": {
       const target = need("ComputerName", ["computername", "targetname"], 0);
       if (!target) return idle([missingParam(label, "ComputerName")]);
@@ -545,6 +556,16 @@ function commandWithActions(
       if (!adapter) return fail([`${label} : No MSFT_NetAdapter objects found with property 'Name' equal to '${name}'.  Verify the value of the property and retry.`]);
       if (component.toLowerCase() !== "ms_tcpip6") return fail([`${label} : No binding '${component}' is supported in this simulation. Use ms_tcpip6 for IPv6.`]);
       return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "net.configure", alias: adapter.alias, ipv6: command === "enable-netadapterbinding" }] };
+    }
+    case "new-netroute": {
+      const prefix = takeOne(parsed, ["destinationprefix"], 0);
+      const hop = takeOne(parsed, ["nexthop"]);
+      if (!prefix) return fail([missingParam(label, "DestinationPrefix")]);
+      if (prefix !== "0.0.0.0/0") return fail([`New-NetRoute : Only the default route 0.0.0.0/0 is supported in this simulation.`]);
+      if (!hop || !isIpv4(hop)) return fail([`New-NetRoute : Cannot validate argument on parameter 'NextHop'. The argument "${hop ?? ""}" is not a valid IPv4 address.`]);
+      const adapter = resolveAdapter(state, takeOne(parsed, ["interfacealias"]), takeOne(parsed, ["interfaceindex"])) ?? state.adapters[0];
+      if (adapter.gateway) return fail([`New-NetRoute : A default route already exists on ${adapter.alias} (next hop ${adapter.gateway}). Remove it first with Remove-NetRoute -DestinationPrefix 0.0.0.0/0.`]);
+      return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "net.configure", alias: adapter.alias, gateway: hop }] };
     }
     case "remove-netroute": {
       const prefix = takeOne(parsed, ["destinationprefix"], 0);

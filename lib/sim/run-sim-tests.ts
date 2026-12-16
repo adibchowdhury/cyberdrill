@@ -2357,6 +2357,167 @@ test("machines without an office network keep the default ping behavior", () => 
   assert.match(psRun(createWindowsServer2025(), "ping 10.0.10.1").text, /Received = 4/);
 });
 
+// ---------------------------------------------------------------- Windows network troubleshooting project
+
+const TROUBLE_PROJECT = ["windows-administration", "core-systems-administration", "network-troubleshooting", "restore-connectivity-for-a-department"] as const;
+
+function troubleMachine() {
+  const project = findSimProject(...TROUBLE_PROJECT);
+  assert.ok(project);
+  return { project, state: project.machine.create() };
+}
+
+function writeNotes(state: MachineState, content: string) {
+  return applyFs(state, { type: "fs.create", path: "C:\\IT\\diagnosis.txt", cwd: "C:\\", item: "file", content, force: true }, now.toISOString()).state;
+}
+
+const GOOD_NOTES = "ping 10.0.20.30: replies, local network is fine\nping 10.0.10.20: destination host unreachable\nipconfig: default gateway is 10.0.20.254, should be 10.0.20.1";
+
+function fixGateway(state: MachineState) {
+  const removed = psRun(state, "Remove-NetRoute -DestinationPrefix 0.0.0.0/0").state;
+  return psRun(removed, "New-NetRoute -DestinationPrefix 0.0.0.0/0 -InterfaceAlias Ethernet -NextHop 10.0.20.1").state;
+}
+
+test("troubleshooting project starts broken with the local network working", () => {
+  const { project, state } = troubleMachine();
+  assert.equal(state.hostname, "WH-PC04");
+  assert.deepEqual(softwareStates(project, state), { gateway: false, fileserver: false, internet: false, notes: false });
+  assert.match(psRun(state, "ping 127.0.0.1").text, /Received = 4/);
+  assert.match(psRun(state, "ping 10.0.20.57").text, /Received = 4/);
+  assert.match(psRun(state, "ping 10.0.20.30").text, /Received = 4/);
+  assert.match(psRun(state, "ping 10.0.20.1").text, /Received = 4/);
+  assert.match(psRun(state, "ipconfig").text, /Default Gateway[ .]*: 10\.0\.20\.254/);
+});
+
+test("pinging past the broken gateway gets destination host unreachable and names do not resolve", () => {
+  const { state } = troubleMachine();
+  const far = psRun(state, "ping 10.0.10.20").text;
+  assert.match(far, /Reply from 10\.0\.20\.57: Destination host unreachable\./);
+  assert.match(far, /Ping statistics for 10\.0\.10\.20/);
+  assert.match(textOf(cmd(state, "C:\\", "ping 8.8.8.8").lines), /Destination host unreachable/);
+  assert.match(psRun(state, "ping hq-fs01").text, /could not find host hq-fs01/);
+  assert.match(psRun(state, "ping 10.0.20.99").text, /Request timed out/);
+});
+
+test("tracert stops at the first hop when the gateway is wrong and shows two hops when it works", () => {
+  const { state } = troubleMachine();
+  const broken = psRun(state, "tracert -d 10.0.10.20").text;
+  assert.match(broken, /Tracing route to 10\.0\.10\.20 over a maximum of 30 hops/);
+  assert.match(broken, /1\s+10\.0\.20\.57\s+reports: Destination host unreachable\./);
+  assert.match(textOf(cmd(state, "C:\\", "tracert 10.0.10.20").lines), /Destination host unreachable/);
+  const fixed = fixGateway(state);
+  const good = psRun(fixed, "tracert 10.0.10.20").text;
+  assert.match(good, /1\s+<1 ms\s+<1 ms\s+<1 ms\s+10\.0\.20\.1/);
+  assert.match(good, /2\s+1 ms\s+1 ms\s+1 ms\s+10\.0\.10\.20/);
+  assert.match(good, /Trace complete\./);
+  assert.match(psRun(fixed, "tracert hq-fs01").text, /Tracing route to hq-fs01\.corp\.local \[10\.0\.10\.20\]/);
+  assert.match(psRun(state, "tracert").text, /Usage: tracert/);
+  assert.match(psRun(state, "tracert 10.0.20.30").text, /1\s+<1 ms\s+<1 ms\s+<1 ms\s+10\.0\.20\.30/);
+  assert.match(psRun(state, "tracert 192.168.99.9").text, /30\s+\*\s+\*\s+\*\s+Request timed out/);
+});
+
+test("nslookup times out while the gateway is wrong and answers once it is fixed", () => {
+  const { state } = troubleMachine();
+  const broken = psRun(state, "nslookup hq-fs01").text;
+  assert.match(broken, /DNS request timed out\./);
+  assert.match(broken, /Server:\s+UnKnown/);
+  assert.match(broken, /\*\*\* Request to UnKnown timed-out/);
+  const fixed = fixGateway(state);
+  const good = textOf(cmd(fixed, "C:\\", "nslookup hq-fs01").lines);
+  assert.match(good, /Server:\s+dc01\.corp\.local/);
+  assert.match(good, /Address:\s+10\.0\.10\.10/);
+  assert.match(good, /Name:\s+hq-fs01\.corp\.local/);
+  assert.match(good, /Address:\s+10\.0\.10\.20/);
+  assert.doesNotMatch(good, /Non-authoritative/);
+  assert.match(psRun(fixed, "nslookup www.example.com").text, /Non-authoritative answer:/);
+  assert.match(psRun(fixed, "nslookup nosuchhost").text, /can't find nosuchhost: Non-existent domain/);
+  assert.match(psRun(fixed, "nslookup 10.0.10.20").text, /Name:\s+hq-fs01\.corp\.local/);
+  assert.match(psRun(fixed, "nslookup 10.9.9.9").text, /can't find 10\.9\.9\.9: Non-existent domain/);
+  assert.match(psRun(fixed, "nslookup hq-fs01 10.0.10.11").text, /Server:\s+dc02\.corp\.local/);
+  assert.match(psRun(fixed, "nslookup").text, /Interactive nslookup is not supported/);
+});
+
+test("netstat shows the stuck connection to the file server until the gateway is fixed", () => {
+  const { state } = troubleMachine();
+  const broken = psRun(state, "netstat -n").text;
+  assert.match(broken, /Active Connections/);
+  assert.match(broken, /TCP\s+10\.0\.20\.57:50123\s+10\.0\.10\.20:445\s+SYN_SENT/);
+  assert.doesNotMatch(broken, /LISTENING/);
+  const fixed = fixGateway(state);
+  assert.match(psRun(fixed, "netstat -n").text, /10\.0\.10\.20:445\s+ESTABLISHED/);
+  const all = psRun(fixed, "netstat -ano").text;
+  assert.match(all, /State\s+PID/);
+  assert.match(all, /0\.0\.0\.0:445\s+0\.0\.0\.0:0\s+LISTENING\s+4/);
+  assert.match(all, /10\.0\.10\.20:445\s+ESTABLISHED\s+4/);
+  assert.match(textOf(cmd(fixed, "C:\\", "netstat -an").lines), /LISTENING/);
+  const named = psRun(fixed, "netstat").text;
+  assert.match(named, /WH-PC04:50123\s+hq-fs01:microsoft-ds\s+ESTABLISHED/);
+  assert.match(psRun(fixed, "netstat -r").text, /not supported/);
+});
+
+test("a learner completes the troubleshooting project with PowerShell", () => {
+  const { project, state } = troubleMachine();
+  let current = fixGateway(state);
+  assert.deepEqual(softwareStates(project, current), { gateway: true, fileserver: true, internet: true, notes: false });
+  assert.match(psRun(current, "ping 10.0.10.20").text, /Received = 4/);
+  assert.match(psRun(current, "ping hq-fs01").text, /Pinging hq-fs01\.corp\.local \[10\.0\.10\.20\] with 32 bytes of data:/);
+  assert.match(psRun(current, "ping 8.8.8.8").text, /Reply from 8\.8\.8\.8/);
+  current = writeNotes(current, GOOD_NOTES);
+  assert.deepEqual(softwareStates(project, current), { gateway: true, fileserver: true, internet: true, notes: true });
+});
+
+test("a learner completes the troubleshooting project through the network settings window and DHCP", () => {
+  const { project, state } = troubleMachine();
+  const gui = reduce(structuredClone(state), { type: "net.configure", alias: "Ethernet", gateway: "10.0.20.1" });
+  assert.equal(softwareStates(project, gui).gateway, true);
+  assert.equal(softwareStates(project, gui).fileserver, true);
+  const dhcp = psRun(state, "Set-NetIPInterface -InterfaceAlias Ethernet -Dhcp Enabled").state;
+  assert.equal(softwareStates(project, dhcp).gateway, true);
+  assert.equal(softwareStates(project, dhcp).internet, true);
+});
+
+test("troubleshooting project mistakes are not counted", () => {
+  const { project, state } = troubleMachine();
+  const wrong = fixWith(state, "10.0.20.2");
+  assert.equal(softwareStates(project, wrong).gateway, false);
+  assert.equal(softwareStates(project, wrong).fileserver, false);
+  const off = fixWith(state, "10.0.10.1");
+  assert.equal(softwareStates(project, off).fileserver, false);
+  const removed = psRun(state, "Remove-NetRoute -DestinationPrefix 0.0.0.0/0").state;
+  assert.equal(softwareStates(project, removed).fileserver, false);
+  assert.match(psRun(removed, "ping 10.0.10.20").text, /Destination host unreachable/);
+  const wrongAddress = psRun(fixGateway(state), "New-NetIPAddress -InterfaceAlias Ethernet -IPAddress 10.0.20.58 -PrefixLength 24 -DefaultGateway 10.0.20.1").state;
+  assert.equal(softwareStates(project, wrongAddress).gateway, false);
+  assert.equal(softwareStates(project, writeNotes(state, "ping failed")).notes, false);
+  assert.equal(softwareStates(project, writeNotes(state, "fixed it\nall good\ndone")).notes, false);
+  assert.equal(softwareStates(project, writeNotes(state, "ping 10.0.10.20 failed\nthe gateway was wrong")).notes, false);
+  assert.equal(softwareStates(project, writeNotes(state, GOOD_NOTES)).gateway, false);
+});
+
+function fixWith(state: MachineState, gateway: string) {
+  const removed = psRun(state, "Remove-NetRoute -DestinationPrefix 0.0.0.0/0").state;
+  return psRun(removed, `New-NetRoute -DestinationPrefix 0.0.0.0/0 -NextHop ${gateway}`).state;
+}
+
+test("New-NetRoute checks its input and will not stack a second default route", () => {
+  const { state } = troubleMachine();
+  assert.match(psRun(state, "New-NetRoute -DestinationPrefix 0.0.0.0/0 -NextHop 10.0.20.1").text, /default route already exists/);
+  const removed = psRun(state, "Remove-NetRoute -DestinationPrefix 0.0.0.0/0").state;
+  assert.match(psRun(removed, "New-NetRoute").text, /DestinationPrefix/);
+  assert.match(psRun(removed, "New-NetRoute -DestinationPrefix 10.1.0.0/16 -NextHop 10.0.20.1").text, /Only the default route/);
+  assert.match(psRun(removed, "New-NetRoute -DestinationPrefix 0.0.0.0/0 -NextHop nonsense").text, /not a valid IPv4 address/);
+  assert.match(psRun(removed, "New-NetRoute -DestinationPrefix 0.0.0.0/0").text, /NextHop/);
+});
+
+test("the new network commands do nothing special on machines without a network model", () => {
+  const plain = createWindowsServer2025();
+  assert.match(psRun(plain, "ping 10.0.10.1").text, /Received = 4/);
+  assert.match(psRun(plain, "ping somehost").text, /Request timed out/);
+  assert.match(psRun(plain, "nslookup somehost").text, /No response from server/);
+  assert.doesNotMatch(psRun(plain, "netstat -an").text, /SYN_SENT|ESTABLISHED/);
+  assert.match(psRun(plain, "tracert 10.0.10.1").text, /10\.0\.10\.1/);
+});
+
 void Promise.all(pending).then(() => {
   if (process.exitCode) process.exit(process.exitCode);
   console.log(`${passed} tests passed`);

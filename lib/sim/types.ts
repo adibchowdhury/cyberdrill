@@ -481,7 +481,17 @@ export type MachineState = {
   taskEvents?: TaskEvent[];
   software?: SoftwareState;
   // Machines on a small office network: the addresses of the other devices that answer ping when this machine is on their subnet.
-  lan?: { peers: string[] };
+  lan?: {
+    peers: string[];
+    // Addresses on other subnets that answer only while the default gateway works.
+    routed?: string[];
+    // Names the DNS servers can resolve, keyed by lower-case full name.
+    names?: Record<string, { address: string; external?: boolean }>;
+    // Reverse names of the DNS servers, keyed by address.
+    dnsNames?: Record<string, string>;
+    // Open connections to other machines, shown by netstat.
+    sessions?: Array<{ foreign: string; port: number; localPort: number; pid: number }>;
+  };
 };
 
 export type FsCreate = {
