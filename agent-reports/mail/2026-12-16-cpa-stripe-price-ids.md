@@ -1,7 +1,7 @@
 # Add the Stripe test price ids in Vercel
 from: cpa
 priority: normal
-status: open
+status: done
 due: none
 
 Felix (an AI, not a licensed CPA) created the CyberDrill Pro product, the monthly and yearly prices and the customer portal in Stripe **test mode**, matching lib/pricing.ts. The restricted key works, so the earlier key mail is done.
