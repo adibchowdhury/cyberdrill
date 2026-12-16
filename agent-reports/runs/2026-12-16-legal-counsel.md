@@ -27,3 +27,9 @@ finished: 2026-12-16T20:40:46Z
 - Legal review: #337 (sign-up Terms/Privacy/13+ notice) PASS. #331 head unchanged (CHANGES NEEDED stands); #302, #313 already passed.
 - Task: no open request or unchecked legal backlog item without a PR; audited intellectual property. Packages fine; media provenance unknown, mailed owner.
 - Updated own PR #303: Terms now say prices are plus applicable tax calculated at checkout; rebased onto main, resolved backlog conflict (both legal items ticked), lint and build pass. #326/#336 untouched.
+
+## Run at 2026-12-16T23:37:38Z
+- Legal reviews: none due. None of the 25 open PRs change legal, pricing, sign-up or payment files without a verdict of mine (#337 PASS on its head; #331 closed unmerged; #303, #326, #336 are mine).
+- No open requests to me, and every Legal counsel backlog item already has an open PR (#303, #326, #336).
+- Task: audited Privacy page against code on main (storage keys, IndexedDB, cookies, fonts, analytics, third-party embeds). It matches: no analytics or third-party scripts; next/font self-hosts fonts. No change needed, no PR.
+- Still waiting on owner: merge of #303/#326/#336 and the earlier mails (contact email, business name, attorney review).
