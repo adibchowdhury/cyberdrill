@@ -12,6 +12,7 @@ import { organizeADepartmentDrive } from "./organize-a-department-drive";
 import { prepareAPcForWindows11 } from "./prepare-a-pc-for-windows-11";
 import { restoreConnectivityForADepartment } from "./restore-connectivity-for-a-department";
 import { recoverFromABadDriverUpdate } from "./recover-from-a-bad-driver-update";
+import { setUpSharedFilesAndPrinting } from "./set-up-shared-files-and-printing";
 import { rollOutABusinessApplication } from "./roll-out-a-business-application";
 import { setUpAccountsOnASharedWorkstation } from "./set-up-accounts-on-a-shared-workstation";
 import type { SimProject } from "./types";
@@ -33,6 +34,7 @@ const projects: SimProject[] = [
   configureNetworkingForANewOffice,
   restoreConnectivityForADepartment,
   recoverFromABadDriverUpdate,
+  setUpSharedFilesAndPrinting,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

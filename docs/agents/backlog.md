@@ -128,7 +128,7 @@ Taken by security (Rosa): the security of the site's own code. Dependencies are 
 - [x] Windows module 15 project (Recover From a Bad Driver Update): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 16 project (Configure Networking for a New Office): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 17 project (Restore Connectivity for a Department): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [ ] Windows module 18 project (Set Up Shared Files and Printing): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 18 project (Set Up Shared Files and Printing): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [ ] Windows module 19 project (Manage Servers Without Leaving Your Desk): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [ ] Windows module 20 project (Automate New-Hire Setup): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [ ] Windows module 22 project (Prepare a Server for Its New Roles): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.

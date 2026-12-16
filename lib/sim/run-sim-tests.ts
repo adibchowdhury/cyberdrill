@@ -7,6 +7,8 @@ import { resolveConsoleCommand, computerNameError, decideIpv4, remoteDesktopActi
 import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
 import { findSimProject } from "./projects";
 import { createFileServer } from "./machines/file-server";
+import { createPrintFileServer } from "./machines/print-file-server";
+import { effectiveAccess } from "./sharing";
 import { createInventoryServer } from "./machines/inventory-server";
 import { createFrontDeskPc } from "./machines/front-desk-pc";
 import { createAccountingPc } from "./machines/accounting-pc";
@@ -2659,6 +2661,206 @@ test("driver project common mistakes do not pass", () => {
   const display = cmd(state, "C:\\", "pnputil /delete-driver oem9.inf /uninstall /force").state;
   assert.equal(driverStates(project, display).rollback, false);
   assert.equal(display.drivers?.devices[0].driver, "oem17.inf");
+});
+
+const SHARING_PROJECT = ["windows-administration", "core-systems-administration", "file-and-printer-sharing", "set-up-shared-files-and-printing"] as const;
+
+function sharingTasks(state: MachineState) {
+  const project = findSimProject(...SHARING_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const SHARE_STEPS = [
+  'New-SmbShare -Name Marketing -Path D:\\Marketing -ChangeAccess Marketing',
+  "icacls D:\\Marketing /grant Marketing:(OI)(CI)M",
+];
+const DRIVE_STEP = "net use M: \\\\HQ-FS01\\Marketing /persistent:yes";
+const PRINTER_STEPS = [
+  "Add-PrinterPort -Name IP_10.0.20.40 -PrinterHostAddress 10.0.20.40",
+  'Add-Printer -Name MKT-PRN01 -DriverName "Microsoft PCL6 Class Driver" -PortName IP_10.0.20.40',
+  "Set-Printer -Name MKT-PRN01 -Shared $true -ShareName MKT-PRN01",
+];
+const CONNECT_STEP = "Add-Printer -ConnectionName \\\\HQ-FS01\\MKT-PRN01";
+
+test("sharing project starts with nothing done", () => {
+  const state = createPrintFileServer();
+  assert.equal(state.hostname, "HQ-FS01");
+  assert.deepEqual(sharingTasks(state), { share: false, permissions: false, drive: false, printer: false, deploy: false });
+  assert.ok(findSimProject(...SHARING_PROJECT));
+  const shares = run(state, "ps", "Get-SmbShare").text;
+  assert.match(shares, /ADMIN\$\s+\*\s+C:\\Windows\s+Remote Admin/);
+  assert.match(shares, /D\$\s+\*\s+D:\\\s+Default share/);
+  assert.doesNotMatch(shares, /Marketing/);
+  assert.match(run(state, "ps", "Get-Printer").text, /Microsoft Print to PDF/);
+});
+
+test("learner completes the sharing project in PowerShell", () => {
+  let state = createPrintFileServer();
+  let out = run(state, "ps", SHARE_STEPS[0]);
+  assert.match(out.text, /Marketing\s+\*\s+D:\\Marketing/);
+  state = out.state;
+  assert.equal(sharingTasks(state).share, true);
+  assert.equal(sharingTasks(state).permissions, false);
+  assert.match(run(state, "ps", "Get-SmbShareAccess -Name Marketing").text, /Marketing\s+\*\s+HQ-FS01\\Marketing\s+Allow\s+Change/);
+  state = run(state, "cmd", SHARE_STEPS[1]).state;
+  assert.equal(sharingTasks(state).permissions, true);
+  out = run(state, "ps", "New-PSDrive -Name M -PSProvider FileSystem -Root \\\\HQ-FS01\\Marketing -Persist");
+  assert.match(out.text, /M\s+FileSystem\s+\\\\HQ-FS01\\Marketing/);
+  state = out.state;
+  assert.match(run(state, "ps", "Get-SmbMapping").text, /OK\s+M:\s+\\\\HQ-FS01\\Marketing/);
+  for (const line of PRINTER_STEPS) {
+    out = run(state, "ps", line);
+    assert.equal(out.text, "", line);
+    state = out.state;
+  }
+  assert.equal(sharingTasks(state).printer, true);
+  assert.equal(sharingTasks(state).deploy, false);
+  assert.match(run(state, "ps", "Get-Printer -Name MKT-PRN01").text, /MKT-PRN01\s+Local\s+Microsoft PCL6 Class Driver\s+IP_10.0.20.40\s+True/);
+  state = run(state, "ps", CONNECT_STEP).state;
+  assert.deepEqual(sharingTasks(state), { share: true, permissions: true, drive: true, printer: true, deploy: true });
+  assert.match(run(state, "ps", "Get-Printer").text, /\\\\HQ-FS01\\MKT-PRN01\s+\\\\HQ-FS01\s+Connection/);
+});
+
+test("learner completes the sharing project with net share and net use", () => {
+  let state = createPrintFileServer();
+  let out = run(state, "cmd", "net share Marketing=D:\\Marketing /GRANT:Marketing,CHANGE");
+  assert.match(out.text, /Marketing was shared successfully\./);
+  state = out.state;
+  assert.match(run(state, "cmd", "net share").text, /Marketing\s+D:\\Marketing/);
+  assert.match(run(state, "cmd", "net share Marketing").text, /Permission\s+HQ-FS01\\Marketing, CHANGE/);
+  state = run(state, "cmd", SHARE_STEPS[1]).state;
+  out = run(state, "cmd", DRIVE_STEP);
+  assert.match(out.text, /The command completed successfully\./);
+  state = out.state;
+  assert.match(run(state, "cmd", "net use").text, /OK\s+M:\s+\\\\HQ-FS01\\Marketing\s+Microsoft Windows Network/);
+  assert.equal(sharingTasks(state).drive, true);
+  assert.equal(sharingTasks(state).permissions, true);
+});
+
+test("share and NTFS permissions combine to the effective access", () => {
+  let state = runAll(createPrintFileServer(), SHARE_STEPS);
+  assert.deepEqual(effectiveAccess(state, "Marketing", "dana"), { read: true, write: true });
+  // Not in the share's access list: no access, even though the Users group can read the folder.
+  assert.deepEqual(effectiveAccess(state, "Marketing", "ivy"), { read: false, write: false });
+  // A Read share permission wins over NTFS Modify.
+  state = run(state, "ps", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Read -Force").state;
+  assert.deepEqual(effectiveAccess(state, "Marketing", "mei"), { read: true, write: false });
+  state = run(state, "ps", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Full -Force").state;
+  assert.equal(effectiveAccess(state, "Marketing", "mei").write, true);
+  // Full is more than the ticket asks for.
+  assert.equal(sharingTasks(state).permissions, false);
+  state = run(state, "ps", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Change -Force").state;
+  assert.equal(sharingTasks(state).permissions, true);
+});
+
+test("share commands report errors the way Windows does", () => {
+  const state = createPrintFileServer();
+  assert.match(run(state, "ps", "New-SmbShare -Name Marketing -Path D:\\Nope").text, /New-SmbShare : The system cannot find the path specified\./);
+  assert.match(run(state, "ps", "New-SmbShare -Name Marketing -Path D:\\Marketing -ChangeAccess Ghosts").text, /No mapping between account names and security IDs was done\./);
+  assert.match(run(state, "ps", "New-SmbShare -Path D:\\Marketing").text, /Name/);
+  assert.match(run(state, "ps", "Get-SmbShare -Name Marketing").text, /No MSFT_SmbShare objects found with property 'Name' equal to 'Marketing'/);
+  assert.match(run(state, "ps", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Change -Force").text, /No MSFT_SmbShare objects found/);
+  const shared = run(state, "ps", "New-SmbShare -Name Marketing -Path D:\\Marketing").state;
+  assert.match(run(shared, "ps", "New-SmbShare -Name marketing -Path D:\\Marketing").text, /The name has already been shared\./);
+  assert.match(run(shared, "cmd", "net share marketing=D:\\Marketing").text, /The name has already been shared\./);
+  assert.match(run(shared, "ps", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Edit -Force").text, /Unable to match the identifier name Edit/);
+  assert.match(run(shared, "cmd", "net use M: \\\\HQ-FS02\\Marketing").text, /System error 53 has occurred\.\s+The network path was not found\./);
+  assert.match(run(shared, "cmd", "net use M: \\\\HQ-FS01\\Sales").text, /System error 67 has occurred\.\s+The network name cannot be found\./);
+  assert.match(run(shared, "cmd", "net use D: \\\\HQ-FS01\\Marketing").text, /System error 85 has occurred/);
+  assert.match(run(shared, "ps", "New-PSDrive -Name M -PSProvider FileSystem -Root \\\\HQ-FS01\\Marketing").text, /M\s+FileSystem/);
+  assert.match(run(shared, "ps", "New-PSDrive -Name M -PSProvider FileSystem -Root D:\\Marketing -Persist").text, /the root must be a file system location on a remote computer/);
+});
+
+test("default new share lets Everyone read, which fails the ticket", () => {
+  let state = run(createPrintFileServer(), "ps", "New-SmbShare -Name Marketing -Path D:\\Marketing").state;
+  assert.match(run(state, "ps", "Get-SmbShareAccess -Name Marketing").text, /Everyone\s+Allow\s+Read/);
+  state = runAll(state, [SHARE_STEPS[1]]);
+  assert.equal(sharingTasks(state).permissions, false);
+  assert.deepEqual(effectiveAccess(state, "Marketing", "ivy"), { read: true, write: false });
+  state = run(state, "ps", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Change -Force").state;
+  assert.equal(sharingTasks(state).permissions, false);
+  state = run(state, "ps", "Revoke-SmbShareAccess -Name Marketing -AccountName Everyone -Force").state;
+  assert.equal(sharingTasks(state).permissions, true);
+});
+
+test("changing share permissions asks for confirmation unless forced", () => {
+  const state = run(createPrintFileServer(), "ps", "New-SmbShare -Name Marketing -Path D:\\Marketing").state;
+  const asked = ps(state, "C:\\", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Change");
+  assert.ok(asked.confirm);
+  assert.match(textOf(asked.lines), /Are you sure you want to perform this action\?/);
+  assert.equal(state.sharing?.shares[0].access.length, 1);
+  assert.ok(asked.confirm.action.type === "replace" && asked.confirm.action.state.sharing?.shares[0].access.some((entry) => entry.right === "Change"));
+  const removed = ps(state, "C:\\", "Remove-SmbShare -Name Marketing");
+  assert.ok(removed.confirm);
+  assert.equal(run(state, "ps", "Remove-SmbShare -Name Marketing -Force").state.sharing?.shares.length, 0);
+  assert.equal(run(state, "cmd", "net share Marketing /delete").state.sharing?.shares.length, 0);
+  assert.match(run(state, "cmd", "net share Marketing /delete").text, /Marketing was deleted successfully\./);
+});
+
+test("mapped drives and UNC paths open the shared folder", () => {
+  let state = runAll(createPrintFileServer(), [SHARE_STEPS[0], DRIVE_STEP]);
+  assert.match(run(state, "cmd", "dir M:\\").text, /Brand-guidelines\.pdf/);
+  assert.match(run(state, "ps", "Get-ChildItem M:\\").text, /Campaign-calendar\.xlsx/);
+  assert.match(run(state, "ps", "Get-ChildItem \\\\HQ-FS01\\Marketing").text, /Brand-guidelines\.pdf/);
+  assert.equal(run(state, "ps", "Test-Path M:\\Brand-guidelines.pdf").text, "True");
+  state = run(state, "cmd", "net use M: /delete").state;
+  assert.equal(state.sharing?.mappings.length, 0);
+  assert.match(run(state, "cmd", "net use").text, /There are no entries in the list\./);
+  assert.match(run(state, "cmd", "net use M: /delete").text, /System error 2250/);
+});
+
+test("sharing project common mistakes do not pass", () => {
+  const base = createPrintFileServer();
+  // A drive mapped without persistence does not come back at the next sign-in.
+  const temporary = runAll(base, [SHARE_STEPS[0], "net use M: \\\\HQ-FS01\\Marketing /persistent:no"]);
+  assert.equal(sharingTasks(temporary).drive, false);
+  const psTemporary = run(run(base, "ps", SHARE_STEPS[0]).state, "ps", "New-PSDrive -Name M -PSProvider FileSystem -Root \\\\HQ-FS01\\Marketing");
+  assert.equal(sharingTasks(psTemporary.state).drive, false);
+  // Drive letter M must be the one used.
+  const wrongLetter = runAll(base, [SHARE_STEPS[0], "net use Z: \\\\HQ-FS01\\Marketing"]);
+  assert.equal(sharingTasks(wrongLetter).drive, false);
+  // Sharing the wrong folder, or only setting NTFS, leaves tasks open.
+  assert.equal(sharingTasks(runAll(base, ["New-SmbShare -Name Marketing -Path D:\\Marketing\\x"])).share, false);
+  assert.equal(sharingTasks(runAll(base, [SHARE_STEPS[1]])).permissions, false);
+  // NTFS Full control is more than Modify.
+  const full = runAll(base, [SHARE_STEPS[0], "icacls D:\\Marketing /grant Marketing:(OI)(CI)F"]);
+  assert.equal(sharingTasks(full).permissions, false);
+  // A printer that is added but not shared, or on the wrong port, does not pass.
+  const unshared = runAll(base, PRINTER_STEPS.slice(0, 2));
+  assert.equal(sharingTasks(unshared).printer, false);
+  assert.match(run(unshared, "ps", CONNECT_STEP).text, /The printer name is invalid\./);
+  // Connecting needs a shared printer on this server.
+  assert.match(run(runAll(base, PRINTER_STEPS), "ps", "Add-Printer -ConnectionName \\\\HQ-FS02\\MKT-PRN01").text, /The network path was not found\./);
+  const wrongPort = runAll(base, ["Add-PrinterPort -Name IP_10.0.20.99 -PrinterHostAddress 10.0.20.99", 'Add-Printer -Name MKT-PRN01 -DriverName "Microsoft PCL6 Class Driver" -PortName IP_10.0.20.99 -Shared -ShareName MKT-PRN01']);
+  assert.equal(sharingTasks(wrongPort).printer, false);
+});
+
+test("printer commands list, share and remove printers", () => {
+  let state = createPrintFileServer();
+  assert.match(run(state, "ps", "Get-PrinterDriver").text, /Microsoft PCL6 Class Driver\s+Windows x64\s+4\s+Microsoft/);
+  assert.match(run(state, "ps", 'Add-Printer -Name MKT-PRN01 -DriverName "Contoso Laser" -PortName IP_10.0.20.40').text, /The specified driver does not exist in the driver store\./);
+  assert.match(run(state, "ps", 'Add-Printer -Name MKT-PRN01 -DriverName "Microsoft PCL6 Class Driver" -PortName IP_10.0.20.40').text, /The specified port does not exist\./);
+  state = run(state, "ps", PRINTER_STEPS[0]).state;
+  assert.match(run(state, "ps", "Get-PrinterPort").text, /IP_10\.0\.20\.40\s+10\.0\.20\.40\s+9100/);
+  assert.match(run(state, "ps", PRINTER_STEPS[0]).text, /The specified port already exists\./);
+  state = run(state, "ps", 'Add-Printer -Name MKT-PRN01 -DriverName "Microsoft PCL6 Class Driver" -PortName IP_10.0.20.40 -Location "2nd floor"').state;
+  assert.match(run(state, "ps", PRINTER_STEPS[1]).text, /The specified printer already exists\./);
+  state = run(state, "ps", "Set-Printer -Name MKT-PRN01 -Shared $true").state;
+  assert.equal(state.sharing?.printers.find((item) => item.name === "MKT-PRN01")?.shareName, "MKT-PRN01");
+  assert.match(run(state, "ps", "Get-Printer | Format-Table -AutoSize").text, /MKT-PRN01\s+Local/);
+  state = run(state, "ps", "Set-Printer -Name MKT-PRN01 -Shared $false").state;
+  assert.equal(state.sharing?.printers.find((item) => item.name === "MKT-PRN01")?.shared, false);
+  assert.match(run(state, "ps", "Set-Printer -Name Nope -Shared $true").text, /No MSFT_Printer objects found/);
+  state = run(state, "ps", "Remove-Printer -Name MKT-PRN01").state;
+  assert.doesNotMatch(run(state, "ps", "Get-Printer").text, /MKT-PRN01/);
+  assert.equal(findSimProject(...SHARING_PROJECT)?.machine.id, "print-file-server");
+});
+
+test("sharing commands do nothing special on other machines", () => {
+  const state = createFileServer();
+  assert.equal(state.sharing, undefined);
+  assert.match(run(state, "ps", "Get-SmbShare").text, /not recognized/i);
 });
 
 void Promise.all(pending).then(() => {

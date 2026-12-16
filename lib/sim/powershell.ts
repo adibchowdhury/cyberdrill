@@ -8,6 +8,7 @@ import { noteLookup, networkDown } from "./drivers";
 import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
 import { resolveConsoleCommand } from "./admin";
 import { isPipelineStatement, runPipeline } from "./pipeline";
+import { rewriteSharePaths, sharingStatement } from "./sharing";
 import { storageCommand } from "./storage";
 import { powershellProcess } from "./processes";
 import { netAccountCommand, psAccountCommand } from "./accounts";
@@ -247,6 +248,11 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  if (state.sharing) {
+    const shared = sharingStatement(state, statement, ctx.cwd);
+    if (shared) return { state: shared.state, cwd: ctx.cwd, lines: shared.lines, actions: [], confirm: shared.confirm };
+    statement = rewriteSharePaths(state, statement);
+  }
   const opened = resolveConsoleCommand(statement);
   if (opened) return { state, cwd: ctx.cwd, lines: [], actions: [], launch: opened };
   const dotNet = dotNetEnvironment(state, statement);
