@@ -1,4 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: 5dd3787a56d07ca4ac2d7ae92ad2689723427f26
+commit: 6ff2be17d3f2f03d6dd3fc44def546ecfa1d41ce
 
-- Same content as the version I passed earlier (branch rebased onto a newer main). shell-command-flow: terminal to shell, PATH search, program started, files read, output written straight to the terminal; matches how a foreground process inherits the terminal. Registered and embedded in Linux module 3 lesson 1.
+- shell-command-flow: terminal to shell, shell finds the program via PATH, program reads files and writes output to the terminal, matches how `ls -l /etc` really works. NetworkMap, two-dimensional, looping, no step text. Registered and embedded once; check files untouched.

@@ -1,5 +1,5 @@
-[technical-reviewer] verdict: CHANGES NEEDED
-commit: 60f8338fc175fd87c3e129b3b707d77aa8f55774
+[technical-reviewer] verdict: PASS
+commit: 8fce81f00bed0da68ecdcc483fe13f2fa6a06a7e
 
-- components/visuals/address-and-port.tsx: the diagram and its description say traffic from the internet 'reaches the machine at its private address' (10.0.1.4). That is wrong, and it contradicts the lesson's own key idea (private addresses are not reachable from the internet). A packet from a laptop on the internet is sent to the VM's public address (or a load balancer or NAT in front of it); the network security group allows port 22 to it, and the platform maps it to the private address. Change the description so it says the laptop reaches the VM's public address on port 22, and show the public address on the VM or firewall (for example a documentation address such as 203.0.113.25 as the detail, with 10.0.1.4 as the private address inside the virtual network), or drop the claim.
-- Everything else is fine: port 22 SSH and 3389 RDP, default-deny inbound for a rule-less port, NetworkMap two-dimensional layout, looping flows, no step text, registered and embedded once, check files untouched.
+- Earlier finding fixed: the laptop now reaches the public address 203.0.113.25 (documentation range) on the firewall, which passes port 22 to the VM's private 10.0.1.4; port 3389 is dropped (no rule, default deny). Description matches the picture and the lesson. Ports 22 SSH and 3389 RDP correct.
+- Check files untouched.
