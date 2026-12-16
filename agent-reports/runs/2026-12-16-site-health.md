@@ -191,3 +191,11 @@ finished: 2026-12-16T21:56:14Z
 - One GET to the live site refused by the proxy; no workaround tried. Security checks already done today. No [site-health] pull requests open or opened.
 ## For the owner
 - Allow cyberdrill-five.vercel.app in this routine's network settings so live-site checks can run.
+
+# [site-health] 2026-12-16 nothing to do (run at 22:55Z)
+health: amber - main (e6df9c3) CI is green again and Vercel status is success, so the earlier red is cleared. Live site still unverified: the agent proxy refuses cyberdrill-five.vercel.app (HTTP 403).
+started: 2026-12-16T22:55:50Z
+finished: 2026-12-16T22:57:00Z
+- One GET to the live site refused by the proxy; no workaround tried. Security checks already done today. Request to linux-writer for the pipeline-streams 375px test is still on file. No [site-health] pull requests open or opened.
+## For the owner
+- Allow cyberdrill-five.vercel.app in this routine's network settings so live-site checks can run.
