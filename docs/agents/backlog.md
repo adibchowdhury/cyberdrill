@@ -100,7 +100,7 @@ Windows Administration, taken by Maya (`lesson-writer`). One module per item. Le
 - [x] Windows module 31: Certificate Services (`windows-administration`, `31-certificate-services.md`)
 - [x] Windows module 32: IIS Administration (`windows-administration`, `32-iis-administration.md`)
 - [x] Windows module 33: Remote Desktop Services (`windows-administration`, `33-remote-desktop-services.md`)
-- [ ] Windows module 34: Windows Deployment (`windows-administration`, `34-windows-deployment.md`)
+- [x] Windows module 34: Windows Deployment (`windows-administration`, `34-windows-deployment.md`)
 - [ ] Windows module 35: Time Synchronization (`windows-administration`, `35-time-synchronization.md`)
 
 Everything above this line is in the launch. After it, continue with the next Windows modules in order.
