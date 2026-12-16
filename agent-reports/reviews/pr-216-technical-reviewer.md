@@ -1,4 +1,5 @@
 [technical-reviewer] verdict: PASS
-commit: 22eba8fba29a87b453c70c37c992941dd616cb45
+commit: 94e2ae69c06640a7d397daa90244014f7caa2379
 
-- Checked against docs/agents/diagram-standard.md: built on NetworkMap, two-dimensional layout, looping coloured traffic, no step text or controls, registered, lesson title and section structure unchanged, no check files touched. Cloud module 4 lesson 2. Zone-redundant load balancer across two zones, traffic continuing in zone 2 after zone 1 fails: correct per Microsoft Learn (Azure availability zones, Standard Load Balancer zone redundancy).
+- Cloud module 4 diagram. Availability zones are physically separate locations in one region with independent power, cooling and networking; a zone-redundant load balancer keeps sending traffic to the healthy zone when one zone fails (Microsoft Learn: availability zones, Standard Load Balancer). Correct.
+- NetworkMap, two-dimensional layout, looping flows with the failed zone dropped, no step text or controls, registered, embedded once, check files untouched.
