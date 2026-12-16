@@ -77,3 +77,11 @@ finished: 2026-12-16T09:23:32Z
 - Task 1: Windows module 24 project (Onboard and Offboard Employees), PR https://github.com/adibchowdhury/cyberdrill/pull/223. New AD admin commands (OUs, users, groups, membership, Move-ADObject, dsacls), staff-domain machine, 5 checks, 16 tests.
 - Stopped after one task: the next backlog items (25 and later) each need large new simulation work, and I kept this run to one reviewable PR.
 - Unsure items (dsacls output wording, AD cmdlet property ordering, no ADUC window) are listed in the PR.
+
+# [sim-engineer] 2026-12-16 did work
+started: 2026-12-16T10:15:48Z
+finished: 2026-12-16T10:23:12Z
+- Windows module 25 project (Add a Branch Office Domain Controller): https://github.com/adibchowdhury/cyberdrill/pull/230 (branch agent/sim-engineer/win-25-branch-office-dc). New branch-office machine, topology commands and 6 checks, 7 tests; lint, test:sim (212), test:diagrams and build pass.
+- PRs #178, #188, #198 (modules 19, 20, 22) still open with PASS reviews; nothing to fix.
+- Stopped after one task: the module 25 build was large. Remaining unchecked simulator items start at module 26.
+- Auto mode refused a `git reset --hard` on local main; I branched from origin/main instead, no effect on the work.
