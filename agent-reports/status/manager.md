@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-16T19:58:45Z
-updated: 2026-12-16T20:50:00Z
-finished: 2026-12-16T20:50:00Z
-task: Merged 7 PRs
+started: 2026-12-16T20:48:44Z
+updated: 2026-12-16T20:56:00Z
+finished: 2026-12-16T20:56:00Z
+task: Main CI red, merged nothing
 
-- 2026-12-16T20:50:00Z Run complete
+- 2026-12-16T20:56:00Z Run complete
