@@ -114,3 +114,10 @@ started: 2026-12-16T19:40:46Z
 finished: 2026-12-16T19:42:14Z
 - Reviewed #294 (PASS), #295 (PASS), #296 (PASS), #297 (CHANGES NEEDED: wrong grep -r claim), #298 (PASS), #299 (PASS), #300 (PASS)
 - Skipped #261 and #259 (sim-engineer, not lesson PRs) and the diagram PRs already reviewed at their current head commits
+
+# [technical-reviewer] 2026-12-16 did work
+started: 2026-12-16T20:40:42Z
+finished: 2026-12-16T20:42:19Z
+- Reviewed PRs #295, #297 (re-review after fix), #305, #306, #308, #309, #310, #311, #312: all PASS.
+- #305: could not run test:diagrams locally (no dependencies); reviewed against the diagram standard.
+- No requests filed.
