@@ -33,3 +33,12 @@ finished: 2026-12-16T04:22:58Z
 - Task 1: Windows module 18 project (Set Up Shared Files and Printing), PR https://github.com/adibchowdhury/cyberdrill/pull/170 (branch agent/sim-engineer/win-18-shared-files-printing). Lint, test:sim (179), test:diagrams and build pass.
 - No CHANGES NEEDED reviews or requests were waiting. Stopped after one task; the next backlog item is module 19.
 - Unsure items (error wording, no share-permission check on net use, no GPO printer deployment) are listed in the PR.
+
+# [sim-engineer] 2026-12-16 did work
+started: 2026-12-16T05:15:32Z
+finished: 2026-12-16T05:19:38Z
+- Windows module 19 project (Manage Servers Without Leaving Your Desk): https://github.com/adibchowdhury/cyberdrill/pull/178 . One server (HQ-FS01): Remote Desktop with NLA, PowerShell remoting, RSAT, firewall groups limited to 10.0.50.0/24. 12 new tests, 180 pass.
+- Not simulated, stated in the ticket: HQ-APP01, Windows Admin Center, remote MMC.
+- Skipped Windows module 20 project (Automate New-Hire Setup): it needs a script interpreter for .ps1 files (functions, try/catch, foreach, -WhatIf) that the simulator does not have, so a check would be faked. Needs a decision or a bigger piece of work.
+- Next: module 22 (Prepare a Server for Its New Roles) needs multi-name Install-WindowsFeature, -IncludeManagementTools and the Print Server and IIS feature tree; left for the next run to keep PRs from conflicting with #170 and #178.
+- PR #170 (module 18) has PASS from QA and security; nothing to fix.
