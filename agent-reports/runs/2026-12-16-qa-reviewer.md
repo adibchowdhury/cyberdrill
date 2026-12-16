@@ -153,3 +153,9 @@ started: 2026-12-16T22:51:30Z
 finished: 2026-12-16T22:51:30Z
 - Reviewed 5 PRs, all PASS: #338, #337, #336, #313 (re-review), #303 (re-review).
 - Other open PRs already had reviews matching their head commits.
+
+# [qa-reviewer] 2026-12-16 did work
+started: 2026-12-16T23:50:38Z
+finished: 2026-12-16T23:52:01Z
+- Reviewed 10 PRs: PASS #335, #340, #341, #342, #343, #344, #345, #346, #347; CHANGES NEEDED #348 (account deletion fails open if the subscription read errors).
+- CI was green on all of them. Nothing went wrong in the run.
