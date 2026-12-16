@@ -3233,7 +3233,7 @@
             "slug": "fix-time-drift-breaking-logons",
             "title": "Fix Time Drift Breaking Logons",
             "scenario": "Users on some machines cannot sign in. Trace it to time drift and fix the time hierarchy.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -7,6 +7,7 @@ import { centralizeTheOfficePrinters } from "./centralize-the-office-printers";
 import { buildASystemInventoryReport } from "./build-a-system-inventory-report";
 import { buildTheCompanysFirstDomain } from "./build-the-company-s-first-domain";
 import { buildAWindowsServer } from "./build-a-windows-server";
+import { fixTimeDriftBreakingLogons } from "./fix-time-drift-breaking-logons";
 import { fixAServiceThatWillNotStart } from "./fix-a-service-that-will-not-start";
 import { fixASettingThroughTheRegistry } from "./fix-a-setting-through-the-registry";
 import { configureNetworkingForANewOffice } from "./configure-networking-for-a-new-office";
@@ -53,6 +54,7 @@ const projects: SimProject[] = [
   fixNameResolutionAcrossTheCompany,
   automateNewHireSetup,
   setUpDhcpForANewFloor,
+  fixTimeDriftBreakingLogons,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

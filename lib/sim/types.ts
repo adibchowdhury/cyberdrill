@@ -564,6 +564,21 @@ export type AdObjects = {
   nextRid: number;
 };
 
+// The Windows Time service on each computer of a domain. Offsets are seconds ahead of (+) or behind (-) the true time.
+// `config` is what is stored in the registry; `active` is what the running service is using (it reads the registry again after
+// w32tm /config /update or a service restart).
+export type TimeSource = { type: "NT5DS" | "NTP" | "AllSync" | "NoSync"; peers: string };
+export type TimeMachine = {
+  name: string;
+  ip: string;
+  role: "pdc" | "server" | "workstation";
+  offset: number;
+  config: TimeSource & { reliable: boolean };
+  active: TimeSource;
+  lastSync: string | null;
+};
+export type TimeState = { machines: TimeMachine[]; diagnosed: boolean };
+
 // The replication topology of an existing domain, seen from a server that is joining it as a new
 // domain controller: sites, subnets, site links, the domain controllers and who holds the FSMO roles.
 export type AdTopologyDc = { name: string; ip: string; site: string; gc: boolean };
@@ -767,6 +782,7 @@ export type MachineState = {
   drivers?: DriverState;
   directory?: DirectoryState;
   topology?: AdTopology;
+  time?: TimeState;
   gpo?: GpoState;
   dns?: DnsState;
   dhcp?: DhcpState;
