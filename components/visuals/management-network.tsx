@@ -7,7 +7,7 @@ const nodes: MapNode[] = [
   { id: "router", glyph: "router", label: "Router", detail: "10.0.99.11", mono: true, wide: { x: 90, y: 70 }, narrow: { x: 60, y: 60 } },
   { id: "fw", glyph: "firewall", label: "Firewall", detail: "10.0.99.12", mono: true, wide: { x: 90, y: 270 }, narrow: { x: 280, y: 60 } },
   { id: "mgmt", glyph: "switch", label: "Management switch", wide: { x: 330, y: 170 }, narrow: { x: 170, y: 180 } },
-  { id: "ntp", glyph: "server", label: "NTP server", detail: "10.0.99.10", mono: true, wide: { x: 580, y: 70 }, narrow: { x: 60, y: 310 } },
+  { id: "ntp", glyph: "server", label: "NTP server", detail: "10.0.99.10", mono: true, wide: { x: 580, y: 70 }, narrow: { x: 90, y: 310 } },
   { id: "nms", glyph: "server", label: "Monitoring server", detail: "10.0.99.20", mono: true, wide: { x: 580, y: 270 }, narrow: { x: 280, y: 310 } },
 ];
 
@@ -32,7 +32,7 @@ const flows: MapFlow[] = [
 ];
 
 const tags: MapTag[] = [
-  { node: "ntp", text: "Same time everywhere", color: COLORS.green, from: 1.6, to: 3.4, place: "below" },
+  { node: "ntp", text: "Clocks agree", color: COLORS.green, from: 1.6, to: 3.4, place: "below" },
   { node: "nms", text: "Log: Gi0/1 down", color: COLORS.amber, mono: true, from: 5.2, to: 7, place: "above" },
   { node: "nms", text: "Alert raised", color: COLORS.red, from: 8, to: 9.5, place: "above" },
   { node: "nms", text: "Flows stored", color: COLORS.cyan, from: 14, to: 16.4, place: "above" },
