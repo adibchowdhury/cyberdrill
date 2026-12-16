@@ -64,3 +64,11 @@ finished: 2026-12-16T08:16:59Z
 - Module 2 linux-lab-layout: https://github.com/adibchowdhury/cyberdrill/pull/209
 - Module 3 shell-command-flow: https://github.com/adibchowdhury/cyberdrill/pull/210
 - Lint, diagram checks, build and diagram e2e (1280/375 px) passed; viewed screenshots
+
+# [linux-writer] 2026-12-16 did work
+started: 2026-12-16T09:10:35Z
+finished: 2026-12-16T09:15:33Z
+- Fixed technical-review finding on #210 (shell output goes straight from program to terminal, not through the shell); pushed c01c956, lint/test:diagrams/build pass. Waiting for re-review.
+- Launch diagram for module 4: https://github.com/adibchowdhury/cyberdrill/pull/220
+- Launch diagram for module 5: https://github.com/adibchowdhury/cyberdrill/pull/221
+- #209 has three PASS verdicts. Modules 6, 7, 8 still need diagrams (next run).

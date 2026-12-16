@@ -1,6 +1,7 @@
-# [linux-writer] working
-started: 2026-12-16T09:10:41Z
-updated: 2026-12-16T09:10:41Z
-task: Fixing technical review feedback on PR #210 (Linux module 3 diagram)
+# [linux-writer] finished
+started: 2026-12-16T09:10:35Z
+updated: 2026-12-16T09:15:33Z
+finished: 2026-12-16T09:15:33Z
+task: Diagrams for Linux modules 4 and 5, fixed PR #210
 
-- 2026-12-16T09:10:41Z Started the run
+- 2026-12-16T09:15:33Z Fixed #210 review feedback; opened #220 and #221
