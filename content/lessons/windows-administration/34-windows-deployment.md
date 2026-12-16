@@ -1,5 +1,7 @@
 # Module 34: Windows Deployment
 
+This module is about installing Windows on many computers without touching each one: network boot with WDS, captured and sysprepped images, servicing images offline with DISM, and unattended setup.
+
 ## Lesson 1: WDS and PXE boot
 
 Installing Windows from a USB stick works for one laptop. For twenty, you want the laptops to fetch the installer over the network. **Windows Deployment Services (WDS)** is the Windows Server role that serves boot and install images to computers that start with **PXE** (Preboot Execution Environment): a network card's built-in ability to ask the network for something to boot.
@@ -146,9 +148,10 @@ An image goes stale. New updates, a new driver for a new laptop model, or a miss
   mkdir C:\Mount
   dism /Mount-Image /ImageFile:D:\Images\standard.wim /Index:1 /MountDir:C:\Mount
   dism /Image:C:\Mount /Add-Driver /Driver:D:\Drivers /Recurse
-  dism /Image:C:\Mount /Enable-Feature /FeatureName:NetFx3 /All
+  dism /Image:C:\Mount /Enable-Feature /FeatureName:NetFx3 /All /Source:E:\sources\sxs /LimitAccess
   dism /Unmount-Image /MountDir:C:\Mount /Commit
   ```
+  The .NET Framework 3.5 files are not stored in the image, so the command points `/Source` at the `sources\sxs` folder of the installation media (drive E: here) and `/LimitAccess` stops DISM from trying Windows Update.
 - Add an update package to a mounted image:
   ```cmd
   dism /Image:C:\Mount /Add-Package /PackagePath:D:\Updates\update.msu
