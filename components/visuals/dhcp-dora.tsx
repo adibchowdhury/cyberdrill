@@ -42,6 +42,7 @@ const tables: MapTable[] = [
     title: "Laptop settings",
     place: "below",
     width: 170,
+    narrowShift: { x: 40, y: 0 },
     rows: [
       { text: "IP 10.0.10.57/24", from: 10.8 },
       { text: "Gateway 10.0.10.1", from: 11.2 },
