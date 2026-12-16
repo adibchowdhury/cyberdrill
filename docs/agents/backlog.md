@@ -42,6 +42,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [x] A free account is needed for everything: signed-out visitors cannot open path, module, lesson or project pages (done 2026-12-16).
 - [x] The Interview Academy is all Pro (done 2026-12-16).
 - [x] Refunds: cancel anytime, no refunds; Pro stays active until the end of the period already paid (done 2026-12-16).
+- [x] Sales tax is added on top of the $9.99 and $99 prices where it applies (Stripe prices are tax-exclusive); Stripe Managed Payments collects it (done 2026-12-16).
 - [ ] Open a separate Stripe account for CyberDrill under your existing Stripe login, activate it and turn on Managed Payments (Stripe reviews the business).
 - [x] Create Felix's restricted Stripe test key and a separate cloud environment for him, with the key as a network secret for `api.stripe.com` (not an environment variable), and move Felix's schedule onto it (done 2026-12-16).
 - [x] In Vercel, add the Stripe test key for checkout, `STRIPE_SECRET_KEY` (done 2026-12-16).
@@ -60,6 +61,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [ ] Add your own account id (and any reviewers') to `CYBERDRILL_PRO_USER_IDS` in Vercel's environment settings, so you can open Pro content before subscriptions exist. Your id is on the Supabase Authentication page; never put it in the repository.
 - [ ] [accounts-ux] Make `lib/access.ts` also give Pro to accounts with an active subscription, once subscription records exist.
 - [ ] [accounts-ux] Pricing page: turn the Pro button into checkout once Stripe works.
+- [ ] [accounts-ux] Pricing page: say the prices are plus applicable sales tax or VAT, calculated at checkout. [legal-counsel] makes the Terms say the same.
 - [ ] [accounts-ux] Billing in the account: see the plan, change the card, cancel (the provider's customer portal).
 - [ ] [accounts-ux] Emails for a new subscription, a receipt and a failed payment (from the provider or Supabase).
 - [ ] [accounts-ux] Tests for free, paid, cancelled and past-due accounts, in the provider's test mode.
