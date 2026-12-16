@@ -1,8 +1,7 @@
-# [lesson-writer] finished
-started: 2026-12-16T20:03:38Z
-updated: 2026-12-16T20:06:49Z
-finished: 2026-12-16T20:06:49Z
-task: Diagram for Windows module 9 (PR #305)
+# [lesson-writer] working
+started: 2026-12-16T21:03:50Z
+updated: 2026-12-16T21:03:50Z
+task: Diagram for Windows module 10: Windows Services
 
-- 2026-12-16T20:03:38Z Started the run
-- 2026-12-16T20:06:49Z Picked launch diagram for the lowest launch module without one: Windows module 9, Processes & Threads. Opened PR #305; lint, test:sim, test:diagrams, build pass
+- 2026-12-16T21:03:50Z Started the run
+- 2026-12-16T21:03:50Z Picked launch diagram for lowest launch module without one or an open PR: Windows module 10, Windows Services
