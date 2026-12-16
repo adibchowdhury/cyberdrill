@@ -51,4 +51,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "cloud-on-demand": load(() => import("./cloud-on-demand").then((mod) => mod.CloudOnDemand)),
   "defence-in-depth": load(() => import("./defence-in-depth").then((mod) => mod.DefenceInDepth)),
   "traffic-types": load(() => import("./traffic-types").then((mod) => mod.TrafficTypes)),
+  "linux-kernel-stack": load(() => import("./linux-kernel-stack").then((mod) => mod.LinuxKernelStack)),
 };
