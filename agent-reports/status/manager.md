@@ -1,7 +1,6 @@
-# [manager] finished
-started: 2026-12-16T23:00:49Z
-updated: 2026-12-16T23:00:49Z
-finished: 2026-12-16T23:00:49Z
-task: Merged #317, #318; batch merge blocked by auto mode
+# [manager] working
+started: 2026-12-16T23:42:43Z
+updated: 2026-12-16T23:42:43Z
+task: Checking open agent pull requests and merging those that passed
 
-- 2026-12-16T23:00:49Z Run complete
+- 2026-12-16T23:42:43Z Started the run
