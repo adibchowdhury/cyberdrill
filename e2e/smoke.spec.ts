@@ -6,6 +6,7 @@ const PUBLIC_PAGES = [
   "/projects",
   "/learn",
   "/interview-academy",
+  "/pricing",
   "/workplace",
   "/about",
   "/contact",

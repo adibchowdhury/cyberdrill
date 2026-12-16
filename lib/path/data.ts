@@ -49,11 +49,15 @@ export type Project = {
   brief?: ProjectBrief;
 };
 
+/** Free modules are open with a free account; Pro modules need CyberDrill Pro. */
+export type Tier = "free" | "pro";
+
 export type Module = {
   number: number;
   title: string;
   slug: string;
   topics: string[];
+  tier: Tier;
   status: "available" | "coming-soon";
   project: Project;
 };
@@ -152,6 +156,7 @@ type RawModule = {
   title: string;
   slug: string;
   topics?: string[];
+  tier?: string;
   project?: RawProject;
 };
 
@@ -195,6 +200,7 @@ function toModule(raw: RawModule): Module {
     title: raw.title,
     slug: raw.slug,
     topics: raw.topics ?? [],
+    tier: raw.tier === "free" ? "free" : "pro",
     status: project.status,
     project,
   };

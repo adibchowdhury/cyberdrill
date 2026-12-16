@@ -276,7 +276,7 @@
             "service availability by region"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "choose-a-region-for-a-new-app",
             "title": "Choose a Region for a New App",
@@ -361,7 +361,7 @@
             "reading JSON"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "connect-to-a-new-server",
             "title": "Connect to a New Server",
@@ -446,7 +446,7 @@
             "Cloud Shell"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "list-resources-without-the-portal",
             "title": "List Resources Without the Portal",
@@ -531,7 +531,7 @@
             "AWS tags and resource groups"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "tidy-an-untagged-subscription",
             "title": "Tidy an Untagged Subscription",
@@ -616,7 +616,7 @@
             "reading an invoice"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "estimate-the-monthly-cost",
             "title": "Estimate the Monthly Cost",

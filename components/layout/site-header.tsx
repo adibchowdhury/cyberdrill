@@ -14,6 +14,7 @@ const nav = [
   { href: "/path", label: "Learning paths" },
   { href: "/projects", label: "Projects" },
   { href: "/interview-academy", label: "Interview Academy" },
+  { href: "/pricing", label: "Pricing" },
   { href: "/workplace", label: "Workplace", beta: true },
 ] as const;
 

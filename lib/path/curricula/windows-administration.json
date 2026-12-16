@@ -290,7 +290,7 @@
             "environment variables"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "configure-a-workstation-to-standard",
             "title": "Configure a Workstation to Standard",
@@ -383,7 +383,7 @@
             "modules"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "build-a-system-inventory-report",
             "title": "Build a System Inventory Report",
@@ -483,7 +483,7 @@
             "symbolic links"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "organize-a-department-drive",
             "title": "Organize a Department Drive",
@@ -575,7 +575,7 @@
             "Storage Spaces"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "add-storage-to-a-server",
             "title": "Add Storage to a Server",
@@ -677,7 +677,7 @@
             "exporting and recovery"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "fix-a-setting-through-the-registry",
             "title": "Fix a Setting Through the Registry",
@@ -767,7 +767,7 @@
             "process management"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "find-what-is-slowing-the-server",
             "title": "Find What Is Slowing the Server",
@@ -858,7 +858,7 @@
             "service recovery"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "fix-a-service-that-will-not-start",
             "title": "Fix a Service That Will Not Start",
@@ -958,7 +958,7 @@
             "execution permissions"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "automate-nightly-maintenance",
             "title": "Automate Nightly Maintenance",
