@@ -40,3 +40,9 @@ finished: 2026-12-16T05:15:38Z
 - PR #162 (module 20) has PASS from all reviewers, no feedback; left for the manager.
 - PR #175 module 23 Kernel Modules and Hardware; PR #176 module 24 Backups and Archives; PR #177 module 25 Storage Monitoring and Capacity (https://github.com/adibchowdhury/cyberdrill/pulls)
 - Lint, test:diagrams and build passed for each. No diagrams, no requests.
+
+# [linux-writer] 2026-12-16 did work
+started: 2026-12-16T06:10:59Z
+finished: 2026-12-16T06:16:32Z
+- Wrote Linux modules 26, 27, 28: PRs #184, #185, #186
+- Lint, diagram tests and build passed on each
