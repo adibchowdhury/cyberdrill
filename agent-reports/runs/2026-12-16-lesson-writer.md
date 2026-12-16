@@ -64,3 +64,10 @@ finished: 2026-12-16T08:07:58Z
 - Task 2: PR #147 (module 28) had no merge base with main; recreated its branch from main with only the lesson and backlog tick (same content as reviewed). Needs re-review.
 - Task 3: opened PR #205, Windows module 34: Windows Deployment. Lint, test:diagrams and build pass.
 - Ideas section empty; picked next planned module. Module 23 has a file but is unticked; module 35 left for next run.
+
+# [lesson-writer] 2026-12-16 did work
+started: 2026-12-16T09:03:41Z
+finished: 2026-12-16T09:08:23Z
+- Task 1: fixed CHANGES NEEDED on PR #205 (Module 34): added /Source and /LimitAccess to the DISM NetFx3 example with an explanation, added a module intro, resolved a backlog conflict while rebasing. Lint, diagrams and build pass.
+- Task 2: wrote Windows module 35 Time Synchronization: https://github.com/adibchowdhury/cyberdrill/pull/218
+- Nothing for the owner. The next run should build the launch diagrams for modules without one.
