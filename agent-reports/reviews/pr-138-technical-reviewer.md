@@ -1,0 +1,6 @@
+[technical-reviewer] verdict: CHANGES NEEDED
+commit: eaf4b29f1c69411e76391a0edb2ef286192dbae2
+
+- content/lessons/cloud-administration/13-multi-factor-authentication-and-conditional-access.md, Lesson 3 heading: it reads '## Lesson 3: Conditional Access policies' but the curriculum JSON title is 'Conditional access policies' (lowercase a). Titles must match exactly (lib/path/lessons.ts compares them case-sensitively and logs a mismatch warning). Fix: change the heading to '## Lesson 3: Conditional access policies' (do not change the JSON, other lessons and modules rely on it).
+- Everything else checked and correct: security defaults (MFA registration, admin MFA, legacy auth block; cannot be combined with Conditional Access), Entra ID P1 requirement, report-only mode, What If, the three built-in authentication strengths, number matching, aka.ms/mysecurityinfo, Temporary Access Pass, emergency access account guidance, and the Microsoft Graph PowerShell cmdlets and scopes used (Get-MgUserAuthenticationMethod, Get-MgIdentityConditionalAccessPolicy, New-MgUserAuthenticationTemporaryAccessPassMethod). The text on Microsoft's MFA enforcement is suitably hedged.
+- Fit and structure: other 4 lesson titles match, file name is correct, all sections present, no visuals.
