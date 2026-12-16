@@ -80,4 +80,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "usage-to-bill": load(() => import("./usage-to-bill").then((mod) => mod.UsageToBill)),
   "man-page-lookup": load(() => import("./man-page-lookup").then((mod) => mod.ManPageLookup)),
   "safe-config-edit": load(() => import("./safe-config-edit").then((mod) => mod.SafeConfigEdit)),
+  "pipeline-streams": load(() => import("./pipeline-streams").then((mod) => mod.PipelineStreams)),
 };
