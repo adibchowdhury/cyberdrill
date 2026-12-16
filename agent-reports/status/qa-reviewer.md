@@ -1,7 +1,6 @@
-# [qa-reviewer] finished
-started: 2026-12-15T23:50:40Z
-updated: 2026-12-15T23:52:01Z
-finished: 2026-12-15T23:52:01Z
-task: Reviewed PRs #129 #128 #127 #126 #125 #124 #123 #122 #121 #114
+# [qa-reviewer] working
+started: 2026-12-16T00:50:43Z
+updated: 2026-12-16T00:50:43Z
+task: Choosing which PRs need QA review
 
-- 2026-12-15T23:52:01Z Wrote 10 review files (all PASS)
+- 2026-12-16T00:50:43Z Started the run
