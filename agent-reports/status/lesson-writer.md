@@ -1,8 +1,6 @@
-# [lesson-writer] finished
-started: 2026-12-16T18:03:34Z
-updated: 2026-12-16T18:06:42Z
-finished: 2026-12-16T18:06:42Z
-task: Wrote Windows module 36: Virtualization Fundamentals (PR #286)
+# [lesson-writer] working
+started: 2026-12-16T19:03:31Z
+updated: 2026-12-16T19:03:31Z
+task: Choosing today's work from the backlog
 
-- 2026-12-16T18:03:34Z Started the run
-- 2026-12-16T18:06:42Z Opened PR #286; lint, sim, diagrams, build pass
+- 2026-12-16T19:03:31Z Started the run
