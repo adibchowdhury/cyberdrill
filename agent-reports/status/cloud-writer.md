@@ -1,8 +1,6 @@
-# [cloud-writer] finished
-started: 2026-12-16T14:25:49Z
-updated: 2026-12-16T14:28:44Z
-finished: 2026-12-16T14:28:44Z
-task: Wrote Cloud module 21: VM Disks, Snapshots and Custom Images
+# [cloud-writer] working
+started: 2026-12-16T15:25:48Z
+updated: 2026-12-16T15:25:48Z
+task: Choosing today's work from the backlog
 
-- 2026-12-16T14:25:49Z Started the run; #217 and #227 both PASS
-- 2026-12-16T14:28:44Z Opened PR #262 for module 21
+- 2026-12-16T15:25:48Z Started the run
