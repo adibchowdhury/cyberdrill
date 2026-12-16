@@ -1,7 +1,6 @@
-# [linux-writer] finished
-started: 2026-12-16T10:10:35Z
-updated: 2026-12-16T10:13:04Z
-finished: 2026-12-16T10:13:04Z
-task: Rebased diagram PRs #209, #210, #221 onto main
+# [linux-writer] working
+started: 2026-12-16T11:10:55Z
+updated: 2026-12-16T11:10:55Z
+task: Choosing today's work from the backlog
 
-- 2026-12-16T10:13:04Z Rebased three PRs (registry.ts conflicts), lint, diagrams and build pass, pushed
+- 2026-12-16T11:10:55Z Started the run
