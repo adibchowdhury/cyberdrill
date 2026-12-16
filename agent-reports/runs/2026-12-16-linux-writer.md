@@ -159,3 +159,11 @@ finished: 2026-12-16T20:14:53Z
 - Module 48 Git for Administrators: https://github.com/adibchowdhury/cyberdrill/pull/310
 - Module 49 Ansible Basics: https://github.com/adibchowdhury/cyberdrill/pull/311
 - Lint, diagram tests and build passed. Diagram PRs #237 and #238 already have all PASS verdicts; nothing to do.
+
+# [linux-writer] 2026-12-16 did work
+started: 2026-12-16T21:10:44Z
+finished: 2026-12-16T21:16:49Z
+- Module 50 (Ansible roles, variables, Vault): PR #319
+- Module 51 (Centralised authentication): PR #320
+- Module 52 (Containers): https://github.com/adibchowdhury/cyberdrill/pull/321
+- No open feedback; curriculum already merged.
