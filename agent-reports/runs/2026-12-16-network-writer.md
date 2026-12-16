@@ -89,3 +89,11 @@ finished: 2026-12-16T11:10:45Z
 - Module 36 Network Security Fundamentals: https://github.com/adibchowdhury/cyberdrill/pull/233
 - Module 37 Access Control Lists: https://github.com/adibchowdhury/cyberdrill/pull/235
 - First status push was rejected once and retried after a rebase.
+
+## Later run
+started: 2026-12-16T12:05:37Z
+finished: 2026-12-16T12:12:04Z
+- Took request 2026-12-16-network-writer-dhcp-dora-flaky-layout: PR #242 (dhcp-dora narrow table shifted inside the drawing; 20/20 repeat runs pass)
+- Network module 38 Firewalls: PR #243
+- Network module 39 VPNs: PR #244
+- No open CHANGES NEEDED feedback found.
