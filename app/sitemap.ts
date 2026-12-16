@@ -4,7 +4,7 @@ import { learningPaths } from "@/lib/path/paths";
 import { isNavigableLesson } from "@/lib/path/sequence";
 import { siteUrl } from "@/lib/site";
 
-const pages = ["/", "/path", "/projects", "/learn", "/interview-academy", "/about", "/contact", "/privacy", "/terms"];
+const pages = ["/", "/path", "/projects", "/learn", "/interview-academy", "/pricing", "/about", "/contact", "/privacy", "/terms"];
 
 function lessonPaths() {
   return learningPaths

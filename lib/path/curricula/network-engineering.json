@@ -163,7 +163,7 @@
             "wireless basics"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "wire-a-new-office-floor",
             "title": "Wire a New Office Floor",
@@ -210,7 +210,7 @@
             "gateways"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "assign-addresses-to-a-small-office",
             "title": "Assign Addresses to a Small Office",
@@ -256,7 +256,7 @@
             "summarization"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "subnet-a-growing-company",
             "title": "Subnet a Growing Company",
@@ -308,7 +308,7 @@
             "transition"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "plan-ipv6-for-a-branch-office",
             "title": "Plan IPv6 for a Branch Office",
@@ -354,7 +354,7 @@
             "common application protocols"
           ],
           "launch": true,
-          "tier": "pro",
+          "tier": "free",
           "project": {
             "slug": "document-what-the-firewall-must-allow",
             "title": "Document What the Firewall Must Allow",

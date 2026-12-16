@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 // Every public page has a unique title, a description and a canonical URL that points at itself.
-const PAGES = ["/", "/learn", "/path", "/projects", "/interview-academy", "/about", "/contact", "/privacy", "/terms", "/path/windows-administration"];
+const PAGES = ["/", "/learn", "/path", "/projects", "/interview-academy", "/pricing", "/about", "/contact", "/privacy", "/terms", "/path/windows-administration"];
 
 test("public pages have unique titles, descriptions and canonical URLs", async ({ page }) => {
   const titles = new Set<string>();

@@ -22,6 +22,8 @@
             "defence in depth",
             "security roles"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "explain-security-to-a-new-hire",
             "title": "Explain Security to a New Hire",
@@ -99,6 +101,8 @@
             "common attack types",
             "indicators"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "map-an-attack-for-the-board",
             "title": "Map an Attack for the Board",
@@ -176,6 +180,8 @@
             "patching",
             "Windows and Linux compared"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "review-a-new-laptop-build",
             "title": "Review a New Laptop Build",
@@ -257,6 +263,8 @@
             "HTTP and TLS",
             "reading traffic"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "explain-a-suspicious-connection",
             "title": "Explain a Suspicious Connection",
@@ -334,6 +342,8 @@
             "TLS",
             "certificates and PKI"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "check-a-file-download-is-genuine",
             "title": "Check a File Download Is Genuine",
@@ -415,6 +425,8 @@
             "least privilege",
             "single sign-on"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "fix-weak-sign-in-practices",
             "title": "Fix Weak Sign-in Practices",
@@ -496,6 +508,8 @@
             "policies and standards",
             "security governance"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "choose-a-framework-for-a-small-firm",
             "title": "Choose a Framework for a Small Firm",
@@ -573,6 +587,8 @@
             "safe lab practice",
             "note-taking and reporting"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "build-a-safe-practice-lab",
             "title": "Build a Safe Practice Lab",
@@ -654,6 +670,8 @@
             "insider threat",
             "reporting culture"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "spot-the-social-engineering-attempt",
             "title": "Spot the Social Engineering Attempt",
@@ -731,6 +749,8 @@
             "secure disposal",
             "environmental controls"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "review-office-physical-security",
             "title": "Review Office Physical Security",
@@ -817,6 +837,8 @@
             "Windows Defender settings",
             "least-privilege admin"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "harden-a-windows-workstation",
             "title": "Harden a Windows Workstation",
@@ -898,6 +920,8 @@
             "firewall basics",
             "CIS Benchmarks"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "secure-a-new-linux-server",
             "title": "Secure a New Linux Server",
@@ -979,6 +1003,8 @@
             "ransomware",
             "defensive controls"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "brief-the-team-on-ransomware",
             "title": "Brief the Team on Ransomware",
@@ -1060,6 +1086,8 @@
             "isolation",
             "tuning"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "triage-an-endpoint-alert",
             "title": "Triage an Endpoint Alert",
@@ -1141,6 +1169,8 @@
             "golden images",
             "change control"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "stop-configuration-drift",
             "title": "Stop Configuration Drift",
@@ -1222,6 +1252,8 @@
             "device encryption",
             "remote wipe"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "write-a-byod-and-usb-policy",
             "title": "Write a BYOD and USB Policy",
@@ -1307,6 +1339,8 @@
             "gateways",
             "reporting"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "investigate-a-reported-phish",
             "title": "Investigate a Reported Phish",
@@ -1388,6 +1422,8 @@
             "log forwarding",
             "useful events"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "turn-on-useful-endpoint-logs",
             "title": "Turn On Useful Endpoint Logs",
@@ -1482,6 +1518,8 @@
             "rule design",
             "default deny"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "review-a-firewall-rule-set",
             "title": "Review a Firewall Rule Set",
@@ -1563,6 +1601,8 @@
             "alert tuning",
             "placement"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "place-and-tune-an-ids",
             "title": "Place and Tune an IDS",
@@ -1644,6 +1684,8 @@
             "zero trust",
             "east-west traffic"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "segment-a-flat-network",
             "title": "Segment a Flat Network",
@@ -1725,6 +1767,8 @@
             "split tunnelling",
             "remote access policy"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "secure-remote-access-for-staff",
             "title": "Secure Remote Access for Staff",
@@ -1806,6 +1850,8 @@
             "DNS filtering",
             "email transport security"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "retire-insecure-protocols",
             "title": "Retire Insecure Protocols",
@@ -1887,6 +1933,8 @@
             "rogue access points",
             "guest networks"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "secure-the-office-wi-fi",
             "title": "Secure the Office Wi-Fi",
@@ -1968,6 +2016,8 @@
             "baselines",
             "spotting anomalies"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "analyse-a-suspicious-capture",
             "title": "Analyse a Suspicious Capture",
@@ -2049,6 +2099,8 @@
             "DDoS",
             "CDNs"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "prepare-for-a-traffic-flood",
             "title": "Prepare for a Traffic Flood",
@@ -2134,6 +2186,8 @@
             "network isolation",
             "firmware updates"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "secure-the-office-iot-devices",
             "title": "Secure the Office IoT Devices",
@@ -2220,6 +2274,8 @@
             "retention",
             "log integrity"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "fix-gaps-in-our-logging",
             "title": "Fix Gaps in Our Logging",
@@ -2301,6 +2357,8 @@
             "PowerShell logging",
             "Event Viewer and wevtutil"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "investigate-failed-logons",
             "title": "Investigate Failed Logons",
@@ -2382,6 +2440,8 @@
             "web server logs",
             "log rotation"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "investigate-repeated-ssh-failures",
             "title": "Investigate Repeated SSH Failures",
@@ -2463,6 +2523,8 @@
             "dashboards",
             "Splunk and Elastic"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "onboard-a-log-source-to-the-siem",
             "title": "Onboard a Log Source to the SIEM",
@@ -2544,6 +2606,8 @@
             "thresholds",
             "testing rules"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "write-a-brute-force-detection",
             "title": "Write a Brute-Force Detection",
@@ -2629,6 +2693,8 @@
             "sharing standards",
             "using intel safely"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "use-a-threat-report",
             "title": "Use a Threat Report",
@@ -2710,6 +2776,8 @@
             "mapping alerts",
             "purple teaming"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "measure-our-detection-coverage",
             "title": "Measure Our Detection Coverage",
@@ -2795,6 +2863,8 @@
             "escalation",
             "playbooks"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "triage-a-queue-of-alerts",
             "title": "Triage a Queue of Alerts",
@@ -2876,6 +2946,8 @@
             "hunt documentation",
             "turning hunts into detections"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "run-a-small-threat-hunt",
             "title": "Run a Small Threat Hunt",
@@ -2957,6 +3029,8 @@
             "enrichment",
             "metrics"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "design-a-phishing-playbook",
             "title": "Design a Phishing Playbook",
@@ -3034,6 +3108,8 @@
             "regular expressions",
             "parsing logs"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "summarise-failed-logins-with-a-script",
             "title": "Summarise Failed Logins with a Script",
@@ -3120,6 +3196,8 @@
             "remediation",
             "verification"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "set-up-a-patch-cycle",
             "title": "Set Up a Patch Cycle",
@@ -3201,6 +3279,8 @@
             "false positives",
             "reporting"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "run-and-read-a-scan-report",
             "title": "Run and Read a Scan Report",
@@ -3282,6 +3362,8 @@
             "CISA KEV",
             "exposure and context"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "prioritise-200-findings",
             "title": "Prioritise 200 Findings",
@@ -3367,6 +3449,8 @@
             "authentication flaws",
             "defensive testing"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "review-an-app-against-the-owasp-top-10",
             "title": "Review an App Against the OWASP Top 10",
@@ -3448,6 +3532,8 @@
             "SAST and DAST",
             "security requirements"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "add-security-to-our-release-process",
             "title": "Add Security to Our Release Process",
@@ -3533,6 +3619,8 @@
             "input validation",
             "rate limiting"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "harden-the-customer-portal",
             "title": "Harden the Customer Portal",
@@ -3618,6 +3706,8 @@
             "reading a report",
             "remediation"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "commission-and-use-a-penetration-test",
             "title": "Commission and Use a Penetration Test",
@@ -3703,6 +3793,8 @@
             "third-party code",
             "package trust"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "respond-to-a-leaked-api-key",
             "title": "Respond to a Leaked API Key",
@@ -3797,6 +3889,8 @@
             "GPO security",
             "AD monitoring"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "reduce-active-directory-risk",
             "title": "Reduce Active Directory Risk",
@@ -3878,6 +3972,8 @@
             "session recording",
             "break-glass accounts"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "control-administrator-access",
             "title": "Control Administrator Access",
@@ -3963,6 +4059,8 @@
             "handling rules",
             "retention"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "classify-the-company-s-data",
             "title": "Classify the Company's Data",
@@ -4048,6 +4146,8 @@
             "HSM and KMS",
             "certificate management"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "plan-encryption-for-customer-data",
             "title": "Plan Encryption for Customer Data",
@@ -4133,6 +4233,8 @@
             "landing zones",
             "cloud threats"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "secure-a-first-cloud-workload",
             "title": "Secure a First Cloud Workload",
@@ -4214,6 +4316,8 @@
             "cloud audit logs",
             "alerts"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "lock-down-cloud-permissions",
             "title": "Lock Down Cloud Permissions",
@@ -4299,6 +4403,8 @@
             "secrets",
             "network policy"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "review-a-container-deployment",
             "title": "Review a Container Deployment",
@@ -4380,6 +4486,8 @@
             "restore testing",
             "RTO and RPO"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "make-backups-ransomware-safe",
             "title": "Make Backups Ransomware-Safe",
@@ -4474,6 +4582,8 @@
             "containment",
             "lessons learned"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "write-the-incident-response-plan",
             "title": "Write the Incident Response Plan",
@@ -4559,6 +4669,8 @@
             "eradication",
             "recovery"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "contain-a-compromised-account",
             "title": "Contain a Compromised Account",
@@ -4644,6 +4756,8 @@
             "memory",
             "write blockers"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "preserve-evidence-from-a-laptop",
             "title": "Preserve Evidence from a Laptop",
@@ -4729,6 +4843,8 @@
             "safe handling",
             "reporting"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "triage-a-suspicious-attachment",
             "title": "Triage a Suspicious Attachment",
@@ -4814,6 +4930,8 @@
             "recovery",
             "communication"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "run-a-ransomware-response",
             "title": "Run a Ransomware Response",
@@ -4899,6 +5017,8 @@
             "failover",
             "exercises"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "write-a-recovery-plan-for-one-system",
             "title": "Write a Recovery Plan for One System",
@@ -4984,6 +5104,8 @@
             "root cause",
             "executive reporting"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "reconstruct-an-incident-timeline",
             "title": "Reconstruct an Incident Timeline",
@@ -5069,6 +5191,8 @@
             "after-action reviews",
             "improvement tracking"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "run-a-tabletop-exercise",
             "title": "Run a Tabletop Exercise",
@@ -5163,6 +5287,8 @@
             "treatment options",
             "risk appetite"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "build-a-risk-register",
             "title": "Build a Risk Register",
@@ -5248,6 +5374,8 @@
             "SOC 2",
             "audit evidence"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "prepare-for-a-compliance-audit",
             "title": "Prepare for a Compliance Audit",
@@ -5333,6 +5461,8 @@
             "positive reporting culture",
             "onboarding"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "launch-an-awareness-programme",
             "title": "Launch an Awareness Programme",
@@ -5418,6 +5548,8 @@
             "shared access",
             "offboarding"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "assess-a-new-vendor",
             "title": "Assess a New Vendor",
@@ -5503,6 +5635,8 @@
             "incident reports",
             "presenting risk"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "report-security-to-the-board",
             "title": "Report Security to the Board",
@@ -5588,6 +5722,8 @@
             "interview preparation",
             "continuing learning"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "plan-your-first-security-role",
             "title": "Plan Your First Security Role",

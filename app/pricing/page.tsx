@@ -1,0 +1,181 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { PageHeader } from "@/components/journey/page-header";
+import { PRO_PLAN, pathOffers, simulationCounts } from "@/lib/pricing";
+
+export const metadata: Metadata = {
+  title: "Pricing",
+  description: `Start free with phase 1 of every learning path. ${PRO_PLAN.name} is ${PRO_PLAN.monthly} a month or ${PRO_PLAN.yearly} a year for every path, simulation and the Interview Academy.`,
+  alternates: { canonical: "/pricing" },
+};
+
+const focusRing =
+  "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+function Feature({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="flex gap-2.5 text-sm leading-6 text-foreground">
+      <Check className="mt-1 h-4 w-4 shrink-0 text-accent" strokeWidth={1.75} aria-hidden="true" />
+      <span>{children}</span>
+    </li>
+  );
+}
+
+export default function PricingPage() {
+  const offers = pathOffers();
+  const sims = simulationCounts();
+  const freeModules = offers.reduce((sum, offer) => sum + offer.free, 0);
+  const totalModules = offers.reduce((sum, offer) => sum + offer.total, 0);
+  const publishedModules = offers.reduce((sum, offer) => sum + offer.published, 0);
+
+  const faq = [
+    {
+      question: "When can I subscribe to Pro?",
+      answer: `Pro opens on ${PRO_PLAN.opens}, when CyberDrill launches. Until then you can use the site for free while we finish building it.`,
+    },
+    {
+      question: "Is there a free trial?",
+      answer: "There is no trial. Instead, phase 1 of every path is free with a free account, so you can try each path before you pay.",
+    },
+    {
+      question: "Can I cancel?",
+      answer: "Yes, at any time from your account. Pro stays active until the end of the month or year you have paid for, and then your account returns to the free plan. Payments are not refunded.",
+    },
+    {
+      question: "Monthly or yearly?",
+      answer: `Yearly is ${PRO_PLAN.yearly}, about ${PRO_PLAN.yearlyPerMonth} a month: ${PRO_PLAN.yearlySaving} less than twelve monthly payments. Both include exactly the same things.`,
+    },
+    {
+      question: "Are taxes included?",
+      answer: "Prices are in US dollars. Depending on where you live, sales tax or VAT may be added at checkout.",
+    },
+    {
+      question: "Who handles my payment?",
+      answer: "Payments are processed by Stripe on its secure checkout page. CyberDrill never sees or stores your card details.",
+    },
+    {
+      question: "What if a module is not written yet?",
+      answer: `New modules are published every week. Today ${publishedModules} of the ${totalModules} planned modules have lessons; the rest are marked Coming Soon, and Pro includes each one as soon as it is published.`,
+    },
+  ];
+
+  return (
+    <div className="space-y-14">
+      <PageHeader
+        eyebrow="Pricing"
+        title="Start free. Go Pro for every path."
+        description="Phase 1 of every learning path is free with an account. One simple plan unlocks everything else."
+      />
+
+      <section aria-label="Plans" className="grid gap-5 md:grid-cols-2">
+        <article className="flex flex-col rounded-xl border border-line bg-surface p-6 shadow-sm">
+          <h2 className="text-lg font-semibold">Free</h2>
+          <p className="mt-3 text-4xl font-semibold tracking-tight">$0</p>
+          <p className="mt-1 text-sm text-muted">With a free account</p>
+          <ul className="mt-6 flex-1 space-y-2.5">
+            <Feature>
+              Phase 1 of all {offers.length} learning paths: {freeModules} modules
+            </Feature>
+            <Feature>Their lessons, diagrams and IT-ticket projects</Feature>
+            {sims.free ? <Feature>The {sims.free} working Windows Server simulations in those modules</Feature> : null}
+            <Feature>Your progress tracked as you learn</Feature>
+          </ul>
+          <Link
+            href="/signup"
+            className={`mt-7 inline-flex h-11 items-center justify-center rounded-lg border border-line bg-background px-4 text-sm font-semibold text-foreground hover:bg-raised motion-safe:transition-colors ${focusRing}`}
+          >
+            Create a free account
+          </Link>
+        </article>
+
+        <article className="flex flex-col rounded-xl border-2 border-accent bg-surface p-6 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">{PRO_PLAN.name}</h2>
+            <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-accent">Opens {PRO_PLAN.opensShort}</span>
+          </div>
+          <p className="mt-3 text-4xl font-semibold tracking-tight">
+            {PRO_PLAN.monthly}
+            <span className="text-base font-medium text-muted"> / month</span>
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            or {PRO_PLAN.yearly} / year, about {PRO_PLAN.yearlyPerMonth} a month (save {PRO_PLAN.yearlySaving})
+          </p>
+          <ul className="mt-6 flex-1 space-y-2.5">
+            <Feature>Everything in Free</Feature>
+            <Feature>
+              Every module of every path: {totalModules} planned, {publishedModules} published so far, with more every week
+            </Feature>
+            <Feature>
+              {sims.total > sims.free ? `All ${sims.total} working Windows Server simulations, and new ones as they are built` : "Every Windows Server simulation as it is built"}
+            </Feature>
+            <Feature>The Interview Academy</Feature>
+            <Feature>Cancel anytime</Feature>
+          </ul>
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className="mt-7 inline-flex h-11 cursor-not-allowed items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-accent opacity-60 shadow-sm"
+          >
+            Available {PRO_PLAN.opensShort}
+          </button>
+        </article>
+      </section>
+
+      <section aria-labelledby="paths-heading" className="space-y-4">
+        <h2 id="paths-heading" className="text-xl font-semibold tracking-tight">
+          What each path includes
+        </h2>
+        <div className="overflow-x-auto rounded-lg border border-line">
+          <table className="w-full min-w-[560px] border-collapse text-sm">
+            <thead className="bg-surface text-left text-muted">
+              <tr>
+                <th scope="col" className="px-4 py-3 font-medium">
+                  Path
+                </th>
+                <th scope="col" className="px-4 py-3 font-medium">
+                  Free
+                </th>
+                <th scope="col" className="px-4 py-3 font-medium">
+                  Pro
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {offers.map((offer) => (
+                <tr key={offer.slug} className="border-t border-line">
+                  <th scope="row" className="px-4 py-3 text-left font-semibold">
+                    <Link href={`/path/${offer.slug}`} className={`hover:text-accent ${focusRing}`}>
+                      {offer.title}
+                    </Link>
+                  </th>
+                  <td className="px-4 py-3 text-muted">
+                    {offer.free} modules <span className="block text-xs">{offer.freeTitle}</span>
+                  </td>
+                  <td className="px-4 py-3 text-muted">
+                    All {offer.total} modules <span className="block text-xs">{offer.published} published so far</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="pricing-faq-heading" className="max-w-3xl space-y-5">
+        <h2 id="pricing-faq-heading" className="text-xl font-semibold tracking-tight">
+          Questions
+        </h2>
+        <dl className="space-y-5">
+          {faq.map((item) => (
+            <div key={item.question}>
+              <dt className="font-semibold">{item.question}</dt>
+              <dd className="mt-1 text-sm leading-6 text-muted">{item.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </div>
+  );
+}

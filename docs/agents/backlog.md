@@ -37,15 +37,21 @@ Everything the launch needs that only the owner can do or approve, built by the 
 - [x] No free trial and no launch offer: the free tier is the trial (decided 2026-12-16).
 - [x] Free tier: phase 1 of every path (its lessons, diagrams, projects and simulations) is free; everything after phase 1 needs Pro (decided 2026-12-16).
 - [x] Payment provider: Stripe Managed Payments, so Stripe is the seller of record and handles sales tax, VAT, fraud and chargebacks; checkout uses Stripe's hosted Checkout (decided 2026-12-16).
+- [x] A free account is needed for everything: visitors see the path and module outlines, and reading a lesson or opening a project asks them to sign up (decided 2026-12-16).
+- [x] The Interview Academy is all Pro (decided 2026-12-16).
+- [x] Refunds: cancel anytime, no refunds; Pro stays active until the end of the period already paid (decided 2026-12-16).
 - [ ] Open the Stripe account, turn on Managed Payments (Stripe reviews the business), and keep the test and live keys out of the repository.
 
 **Payments and subscriptions (by Fri Jan 15)**
-- [ ] Pricing page: CyberDrill Pro at $9.99 a month or $99 a year, what it includes, and what is free.
-- [ ] Mark each module free or Pro in every curriculum (`"tier"`): phase 1 free, everything after it Pro.
+- [x] Pricing page: CyberDrill Pro at $9.99 a month or $99 a year, what it includes, and what is free. Its Pro button says "Available Jan 18" until checkout works.
+- [x] Mark each module free or Pro in every curriculum (`"tier"`): phase 1 free, everything after it Pro.
+- [ ] Sign-in gate: lessons and projects ask visitors to create a free account; path and module outlines stay public.
 - [ ] Checkout: from the pricing page or sign-up to a paid subscription, using the provider's hosted checkout.
 - [ ] Subscription records: the provider's webhooks keep each account's plan, status and renewal date in Supabase.
 - [ ] Paywall on paid lessons, with an honest preview and an upgrade prompt.
 - [ ] Paywall on paid simulations and projects.
+- [ ] Paywall on the Interview Academy (all Pro).
+- [ ] Pricing page: turn the Pro button into checkout once Stripe works.
 - [ ] Billing in the account: see the plan, change the card, cancel (the provider's customer portal).
 - [ ] Emails for a new subscription, a receipt and a failed payment (from the provider or Supabase).
 - [ ] Tests for free, paid, cancelled and past-due accounts, in the provider's test mode.

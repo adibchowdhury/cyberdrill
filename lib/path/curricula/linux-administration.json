@@ -22,6 +22,8 @@
             "servers",
             "package families"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "pick-a-distribution-for-a-small-office-server",
             "title": "Pick a Distribution for a Small Office Server",
@@ -103,6 +105,8 @@
             "snapshots",
             "SSH access"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "stand-up-a-training-lab-vm",
             "title": "Stand Up a Training Lab VM",
@@ -186,6 +190,8 @@
             "history",
             "tab completion"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "gather-a-system-fact-sheet",
             "title": "Gather a System Fact Sheet",
@@ -268,6 +274,8 @@
             "find",
             "symbolic links"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "map-the-server-directory-layout",
             "title": "Map the Server Directory Layout",
@@ -352,6 +360,8 @@
             "less",
             "wildcards"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "organise-a-shared-project-folder",
             "title": "Organise a Shared Project Folder",
@@ -435,6 +445,8 @@
             "tldr",
             "reading synopses"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "learn-an-unfamiliar-tool-from-its-documentation",
             "title": "Learn an Unfamiliar Tool From Its Documentation",
@@ -516,6 +528,8 @@
             "saving and quitting",
             "editing config files safely"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "fix-a-broken-configuration-file",
             "title": "Fix a Broken Configuration File",
@@ -600,6 +614,8 @@
             "wc",
             "cut"
           ],
+          "launch": true,
+          "tier": "free",
           "project": {
             "slug": "find-the-noisiest-hosts-in-a-log",
             "title": "Find the Noisiest Hosts in a Log",
@@ -691,6 +707,8 @@
             "groupadd",
             "UID and GID"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "onboard-and-offboard-staff-accounts",
             "title": "Onboard and Offboard Staff Accounts",
@@ -774,6 +792,8 @@
             "octal and symbolic modes",
             "directories"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "secure-a-shared-team-directory",
             "title": "Secure a Shared Team Directory",
@@ -857,6 +877,8 @@
             "getfacl",
             "setfacl"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "build-a-collaboration-folder-with-inheritance",
             "title": "Build a Collaboration Folder With Inheritance",
@@ -939,6 +961,8 @@
             "least privilege",
             "su"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "delegate-limited-admin-rights-to-support-staff",
             "title": "Delegate Limited Admin Rights to Support Staff",
@@ -1021,6 +1045,8 @@
             "repositories",
             "updates"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "install-and-maintain-the-web-stack",
             "title": "Install and Maintain the Web Stack",
@@ -1103,6 +1129,8 @@
             "nice",
             "background jobs"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "stop-a-runaway-process",
             "title": "Stop a Runaway Process",
@@ -1185,6 +1213,8 @@
             "dependencies",
             "journalctl"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "run-an-internal-app-as-a-service",
             "title": "Run an Internal App as a Service",
@@ -1268,6 +1298,8 @@
             "logrotate",
             "log levels"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "investigate-failed-logins-and-control-log-growth",
             "title": "Investigate Failed Logins and Control Log Growth",
@@ -1350,6 +1382,8 @@
             "anacron",
             "environment"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "automate-a-nightly-cleanup-and-report",
             "title": "Automate a Nightly Cleanup and Report",
@@ -1441,6 +1475,8 @@
             "parted",
             "partition tables"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "add-a-data-disk-to-a-server",
             "title": "Add a Data Disk to a Server",
@@ -1523,6 +1559,8 @@
             "/etc/fstab",
             "UUIDs"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "mount-the-new-data-disk-permanently",
             "title": "Mount the New Data Disk Permanently",
@@ -1605,6 +1643,8 @@
             "resize2fs",
             "xfs_growfs"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "grow-a-full-volume-without-downtime",
             "title": "Grow a Full Volume Without Downtime",
@@ -1688,6 +1728,8 @@
             "swapon",
             "failed disk replacement"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "recover-from-a-failed-disk-in-a-mirror",
             "title": "Recover From a Failed Disk in a Mirror",
@@ -1770,6 +1812,8 @@
             "systemd targets",
             "rescue mode"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "recover-a-server-that-will-not-boot-to-multi-user",
             "title": "Recover a Server That Will Not Boot to Multi-User",
@@ -1852,6 +1896,8 @@
             "lspci",
             "lsusb"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "diagnose-a-misbehaving-network-card",
             "title": "Diagnose a Misbehaving Network Card",
@@ -1934,6 +1980,8 @@
             "restore testing",
             "3-2-1"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "set-up-and-prove-a-nightly-backup",
             "title": "Set Up and Prove a Nightly Backup",
@@ -2016,6 +2064,8 @@
             "quotas",
             "ncdu"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "find-what-filled-the-disk",
             "title": "Find What Filled the Disk",
@@ -2107,6 +2157,8 @@
             "interfaces",
             "routes"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "give-a-server-a-static-address",
             "title": "Give a Server a Static Address",
@@ -2189,6 +2241,8 @@
             "dig",
             "hostnamectl"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "fix-an-application-that-cannot-resolve-a-name",
             "title": "Fix an Application That Cannot Resolve a Name",
@@ -2271,6 +2325,8 @@
             "known_hosts",
             "port forwarding"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "enable-secure-remote-access",
             "title": "Enable Secure Remote Access",
@@ -2353,6 +2409,8 @@
             "PermitRootLogin",
             "fail2ban"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "move-ssh-to-key-only-access",
             "title": "Move SSH to Key-Only Access",
@@ -2435,6 +2493,8 @@
             "ports and services",
             "rich rules"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "open-only-what-the-web-server-needs",
             "title": "Open Only What the Web Server Needs",
@@ -2517,6 +2577,8 @@
             "timedatectl",
             "timezones"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "fix-clock-drift-across-servers",
             "title": "Fix Clock Drift Across Servers",
@@ -2599,6 +2661,8 @@
             "document root",
             "logs"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "host-the-company-website",
             "title": "Host the Company Website",
@@ -2681,6 +2745,8 @@
             "mount options",
             "permissions"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "share-a-folder-with-mixed-clients",
             "title": "Share a Folder With Mixed Clients",
@@ -2763,6 +2829,8 @@
             "mtr",
             "nc"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "find-why-a-service-is-unreachable",
             "title": "Find Why a Service Is Unreachable",
@@ -2853,6 +2921,8 @@
             "hardening baseline",
             "unneeded services"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "harden-a-fresh-server-to-a-baseline",
             "title": "Harden a Fresh Server to a Baseline",
@@ -2935,6 +3005,8 @@
             "restorecon",
             "audit2allow"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "fix-a-web-app-blocked-by-selinux",
             "title": "Fix a Web App Blocked by SELinux",
@@ -3017,6 +3089,8 @@
             "Ubuntu",
             "confinement"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "confine-a-service-with-apparmor",
             "title": "Confine a Service With AppArmor",
@@ -3099,6 +3173,8 @@
             "MFA",
             "account lockout"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "enforce-a-password-and-lockout-policy",
             "title": "Enforce a Password and Lockout Policy",
@@ -3181,6 +3257,8 @@
             "AIDE",
             "log review"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "detect-changes-to-sensitive-files",
             "title": "Detect Changes to Sensitive Files",
@@ -3263,6 +3341,8 @@
             "livepatch",
             "change windows"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "create-a-patching-routine",
             "title": "Create a Patching Routine",
@@ -3345,6 +3425,8 @@
             "SSH vs TLS",
             "key management"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "encrypt-a-data-volume-and-renew-a-certificate",
             "title": "Encrypt a Data Volume and Renew a Certificate",
@@ -3427,6 +3509,8 @@
             "scoring",
             "remediation"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "scan-a-server-and-fix-the-top-findings",
             "title": "Scan a Server and Fix the Top Findings",
@@ -3518,6 +3602,8 @@
             "quoting",
             "arguments"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "automate-a-server-health-check",
             "title": "Automate a Server Health Check",
@@ -3600,6 +3686,8 @@
             "while",
             "arithmetic"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "bulk-create-accounts-from-a-list",
             "title": "Bulk Create Accounts From a List",
@@ -3682,6 +3770,8 @@
             "getopts",
             "ShellCheck"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "make-a-backup-script-safe-to-run-unattended",
             "title": "Make a Backup Script Safe to Run Unattended",
@@ -3764,6 +3854,8 @@
             "field processing",
             "one-liners"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "summarise-log-data-for-management",
             "title": "Summarise Log Data for Management",
@@ -3846,6 +3938,8 @@
             "argparse",
             "JSON"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "write-a-disk-report-tool",
             "title": "Write a Disk Report Tool",
@@ -3928,6 +4022,8 @@
             "gitignore",
             "config in version control"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "put-server-configuration-under-version-control",
             "title": "Put Server Configuration Under Version Control",
@@ -4010,6 +4106,8 @@
             "idempotency",
             "YAML"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "configure-three-servers-with-one-playbook",
             "title": "Configure Three Servers With One Playbook",
@@ -4092,6 +4190,8 @@
             "vault",
             "galaxy"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "build-a-reusable-web-server-role",
             "title": "Build a Reusable Web Server Role",
@@ -4183,6 +4283,8 @@
             "realmd",
             "Active Directory join"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "join-servers-to-the-company-directory",
             "title": "Join Servers to the Company Directory",
@@ -4265,6 +4367,8 @@
             "ports",
             "rootless"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "run-an-app-in-a-container",
             "title": "Run an App in a Container",
@@ -4347,6 +4451,8 @@
             "networks",
             "image hygiene"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "containerise-a-two-tier-app",
             "title": "Containerise a Two-Tier App",
@@ -4429,6 +4535,8 @@
             "bridges",
             "cloning"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "host-test-vms-on-a-linux-server",
             "title": "Host Test VMs on a Linux Server",
@@ -4511,6 +4619,8 @@
             "images",
             "metadata"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "launch-and-secure-a-cloud-linux-instance",
             "title": "Launch and Secure a Cloud Linux Instance",
@@ -4593,6 +4703,8 @@
             "dump and restore",
             "service tuning"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "install-and-back-up-a-database",
             "title": "Install and Back Up a Database",
@@ -4675,6 +4787,8 @@
             "TLS termination",
             "balancing algorithms"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "balance-traffic-across-two-web-servers",
             "title": "Balance Traffic Across Two Web Servers",
@@ -4761,6 +4875,8 @@
             "nodes",
             "manifests"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "deploy-and-scale-a-simple-app",
             "title": "Deploy and Scale a Simple App",
@@ -4852,6 +4968,8 @@
             "free",
             "load average"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "diagnose-a-slow-linux-server",
             "title": "Diagnose a Slow Linux Server",
@@ -4934,6 +5052,8 @@
             "swappiness",
             "I/O schedulers"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "limit-a-noisy-service",
             "title": "Limit a Noisy Service",
@@ -5016,6 +5136,8 @@
             "thresholds",
             "alert fatigue"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "set-up-basic-server-monitoring",
             "title": "Set Up Basic Server Monitoring",
@@ -5098,6 +5220,8 @@
             "fsck",
             "root password reset"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "recover-a-server-with-a-lost-root-password",
             "title": "Recover a Server With a Lost Root Password",
@@ -5180,6 +5304,8 @@
             "keepalived",
             "runbooks"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "write-and-test-a-recovery-runbook",
             "title": "Write and Test a Recovery Runbook",
@@ -5262,6 +5388,8 @@
             "post-incident review",
             "communication"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "write-a-change-request-and-post-incident-review",
             "title": "Write a Change Request and Post-Incident Review",
@@ -5348,6 +5476,8 @@
             "documentation",
             "interview prep"
           ],
+          "launch": false,
+          "tier": "pro",
           "project": {
             "slug": "deliver-a-production-ready-web-server",
             "title": "Deliver a Production-Ready Web Server",

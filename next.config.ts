@@ -52,7 +52,6 @@ const nextConfig: NextConfig = {
       { source: "/interviews", destination: "/interview-academy", permanent: false },
       { source: "/interviews/:path*", destination: "/interview-academy", permanent: false },
       { source: "/how-it-works", destination: "/", permanent: false },
-      { source: "/pricing", destination: "/", permanent: false },
     ];
   },
   experimental: {
