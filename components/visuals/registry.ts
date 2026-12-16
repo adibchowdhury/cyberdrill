@@ -67,6 +67,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "address-and-port": load(() => import("./address-and-port").then((mod) => mod.AddressAndPort)),
   "certificate-chain": load(() => import("./certificate-chain").then((mod) => mod.CertificateChain)),
   "framework-to-evidence": load(() => import("./framework-to-evidence").then((mod) => mod.FrameworkToEvidence)),
+  "isolated-lab": load(() => import("./isolated-lab").then((mod) => mod.IsolatedLab)),
   "traffic-types": load(() => import("./traffic-types").then((mod) => mod.TrafficTypes)),
   "linux-kernel-stack": load(() => import("./linux-kernel-stack").then((mod) => mod.LinuxKernelStack)),
   "user-kernel-mode": load(() => import("./user-kernel-mode").then((mod) => mod.UserKernelMode)),
