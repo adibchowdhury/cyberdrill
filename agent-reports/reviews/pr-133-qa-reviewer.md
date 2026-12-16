@@ -1,8 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: 6ff15c152a1e575850cd868d5b166aac9d73bd2e
+commit: 579159ac386165d98f52872254c1f11a92ea5b22
 
-- Rules: title, branch and base main OK; one task; description complete. Files are lib/sim/**, the curriculum status flip (project wiring) and the ticked backlog item: all allowed.
-- CI "Lint, test and build" (includes sim tests) passed; mergeable.
-- Code: new driver state is optional (`state.drivers`), and `networkDown`, `noteLookup` and the new cmdlets are no-ops on machines without it, so existing machines and projects are unaffected. pnputil/driverquery are routed from both cmd and PowerShell. 8 new tests cover the new behavior, including the full project and common mistakes.
-- No UI changes, so no accessibility impact.
-- Unverified output formats (pnputil, driverquery) are disclosed in "Unsure about"; for the technical check, not blocking.
+CI passed on this commit. Rules: sim-engineer branch, title, base main, and only lib/sim/** plus the project wiring (status flip in the curriculum JSON) and the backlog tick. New sim behavior (pnputil, driverquery, Get-PnpDevice, Get-WindowsDriver, Win32_PnP* classes, network-down state) is gated on state.drivers so other machines are unchanged, and run-sim-tests.ts adds 7 tests covering the happy path, the common mistakes, and the no-driver-state case. No logic bugs found.

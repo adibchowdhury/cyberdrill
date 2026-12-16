@@ -1,4 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: 82932d2e70d57c0b1011579b2334ed37c289e2d6
+commit: bf6a0786925a315ccf224bd070ef390edcc3416f
 
-CI passed on this commit, including the Diagram standard step and e2e/diagrams.spec.ts. Rules followed (branch, title, base, description). Adds one component built on the shared NetworkMap (title and long description provided, so it inherits its reduced-motion and accessibility handling), registers the id once in components/visuals/registry.ts, embeds it once in the lesson, ticks the backlog. No change to run-diagram-checks.ts or e2e/diagrams.spec.ts, and the id is not used by any other embed.
+No CI result exists on this commit, so I ran it myself on the PR head: npm ci, lint, test:sim (150 passed), test:diagrams (37 diagrams meet the standard) and build all passed. Diagram uses the shared NetworkMap component, which carries the title and text description; the lesson embeds {{visual:dhcp-dora}} and the id is registered. Checks files untouched. Note: GitHub reports this PR as conflicting with main (components/visuals/registry.ts and docs/agents/backlog.md). Not a code defect: the author should rebase on its next run before it can merge.
