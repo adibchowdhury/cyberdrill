@@ -1,6 +1,7 @@
-# [security] working
-started: 2026-12-16T07:47:36Z
-updated: 2026-12-16T07:47:36Z
-task: Choosing which pull requests need security review
+# [security] finished
+started: 2026-12-16T07:47:32Z
+updated: 2026-12-16T07:48:09Z
+finished: 2026-12-16T07:48:09Z
+task: Reviewed 9 PRs (#192-#203)
 
-- 2026-12-16T07:47:36Z Started the run
+- 2026-12-16T07:48:09Z Reviews and run log written
