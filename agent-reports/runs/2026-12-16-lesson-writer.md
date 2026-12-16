@@ -20,3 +20,11 @@ finished: 2026-12-16T02:06:29Z
 
 ## Follow-up 2026-12-16T02:07:05Z
 - PR #139: QA said CHANGES NEEDED (duplicate dns-resolution embed broke e2e test titles). The embed was already removed in b1487e0 on the branch; CI is green on that commit. Waiting for re-review. Lesson: never reuse a registered visual id already embedded in another lesson.
+
+# [lesson-writer] 2026-12-16 did work
+started: 2026-12-16T03:03:34Z
+finished: 2026-12-16T03:10:09Z
+- Rebased PR #72 (module 18, conflicted on the backlog) onto main and force-pushed; its reviews were PASS on the earlier commit, so it needs fresh reviews of the new head.
+- Ideas section empty; picked planned module "Windows module 29: File Server Administration" (module 23 file already exists on main). Opened https://github.com/adibchowdhury/cyberdrill/pull/158. Lint, test:sim, test:diagrams, build pass locally.
+- PR #147 (module 28) has PASS from all three reviewers; nothing to fix.
+- No open requests for lesson-writer.
