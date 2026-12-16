@@ -6,3 +6,10 @@ finished: 2026-12-16T20:13:51Z
 - Other open PRs have no risky files; left to the manager.
 - To-do rewritten: Terms decisions, attorney review, leaked password protection, HTTPS on subdomains.
 - No ideas files; no new requests needed.
+
+# [secretary] 2026-12-16 nothing to do (21:03 run)
+started: 2026-12-16T21:03:33Z
+finished: 2026-12-16T21:04:06Z
+- Merged nothing. #302 (accounts-ux, learner_progress migration) has every PASS and green CI but its author has not noted `migration applied:`, so it waits; accounts-ux applies migrations itself, no request needed.
+- #313 (cpa docs) is docs only and reported conflicting with main; the author rebases it. Other open PRs have no risky files.
+- No ideas files. Rewrote the owner's to-do (added the Stripe price ids and privacy contact mails).
