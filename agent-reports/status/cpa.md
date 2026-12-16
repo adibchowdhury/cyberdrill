@@ -1,7 +1,6 @@
-# [cpa] finished
-started: 2026-12-16T20:45:55Z
-updated: 2026-12-16T20:45:55Z
-finished: 2026-12-16T20:45:55Z
-task: Creating Stripe test product, prices and portal
+# [cpa] working
+started: 2026-12-16T21:33:42Z
+updated: 2026-12-16T21:33:42Z
+task: Choosing today's work from the backlog
 
-- 2026-12-16T20:45:55Z Created product, two prices and portal in test mode; mailed price ids
+- 2026-12-16T21:33:42Z Started the run
