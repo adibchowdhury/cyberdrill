@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: 6ff15c152a1e575850cd868d5b166aac9d73bd2e
+commit: 579159ac386165d98f52872254c1f11a92ea5b22
 
-- Simulator code only (in-memory state, no network, DOM or storage access). Wildcard matching escapes regex characters.
-- No secrets, raw HTML, scripts, external links, auth changes or new dependencies.
+- Simulator code only: no network, DOM or storage use. Passwords are fictional simulator values.

@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 82932d2e70d57c0b1011579b2334ed37c289e2d6
+commit: bf6a0786925a315ccf224bd070ef390edcc3416f
 
-- Static SVG/React diagram; no raw HTML, scripts, storage or network use. No new dependencies.
+- Static SVG/TSX diagram: no dangerouslySetInnerHTML, links, network or storage use; registered in registry.ts.
