@@ -35,12 +35,16 @@ export default function PricingPage() {
       answer: "Very soon: Pro opens as soon as checkout is ready. Until then, a free account includes phase 1 of every path, and the later phases and the Interview Academy are locked.",
     },
     {
+      question: "Does Pro renew automatically?",
+      answer: `Yes. Pro renews automatically every month (${PRO_PLAN.monthly}) or every year (${PRO_PLAN.yearly}), at the price you chose, until you cancel. Cancel before the renewal date to avoid the next charge. You will get a confirmation of your purchase and of any cancellation by email.`,
+    },
+    {
       question: "Is there a free trial?",
       answer: "There is no trial. Instead, phase 1 of every path is free with a free account, so you can try each path before you pay.",
     },
     {
       question: "Can I cancel?",
-      answer: "Yes, at any time from your account. Pro stays active until the end of the month or year you have paid for, and then your account returns to the free plan. Payments are not refunded.",
+      answer: "Yes, at any time online, without contacting anyone. Pro stays active until the end of the month or year you have paid for, and then your account returns to the free plan. Payments are not refunded, except where the law says they must be. See the Terms for the details.",
     },
     {
       question: "Monthly or yearly?",
@@ -112,6 +116,13 @@ export default function PricingPage() {
             <Feature>The Interview Academy</Feature>
             <Feature>Cancel anytime</Feature>
           </ul>
+          <p className="mt-4 text-xs leading-5 text-muted">
+            Renews automatically each month or year until you cancel. Cancel anytime online; no refunds except where required by law. By subscribing you agree to the{" "}
+            <Link href="/terms" className={`underline hover:text-foreground ${focusRing}`}>
+              Terms
+            </Link>
+            .
+          </p>
           <button
             type="button"
             disabled
