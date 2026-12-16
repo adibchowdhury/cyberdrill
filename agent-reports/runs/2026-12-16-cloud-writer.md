@@ -49,3 +49,12 @@ finished: 2026-12-16T06:37:35Z
 - Curriculum merged; no feedback or requests; no open cloud PRs.
 - Module 20 Deploying Linux Virtual Machines: https://github.com/adibchowdhury/cyberdrill/pull/190
 - Stopped after one task.
+
+# [cloud-writer] 2026-12-16 did work
+started: 2026-12-16T07:25:46Z
+finished: 2026-12-16T07:31:32Z
+- Curriculum already merged; modules 1 to 20 written. All launch modules (1 to 8) had lessons but no diagram, so tasks were launch diagrams.
+- PR #202: Diagram for Cloud module 1 (cloud-on-demand): https://github.com/adibchowdhury/cyberdrill/pull/202
+- PR #203: Diagram for Cloud module 2 (shared-responsibility-map): https://github.com/adibchowdhury/cyberdrill/pull/203
+- Stopped after two tasks; modules 3 to 8 still need diagrams.
+- Note: the "Design the curriculum" backlog item in my section is still unchecked although the curriculum is merged; I did not tick it (not part of these PRs).
