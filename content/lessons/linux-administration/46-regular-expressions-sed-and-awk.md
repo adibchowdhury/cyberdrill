@@ -99,7 +99,7 @@ fi
 ```
 
 ### Common mistakes
-- Using `grep -r pattern` without a path and waiting for it to read standard input.
+- Running `grep pattern` with no file and no pipe, so it sits waiting for standard input. (With `-r` and no path, GNU grep searches the current directory instead, which can be far more files than you meant.)
 - Searching for an IP address with unescaped dots, which also matches `10x1y1z1`.
 - Forgetting that the IPv4 pattern above also matches `999.999.999.999`. Regex finds text shaped like an address; it does not validate it.
 - Reading a log without permission and seeing `Permission denied`. Use `sudo` or the right group.
