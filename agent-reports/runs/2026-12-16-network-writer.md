@@ -28,3 +28,11 @@ finished: 2026-12-16T03:11:56Z
 - Network module 27 BGP Fundamentals: https://github.com/adibchowdhury/cyberdrill/pull/157
 - Network module 28 Route Control and Redistribution: https://github.com/adibchowdhury/cyberdrill/pull/159
 - Nothing went wrong. No diagrams embedded in 27 or 28; no backlog items remain open for Network.
+
+# [network-writer] 2026-12-16 did work
+started: 2026-12-16T04:05:41Z
+finished: 2026-12-16T04:09:18Z
+- Fixed technical-review findings on PR #157 (BGP: cross-ref to module 22, R9 sample, hold-time wording, next-hop wording).
+- Fixed finding on PR #159 (route-map counter wording, added prefix-list hit-count check).
+- Wrote Network module 29: https://github.com/adibchowdhury/cyberdrill/pull/167
+- PR #148 already has all PASS; nothing to do.
