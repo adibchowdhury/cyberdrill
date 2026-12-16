@@ -53,7 +53,7 @@ sudo passwd -S root
 `sudo` runs one command with the privileges of another user, root by default. `su` switches to another user's account entirely.
 
 ### Key ideas
-- `sudo command` asks for **your own** password, not root's, then runs the command as root. After a successful check you are not asked again for a short time (5 minutes by default, set by `timestamp_timeout`).
+- `sudo command` asks for **your own** password, not root's, then runs the command as root. After a successful check you are not asked again for a short time (set by `timestamp_timeout`: 5 minutes in upstream sudo and on RHEL-family systems, 15 minutes on Debian and Ubuntu; `sudo -V` shows the value on your machine).
 - `sudo -u alice command` runs the command as the user `alice` instead of root.
 - `sudo -l` lists what you are allowed to run. It is the first thing to check when a command is refused.
 - `sudo -i` starts a root login shell and `sudo -s` starts a root shell with your environment. Both give a long-lived root session, so use them sparingly and exit when done.
