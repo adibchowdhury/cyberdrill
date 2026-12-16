@@ -1,4 +1,5 @@
 import { topologyStatement } from "./adtopology";
+import { clockOffset, restartTimeService, timeStatement } from "./timesync";
 import { dhcpStatement } from "./dhcp";
 import { fileServicesStatement } from "./fileservices";
 import { dnsStatement } from "./dns";
@@ -271,6 +272,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
     const policy = groupPolicyStatement(state, statement, ctx.now.toISOString());
     if (policy) return { state: policy.state, cwd: ctx.cwd, lines: policy.lines, actions: [] };
   }
+  if (state.time) {
+    const timed = timeStatement(state, statement, ctx.now.toISOString());
+    if (timed) return { state: timed.state, cwd: ctx.cwd, lines: timed.lines, actions: [] };
+  }
   if (state.topology) {
     const routed = topologyStatement(state, statement, ctx.now.toISOString());
     if (routed) return { state: routed.state, cwd: ctx.cwd, lines: routed.lines, actions: [], confirm: routed.confirm, restart: routed.restart };
@@ -426,7 +431,7 @@ function dispatch(
       return idle([`${state.hostname.toLowerCase()}\\administrator`]);
     case "get-date":
       return idle([
-        ctx.now.toLocaleString("en-US", {
+        new Date(ctx.now.getTime() + clockOffset(state) * 1000).toLocaleString("en-US", {
           weekday: "long",
           year: "numeric",
           month: "long",
@@ -569,7 +574,8 @@ function commandWithActions(
       if (command === "stop-service") return { state: stopService(state, service.name), cwd: ctx.cwd, lines: [], actions: [] };
       const base = command === "restart-service" ? stopService(state, service.name) : state;
       const result = startService(base, service.name);
-      return { state: result.state, cwd: ctx.cwd, lines: result.failure ? psStartFailure(service) : [], actions: [] };
+      const started = !result.failure && /^w32time$/i.test(service.name) ? restartTimeService(result.state) : result.state;
+      return { state: started, cwd: ctx.cwd, lines: result.failure ? psStartFailure(service) : [], actions: [] };
     }
     case "set-service": {
       const name = takeOne(parsed, ["name"], 0);

@@ -181,7 +181,7 @@ Taken by security (Rosa): the security of the site's own code. Dependencies are 
 - [x] Windows module 30 project (Centralize the Office Printers): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [ ] Windows module 31 project (Issue Certificates for Internal Services): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [ ] Windows module 32 project (Host the Company Intranet): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [ ] Windows module 35 project (Fix Time Drift Breaking Logons): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 35 project (Fix Time Drift Breaking Logons): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 
 All of these are in the launch. If a project cannot be done honestly in the simulator, say so in your run log and skip it; never fake a check.
 

@@ -16,6 +16,7 @@ import { createDnsFaultServer } from "./machines/dns-fault-server";
 import { createWorkstationPolicyServer } from "./machines/workstation-policy-server";
 import { createPrintFileServer } from "./machines/print-file-server";
 import { createPrintServer } from "./machines/print-server";
+import { createTimeDriftDc } from "./machines/time-drift-dc";
 import { effectiveAccess } from "./sharing";
 import { createInventoryServer } from "./machines/inventory-server";
 import { createFrontDeskPc } from "./machines/front-desk-pc";
@@ -4659,6 +4660,109 @@ test("the print server's state survives a page reload", () => {
   assert.equal(psTasks(restored).deploy, true);
 });
 
+
+const TD_PROJECT = ["windows-administration", "windows-server-infrastructure", "time-synchronization", "fix-time-drift-breaking-logons"] as const;
+
+function tdTasks(state: MachineState) {
+  return taskStates(findSimProject(...TD_PROJECT)!, state);
+}
+
+const TD_PDC = ['w32tm /config /manualpeerlist:"pool.ntp.org,0x8" /syncfromflags:manual /reliable:yes /update', "w32tm /resync"];
+const TD_MEMBERS = [
+  "w32tm /config /computer:HQ-FS01 /syncfromflags:domhier /update",
+  "w32tm /resync /computer:HQ-FS01 /rediscover",
+  "w32tm /config /computer:ACC-PC07 /syncfromflags:domhier /update",
+  "w32tm /resync /computer:ACC-PC07 /rediscover",
+];
+
+test("time drift project starts broken: the PDC and its members disagree", () => {
+  const state = createTimeDriftDc();
+  assert.equal(state.hostname, "HQ-DC01");
+  assert.deepEqual(tdTasks(state), { diagnose: false, pdc: false, members: false, skew: false });
+  assert.equal(findSimProject(...TD_PROJECT)!.tasks.length, 4);
+});
+
+test("w32tm /query shows the source and status of this and other computers", () => {
+  const state = createTimeDriftDc();
+  assert.equal(run(state, "cmd", "w32tm /query /source").text.trim(), "Local CMOS Clock");
+  assert.match(run(state, "ps", "w32tm /query /status").text, /Source: Local CMOS Clock/);
+  assert.match(run(state, "ps", "w32tm /query /status").text, /Stratum: 1/);
+  assert.match(run(state, "cmd", "w32tm /query /source /computer:HQ-FS01").text, /timesrv\.old-office\.local,0x8/);
+  assert.match(run(state, "cmd", "w32tm /query /source /computer:ACC-PC07").text, /HQ-DC01\.harborline\.local/);
+  assert.match(run(state, "cmd", "w32tm /query /configuration").text, /Type: NT5DS/);
+  assert.match(run(state, "cmd", "w32tm /query /source /computer:NOPE").text, /RPC server is unavailable/);
+  assert.match(run(state, "cmd", "w32tm /bogus").text, /w32tm \[/);
+});
+
+test("w32tm /monitor and /stripchart show the offsets and tick the diagnosis", () => {
+  const state = createTimeDriftDc();
+  const monitor = run(state, "cmd", "w32tm /monitor");
+  assert.match(monitor.text, /HQ-DC01\.harborline\.local \*\*\* PDC \*\*\*/);
+  assert.match(monitor.text, /HQ-FS01\.harborline\.local\[10\.20\.30\.20:123\]/);
+  assert.match(monitor.text, /-1200\.0000000s|-1200\.0000000s offset/);
+  assert.equal(tdTasks(monitor.state).diagnose, true);
+  const chart = run(state, "ps", "w32tm /stripchart /computer:HQ-FS01 /samples:3 /dataonly");
+  assert.match(chart.text, /Tracking HQ-FS01/);
+  assert.equal(chart.text.split("\n").filter((line) => /, [+-]\d+\.\d{7}s$/.test(line)).length, 3);
+  assert.equal(tdTasks(chart.state).diagnose, true);
+  assert.match(run(state, "ps", "w32tm /stripchart /computer:nosuchhost.example /samples:1").text, /host not found/);
+});
+
+test("a learner fixes the PDC, the members and the skew", () => {
+  const state = runLines(createTimeDriftDc(), ["w32tm /monitor", ...TD_PDC, ...TD_MEMBERS]);
+  assert.deepEqual(tdTasks(state), { diagnose: true, pdc: true, members: true, skew: true });
+  assert.match(run(state, "cmd", "w32tm /query /source").text, /pool\.ntp\.org,0x8/);
+  assert.match(run(state, "cmd", "w32tm /query /source /computer:HQ-FS01").text, /HQ-DC01\.harborline\.local/);
+  assert.match(run(state, "cmd", "w32tm /monitor").text, /\+00\.0000000s offset/);
+  const restored = JSON.parse(JSON.stringify(state)) as MachineState;
+  assert.deepEqual(tdTasks(restored), { diagnose: true, pdc: true, members: true, skew: true });
+});
+
+test("time drift mistakes: syncing members before the PDC, wrong computer, missing /update and flags", () => {
+  const early = runLines(createTimeDriftDc(), [...TD_MEMBERS, ...TD_PDC]);
+  // The members copied the PDC's wrong clock before it was fixed, so a second resync is needed.
+  assert.equal(tdTasks(early).members, true);
+  assert.equal(tdTasks(early).skew, false);
+  assert.equal(tdTasks(runLines(early, TD_MEMBERS.filter((line) => line.includes("/resync")))).skew, true);
+  // Members given the pool directly are in sync with real time but are not on the hierarchy.
+  const direct = runLines(createTimeDriftDc(), [...TD_PDC, 'w32tm /config /computer:HQ-FS01 /manualpeerlist:"pool.ntp.org,0x8" /syncfromflags:manual /update', "w32tm /resync /computer:HQ-FS01", "w32tm /config /computer:ACC-PC07 /syncfromflags:domhier /update", "w32tm /resync /computer:ACC-PC07"]);
+  assert.equal(tdTasks(direct).members, false);
+  assert.equal(tdTasks(direct).skew, true);
+  // Configuring the PDC without /update changes the registry but not the running service.
+  const noUpdate = run(createTimeDriftDc(), "cmd", 'w32tm /config /manualpeerlist:"pool.ntp.org,0x8" /syncfromflags:manual /reliable:yes');
+  assert.equal(tdTasks(noUpdate.state).pdc, false);
+  assert.match(run(noUpdate.state, "cmd", "w32tm /query /configuration").text, /NtpServer: pool\.ntp\.org,0x8/);
+  assert.match(run(noUpdate.state, "cmd", "w32tm /query /source").text, /Local CMOS Clock/);
+  const restarted = run(noUpdate.state, "ps", "Restart-Service w32time");
+  assert.match(run(restarted.state, "cmd", "w32tm /query /source").text, /pool\.ntp\.org/);
+  // Forgetting /reliable:yes, or pointing at a server that does not answer, does not complete the task.
+  const unreliable = run(createTimeDriftDc(), "cmd", 'w32tm /config /manualpeerlist:"pool.ntp.org,0x8" /syncfromflags:manual /update');
+  assert.equal(tdTasks(unreliable.state).pdc, false);
+  const dead = runLines(createTimeDriftDc(), ['w32tm /config /manualpeerlist:"ntp.nowhere.local,0x8" /syncfromflags:manual /reliable:yes /update']);
+  assert.equal(tdTasks(dead).pdc, false);
+  assert.match(run(dead, "cmd", "w32tm /resync").text, /no time data was available/);
+  // A manual peer list without /syncfromflags:manual leaves the type alone.
+  const noFlag = run(createTimeDriftDc(), "cmd", 'w32tm /config /manualpeerlist:"pool.ntp.org,0x8" /reliable:yes /update');
+  assert.equal(tdTasks(noFlag.state).pdc, false);
+  assert.match(run(createTimeDriftDc(), "cmd", "w32tm /config /syncfromflags:bogus").text, /parameter is incorrect/);
+});
+
+test("w32tm needs the Windows Time service to be running on this computer", () => {
+  const stopped = run(createTimeDriftDc(), "ps", "Stop-Service w32time").state;
+  assert.match(run(stopped, "cmd", "w32tm /resync").text, /service has not been started/);
+  assert.match(run(stopped, "cmd", "w32tm /query /status").text, /service has not been started/);
+  assert.match(run(stopped, "cmd", "w32tm /resync /computer:HQ-FS01").text, /command completed successfully|no time data/);
+  const started = run(stopped, "ps", "Start-Service w32time").state;
+  assert.match(run(started, "cmd", "w32tm /resync").text, /command completed successfully/);
+});
+
+test("Get-Date on a drifting computer shows its clock, and it is right again after the fix", () => {
+  const state = createTimeDriftDc();
+  const wrong = run(state, "ps", "Get-Date").text;
+  const fixed = run(runLines(state, [...TD_PDC]), "ps", "Get-Date").text;
+  assert.notEqual(wrong, fixed);
+  assert.equal(fixed, run(createStaffDomainController(), "ps", "Get-Date").text);
+});
 
 void Promise.all(pending).then(() => {
   if (process.exitCode) process.exit(process.exitCode);
