@@ -1,4 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: 87847c7a86e3117a2a0e84f38c1ac13df3aecb0b
+commit: 74d6573c8f4005356089c2d3a0d89bb4744b2afa
 
-CI (Lint, test and build, including the diagram standard) passed on this commit. Title, branch and base are correct; description has Task, What changed and Unsure about. Changed files are the diagram component, registry entry and lesson markdown only (allowed); no change to run-diagram-checks.ts or e2e/diagrams.spec.ts. The visual id exists in registry.ts and is embedded in the lesson; code fences balanced. The diagram builds on the shared NetworkMap/frame components, which carry the reduced-motion and labelling handling.
+CI (Lint, test and build, including the diagram standard) passed on this commit. Branch name, title, base main and the Task / What changed / Unsure about description are correct. Changes are limited to the author's diagram file, its registry entry and the lesson markdown; the diagram checks and e2e/diagrams.spec.ts are untouched. The visual id in the lesson exists in registry.ts. The diagram uses the shared NetworkMap component with a title and a text description, which carries the accessibility behavior. Lesson markdown structure matches the curriculum JSON and code fences are closed.

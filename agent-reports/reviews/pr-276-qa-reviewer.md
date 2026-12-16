@@ -1,0 +1,4 @@
+[qa-reviewer] verdict: PASS
+commit: 7e97e5b5e8aefa12bc5c7d291359cce4fb605cf5
+
+CI (Lint, test and build, including test:sim) passed on this commit. Branch name, title, base main and the Task / What changed / Unsure about description are correct. Changes are within the sim-engineer's allowed files (lib/sim/**, the project wiring in the curriculum JSON, the backlog tick). New fileservices.ts (DFSN/FSRM cmdlets) is gated on state.fileServices so existing machines are unaffected; the PowerShell hook falls through when it returns null. sharing.ts adds Set-SmbShare, -FolderEnumerationMode and a Get-SmbShare projection, with errors for invalid values and missing shares. New tests in run-sim-tests.ts cover the new behavior. No UI changes, so no accessibility findings. Project status flipped to available only with a working simulation.
