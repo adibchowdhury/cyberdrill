@@ -117,3 +117,9 @@ started: 2026-12-16T16:03:40Z
 finished: 2026-12-16T16:06:00Z
 - Launch diagram for Windows module 8: https://github.com/adibchowdhury/cyberdrill/pull/271
 - Stopped after one task: no feedback or requests; Ideas empty. Remaining launch modules without diagrams: 3 (PR #234 open), 9 to 35.
+
+# [lesson-writer] 2026-12-16 did work
+started: 2026-12-16T17:03:34Z
+finished: 2026-12-16T17:06:44Z
+- Fixed CHANGES NEEDED on PR #271 (https://github.com/adibchowdhury/cyberdrill/pull/271): registry-export-rollback layout was a straight line; now spread in two dimensions in wide and narrow. Lint, test:sim, test:diagrams, e2e diagrams and build pass.
+- Stopped after one task (feedback fix counts as a task; remaining time kept for the next run). No requests or Ideas pending.
