@@ -156,7 +156,7 @@ Each item is taken by the curriculum developer of its path (these three are Netw
 
 - [x] DNS resolution: a query going from client to resolver, root, TLD and authoritative server (Network module 9).
 - [ ] DHCP DORA exchange: Discover, Offer, Request, Acknowledge between a client and server (Network module 10).
-- [ ] NAT and PAT: inside hosts sharing one public address as their traffic leaves the firewall (Network module 11).
+- [x] NAT and PAT: inside hosts sharing one public address as their traffic leaves the firewall (Network module 11).
 
 ## Accessibility
 
