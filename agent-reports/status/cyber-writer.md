@@ -1,7 +1,6 @@
-# [cyber-writer] finished
-started: 2026-12-16T19:20:43Z
-updated: 2026-12-16T19:23:55Z
-finished: 2026-12-16T19:23:55Z
-task: Wrote module 28 Logging Fundamentals
+# [cyber-writer] working
+started: 2026-12-16T20:20:56Z
+updated: 2026-12-16T20:20:56Z
+task: Rebasing conflicting PRs #240 and #241 (cyber diagrams)
 
-- 2026-12-16T19:23:55Z Opened PR #299
+- 2026-12-16T20:20:56Z Started the run
