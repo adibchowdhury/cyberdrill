@@ -1,6 +1,7 @@
-# [legal-counsel] working
-started: 2026-12-16T22:37:49Z
-updated: 2026-12-16T22:37:49Z
-task: Choosing today's work from the backlog
+# [legal-counsel] finished
+started: 2026-12-16T22:37:45Z
+updated: 2026-12-16T22:40:49Z
+finished: 2026-12-16T22:40:49Z
+task: Reviewed #337, aligned Terms tax wording in #303, IP audit
 
-- 2026-12-16T22:37:49Z Started the run
+- 2026-12-16T22:40:49Z Finished the run

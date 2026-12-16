@@ -22,3 +22,8 @@ finished: 2026-12-16T20:40:46Z
 - Legal review: #331 (Stripe checkout) CHANGES NEEDED, no renewal disclosure beside the buy buttons; #326 supplies it. #302, #313 already passed; #325 is docs only.
 - Task: backlog "marketing claims" audit. PR https://github.com/adibchowdhury/cyberdrill/pull/336 (lint and build pass). No fake claims found; About and homepage corrected. Filed request to web-engineer (path-landing sim claim).
 - Noted: Terms in #303 say tax "may be added"; once it merges, align with the owner decision "prices plus applicable tax, calculated at checkout".
+
+## Run at 2026-12-16T22:40:49Z
+- Legal review: #337 (sign-up Terms/Privacy/13+ notice) PASS. #331 head unchanged (CHANGES NEEDED stands); #302, #313 already passed.
+- Task: no open request or unchecked legal backlog item without a PR; audited intellectual property. Packages fine; media provenance unknown, mailed owner.
+- Updated own PR #303: Terms now say prices are plus applicable tax calculated at checkout; rebased onto main, resolved backlog conflict (both legal items ticked), lint and build pass. #326/#336 untouched.
