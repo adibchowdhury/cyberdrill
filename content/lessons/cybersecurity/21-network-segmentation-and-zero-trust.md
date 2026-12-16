@@ -125,7 +125,7 @@ Internet       Reverse proxy   TCP 443   Public web traffic
 Reverse proxy  App server      TCP 8443  Forward valid requests
 App server     Database        TCP 5432  Application data
 Admin subnet   DMZ hosts       TCP 22    Management over SSH
-DMZ            Internal LAN    (deny)    No new connections
+DMZ            Internal LAN    (deny)    No new connections (the database sits in its own inner zone, not on the LAN)
 ```
 
 - On a Linux firewall, forwarding rules for the DMZ flows might look like this, with a default drop policy in the forward chain:
@@ -205,12 +205,22 @@ Microsegmentation applies the same segmentation idea at the level of individual 
 - Segment management and backup traffic as well. Backup servers and hypervisor consoles are high-value targets because they reach everything.
 
 ### In practice
-- Block inbound SMB and RDP to a server from everything except an administration subnet using Windows Defender Firewall:
+- Restrict inbound RDP and SMB to a server so only an administration subnet can reach them, using Windows Defender Firewall. An allow rule does not block anyone by itself: the built-in rules that accept these ports from any address must be disabled first, or the server still accepts them from everywhere.
 
 ```powershell
+# Turn off the built-in rules that accept RDP and file sharing from any address
+Disable-NetFirewallRule -DisplayGroup "Remote Desktop"
+Disable-NetFirewallRule -DisplayGroup "File and Printer Sharing"
+
+# Allow RDP (TCP 3389) and SMB (TCP 445) only from the admin subnet
 New-NetFirewallRule -DisplayName "RDP from admin subnet only" `
   -Direction Inbound -Protocol TCP -LocalPort 3389 `
   -RemoteAddress 203.0.113.0/28 -Action Allow
+New-NetFirewallRule -DisplayName "SMB from admin subnet only" `
+  -Direction Inbound -Protocol TCP -LocalPort 445 `
+  -RemoteAddress 203.0.113.0/28 -Action Allow
+
+# Log dropped packets
 Set-NetFirewallProfile -Profile Domain,Private,Public -LogBlocked True
 ```
 
