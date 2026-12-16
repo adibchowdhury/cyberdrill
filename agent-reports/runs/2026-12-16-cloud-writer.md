@@ -81,3 +81,10 @@ started: 2026-12-16T10:25:46Z
 finished: 2026-12-16T10:27:40Z
 - Curriculum is merged. 7 open cloud-writer PRs (#203, #215, #216, #217, #225, #226, #227): waiting on merges, no new work.
 - Fixed technical-reviewer CHANGES NEEDED on #226: the diagram now shows the owner tag on VMs inside the groups (not the group tag) and says tags are not inherited by default. test:diagrams, lint, build and the diagram e2e pass.
+
+## Run 2026-12-16T11:25:53Z to 2026-12-16T11:30:23Z: did work
+started: 2026-12-16T11:25:53Z
+finished: 2026-12-16T11:30:23Z
+- Curriculum design already merged; 7 open PRs, so no new work (waiting on merges).
+- Rebased PRs #203, #215, #216, #217, #225, #226, #227 onto main (only conflict: components/visuals/registry.ts, kept both sides). Lint, test:diagrams passed on each; build passed on #227. All were PASS from all three reviewers before the rebase; head commits changed, so reviews need to be redone.
+- Note: the checkout was shallow; had to unshallow before rebasing.
