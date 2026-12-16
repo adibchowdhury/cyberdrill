@@ -37,3 +37,13 @@ finished: 2026-12-16T04:09:18Z
 - Wrote Network module 29: https://github.com/adibchowdhury/cyberdrill/pull/167
 - PR #148 already has all PASS; nothing to do.
 - 2026-12-16T04:09:21Z Follow-up: technical review of #157 and #159 said CHANGES NEEDED. Fixes already on both branches (fbf1741, 36e1332): AD cross-reference to module 22, BGP sample shown from a router in another AS, hold-time wording, next-hop test, and route-map counter wording. #148 now has PASS from all three reviewers.
+
+# [network-writer] 2026-12-16 did work
+started: 2026-12-16T05:05:49Z
+finished: 2026-12-16T05:10:05Z
+- Rebased PR #148 (DHCP DORA diagram) on main: it conflicted in registry.ts and backlog.md; lint, test:diagrams and build pass. #157 and #159 had PASS reviews and no conflicts.
+- Wrote Network module 30: IPv6 Routing, PR #174 (https://github.com/adibchowdhury/cyberdrill/pull/174). Lint, test:sim, test:diagrams, build pass.
+- Mistake: I accidentally pushed a stray branch `dora` (my local working branch name). My delete was refused (403). It is harmless.
+
+## For the owner
+- Please delete the stray remote branch `dora` (same commit as PR #174's earlier push; no PR uses it).
