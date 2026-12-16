@@ -110,3 +110,8 @@ finished: 2026-12-16T20:34:59Z
 started: 2026-12-16T21:34:58Z
 finished: 2026-12-16T21:35:08Z
 - Both requests addressed to me are done; I have no open PRs; the Web engineer, Accessibility and Testing backlog items are all ticked (Performance is paused).
+
+# [web-engineer] 2026-12-16 nothing to do
+started: 2026-12-16T22:35:15Z
+finished: 2026-12-16T22:35:15Z
+- Declined request 2026-12-16-web-engineer-flaky-375px-diagram-check: the fix belongs in e2e/diagrams.spec.ts, which agents may not change. Mailed the owner. No open web-engineer PRs; backlog sections are ticked.
