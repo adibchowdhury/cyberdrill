@@ -2661,6 +2661,265 @@ test("driver project common mistakes do not pass", () => {
   assert.equal(display.drivers?.devices[0].driver, "oem17.inf");
 });
 
+// ---------------------------------------------------------------- PowerShell scripts: Automate New-Hire Setup
+
+const HIRE_PROJECT = ["windows-administration", "core-systems-administration", "powershell-automation", "automate-new-hire-setup"] as const;
+
+const HIRE_SCRIPT = [
+  '[CmdletBinding(SupportsShouldProcess)]',
+  'param(',
+  '    [string]$CsvPath = "C:\\Scripts\\hires.csv",',
+  '    [string]$LogPath = "C:\\Logs\\new-hire.log",',
+  '    [string]$HomeRoot = "C:\\Homes"',
+  ')',
+  '',
+  'function Write-Log {',
+  '    param([string]$Message, [string]$Level = "INFO")',
+  '    $stamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"',
+  '    Add-Content -Path $LogPath -Value "$stamp [$Level] $Message" -WhatIf:$false',
+  '}',
+  '',
+  'function New-Hire {',
+  '    [CmdletBinding(SupportsShouldProcess)]',
+  '    param([string]$FullName, [string]$Username, [string]$Department)',
+  '    $password = ConvertTo-SecureString "Welcome#2026!" -AsPlainText -Force',
+  '    New-LocalUser -Name $Username -FullName $FullName -Password $password -ErrorAction Stop',
+  '    Add-LocalGroupMember -Group $Department -Member $Username -ErrorAction Stop',
+  '    $homePath = "$HomeRoot\\$Username"',
+  '    New-Item -ItemType Directory -Path "$HomeRoot\\$Username" -ErrorAction Stop',
+  '    if ($PSCmdlet.ShouldProcess($homePath, "Set permissions")) {',
+  '        icacls "$HomeRoot\\$Username" /inheritance:r /grant "${Username}:(OI)(CI)M" /grant "Administrators:(OI)(CI)F"',
+  '    }',
+  '    Write-Log "Created $Username in $Department"',
+  '}',
+  '',
+  'if (-not (Test-Path "C:\\Logs")) { New-Item -ItemType Directory -Path "C:\\Logs" -WhatIf:$false | Out-Null }',
+  '$hires = Import-Csv -Path $CsvPath',
+  'foreach ($row in $hires) {',
+  '    try {',
+  '        New-Hire -FullName $row.FullName -Username $row.Username -Department $row.Department',
+  '    }',
+  '    catch {',
+  '        Write-Log "ERROR for $($row.Username): $($_.Exception.Message)" "ERROR"',
+  '    }',
+  '}',
+];
+
+function hireMachine() {
+  const project = findSimProject(...HIRE_PROJECT);
+  assert.ok(project);
+  return { project: project!, state: project!.machine.create() };
+}
+
+function withScript(state: MachineState, lines: string[], path = "C:\\Scripts\\New-Hire.ps1") {
+  return applyFs(state, { type: "fs.write", path, cwd: "C:\\", content: lines.join("\r\n") }, "2026-12-05T12:00:00.000Z").state;
+}
+
+function psIn(state: MachineState, cwd: string, ...lines: string[]) {
+  let current = state;
+  const out: string[] = [];
+  for (const line of lines) {
+    const result = ps(current, cwd, line);
+    current = result.state;
+    out.push(...result.lines);
+  }
+  return { state: current, out };
+}
+
+function hireStates(state: MachineState) {
+  const { project } = hireMachine();
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function logOf(state: MachineState) {
+  return lookup(state.fs, "C:\\Logs\\new-hire.log").node?.content ?? "";
+}
+
+test("new-hire project is registered and starts with nothing done", () => {
+  const { project, state } = hireMachine();
+  assert.equal(project.ticket.id, "REQ-2020");
+  assert.equal(state.hostname, "HQ-FS02");
+  assert.equal(state.scripting?.policy, "Restricted");
+  assert.ok(Object.values(hireStates(state)).every((done) => !done));
+  assert.ok(lookup(state.fs, "C:\\Scripts\\hires.csv").node);
+});
+
+test("Get-ExecutionPolicy and Set-ExecutionPolicy", () => {
+  let { state } = hireMachine();
+  assert.deepEqual(ps(state, "C:\\", "Get-ExecutionPolicy").lines, ["Restricted"]);
+  const list = textOf(ps(state, "C:\\", "Get-ExecutionPolicy -List").lines);
+  assert.match(list, /LocalMachine Restricted/);
+  const bad = ps(state, "C:\\", "Set-ExecutionPolicy Sometimes").lines.join("\n");
+  assert.match(bad, /does not belong to the set/);
+  // Without -Force it asks first; answering yes applies it.
+  const asked = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned");
+  assert.ok(asked.confirm);
+  assert.match(textOf(asked.lines), /Execution Policy Change/);
+  assert.equal(ps(asked.state, "C:\\", "Get-ExecutionPolicy").lines[0], "Restricted");
+  state = ps(state, "C:\\", "Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope LocalMachine -Force").state;
+  assert.deepEqual(ps(state, "C:\\", "Get-ExecutionPolicy").lines, ["RemoteSigned"]);
+  assert.equal(hireStates(state).policy, false, "the script file does not exist yet");
+});
+
+test("a script cannot run while the execution policy is Restricted", () => {
+  let { state } = hireMachine();
+  state = withScript(state, ["Write-Host 'hello'"]);
+  const result = ps(state, "C:\\Scripts", ".\\New-Hire.ps1");
+  assert.match(result.lines[0], /cannot be loaded because running scripts is disabled on this system/);
+  assert.match(textOf(result.lines), /UnauthorizedAccess/);
+  state = ps(state, "C:\\", "Set-ExecutionPolicy AllSigned -Force").state;
+  assert.match(textOf(ps(state, "C:\\Scripts", ".\\New-Hire.ps1").lines), /not digitally signed/);
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  assert.deepEqual(ps(state, "C:\\Scripts", ".\\New-Hire.ps1").lines, ["hello"]);
+  assert.equal(hireStates(state).policy, true);
+});
+
+test("script interpreter: variables, functions, if, foreach, strings and try/catch", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  state = withScript(state, [
+    "param([string]$Name = 'World', [int]$Count = 2, [switch]$Loud)",
+    "function Say { param([string]$Text, [string]$Mark = '.') Write-Host \"$Text$Mark\" }",
+    "$total = 0",
+    "foreach ($n in 1..3) { $total += $n }",
+    "Say -Text \"Hello $Name\" -Mark '!'",
+    "Say 'positional'",
+    "if ($Loud) { Write-Host 'LOUD' } elseif ($Count -gt 5) { Write-Host 'big' } else { Write-Host 'quiet' }",
+    "try { throw 'boom' } catch { Write-Host \"caught: $($_.Exception.Message)\" } finally { Write-Host 'finally' }",
+    "Write-Host ('{0}-{1}' -f 'a', 'b')",
+    "$names = @('x','y') ; Write-Host ($names -join '+') ; Write-Host $names.Count",
+    "$stamp = Get-Date -Format 'yyyy-MM-dd'",
+    "Write-Host $stamp",
+  ], "C:\\Scripts\\demo.ps1");
+  const run = ps(state, "C:\\Scripts", ".\\demo.ps1 -Name Ana");
+  assert.deepEqual(run.lines, ["Hello Ana!", "positional.", "quiet", "caught: boom", "finally", "a-b", "x+y", "2", "2026-03-15"]);
+  assert.deepEqual(ps(state, "C:\\Scripts", ".\\demo.ps1 -Loud -Count 9").lines.slice(2, 3), ["LOUD"]);
+  assert.match(textOf(ps(state, "C:\\Scripts", ".\\demo.ps1 -Nope").lines), /A parameter cannot be found that matches parameter name 'Nope'/);
+});
+
+test("a script with a missing brace fails before anything runs", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  state = withScript(state, ["Write-Host 'before'", "foreach ($x in 1..2) {", "  Write-Host $x"]);
+  const result = ps(state, "C:\\Scripts", ".\\New-Hire.ps1");
+  assert.match(textOf(result.lines), /Missing closing '}' in statement block or type definition/);
+  assert.ok(!textOf(result.lines).includes("before"));
+});
+
+test("-WhatIf needs SupportsShouldProcess and previews without changing anything", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  state = withScript(state, ["New-LocalUser -Name temp1 -NoPassword"], "C:\\Scripts\\plain.ps1");
+  assert.match(textOf(ps(state, "C:\\Scripts", ".\\plain.ps1 -WhatIf").lines), /A parameter cannot be found that matches parameter name 'WhatIf'/);
+  state = withScript(state, ["[CmdletBinding(SupportsShouldProcess)]", "param()", "New-LocalUser -Name temp1 -NoPassword", "New-Item -ItemType Directory -Path C:\\Homes\\temp1"], "C:\\Scripts\\plain.ps1");
+  const preview = ps(state, "C:\\Scripts", ".\\plain.ps1 -WhatIf");
+  assert.match(textOf(preview.lines), /What if: Performing the operation "New-LocalUser" on target "temp1"/);
+  assert.match(textOf(preview.lines), /What if: Performing the operation "Create Directory" on target "Destination: C:\\Homes\\temp1"/);
+  assert.ok(!accountsOf(preview.state).users.some((user) => user.name === "temp1"));
+  assert.ok(!lookup(preview.state.fs, "C:\\Homes\\temp1").node);
+  assert.equal(preview.state.scripting?.whatIfRuns, 1);
+  const real = ps(state, "C:\\Scripts", ".\\plain.ps1");
+  assert.ok(accountsOf(real.state).users.some((user) => user.name === "temp1"));
+  assert.equal(real.state.scripting?.whatIfRuns, 0);
+});
+
+test("-WhatIf typed at the console previews instead of changing", () => {
+  const { state } = hireMachine();
+  const result = ps(state, "C:\\", "New-LocalUser -Name nobody -NoPassword -WhatIf");
+  assert.match(result.lines[0], /^What if: Performing the operation/);
+  assert.ok(!accountsOf(result.state).users.some((user) => user.name === "nobody"));
+});
+
+test("without -ErrorAction Stop a failing cmdlet is not caught", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  state = withScript(state, ["try { New-LocalUser -Name gwhite -NoPassword; Write-Host 'after' } catch { Write-Host 'caught' }"]);
+  const result = ps(state, "C:\\Scripts", ".\\New-Hire.ps1");
+  assert.match(textOf(result.lines), /New-LocalUser : User gwhite already exists/);
+  assert.ok(!textOf(result.lines).includes("caught"));
+  assert.ok(textOf(result.lines).includes("after"));
+  state = withScript(state, ["try { New-LocalUser -Name gwhite -NoPassword -ErrorAction Stop; Write-Host 'after' } catch { Write-Host \"caught: $($_.Exception.Message)\" }"]);
+  assert.deepEqual(ps(state, "C:\\Scripts", ".\\New-Hire.ps1").lines, ["caught: User gwhite already exists."]);
+  state = withScript(state, ["$ErrorActionPreference = 'Stop'", "try { New-LocalUser -Name gwhite -NoPassword } catch { Write-Host 'caught by preference' }"]);
+  assert.deepEqual(ps(state, "C:\\Scripts", ".\\New-Hire.ps1").lines, ["caught by preference"]);
+});
+
+test("Import-Csv in a script reads rows and reports a missing file", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  state = withScript(state, ["$rows = Import-Csv -Path C:\\Scripts\\hires.csv", "Write-Host $rows.Count", "Write-Host $rows[0].Username"]);
+  assert.deepEqual(ps(state, "C:\\Scripts", ".\\New-Hire.ps1").lines.slice(0, 1), ["6"]);
+  state = withScript(state, ["Import-Csv -Path C:\\Scripts\\missing.csv"]);
+  assert.match(textOf(ps(state, "C:\\Scripts", ".\\New-Hire.ps1").lines), /Import-Csv : Cannot find path 'C:\\Scripts\\missing.csv' because it does not exist/);
+});
+
+test("icacls takes several /grant switches and /inheritance:r together", () => {
+  let { state } = hireMachine();
+  state = psIn(state, "C:\\", "New-LocalUser -Name atorres -NoPassword", "New-Item -ItemType Directory -Path C:\\Homes\\atorres", 'icacls C:\\Homes\\atorres /inheritance:r /grant "atorres:(OI)(CI)M" /grant "Administrators:(OI)(CI)F"').state;
+  const listing = textOf(ps(state, "C:\\", "icacls C:\\Homes\\atorres").lines);
+  assert.match(listing, /atorres:\(OI\)\(CI\)\(M\)/);
+  assert.match(listing, /BUILTIN\\Administrators:\(OI\)\(CI\)\(F\)/);
+  assert.ok(!listing.includes("BUILTIN\\Users"));
+});
+
+test("a learner completes the new-hire project", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Scope LocalMachine -Force").state;
+  state = withScript(state, HIRE_SCRIPT);
+  const preview = ps(state, "C:\\Scripts", ".\\New-Hire.ps1 -WhatIf");
+  assert.match(textOf(preview.lines), /What if: Performing the operation "New-LocalUser" on target "atorres"/);
+  state = preview.state;
+  assert.equal(hireStates(state).loop, false, "the preview changes nothing");
+  assert.equal(hireStates(state).whatif, true);
+  state = ps(state, "C:\\Scripts", ".\\New-Hire.ps1").state;
+  const states = hireStates(state);
+  assert.deepEqual(states, { policy: true, functions: true, errors: true, loop: true, log: true, whatif: true });
+  const log = logOf(state);
+  assert.match(log, /ERROR for dpatel: Group Marketing was not found/);
+  assert.match(log, /ERROR for gwhite: User gwhite already exists/);
+  assert.ok(isMember(accountsOf(state), "Sales", "ebrooks"), "the row after the failures still ran");
+  // A new hire cannot open another hire's folder; the administrators can.
+  const home = lookup(state.fs, "C:\\Homes\\atorres").node as FsNode;
+  assert.equal(allows(state.fs, home, "bokoye", "Read"), false);
+  assert.equal(allows(state.fs, home, "atorres", "Modify"), true);
+});
+
+test("new-hire project common mistakes do not pass", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  // Leaving out /inheritance:r keeps every signed-in user able to read every home folder.
+  const open = HIRE_SCRIPT.map((line) => line.replace("/inheritance:r ", ""));
+  const loose = ps(withScript(state, open), "C:\\Scripts", ".\\New-Hire.ps1").state;
+  assert.equal(hireStates(loose).loop, false);
+  assert.equal(hireStates(loose).errors, true);
+  // Without -ErrorAction Stop the failing rows are never caught or logged as errors.
+  const quiet = HIRE_SCRIPT.map((line) => line.replace(/ -ErrorAction Stop/g, ""));
+  const uncaught = ps(withScript(state, quiet), "C:\\Scripts", ".\\New-Hire.ps1");
+  assert.equal(hireStates(uncaught.state).errors, false);
+  assert.match(textOf(uncaught.lines), /Add-LocalGroupMember : Group Marketing was not found/);
+  // A script that throws on the first bad row never reaches the later hires.
+  const stopping = withScript(state, ["$ErrorActionPreference = 'Stop'", "New-LocalUser -Name gwhite -NoPassword", "New-LocalUser -Name later -NoPassword"]);
+  const halted = ps(stopping, "C:\\Scripts", ".\\New-Hire.ps1");
+  assert.ok(!accountsOf(halted.state).users.some((user) => user.name === "later"));
+  // Logging into a folder that does not exist fails until the folder is made.
+  const noFolder = HIRE_SCRIPT.filter((line) => !line.startsWith("if (-not (Test-Path"));
+  const failing = ps(withScript(state, noFolder), "C:\\Scripts", ".\\New-Hire.ps1");
+  assert.match(textOf(failing.lines), /Add-Content : Cannot find path 'C:\\Logs' because it does not exist/);
+  assert.equal(hireStates(failing.state).log, false);
+  // No -WhatIf run, no credit for the preview.
+  assert.equal(hireStates(ps(withScript(state, HIRE_SCRIPT), "C:\\Scripts", ".\\New-Hire.ps1").state).whatif, false);
+});
+
+test("running the new-hire script twice reports the accounts that now exist", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  state = withScript(state, HIRE_SCRIPT);
+  state = ps(state, "C:\\Scripts", ".\\New-Hire.ps1").state;
+  state = ps(state, "C:\\Scripts", ".\\New-Hire.ps1").state;
+  assert.match(logOf(state), /ERROR for atorres: User atorres already exists/);
+  assert.equal(state.scripting?.runs, 2);
+});
+
 void Promise.all(pending).then(() => {
   if (process.exitCode) process.exit(process.exitCode);
   console.log(`${passed} tests passed`);

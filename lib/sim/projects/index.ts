@@ -1,4 +1,5 @@
 import { addStorageToAServer } from "./add-storage-to-a-server";
+import { automateNewHireSetup } from "./automate-new-hire-setup";
 import { automateNightlyMaintenance } from "./automate-nightly-maintenance";
 import { buildASystemInventoryReport } from "./build-a-system-inventory-report";
 import { buildAWindowsServer } from "./build-a-windows-server";
@@ -33,6 +34,7 @@ const projects: SimProject[] = [
   configureNetworkingForANewOffice,
   restoreConnectivityForADepartment,
   recoverFromABadDriverUpdate,
+  automateNewHireSetup,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {
