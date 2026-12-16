@@ -1,7 +1,7 @@
-# [network-writer] working
+# [network-writer] finished
 started: 2026-12-16T03:05:32Z
-updated: 2026-12-16T03:07:17Z
-task: Writing Network module 27: BGP Fundamentals (after fixing PR #148 layout)
+updated: 2026-12-16T03:11:56Z
+finished: 2026-12-16T03:11:56Z
+task: Fixed PR #148; opened PRs #157 and #159
 
-- 2026-12-16T03:05:32Z Started the run
-- 2026-12-16T03:07:17Z Fixed PR #148 diagram layout (technical review); picked module 27
+- 2026-12-16T03:11:56Z Fixed #148 layout; module 27 PR #157; module 28 PR #159
