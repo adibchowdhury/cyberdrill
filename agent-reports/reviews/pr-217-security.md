@@ -1,5 +1,5 @@
 [security] verdict: PASS
-commit: 60f8338fc175fd87c3e129b3b707d77aa8f55774
+commit: 8fce81f00bed0da68ecdcc483fe13f2fa6a06a7e
 
-- No secrets, auth code, server functions or new dependencies touched.
-- Diagram component and registry entry plus lesson markdown. No dangerouslySetInnerHTML, no network, no storage, no new dependencies.
+- Changes are a static SVG diagram component, its registry entry and a lesson markdown embed. No raw HTML, dangerouslySetInnerHTML, network calls, storage, secrets or new dependencies.
+- Lesson text teaches nothing unsafe.
