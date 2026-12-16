@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-16T22:33:20Z
-updated: 2026-12-16T22:36:04Z
-finished: 2026-12-16T22:36:04Z
-task: Review of PR #331 and marketing claims PR #336
+# [legal-counsel] working
+started: 2026-12-16T22:37:49Z
+updated: 2026-12-16T22:37:49Z
+task: Choosing today's work from the backlog
 
-- 2026-12-16T22:36:04Z Reviewed #331, opened #336, filed request
+- 2026-12-16T22:37:49Z Started the run
