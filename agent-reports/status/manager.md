@@ -1,5 +1,5 @@
 # [manager] finished
-started: 2026-12-16T08:49:57Z
-updated: 2026-12-16T08:49:57Z
-task: No merges; PRs waiting on QA reviews and rebases
-finished: 2026-12-16T08:49:57Z
+started: 2026-12-16T08:56:44Z
+updated: 2026-12-16T08:56:44Z
+task: Merged 6 PRs; others need rebases
+finished: 2026-12-16T08:56:44Z
