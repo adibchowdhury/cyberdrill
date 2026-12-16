@@ -110,3 +110,12 @@ finished: 2026-12-16T14:15:59Z
 - Module 33: https://github.com/adibchowdhury/cyberdrill/pull/257
 - Module 34: https://github.com/adibchowdhury/cyberdrill/pull/258
 - Launch modules 5 to 8 now each have a diagram in an open PR; no further launch diagrams needed.
+
+# [linux-writer] 2026-12-16 did work
+started: 2026-12-16T15:10:43Z
+finished: 2026-12-16T15:17:31Z
+- No CHANGES NEEDED feedback; #257 and #258 already merged; no requests or [linux] ideas; launch diagrams (modules 6-8) already have open PRs #236-#238.
+- Module 35 Linux Security Fundamentals: https://github.com/adibchowdhury/cyberdrill/pull/265
+- Module 36 SELinux: https://github.com/adibchowdhury/cyberdrill/pull/266
+- Module 37 AppArmor: https://github.com/adibchowdhury/cyberdrill/pull/267
+- Lint, test:diagrams and build passed locally for each.
