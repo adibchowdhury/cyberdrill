@@ -14,6 +14,7 @@ const links: MapLink[] = [
   { from: "terminal", to: "shell" },
   { from: "shell", to: "program" },
   { from: "program", to: "files" },
+  { from: "program", to: "terminal" },
 ];
 
 const zones: MapZone[] = [
@@ -25,7 +26,7 @@ const flows: MapFlow[] = [
   { path: ["terminal", "shell"], color: COLORS.blue, label: "You type ls -l /etc and press Enter", at: 0 },
   { path: ["shell", "program"], color: COLORS.amber, label: "The shell finds and starts the program", at: 2.6 },
   { path: ["program", "files"], roundTrip: true, color: COLORS.green, label: "The program reads the files", at: 5 },
-  { path: ["program", "shell", "terminal"], color: COLORS.pink, label: "Its output is shown on your screen", at: 8.4 },
+  { path: ["program", "terminal"], color: COLORS.pink, label: "It writes its output straight to your screen", at: 8.4 },
 ];
 
 const tags: MapTag[] = [
@@ -36,7 +37,7 @@ export function ShellCommandFlow() {
   return (
     <NetworkMap
       title="What happens when you press Enter"
-      description="You type a command in the terminal. The shell reads it, searches the PATH for the program, and starts it. The program reads the files it was asked about, and its output travels back through the shell to your terminal screen."
+      description="You type a command in the terminal. The shell reads it, searches the PATH for the program, and starts it. The program reads the files it was asked about, and writes its output straight to your terminal screen, while the shell waits for it to finish."
       nodes={nodes}
       links={links}
       zones={zones}
