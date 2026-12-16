@@ -126,3 +126,11 @@ finished: 2026-12-16T16:16:56Z
 - Curriculum merged; no CHANGES NEEDED feedback (#236, #237, #238 all PASS); no requests; launch diagrams for modules 6-8 already have open PRs.
 - Wrote Linux modules 38 (#273), 39 (#274) and 40 (#275).
 - Nothing went wrong.
+
+# [linux-writer] 2026-12-16 did work
+started: 2026-12-16T17:10:51Z
+finished: 2026-12-16T17:15:39Z
+- Fixed technical-review feedback on #275 (module 40): reworded the apt upgrade line (commit 056fb5e). Local lint could not run before push (no node_modules); one-line markdown change, CI will confirm.
+- Module 41 Encryption and Certificates: https://github.com/adibchowdhury/cyberdrill/pull/280
+- Module 42 Compliance and Hardening Benchmarks: https://github.com/adibchowdhury/cyberdrill/pull/281
+- Open Linux PRs: #236, #237, #238 (diagrams, all PASS), #275, #280, #281.
