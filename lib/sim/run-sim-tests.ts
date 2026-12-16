@@ -2269,6 +2269,94 @@ test("software commands do nothing on machines without software state", () => {
   assert.match(psRun(state, "Get-Package").text, /not recognized|Get-Package/);
 });
 
+// ---------------------------------------------------------------- Windows networking project
+
+const NETWORK_PROJECT = ["windows-administration", "core-systems-administration", "windows-networking", "configure-networking-for-a-new-office"] as const;
+
+function networkMachine() {
+  const project = findSimProject(...NETWORK_PROJECT);
+  assert.ok(project);
+  return { project, state: project.machine.create() };
+}
+
+const NEW_PLAN = "Servers 10.20.30.10-10.20.30.29\nPrinters 10.20.30.30 - 10.20.30.49\nDHCP pool 10.20.30.100-199";
+
+function writePlan(state: MachineState, content: string) {
+  return applyFs(state, { type: "fs.create", path: "C:\\IT\\address-plan.txt", cwd: "C:\\", item: "file", content, force: true }, now.toISOString()).state;
+}
+
+test("network project starts on the old network with nothing done", () => {
+  const { project, state } = networkMachine();
+  assert.equal(state.hostname, "HQ-FS01");
+  assert.equal(state.adapters[0].ipv4, "10.0.10.20");
+  assert.deepEqual(softwareStates(project, state), { plan: false, ipv6: false, gateway: false, adapter: false, dns: false });
+  assert.match(psRun(state, "Get-NetAdapterBinding -Name Ethernet -ComponentID ms_tcpip6").text, /ms_tcpip6\s+True/);
+});
+
+test("a learner completes the network project with PowerShell", () => {
+  const { project, state } = networkMachine();
+  let current = psRun(state, "New-NetIPAddress -InterfaceAlias Ethernet -IPAddress 10.20.30.20 -PrefixLength 24 -DefaultGateway 10.20.30.1").state;
+  current = psRun(current, "Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10,10.20.30.11").state;
+  current = writePlan(current, NEW_PLAN);
+  assert.deepEqual(softwareStates(project, current), { plan: true, ipv6: true, gateway: true, adapter: true, dns: true });
+  assert.match(psRun(current, "ping 10.20.30.1").text, /Received = 4/);
+  assert.match(psRun(current, "Test-Connection 10.20.30.10").text, /10\.20\.30\.10/);
+  assert.match(psRun(current, "ipconfig /all").text, /10\.20\.30\.20/);
+});
+
+test("a learner completes the network project through the network settings window actions and pings from cmd", () => {
+  const { project, state } = networkMachine();
+  const adapter = structuredClone(state);
+  const done = reduce(reduce(adapter, { type: "net.configure", alias: "Ethernet", dhcp: false, address: "10.20.30.20", prefix: 24, gateway: "10.20.30.1" }), { type: "net.configure", alias: "Ethernet", dns: ["10.20.30.10", "10.20.30.11"] });
+  assert.equal(softwareStates(project, done).adapter, true);
+  assert.match(textOf(cmd(done, "C:\\", "ping 10.20.30.11").lines), /Reply from 10\.20\.30\.11/);
+});
+
+test("network project mistakes are not counted", () => {
+  const { project, state } = networkMachine();
+  const wrongMask = psRun(state, "New-NetIPAddress -InterfaceAlias Ethernet -IPAddress 10.20.30.20 -PrefixLength 16 -DefaultGateway 10.20.30.1").state;
+  assert.equal(softwareStates(project, wrongMask).adapter, false);
+  const wrongGateway = psRun(state, "New-NetIPAddress -InterfaceAlias Ethernet -IPAddress 10.20.30.20 -PrefixLength 24 -DefaultGateway 10.20.30.254").state;
+  assert.equal(softwareStates(project, wrongGateway).gateway, false);
+  const swapped = psRun(state, "Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 10.20.30.11,10.20.30.10").state;
+  assert.equal(softwareStates(project, swapped).dns, false);
+  const oneServer = psRun(state, "Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10").state;
+  assert.equal(softwareStates(project, oneServer).dns, false);
+  const dhcp = psRun(state, "Set-NetIPInterface -InterfaceAlias Ethernet -Dhcp Enabled").state;
+  assert.equal(softwareStates(project, dhcp).adapter, false);
+  assert.equal(softwareStates(project, writePlan(state, "Servers 10.20.30.10-10.20.30.29")).plan, false);
+  assert.equal(softwareStates(project, writePlan(state, "Servers 10.0.10.10-29\nPrinters 10.0.10.30-49\nDHCP 10.0.10.100-199")).plan, false);
+});
+
+test("turning IPv6 off fails the IPv6 check and turning it back on passes", () => {
+  const { project, state } = networkMachine();
+  const moved = psRun(state, "New-NetIPAddress -InterfaceAlias Ethernet -IPAddress 10.20.30.20 -PrefixLength 24 -DefaultGateway 10.20.30.1").state;
+  assert.equal(softwareStates(project, moved).ipv6, true);
+  const off = psRun(moved, "Disable-NetAdapterBinding -Name Ethernet -ComponentID ms_tcpip6");
+  assert.equal(off.text, "");
+  assert.match(psRun(off.state, "Get-NetAdapterBinding -Name Ethernet -ComponentID ms_tcpip6").text, /ms_tcpip6\s+False/);
+  assert.equal(softwareStates(project, off.state).ipv6, false);
+  assert.equal(softwareStates(project, psRun(off.state, "Enable-NetAdapterBinding -Name Ethernet -ComponentID ms_tcpip6").state).ipv6, true);
+  assert.match(psRun(state, "Disable-NetAdapterBinding -Name Nope -ComponentID ms_tcpip6").text, /No MSFT_NetAdapter objects found/);
+  assert.match(psRun(state, "Disable-NetAdapterBinding -Name Ethernet").text, /ComponentID/);
+  assert.match(psRun(state, "Get-NetAdapterBinding").text, /ms_tcpip\s+True/);
+});
+
+test("ping on the office network only works from a matching subnet", () => {
+  const { state } = networkMachine();
+  assert.match(psRun(state, "ping 10.0.10.1").text, /Received = 4/);
+  assert.match(psRun(state, "ping 10.20.30.1").text, /Received = 0/);
+  const moved = psRun(state, "New-NetIPAddress -InterfaceAlias Ethernet -IPAddress 10.20.30.20 -PrefixLength 24 -DefaultGateway 10.20.30.1").state;
+  assert.match(psRun(moved, "ping 10.20.30.1").text, /Received = 4/);
+  assert.match(psRun(moved, "ping 10.0.10.1").text, /Received = 0/);
+  assert.match(psRun(moved, "ping 10.20.30.77").text, /Received = 0/);
+  assert.match(psRun(moved, "ping 10.20.30.20").text, /Received = 4/);
+});
+
+test("machines without an office network keep the default ping behavior", () => {
+  assert.match(psRun(createWindowsServer2025(), "ping 10.0.10.1").text, /Received = 4/);
+});
+
 void Promise.all(pending).then(() => {
   if (process.exitCode) process.exit(process.exitCode);
   console.log(`${passed} tests passed`);

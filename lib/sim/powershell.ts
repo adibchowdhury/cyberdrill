@@ -76,6 +76,9 @@ const LABELS: Record<string, string> = {
   "get-netadapter": "Get-NetAdapter",
   "get-netipaddress": "Get-NetIPAddress",
   "get-netipconfiguration": "Get-NetIPConfiguration",
+  "get-netadapterbinding": "Get-NetAdapterBinding",
+  "enable-netadapterbinding": "Enable-NetAdapterBinding",
+  "disable-netadapterbinding": "Disable-NetAdapterBinding",
   "get-dnsclientserveraddress": "Get-DnsClientServerAddress",
   "new-netipaddress": "New-NetIPAddress",
   "remove-netipaddress": "Remove-NetIPAddress",
@@ -148,6 +151,9 @@ const HELP: Array<[string, string]> = [
   ["Get-NetAdapter", "Gets the network adapters."],
   ["Get-NetIPAddress", "Gets IP addresses."],
   ["Get-NetIPConfiguration", "Gets IP network configuration."],
+  ["Get-NetAdapterBinding", "Gets the protocols bound to an adapter."],
+  ["Enable-NetAdapterBinding", "Binds a protocol to an adapter."],
+  ["Disable-NetAdapterBinding", "Unbinds a protocol from an adapter."],
   ["Get-DnsClientServerAddress", "Gets DNS server addresses."],
   ["New-NetIPAddress", "Assigns a static IP address."],
   ["Remove-NetIPAddress", "Removes an IP address."],
@@ -405,6 +411,8 @@ function dispatch(
       return idle(configurationLines(state));
     case "get-dnsclientserveraddress":
       return idle(dnsLines(state));
+    case "get-netadapterbinding":
+      return idle(bindingLines(state, need("Name", ["name"], 0), need("ComponentID", ["componentid"])));
     case "restart-computer":
       return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "computer.restart" }], restart: true };
     default:
@@ -526,6 +534,17 @@ function commandWithActions(
       const adapter = state.adapters.find((item) => item.ipv4 === address);
       if (!adapter) return fail([`Remove-NetIPAddress : No matching address ${address}.`]);
       return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "net.configure", alias: adapter.alias, clearAddress: true }] };
+    }
+    case "enable-netadapterbinding":
+    case "disable-netadapterbinding": {
+      const name = takeOne(parsed, ["name"], 0);
+      const component = takeOne(parsed, ["componentid"], 1);
+      if (!name) return fail([missingParam(label, "Name")]);
+      if (!component) return fail([missingParam(label, "ComponentID")]);
+      const adapter = state.adapters.find((item) => item.alias.toLowerCase() === name.toLowerCase());
+      if (!adapter) return fail([`${label} : No MSFT_NetAdapter objects found with property 'Name' equal to '${name}'.  Verify the value of the property and retry.`]);
+      if (component.toLowerCase() !== "ms_tcpip6") return fail([`${label} : No binding '${component}' is supported in this simulation. Use ms_tcpip6 for IPv6.`]);
+      return { state, cwd: ctx.cwd, lines: [], actions: [{ type: "net.configure", alias: adapter.alias, ipv6: command === "enable-netadapterbinding" }] };
     }
     case "remove-netroute": {
       const prefix = takeOne(parsed, ["destinationprefix"], 0);
@@ -942,6 +961,23 @@ function configurationLines(state: MachineState) {
     `IPv4DefaultGateway : ${adapter.gateway}`,
     `DNSServer          : ${adapter.dns.join(", ")}`,
   ]);
+}
+
+function bindingLines(state: MachineState, name?: string, component?: string) {
+  const rows: string[] = [];
+  for (const adapter of state.adapters) {
+    if (name && adapter.alias.toLowerCase() !== name.toLowerCase()) continue;
+    const bindings: Array<[string, string, boolean]> = [
+      ["Internet Protocol Version 4 (TCP/IPv4)", "ms_tcpip", true],
+      ["Internet Protocol Version 6 (TCP/IPv6)", "ms_tcpip6", adapter.ipv6 !== false],
+    ];
+    for (const [display, id, enabled] of bindings) {
+      if (component && component.toLowerCase() !== id) continue;
+      rows.push(`${padRight(adapter.alias, 31)}${padRight(display, 51)}${padRight(id, 13)}${enabled ? "True" : "False"}`);
+    }
+  }
+  if (rows.length === 0) return [];
+  return ["", `${padRight("Name", 31)}${padRight("DisplayName", 51)}${padRight("ComponentID", 13)}Enabled`, `${padRight("----", 31)}${padRight("-----------", 51)}${padRight("-----------", 13)}-------`, ...rows];
 }
 
 function dnsLines(state: MachineState) {
