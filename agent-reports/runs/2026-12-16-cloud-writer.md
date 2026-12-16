@@ -11,3 +11,4 @@ finished: 2026-12-16T01:27:44Z
 - Fixed technical-reviewer finding on PR #138 (Lesson 3 heading case), pushed 679f008
 - Module 14 Service Principals and Managed Identities: https://github.com/adibchowdhury/cyberdrill/pull/146
 - Stopped after two tasks; no requests taken
+- Technical review of #138 asked for Lesson 3 heading to match the curriculum title; fixed in 679f008, CI passed.
