@@ -112,7 +112,11 @@ function PrLine({ pr }: { pr: AgentPr }) {
           </span>
         ))}
       </div>
-      {pr.ready ? <p className="mt-2 text-xs font-medium text-success-text">Ready for you to merge</p> : null}
+      {pr.ready ? (
+        <p className="mt-2 text-xs font-medium text-success-text">
+          {pr.conflicting ? "Reviews passed; Grace rebases it onto main and merges it" : pr.ownerOnly ? "Ready for you to merge (owner-only files)" : "Reviews passed; Grace merges it within the hour"}
+        </p>
+      ) : null}
     </li>
   );
 }

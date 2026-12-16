@@ -93,7 +93,7 @@ export const AGENTS: AgentInfo[] = [
 ];
 
 /** Agents whose pull requests change lesson content, and so also need the technical reviewer. */
-export const CONTENT_AUTHORS: AgentId[] = ["lesson-writer"];
+export const CONTENT_AUTHORS: AgentId[] = ["lesson-writer", "network-writer", "linux-writer", "cyber-writer", "cloud-writer"];
 
 export const REVIEWERS: AgentId[] = ["technical-reviewer", "security", "qa-reviewer"];
 
