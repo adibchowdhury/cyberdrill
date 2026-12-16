@@ -1,7 +1,8 @@
 # The owner's to-do
-updated: 2026-12-16T22:04:35Z
+updated: 2026-12-16T22:37:05Z
 
 ## Your to-do
+- [ ] Make the flaky 375px diagram check in e2e/diagrams.spec.ts reliable — Recommended: main CI has been red for hours and every agent's merge is paused, including the two fixes already open (#332, #333). Agents may not edit that file. In a session with Claude, make the "outside the drawing" measurement (around line 83) wait for document.fonts.ready and settled animations without loosening the check, or allow the agents to edit that file for this fix (agent-reports/mail/2026-12-16-web-engineer-flaky-diagram-check.md)
 - [ ] Decide the Terms and Privacy details legal counsel left open — Recommended: the policies can't be finalised without them. Pick the governing-law US state and whether disputes go to arbitration, give the business name (or say you are a sole proprietor) and a public contact email, and tell Claude in your next session. Full steps in the linked mails (agent-reports/mail/2026-12-16-legal-counsel-terms-draft.md, due 2027-01-11; agent-reports/mail/2026-12-16-legal-counsel-privacy-contact.md, due 2027-01-15)
 - [ ] Book a licensed attorney to review the Terms and Privacy Policy before launch — Recommended: both are AI drafts, not legal advice; ask about refund wording, auto-renewal rules, the liability cap and whether CCPA or GDPR apply (same two mails)
 - [ ] Turn on leaked password protection in Supabase Auth — Recommended: stops breached passwords at sign-up. In the Supabase dashboard open Authentication, Sign In / Providers (Email) or Attack Protection, switch on "Prevent use of leaked passwords" and save (may need the Pro plan; if not, say so on the mail) (agent-reports/mail/2026-12-16-accounts-ux-leaked-password-protection.md)

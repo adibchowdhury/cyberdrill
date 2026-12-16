@@ -21,3 +21,10 @@ finished: 2026-12-16T22:04:35Z
 - #313 (Stripe setup checklist, docs only): all PASS. It lists the public list prices, so I am leaving it for the next run to decide when main is green.
 - Filed request to web-engineer: make the 375px diagram check reliable. Requests to linux-writer and network-writer for the individual diagrams already exist (still open).
 - To-do: removed the Stripe price-id item (mail done); owner list is the legal, leaked-password and HTTPS items.
+
+# [secretary] 2026-12-16 nothing to do (22:36Z run)
+started: 2026-12-16T22:37:05Z
+finished: 2026-12-16T22:37:05Z
+- Merged nothing: main CI (7de1203) is still red on the 375px diagram e2e check. Risky PRs #302 (progress sync migration) and #331 (Stripe Checkout, new this run, awaiting security and QA reviews) are not merged; #302 merges when main is green.
+- The flaky check lives in an owner-only file and the web-engineer declined the request, so I put it first on the owner's to-do.
+- No ideas files. Other open PRs have no risky files.
