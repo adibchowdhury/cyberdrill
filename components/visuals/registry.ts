@@ -66,6 +66,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "least-privilege": load(() => import("./least-privilege").then((mod) => mod.LeastPrivilege)),
   "address-and-port": load(() => import("./address-and-port").then((mod) => mod.AddressAndPort)),
   "certificate-chain": load(() => import("./certificate-chain").then((mod) => mod.CertificateChain)),
+  "framework-to-evidence": load(() => import("./framework-to-evidence").then((mod) => mod.FrameworkToEvidence)),
   "traffic-types": load(() => import("./traffic-types").then((mod) => mod.TrafficTypes)),
   "linux-kernel-stack": load(() => import("./linux-kernel-stack").then((mod) => mod.LinuxKernelStack)),
   "user-kernel-mode": load(() => import("./user-kernel-mode").then((mod) => mod.UserKernelMode)),
