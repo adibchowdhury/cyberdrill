@@ -1,5 +1,5 @@
 [security] verdict: PASS
-commit: 5e48c37df6952e0559e81e412dd609d61059ec7f
+commit: 1f6f3f59d609ec5db7fa50d341d213f5ef2e9056
 
-- Lesson markdown only: no raw HTML, scripts or external links. Time-sync settings are explained with their cause and effect, nothing that disables a security feature.
-- No secrets, new dependencies, auth or protected files changed.
+- No secrets, auth code, server functions or new dependencies touched.
+- Lesson markdown only. No raw HTML, scripts or links. Dangerous steps carry context (curl -k limited to a lab certificate with a warning; example VPN key flagged as a placeholder).

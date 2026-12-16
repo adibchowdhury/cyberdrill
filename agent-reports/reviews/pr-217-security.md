@@ -1,5 +1,5 @@
 [security] verdict: PASS
-commit: aebe20ea45fda03893f65817390373760b0b1b73
+commit: 60f8338fc175fd87c3e129b3b707d77aa8f55774
 
-- components/visuals/address-and-port.tsx: static SVG diagram, no HTML injection, network or storage use.
-- No secrets, new dependencies, auth or protected files changed.
+- No secrets, auth code, server functions or new dependencies touched.
+- Diagram component and registry entry plus lesson markdown. No dangerouslySetInnerHTML, no network, no storage, no new dependencies.

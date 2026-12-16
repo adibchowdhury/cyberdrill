@@ -1,5 +1,5 @@
 [security] verdict: PASS
-commit: 22eba8fba29a87b453c70c37c992941dd616cb45
+commit: 94e2ae69c06640a7d397daa90244014f7caa2379
 
-- components/visuals/zones-failover.tsx: static SVG diagram, no HTML injection, network or storage use.
-- No secrets, new dependencies, auth or protected files changed.
+- No secrets, auth code, server functions or new dependencies touched.
+- Diagram component and registry entry plus lesson markdown. No dangerouslySetInnerHTML, no network, no storage, no new dependencies.

@@ -1,5 +1,5 @@
 [security] verdict: PASS
-commit: 2d02ecabc7075250fcb349281704319b08119eca
+commit: 735de29f54dacaff177fcbb3ac504292ffb93b20
 
-- components/visuals/tenant-subscriptions.tsx: static SVG diagram, no HTML injection, network or storage use.
-- No secrets, new dependencies, auth or protected files changed.
+- No secrets, auth code, server functions or new dependencies touched.
+- Diagram component and registry entry plus lesson markdown. No dangerouslySetInnerHTML, no network, no storage, no new dependencies.
