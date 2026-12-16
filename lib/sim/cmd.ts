@@ -9,6 +9,7 @@ import { hasProcesses, tasklistCommand, taskkillCommand } from "./processes";
 import { icaclsAce } from "./security";
 import { runNet, runSc } from "./services";
 import { runSchtasks, runWevtutil } from "./tasks";
+import { driverquery, noteLookup, pnputil } from "./drivers";
 import { markVerified, msiexec, winget } from "./software";
 import { ipconfigLines, netshLines, netstatLines, nslookupLines, pingHost, tracertLines } from "./network";
 import { parseCommand, splitStatements, tokenize } from "./parse";
@@ -129,6 +130,12 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
   }
   if (command === "schtasks" || command === "schtasks.exe") {
     const result = runSchtasks(state, statement.trim(), stamp);
+    return { cwd, lines: result.lines, actions, clear: false, exit: false, state: result.state };
+  }
+  if (state.drivers && (command === "pnputil" || command === "pnputil.exe" || command === "driverquery" || command === "driverquery.exe")) {
+    const args = tokenize(statement).slice(1);
+    const looked = noteLookup(state, `${command.replace(/\.exe$/, "")} ${args.join(" ")}`);
+    const result = command.startsWith("pnputil") ? pnputil(looked, args) : driverquery(looked, args);
     return { cwd, lines: result.lines, actions, clear: false, exit: false, state: result.state };
   }
   if (state.software && (command === "msiexec" || command === "msiexec.exe")) {

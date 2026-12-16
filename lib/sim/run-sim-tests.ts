@@ -2518,6 +2518,149 @@ test("the new network commands do nothing special on machines without a network 
   assert.match(psRun(plain, "tracert 10.0.10.1").text, /10\.0\.10\.1/);
 });
 
+function driverMachine() {
+  const project = findSimProject("windows-administration", "core-systems-administration", "driver-management", "recover-from-a-bad-driver-update");
+  assert.ok(project);
+  return { project: project!, state: project!.machine.create() };
+}
+
+function driverStates(project: NonNullable<ReturnType<typeof findSimProject>>, state: MachineState) {
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+test("the warehouse PC has no network while the bad driver is installed", () => {
+  const { state } = driverMachine();
+  assert.equal(state.hostname, "WH-SHIP01");
+  assert.equal(psRun(state, "Get-NetAdapter").text, "");
+  assert.equal(psRun(state, "Get-NetIPConfiguration").text, "");
+  assert.doesNotMatch(cmd(state, "C:\\", "ipconfig").lines.join("\n"), /Ethernet adapter/);
+  assert.match(cmd(state, "C:\\", "ping 10.0.10.1").lines.join("\n"), /100% loss/);
+  assert.match(psRun(state, "Test-Connection 10.0.10.1").text, /failed/);
+});
+
+test("Get-PnpDevice and PnPUtil show the device with the problem", () => {
+  const { state } = driverMachine();
+  const listed = psRun(state, "Get-PnpDevice -Class Net").text;
+  assert.match(listed, /Error\s+Net\s+Realtek PCIe GbE Family Controller/);
+  assert.match(psRun(state, "Get-PnpDevice -Status Error").text, /Realtek PCIe GbE/);
+  assert.doesNotMatch(psRun(state, "Get-PnpDevice -Status Error").text, /Graphics/);
+  assert.match(psRun(state, "Get-PnpDevice | Where-Object Status -eq 'OK'").text, /UHD Graphics/);
+  assert.match(psRun(state, "Get-PnpDevice -Class Nope").text, /No matching/);
+  const problems = cmd(state, "C:\\", "pnputil /enum-devices /problem").lines.join("\n");
+  assert.match(problems, /Problem Code:\s+10 \(0xA\)/);
+  assert.match(problems, /Driver Name:\s+oem17\.inf/);
+  assert.doesNotMatch(problems, /UHD Graphics/);
+  const all = cmd(state, "C:\\", "pnputil /enum-devices /class Net").lines.join("\n");
+  assert.match(all, /Status:\s+Problem/);
+  const entity = psRun(state, "Get-CimInstance Win32_PnPEntity | Where-Object ConfigManagerErrorCode -ne 0").text;
+  assert.match(entity, /Realtek PCIe GbE/);
+});
+
+test("the driver version, date and store are visible", () => {
+  const { state } = driverMachine();
+  const signed = psRun(state, "Get-CimInstance Win32_PnPSignedDriver | Where-Object DeviceClass -eq 'NET' | Select-Object DeviceName, DriverVersion, DriverDate, InfName").text;
+  assert.match(signed, /10\.75\.1204\.2026/);
+  assert.match(signed, /12\/4\/2026/);
+  assert.match(signed, /oem17\.inf/);
+  const store = cmd(state, "C:\\", "pnputil /enum-drivers").lines.join("\n");
+  assert.match(store, /Published Name:\s+oem4\.inf/);
+  assert.match(store, /Published Name:\s+oem17\.inf/);
+  assert.match(store, /Driver Version:\s+10\/08\/2024 10\.68\.1008\.2024/);
+  assert.match(cmd(state, "C:\\", "pnputil /enum-drivers /class Display").lines.join("\n"), /igdlh64\.inf/);
+  assert.doesNotMatch(cmd(state, "C:\\", "pnputil /enum-drivers /class Display").lines.join("\n"), /netrtl64/);
+  assert.match(psRun(state, "Get-WindowsDriver -Online").text, /ProviderName\s*: Realtek/);
+  assert.match(psRun(state, "Get-WindowsDriver").text, /missing mandatory parameters: Online/);
+  assert.match(psRun(state, "pnputil /enum-drivers").text, /oem17\.inf/);
+  assert.match(cmd(state, "C:\\", "driverquery /si").lines.join("\n"), /Realtek PCIe GbE Family Controller\s+oem17\.inf\s+TRUE/);
+});
+
+test("deleting the bad driver package rolls the device back to the older driver", () => {
+  const { state } = driverMachine();
+  const refused = cmd(state, "C:\\", "pnputil /delete-driver oem17.inf");
+  assert.match(refused.lines.join("\n"), /presently installed/);
+  assert.equal(refused.state.drivers?.devices[0].driver, "oem17.inf");
+  assert.match(cmd(state, "C:\\", "pnputil /delete-driver oem99.inf /uninstall /force").lines.join("\n"), /cannot find the file/);
+  const done = cmd(state, "C:\\", "pnputil /delete-driver oem17.inf /uninstall /force");
+  assert.match(done.lines.join("\n"), /Driver package deleted successfully/);
+  assert.equal(done.state.drivers?.devices[0].driver, "oem4.inf");
+  assert.equal(done.state.drivers?.packages.some((item) => item.published === "oem17.inf"), false);
+  assert.match(psRun(done.state, "Get-PnpDevice -Class Net").text, /OK\s+Net/);
+  assert.match(cmd(done.state, "C:\\", "ping 10.0.10.1").lines.join("\n"), /0% loss/);
+  assert.match(cmd(done.state, "C:\\", "ipconfig").lines.join("\n"), /Ethernet adapter/);
+  assert.match(psRun(done.state, "Get-NetAdapter").text, /Up/);
+});
+
+test("deleting the old package, or only forcing, leaves the card without a working driver", () => {
+  const { state } = driverMachine();
+  const wrong = cmd(state, "C:\\", "pnputil /delete-driver oem4.inf /uninstall /force").state;
+  assert.equal(wrong.drivers?.devices[0].driver, "oem17.inf");
+  assert.match(cmd(wrong, "C:\\", "pnputil /delete-driver oem4.inf").lines.join("\n"), /cannot find the file/);
+  const forced = cmd(state, "C:\\", "pnputil /delete-driver oem17.inf /force").state;
+  assert.equal(forced.drivers?.devices[0].driver, null);
+  assert.match(cmd(forced, "C:\\", "pnputil /enum-devices /problem").lines.join("\n"), /Problem Code:\s+28 \(0x1C\)/);
+  const scanned = cmd(forced, "C:\\", "pnputil /scan-devices");
+  assert.match(scanned.lines.join("\n"), /Scan complete/);
+  assert.equal(scanned.state.drivers?.devices[0].driver, "oem4.inf");
+  // No driver is left once both network packages are gone.
+  const none = cmd(cmd(state, "C:\\", "pnputil /delete-driver oem4.inf /uninstall /force").state, "C:\\", "pnputil /delete-driver oem17.inf /uninstall /force").state;
+  assert.equal(none.drivers?.devices[0].driver, null);
+  assert.equal(psRun(none, "Get-NetAdapter").text, "");
+});
+
+test("pnputil and driverquery do nothing on machines without driver state", () => {
+  const state = createWindowsServer2025();
+  assert.match(cmd(state, "C:\\", "pnputil /enum-drivers").lines.join("\n"), /not recognized/);
+  assert.match(cmd(state, "C:\\", "driverquery").lines.join("\n"), /not recognized/);
+  assert.match(psRun(state, "Get-PnpDevice").text, /not recognized/);
+  assert.match(cmd(driverMachine().state, "C:\\", "pnputil").lines.join("\n"), /Usage/);
+  assert.match(cmd(driverMachine().state, "C:\\", "pnputil /bogus").lines.join("\n"), /Unknown command/);
+});
+
+test("a learner completes the bad driver recovery", () => {
+  const { project, state: start } = driverMachine();
+  let state = start;
+  const step = (line: string) => {
+    state = psRun(state, line).state;
+  };
+  assert.deepEqual(driverStates(project, state), { find: false, version: false, store: false, rollback: false, block: false, signing: false });
+  step("Get-PnpDevice -Status Error");
+  assert.equal(driverStates(project, state).find, true);
+  step("Get-CimInstance Win32_PnPSignedDriver");
+  assert.equal(driverStates(project, state).version, true);
+  // Signing checked while the bad driver is still installed does not count.
+  assert.equal(driverStates(project, state).signing, false);
+  step("pnputil /enum-drivers");
+  assert.equal(driverStates(project, state).store, true);
+  step("pnputil /delete-driver oem17.inf /uninstall /force");
+  assert.equal(driverStates(project, state).rollback, true);
+  assert.equal(driverStates(project, state).block, false);
+  assert.equal(driverStates(project, state).signing, false);
+  step("Set-ItemProperty -Path HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate -Name ExcludeWUDriversInQualityUpdate -Value 1 -Type DWord");
+  assert.equal(driverStates(project, state).block, true);
+  state = cmd(state, "C:\\", "driverquery /si").state;
+  assert.deepEqual(driverStates(project, state), { find: true, version: true, store: true, rollback: true, block: true, signing: true });
+});
+
+test("driver project common mistakes do not pass", () => {
+  const { project, state } = driverMachine();
+  // Looking at signing before the fix does not count, and the policy alone does not roll back.
+  const early = cmd(state, "C:\\", "driverquery /si").state;
+  assert.equal(driverStates(project, early).signing, false);
+  const policy = cmd(state, "C:\\", "reg add HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate /v ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 1 /f").state;
+  assert.equal(driverStates(project, policy).block, true);
+  assert.equal(driverStates(project, policy).rollback, false);
+  // The device search setting also blocks driver downloads from Windows Update.
+  const search = cmd(state, "C:\\", "reg add HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\DriverSearching /v SearchOrderConfig /t REG_DWORD /d 0 /f").state;
+  assert.equal(driverStates(project, search).block, true);
+  // A different value does not.
+  const off = cmd(state, "C:\\", "reg add HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate /v ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 0 /f").state;
+  assert.equal(driverStates(project, off).block, false);
+  // Removing the other devices' drivers does not fix the network.
+  const display = cmd(state, "C:\\", "pnputil /delete-driver oem9.inf /uninstall /force").state;
+  assert.equal(driverStates(project, display).rollback, false);
+  assert.equal(display.drivers?.devices[0].driver, "oem17.inf");
+});
+
 void Promise.all(pending).then(() => {
   if (process.exitCode) process.exit(process.exitCode);
   console.log(`${passed} tests passed`);
