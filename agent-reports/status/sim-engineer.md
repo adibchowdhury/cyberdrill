@@ -1,7 +1,6 @@
-# [sim-engineer] finished
-started: 2026-12-16T19:15:45Z
-updated: 2026-12-16T19:15:45Z
-finished: 2026-12-16T19:15:45Z
-task: Nothing to do: every open Simulator backlog item is done, has an open PR, or was skipped as too large
+# [sim-engineer] working
+started: 2026-12-16T20:17:11Z
+updated: 2026-12-16T20:17:11Z
+task: Choosing today's work from the backlog
 
-- 2026-12-16T19:15:45Z Checked reviews and requests; none pending
+- 2026-12-16T20:17:11Z Started the run
