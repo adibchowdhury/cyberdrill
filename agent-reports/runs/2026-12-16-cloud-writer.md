@@ -27,3 +27,10 @@ finished: 2026-12-16T03:30:18Z
 - Module 16 (Hybrid Identity and Directory Sync): https://github.com/adibchowdhury/cyberdrill/pull/164
 - Module 17 (Identity Governance and Sign-In Monitoring): https://github.com/adibchowdhury/cyberdrill/pull/165
 - Stopped at two tasks: remaining work is the later modules, left for next run.
+
+# [cloud-writer] 2026-12-16 did work
+started: 2026-12-16T04:25:41Z
+finished: 2026-12-16T04:29:32Z
+- Fixed technical-review feedback on PR #165 (module 17): added Directory.Read.All to the sign-in log scopes, used User.RevokeSessions.All and UserAuthenticationMethod.Read.All for the containment commands, and added the Entra ID P1 and LastSuccessfulSignInDateTime note. Pushed aaf815f.
+- Wrote Cloud module 18, Virtual Machine Fundamentals: https://github.com/adibchowdhury/cyberdrill/pull/172
+- Stopped at two tasks: module 19 follows next run. Open cloud PRs: #165, #172.
