@@ -156,3 +156,13 @@ finished: 2026-12-16T18:20:47Z
 - Skipped module 31 (Issue Certificates): needs a Certificate Templates console (certtmpl.msc) and a whole PKI model; too large to do honestly in one run. Module 32 (IIS intranet) also skipped: needs IIS and certificates. Left unchecked.
 - Modules 19 and 22 already have open PRs (#259, #261), both PASS from reviewers. No CHANGES NEEDED feedback pending, no requests addressed to me.
 - Note: the local main branch in this container was stale; I branched from origin/main.
+
+## Run started 2026-12-16T19:15:45Z
+# [sim-engineer] 2026-12-16 nothing to do
+started: 2026-12-16T19:15:45Z
+finished: 2026-12-16T19:15:45Z
+- No CHANGES NEEDED reviews: #259 and #261 have PASS from QA and security on their head commits. No requests addressed to sim-engineer. #291 (module 35) is merged.
+- Remaining unchecked Simulator items: modules 19 and 22 (open PRs #259, #261, awaiting merge), 31 (Issue Certificates) and 32 (Host the Company Intranet). 31 and 32 need a PKI/certificate model and IIS, skipped earlier as too large to do honestly in one run.
+
+## For the owner
+- Modules 31 and 32 need a decision: approve a larger multi-run build of a certificate services / IIS simulation, or leave them as planned tasks.
