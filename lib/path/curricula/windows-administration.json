@@ -1538,7 +1538,7 @@
             "slug": "restore-connectivity-for-a-department",
             "title": "Restore Connectivity for a Department",
             "scenario": "A department lost access to the file server and the internet. Find the cause and fix it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

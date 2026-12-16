@@ -10,6 +10,7 @@ import { findWhatIsSlowingTheServer } from "./find-what-is-slowing-the-server";
 import { fixTheDepartmentFolderPermissions } from "./fix-the-department-folder-permissions";
 import { organizeADepartmentDrive } from "./organize-a-department-drive";
 import { prepareAPcForWindows11 } from "./prepare-a-pc-for-windows-11";
+import { restoreConnectivityForADepartment } from "./restore-connectivity-for-a-department";
 import { rollOutABusinessApplication } from "./roll-out-a-business-application";
 import { setUpAccountsOnASharedWorkstation } from "./set-up-accounts-on-a-shared-workstation";
 import type { SimProject } from "./types";
@@ -29,6 +30,7 @@ const projects: SimProject[] = [
   rollOutABusinessApplication,
   findWhatIsSlowingTheServer,
   configureNetworkingForANewOffice,
+  restoreConnectivityForADepartment,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

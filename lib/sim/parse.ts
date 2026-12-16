@@ -66,6 +66,8 @@ export type ParsedCommand = {
   positional: string[];
   named: Record<string, string[]>;
   switches: Set<string>;
+  // Every token after the command, as typed, for programs that read their own switches.
+  args: string[];
 };
 
 const SWITCH_NAMES = new Set(["force", "recurse", "restart", "includemanagementtools", "resetserveraddresses", "all", "confirm", "file", "directory", "hidden", "nopassword", "accountneverexpires", "passwordneverexpires", "asplaintext"]);
@@ -108,7 +110,7 @@ export function parseCommand(input: string): ParsedCommand | null {
     positional.push(token);
     index += 1;
   }
-  return { command, positional, named, switches };
+  return { command, positional, named, switches, args: tokens.slice(1) };
 }
 
 export function take(parsed: ParsedCommand, names: string[], positionalIndex?: number) {

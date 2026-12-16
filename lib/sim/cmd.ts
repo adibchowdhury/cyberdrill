@@ -10,7 +10,7 @@ import { icaclsAce } from "./security";
 import { runNet, runSc } from "./services";
 import { runSchtasks, runWevtutil } from "./tasks";
 import { markVerified, msiexec, winget } from "./software";
-import { canReach, ipconfigLines, netshLines, pingLines } from "./network";
+import { ipconfigLines, netshLines, netstatLines, nslookupLines, pingHost, tracertLines } from "./network";
 import { parseCommand, splitStatements, tokenize } from "./parse";
 import { OS_BUILD } from "./types";
 import type { Action, ConsoleLaunch, FsNode, MachineState, ShellContext, ShellResult } from "./types";
@@ -112,8 +112,11 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
   if (command === "ipconfig") return fail(ipconfigLines(state, parsed.switches.has("all")));
   if (command === "ping") {
     if (!args[0]) return fail(["The syntax of the command is incorrect."]);
-    return fail(pingLines(args[0], canReach(state, args[0])));
+    return fail(pingHost(state, args[0]));
   }
+  if (command === "tracert") return fail(tracertLines(state, tokenize(statement).slice(1)));
+  if (command === "nslookup") return fail(nslookupLines(state, tokenize(statement).slice(1)));
+  if (command === "netstat") return fail(netstatLines(state, tokenize(statement).slice(1)));
   if (command === "netsh") {
     const rest = statement.trim().slice(command.length).trim().toLowerCase();
     if (rest === "interface ipv4 show config") return fail(netshLines(state));
