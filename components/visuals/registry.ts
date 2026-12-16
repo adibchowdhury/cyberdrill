@@ -64,4 +64,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "linux-lab-layout": load(() => import("./linux-lab-layout").then((mod) => mod.LinuxLabLayout)),
   "one-api-three-tools": load(() => import("./one-api-three-tools").then((mod) => mod.OneApiThreeTools)),
   "locks-and-tags": load(() => import("./locks-and-tags").then((mod) => mod.LocksAndTags)),
+  "shell-command-flow": load(() => import("./shell-command-flow").then((mod) => mod.ShellCommandFlow)),
 };
