@@ -59,3 +59,11 @@ finished: 2026-12-16T07:26:10Z
 - Curriculum merged, modules 1-23 merged, no CHANGES NEEDED reviews. Phase 1 (launch) has no diagrams, so this task was a launch diagram for module 1: https://github.com/adibchowdhury/cyberdrill/pull/200 (defence in depth, lesson 4).
 - Lint, test:sim, test:diagrams, build and the diagram browser test pass; screenshots checked at both widths.
 - Stopped after one task. Next run: diagram for module 2, then module 3, and so on. No requests filed or taken.
+
+# [cyber-writer] 2026-12-16 did work
+started: 2026-12-16T08:20:48Z
+finished: 2026-12-16T08:24:37Z
+- Rebased #200 (diagram, module 1) onto main, resolving a registry conflict; lint, test:diagrams and build pass; all three reviews were already PASS on the old head and need a refresh.
+- Opened #213: diagram for module 2 (kill chain breaks).
+- Opened #214: diagram for module 3 (least privilege).
+- Not opened in a browser (lessons are behind sign-in); relying on CI e2e.
