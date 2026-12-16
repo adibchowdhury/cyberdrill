@@ -58,7 +58,7 @@ Windows Administration, taken by Maya (`lesson-writer`). One module per item. Le
 - [ ] Windows module 28: DHCP Administration (`windows-administration`, `28-dhcp-administration.md`)
 - [x] Windows module 29: File Server Administration (`windows-administration`, `29-file-server-administration.md`)
 - [x] Windows module 30: Print Server Administration (`windows-administration`, `30-print-server-administration.md`)
-- [ ] Windows module 31: Certificate Services (`windows-administration`, `31-certificate-services.md`)
+- [x] Windows module 31: Certificate Services (`windows-administration`, `31-certificate-services.md`)
 - [ ] Windows module 32: IIS Administration (`windows-administration`, `32-iis-administration.md`)
 - [ ] Windows module 33: Remote Desktop Services (`windows-administration`, `33-remote-desktop-services.md`)
 - [ ] Windows module 34: Windows Deployment (`windows-administration`, `34-windows-deployment.md`)
