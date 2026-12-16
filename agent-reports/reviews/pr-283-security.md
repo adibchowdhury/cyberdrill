@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: cafad3a43944c09c2e0dcefa7d40ccdc9e65cbd2
+commit: 6800e10b7106b98f12e76db3889d863e1042cd53
 
-- No secrets, raw HTML, scripts or untrusted links added. Changes are limited to the files named in the PR; no new dependencies, no auth/session code touched.
-- Commands and examples are framed with context and warnings; nothing teaches a dangerous action without caution.
+- One markdown lesson. No raw HTML, scripts, untrusted links or secrets. Any destructive or security-weakening commands (rm -rf, disabling features) are shown as warnings or with safe practice. No new dependencies.
