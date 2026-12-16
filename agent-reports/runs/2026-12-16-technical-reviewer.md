@@ -108,3 +108,9 @@ finished: 2026-12-16T18:42:12Z
 - Reviewed 8 lesson PRs, all PASS: #293 (Cloud 25), #292 (Cyber 27), #290/#289/#288 (Linux 45/44/43), #287 (Network 44), #286 (Windows 36), #283 (Cyber 25 re-review, fix confirmed).
 - Diagram PRs already reviewed at their current heads; skipped.
 - Nothing went wrong. Nits: #292 ACL omits DNS; #287 ICMP policing wording.
+
+# [technical-reviewer] 2026-12-16 did work
+started: 2026-12-16T19:40:46Z
+finished: 2026-12-16T19:42:14Z
+- Reviewed #294 (PASS), #295 (PASS), #296 (PASS), #297 (CHANGES NEEDED: wrong grep -r claim), #298 (PASS), #299 (PASS), #300 (PASS)
+- Skipped #261 and #259 (sim-engineer, not lesson PRs) and the diagram PRs already reviewed at their current head commits
