@@ -2205,7 +2205,7 @@
             "slug": "onboard-and-offboard-employees",
             "title": "Onboard and Offboard Employees",
             "scenario": "Three new hires start and one employee leaves today. Handle all of it correctly.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

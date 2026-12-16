@@ -1,5 +1,6 @@
 import { reduce } from "./engine";
 import { isIpv4, missingParam, padRight, psTermError } from "./format";
+import { adAdminStatement, dsaclsStatement, isAdAdminStatement, isDsacls, strongPassword } from "./adadmin";
 import { hasSwitch, parseCommand, tokenize, take, takeOne } from "./parse";
 import type { Action, DirectoryClient, DirectoryState, MachineState } from "./types";
 
@@ -68,6 +69,7 @@ function names(parsed: NonNullable<ReturnType<typeof parseCommand>>, keys: strin
 export function isDirectoryStatement(state: MachineState, statement: string) {
   if (!state.directory) return false;
   const trimmed = statement.trim();
+  if (state.directory.forest && (isAdAdminStatement(trimmed) || isDsacls(trimmed))) return true;
   if (SECURE.test(trimmed) || CREDENTIAL.test(trimmed)) return true;
   const first = (tokenize(trimmed)[0] ?? "").toLowerCase();
   if (!DIRECTORY_CMDLETS.has(first)) return false;
@@ -79,7 +81,7 @@ export function isDirectoryStatement(state: MachineState, statement: string) {
   return true;
 }
 
-export function directoryStatement(state: MachineState, statement: string, now: string): DirectoryResult | null {
+export function directoryStatement(state: MachineState, statement: string, now: string, cwd = "C:\\"): DirectoryResult | null {
   if (!isDirectoryStatement(state, statement)) return null;
   const trimmed = statement.trim();
   const secure = trimmed.match(SECURE);
@@ -96,6 +98,8 @@ export function directoryStatement(state: MachineState, statement: string, now: 
     next.directory!.credentials[credential[1].toLowerCase()] = { user: credential[2] ?? credential[3] ?? "", password: secret };
     return { state: next, lines: [] };
   }
+  if (isDsacls(trimmed)) return dsaclsStatement(state, trimmed);
+  if (isAdAdminStatement(trimmed)) return adAdminStatement(state, trimmed, cwd);
   const parsed = parseCommand(trimmed);
   if (!parsed) return null;
   const label = LABELS[parsed.command];
@@ -290,12 +294,6 @@ function zones(state: MachineState): DirectoryResult {
     state,
     lines: ["", row("ZoneName", "ZoneType", "IsAutoCreated", "IsDsIntegrated", "IsReverseLookupZone", "IsSigned"), row("--------", "--------", "-------------", "--------------", "-------------------", "--------"), ...rows.map((item) => row(item[0], item[1], item[2], item[3], item[4], "False")), ""],
   };
-}
-
-function strongPassword(value: string) {
-  if (value.length < 8) return false;
-  const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((pattern) => pattern.test(value)).length;
-  return classes >= 3;
 }
 
 const PREREQ = "Install-ADDSForest : Verification of prerequisites for Domain Controller promotion failed.";

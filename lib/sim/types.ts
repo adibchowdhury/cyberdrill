@@ -519,6 +519,47 @@ export type DirectoryClient = {
   restartPending: boolean;
 };
 
+// What is inside the domain once it exists: organizational units, accounts, groups and delegations.
+export type AdUser = {
+  sam: string;
+  name: string;
+  given: string;
+  surname: string;
+  // The container it lives in, as a distinguished name.
+  parent: string;
+  enabled: boolean;
+  department: string;
+  title: string;
+  description: string;
+  upn: string;
+  // Names of the groups it belongs to (the implicit primary group Domain Users is not listed).
+  memberOf: string[];
+  mustChangePassword: boolean;
+  rid: number;
+};
+
+export type AdGroup = { name: string; parent: string; scope: string; category: string; rid: number };
+
+export type AdAce = {
+  principal: string;
+  // dsacls permission codes, such as CA (control access) or GA (generic all).
+  permissions: string[];
+  // The extended right or property named after the permission, such as Reset Password.
+  objectType: string;
+  // The kind of child object the entry applies to, such as user.
+  inheritedType: string;
+  // T: this object and everything below, S: everything below only, P: one level, none: this object only.
+  inherit: "T" | "S" | "P" | null;
+};
+
+export type AdObjects = {
+  ous: string[];
+  users: AdUser[];
+  groups: AdGroup[];
+  acls: Array<{ target: string; entries: AdAce[] }>;
+  nextRid: number;
+};
+
 export type DirectoryState = {
   // The address of this server, which clients must use for DNS.
   address: string;
@@ -531,6 +572,8 @@ export type DirectoryState = {
   // SecureString and credential variables the learner has created in this session.
   secrets: Record<string, string>;
   credentials: Record<string, { user: string; password: string }>;
+  // Created on first use once the forest exists, or seeded by a machine that starts already promoted.
+  objects?: AdObjects;
 };
 
 export type MachineState = {

@@ -250,7 +250,7 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
   if (state.directory) {
-    const directed = directoryStatement(state, statement, ctx.now.toISOString());
+    const directed = directoryStatement(state, statement, ctx.now.toISOString(), ctx.cwd);
     if (directed) return { state: directed.state, cwd: ctx.cwd, lines: directed.lines, actions: [], confirm: directed.confirm, restart: directed.restart };
   }
   if (state.sharing) {

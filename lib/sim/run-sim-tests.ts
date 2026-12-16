@@ -8,6 +8,7 @@ import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } fr
 import { findSimProject } from "./projects";
 import { createFileServer } from "./machines/file-server";
 import { createDomainController } from "./machines/domain-controller";
+import { createStaffDomainController } from "./machines/staff-domain-controller";
 import { createPrintFileServer } from "./machines/print-file-server";
 import { effectiveAccess } from "./sharing";
 import { createInventoryServer } from "./machines/inventory-server";
@@ -3003,6 +3004,245 @@ test("domain commands do nothing special on other machines", () => {
   assert.equal(state.directory, undefined);
   assert.match(run(state, "ps", "Get-ADDomain").text, /not recognized/i);
   assert.match(run(state, "ps", "Add-Computer -ComputerName X -DomainName a.b -Credential u").text, /Add-Computer|ComputerName/);
+});
+
+const STAFF_PROJECT = ["windows-administration", "windows-server-infrastructure", "active-directory-administration", "onboard-and-offboard-employees"] as const;
+const STAFF_PATH = "OU=Staff,OU=Harborline,DC=harborline,DC=local";
+const TEMP_PW = '(ConvertTo-SecureString "Welcome#2026" -AsPlainText -Force)';
+
+function staffTasks(state: MachineState) {
+  const project = findSimProject(...STAFF_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function hire(state: MachineState, sam: string, given: string, surname: string, department: string) {
+  return run(state, "ps", `New-ADUser -Name "${given} ${surname}" -GivenName ${given} -Surname ${surname} -SamAccountName ${sam} -UserPrincipalName ${sam}@harborline.local -Path "${STAFF_PATH}" -Department ${department} -AccountPassword ${TEMP_PW} -ChangePasswordAtLogon $true -Enabled $true`).state;
+}
+
+const DELEGATE = `dsacls "${STAFF_PATH}" /I:S /G "HARBORLINE\\HelpDesk:CA;Reset Password;user"`;
+
+test("onboarding project starts with nothing done on an existing domain", () => {
+  const state = createStaffDomainController();
+  assert.equal(state.hostname, "HQ-DC01");
+  assert.equal(findSimProject(...STAFF_PROJECT)?.machine.id, "staff-domain-controller");
+  assert.deepEqual(staffTasks(state), { "disabled-ou": false, users: false, groups: false, leaver: false, delegate: false });
+  assert.match(run(state, "ps", "Get-ADDomain").text, /DNSRoot\s+: harborline\.local/);
+  assert.match(run(state, "ps", `Get-ADUser -Filter * -SearchBase "${STAFF_PATH}"`).text, /SamAccountName\s+: tbrooks/);
+});
+
+test("Get-ADOrganizationalUnit and Get-ADGroup read the starting structure", () => {
+  const state = createStaffDomainController();
+  const ous = run(state, "ps", "Get-ADOrganizationalUnit -Filter *").text;
+  assert.match(ous, /DistinguishedName\s+: OU=Staff,OU=Harborline,DC=harborline,DC=local/);
+  assert.match(run(state, "ps", "Get-ADOrganizationalUnit -Filter 'Name -like \"Sta*\"'").text, /Name\s+: Staff/);
+  assert.match(run(state, "ps", "Get-ADOrganizationalUnit -Identity \"OU=Nope,DC=harborline,DC=local\"").text, /Cannot find an object with identity: 'OU=Nope,DC=harborline,DC=local'/);
+  assert.match(run(state, "ps", "Get-ADGroup -Identity Shipping").text, /GroupScope\s+: Global/);
+  assert.match(run(state, "ps", "Get-ADGroup -Filter *").text, /Name\s+: HelpDesk/);
+  assert.match(run(state, "ps", "Get-ADGroupMember -Identity Shipping").text, /SamAccountName\s+: tbrooks/);
+  assert.match(run(state, "ps", "Get-ADGroupMember -Identity Nope").text, /Cannot find an object with identity: 'Nope'/);
+});
+
+test("New-ADOrganizationalUnit creates the Disabled OU and rejects duplicates and missing parents", () => {
+  let state = createStaffDomainController();
+  assert.match(run(state, "ps", "New-ADOrganizationalUnit").text, /Missing an argument for parameter 'Name'/);
+  assert.match(run(state, "ps", 'New-ADOrganizationalUnit -Name Disabled -Path "OU=Nope,DC=harborline,DC=local"').text, /Directory object not found/);
+  assert.match(run(state, "ps", 'New-ADOrganizationalUnit -Name Staff -Path "OU=Harborline,DC=harborline,DC=local"').text, /name that is already in use/);
+  state = run(state, "ps", 'New-ADOrganizationalUnit -Name Disabled -Path "OU=Harborline,DC=harborline,DC=local" -ProtectedFromAccidentalDeletion $true').state;
+  assert.equal(staffTasks(state)["disabled-ou"], true);
+  assert.match(run(state, "ps", 'Get-ADOrganizationalUnit -Identity "OU=Disabled,OU=Harborline,DC=harborline,DC=local"').text, /ObjectClass\s+: organizationalUnit/);
+  // A top-level OU named Disabled is not the one the ticket asks for.
+  const wrong = run(createStaffDomainController(), "ps", 'New-ADOrganizationalUnit -Name Disabled').state;
+  assert.equal(staffTasks(wrong)["disabled-ou"], false);
+});
+
+test("New-ADUser creates accounts and enforces the domain's rules", () => {
+  let state = createStaffDomainController();
+  assert.match(run(state, "ps", "New-ADUser").text, /Missing an argument for parameter 'Name'/);
+  assert.match(run(state, "ps", `New-ADUser -Name "Amira Ali" -SamAccountName aali -Path "OU=Nope,DC=harborline,DC=local"`).text, /Directory object not found/);
+  assert.match(run(state, "ps", `New-ADUser -Name "Amira Ali" -SamAccountName aali -Path "${STAFF_PATH}" -AccountPassword (ConvertTo-SecureString "password" -AsPlainText -Force) -Enabled $true`).text, /does not meet the length, complexity, or history requirement/);
+  assert.match(run(state, "ps", `New-ADUser -Name "Amira Ali" -SamAccountName aali -Path "${STAFF_PATH}" -Enabled $true`).text, /server is unwilling to process the request/);
+  state = hire(state, "aali", "Amira", "Ali", "Finance");
+  assert.match(run(state, "ps", "Get-ADUser -Identity aali").text, /UserPrincipalName\s+: aali@harborline\.local/);
+  assert.match(run(state, "ps", "Get-ADUser -Identity aali").text, /DistinguishedName\s+: CN=Amira Ali,OU=Staff,OU=Harborline,DC=harborline,DC=local/);
+  assert.match(run(state, "ps", "Get-ADUser -Identity AALI").text, /Enabled\s+: True/);
+  assert.match(run(state, "ps", `New-ADUser -Name "Amira Ali" -SamAccountName aali -Path "${STAFF_PATH}"`).text, /The specified account already exists/);
+  assert.match(run(state, "ps", "Get-ADUser -Identity nobody").text, /Cannot find an object with identity: 'nobody' under: 'DC=harborline,DC=local'/);
+  // Without -Enabled $true and no password, the account is created disabled.
+  const bare = run(state, "ps", `New-ADUser -Name "Test User" -SamAccountName tuser -Path "${STAFF_PATH}"`).state;
+  assert.match(run(bare, "ps", "Get-ADUser -Identity tuser").text, /Enabled\s+: False/);
+  assert.equal(staffTasks(bare).users, false);
+});
+
+test("Get-ADUser filters, properties and SearchBase work", () => {
+  const state = createStaffDomainController();
+  assert.match(run(state, "ps", "Get-ADUser -Filter {Department -eq 'Finance'}").text, /SamAccountName\s+: jlee/);
+  assert.doesNotMatch(run(state, "ps", "Get-ADUser -Filter {Department -eq 'Finance'}").text, /tbrooks/);
+  assert.match(run(state, "ps", `Get-ADUser -Filter "SamAccountName -like 'm*' -and Enabled -eq 'True'"`).text, /mpatel/);
+  assert.match(run(state, "ps", "Get-ADUser -Filter {Department -eq}").text, /Error parsing query/);
+  const props = run(state, "ps", "Get-ADUser -Identity tbrooks -Properties MemberOf,Department").text;
+  assert.match(props, /MemberOf\s+: \{CN=Shipping,OU=Groups,OU=Harborline,DC=harborline,DC=local, CN=VPN-Users/);
+  assert.match(props, /Department\s+: Shipping/);
+  assert.doesNotMatch(run(state, "ps", "Get-ADUser -Identity tbrooks").text, /MemberOf/);
+  assert.match(run(state, "ps", `Get-ADUser -Filter * -SearchBase "OU=Groups,OU=Harborline,DC=harborline,DC=local"`).text, /^\s*$/);
+  assert.match(run(state, "ps", `Get-ADUser -Filter * -SearchBase "OU=Nope,DC=harborline,DC=local"`).text, /Directory object not found/);
+  assert.match(run(state, "ps", "Get-ADUser -Filter * | Select-Object Name,SamAccountName").text, /Tom Brooks\s+tbrooks/);
+  assert.match(run(state, "ps", "Get-ADUser -Filter * | Format-Table Name,Department").text, /Jana Lee\s+Finance/);
+});
+
+test("group membership: add, remove, duplicates and confirmations", () => {
+  let state = hire(createStaffDomainController(), "aali", "Amira", "Ali", "Finance");
+  assert.match(run(state, "ps", "Add-ADGroupMember -Identity Finance").text, /Missing an argument for parameter 'Members'/);
+  assert.match(run(state, "ps", "Add-ADGroupMember -Identity Nope -Members aali").text, /Cannot find an object with identity: 'Nope'/);
+  assert.match(run(state, "ps", "Add-ADGroupMember -Identity Finance -Members nobody").text, /Cannot find an object with identity: 'nobody'/);
+  state = run(state, "ps", "Add-ADGroupMember -Identity Finance -Members aali").state;
+  assert.match(run(state, "ps", "Get-ADGroupMember -Identity Finance").text, /SamAccountName\s+: aali/);
+  assert.match(run(state, "ps", "Add-ADGroupMember -Identity Finance -Members aali").text, /already a member of the group/);
+  const asked = ps(state, "C:\\", "Remove-ADGroupMember -Identity Finance -Members aali");
+  assert.ok(asked.confirm);
+  assert.match(asked.confirm.prompt, /Performing the operation "Set" on target "CN=Finance,OU=Groups,OU=Harborline,DC=harborline,DC=local"/);
+  assert.match(run(state, "ps", "Get-ADGroupMember -Identity Finance").text, /aali/);
+  assert.match(run(state, "ps", "Remove-ADGroupMember -Identity Shipping -Members aali -Confirm:$false").text, /not a member of the group/);
+  state = run(state, "ps", "Remove-ADGroupMember -Identity Finance -Members aali -Confirm:$false").state;
+  assert.doesNotMatch(run(state, "ps", "Get-ADGroupMember -Identity Finance").text, /aali/);
+  state = run(state, "ps", "Add-ADPrincipalGroupMembership -Identity aali -MemberOf Finance,Marketing").state;
+  assert.match(run(state, "ps", "Get-ADUser aali -Properties MemberOf").text, /CN=Finance.*CN=Marketing/);
+  state = run(state, "ps", "Remove-ADPrincipalGroupMembership -Identity aali -MemberOf Marketing -Confirm:$false").state;
+  assert.doesNotMatch(run(state, "ps", "Get-ADUser aali -Properties MemberOf").text, /Marketing/);
+});
+
+test("New-ADGroup validates scope and name", () => {
+  let state = createStaffDomainController();
+  assert.match(run(state, "ps", "New-ADGroup -Name Sales").text, /Missing an argument for parameter 'GroupScope'/);
+  assert.match(run(state, "ps", "New-ADGroup -Name Sales -GroupScope Planet").text, /does not belong to the set "DomainLocal,Global,Universal"/);
+  assert.match(run(state, "ps", "New-ADGroup -Name Finance -GroupScope Global").text, /The specified group already exists/);
+  state = run(state, "ps", 'New-ADGroup -Name Sales -GroupScope Global -GroupCategory Security -Path "OU=Groups,OU=Harborline,DC=harborline,DC=local"').state;
+  assert.match(run(state, "ps", "Get-ADGroup Sales").text, /DistinguishedName\s+: CN=Sales,OU=Groups,OU=Harborline/);
+});
+
+test("offboarding: disable, strip groups and move; Move-ADObject needs a distinguished name", () => {
+  let state = run(createStaffDomainController(), "ps", 'New-ADOrganizationalUnit -Name Disabled -Path "OU=Harborline,DC=harborline,DC=local"').state;
+  state = run(state, "ps", "Disable-ADAccount -Identity tbrooks").state;
+  assert.match(run(state, "ps", "Get-ADUser tbrooks").text, /Enabled\s+: False/);
+  assert.equal(staffTasks(state).leaver, false);
+  state = run(state, "ps", "Remove-ADPrincipalGroupMembership -Identity tbrooks -MemberOf Shipping,VPN-Users -Confirm:$false").state;
+  assert.equal(staffTasks(state).leaver, false);
+  assert.match(run(state, "ps", `Move-ADObject -Identity tbrooks -TargetPath "OU=Disabled,OU=Harborline,DC=harborline,DC=local"`).text, /Cannot find an object with identity: 'tbrooks'/);
+  assert.match(run(state, "ps", `Move-ADObject -Identity "CN=Tom Brooks,${STAFF_PATH}" -TargetPath "OU=Nope,DC=harborline,DC=local"`).text, /Directory object not found/);
+  state = run(state, "ps", `Move-ADObject -Identity "CN=Tom Brooks,${STAFF_PATH}" -TargetPath "OU=Disabled,OU=Harborline,DC=harborline,DC=local"`).state;
+  assert.equal(staffTasks(state).leaver, true);
+  assert.match(run(state, "ps", "Get-ADUser tbrooks").text, /DistinguishedName\s+: CN=Tom Brooks,OU=Disabled,OU=Harborline/);
+});
+
+test("offboarding through a pipeline, and deleting the leaver instead is wrong", () => {
+  let state = run(createStaffDomainController(), "ps", 'New-ADOrganizationalUnit -Name Disabled -Path "OU=Harborline,DC=harborline,DC=local"').state;
+  const gone = ps(state, "C:\\", "Remove-ADUser -Identity tbrooks");
+  assert.ok(gone.confirm);
+  assert.match(gone.confirm.prompt, /Performing the operation "Remove" on target "CN=Tom Brooks/);
+  const deleted = run(state, "ps", "Remove-ADUser -Identity tbrooks -Confirm:$false").state;
+  assert.match(run(deleted, "ps", "Get-ADUser tbrooks").text, /Cannot find an object/);
+  assert.equal(staffTasks(deleted).leaver, false);
+  state = run(state, "ps", `Get-ADUser -Filter {SamAccountName -eq 'tbrooks'} | Disable-ADAccount`).state;
+  state = run(state, "ps", `Get-ADUser -Identity tbrooks -Properties MemberOf | ForEach-Object { Remove-ADPrincipalGroupMembership -Identity $_.SamAccountName -MemberOf Shipping,VPN-Users -Confirm:$false }`).state;
+  state = run(state, "ps", `Get-ADUser -Identity tbrooks | Move-ADObject -TargetPath "OU=Disabled,OU=Harborline,DC=harborline,DC=local"`).state;
+  assert.equal(staffTasks(state).leaver, true);
+});
+
+test("bulk onboarding with a list and with Import-Csv", () => {
+  let state = createStaffDomainController();
+  const made = ps(state, "C:\\", `Set-Content -Path C:\\hires.csv -Value 'Name,Sam,Group','Amira Ali,aali,Finance','Bruno Garcia,bgarcia,Marketing','Chen Wu,cwu,Shipping'`);
+  state = made.state;
+  state = run(state, "ps", `Import-Csv C:\\hires.csv | ForEach-Object { New-ADUser -Name $_.Name -SamAccountName $_.Sam -Path "${STAFF_PATH}" -Department $_.Group -AccountPassword ${TEMP_PW} -Enabled $true; Add-ADGroupMember -Identity $_.Group -Members $_.Sam }`).state;
+  assert.deepEqual(staffTasks(state).users, true);
+  assert.equal(staffTasks(state).groups, true);
+  assert.match(run(state, "ps", "Get-ADGroupMember -Identity Marketing").text, /SamAccountName\s+: bgarcia/);
+  assert.match(run(state, "ps", "Import-Csv C:\\missing.csv | ForEach-Object { Get-ADUser $_.Sam }").text, /Cannot find path 'C:\\missing\.csv'/);
+  const listed = run(createStaffDomainController(), "ps", `"aali","bgarcia" | ForEach-Object { New-ADUser -Name $_ -SamAccountName $_ -Path "${STAFF_PATH}" }`).state;
+  assert.match(run(listed, "ps", "Get-ADUser -Identity bgarcia").text, /DistinguishedName\s+: CN=bgarcia,OU=Staff/);
+  assert.match(run(listed, "ps", "Get-ADUser -Filter * | Sort-Object Name").text, /not recognized/);
+});
+
+test("Set-ADUser, Enable-ADAccount and Set-ADAccountPassword", () => {
+  let state = hire(createStaffDomainController(), "aali", "Amira", "Ali", "Finance");
+  state = run(state, "ps", "Set-ADUser -Identity aali -Title Analyst -Department Accounting -Enabled $false").state;
+  assert.match(run(state, "ps", "Get-ADUser aali -Properties Title,Department").text, /Title\s+: Analyst/);
+  assert.match(run(state, "ps", "Get-ADUser aali").text, /Enabled\s+: False/);
+  state = run(state, "ps", "Enable-ADAccount -Identity aali").state;
+  assert.match(run(state, "ps", "Get-ADUser aali").text, /Enabled\s+: True/);
+  assert.match(run(state, "ps", "Set-ADAccountPassword -Identity aali -Reset").text, /Missing an argument for parameter 'NewPassword'/);
+  assert.match(run(state, "ps", 'Set-ADAccountPassword -Identity aali -Reset -NewPassword (ConvertTo-SecureString "weak" -AsPlainText -Force)').text, /does not meet the length, complexity/);
+  assert.equal(run(state, "ps", `Set-ADAccountPassword -Identity aali -Reset -NewPassword ${TEMP_PW}`).text, "");
+  assert.match(run(state, "ps", "Disable-ADAccount -Identity ghost").text, /Cannot find an object with identity: 'ghost'/);
+  assert.match(run(state, "ps", "Disable-ADAccount").text, /Missing an argument for parameter 'Identity'/);
+});
+
+test("password in a variable and the pipeline from Get-ADGroupMember", () => {
+  let state = createStaffDomainController();
+  state = run(state, "ps", '$pw = ConvertTo-SecureString "Welcome#2026" -AsPlainText -Force').state;
+  state = run(state, "ps", `New-ADUser -Name "Amira Ali" -SamAccountName aali -Path "${STAFF_PATH}" -AccountPassword $pw -Enabled $true`).state;
+  assert.match(run(state, "ps", "Get-ADUser aali").text, /Enabled\s+: True/);
+  assert.match(run(state, "ps", "Get-ADGroupMember -Identity Shipping | Select-Object Name,SamAccountName").text, /Tom Brooks\s+tbrooks/);
+});
+
+test("delegating password resets with dsacls", () => {
+  let state = createStaffDomainController();
+  assert.match(run(state, "ps", 'dsacls "OU=Nope,DC=harborline,DC=local" /G "HARBORLINE\\HelpDesk:CA;Reset Password;user"').text, /directory object was not found/);
+  assert.match(run(state, "ps", `dsacls "${STAFF_PATH}" /G "HARBORLINE\\Ghosts:CA;Reset Password;user"`).text, /Failed to resolve the principal/);
+  assert.match(run(state, "ps", `dsacls "${STAFF_PATH}" /G "HARBORLINE\\HelpDesk:ZZ"`).text, /Invalid permission/);
+  // Granted on the OU only, the right never reaches the users inside it.
+  const thisOnly = run(state, "ps", `dsacls "${STAFF_PATH}" /G "HARBORLINE\\HelpDesk:CA;Reset Password;user"`);
+  assert.match(thisOnly.text, /The command completed successfully/);
+  assert.equal(staffTasks(thisOnly.state).delegate, false);
+  state = run(state, "ps", DELEGATE).state;
+  assert.equal(staffTasks(state).delegate, true);
+  assert.match(run(state, "ps", `dsacls "${STAFF_PATH}"`).text, /HARBORLINE\\HelpDesk/);
+  assert.match(run(state, "ps", `dsacls "${STAFF_PATH}"`).text, /Reset Password/);
+  // Full control is far more than the ticket asks for.
+  const full = run(state, "ps", `dsacls "${STAFF_PATH}" /I:T /G "HARBORLINE\\HelpDesk:GA"`).state;
+  assert.equal(staffTasks(full).delegate, false);
+  const removed = run(full, "ps", `dsacls "${STAFF_PATH}" /R "HARBORLINE\\HelpDesk"`).state;
+  assert.equal(staffTasks(removed).delegate, false);
+  // The same command works from cmd.
+  const fromCmd = run(createStaffDomainController(), "cmd", DELEGATE);
+  assert.equal(staffTasks(fromCmd.state).delegate, true);
+  // In PowerShell an unquoted semicolon ends the command, so the grant has to be one quoted string.
+  const unquoted = run(createStaffDomainController(), "ps", `dsacls "${STAFF_PATH}" /I:S /G HARBORLINE\\HelpDesk:CA;"Reset Password";user`);
+  assert.equal(staffTasks(unquoted.state).delegate, false);
+});
+
+test("a learner completes the onboarding and offboarding ticket", () => {
+  let state = createStaffDomainController();
+  state = run(state, "ps", 'New-ADOrganizationalUnit -Name Disabled -Path "OU=Harborline,DC=harborline,DC=local"').state;
+  state = hire(state, "aali", "Amira", "Ali", "Finance");
+  state = hire(state, "bgarcia", "Bruno", "Garcia", "Marketing");
+  state = hire(state, "cwu", "Chen", "Wu", "Shipping");
+  assert.equal(staffTasks(state).users, true);
+  assert.equal(staffTasks(state).groups, false);
+  state = run(state, "ps", "Add-ADGroupMember -Identity Finance -Members aali; Add-ADGroupMember -Identity Marketing -Members bgarcia; Add-ADGroupMember -Identity Shipping -Members cwu").state;
+  assert.equal(staffTasks(state).groups, true);
+  // Putting a hire in a second group breaks the "only their department" check.
+  const extra = run(state, "ps", "Add-ADGroupMember -Identity VPN-Users -Members cwu").state;
+  assert.equal(staffTasks(extra).groups, false);
+  state = run(state, "ps", "Disable-ADAccount -Identity tbrooks").state;
+  state = run(state, "ps", "Remove-ADPrincipalGroupMembership -Identity tbrooks -MemberOf Shipping,VPN-Users -Confirm:$false").state;
+  state = run(state, "ps", `Move-ADObject -Identity "CN=Tom Brooks,${STAFF_PATH}" -TargetPath "OU=Disabled,OU=Harborline,DC=harborline,DC=local"`).state;
+  state = run(state, "ps", DELEGATE).state;
+  assert.deepEqual(staffTasks(state), { "disabled-ou": true, users: true, groups: true, leaver: true, delegate: true });
+});
+
+test("AD administration commands fail on a domain controller that has no domain yet", () => {
+  const state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services").state;
+  assert.match(run(state, "ps", "Get-ADUser -Filter *").text, /Unable to find a default server|not recognized/);
+  assert.match(run(createFileServer(), "ps", "Get-ADUser -Filter *").text, /not recognized/);
+  assert.equal(findSimProject(...STAFF_PROJECT)?.tasks.length, 5);
+});
+
+test("a freshly promoted domain starts with the built-in accounts and groups", () => {
+  let state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services").state;
+  state = run(state, "ps", PROMOTE).state;
+  assert.match(run(state, "ps", "Get-ADUser -Identity Administrator -Properties MemberOf").text, /CN=Domain Admins,CN=Users,DC=harborline,DC=local/);
+  state = run(state, "ps", 'New-ADUser -Name "Pat Doe" -SamAccountName pdoe -AccountPassword (ConvertTo-SecureString "Welcome#2026" -AsPlainText -Force) -Enabled $true').state;
+  assert.match(run(state, "ps", "Get-ADUser pdoe").text, /DistinguishedName\s+: CN=Pat Doe,CN=Users,DC=harborline,DC=local/);
 });
 
 void Promise.all(pending).then(() => {
