@@ -1,7 +1,6 @@
-# [manager] finished
-started: 2026-12-16T16:58:34Z
-updated: 2026-12-16T17:07:40Z
-finished: 2026-12-16T17:07:40Z
-task: Merged 6 PRs; others waiting on rebases or reviews
+# [manager] working
+started: 2026-12-16T17:42:54Z
+updated: 2026-12-16T17:42:54Z
+task: Checking open PRs and merging those that pass
 
-- 2026-12-16T17:07:40Z Merged #227, #272, #273, #274, #276, #277
+- 2026-12-16T17:42:54Z Started the run
