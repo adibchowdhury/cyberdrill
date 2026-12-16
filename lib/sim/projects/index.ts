@@ -1,6 +1,7 @@
 import { addStorageToAServer } from "./add-storage-to-a-server";
 import { automateNightlyMaintenance } from "./automate-nightly-maintenance";
 import { buildASystemInventoryReport } from "./build-a-system-inventory-report";
+import { buildTheCompanysFirstDomain } from "./build-the-company-s-first-domain";
 import { buildAWindowsServer } from "./build-a-windows-server";
 import { fixAServiceThatWillNotStart } from "./fix-a-service-that-will-not-start";
 import { fixASettingThroughTheRegistry } from "./fix-a-setting-through-the-registry";
@@ -35,6 +36,7 @@ const projects: SimProject[] = [
   restoreConnectivityForADepartment,
   recoverFromABadDriverUpdate,
   setUpSharedFilesAndPrinting,
+  buildTheCompanysFirstDomain,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

@@ -7,6 +7,7 @@ import { resolveConsoleCommand, computerNameError, decideIpv4, remoteDesktopActi
 import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
 import { findSimProject } from "./projects";
 import { createFileServer } from "./machines/file-server";
+import { createDomainController } from "./machines/domain-controller";
 import { createPrintFileServer } from "./machines/print-file-server";
 import { effectiveAccess } from "./sharing";
 import { createInventoryServer } from "./machines/inventory-server";
@@ -2861,6 +2862,147 @@ test("sharing commands do nothing special on other machines", () => {
   const state = createFileServer();
   assert.equal(state.sharing, undefined);
   assert.match(run(state, "ps", "Get-SmbShare").text, /not recognized/i);
+});
+
+const DOMAIN_PROJECT = ["windows-administration", "windows-server-infrastructure", "active-directory-fundamentals", "build-the-company-s-first-domain"] as const;
+const DSRM = '(ConvertTo-SecureString "Dsrm!Pass2026" -AsPlainText -Force)';
+const PROMOTE = `Install-ADDSForest -DomainName harborline.local -DomainNetbiosName HARBORLINE -SafeModeAdministratorPassword ${DSRM} -InstallDns -Force`;
+
+function domainTasks(state: MachineState) {
+  const project = findSimProject(...DOMAIN_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+test("domain project starts with nothing done", () => {
+  const state = createDomainController();
+  assert.equal(state.hostname, "HQ-DC01");
+  assert.deepEqual(domainTasks(state), { role: false, dns: false, promote: false, join: false });
+  assert.equal(findSimProject(...DOMAIN_PROJECT)?.machine.id, "domain-controller");
+  assert.match(run(state, "ps", "Get-ADDomain").text, /not recognized/);
+});
+
+test("Install-ADDSForest only exists once the AD DS role is installed, and Get-AD cmdlets fail before promotion", () => {
+  let state = createDomainController();
+  assert.match(run(state, "ps", PROMOTE).text, /not recognized/);
+  state = run(state, "ps", "Install-WindowsFeature AD-Domain-Services -IncludeManagementTools").state;
+  assert.equal(domainTasks(state).role, true);
+  assert.match(run(state, "ps", "Get-ADDomain").text, /Unable to find a default server with Active Directory Web Services running/);
+  assert.match(run(state, "ps", "Get-ADComputer -Filter *").text, /Unable to find a default server/);
+});
+
+test("Install-ADDSForest rejects bad names and passwords", () => {
+  const state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services").state;
+  assert.match(run(state, "ps", `Install-ADDSForest -SafeModeAdministratorPassword ${DSRM} -Force`).text, /Missing an argument for parameter 'DomainName'/);
+  assert.match(run(state, "ps", `Install-ADDSForest -DomainName harborline -SafeModeAdministratorPassword ${DSRM} -Force`).text, /not a valid fully qualified DNS name/);
+  assert.match(run(state, "ps", `Install-ADDSForest -DomainName harborline.local -DomainNetbiosName THISNAMEISFAR2OLONG -SafeModeAdministratorPassword ${DSRM} -Force`).text, /NetBIOS domain name/);
+  assert.match(run(state, "ps", "Install-ADDSForest -DomainName harborline.local -Force").text, /SafeModeAdministratorPassword/);
+  assert.match(run(state, "ps", 'Install-ADDSForest -DomainName harborline.local -SafeModeAdministratorPassword (ConvertTo-SecureString "password" -AsPlainText -Force) -Force').text, /complexity requirements/);
+  assert.equal(domainTasks(state).promote, false);
+});
+
+test("promoting the domain controller creates the domain, DNS zones and restarts", () => {
+  let state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services -IncludeManagementTools").state;
+  const out = run(state, "ps", PROMOTE);
+  state = out.state;
+  assert.match(out.text, /A delegation for this DNS server cannot be created/);
+  assert.equal(state.domain, "harborline.local");
+  assert.equal(state.restarts, 1);
+  assert.equal(domainTasks(state).promote, true);
+  assert.match(run(state, "ps", "Get-ADDomain").text, /DNSRoot\s+: harborline\.local/);
+  assert.match(run(state, "ps", "Get-ADDomain").text, /NetBIOSName\s+: HARBORLINE/);
+  assert.match(run(state, "ps", "Get-ADForest").text, /RootDomain\s+: harborline\.local/);
+  assert.match(run(state, "ps", "Get-ADDomainController").text, /HostName\s+: hq-dc01\.harborline\.local/);
+  assert.match(run(state, "ps", "Get-DnsServerZone").text, /harborline\.local\s+Primary\s+False\s+True/);
+  assert.match(run(state, "ps", "Get-DnsServerZone").text, /_msdcs\.harborline\.local/);
+  assert.match(run(state, "ps", "Get-ADComputer -Filter *").text, /CN=HQ-DC01,OU=Domain Controllers,DC=harborline,DC=local/);
+  assert.match(run(state, "ps", PROMOTE).text, /already a domain controller/);
+});
+
+test("promotion without -Force asks first, and -InstallDns:$false leaves the domain without DNS", () => {
+  const state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services").state;
+  const asked = ps(state, "C:\\", PROMOTE.replace(" -InstallDns -Force", " -InstallDns"));
+  assert.ok(asked.confirm);
+  assert.match(asked.confirm.prompt, /configured as a domain controller/);
+  assert.equal(asked.state.directory?.forest, null);
+  const noDns = run(state, "ps", PROMOTE.replace("-InstallDns", "-InstallDns:$false")).state;
+  assert.equal(noDns.directory?.forest?.name, "harborline.local");
+  assert.equal(domainTasks(noDns).promote, false);
+  assert.match(run(noDns, "ps", "Get-DnsServerZone").text, /not recognized/);
+});
+
+test("clients use the domain controller for DNS once the learner sets it", () => {
+  let state = createDomainController();
+  const before = run(state, "ps", "Get-DnsClientServerAddress -CimSession HQ-FS01 -InterfaceAlias Ethernet -AddressFamily IPv4").text;
+  assert.match(before, /\{10\.20\.30\.1\}/);
+  assert.match(run(state, "ps", "Set-DnsClientServerAddress -CimSession HQ-FS01 -InterfaceAlias Wi-Fi -ServerAddresses 10.20.30.10").text, /No MSFT_NetIPInterface objects found/);
+  assert.match(run(state, "ps", "Set-DnsClientServerAddress -CimSession HQ-NOPE -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10").text, /cannot be found/);
+  state = run(state, "ps", "Set-DnsClientServerAddress -CimSession HQ-FS01 -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10").state;
+  assert.equal(domainTasks(state).dns, false);
+  state = run(state, "ps", "Set-DnsClientServerAddress -CimSession ACC-PC07 -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10").state;
+  assert.equal(domainTasks(state).dns, true);
+  assert.match(run(state, "ps", "Get-DnsClientServerAddress -CimSession ACC-PC07 -InterfaceAlias Ethernet").text, /\{10\.20\.30\.10\}/);
+});
+
+test("joining a computer fails until the domain exists and the client finds it through DNS", () => {
+  let state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services").state;
+  const JOIN = "Add-Computer -ComputerName HQ-FS01,ACC-PC07 -DomainName harborline.local -Credential HARBORLINE\\Administrator";
+  assert.match(run(state, "ps", JOIN).text, /Computer 'HQ-FS01' failed to join domain 'harborline.local' from its current workgroup 'WORKGROUP' with following error message: The specified domain either does not exist or could not be contacted\./);
+  state = run(state, "ps", PROMOTE).state;
+  // The domain exists now, but the clients still ask the router, which has never heard of it.
+  assert.match(run(state, "ps", JOIN).text, /could not be contacted/);
+  assert.equal(domainTasks(state).join, false);
+  state = run(state, "ps", "Set-DnsClientServerAddress -CimSession HQ-FS01,ACC-PC07 -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10").state;
+  assert.equal(domainTasks(state).dns, true);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName harborline.local").text, /Missing an argument for parameter 'Credential'/);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName harborline.local -Credential Administrator").text, /user name or password is incorrect/);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName corp.local -Credential HARBORLINE\\Administrator").text, /could not be contacted/);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-XX99 -DomainName harborline.local -Credential HARBORLINE\\Administrator").text, /RPC server is unavailable/);
+});
+
+test("learner completes the domain project in PowerShell", () => {
+  let state = createDomainController();
+  const steps = [
+    "Install-WindowsFeature AD-Domain-Services -IncludeManagementTools",
+    "Set-DnsClientServerAddress -CimSession HQ-FS01,ACC-PC07 -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10",
+    PROMOTE,
+  ];
+  for (const step of steps) state = run(state, "ps", step).state;
+  assert.deepEqual(domainTasks(state), { role: true, dns: true, promote: true, join: false });
+  state = run(state, "ps", '$pw = ConvertTo-SecureString "CyberDrill!2026" -AsPlainText -Force').state;
+  state = run(state, "ps", '$cred = New-Object System.Management.Automation.PSCredential("HARBORLINE\\Administrator", $pw)').state;
+  const joined = run(state, "ps", "Add-Computer -ComputerName HQ-FS01,ACC-PC07 -DomainName harborline.local -Credential $cred");
+  state = joined.state;
+  assert.match(joined.text, /changes will take effect after you restart the computer HQ-FS01/);
+  assert.match(joined.text, /restart the computer ACC-PC07/);
+  assert.equal(domainTasks(state).join, false);
+  assert.match(run(state, "ps", "Get-ADComputer -Filter *").text, /CN=HQ-FS01,CN=Computers,DC=harborline,DC=local/);
+  assert.match(run(state, "ps", "Get-ADComputer -Identity ACC-PC07").text, /Name\s+: ACC-PC07/);
+  assert.match(run(state, "ps", "Get-ADComputer -Identity NOBODY").text, /Cannot find an object with identity: 'NOBODY'/);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName harborline.local -Credential $cred").text, /already in that domain/);
+  state = run(state, "ps", "Restart-Computer -ComputerName HQ-FS01,ACC-PC07 -Force").state;
+  assert.deepEqual(domainTasks(state), { role: true, dns: true, promote: true, join: true });
+});
+
+test("Add-Computer -Restart joins and restarts in one step, and a wrong domain password is refused", () => {
+  let state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services").state;
+  state = run(state, "ps", "Set-DnsClientServerAddress -CimSession HQ-FS01,ACC-PC07 -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10").state;
+  state = run(state, "ps", PROMOTE).state;
+  state = run(state, "ps", '$bad = ConvertTo-SecureString "wrong" -AsPlainText -Force').state;
+  state = run(state, "ps", '$cred = New-Object PSCredential("HARBORLINE\\Administrator", $bad)').state;
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName harborline.local -Credential $cred").text, /user name or password is incorrect/);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName harborline.local -Credential $nope").text, /not a PSCredential/);
+  state = run(state, "ps", '$ok = ConvertTo-SecureString "CyberDrill!2026" -AsPlainText -Force').state;
+  state = run(state, "ps", '$good = New-Object PSCredential("administrator@harborline.local", $ok)').state;
+  state = run(state, "ps", "Add-Computer -ComputerName HQ-FS01,ACC-PC07 -DomainName harborline.local -Credential $good -Restart").state;
+  assert.equal(domainTasks(state).join, true);
+});
+
+test("domain commands do nothing special on other machines", () => {
+  const state = createFileServer();
+  assert.equal(state.directory, undefined);
+  assert.match(run(state, "ps", "Get-ADDomain").text, /not recognized/i);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName X -DomainName a.b -Credential u").text, /Add-Computer|ComputerName/);
 });
 
 void Promise.all(pending).then(() => {

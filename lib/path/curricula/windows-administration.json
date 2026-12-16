@@ -2103,7 +2103,7 @@
             "slug": "build-the-company-s-first-domain",
             "title": "Build the Company's First Domain",
             "scenario": "The company has outgrown workgroups. Stand up Active Directory and join the first machines.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

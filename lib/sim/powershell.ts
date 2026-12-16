@@ -8,6 +8,7 @@ import { noteLookup, networkDown } from "./drivers";
 import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
 import { resolveConsoleCommand } from "./admin";
 import { isPipelineStatement, runPipeline } from "./pipeline";
+import { directoryStatement } from "./directory";
 import { rewriteSharePaths, sharingStatement } from "./sharing";
 import { storageCommand } from "./storage";
 import { powershellProcess } from "./processes";
@@ -248,6 +249,10 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  if (state.directory) {
+    const directed = directoryStatement(state, statement, ctx.now.toISOString());
+    if (directed) return { state: directed.state, cwd: ctx.cwd, lines: directed.lines, actions: [], confirm: directed.confirm, restart: directed.restart };
+  }
   if (state.sharing) {
     const shared = sharingStatement(state, statement, ctx.cwd);
     if (shared) return { state: shared.state, cwd: ctx.cwd, lines: shared.lines, actions: [], confirm: shared.confirm };

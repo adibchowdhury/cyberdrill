@@ -506,6 +506,33 @@ export type SharingState = {
   ports: Array<{ name: string; host: string }>;
 };
 
+// Active Directory on the first domain controller, and the other machines the learner manages from it.
+export type DirectoryClient = {
+  name: string;
+  address: string;
+  dns: string[];
+  // The workgroup the machine sits in until it joins.
+  workgroup: string;
+  // The computer account exists in the domain.
+  joined: boolean;
+  // Joined, but the machine has not restarted yet, so it is not a member in practice.
+  restartPending: boolean;
+};
+
+export type DirectoryState = {
+  // The address of this server, which clients must use for DNS.
+  address: string;
+  // The local Administrator password, which becomes the domain Administrator password on promotion.
+  adminPassword: string;
+  // Set once Install-ADDSForest has run.
+  forest: { name: string; netbios: string; mode: string } | null;
+  zones: string[];
+  clients: DirectoryClient[];
+  // SecureString and credential variables the learner has created in this session.
+  secrets: Record<string, string>;
+  credentials: Record<string, { user: string; password: string }>;
+};
+
 export type MachineState = {
   version: number;
   hostname: string;
@@ -557,6 +584,7 @@ export type MachineState = {
     sessions?: Array<{ foreign: string; port: number; localPort: number; pid: number }>;
   };
   drivers?: DriverState;
+  directory?: DirectoryState;
 };
 
 export type FsCreate = {
