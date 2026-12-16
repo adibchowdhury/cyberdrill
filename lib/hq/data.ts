@@ -39,8 +39,20 @@ export type AgentPr = {
   author: AgentId | null;
   reviews: { agent: AgentId; verdict: Verdict; current: boolean; text: string }[];
   missing: AgentId[];
+  /** Every required review passed on the current head commit. */
   ready: boolean;
+  /** Ready, but it conflicts with main: the manager rebases it (or its author does). */
+  conflicting: boolean;
+  /** Ready, but it changes files only the owner may merge, so it waits for the owner. */
+  ownerOnly: boolean;
 };
+
+/** Files the manager may not merge (see "Merging" in the conventions); account files only from accounts-ux. */
+export function isOwnerOnlyFile(path: string, author: AgentId | null) {
+  const owner = [".github/", ".claude/", "scripts/agents/", ".env", "AGENTS.md", "docs/agents/conventions.md", "next.config.ts", "vercel.json", "package.json", "package-lock.json", "lib/access.ts", "lib/access-rules.ts"];
+  const accounts = ["proxy.ts", "lib/supabase/", "app/auth/"];
+  return owner.some((prefix) => path.startsWith(prefix)) || (author !== "accounts-ux" && accounts.some((prefix) => path.startsWith(prefix)));
+}
 
 export type MergedPr = { number: number; title: string; url: string; author: AgentId; mergedAt: number };
 
@@ -366,7 +378,7 @@ export async function loadHqData(): Promise<HqData> {
     .map((path, index) => (reviewTexts[index] ? parseReview(path, reviewTexts[index]!) : null))
     .filter((review): review is Review => review !== null);
 
-  const prs: AgentPr[] = openPrs.map((pull) => {
+  const drafts = openPrs.map((pull) => {
     const author = agentFromTitle(pull.title);
     const required: AgentId[] = author && CONTENT_AUTHORS.includes(author) ? [...REVIEWERS] : ["security", "qa-reviewer"];
     const prReviews = reviews
@@ -390,6 +402,25 @@ export async function loadHqData(): Promise<HqData> {
       reviews: prReviews,
       missing,
       ready,
+    };
+  });
+  // Only for pull requests that passed every review: whether they conflict, and whether they touch owner-only files.
+  const details = await Promise.all(
+    drafts.map((pr) =>
+      pr.ready
+        ? Promise.all([
+            getJson<{ mergeable: boolean | null }>(`${API}/pulls/${pr.number}`).catch(() => null),
+            getJson<{ filename: string }[]>(`${API}/pulls/${pr.number}/files?per_page=100`).catch(() => null),
+          ])
+        : Promise.resolve([null, null] as const),
+    ),
+  );
+  const prs: AgentPr[] = drafts.map((pr, index) => {
+    const [pull, changed] = details[index];
+    return {
+      ...pr,
+      conflicting: pr.ready && pull?.mergeable === false,
+      ownerOnly: pr.ready && (changed ?? []).some((file) => isOwnerOnlyFile(file.filename, pr.author)),
     };
   });
 

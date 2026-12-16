@@ -46,7 +46,8 @@ export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentS
     });
   }
 
-  for (const pr of data.prs.filter((item) => item.ready)) {
+  // Grace merges the rest within the hour, rebasing conflicting ones; only owner-only changes wait for the owner.
+  for (const pr of data.prs.filter((item) => item.ready && item.ownerOnly && !item.conflicting)) {
     const reviewers = pr.reviews.map((review) => agentInfo(review.agent).first);
     const earlier = data.prs.filter((other) => other.number < pr.number && other.author && other.author === pr.author && !other.ready);
     todos.push({
@@ -56,7 +57,7 @@ export function ownerTodos(data: HqData | null, statuses: Record<AgentId, AgentS
       urgency: "now",
       from: "Review room",
       advice:
-        `Every review it needs passed on its latest commit (${reviewers.join(", ")}). Grace merges it within minutes of its last review unless it changes owner-only files (settings, sign-in, packages, agent rules); if it is still here after that, it needs you. It is squashed into one commit on main, and Vercel deploys main within a few minutes. ` +
+        `Every review it needs passed on its latest commit (${reviewers.join(", ")}), but it changes files only you may merge (settings, sign-in, packages, agent rules), so Grace leaves it to you. It is squashed into one commit on main, and Vercel deploys main within a few minutes. ` +
         (earlier.length ? `It came after #${earlier.map((other) => other.number).join(", #")} from the same agent, which is still in review: check the pull request does not depend on it. ` : "") +
         "If its description lists anything the agent was unsure about, read that first.",
       merge: { number: pr.number, sha: pr.headSha },
