@@ -78,4 +78,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "shell-command-flow": load(() => import("./shell-command-flow").then((mod) => mod.ShellCommandFlow)),
   "copy-vs-move": load(() => import("./copy-vs-move").then((mod) => mod.CopyVsMove)),
   "usage-to-bill": load(() => import("./usage-to-bill").then((mod) => mod.UsageToBill)),
+  "man-page-lookup": load(() => import("./man-page-lookup").then((mod) => mod.ManPageLookup)),
 };
