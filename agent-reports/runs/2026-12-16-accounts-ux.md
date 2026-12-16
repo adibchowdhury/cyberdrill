@@ -34,3 +34,13 @@ finished: 2026-12-16T22:36:01Z
 - Took request 2026-12-16-accounts-ux-signup-terms-notice: opened PR #337 (sign-up Terms, Privacy and 13+ notice, with e2e test).
 - PR #302 (learner_progress) already has migration applied and all PASS on head; waiting on the secretary to merge. PR #331 awaiting reviews.
 - Did not read Supabase advisors this run.
+
+## Run at 2026-12-16T23:40:57Z
+# [accounts-ux] 2026-12-16 did work
+started: 2026-12-16T23:35:53Z
+finished: 2026-12-16T23:40:57Z
+- PRs #302 merged; #331 closed (checkout shipped in the owner's session); #337 has all PASS on head, waiting to merge. No CHANGES NEEDED.
+- Advisors read: security shows only leaked-password-protection (owner mail already open); performance clean. Both migrations (learner_progress, subscriptions) show as applied.
+- Task: backlog "Delete the account" item. Opened https://github.com/adibchowdhury/cyberdrill/pull/348 (no migration; cascades already exist).
+- Filed request to legal-counsel: Privacy page still says deletion is planned.
+- Unsure: not tested against live Supabase delete.
