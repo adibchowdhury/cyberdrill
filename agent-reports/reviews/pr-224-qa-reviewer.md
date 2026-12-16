@@ -1,4 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: 3bff689284d1c9a55e64259a6631816753a515ba
+commit: 08ba334f719119552fec1cfbae378c04af895e9a
 
-CI 'Lint, test and build' passes on this commit. Rules OK. New diagram uses the shared animation frame (reduced motion handled), is registered and embedded with a valid {{visual:id}}; diagram standard check passes. No changes to the diagram checks or e2e spec.
+- CI passed on this commit, including the diagram standard step. Title, branch, base main, one task and description are correct.
+- Files: one new diagram, its registry entry and the lesson embed, all within the author's allowed files. No change to run-diagram-checks.ts or e2e/diagrams.spec.ts.
+- The diagram is built on the shared NetworkMap component and passes a title and description, so it keeps the shared labelling and reduced-motion handling. The new {{visual:id}} is registered. No accessibility regression.

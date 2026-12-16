@@ -1,4 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: f8bc628b116e78f97a834622e820c4e805d79ad9
+commit: 14702f493f1237182e68cac41d0758d4753e8a98
 
-- CI 'Lint, test and build' passed on this commit. Rules OK: branch, title, base main, one task, description has Task/What changed/Unsure about, only the author's allowed files. Diagram uses the shared NetworkMap component (title, description, reduced-motion handling); id is registered and matches the lesson's {{visual:}}; no change to diagram checks.
+- CI passed on this commit, including the diagram standard step. Title, branch, base main, one task and description are correct.
+- Files: one new diagram, its registry entry and the lesson embed, all within the author's allowed files. No change to run-diagram-checks.ts or e2e/diagrams.spec.ts.
+- The diagram is built on the shared NetworkMap component and passes a title and description, so it keeps the shared labelling and reduced-motion handling. The new {{visual:id}} is registered. No accessibility regression.
