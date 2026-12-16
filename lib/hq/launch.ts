@@ -1,11 +1,12 @@
 import { HQ_REPO, HQ_TIME_ZONE, isAgentId, type AgentId } from "@/lib/hq/agents";
-import { getJson, getText, parseBacklog, type Backlog } from "@/lib/hq/data";
+import { getJson, getText, parseBacklog } from "@/lib/hq/data";
 
 /**
  * How far the first paid version is from done, measured from the repository itself:
- * - each learning path: its launch modules (marked `"launch": true` in its curriculum JSON) that have a lesson file on main;
+ * - each learning path: its launch modules (marked `"launch": true` in its curriculum JSON), each counted twice:
+ *   once when its lesson file is on main and once when that file embeds a diagram;
  * - simulations, website work and security: ticked items in their backlog sections;
- * - the owner's launch tasks: ticked items under "Only the owner" in the backlog's Launch section.
+ * - the owner's launch work (decisions, payments, accounts, legal): ticked items in the backlog's "Owner launch work" section.
  * A new curriculum file, a new launch flag or a new backlog section shows up here on the next load.
  */
 
@@ -23,13 +24,14 @@ const PATH_WRITERS: Record<string, AgentId> = {
 };
 
 /** Backlog sections that are not website work: they are counted elsewhere or are ongoing upkeep, not launch work. */
-const NOT_WEBSITE = new Set(["Launch", "Ideas", "Simulator", "Security", "Content editing", "Site health", "Maintenance"]);
+const NOT_WEBSITE = new Set(["Launch", "Owner launch work", "Ideas", "Simulator", "Security", "Visuals", "Content editing", "Site health", "Maintenance"]);
+const OWNER_SECTION = "Owner launch work";
 
 export type Milestone = { at: number; text: string };
 
 export type LaunchArea = {
   key: string;
-  group: "Learning paths" | "Simulations" | "Website and features" | "Security" | "Business setup";
+  group: "Learning paths" | "Simulations" | "Website and features" | "Security" | "Your launch work";
   title: string;
   done: number;
   total: number;
@@ -46,7 +48,7 @@ export type LaunchArea = {
   /** The size is a guess, because the curriculum is not designed yet. */
   estimated?: boolean;
   note?: string;
-  parts?: { title: string; done: number; total: number }[];
+  parts?: { title: string; done: number; total: number; items?: { text: string; done: boolean }[] }[];
 };
 
 export type LaunchProgress = {
@@ -96,9 +98,33 @@ export function parseLaunchDates(backlogText: string): { release: Milestone | nu
   return { release, milestones };
 }
 
-/** The owner's own launch tasks: the checklist under "Only the owner" in the Launch section. */
-function ownerTasks(backlog: Backlog) {
-  return backlog.Launch ?? [];
+export type OwnerGroup = { title: string; due: number | null; items: { text: string; done: boolean }[] };
+
+/** The owner's launch work: the "Owner launch work" section, in groups headed by bold lines such as "**Accounts (by Fri Jan 15)**". */
+export function parseOwnerWork(backlogText: string, releaseAt: number | null): OwnerGroup[] {
+  const section = new RegExp(`^## ${OWNER_SECTION}\\s*$([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, "m").exec(backlogText)?.[1] ?? "";
+  const releaseDate = releaseAt === null ? null : new Date(releaseAt);
+  const groups: OwnerGroup[] = [];
+  for (const line of section.split(/\r?\n/)) {
+    const heading = /^\*\*(.+?)\*\*\s*$/.exec(line.trim());
+    if (heading) {
+      const by = /\(by\s+(?:[A-Z][a-z]{2}\s+)?([A-Z][a-z]{2})[a-z]*\s+(\d{1,2})\)/.exec(heading[1]);
+      let due: number | null = null;
+      if (by && releaseDate) {
+        const month = MONTHS.indexOf(by[1]);
+        const releaseMonth = releaseDate.getUTCMonth();
+        const year = month - releaseMonth > 6 ? releaseDate.getUTCFullYear() - 1 : releaseDate.getUTCFullYear();
+        if (month >= 0) due = zonedMidnight(year, month, Number(by[2]));
+      }
+      groups.push({ title: heading[1].replace(/\s*\(by[^)]*\)\s*$/, "").trim(), due, items: [] });
+      continue;
+    }
+    const item = /^\s*-\s+\[( |x|X)\]\s+(.+)$/.exec(line);
+    if (!item) continue;
+    if (!groups.length) groups.push({ title: "Launch tasks", due: null, items: [] });
+    groups[groups.length - 1].items.push({ text: item[2].trim(), done: item[1] !== " " });
+  }
+  return groups.filter((group) => group.items.length);
 }
 
 type Module = { number: number; title: string; launch?: boolean };
@@ -108,7 +134,8 @@ type Pull = { title: string; merged_at?: string | null };
 
 type Merge = { author: AgentId; title: string; at: number };
 
-const isModule = (title: string) => /\bmodule \d+:/i.test(title) && !/diagram|curriculum|design/i.test(title);
+/** A curriculum developer's pull request for a module's lesson or its diagram (not the curriculum design). */
+const isPathWork = (title: string) => /\bmodule \d+/i.test(title) && !/curriculum|design/i.test(title);
 
 export async function loadLaunchProgress(): Promise<LaunchProgress> {
   const errors: string[] = [];
@@ -157,45 +184,58 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
     }),
   );
   const lessonFiles = new Set(files.filter((path) => path.startsWith("content/lessons/") && path.endsWith(".md")));
-  const hasLesson = (slug: string, number: number) => {
+  const lessonFile = (slug: string, number: number) => {
     const prefix = `content/lessons/${slug}/${String(number).padStart(2, "0")}-`;
-    for (const path of lessonFiles) if (path.startsWith(prefix)) return true;
-    return false;
+    for (const path of lessonFiles) if (path.startsWith(prefix)) return path;
+    return null;
   };
 
-  const writerPaces = Object.values(PATH_WRITERS).map((agent) => paceOf(agent, isModule));
+  const writerPaces = Object.values(PATH_WRITERS).map((agent) => paceOf(agent, isPathWork));
   const averageWriterPace = writerPaces.length ? writerPaces.reduce((sum, pace) => sum + pace, 0) / writerPaces.length : 0;
 
   const designed = curricula.map((curriculum, index) => ({ curriculum, path: curriculumPaths[index] }));
   const phaseOneSizes = designed.map(({ curriculum }) => curriculum?.phases?.[0]?.modules?.length ?? 0).filter((size) => size > 0);
   const typicalPhaseOne = phaseOneSizes.length ? Math.round(phaseOneSizes.reduce((sum, size) => sum + size, 0) / phaseOneSizes.length) : 8;
 
-  const pathAreas: LaunchArea[] = designed.map(({ curriculum, path }) => {
+  const pathAreas: LaunchArea[] = await Promise.all(designed.map(async ({ curriculum, path }) => {
     const slug = curriculum?.domain?.slug ?? path.replace(/^.*\/(.+)\.json$/, "$1");
     const title = curriculum?.domain?.title ?? slug;
     const modules = (curriculum?.phases ?? []).flatMap((phase) => phase.modules ?? []);
     const writer = PATH_WRITERS[slug] ?? null;
-    const pace = writer ? paceOf(writer, isModule) : averageWriterPace || null;
-    const base = { key: `path-${slug}`, group: "Learning paths" as const, title, unit: "modules", owner: writer, deadline: freeze, paceAssumed: !writer };
+    const pace = writer ? paceOf(writer, isPathWork) : averageWriterPace || null;
+    const base = { key: `path-${slug}`, group: "Learning paths" as const, title, unit: "tasks", owner: writer, deadline: freeze, paceAssumed: !writer };
     if (!modules.length) {
-      // Not designed yet: assume a phase 1 the size of the other paths', plus the design itself.
-      const total = typicalPhaseOne + 1;
-      return { ...base, done: 0, total, pace, eta: etaOf(total, pace), estimated: true, note: `Curriculum not designed yet; size guessed from the other paths (phase 1 of about ${typicalPhaseOne} modules, plus the design).` };
+      // Not designed yet: assume a phase 1 the size of the other paths' (each module written and illustrated), plus the design itself.
+      const total = typicalPhaseOne * 2 + 1;
+      return { ...base, done: 0, total, pace, eta: etaOf(total, pace), estimated: true, note: `Curriculum not designed yet; size guessed from the other paths: the design, then a phase 1 of about ${typicalPhaseOne} modules, each written and given a diagram.` };
     }
     const marked = modules.some((module) => typeof module.launch === "boolean");
     const scope = marked ? modules.filter((module) => module.launch === true) : (curriculum?.phases?.[0]?.modules ?? []);
-    const done = scope.filter((module) => hasLesson(slug, module.number)).length;
+    const files = scope.map((module) => lessonFile(slug, module.number));
+    const texts = await Promise.all(files.map((file) => (file ? getText(`${RAW}/${file}`) : Promise.resolve(null))));
+    const written = files.filter(Boolean).length;
+    const illustrated = texts.filter((text) => text && /\{\{visual:[a-z0-9-]+\}\}/.test(text)).length;
+    const missing = scope.filter((_, index) => files[index] && !(texts[index] && /\{\{visual:/.test(texts[index]!))).map((module) => module.number);
     const numbers = scope.map((module) => module.number);
     const range = numbers.length ? `modules ${Math.min(...numbers)} to ${Math.max(...numbers)}` : "no modules";
+    const done = written + illustrated;
+    const total = scope.length * 2;
     return {
       ...base,
       done,
-      total: scope.length,
+      total,
       pace,
-      eta: etaOf(scope.length - done, pace),
-      note: marked ? `Launch scope: ${range} (marked in the curriculum).` : `Launch scope: phase 1, ${range} (no modules marked for launch yet).`,
+      eta: etaOf(total - done, pace),
+      note:
+        (marked ? `Launch scope: ${range} (marked in the curriculum).` : `Launch scope: phase 1, ${range} (no modules marked for launch yet).`) +
+        " Each module counts twice: its lessons written, and at least one diagram in them." +
+        (missing.length ? ` Written but no diagram yet: module${missing.length === 1 ? "" : "s"} ${missing.join(", ")}.` : ""),
+      parts: [
+        { title: "Lessons written", done: written, total: scope.length },
+        { title: "Diagrams (one or more per module)", done: illustrated, total: scope.length },
+      ],
     };
-  });
+  }));
 
   const section = (name: string) => backlog[name] ?? [];
   const count = (items: { done: boolean }[]) => ({ done: items.filter((item) => item.done).length, total: items.length });
@@ -211,27 +251,30 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
   const website = websiteParts.reduce((sum, part) => ({ done: sum.done + part.done, total: sum.total + part.total }), { done: 0, total: 0 });
   const webPace = paceOf("web-engineer");
 
-  const owner = ownerTasks(backlog);
-  const ownerCount = count(owner);
+  const ownerGroups = backlogText ? parseOwnerWork(backlogText, release?.at ?? null) : [];
+  const ownerAreas: LaunchArea[] = ownerGroups.map((group) => {
+    const tally = count(group.items);
+    const deadline = group.due ? (milestones.find((milestone) => milestone.at === group.due) ?? { at: group.due, text: group.title }) : finalChecks;
+    return {
+      key: `owner-${group.title}`,
+      group: "Your launch work" as const,
+      title: group.title,
+      unit: "tasks",
+      owner: "owner" as const,
+      deadline,
+      ...tally,
+      pace: null,
+      eta: tally.done === tally.total ? now : null,
+      parts: group.items.map((item) => ({ title: item.text, done: item.done ? 1 : 0, total: 1 })),
+    };
+  });
 
   const allAreas: LaunchArea[] = [
     ...pathAreas,
     { key: "simulations", group: "Simulations", title: "Windows simulations", unit: "simulations", owner: "sim-engineer", deadline: freeze, ...simulator, pace: simPace, eta: etaOf(simulator.total - simulator.done, simPace) },
     { key: "website", group: "Website and features", title: "Website and features", unit: "tasks", owner: "web-engineer", deadline: finalChecks, ...website, pace: webPace, eta: etaOf(website.total - website.done, webPace), parts: websiteParts },
     { key: "security", group: "Security", title: "Security reviews and fixes", unit: "tasks", owner: "security", deadline: finalChecks, ...security, pace: securityPace, eta: etaOf(security.total - security.done, securityPace) },
-    {
-      key: "business",
-      group: "Business setup",
-      title: "Business setup (yours)",
-      unit: "tasks",
-      owner: "owner",
-      deadline: finalChecks,
-      ...ownerCount,
-      pace: null,
-      eta: ownerCount.done === ownerCount.total ? now : null,
-      note: "Prices, payments, subscriptions, saved progress and terms. Only you can do these, with Claude; agents do not take them.",
-      parts: owner.map((item) => ({ title: item.text.replace(/\*\*/g, ""), done: item.done ? 1 : 0, total: 1 })),
-    },
+    ...ownerAreas,
   ];
   const areas = allAreas.filter((area) => area.total > 0);
 

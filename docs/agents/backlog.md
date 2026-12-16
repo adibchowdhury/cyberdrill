@@ -23,14 +23,39 @@ The target for the first paid version of CyberDrill, set by the owner on 2026-12
 - Everything after those phases, and the other paths, stays Coming Soon.
 - The launch modules are marked `"launch": true` in each curriculum JSON; the owner's Launch Progress app counts those (a path with none marked counts its phase 1). Keep the marks in step with this list.
 - Accessibility, page titles, sitemap and security reviews of sign-in done.
+- Every launch module has at least one diagram (its lesson file embeds `{{visual:<id>}}`), in every path.
 
-**Only the owner (with Claude) can do these.** No agent takes them.
-- [ ] Review and merge the Linux Administration, Cybersecurity and Cloud Administration curricula as soon as they are opened (their developers write no lessons until then).
-- [ ] Choose the plans and prices, and what free visitors can see.
-- [ ] Set up the payment provider account and keys.
-- [ ] Save learner progress to the account (Supabase), not only the browser, so it follows a subscriber to every device.
-- [ ] Build sign-up to subscription, the paywall on paid lessons and simulations, and managing or cancelling a subscription.
-- [ ] Update the Terms and Privacy pages for paid subscriptions.
+**Only the owner (with Claude) can do the work in "Owner launch work" below**: decisions, payments, subscriptions and accounts. No agent takes those items.
+
+## Owner launch work
+
+Everything the launch needs that only the owner can do or approve, built by the owner with Claude. Agents never take these items and never change payments, subscriptions or accounts; Rosa reviews the pull requests. Tick an item when its pull request is merged or the decision is made. The Launch Progress app counts this section.
+
+**Decisions (by Mon Jan 4)**
+- [x] Review and merge the Linux Administration, Cybersecurity and Cloud Administration curricula.
+- [ ] Choose the plans and prices (monthly, yearly, any free trial).
+- [ ] Decide what visitors and free accounts can use: which modules, lessons and simulations are free.
+- [ ] Choose the payment provider, open the account, and get its test and live keys.
+
+**Payments and subscriptions (by Fri Jan 15)**
+- [ ] Pricing page: the plans, what each includes, and what is free.
+- [ ] Checkout: from the pricing page or sign-up to a paid subscription, using the provider's hosted checkout.
+- [ ] Subscription records: the provider's webhooks keep each account's plan, status and renewal date in Supabase.
+- [ ] Paywall on paid lessons, with an honest preview and an upgrade prompt.
+- [ ] Paywall on paid simulations and projects.
+- [ ] Billing in the account: see the plan, change the card, cancel (the provider's customer portal).
+- [ ] Emails for a new subscription, a receipt and a failed payment (from the provider or Supabase).
+- [ ] Tests for free, paid, cancelled and past-due accounts, in the provider's test mode.
+- [ ] Switch to live keys, then make one real purchase and refund it.
+
+**Accounts (by Fri Jan 15)**
+- [ ] Save learner progress to the account in Supabase, and bring over existing browser progress at the first sign-in, so it follows the learner to every device.
+- [ ] Dashboard shows the learner's plan and their progress from the account.
+- [ ] Delete the account and its data from the account page.
+
+**Legal (by Fri Jan 15)**
+- [ ] Update the Terms for paid subscriptions: billing, renewal, cancellation and refunds.
+- [ ] Update the Privacy page: the payment provider, and what is stored about each account.
 
 ## Ideas
 
