@@ -55,8 +55,7 @@ export default function TermsPage() {
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong>Price.</strong> {PRO_PLAN.monthly} a month or {PRO_PLAN.yearly} a year, in US dollars. The price you see at checkout is the price you pay.
-            Sales tax or VAT may be added where it applies.
+            <strong>Price.</strong> {PRO_PLAN.monthly} a month or {PRO_PLAN.yearly} a year, in US dollars. Prices are plus applicable sales tax or VAT, which is calculated and shown at checkout before you pay.
           </li>
           <li>
             <strong>Payment processing.</strong> Payments are handled by Stripe, which acts as the seller of record and collects any sales tax or VAT. Your
