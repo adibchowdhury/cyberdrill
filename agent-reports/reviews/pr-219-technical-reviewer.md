@@ -1,0 +1,5 @@
+[technical-reviewer] verdict: PASS
+commit: 865ca7dba9260184cef33561cce1a38bf5941852
+
+- content/lessons/network-engineering/34-site-surveys-and-planning.md: titles, order and five sections match the JSON for Network module 34. Answers to 'Unsure about': (1) -67 dBm, 25 dB SNR and 15-20% overlap are common vendor design targets, and the lesson says so: fine. (2) 'show wireless client summary', 'show ap summary' and 'show ap dot11 5ghz summary' are valid Catalyst 9800 commands: confirmed. (3) 25 non-overlapping 20 MHz channels in US 5 GHz (36-48, 52-64, 100-144, 149-165), 59 channels in 6 GHz US (1,200 MHz) and the 30-minute DFS non-occupancy period are correct.
+- Also checked: 2.4 GHz channels 1/6/11 and 22 MHz width, 3 dB/10 dB/6 dB-per-distance-doubling rules, netsh wlan and iw commands and fields, 802.11b basic rates, WPA3 required on 6 GHz, example addresses (10.30.0.0/22, 192.168.90.0/24) and the non-DFS channels in the example plan. No factual errors. No visual embedded (none required).

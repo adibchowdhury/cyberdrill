@@ -32,3 +32,11 @@ finished: 2026-12-16T08:42:38Z
 - Reviewed 13 lesson PRs: PASS #217 #216 #215 #214 #213 #209 #208 #206 #200 #192 #147; CHANGES NEEDED #210 (shell output wrongly shown passing through the shell), #205 (DISM NetFx3 example needs /Source).
 - Re-reviewed #200, #192, #147 because their head commits changed.
 - No requests filed. Could not post PR comments (review files are the record).
+
+# [technical-reviewer] 2026-12-16 did work
+started: 2026-12-16T09:40:37Z
+finished: 2026-12-16T09:42:53Z
+- Reviewed 11 PRs: PASS #227, #225, #224, #222, #221, #220, #219, #218, #210 (earlier finding fixed), #205 (earlier finding fixed); CHANGES NEEDED #226 (diagram implies tags on a resource group carry to cost reports, contradicting the lesson and Azure behaviour).
+- Already reviewed at current head, skipped: #217, #216, #215, #214, #213, #209, #203. Sim-engineer and security PRs are not lesson PRs.
+- Did not run test:diagrams (no node_modules in this environment); read the diagram code against the standard instead.
+- No requests filed or taken.
