@@ -90,7 +90,7 @@ Images are stored in registries, built in layers and identified by name and tag.
 - A **registry** stores images. Docker Hub is the public default for Docker. Others include Quay.io and GitHub Container Registry, and companies often run a private one.
 - Podman can have several search registries. Use the full name, including the registry, to avoid pulling from an unexpected place.
 - Images are made of read-only **layers**. Containers add a thin writable layer on top. Layers are shared between images, which saves disk space.
-- A **Containerfile** (Podman) or **Dockerfile** lists the steps to build an image. Both tools read either name.
+- A **Containerfile** (Podman) or **Dockerfile** lists the steps to build an image. Podman reads either name; `docker build` looks for a `Dockerfile` unless you pass `-f Containerfile`.
 - Pin a version tag, or a digest such as `@sha256:...`, in anything that matters, so a rebuild gets the same image.
 - Only pull images from sources you trust. An image can contain anything, including outdated or vulnerable software.
 
@@ -208,7 +208,8 @@ grep "$USER" /etc/subuid
 
 ```bash
 podman run -d --name safe --read-only --cap-drop=ALL \
-  -p 8080:8080 docker.io/library/nginxinc/nginx-unprivileged
+  --tmpfs /tmp --tmpfs /var/cache/nginx \
+  -p 8080:8080 docker.io/nginxinc/nginx-unprivileged
 ```
 
 - Keep a rootless service alive after logout:
