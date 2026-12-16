@@ -1,3 +1,4 @@
+import { addABranchOfficeDomainController } from "./add-a-branch-office-domain-controller";
 import { addStorageToAServer } from "./add-storage-to-a-server";
 import { automateNightlyMaintenance } from "./automate-nightly-maintenance";
 import { buildASystemInventoryReport } from "./build-a-system-inventory-report";
@@ -39,6 +40,7 @@ const projects: SimProject[] = [
   setUpSharedFilesAndPrinting,
   buildTheCompanysFirstDomain,
   onboardAndOffboardEmployees,
+  addABranchOfficeDomainController,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

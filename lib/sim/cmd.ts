@@ -1,3 +1,4 @@
+import { isTopologyNative, topologyStatement } from "./adtopology";
 import { dsaclsStatement, isDsacls } from "./adadmin";
 import { resolveConsoleCommand } from "./admin";
 import { setxCommand } from "./regcmd";
@@ -67,6 +68,10 @@ function runCmd(state: MachineState, cwd: string, statement: string, stamp: stri
     const rest = tokenize(statement).slice(1);
     const result = first === "tasklist" ? tasklistCommand(state, rest) : taskkillCommand(state, rest);
     return { cwd, lines: result.lines, actions: result.stop.map((pid) => ({ type: "proc.stop" as const, pid })), clear: false, exit: false };
+  }
+  if (state.topology && isTopologyNative(statement)) {
+    const result = topologyStatement(state, statement, stamp);
+    if (result) return { cwd, lines: result.lines, actions: [], clear: false, exit: false };
   }
   if (state.directory?.forest && isDsacls(statement)) {
     const result = dsaclsStatement(state, statement);

@@ -2304,7 +2304,7 @@
             "slug": "add-a-branch-office-domain-controller",
             "title": "Add a Branch Office Domain Controller",
             "scenario": "A branch office opens. Deploy a domain controller there and make replication and logons work.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
