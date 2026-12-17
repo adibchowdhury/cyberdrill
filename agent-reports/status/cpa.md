@@ -1,7 +1,6 @@
-# [cpa] finished
-started: 2026-12-17T18:33:40Z
-updated: 2026-12-17T18:34:08Z
-finished: 2026-12-17T18:34:08Z
-task: Checked customer portal (test mode)
+# [cpa] working
+started: 2026-12-17T19:33:41Z
+updated: 2026-12-17T19:33:41Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T18:34:08Z Portal plan-switch list unconfirmed; webhook still disabled
+- 2026-12-17T19:33:41Z Started the run
