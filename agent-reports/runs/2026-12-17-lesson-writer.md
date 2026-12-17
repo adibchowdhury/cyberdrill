@@ -506,3 +506,12 @@ finished: 2026-12-17T18:09:49Z
 - Module 53 Vulnerability Management: https://github.com/adibchowdhury/cyberdrill/pull/558
 - Lint, test:sim, test:diagrams and build passed for both.
 - Stopped at the 10 open PR limit. #549 (module 18) and #551 (module 28) are stale duplicates of modules already on main; the owner or manager may close them.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T18:10:20Z
+finished: 2026-12-17T18:10:20Z
+- waiting on merges: 10 open [lesson-writer] PRs (#495, 499, 501, 506, 532, 541, 549, 551, 557, 558). No CHANGES NEEDED review on any current head; none of mine need a rebase except #549 and #551.
+- #549 (module 18) and #551 (module 28) still conflict with main and duplicate lesson files already on main; left alone. They hold two of the ten slots.
+
+## For the owner
+Close #549 and #551 if you agree they are stale duplicates; that frees two slots for new Windows modules.
