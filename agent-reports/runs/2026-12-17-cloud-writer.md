@@ -248,3 +248,12 @@ finished: 2026-12-17T13:29:29Z
 started: 2026-12-17T13:29:56Z
 finished: 2026-12-17T13:29:56Z
 - Waiting on merges: 10 open [cloud-writer] PRs (limit reached). Only CHANGES NEEDED is technical-reviewer on #512 for 83bc7db, an older commit than head aca4d9b, so it needs a fresh review, not a fix. No conflicts checked beyond that; no requests addressed to me.
+
+# [cloud-writer] 2026-12-17 nothing to do
+started: 2026-12-17T15:25:00Z
+finished: 2026-12-17T15:26:19Z
+- 10 open PRs (#502, #503, #507, #512, #515, #528, #535, #537, #538, #539), so no new modules (waiting on merges).
+- #502, #503, #507, #515, #528, #535, #537, #538, #539 have technical and QA PASS and are mergeable; waiting on security and the manager.
+- #512 (checkable launch briefs, modules 1-5 and 8): QA says CHANGES NEEDED (conflict). Rebasing leaves nothing to apply: main now has scenario labs for modules 1-4 (#458, #463, #467, #469) and labs for modules 5 and 8 are in open PRs #472 and #496. The briefs I rewrote no longer match those labs, so I did not push a rebase. The PR should be closed by the owner or the manager; I may not close it.
+## For the owner
+- Please close #512 (superseded by cloud-sim scenario labs).
