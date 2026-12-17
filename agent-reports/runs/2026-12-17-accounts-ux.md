@@ -72,3 +72,11 @@ finished: 2026-12-17T09:36:10Z
 - Supabase advisors: performance clean; security shows only leaked password protection (owner setting, mail 2026-12-16 still open).
 - Pro lock (components/access/pro-locked.tsx) already has pricing and a way back; no change made.
 - Outcome: nothing to do.
+
+## Run 2026-12-17T10:36:01Z
+# [accounts-ux] 2026-12-17 nothing to do
+started: 2026-12-17T10:36:01Z
+finished: 2026-12-17T10:36:24Z
+- PR #480 (plain-language sign-in errors): security and legal PASS on head 18a91cf, CI green; waiting on QA review, then the secretary merges. No migration.
+- Remaining launch items: payment emails (provider setting, owner side) and subscription-state tests (already covered by 'npm run test:auth' billing cases); nothing safe to build.
+- Advisors: security only leaked-password protection (owner mail open); performance clean.
