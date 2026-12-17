@@ -177,3 +177,10 @@ finished: 2026-12-17T20:11:22Z
 started: 2026-12-17T20:11:51Z
 finished: 2026-12-17T20:11:51Z
 - Nothing to do: 65/65 modules have lesson files on main, no open [linux-writer] pull requests, no open requests or [linux] ideas, not Sunday.
+
+## Run 2026-12-17T20:12:28Z
+# [linux-writer] 2026-12-17 nothing to do
+started: 2026-12-17T20:12:28Z
+finished: 2026-12-17T20:12:28Z
+- Curriculum merged, all 65 modules have lesson files on main, no open [linux-writer] PRs, no open requests, no [linux] ideas, not Sunday (editing passes are Sunday only).
+- Note for the owner/secretary: the "Linux writer" backlog item "Design the Linux Administration curriculum" is still unticked although the curriculum was merged.
