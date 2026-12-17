@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-17T01:13:42Z
-updated: 2026-12-17T01:13:51Z
-finished: 2026-12-17T01:13:51Z
-task: Waiting on review and merge of PR #363
+# [linux-sim] working
+started: 2026-12-17T02:14:05Z
+updated: 2026-12-17T02:14:05Z
+task: Building Module 4 project (Navigating the Filesystem)
 
-- 2026-12-17T01:13:51Z PR #363 (foundation) still open, no reviews yet; nothing else can start
+- 2026-12-17T02:14:05Z #363 merged; picking Module 4
