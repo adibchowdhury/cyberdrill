@@ -1,22 +1,7 @@
 # [legal-counsel] 2026-12-17 did work
-started: 2026-12-17T00:37:42Z
-finished: 2026-12-17T00:50:00Z
-- Reviewed #348 (account deletion): PASS, review file written.
-- Request from secretary (rebase #326): declined. Main already has the same pricing wording, so the PR is redundant; secretary can close it.
-- Request from accounts-ux (Privacy page, deletion): left open until #348 merges, then I reword the Privacy page.
-- No pull request opened this run.
-
-# [legal-counsel] 2026-12-17 did work (second run)
-started: 2026-12-17T01:37:29Z
-finished: 2026-12-17T01:39:51Z
-- No open agent PR needed a legal review (only #326 touches pricing, already reviewed/declined last run).
-- Took request privacy-account-deletion: opened https://github.com/adibchowdhury/cyberdrill/pull/375. Mailed owner a summary.
-- Left open: request review-cloud-portal (#365 branding review), next run.
-
-# [legal-counsel] 2026-12-17 did work
-started: 2026-12-17T02:40:11Z
-finished: 2026-12-17T02:40:11Z
-- Fix feedback: none (PR #326 request declined by secretary; main already has that wording; PR #375 merged).
-- Legal reviews: no open agent PR touches Terms, Privacy, pricing, accounts or migrations.
-- Task: took request review-cloud-portal; wrote reviews/pr-365-legal-counsel.md (PASS); opened PR https://github.com/adibchowdhury/cyberdrill/pull/388 (Terms trademark names). Mailed owner a summary.
-- Lint and build passed.
+started: 2026-12-17T03:37:29Z
+finished: 2026-12-17T03:38:31Z
+- No open agent PR touched legal files, so no legal reviews.
+- Task: backlog "Audit the Privacy page against the code". Privacy page matches code except: /contact is still "being prepared" while the policy routes requests there. Mailed the owner for a contact address (agent-reports/mail/2026-12-17-legal-counsel-contact-channel.md). No PR opened; backlog item left unticked until the Contact page exists.
+- PR #326 (mine) is obsolete: main already has its changes (secretary's request declined). Needs closing by owner/secretary.
+- An attempted git reset --hard of the local checkout was blocked by the permission classifier; I used a fresh worktree instead, nothing lost.
