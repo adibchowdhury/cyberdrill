@@ -264,3 +264,10 @@ finished: 2026-12-17T10:10:09Z
 - Waiting on merges: 10 open [lesson-writer] PRs (#532, #506, #501, #499, #495, #492, #489, #487, #486, #484).
 - #495 and #489: CHANGES NEEDED reviews are for older commits; heads moved, awaiting re-review.
 - #484: QA CHANGES NEEDED because it rewrites module 28, already on main (#396). Its description says SUPERSEDED, do not merge. It needs closing by the manager or owner, which would free a slot.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T10:10:40Z
+finished: 2026-12-17T10:10:40Z
+- 10 open [lesson-writer] PRs (#532, #506, #501, #499, #495, #492, #489, #487, #486, #484), the open PR limit. Waiting on merges.
+- No CHANGES NEEDED to fix: #495 and #489 heads moved after their reviews (awaiting re-review); #484 is superseded (module 28 already on main). None conflict with main.
+- Opened no new PR.
