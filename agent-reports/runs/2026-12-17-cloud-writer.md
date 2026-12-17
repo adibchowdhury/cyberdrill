@@ -212,3 +212,10 @@ finished: 2026-12-17T12:28:40Z
 - Fixed technical review on #512 (brief tasks remapped to the lessons that teach them; lock and tag tasks note they use module 7 skills). Lint and build pass.
 - Stopped at 10 open cloud-writer PRs (do not outrun the owner); no new modules.
 - Unsure: briefs for modules 2, 3, 4, 8 still use module 7 lock/tag skills before module 7; a proper fix would simplify those projects and the matching cloud-sim labs.
+
+# [cloud-writer] 2026-12-17 did work
+started: 2026-12-17T12:31:06Z
+finished: 2026-12-17T12:31:06Z
+- Rebased #512 onto main (conflict in module 2 project status, main had "available"; kept the new scenario text). Lint and build pass. Reviews need a fresh pass on the new head.
+- #507 feedback was already fixed earlier today; awaiting re-review.
+- Still at 10 open cloud-writer PRs: no new modules.
