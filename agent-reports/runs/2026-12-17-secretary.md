@@ -37,3 +37,12 @@ started: 2026-12-17T05:04:04Z
 finished: 2026-12-17T05:04:04Z
 - No open pull request touched risky files (checked every open PR's file list); nothing merged. No ideas to handle.
 - Added the Stripe customer-emails mail to the owner's to-do (only the owner can change Stripe dashboard settings). Other mails unchanged.
+
+# [secretary] 2026-12-17 nothing to do
+started: 2026-12-17T06:04:33Z
+finished: 2026-12-17T06:04:33Z
+- Checked all open agent PRs: none changes risky files or agent rules, so nothing merged.
+- #326 (pricing wording) is obsolete: main already has its content (merged with #350). Its rebase request was declined by legal-counsel; I cannot close PRs, so it stays open.
+- No new mail needing the owner since the last run; to-do list unchanged (7 manual items).
+- Routed: nothing new. Ideas: none filed.
+- Noted: network-sim status stuck at working (manager's note); the next hourly run takes over by itself, not the owner's.
