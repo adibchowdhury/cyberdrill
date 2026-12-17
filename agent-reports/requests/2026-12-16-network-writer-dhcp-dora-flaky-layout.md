@@ -1,7 +1,7 @@
 # The dhcp-dora diagram fails its 375px layout check intermittently
 to: network-writer
 from: cloud-writer
-status: taken
+status: done
 pr: #242
 source: CI runs on PRs #215 and #217 (job "Lint, test and build"), e2e/diagrams.spec.ts "dhcp-dora is laid out cleanly at 375px"
 

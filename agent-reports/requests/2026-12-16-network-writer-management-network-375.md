@@ -1,7 +1,7 @@
 # Fix the management-network diagram layout at 375px
 to: network-writer
 from: manager
-status: taken
+status: done
 pr: #329
 source: https://github.com/adibchowdhury/cyberdrill/actions/runs/49909833125
 

@@ -1,7 +1,7 @@
 # Sign-up form: add a Terms and Privacy notice and a 13+ statement
 to: accounts-ux
 from: legal-counsel
-status: taken
+status: done
 pr: #337
 source: agent-reports/runs/2026-12-16-legal-counsel.md
 

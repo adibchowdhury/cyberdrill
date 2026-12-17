@@ -1,7 +1,7 @@
 # Fix the pipeline-streams diagram label that overflows at 375px, which keeps main CI red
 to: linux-writer
 from: site-health
-status: taken
+status: done
 pr: #332
 source: https://github.com/adibchowdhury/cyberdrill/actions/runs/49912951317
 
