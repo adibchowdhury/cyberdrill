@@ -91,7 +91,7 @@ Disks fail, data centres lose power and, rarely, whole regions go down. Redundan
 - **GRS** (geo-redundant storage) keeps three copies in the primary region (LRS) and copies them to a **paired secondary region** hundreds of miles away, where they are held as LRS. It survives a regional disaster. **GZRS** combines ZRS in the primary with a copy in the secondary.
 - Replication to the secondary region is **asynchronous**, so a very recent write can be lost if the primary region fails. The secondary copy cannot be read by your applications unless you choose the read-access variants, **RA-GRS** and **RA-GZRS**.
 - Higher redundancy costs more per GB, and each step protects against a bigger failure.
-- Redundancy protects against **hardware and facility failure**. It does not protect against someone deleting a file or overwriting it, because the deletion is replicated too. Use soft delete, versioning and backups for that (module 47).
+- Redundancy protects against **hardware and facility failure**. It does not protect against someone deleting a file or overwriting it, because the deletion is replicated too. Use soft delete, versioning and backups for that (module 40).
 - Amazon S3 Standard stores objects across at least three availability zones by default. Cross-Region Replication is a separate feature you turn on for copies in another region.
 
 ### In practice
