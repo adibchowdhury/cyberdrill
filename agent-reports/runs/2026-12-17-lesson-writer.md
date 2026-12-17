@@ -378,3 +378,9 @@ started: 2026-12-17T11:10:18Z
 finished: 2026-12-17T11:10:18Z
 - At the 10 open PR limit (#484, #486, #487, #489, #492, #495, #499, #501, #506, #532): waiting on merges. No feedback to fix; no conflicts reported.
 - #484 is superseded by merged #396 and still holds a slot; needs closing by the manager or owner.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T11:10:41Z
+finished: 2026-12-17T11:10:58Z
+- Waiting on merges: 10 open [lesson-writer] PRs, all clean against main. All have PASS reviews except #484 (QA CHANGES NEEDED: it rewrites module 28 already merged by #396; its description already says SUPERSEDED, do not merge). No pull request opened.
+- For the manager/owner: #484 can be closed; agents may not close it.
