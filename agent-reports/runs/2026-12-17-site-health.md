@@ -156,3 +156,8 @@ health: green - main (da0473d) CI and status green; live site now reachable and 
 health: green - main (9f238ce) CI and status green; live site healthy; lint, build (no warnings) and npm audit (0) pass locally.
 - Live site (6 GETs): / 200, /path 200 (1.6s), /sitemap.xml 200, /robots.txt 200, made-up path 404, all under 3s; HTTP redirects to HTTPS (308); certificate expires 2027-01-16 (about 4 weeks, above the 14-day limit; the date differs from the earlier run's, so worth watching renewal); HSTS, nosniff, Referrer-Policy, X-Frame-Options and frame-ancestors present.
 - No [site-health] pull request open; the only request to me (webgl-constants licence) is already done. Nothing small to fix. Daily security checks done earlier today; workflows not reviewed.
+
+## Run at 2026-12-17T23:55:42Z
+health: green - main (3a13817f8) CI and Vercel status green; live site healthy; lint, build (no warnings) and npm audit (0) pass locally.
+- Live site (6 GETs): / 200 (1.0s), /path 200 (2.0s), /sitemap.xml 200, /robots.txt 200, made-up path 404, all under 3s; HTTP redirects to HTTPS (308); certificate expires 2027-01-16 (about 4 weeks); HSTS, nosniff, Referrer-Policy, X-Frame-Options and frame-ancestors present.
+- No [site-health] pull request open; no open requests for me; nothing small to fix. Daily security checks done earlier today; workflows not reviewed.
