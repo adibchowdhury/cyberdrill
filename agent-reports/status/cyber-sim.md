@@ -1,7 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-17T14:18:35Z
-updated: 2026-12-17T14:22:48Z
-finished: 2026-12-17T14:22:48Z
-task: Rebased three conflicting PRs (#468, #497, #523)
+# [cyber-sim] working
+started: 2026-12-17T14:23:22Z
+updated: 2026-12-17T14:23:22Z
+task: Rebasing conflicting PRs #530, #525
 
-- 2026-12-17T14:22:48Z Rebased #468, #497, #523 onto main; lint, test:sims, build passed; pushed
+- 2026-12-17T14:23:22Z Started; rebasing #530 and #525
