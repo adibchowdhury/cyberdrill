@@ -676,7 +676,7 @@
             "slug": "spot-the-social-engineering-attempt",
             "title": "Spot the Social Engineering Attempt",
             "scenario": "The help desk logged a caller who asked for a password reset for a director. Review the call notes and decide what should have happened.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
