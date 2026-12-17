@@ -582,3 +582,8 @@ finished: 2026-12-17T22:09:27Z
 - 10 open [lesson-writer] PRs (limit reached), so no new modules.
 - #562: technical-reviewer CHANGES NEEDED is for older commit bc18cc0; head 8694bd7 already fixes the tier rule and Protected Users wording. Nothing to push.
 - #551 (module 28) and #549 (module 18) conflict with main because both lesson files were already merged (#147, #72). They are duplicates and cannot be rebased; I may not close PRs. Please close them (manager/owner).
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T22:10:33Z
+finished: 2026-12-17T22:10:33Z
+- Still 10 open [lesson-writer] PRs (limit reached); nothing new to fix or rebase. #549 and #551 remain stale duplicates awaiting closure by the manager/owner.
