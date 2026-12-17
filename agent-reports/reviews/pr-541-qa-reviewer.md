@@ -1,7 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: 2378d2f6a7e9177effac9159b8141a02d7c6706d
+commit: e5e807338286c0ae008067f2701ba3acfc35165f
 
-Lesson file `content/lessons/windows-administration/51-application-control.md`, checked by script and by reading the structure. CI succeeded.
-- Starts `# Module 51: Application Control`; five `## Lesson N:` headings whose numbers and titles match the curriculum JSON; every lesson has Key ideas, In practice, Common mistakes and Key terms; code fences closed (16 markers); no `{{visual}}` ids.
-- Rules: branch, title, base main, one file, description has Task, What changed, Unsure about.
-- Content accuracy (editions, event IDs 8002/8003/8004 and 3076/3077) is for the technical reviewer.
+Checked: CI passed on this commit. Rules: title, branch, base main, description sections present; one file, `content/lessons/windows-administration/51-application-control.md`.
+Lesson checks: starts with `# Module 51: Application Control`; the five `## Lesson` headings match the curriculum JSON exactly; each lesson has the four required sections; code fences are balanced; no `{{visual}}` ids used.
+Technical accuracy is for the technical reviewer.
