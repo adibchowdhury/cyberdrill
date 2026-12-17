@@ -168,4 +168,164 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "shared-responsibility-and-cloud-security-basics",
+    slug: "map-who-secures-what",
+    ticket: {
+      id: "REQ-3002",
+      title: "Map Who Secures What",
+      priority: "Normal",
+      from: "Priya Nair, Compliance Lead",
+      request:
+        "Our auditors want to know which security tasks stay with us once we move to the cloud. Please map who is responsible for a virtual machine, a managed database and SaaS email, and flag the tasks people commonly forget. I need it for the audit file on Friday.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the review findings, the database firewall listing and the region list.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Audit question on cloud security\n\nHi,\nA customer asked who is responsible if our database is breached, and our auditors want the answer in writing. We plan to run the stock-control app on an Azure virtual machine, move the order database to Azure SQL Database, and keep staff email on a hosted mail service. Customer data must stay in the European Union. Please show where the responsibility line sits for each, and which duties never move to Microsoft.\nThanks, Priya",
+      },
+      {
+        id: "findings",
+        title: "Findings from the first cloud review",
+        kind: "table",
+        body:
+          "Finding | Where\nGuest operating system on the VM has not been patched for four months | VM vm-stock-01\nA former contractor's account is still active and holds a role | Subscription\nStorage container allows public blob access | Storage account stdemo001\nMicrosoft's data centre badge-access logs were not reviewed | Provider facility\nThe order database firewall allows every address | Azure SQL server sql-orders-001",
+      },
+      {
+        id: "firewall",
+        title: "Database firewall rules",
+        kind: "log",
+        body:
+          "$ az sql server firewall-rule list --resource-group rg-orders --server sql-orders-001 --output table\n\nName        StartIpAddress  EndIpAddress\n----------  --------------  ---------------\nAllowAll    0.0.0.0         255.255.255.255\nOfficeOnly  203.0.113.0     203.0.113.255",
+      },
+      {
+        id: "regions",
+        title: "Where resources were created",
+        kind: "table",
+        body:
+          "Resource | Region\nvm-stock-01 | West Europe\nsql-orders-001 | West Europe\nBackup vault for the order database | East US\nApproved regions in the data policy | West Europe, North Europe",
+      },
+    ],
+    parts: [
+      {
+        id: "meaning",
+        kind: "single",
+        lesson: 1,
+        prompt: "A customer asks whether Microsoft is responsible if their storage container is public and data leaks. Which answer is right?",
+        options: [
+          { id: "a", label: "Microsoft secures the storage service, but making the container public was the customer's setting, so finding and fixing it is the customer's job." },
+          { id: "b", label: "Microsoft is responsible, because everything in the cloud is secured by the provider." },
+          { id: "c", label: "Nobody is responsible, because the data was stored in the cloud." },
+          { id: "d", label: "Only the auditors are responsible for checking it." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the provider secures the cloud itself (security of the cloud), the customer secures what they put on it and how it is configured (security in the cloud). A secure platform can still host an insecure configuration.",
+      },
+      {
+        id: "provider",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which of these does the provider always secure, whichever service you buy? Choose all that apply.",
+        options: [
+          { id: "dc", label: "Physical data centres: building access, power and cooling" },
+          { id: "hw", label: "Physical hosts, storage and network hardware" },
+          { id: "hyper", label: "The virtualisation layer (hypervisor) that separates customers" },
+          { id: "guest", label: "Patching the guest operating system inside your virtual machine" },
+          { id: "data", label: "Deciding who may read your data" },
+        ],
+        answer: ["dc", "hw", "hyper"],
+        explanation:
+          "Lesson 2: buildings, hardware, the physical network and the hypervisor are always the provider's duty, proved by audit reports such as ISO/IEC 27001 and SOC 2. The guest OS on a VM and access to your data are yours.",
+      },
+      {
+        id: "forgotten",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Looking at the review findings, which findings are duties that always stay with the customer? Choose all that apply.",
+        options: [
+          { id: "contractor", label: "A former contractor's account is still active and holds a role (identities and access)" },
+          { id: "public", label: "The storage container allows public blob access (configuration and data)" },
+          { id: "badge", label: "The data centre badge-access logs were not reviewed (physical security)" },
+          { id: "firewall", label: "The order database firewall allows every address (configuration)" },
+        ],
+        answer: ["contractor", "public", "firewall"],
+        explanation:
+          "Lesson 3: data, identities and access, devices and configuration never move to the provider. Data centre badge access is the provider's physical security, proved through its audit reports.",
+      },
+      {
+        id: "line",
+        kind: "table",
+        lesson: 4,
+        prompt: "Decide who patches what. Pick who is responsible for each task.",
+        columns: ["Task", "Responsible"],
+        rows: [
+          { id: "guestos", label: "Patching the guest operating system on the virtual machine", cells: [{ id: "guestos", column: "Responsible" }] },
+          { id: "engine", label: "Patching the database engine of Azure SQL Database", cells: [{ id: "engine", column: "Responsible" }] },
+          { id: "mfa", label: "Requiring MFA for staff signing in to the hosted email service", cells: [{ id: "mfa", column: "Responsible" }] },
+        ],
+        options: [
+          { id: "customer", label: "The customer" },
+          { id: "provider", label: "The provider" },
+          { id: "nobody", label: "Nobody: the task does not apply in the cloud" },
+        ],
+        answer: { guestos: "customer", engine: "provider", mfa: "customer" },
+        explanation:
+          "Lesson 4: on IaaS the customer patches the guest OS. In PaaS the provider patches the engine. In SaaS the provider runs the application but you manage users, sign-in policies and sharing, so MFA is yours.",
+      },
+      {
+        id: "dbfirewall",
+        kind: "single",
+        lesson: 4,
+        prompt: "Look at the database firewall listing. Why is the AllowAll rule a problem, even though the database is a managed service?",
+        options: [
+          { id: "a", label: "It lets every address connect. Firewall rules are the customer's duty even on a managed database, so the rule should be removed or narrowed." },
+          { id: "b", label: "It is fine: Microsoft manages the database, so Microsoft decides who may connect." },
+          { id: "c", label: "It is a problem only because the rule name is too long." },
+          { id: "d", label: "Microsoft will automatically replace it with a safe rule." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: in PaaS you still control who can connect, the firewall rules and the data. A rule from 0.0.0.0 to 255.255.255.255 is a sign of a duty that was missed. Skipping the firewall because \"it is managed\" is a common mistake.",
+      },
+      {
+        id: "region",
+        kind: "single",
+        lesson: 5,
+        prompt: "Customer data must stay in the European Union. Which finding breaks that rule, and what is the right fix?",
+        options: [
+          { id: "a", label: "The backup vault in East US. Move backups to an approved EU region and use Azure Policy to block other regions." },
+          { id: "b", label: "The VM in West Europe. Move it to East US." },
+          { id: "c", label: "There is no problem, because Microsoft is certified and so we are compliant." },
+          { id: "d", label: "The SQL server in West Europe. Delete it." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: backups and replicas can sit in other regions, so check them. A certified provider does not make your workload compliant, and Azure Policy can deny or flag resources created outside approved regions.",
+      },
+      {
+        id: "evidence",
+        kind: "order",
+        lesson: 2,
+        prompt: "An auditor asks you to prove the data centre is physically secure. Put the steps in a sensible order.",
+        items: [
+          { id: "report", label: "Download the current audit reports from the Service Trust Portal" },
+          { id: "date", label: "Check the report's period is current" },
+          { id: "keep", label: "File the reports with your own evidence for the audit" },
+          { id: "ask", label: "Note which duties the reports do not cover, which stay with you" },
+        ],
+        answer: ["report", "date", "ask", "keep"],
+        explanation:
+          "Lesson 2: you cannot visit the data centre, so you rely on audit reports, check they are current (reports cover a period), and keep them with your evidence. Lesson 5 adds that the provider's certification covers only its part of the model.",
+      },
+    ],
+  },
 ];
