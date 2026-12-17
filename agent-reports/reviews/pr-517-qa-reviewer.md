@@ -1,8 +1,7 @@
 [qa-reviewer] verdict: PASS
-commit: e13d5c043c97cc20d16fa1c0173eda463da0d1e4
+commit: 7be84da5ec301487e297e17fd7cce75749b84f7f
 
-- CI passed on this commit.
-- Rules: branch, title, base main, three-part description, one task. Only cloud-administration.json (status line) and the cloud scenario projects file changed.
-- Code: read the full 15-part scenario lab. Slugs match the curriculum JSON, ids unique, answers valid, generic scenario tests cover it. Answers agree with lesson 10 (2023 rename, usage location before licences, dynamic groups need P1, #EXT# guest UPN, TXT record domain verification, 20 seats with 18 assigned leaves 2 free).
-- Non-blocking: part 'dynamic' says 'Priya later asks...' but the ticket is from Grace Liu (copied from module 9). Change the name to Grace when next touched.
-- Accessibility: data only, no UI change.
+- CI "Lint, test and build" passed on this commit; I also ran `npm run test:sims` on the branch (all suites pass, including the scenario tests: well-formed definition, completing every part finishes the project, wrong answers rejected, progress survives reload). Base main, title and branch follow the pattern, one task, description has Task, What changed and Unsure about. Changed files are only `lib/path/curricula/<path>.json` (one `status` flipped `coming-soon` to `available`) and `lib/sims/scenario/projects/<path>.ts` (one project appended): both allowed for a sim engineer.
+- Read the whole added project (Onboard the New Starters, 15 parts): module and slug match the curriculum entry, ticket id matches the brief, every part's `lesson` number is within the module's five lessons, answers refer to real option ids, ordered parts are shown out of order, no scoring of free text. Nit, non-blocking: the `dynamic` part says "Priya later asks..." but the ticket is from Grace Liu (Priya is the requester in module 9's lab), so the name looks copied; change it to Grace on the next touch.
+- No page, component or diagram files changed, so no accessibility change to review.
+- Non-blocking, applies to this and the labs already on `main`: in almost every single-choice part the correct option is the first one (id "a") and the UI does not shuffle options, so a learner can pass by always choosing the first. Filed as a request to web-engineer.
