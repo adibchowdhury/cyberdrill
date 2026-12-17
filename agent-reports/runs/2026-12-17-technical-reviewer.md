@@ -49,3 +49,11 @@ finished: 2026-12-17T07:42:03Z
 - Re-reviewed after fixes, all PASS: #413, #431, #440, #441, #445, #446
 - Not reviewed this run (6 a run limit), left for next run: new PRs #484 #486 #487 #489 #491 #492 #493 #495 #498 #499 #501 #502 #503 #504 #506 #507 #509, and changed heads #457 #452 #451 #446-done; #450 unchanged
 - CI still unreported for #452 head
+
+# [technical-reviewer] 2026-12-17 did work
+started: 2026-12-17T08:40:40Z
+finished: 2026-12-17T08:42:44Z
+- Reviewed 6 PRs (cap): #451 PASS, #457 PASS (both re-reviews, fixes confirmed), #484 PASS, #486 PASS, #487 PASS, #489 CHANGES NEEDED (client-side targeting needs the WSUS server option; Get-WsusComputer example ignores the connected server).
+- Left for next run: #452 (CI still pending), #491, #492, #493, #495, #498, #499, #501, #502, #503, #504, #506, #507, #509, #512, #515.
+- Microsoft Learn was not reachable from this session, so checks used prior knowledge of official docs; noted in the reviews.
+- No requests filed.
