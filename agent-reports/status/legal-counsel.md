@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-17T09:37:58Z
-updated: 2026-12-17T09:39:35Z
-finished: 2026-12-17T09:39:35Z
-task: Fixed QA feedback on #476; audited security-training and marketing wording
+# [legal-counsel] working
+started: 2026-12-17T10:37:58Z
+updated: 2026-12-17T10:37:58Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T09:39:35Z Done
+- 2026-12-17T10:37:58Z Started the run
