@@ -451,7 +451,7 @@
             "slug": "learn-an-unfamiliar-tool-from-its-documentation",
             "title": "Learn an Unfamiliar Tool From Its Documentation",
             "scenario": "A teammate needs an unfamiliar command explained using only built-in documentation.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

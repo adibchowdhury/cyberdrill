@@ -139,7 +139,7 @@ const project = findLinuxProject("linux-administration", "the-shell-and-command-
 
 test("project is registered", () => {
   assert.ok(project);
-  assert.equal(linuxProjects.length, 3);
+  assert.equal(linuxProjects.length, 4);
   assert.equal(findLinuxProject("linux-administration", "x", "y"), null);
   assert.equal(findLinuxProject("network-engineering", "the-shell-and-command-line", "gather-a-system-fact-sheet"), null);
 });
@@ -364,7 +364,7 @@ test("tree draws directories and limits depth", () => {
 test("which and whereis find commands, not files", () => {
   assert.equal(out("which find"), "/usr/bin/find\n");
   assert.equal(out("whereis ls"), "ls: /usr/bin/ls\n");
-  assert.equal(out("ls /usr/bin | head -n 2"), "awk\nbash\n");
+  assert.equal(out("ls /usr/bin | head -n 2"), "apropos\nawk\n");
 });
 
 test("completing the map project, step by step", () => {
@@ -597,6 +597,89 @@ test("organise project mistakes do not count", () => {
   // Wildcards that only match some files leave strays.
   state = run(["cd team-project", "mkdir -p reports data archive", "cp -a ../team-project ../backup", "mv report-*.txt reports/", "mv data-0*.csv data/", "mv *.bak archive/"], fresh()).state;
   assert.equal(organiseStatus(state)[2], false, "minutes-*.txt are still loose");
+});
+
+// ---- Module 6: Learn an Unfamiliar Tool From Its Documentation -----------------------------------
+
+const helpProject = findLinuxProject("linux-administration", "getting-help-on-the-command-line", "learn-an-unfamiliar-tool-from-its-documentation");
+const helpStatus = (state: MachineState) => (helpProject ? helpProject.tasks.map((task) => task.check(state)) : []);
+
+test("man opens pages, in section order, and fails like man-db does", () => {
+  assert.match(out("man tar"), /^NAME\n {7}tar - an archiving utility\n/);
+  assert.match(out("man passwd"), /passwd - change user password/);
+  assert.match(out("man 5 passwd"), /passwd - the password file/);
+  const missing = run(["man cd"]);
+  assert.equal(missing.out, "No manual entry for cd\nSee 'man 7 undocumented' for help when manual pages are not available.\n");
+  assert.equal(missing.code, 16, "a shell built-in has no man page");
+  assert.equal(out("man 5 tar"), "No manual entry for tar in section 5\nSee 'man 7 undocumented' for help when manual pages are not available.\n");
+  assert.equal(run(["man"]).code, 1);
+  assert.equal(out("man tar | grep -i gzip").trim().split("\n").length, 2);
+});
+
+test("whatis and apropos print name (section) - description", () => {
+  assert.equal(out("whatis ls"), "ls (1)               - list directory contents\n");
+  assert.equal(out("whatis passwd"), "passwd (1)           - change user password\npasswd (5)           - the password file\n");
+  assert.equal(out("man -f ls"), out("whatis ls"));
+  assert.equal(out("whatis nosuchtool"), "nosuchtool: nothing appropriate.\n");
+  assert.equal(run(["whatis nosuchtool"]).code, 16);
+  assert.match(out("apropos space"), /^df \(1\) {15}- report file system space usage\ndu \(1\)/);
+  assert.equal(out("man -k space"), out("apropos space"));
+  assert.equal(out("apropos -s 8 mount"), "mount (8)            - mount a filesystem\n");
+  assert.equal(out("apropos -a file usage"), "df (1)               - report file system space usage\ndu (1)               - estimate file space usage\n");
+  assert.equal(out("apropos nosuchword"), "nosuchword: nothing appropriate.\n");
+  assert.equal(run(["apropos nosuchword"]).code, 16);
+  assert.equal(out("apropos PASSWORD | wc -l"), "2\n");
+  assert.match(out("type apropos"), /apropos is \/usr\/bin\/apropos/);
+});
+
+test("help project: starts empty, and a learner completing it passes every task", () => {
+  assert.ok(helpProject);
+  assert.deepEqual(helpStatus(createMachine()), [false, false, false, false]);
+  let state = run(["man tar", "man rsync"]).state;
+  assert.deepEqual(helpStatus(state), [true, false, false, false]);
+  state = run(["apropos archiv"], state).state;
+  assert.deepEqual(helpStatus(state), [true, true, false, false]);
+  const lines = [
+    'echo "tar(1), found under OPTIONS in man 1 tar:" > ~/cheatsheet.txt',
+    'echo "-c --create: create a new archive from files" >> ~/cheatsheet.txt',
+    'echo "-x --extract: extract files from an archive" >> ~/cheatsheet.txt',
+    'echo "-t --list: list the contents of an archive" >> ~/cheatsheet.txt',
+    'echo "-f --file: use the archive file named next" >> ~/cheatsheet.txt',
+  ];
+  state = run(lines, state).state;
+  assert.deepEqual(helpStatus(state), [true, true, false, false], "four options are not five");
+  state = run(['echo "-z --gzip: filter the archive through gzip" >> ~/cheatsheet.txt'], state).state;
+  assert.deepEqual(helpStatus(state), [true, true, true, false], "tar done, rsync still missing");
+  state = run([
+    'echo "rsync(1) copies files locally or over a remote shell:" >> ~/cheatsheet.txt',
+    'echo "-a --archive: archive mode, recursive and keeps permissions" >> ~/cheatsheet.txt',
+    'echo "-v --verbose: increase the amount of output" >> ~/cheatsheet.txt',
+    'echo "-z --compress: compress file data while transferring" >> ~/cheatsheet.txt',
+    'echo "-n --dry-run: perform a trial run, no changes made" >> ~/cheatsheet.txt',
+    'echo "--delete: delete extraneous files from the destination" >> ~/cheatsheet.txt',
+  ], state).state;
+  assert.deepEqual(helpStatus(state), [true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(helpStatus(reloaded), [true, true, true, true], "progress survives a reload");
+});
+
+test("help project mistakes do not count", () => {
+  const sheet = (rows: string[]) => run(rows.map((row, i) => `echo "${row}" ${i === 0 ? ">" : ">>"} ~/cheatsheet.txt`), run(["man tar", "man rsync"]).state).state;
+  const tarOptions = ["tar(1) options", "-c create a new archive now", "-x extract files from archive", "-t list the archive contents", "-f the archive file name", "-v verbosely list files processed"];
+  const rsyncOptions = ["rsync(1) options", "-a archive mode keeps permissions", "-v increase the verbosity of output", "-z compress data during transfer", "-n trial run with no changes", "-r recurse into directories"];
+  assert.deepEqual(helpStatus(sheet([...tarOptions, ...rsyncOptions])), [true, false, true, true]);
+  assert.equal(helpStatus(sheet([...tarOptions, ...rsyncOptions]))[3], true);
+  assert.equal(helpStatus(sheet([...tarOptions.slice(0, 1), "-c -x -t -f -v", ...rsyncOptions]))[3], false, "a bare list of flags explains nothing");
+  assert.equal(helpStatus(sheet([...tarOptions, ...rsyncOptions.slice(0, 4)]))[3], false, "only three rsync options");
+  assert.equal(helpStatus(sheet([...tarOptions, ...rsyncOptions].map((row) => row.replace(/\(1\)/, ""))))[3], false, "no manual section is cited");
+  const unread = run([...tarOptions, ...rsyncOptions].map((row, i) => `echo "${row}" ${i === 0 ? ">" : ">>"} ~/cheatsheet.txt`)).state;
+  assert.equal(helpStatus(unread)[3], false, "the sheet is only credited after the man pages were opened");
+  const failed = run(["man 5 tar", "man cd", "apropos nosuchword", "whatis tar"]).state;
+  assert.deepEqual(helpStatus(failed), [false, false, false, false]);
+  const wrongPage = run(["man -k tar", "man ls"]).state;
+  assert.equal(helpStatus(wrongPage)[0], false, "man -k is a search, not opening the page");
+  assert.equal(helpStatus(wrongPage)[1], true, "man -k counts as the apropos search");
 });
 
 console.log(`linux simulator: ${passed} tests passed`);
