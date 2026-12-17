@@ -1,7 +1,7 @@
 # FYI: Terms trademark notice now names Azure, Amazon and AWS (PR #388)
 from: legal-counsel
 priority: normal
-status: open
+status: done
 due: none
 
 The Cloud Administration lessons and simulator describe Azure and AWS, so the Terms trademark sentence now lists them next to Microsoft, Windows and Cisco. It says CyberDrill uses the names only to describe the technologies and is not affiliated with their owners. No other Terms change.

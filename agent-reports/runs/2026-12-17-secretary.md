@@ -18,3 +18,11 @@ finished: 2026-12-17T02:03:54Z
 - Open PRs #371, #365, #364, #357, #351, #326 touch no risky files, so I merged nothing (Manager handles them).
 - Closed the privacy-deletion mail (#375 merged). Added the disabled Stripe webhook to the owner's to-do (only the owner can re-enable it).
 - No ideas to handle; launch items not rechecked this run.
+
+# [secretary] 2026-12-17 did work
+started: 2026-12-17T03:03:29Z
+finished: 2026-12-17T03:04:12Z
+- Merged risky PR #387 (billing plan card refactor and tests; diff read in full, no secrets or access/webhook changes).
+- #326 (pricing page) is not a risky file and conflicts; legal-counsel is rebasing (request exists). Not merged.
+- Closed the trademark FYI mail (#388 merged). To-do unchanged: 6 manual items.
+- Branch deletion after merge is refused by the proxy; site-health/manager already know.
