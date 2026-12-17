@@ -92,3 +92,10 @@ started: 2026-12-17T17:03:00Z
 finished: 2026-12-17T17:04:15Z
 - Checked 62 open agent PRs for risky files, agent-rule files and payments code: none, so nothing to merge.
 - No ideas or new requests to route. Security review blockage (~50 PRs without a security PASS) is unchanged and stays first on the owner's to-do; to-do refreshed.
+
+# [secretary] 2026-12-17 nothing to do
+started: 2026-12-17T19:04:19Z
+finished: 2026-12-17T19:04:19Z
+- No open PR touches risky files or agent rules; merged nothing.
+- No ideas on file. Security reviews are flowing again, so the earlier push-permission problem is gone.
+- Owner to-do refreshed; all 9 items still manual.
