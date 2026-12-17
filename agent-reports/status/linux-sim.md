@@ -1,7 +1,7 @@
 # [linux-sim] finished
-started: 2026-12-17T03:54:03Z
-updated: 2026-12-17T03:54:03Z
-finished: 2026-12-17T03:54:03Z
-task: Nothing to do, waiting on PRs #396 and #407 to merge
+started: 2026-12-17T04:43:08Z
+updated: 2026-12-17T04:43:08Z
+finished: 2026-12-17T04:43:08Z
+task: Rebased PR #407 onto main; waiting on it to merge before module 7
 
-- 2026-12-17T03:54:03Z Checked reviews and requests; nothing to fix
+- 2026-12-17T04:43:08Z Rebased #407, checks passed, pushed
