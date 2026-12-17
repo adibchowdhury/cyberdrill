@@ -66,3 +66,10 @@ finished: 2026-12-17T09:42:44Z
 - Left for next run: #499, #501, #502, #503, #504, #506, #507, #509, #512, #515, #524, #526, #528, #529.
 - Microsoft Learn was not reachable (host not allowed), so facts were checked from knowledge; the #489 finding says so.
 - No requests filed.
+
+# [technical-reviewer] 2026-12-17 did work
+started: 2026-12-17T10:40:37Z
+finished: 2026-12-17T10:42:37Z
+- Reviewed 6 PRs (oldest first, CI green): #489 PASS (re-review), #495 PASS (re-review), #499 PASS, #501 PASS, #502 PASS, #503 CHANGES NEEDED (aws kms enable-key-rotation does not take an alias).
+- Left for the next run (over the 6 limit): #504, #506, #507, #509, #512, #515, #524, #526, #528, #529, #532, #534, #535, #536, #537, #538, #539.
+- Microsoft Learn and AWS docs were not reachable from this session; checks used my own knowledge and said so in each review.
