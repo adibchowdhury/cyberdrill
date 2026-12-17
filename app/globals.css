@@ -310,122 +310,6 @@ html {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .path-intro {
-    display: none;
-  }
-}
-
-.path-boot-line {
-  animation: path-boot-line 260ms ease-out both;
-}
-
-@keyframes path-boot-line {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
-.path-card-frame {
-  background: var(--color-line);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
-  transition:
-    transform 200ms ease,
-    box-shadow 200ms ease,
-    background 200ms ease;
-}
-
-.path-card-frame:hover,
-.path-card-frame:focus-visible {
-  background: linear-gradient(135deg, var(--path-color), color-mix(in srgb, var(--path-color) 30%, #18181b));
-  box-shadow: 0 18px 44px rgb(0 0 0 / 0.46);
-  transform: translateY(-4px);
-}
-
-.path-glow {
-  opacity: 0.55;
-  transition: opacity 200ms ease;
-}
-
-.path-card-frame:hover .path-glow,
-.path-card-frame:focus-visible .path-glow {
-  opacity: 0.9;
-}
-
-.path-line {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: path-draw 3.6s ease-in-out infinite;
-}
-
-.path-line-2 {
-  animation-delay: 0.4s;
-}
-
-.path-line-3 {
-  animation-delay: 0.8s;
-}
-
-@keyframes path-draw {
-  0% {
-    stroke-dashoffset: 1;
-  }
-  28% {
-    stroke-dashoffset: 0;
-  }
-  78% {
-    stroke-dashoffset: 0;
-  }
-  100% {
-    stroke-dashoffset: 1;
-  }
-}
-
-.path-sweep {
-  opacity: 0;
-  animation: path-sweep 2.8s ease-in-out infinite;
-}
-
-@keyframes path-sweep {
-  0% {
-    transform: translateX(-36px);
-    opacity: 0;
-  }
-  18% {
-    opacity: 0.8;
-  }
-  100% {
-    transform: translateX(96px);
-    opacity: 0;
-  }
-}
-
-.path-typed {
-  display: inline-block;
-  width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  vertical-align: bottom;
-  animation: path-type 5s steps(21, end) infinite;
-}
-
-@keyframes path-type {
-  0% {
-    width: 0;
-  }
-  62% {
-    width: 21ch;
-  }
-  100% {
-    width: 21ch;
-  }
-}
-
-.path-cursor {
-  animation: path-blink 1.05s steps(1, end) infinite;
-}
-
 @keyframes path-blink {
   0%,
   45% {
@@ -434,50 +318,6 @@ html {
   50%,
   100% {
     opacity: 0;
-  }
-}
-
-.path-art[data-paused="true"] .path-line,
-.path-art[data-paused="true"] .path-sweep,
-.path-art[data-paused="true"] .path-typed,
-.path-art[data-paused="true"] .path-cursor {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .path-card-frame,
-  .path-card-frame:hover,
-  .path-card-frame:focus-visible {
-    transform: none;
-    transition:
-      background 200ms ease,
-      box-shadow 200ms ease;
-  }
-
-  .path-glow,
-  .path-card-frame:hover .path-glow,
-  .path-card-frame:focus-visible .path-glow {
-    transition: none;
-  }
-
-  .path-line {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-
-  .path-sweep {
-    animation: none;
-    opacity: 0;
-  }
-
-  .path-typed {
-    animation: none;
-    width: auto;
-  }
-
-  .path-cursor {
-    animation: none;
-    opacity: 1;
   }
 }
 
@@ -519,5 +359,270 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .academy-wave-bar {
     animation: none;
+  }
+}
+
+/* /path server room (components/path/server-room.tsx) */
+.sroom-root {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #050c17;
+  color: #f4f9ff;
+}
+
+.sroom-room {
+  height: calc(100svh - 65px);
+  min-height: 520px;
+}
+
+.sroom-list {
+  min-height: calc(100svh - 65px);
+}
+
+.sroom-canvas,
+.sroom-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sroom-list .sroom-canvas {
+  opacity: 0.16;
+}
+
+.sroom-shade {
+  background:
+    linear-gradient(#040b17ed, #040b1799 19%, transparent 41%, transparent 60%, #02091664 78%, #020813eb),
+    radial-gradient(ellipse, transparent 45%, #00071499);
+}
+
+.sroom-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6vh 20px 0;
+  text-align: center;
+}
+
+.sroom-room .sroom-top {
+  pointer-events: none;
+}
+
+.sroom-room .sroom-top > * {
+  pointer-events: auto;
+}
+
+.sroom-controls {
+  display: inline-flex;
+  margin-top: 12px;
+  border: 1px solid #24364d;
+  border-radius: 13px;
+  background: #081323;
+  padding: 4px;
+}
+
+.sroom-controls button {
+  border-radius: 9px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #cbd8e8;
+}
+
+.sroom-controls button:hover:not(:disabled) {
+  background: #172b43;
+}
+
+.sroom-controls button[aria-pressed="true"] {
+  background: #233e5c;
+  color: #fff;
+}
+
+.sroom-controls button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sroom-racks {
+  position: relative;
+  z-index: 1;
+}
+
+.sroom-rack {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 46%;
+  width: 15.4%;
+  padding: 0;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  text-align: left;
+}
+
+.sroom-room .sroom-racks {
+  position: absolute;
+  inset: 0;
+}
+
+.sroom-tag {
+  width: 100%;
+  border: 1px solid #ffffff32;
+  border-radius: 13px;
+  background: #071222f0;
+  box-shadow: 0 8px 30px #01081799;
+  backdrop-filter: blur(12px);
+  padding: 15px;
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+
+.sroom-rack:is(:hover, :focus-visible) .sroom-tag {
+  transform: translateY(-6px);
+  border-color: var(--c);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--c) 24%, transparent);
+}
+
+.sroom-rack:focus-visible {
+  outline: none;
+}
+
+.sroom-rack:focus-visible .sroom-tag {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.sroom-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 11px var(--font-geist-mono), monospace;
+  letter-spacing: 1.6px;
+  color: var(--c);
+}
+
+.sroom-name {
+  display: block;
+  min-height: 2.26em;
+  max-width: 8em;
+  margin: 9px 0 10px;
+  font-size: clamp(15px, 1.36vw, 22px);
+  font-weight: 700;
+  line-height: 1.13;
+  letter-spacing: -0.03em;
+}
+
+.sroom-info {
+  display: none;
+  margin-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c3d4e7;
+}
+
+.sroom-rack:is(:hover, :focus-visible) .sroom-info,
+.sroom-list .sroom-info {
+  display: block;
+}
+
+.sroom-meta {
+  display: block;
+  font-size: 12px;
+  color: #b1c2d9;
+}
+
+.sroom-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  padding: 18px 4vw;
+}
+
+.sroom-replay {
+  border: 1px solid #ffffff33;
+  border-radius: 9px;
+  background: #071222bb;
+  padding: 9px 14px;
+  font-size: 13px;
+  color: #cedff1;
+}
+
+.sroom-replay:hover {
+  background: #172b43;
+}
+
+.sroom-hidden {
+  visibility: hidden;
+}
+
+.sroom-list .sroom-racks {
+  display: grid;
+  max-width: 1040px;
+  margin: 32px auto 0;
+  padding: 0 20px 48px;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+}
+
+.sroom-list .sroom-rack {
+  position: static;
+  width: auto;
+  height: auto;
+  align-items: stretch;
+  opacity: 1;
+  transform: none;
+}
+
+.sroom-list .sroom-name {
+  max-width: none;
+  min-height: 0;
+}
+
+.sroom-dialog {
+  width: min(460px, 94vw);
+  max-height: 90svh;
+  margin: auto 3vw auto auto;
+  border: 1px solid #344860;
+  border-radius: 22px;
+  background: #091525f7;
+  padding: 28px;
+  color: #fff;
+}
+
+.sroom-dialog::backdrop {
+  background: linear-gradient(90deg, #01071722, #010817a6);
+}
+
+@media (max-width: 950px), (max-height: 620px) {
+  .sroom-room .sroom-tag {
+    padding: 6px;
+    text-align: center;
+  }
+
+  .sroom-room .sroom-name {
+    min-height: 0;
+    overflow-wrap: anywhere;
+    font-size: clamp(9px, 1.55vw, 14px);
+  }
+
+  .sroom-room :is(.sroom-info, .sroom-meta, .sroom-code) {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .sroom-dialog {
+    margin: auto;
+    padding: 22px;
   }
 }
