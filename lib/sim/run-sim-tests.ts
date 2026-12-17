@@ -18,6 +18,7 @@ import { createPrintFileServer } from "./machines/print-file-server";
 import { createPrintServer } from "./machines/print-server";
 import { createCertificateServer } from "./machines/certificate-server";
 import { createRdsServer } from "./machines/rds-server";
+import { createDeploymentServer } from "./machines/deployment-server";
 import { createTimeDriftDc } from "./machines/time-drift-dc";
 import { effectiveAccess } from "./sharing";
 import { createInventoryServer } from "./machines/inventory-server";
@@ -5577,6 +5578,177 @@ test("the IIS state survives a save and load", () => {
   const done = iisRun(state, IIS_ALL);
   const reloaded = JSON.parse(JSON.stringify(done.state)) as MachineState;
   assert.deepEqual(softwareStates(project, reloaded), { install: true, site: true, pool: true, https: true, redirect: true, logs: true });
+});
+
+// ---- module 34: Windows deployment ----------------------------------------------------------------------
+
+function deployTasks(state: MachineState) {
+  const project = findSimProject("windows-administration", "windows-server-infrastructure", "windows-deployment", "image-twenty-new-laptops");
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function steps(state: MachineState, lines: Array<["ps" | "cmd", string]>) {
+  let current = state;
+  for (const [shell, line] of lines) current = run(current, shell, line).state;
+  return current;
+}
+
+const WDS_SETUP: Array<["ps" | "cmd", string]> = [
+  ["ps", "Install-WindowsFeature WDS -IncludeManagementTools"],
+  ["cmd", 'wdsutil /Initialize-Server /RemInst:"D:\\RemoteInstall"'],
+  ["ps", "Start-Service WDSServer"],
+  ["cmd", "wdsutil /Set-Server /AnswerClients:All"],
+  ["ps", 'Import-WdsBootImage -Path "E:\\sources\\boot.wim"'],
+];
+const SYSPREP: Array<["ps" | "cmd", string]> = [["cmd", "R:\\Windows\\System32\\Sysprep\\sysprep.exe /generalize /oobe /shutdown"]];
+const CAPTURE: Array<["ps" | "cmd", string]> = [["cmd", 'dism /Capture-Image /ImageFile:D:\\Images\\standard.wim /CaptureDir:R:\\ /Name:"HQ Standard" /Compress:max']];
+const SERVICE: Array<["ps" | "cmd", string]> = [
+  ["cmd", "mkdir C:\\Mount"],
+  ["cmd", "dism /Mount-Image /ImageFile:D:\\Images\\standard.wim /Index:1 /MountDir:C:\\Mount"],
+  ["cmd", "dism /Image:C:\\Mount /Add-Package /PackagePath:D:\\Updates\\windows11-kb5050009-x64.msu"],
+  ["cmd", "dism /Unmount-Image /MountDir:C:\\Mount /Commit"],
+];
+const IMPORT: Array<["ps" | "cmd", string]> = [["ps", 'Import-WdsInstallImage -Path "D:\\Images\\standard.wim" -ImageGroup "HQ Laptops"']];
+const BOOT_LAPTOP: Array<["ps" | "cmd", string]> = [["ps", "Start-VM -Name TEST-LT01"]];
+
+test("deployment project starts with nothing done", () => {
+  const state = createDeploymentServer();
+  assert.equal(state.hostname, "HQ-DEP01");
+  assert.deepEqual(deployTasks(state), { wds: false, boot: false, sysprep: false, capture: false, updates: false, deploy: false });
+});
+
+test("wdsutil needs the WDS role, an image store off C: and a running service", () => {
+  const bare = createDeploymentServer();
+  assert.match(run(bare, "cmd", 'wdsutil /Initialize-Server /RemInst:"D:\\RemoteInstall"').text, /not recognized/);
+  assert.match(run(bare, "ps", 'Import-WdsBootImage -Path "E:\\sources\\boot.wim"').text, /role is not installed/);
+  const installed = run(bare, "ps", "Install-WindowsFeature WDS -IncludeManagementTools").state;
+  assert.match(run(installed, "cmd", 'wdsutil /Initialize-Server /RemInst:"C:\\RemoteInstall"').text, /system volume/);
+  const initialized = run(installed, "cmd", 'wdsutil /Initialize-Server /RemInst:"D:\\RemoteInstall"');
+  assert.match(initialized.text, /Command completed successfully/);
+  assert.ok(lookup(initialized.state.fs, "D:\\RemoteInstall").node);
+  assert.match(run(initialized.state, "ps", 'Import-WdsBootImage -Path "E:\\sources\\boot.wim"').text, /not running/);
+  assert.match(run(initialized.state, "cmd", "wdsutil /Get-Server /Show:Config").text, /Do not respond to any client computers/);
+});
+
+test("WDS images: boot and install images go to the right cmdlet", () => {
+  let state = steps(createDeploymentServer(), WDS_SETUP);
+  assert.match(run(state, "ps", "Get-WdsBootImage").text, /Microsoft Windows PE \(x64\)/);
+  assert.match(run(state, "ps", 'Import-WdsInstallImage -Path "E:\\sources\\boot.wim"').text, /boot image/);
+  assert.match(run(state, "ps", 'Import-WdsBootImage -Path "E:\\sources\\install.wim"').text, /install image/);
+  assert.match(run(state, "ps", 'Import-WdsBootImage -Path "E:\\sources\\missing.wim"').text, /could not be found/);
+  state = run(state, "ps", 'Import-WdsInstallImage -Path "E:\\sources\\install.wim" -ImageGroup "Windows 11"').state;
+  assert.match(run(state, "ps", "Get-WdsInstallImage").text, /Windows 11 Pro[\s\S]*Windows 11 Enterprise/);
+  assert.equal(deployTasks(state).wds, true);
+  assert.equal(deployTasks(state).boot, true);
+});
+
+test("WDS task needs PXE answering and a running service", () => {
+  const noAnswer = steps(createDeploymentServer(), WDS_SETUP.filter((step) => !/AnswerClients/.test(step[1])));
+  assert.equal(deployTasks(noAnswer).wds, false);
+  const stopped = steps(createDeploymentServer(), WDS_SETUP.filter((step) => !/Start-Service/.test(step[1]) && !/Import/.test(step[1])));
+  assert.equal(deployTasks(stopped).wds, false);
+  assert.match(run(stopped, "cmd", "wdsutil /Set-Server /AnswerClients:Sometimes").text, /not a valid value/);
+});
+
+test("Sysprep runs on the reference disk only and needs its options", () => {
+  const state = createDeploymentServer();
+  assert.match(run(state, "cmd", "C:\\Windows\\System32\\Sysprep\\sysprep.exe /generalize /oobe /shutdown").text, /production server/);
+  assert.equal(deployTasks(state).sysprep, false);
+  assert.match(run(state, "cmd", "R:\\Windows\\System32\\Sysprep\\sysprep.exe /generalize").text, /mode and an exit action/);
+  const done = run(state, "cmd", SYSPREP[0][1]);
+  assert.match(done.text, /HQ-REF01 was generalized and shut down/);
+  assert.equal(deployTasks(done.state).sysprep, true);
+  const noGeneralize = steps(state, [["cmd", "R:\\Windows\\System32\\Sysprep\\sysprep.exe /oobe /shutdown"]]);
+  assert.equal(deployTasks(noGeneralize).sysprep, false);
+  const rebooted = steps(state, [["cmd", "R:\\Windows\\System32\\Sysprep\\sysprep.exe /generalize /oobe /reboot"]]);
+  assert.equal(deployTasks(rebooted).sysprep, false);
+});
+
+test("DISM captures an image and reads it back", () => {
+  const state = steps(createDeploymentServer(), SYSPREP);
+  const captured = run(state, "cmd", CAPTURE[0][1]);
+  assert.match(captured.text, /The operation completed successfully/);
+  assert.ok(lookup(captured.state.fs, "D:\\Images\\standard.wim").node);
+  assert.match(run(captured.state, "cmd", "dism /Get-ImageInfo /ImageFile:D:\\Images\\standard.wim").text, /Name : HQ Standard/);
+  assert.match(run(captured.state, "cmd", CAPTURE[0][1]).text, /The file exists/);
+  assert.match(run(state, "cmd", "dism /Capture-Image /ImageFile:D:\\Images\\x.wim /CaptureDir:R:\\").text, /\/Name option is required/);
+  assert.match(run(state, "cmd", "dism /Capture-Image /ImageFile:D:\\Nope\\x.wim /CaptureDir:R:\\ /Name:x").text, /cannot find the path/);
+  assert.match(run(state, "cmd", "dism /Get-ImageInfo /ImageFile:D:\\Images\\none.wim").text, /cannot find the file/);
+});
+
+test("DISM servicing: changes survive only with a commit", () => {
+  const base = steps(createDeploymentServer(), [...SYSPREP, ...CAPTURE]);
+  const index = (state: MachineState) => state.deploy!.wims["d:\\images\\standard.wim"].images[0];
+  const committed = steps(base, SERVICE);
+  assert.equal(index(committed).updates.length, 1);
+  const discarded = steps(base, [...SERVICE.slice(0, 3), ["cmd", "dism /Unmount-Image /MountDir:C:\\Mount /Discard"]]);
+  assert.equal(index(discarded).updates.length, 0);
+  assert.match(run(steps(base, SERVICE.slice(0, 3)), "cmd", "dism /Unmount-Image /MountDir:C:\\Mount").text, /\/Commit or \/Discard/);
+  assert.match(run(base, "cmd", "dism /Image:C:\\Mount /Add-Package /PackagePath:D:\\Updates\\windows11-kb5050009-x64.msu").text, /not mounted/);
+  const mounted = steps(base, SERVICE.slice(0, 2));
+  assert.match(run(mounted, "cmd", "dism /Image:C:\\Mount /Add-Package /PackagePath:D:\\Updates\\missing.msu").text, /cannot find the path/);
+  assert.match(run(mounted, "cmd", "dism /Mount-Image /ImageFile:D:\\Images\\standard.wim /Index:1 /MountDir:C:\\Mount").text, /already mounted/);
+  assert.match(run(base, "cmd", "dism /Mount-Image /ImageFile:D:\\Images\\standard.wim /Index:1 /MountDir:C:\\NoSuchFolder").text, /must exist/);
+  const driver = run(mounted, "cmd", "dism /Image:C:\\Mount /Add-Driver /Driver:D:\\Drivers /Recurse");
+  assert.match(driver.text, /successfully installed/);
+});
+
+test("PowerShell servicing cmdlets do the same work", () => {
+  const base = steps(createDeploymentServer(), [...SYSPREP, ...CAPTURE, ["cmd", "mkdir C:\\Mount"]]);
+  let state = run(base, "ps", "Mount-WindowsImage -ImagePath D:\\Images\\standard.wim -Index 1 -Path C:\\Mount").state;
+  state = run(state, "ps", "Add-WindowsPackage -Path C:\\Mount -PackagePath D:\\Updates\\windows11-kb5050009-x64.msu").state;
+  assert.match(run(state, "ps", "Dismount-WindowsImage -Path C:\\Mount").text, /-Save/);
+  state = run(state, "ps", "Dismount-WindowsImage -Path C:\\Mount -Save").state;
+  assert.equal(state.deploy!.wims["d:\\images\\standard.wim"].images[0].updates.length, 1);
+  assert.match(run(state, "ps", "Get-WindowsImage -ImagePath D:\\Images\\standard.wim").text, /HQ Standard/);
+});
+
+test("test laptop: PXE fails until WDS answers and has images", () => {
+  const none = run(createDeploymentServer(), "ps", BOOT_LAPTOP[0][1]);
+  assert.match(none.text, /PXE-E53/);
+  const noAnswer = steps(createDeploymentServer(), WDS_SETUP.slice(0, 3));
+  assert.match(run(noAnswer, "ps", BOOT_LAPTOP[0][1]).text, /not respond to any client/);
+  const noBoot = steps(createDeploymentServer(), WDS_SETUP.slice(0, 4));
+  assert.match(run(noBoot, "ps", BOOT_LAPTOP[0][1]).text, /no boot image/);
+  const noInstall = steps(createDeploymentServer(), WDS_SETUP);
+  assert.match(run(noInstall, "ps", BOOT_LAPTOP[0][1]).text, /no install images/);
+  assert.match(run(noInstall, "ps", "Start-VM -Name OTHER-VM").text, /unable to find/);
+});
+
+test("learner completes the deployment project", () => {
+  const state = steps(createDeploymentServer(), [...WDS_SETUP, ...SYSPREP, ...CAPTURE, ...SERVICE, ...IMPORT, ...BOOT_LAPTOP]);
+  assert.deepEqual(deployTasks(state), { wds: true, boot: true, sysprep: true, capture: true, updates: true, deploy: true });
+  const laptop = run(steps(createDeploymentServer(), [...WDS_SETUP, ...SYSPREP, ...CAPTURE, ...SERVICE, ...IMPORT]), "ps", BOOT_LAPTOP[0][1]);
+  assert.match(laptop.text, /Windows installed/);
+  assert.match(run(laptop.state, "ps", "Get-VM").text, /TEST-LT01\s+Running/);
+});
+
+test("deployment project: common mistakes are not accepted", () => {
+  // Captured without Sysprep: the image is not generalized and the laptop is warned.
+  const unsealed = steps(createDeploymentServer(), [...WDS_SETUP, ...CAPTURE, ...SERVICE, ...IMPORT]);
+  assert.equal(deployTasks(unsealed).capture, false);
+  const warned = run(unsealed, "ps", BOOT_LAPTOP[0][1]);
+  assert.match(warned.text, /not generalized/);
+  assert.equal(deployTasks(warned.state).deploy, false);
+  // Sysprep, then a restart boots Windows again before capture.
+  const rebooted = steps(createDeploymentServer(), [["cmd", "R:\\Windows\\System32\\Sysprep\\sysprep.exe /generalize /oobe /reboot"], ...WDS_SETUP, ...CAPTURE, ...IMPORT]);
+  assert.equal(deployTasks(rebooted).capture, false);
+  // Captured the server's own disk instead of the reference computer.
+  const wrongDisk = steps(createDeploymentServer(), [...WDS_SETUP, ["cmd", 'dism /Capture-Image /ImageFile:D:\\Images\\server.wim /CaptureDir:C:\\ /Name:"Server"'], ["ps", 'Import-WdsInstallImage -Path "D:\\Images\\server.wim"']]);
+  assert.equal(deployTasks(wrongDisk).capture, false);
+  // Unmounted with /Discard, so the update never reached the image.
+  const lost = steps(createDeploymentServer(), [...WDS_SETUP, ...SYSPREP, ...CAPTURE, ...SERVICE.slice(0, 3), ["cmd", "dism /Unmount-Image /MountDir:C:\\Mount /Discard"], ...IMPORT, ...BOOT_LAPTOP]);
+  assert.equal(deployTasks(lost).capture, true);
+  assert.equal(deployTasks(lost).updates, false);
+  assert.equal(deployTasks(lost).deploy, false);
+  // Imported the image before servicing it: WDS holds the old copy.
+  const stale = steps(createDeploymentServer(), [...WDS_SETUP, ...SYSPREP, ...CAPTURE, ...IMPORT, ...SERVICE, ...BOOT_LAPTOP]);
+  assert.equal(deployTasks(stale).updates, false);
+  // The stock install.wim alone installs, but without the standard apps and updates.
+  const stock = steps(createDeploymentServer(), [...WDS_SETUP, ["ps", 'Import-WdsInstallImage -Path "E:\\sources\\install.wim"'], ...BOOT_LAPTOP]);
+  assert.equal(deployTasks(stock).capture, false);
+  assert.equal(deployTasks(stock).deploy, false);
 });
 
 void Promise.all(pending).then(() => {

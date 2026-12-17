@@ -32,6 +32,8 @@ import { issueCertificatesForInternalServices } from "./issue-certificates-for-i
 import { setUpDhcpForANewFloor } from "./set-up-dhcp-for-a-new-floor";
 import { giveRemoteStaffADesktop } from "./give-remote-staff-a-desktop";
 import { hostTheCompanyIntranet } from "./host-the-company-intranet";
+
+import { imageTwentyNewLaptops } from "./image-twenty-new-laptops";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
@@ -69,6 +71,8 @@ const projects: SimProject[] = [
   prepareAServerForItsNewRoles,
   giveRemoteStaffADesktop,
   hostTheCompanyIntranet,
+
+  imageTwentyNewLaptops,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

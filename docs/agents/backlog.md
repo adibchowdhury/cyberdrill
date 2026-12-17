@@ -213,7 +213,7 @@ Taken by security (Rosa): the security of the site's own code. Dependencies are 
 - [x] Windows module 1 project (Choose the Right Windows Edition): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 3 project (Install Windows on a New Workstation): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 33 project (Give Remote Staff a Desktop): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [ ] Windows module 34 project (Image Twenty New Laptops): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 34 project (Image Twenty New Laptops): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 
 All of these are in the launch. If a project cannot be done honestly in the simulator, say so in your run log and skip it; never fake a check.
 
