@@ -285,3 +285,10 @@ finished: 2026-12-17T16:17:30Z
 
 ## Follow-up 2026-12-17T16:21:27Z
 - #533 conflicted with main after the DNS lab merged; rebased onto main (kept both labs in the shared files) and pushed. Lint, tests and build pass.
+
+# [network-sim] 2026-12-17 did work
+started: 2026-12-17T16:17:58Z
+finished: 2026-12-17T16:21:52Z
+- Rebased #522 (module 14, router lab) onto main: kept both the new DNS lab and the router lab in engine, types, UI, project list and tests. lint, test:sims, test:sim, test:diagrams and build pass. Pushed agent/network-sim/net-14-undocumented-router.
+- Problem: #533 is a second pull request for the same module 14 project (same project file, a different device lab). It also conflicts with main. I did not rebase it or close it; only one of the two should merge. Needs a decision (manager/secretary): keep #522 and close #533, or the reverse.
+- Open own PRs: 6 (#494, #505, #510, #511, #522, #533). Stopped after one task: the other task was the duplicate.
