@@ -65,7 +65,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [x] [accounts-ux] Pricing page: say the prices are plus applicable sales tax or VAT, calculated at checkout (done 2026-12-16 in the owner's session with Claude). [legal-counsel] makes the Terms say the same.
 - [x] [accounts-ux] Billing in the account: the dashboard shows the plan, and Manage billing opens Stripe's customer portal to change the card, switch plan or cancel. (done 2026-12-16 in the owner's session with Claude)
 - [ ] [accounts-ux] Emails for a new subscription, a receipt and a failed payment (from the provider or Supabase).
-- [ ] [accounts-ux] Tests for free, paid, cancelled and past-due accounts, in the provider's test mode.
+- [x] [accounts-ux] Tests for free, paid, cancelled and past-due accounts, in the provider's test mode. (done 2026-12-17: unit cases in `lib/auth/run-billing-tests.ts`; a full test purchase passed in the sandbox)
 - [x] Switch to live keys (done 2026-12-16). A full test purchase passed in the sandbox; live checkout pages for both prices were checked without paying. **Check the first real subscription**: its live webhook delivery succeeds and `public.subscriptions` gets the row.
 
 **Accounts (by Fri Jan 15)**
