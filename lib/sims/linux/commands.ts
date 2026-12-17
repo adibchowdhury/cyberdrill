@@ -1,5 +1,6 @@
 import { BOOT, CLOCK, baseName, canRead, canWriteDir, children, inodeOf, linkCount, lookup, modeString, normalize, parentOf, readFile, resolve, size } from "./fs";
 import { cp, diff, mv, rmdir } from "./files";
+import { runApropos, runMan, runWhatis } from "./manual";
 import type { FsNode, MachineState } from "./types";
 
 export type Result = { out: string; err: string; code: number };
@@ -15,7 +16,7 @@ const SEARCH_DIR = "/usr/bin";
 export const BUILTINS = ["cd", "pwd", "echo", "type", "export", "alias", "history", "command", "true", "false", "exit", "unalias", "source", "clear"];
 export const PROGRAMS = [
   "ls", "cat", "whoami", "id", "hostname", "hostnamectl", "date", "uname", "uptime", "who", "nproc", "which", "printenv", "env",
-  "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis",
+  "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "whatis", "apropos", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis",
 ];
 
 export function findProgram(state: MachineState, name: string) {
@@ -769,6 +770,12 @@ function tree(state: MachineState, args: string[]): Result {
 export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Result | null {
   const { state, stdin } = ctx;
   switch (name) {
+    case "man":
+      return runMan(args);
+    case "whatis":
+      return runWhatis(args);
+    case "apropos":
+      return runApropos(args);
     case "whoami":
       return ok(`${state.user}\n`);
     case "id":
