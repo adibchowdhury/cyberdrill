@@ -1,6 +1,8 @@
 import type { ComponentType } from "react";
 import { WindowsServer } from "@/components/sim/windows-server";
 import { findSimProject } from "@/lib/sim/projects";
+import { LinuxServer } from "@/components/sims/linux/linux-server";
+import { findLinuxProject } from "@/lib/sims/linux/projects";
 
 /** What the project page passes to a path's simulator. */
 export type SimulatorProps = {
@@ -31,6 +33,11 @@ const simulators: PathSimulator[] = [
     path: "windows-administration",
     hasProject: (phase, module, project) => findSimProject("windows-administration", phase, module, project) !== null,
     Simulator: WindowsServer,
+  },
+  {
+    path: "linux-administration",
+    hasProject: (_phase, module, project) => findLinuxProject("linux-administration", module, project) !== null,
+    Simulator: LinuxServer,
   },
 ];
 

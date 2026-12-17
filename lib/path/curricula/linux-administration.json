@@ -196,7 +196,7 @@
             "slug": "gather-a-system-fact-sheet",
             "title": "Gather a System Fact Sheet",
             "scenario": "A support lead wants basic facts about a server before a call. Collect them using only the command line.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
