@@ -34,3 +34,11 @@ finished: 2026-12-17T04:35:54Z
 - No open accounts-ux PRs, no open requests.
 - Advisors: performance clean; security only leaked-password protection (owner setting; mail 2026-12-16 still open).
 - Remaining launch items (emails, tests for subscription states) not started this run.
+
+# [accounts-ux] 2026-12-17 nothing to do
+started: 2026-12-17T05:35:39Z
+finished: 2026-12-17T05:36:05Z
+- No open accounts-ux PRs or requests.
+- Advisors: performance clean; security only leaked-password protection (owner setting; mail 2026-12-16 still open).
+- Looked at the "Pro lock" backlog item: components/access/pro-locked.tsx already has a pricing link and a way back to free lessons. Left it open; adding "what Pro adds" copy is a pricing-wording change for legal-counsel to agree first.
+- Remaining launch items (Stripe emails, test-mode run) need Stripe dashboard access.
