@@ -223,4 +223,152 @@ test("applyAction does not mutate its input", () => {
   assert.equal(JSON.stringify(before), snapshot);
 });
 
+
+// ---- Module 7: Tidy an Untagged Subscription ----
+const tidy = findCloudProject("cloud-administration", "cloud-foundations", "resource-groups-and-tagging", "tidy-an-untagged-subscription");
+assert.ok(tidy, "module 7 project registered");
+const tidyFresh = () => tidy!.create();
+const tidyDone = (state: CloudState) => tidy!.tasks.map((task) => task.check(state));
+const STANDARD = `Naming convention: <type>-<workload>-<environment>-<region>-<instance>, for example vm-shop-prod-weu-001.\nEnvironment values: dev, test, prod.\nRequired tags: owner, environment, cost-centre.\n`;
+const IDS = {
+  vm1: "/subscriptions/5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10/resourceGroups/rg-web/providers/Microsoft.Compute/virtualMachines/vm-web-01",
+};
+const TEAMS: Record<string, [string, string]> = { "rg-web": ["web-team", "CC1042"], "rg-data": ["data-team", "CC2210"], "rg-network": ["infra-team", "CC3005"] };
+function tagAll(state: CloudState) {
+  let current = state;
+  for (const item of current.resources.filter((resource) => resource.subscriptionId === "5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10")) {
+    const [owner, centre] = TEAMS[item.resourceGroup];
+    const id = `/subscriptions/${item.subscriptionId}/resourceGroups/${item.resourceGroup}/providers/${item.type.split("/")[0]}/${item.type.split("/").slice(1).map((kind, index) => `${kind}/${item.name.split("/")[index] ?? item.name}`).join("/")}`;
+    current = run(current, "bash", `az tag update --resource-id ${id} --operation Merge --tags owner=${owner} environment=prod cost-centre=${centre}`);
+    assert.equal(last(current).ok, true, last(current).output);
+  }
+  return run(current, "bash", "az tag update --resource-id " + IDS.vm1.replace("vm-web-01", "vm-web-02") + " --operation Delete --tags owned-by", "az tag update --resource-id " + "/subscriptions/5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10/resourceGroups/rg-data/providers/Microsoft.Storage/storageAccounts/stbackupprod01 --operation Delete --tags owned-by");
+}
+
+test("module 7 starts with untagged resources and an owners file", () => {
+  const state = run(tidyFresh(), "bash", "az login", "az account set -s Contoso-Prod", "cat owners.txt", "az resource list --query \"[?tags.owner==null].{Name:name, Group:resourceGroup}\" --output tsv");
+  assert.match(state.history.at(-2)!.output, /rg-web\s+owner: web-team\s+cost-centre: CC1042/);
+  const lines = last(state).output.split("\n");
+  assert.equal(lines.length, 10);
+  assert.ok(!lines.some((line) => line.startsWith("pip-web-01")));
+  assert.deepEqual(tidyDone(tidyFresh()), [false, false, false, false, false]);
+});
+
+test("az tag update merges, replaces and deletes, and checks the ID", () => {
+  let state = run(tidyFresh(), "bash", "az login", "az account set -s Contoso-Prod", `az tag update --resource-id ${IDS.vm1} --operation Merge --tags owner=web-team cost-centre=CC1042`);
+  assert.equal(last(state).ok, true);
+  assert.deepEqual(JSON.parse(last(state).output).properties.tags, { environment: "prod", app: "webshop", owner: "web-team", "cost-centre": "CC1042" });
+  // The default operation is Merge, and tag names are not case sensitive.
+  state = run(state, "bash", `az tag update --resource-id ${IDS.vm1} --tags Owner=other-team`);
+  assert.equal(state.resources.find((item) => item.name === "vm-web-01")!.tags!.Owner, "other-team");
+  assert.equal(state.resources.find((item) => item.name === "vm-web-01")!.tags!.owner, undefined);
+  // Replace throws away the tags that were there: the mistake the lesson warns about.
+  state = run(state, "bash", `az tag update --resource-id ${IDS.vm1} --operation Replace --tags owner=web-team`);
+  assert.deepEqual(state.resources.find((item) => item.name === "vm-web-01")!.tags, { owner: "web-team" });
+  state = run(state, "bash", `az tag update --resource-id ${IDS.vm1} --operation Delete --tags owner`);
+  assert.equal(state.resources.find((item) => item.name === "vm-web-01")!.tags, null);
+  const missing = run(state, "bash", "az tag update --resource-id /subscriptions/x/resourceGroups/rg-web/providers/Microsoft.Compute/virtualMachines/nope --tags a=b");
+  assert.equal(last(missing).ok, false);
+  assert.match(last(missing).output, /ResourceNotFound/);
+  assert.equal(last(run(state, "bash", `az tag update --resource-id ${IDS.vm1} --operation Bogus --tags a=b`)).ok, false);
+  assert.equal(last(run(state, "bash", `az tag update --resource-id ${IDS.vm1}`)).ok, false);
+  assert.match(last(run(fresh(), "bash", `az tag update --resource-id ${IDS.vm1} --tags a=b`)).output, /az login/);
+});
+
+test("locks: create, list, block deletion, remove", () => {
+  let state = run(tidyFresh(), "bash", "az login", "az account set -s Contoso-Prod", "az lock create --name lock-no-delete --lock-type CanNotDelete --resource-group rg-web");
+  assert.equal(last(state).ok, true);
+  assert.equal(JSON.parse(last(state).output).level, "CanNotDelete");
+  state = run(state, "bash", "az lock list --resource-group rg-web --output table");
+  assert.match(last(state).output, /^Level\s+Name\s+Notes\s+ResourceGroup/);
+  assert.match(last(state).output, /CanNotDelete\s+lock-no-delete\s+rg-web/);
+  assert.equal(last(run(state, "bash", "az lock list -g rg-data -o table")).output, "");
+  const blocked = run(state, "bash", "az group delete --name rg-web --yes");
+  assert.equal(last(blocked).ok, false);
+  assert.match(last(blocked).output, /ScopeLocked/);
+  assert.ok(blocked.resourceGroups.some((item) => item.name === "rg-web"));
+  assert.equal(last(run(state, "bash", "az group delete --name rg-web")).ok, false);
+  state = run(state, "bash", "az lock delete --name lock-no-delete --resource-group rg-web");
+  assert.equal(state.locks.length, 0);
+  state = run(state, "bash", "az group delete -n rg-network -y");
+  assert.equal(last(state).ok, true);
+  assert.ok(!state.resources.some((item) => item.resourceGroup === "rg-network" && item.subscriptionId === "5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10"));
+  assert.equal(last(run(state, "bash", "az lock create --name x --lock-type Sometimes -g rg-web")).ok, false);
+  assert.equal(last(run(state, "bash", "az lock create --name x --lock-type ReadOnly -g rg-missing")).ok, false);
+});
+
+test("PowerShell tags and locks work on the same state", () => {
+  let state = run(tidyFresh(), "powershell", "Connect-AzAccount", "Set-AzContext -Subscription Contoso-Prod", `Update-AzTag -ResourceId '${IDS.vm1}' -Operation Merge -Tag @{ owner = 'web-team'; 'cost-centre' = 'CC1042' }`);
+  assert.equal(last(state).ok, true, last(state).output);
+  assert.deepEqual(state.resources.find((item) => item.name === "vm-web-01")!.tags, { environment: "prod", app: "webshop", owner: "web-team", "cost-centre": "CC1042" });
+  assert.equal(last(run(state, "powershell", `Update-AzTag -ResourceId '${IDS.vm1}' -Operation Merge`)).ok, false);
+  state = run(state, "powershell", "New-AzResourceLock -LockName lock-no-delete -LockLevel CanNotDelete -ResourceGroupName rg-web", "New-AzResourceLock -LockName lock-no-delete -LockLevel CanNotDelete -ResourceGroupName rg-web -Force", "Get-AzResourceLock");
+  assert.equal(state.history.at(-2)!.ok, true);
+  assert.match(last(state).output, /lock-no-delete\s+rg-web\s+CanNotDelete/);
+  const cli = run(state, "bash", "az login", "az account set -s Contoso-Prod", "az lock list -o tsv --query [].name");
+  assert.equal(last(cli).output, "lock-no-delete");
+  state = run(state, "powershell", "Remove-AzResourceLock -LockName lock-no-delete -ResourceGroupName rg-web -Force");
+  assert.equal(state.locks.length, 0);
+});
+
+test("--query null filters find untagged resources", () => {
+  const data: Json = [{ n: "a", tags: null }, { n: "b", tags: { owner: "x" } }, { n: "c", tags: { env: "y" } }];
+  assert.deepEqual(runQuery("[?tags.owner==null].n", data), ["a", "c"]);
+  assert.deepEqual(runQuery("[?tags.owner==`null`].n", data), ["a", "c"]);
+  assert.deepEqual(runQuery("[?tags.owner=='x'].n", data), ["b"]);
+  assert.deepEqual(runQuery("[?tags.owner!=null].n", data), ["b"]);
+  assert.deepEqual(runQuery("[?tags.\"cost-centre\"==null].n", data), ["a", "b", "c"]);
+});
+
+test("learner completes module 7", () => {
+  let state = run(tidyFresh(), "bash", "az login", "az account set -s Contoso-Prod", "cat owners.txt");
+  state = run(state, "bash", "az resource list --query \"[?tags.owner==null].{Name:name, Group:resourceGroup, Type:type}\" --output table");
+  assert.deepEqual(tidyDone(state), [false, false, true, false, false]);
+  state = applyAction(state, { type: "file.save", name: "tagging-standard.txt", content: STANDARD });
+  assert.deepEqual(tidyDone(state), [true, true, true, false, false]);
+  state = tagAll(state);
+  assert.deepEqual(tidyDone(state), [true, true, true, true, false]);
+  state = run(state, "bash", "az lock create --name lock-no-delete --lock-type CanNotDelete --resource-group rg-web");
+  assert.deepEqual(tidyDone(state), [true, true, true, true, true]);
+  assert.equal(run(state, "bash", "az resource list --query \"[?tags.owner==null].name\" -o tsv").history.at(-1)!.output, "");
+  const reloaded = acceptSavedCloud(JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(tidyDone(reloaded!), [true, true, true, true, true]);
+});
+
+test("module 7 common mistakes do not pass", () => {
+  const state = run(tidyFresh(), "bash", "az login", "az account set -s Contoso-Prod");
+  // Replace wipes the app tag, so the resources are not fixed properly.
+  const replaced = run(state, "bash", `az tag update --resource-id ${IDS.vm1} --operation Replace --tags owner=web-team environment=prod cost-centre=CC1042`);
+  assert.equal(tidyDone(tagAll(replaced))[3], false);
+  // Guessing the owner is wrong: the team leads' file says who owns each group.
+  let guessed = state;
+  for (const item of guessed.resources.filter((resource) => resource.subscriptionId === "5f1c2a7e-0c3b-4d52-9a61-3b8e2f7d4c10")) {
+    guessed = { ...guessed, resources: guessed.resources.map((resource) => (resource === item ? { ...resource, tags: { owner: "it-team", environment: "prod", "cost-centre": "CC0001" } } : resource)) };
+  }
+  assert.equal(tidyDone(guessed)[3], false);
+  // A leftover owned-by tag next to owner is inconsistent naming.
+  const tagged = tagAll(state);
+  assert.equal(tidyDone(tagged)[3], true);
+  const leftover = run(tagged, "bash", `az tag update --resource-id ${IDS.vm1.replace("vm-web-01", "vm-web-02")} --operation Merge --tags owned-by=web-team`);
+  assert.equal(tidyDone(leftover)[3], false);
+  // A ReadOnly lock, or a lock on another group, is not the lock the ticket asks for.
+  assert.equal(tidyDone(run(state, "bash", "az lock create -n l -t ReadOnly -g rg-web"))[4], false);
+  assert.equal(tidyDone(run(state, "bash", "az lock create -n l -t CanNotDelete -g rg-data"))[4], false);
+  // Deleting the group is not locking it.
+  assert.equal(tidyDone(run(state, "bash", "az group delete -n rg-web -y"))[4], false);
+  // Notes without a pattern, an example or all three tags do not count.
+  assert.equal(tidyDone(applyAction(state, { type: "file.save", name: "tagging-standard.txt", content: "Tags: owner and environment." }))[1], false);
+  assert.equal(tidyDone(applyAction(state, { type: "file.save", name: "tagging-standard.txt", content: "Name things sensibly." }))[0], false);
+  // A query that does not look at tags does not count as finding untagged resources.
+  assert.equal(tidyDone(run(state, "bash", "az resource list --query \"[].name\""))[2], false);
+});
+
+test("saved states from before locks existed still load", () => {
+  const old = JSON.parse(JSON.stringify(fresh())) as Partial<CloudState>;
+  delete old.locks;
+  const accepted = acceptSavedCloud(old);
+  assert.ok(accepted);
+  assert.deepEqual(accepted!.locks, []);
+});
+
 console.log(`cloud simulator: ${passed} tests passed`);

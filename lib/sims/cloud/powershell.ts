@@ -1,4 +1,4 @@
-import { findSubscription, resourceId } from "./az";
+import { applyTagOperation, findSubscription, findTaggable, resourceId } from "./az";
 import type { CommandResult } from "./az";
 import { USER_NAME } from "./data";
 import { renderTable } from "./format";
@@ -9,7 +9,7 @@ type Row = Record<string, string>;
 /** What flows along the pipeline: objects, and whether Format-Table already turned them into display objects. */
 type Stream = { rows: Row[]; formatted: boolean; order: string[] };
 
-const COMMANDS = ["Connect-AzAccount", "Get-AzSubscription", "Get-AzContext", "Set-AzContext", "Get-AzResourceGroup", "Get-AzResource", "Get-AzVM", "Select-Object", "Sort-Object", "Where-Object", "Format-Table", "Export-Csv", "Get-Content", "Get-ChildItem"];
+const COMMANDS = ["Connect-AzAccount", "Get-AzSubscription", "Get-AzContext", "Set-AzContext", "Get-AzResourceGroup", "Get-AzResource", "Get-AzVM", "Update-AzTag", "New-AzResourceLock", "Get-AzResourceLock", "Remove-AzResourceLock", "Select-Object", "Sort-Object", "Where-Object", "Format-Table", "Export-Csv", "Get-Content", "Get-ChildItem"];
 
 function fail(state: CloudState, message: string): CommandResult {
   return { state, output: message, ok: false };
@@ -32,7 +32,7 @@ function paramsOf(words: string[]) {
     if (/^-[A-Za-z]/.test(word)) {
       const name = word.slice(1).toLowerCase();
       const next = words[index + 1];
-      if (name === "notypeinformation" || name === "whatif" || name === "descending") switches.add(name);
+      if (name === "notypeinformation" || name === "whatif" || name === "descending" || name === "force") switches.add(name);
       else if (next !== undefined) {
         named.set(name, next);
         index += 1;
@@ -77,7 +77,9 @@ export function runPowerShell(state: CloudState, line: string): CommandResult {
   let source: { subscriptionId: string; filtered: boolean; whole: boolean } = { subscriptionId: state.powershell.subscriptionId, filtered: false, whole: false };
 
   for (const [position, stage] of stages.entries()) {
-    const tokens = tokenize(stage.replace(/^\.\\/, ".\\"));
+    // A hashtable such as @{ owner = 'web-team'; environment = 'prod' } is read before the line is split into words.
+    const table = /@\{([^}]*)\}/.exec(stage);
+    const tokens = tokenize(stage.replace(/@\{[^}]*\}/, "TAGTABLE").replace(/^\.\\/, ".\\"));
     if (tokens.error) return fail(state, tokens.error);
     const [name, ...rest] = tokens.words;
     const cmdlet = COMMANDS.find((known) => known.toLowerCase() === name.toLowerCase());
@@ -85,11 +87,11 @@ export function runPowerShell(state: CloudState, line: string): CommandResult {
       return fail(state, `${name}: The term '${name}' is not recognized as a name of a cmdlet, function, script file, or executable program.\nCheck the spelling of the name, or if a path was included, verify that the path is correct and try again.`);
     }
     const { named, positional, switches } = paramsOf(rest);
-    const needsLogin = ["Get-AzSubscription", "Get-AzContext", "Set-AzContext", "Get-AzResourceGroup", "Get-AzResource", "Get-AzVM"].includes(cmdlet);
+    const needsLogin = ["Get-AzSubscription", "Get-AzContext", "Set-AzContext", "Get-AzResourceGroup", "Get-AzResource", "Get-AzVM", "Update-AzTag", "New-AzResourceLock", "Get-AzResourceLock", "Remove-AzResourceLock"].includes(cmdlet);
     if (needsLogin && !next.powershell.signedIn) {
       return fail(state, `${cmdlet}: Run Connect-AzAccount to login.`);
     }
-    if (position > 0 && /^(Connect-AzAccount|Get-AzSubscription|Get-AzContext|Set-AzContext|Get-AzResourceGroup|Get-AzResource|Get-AzVM|Get-Content|Get-ChildItem)$/i.test(cmdlet)) {
+    if (position > 0 && /^(Connect-AzAccount|Get-AzSubscription|Get-AzContext|Set-AzContext|Get-AzResourceGroup|Get-AzResource|Get-AzVM|Update-AzTag|New-AzResourceLock|Get-AzResourceLock|Remove-AzResourceLock|Get-Content|Get-ChildItem)$/i.test(cmdlet)) {
       return fail(state, `${cmdlet}: The input object cannot be bound to any parameters for the command either because the command does not take pipeline input.`);
     }
     const subscription = next.subscriptions.find((sub) => sub.id === next.powershell.subscriptionId);
@@ -130,6 +132,54 @@ export function runPowerShell(state: CloudState, line: string): CommandResult {
         }
         stream = { rows: resourceRows(next, next.powershell.subscriptionId, group, cmdlet === "Get-AzVM"), formatted: false, order: [] };
         source = { subscriptionId: next.powershell.subscriptionId, filtered: Boolean(group), whole: cmdlet === "Get-AzResource" };
+        break;
+      }
+      case "Update-AzTag": {
+        const id = named.get("resourceid");
+        if (!id) return fail(state, "Update-AzTag: Cannot bind argument to parameter 'ResourceId' because it is null.");
+        const operation = (named.get("operation") ?? "Merge").toLowerCase();
+        if (!["merge", "replace", "delete"].includes(operation)) return fail(state, `Update-AzTag: Cannot validate argument on parameter 'Operation'. The argument "${named.get("operation")}" does not belong to the set "Merge,Replace,Delete".`);
+        if (named.get("tag") !== "TAGTABLE" || !table) return fail(state, "Update-AzTag: Cannot bind argument to parameter 'Tag'. Pass a hashtable such as @{ owner = 'web-team' }.");
+        const pairs = table[1].split(/;|\n/).map((part) => part.trim()).filter(Boolean).map((part): [string, string] => {
+          const at = part.indexOf("=");
+          const strip = (text: string) => text.trim().replace(/^['"]|['"]$/g, "");
+          return at < 0 ? [strip(part), ""] : [strip(part.slice(0, at)), strip(part.slice(at + 1))];
+        });
+        const found = findTaggable(next, id.replace(/^['"]|['"]$/g, ""));
+        if (!found) return fail(state, `Update-AzTag: Resource '${id}' not found.`);
+        next = applyTagOperation(next, found, operation, pairs);
+        stream = { rows: [{ Id: `${found.scope}/providers/Microsoft.Resources/tags/default`, Name: "default", Type: "Microsoft.Resources/tags" }], formatted: false, order: [] };
+        break;
+      }
+      case "New-AzResourceLock": {
+        const lockName = named.get("lockname");
+        const levelText = named.get("locklevel");
+        const groupName = named.get("resourcegroupname");
+        if (!lockName || !levelText) return fail(state, "New-AzResourceLock: Cannot bind argument: -LockName and -LockLevel are required.");
+        const level = levelText.toLowerCase() === "cannotdelete" ? "CanNotDelete" : levelText.toLowerCase() === "readonly" ? "ReadOnly" : null;
+        if (!level) return fail(state, `New-AzResourceLock: Cannot validate argument on parameter 'LockLevel'. The argument "${levelText}" does not belong to the set "CanNotDelete,ReadOnly".`);
+        const target = groupName ? next.resourceGroups.find((item) => item.subscriptionId === next.powershell.subscriptionId && item.name.toLowerCase() === groupName.toLowerCase()) : undefined;
+        if (!groupName || !target) return fail(state, groupName ? `New-AzResourceLock: Resource group '${groupName}' could not be found.` : "New-AzResourceLock: The sim supports locks on resource groups only. Add -ResourceGroupName <name>.");
+        if (!switches.has("force")) return fail(state, `New-AzResourceLock: Are you sure you want to create the lock '${lockName}'? The sim cannot answer prompts, so add -Force.`);
+        const kept = next.locks.filter((item) => !(item.subscriptionId === target.subscriptionId && item.resourceGroup === target.name && item.name.toLowerCase() === lockName.toLowerCase()));
+        next = { ...next, locks: [...kept, { name: lockName, level, resourceGroup: target.name, subscriptionId: target.subscriptionId, notes: named.get("locknotes") ?? "" }] };
+        stream = { rows: [{ Name: lockName, ResourceId: `/subscriptions/${target.subscriptionId}/resourceGroups/${target.name}/providers/Microsoft.Authorization/locks/${lockName}`, LockLevel: level }], formatted: false, order: [] };
+        break;
+      }
+      case "Get-AzResourceLock": {
+        const groupName = named.get("resourcegroupname");
+        const items = next.locks.filter((item) => item.subscriptionId === next.powershell.subscriptionId && (!groupName || item.resourceGroup.toLowerCase() === groupName.toLowerCase()));
+        stream = { rows: items.map((item) => ({ Name: item.name, ResourceGroupName: item.resourceGroup, LockLevel: item.level })), formatted: false, order: [] };
+        break;
+      }
+      case "Remove-AzResourceLock": {
+        const lockName = named.get("lockname");
+        const groupName = named.get("resourcegroupname");
+        const existing = next.locks.find((item) => item.subscriptionId === next.powershell.subscriptionId && item.name.toLowerCase() === (lockName ?? "").toLowerCase() && (!groupName || item.resourceGroup.toLowerCase() === groupName.toLowerCase()));
+        if (!existing) return fail(state, `Remove-AzResourceLock: The lock '${lockName ?? ""}' could not be found.`);
+        if (!switches.has("force")) return fail(state, "Remove-AzResourceLock: Confirmation is required in the sim: add -Force.");
+        next = { ...next, locks: next.locks.filter((item) => item !== existing) };
+        stream = null;
         break;
       }
       case "Get-ChildItem":

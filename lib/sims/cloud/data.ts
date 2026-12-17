@@ -40,6 +40,7 @@ export function createContosoCloud(): CloudState {
       res(DEV_ID, "rg-dev-sandbox", "northeurope", "Microsoft.Compute/virtualMachines", "vm-test-01"),
       res(DEV_ID, "rg-dev-sandbox", "northeurope", "Microsoft.Network/virtualNetworks", "vnet-sandbox"),
     ],
+    locks: [],
     cli: { signedIn: false, subscriptionId: DEV_ID },
     powershell: { signedIn: false, subscriptionId: DEV_ID },
     files: {},

@@ -13,6 +13,10 @@ export type CloudResource = {
   tags: Record<string, string> | null;
 };
 
+export type LockLevel = "CanNotDelete" | "ReadOnly";
+/** A management lock on a resource group (the scope the lessons use). */
+export type CloudLock = { name: string; level: LockLevel; resourceGroup: string; subscriptionId: string; notes: string };
+
 export type ShellKind = "bash" | "powershell";
 
 export type HistoryEntry = { shell: ShellKind; input: string; output: string; ok: boolean };
@@ -39,6 +43,8 @@ export type CloudState = {
   subscriptions: CloudSubscription[];
   resourceGroups: CloudResourceGroup[];
   resources: CloudResource[];
+  /** Locks on resource groups. Saved states from before locks existed have none. */
+  locks: CloudLock[];
   cli: Session;
   powershell: Session;
   /** Files the learner can see in the terminal and the notes app, keyed by file name. */
