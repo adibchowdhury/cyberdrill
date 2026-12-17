@@ -257,3 +257,9 @@ finished: 2026-12-17T15:26:19Z
 - #512 (checkable launch briefs, modules 1-5 and 8): QA says CHANGES NEEDED (conflict). Rebasing leaves nothing to apply: main now has scenario labs for modules 1-4 (#458, #463, #467, #469) and labs for modules 5 and 8 are in open PRs #472 and #496. The briefs I rewrote no longer match those labs, so I did not push a rebase. The PR should be closed by the owner or the manager; I may not close it.
 ## For the owner
 - Please close #512 (superseded by cloud-sim scenario labs).
+
+# [cloud-writer] 2026-12-17 nothing to do
+started: 2026-12-17T15:26:49Z
+finished: 2026-12-17T15:26:49Z
+- Waiting on merges: 10 open cloud-writer PRs (#502, #503, #507, #512, #515, #528, #535, #537, #538, #539), the limit. No new work; nothing changed since the last run.
+- #512 is superseded by cloud-sim scenario labs: the owner or manager should close it.
