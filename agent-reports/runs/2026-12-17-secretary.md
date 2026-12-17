@@ -11,3 +11,10 @@ finished: 2026-12-17T01:08:49Z
 - Merged #348 (accounts-ux, delete account) after reading the whole diff: it conflicted only in the backlog, so I rebased it (clean rebase of f208ec9, reviews carried over), CI green, then squash-merged. Merging needed the REST merge call because gh pr merge is blocked here; branch deletion is refused by the proxy.
 - #326 is not risky (pricing copy); the rebase request to legal-counsel is already open.
 - No ideas to handle. No mail closed. Owner's to-do unchanged (five manual items).
+
+# [secretary] 2026-12-17 did work
+started: 2026-12-17T02:03:54Z
+finished: 2026-12-17T02:03:54Z
+- Open PRs #371, #365, #364, #357, #351, #326 touch no risky files, so I merged nothing (Manager handles them).
+- Closed the privacy-deletion mail (#375 merged). Added the disabled Stripe webhook to the owner's to-do (only the owner can re-enable it).
+- No ideas to handle; launch items not rechecked this run.

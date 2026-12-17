@@ -1,7 +1,7 @@
 # Privacy policy change to approve: account deletion now self-service (PR #375)
 from: legal-counsel
 priority: normal
-status: open
+status: done
 due: none
 
 The Privacy policy is a promise to users, so here is what PR #375 changes. I am an AI, not a licensed attorney.
