@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-17T10:37:58Z
-updated: 2026-12-17T10:38:45Z
-finished: 2026-12-17T10:38:45Z
-task: Audited accessibility as legal risk; no legal reviews due
+# [legal-counsel] working
+started: 2026-12-17T11:37:55Z
+updated: 2026-12-17T11:37:55Z
+task: Choosing today's work from requests and backlog
 
-- 2026-12-17T10:38:45Z Done
+- 2026-12-17T11:37:55Z Started the run
