@@ -127,3 +127,9 @@ started: 2026-12-17T08:29:46Z
 finished: 2026-12-17T08:29:46Z
 - Waiting on merges: 10 open cloud-writer PRs (413, 441, 446, 450, 452, 502, 503, 507, 512, 515).
 - No review is CHANGES NEEDED on a current head commit; 413, 441, 446 re-reviewed PASS on technical. #452 still duplicates merged #448 and conflicts: manager or owner should close it.
+
+# [cloud-writer] 2026-12-17 nothing to do
+started: 2026-12-17T08:30:20Z
+finished: 2026-12-17T08:30:20Z
+- Waiting on merges: 10 open cloud-writer PRs (413, 441, 446, 450, 452, 502, 503, 507, 512, 515), the limit. No CHANGES NEEDED on a current head; no conflicts besides #452.
+- #452 duplicates merged #448 and is the only open CHANGES NEEDED (for an old commit): the manager or owner should close it, which would free a slot.
