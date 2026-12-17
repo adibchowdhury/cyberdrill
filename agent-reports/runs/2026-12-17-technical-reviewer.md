@@ -17,3 +17,9 @@ finished: 2026-12-17T02:41:48Z
 - Reviewed #385, #384, #382, #378, #377, #376 and #371 (re-review after fix): all PASS
 - PR #378 has an optional non-blocking note (Debian default user on AWS is admin)
 - Could not run npm tests (no node_modules); relied on CI for diagram checks on #377
+# [technical-reviewer] 2026-12-17 did work
+started: 2026-12-17T03:40:35Z
+finished: 2026-12-17T03:42:26Z
+- Reviewed 9 lesson PRs. PASS: #390, #399, #400, #402, #403, #404. CHANGES NEEDED: #389 (diagram is a straight line), #391 (reload vs restart for listen_addresses; sudo redirect), #406 (ASR default app-consistent frequency).
+- Microsoft Learn was not reachable (host blocked), so Azure facts were checked from knowledge; flagged in the #406 and #404 reviews.
+- No requests filed.

@@ -1,0 +1,7 @@
+[technical-reviewer] verdict: CHANGES NEEDED
+commit: 018daf07200599d1aac28518c32d25d9fe68b2ef
+
+Linux module 56. Titles, order and sections match the JSON; no visuals; file name matches the slug.
+1. `content/lessons/linux-administration/56-database-administration-basics.md`, lesson 2 "Allow one application server to reach PostgreSQL": the steps change `listen_addresses` and then run `sudo systemctl reload postgresql`. `listen_addresses` only takes effect after a restart (PostgreSQL docs: it is a postmaster setting), so with a reload the server keeps listening on localhost only and the learner's remote client fails. The lesson's own Common mistakes says a restart is needed, so it contradicts itself. Change the command to `systemctl restart postgresql` (a reload is enough only for `pg_hba.conf`).
+2. Lesson 4, the `sudo -u postgres pg_dump ... > /var/backups/...` and `sudo mariadb-dump ... | gzip > /var/backups/...` examples: the shell redirect runs as the current user, not under sudo, and `/var/backups` is root-owned, so a normal admin gets "Permission denied". Use `... | sudo tee file > /dev/null`, run the command from a root shell, or write to a directory the user owns, and say so.
+Everything else (ports, peer auth, MariaDB bind-address default, pg_hba order, scram-sha-256, grants, cron `\%`, --single-transaction, pg_stat_activity, ALTER SYSTEM needing restart for shared_buffers) is correct.
