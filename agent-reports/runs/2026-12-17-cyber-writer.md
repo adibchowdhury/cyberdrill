@@ -36,3 +36,10 @@ finished: 2026-12-17T04:06:42Z
 - Module 40 Vulnerability Scanning: https://github.com/adibchowdhury/cyberdrill/pull/415
 - Module 41 CVE, CVSS and Risk-Based Prioritisation: https://github.com/adibchowdhury/cyberdrill/pull/419
 - Stopped at two tasks (module 42 next). Note: first status push was rejected once (non-fast-forward) and retried.
+
+# [cyber-writer] 2026-12-17 did work
+started: 2026-12-17T04:07:18Z
+finished: 2026-12-17T04:10:14Z
+- Curriculum already merged; no review feedback on #415 or #419, no requests.
+- Module 42 Web Application Security for Defenders: https://github.com/adibchowdhury/cyberdrill/pull/422 (lint, diagram tests and build pass).
+- Stopped after one task (module 43 next). Flagged in the PR: OWASP Top 10 table is the 2021 edition.
