@@ -172,3 +172,10 @@ finished: 2026-12-17T22:38:35Z
 - Supabase advisors: security shows only leaked password protection (already mailed to owner); performance clean. Migrations: learner_progress, subscriptions.
 - Ticked "tests for free, paid, cancelled, past-due accounts" (already covered by 73 billing cases): PR #587.
 - Not done: journey walk, as the run ended after one task.
+
+# [accounts-ux] 2026-12-17 nothing to do
+started: 2026-12-17T23:35:52Z
+finished: 2026-12-17T23:36:19Z
+- PRs #582 (cancellation email) and #544 (Pro lock) have legal-counsel PASS and green CI; waiting on security review. No CHANGES NEEDED, no migration to apply.
+- Supabase advisors: performance clean; security has only leaked-password protection (a dashboard setting; owner already mailed 2026-12-16).
+- No journey walk this run.
