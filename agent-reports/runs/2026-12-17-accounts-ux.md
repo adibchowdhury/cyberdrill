@@ -111,3 +111,11 @@ finished: 2026-12-17T14:36:10Z
 - Advisors read: performance clean; security only leaked-password protection (owner mail still open).
 - No new buildable task: remaining launch items are provider-side or covered by test:auth; the journey-walk item needs a full build and was left for a later run. Not stacking more PRs while two await review.
 - Outcome: nothing to do.
+
+## Run 2026-12-17T15:35:45Z
+started: 2026-12-17T15:35:45Z
+finished: 2026-12-17T15:36:07Z
+- PR #544 (Pro lock): legal PASS on head e0bb19e; security and QA reviews not yet in. PR #545 (docs tick): no reviews yet. No feedback to fix, no migration to apply.
+- Advisors read: performance clean; security only leaked-password protection (owner mail still open).
+- No new buildable task: the free/paid/cancelled/past-due test item is already covered by lib/auth/run-billing-tests.ts (account states block); its backlog tick would be a docs-only PR, held back while two PRs await review.
+- Outcome: nothing to do.
