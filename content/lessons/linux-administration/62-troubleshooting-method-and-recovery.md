@@ -94,7 +94,7 @@ If you have physical or console access and are authorised to be there, a lost ro
 ### Key ideas
 - Recovery works because the person at the console controls the boot. The password stops people who log in over the network; it does not stop someone who can change how the machine boots.
 - On **RHEL-family** systems, add `rd.break` to the `linux` line at GRUB, then press Ctrl+X. The system stops in the initramfs, before the real root is switched in. The real root is mounted read-only at `/sysroot`.
-- On **Debian-family** systems, choose Advanced options, then a recovery entry, then the root shell option. Alternatively add `init=/bin/bash` to the `linux` line. The root filesystem is mounted read-only and must be remounted read-write.
+- On **Debian-family** systems, for a forgotten root password add `init=/bin/bash` (or `rw init=/bin/bash`) to the `linux` line, which starts a shell instead of init. The root filesystem is usually mounted read-only and must be remounted read-write. The Advanced options recovery entry starts `rescue.target`, which asks for the root password when root has one, so it helps here only when root is locked (the Ubuntu default). In that case it is the way to reset an administrator user's password.
 - **SELinux** labels files. A password file written in the initramfs gets the wrong label, so on SELinux systems you must also request a relabel at the next boot. Without it, logins can fail even with the right password.
 - A secure setup sets a **GRUB password** and an encrypted disk. On a LUKS-encrypted disk you cannot reset the password without the disk passphrase, which is by design.
 - Prefer to remove the need. Keep a named administrator account with `sudo` and disable direct root login over SSH, so a lost root password is an inconvenience.
@@ -112,7 +112,7 @@ exit
 ```
 
 - The system continues to boot, relabels the filesystem (this can take a while on large disks) and reboots once more. Then test the new password.
-- Debian-family, from the recovery root shell or `init=/bin/bash`:
+- Debian-family, from the `init=/bin/bash` shell (or the recovery root shell when root is locked; use `passwd <username>` for an administrator user):
 
 ```bash
 mount -o remount,rw /
@@ -161,7 +161,7 @@ sudo xfs_repair /dev/sda3
 - Rebuild the boot loader from a chroot, as in lesson 2.
   - Debian-family, BIOS: `grub-install /dev/sda` then `update-grub`.
   - Debian-family, UEFI: `grub-install --target=x86_64-efi` then `update-grub`.
-  - RHEL-family: reinstall the packages with `dnf reinstall grub2-efi-x64 shim-x64` for UEFI, or run `grub2-install /dev/sda` for BIOS. Then `grub2-mkconfig -o /boot/grub2/grub.cfg`.
+  - RHEL-family: reinstall the packages with `dnf reinstall grub2-efi-x64 shim-x64` for UEFI, or run `grub2-install /dev/sda` for BIOS. Then `grub2-mkconfig -o /boot/grub2/grub.cfg` (RHEL 9 and later; on RHEL 8 UEFI systems the output file is `/boot/efi/EFI/redhat/grub.cfg`).
 - Check `/etc/fstab` against what is really there:
 
 ```bash
