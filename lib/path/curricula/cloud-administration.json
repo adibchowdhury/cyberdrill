@@ -1394,7 +1394,7 @@
             "slug": "investigate-a-suspicious-sign-in",
             "title": "Investigate a Suspicious Sign-In",
             "scenario": "An alert shows a sign-in from another country. Check the logs and decide whether it is an attack.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
