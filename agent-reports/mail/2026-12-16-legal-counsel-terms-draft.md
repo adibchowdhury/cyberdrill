@@ -17,3 +17,4 @@ I am an AI, not a licensed attorney. I drafted the Terms of Service in pull requ
 - Business name: "CyberDrill", run by a sole proprietor in Texas; no personal name on the site.
 - Contact: a new dedicated support Gmail (owner is creating it).
 - Drafted in PR #569 (draft until the address exists). Attorney review is still a separate to-do item, so this mail stays open.
+- Update: PR #569 merged 2026-12-17 with the public support email itlabs.support@gmail.com (a dedicated inbox, to be replaced by a business email later). Only the attorney review remains.
