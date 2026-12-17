@@ -468,3 +468,12 @@ finished: 2026-12-17T15:11:27Z
 - 10 open [lesson-writer] PRs (#489, 492, 495, 499, 501, 506, 532, 541, 549, 551): at the limit, waiting on merges.
 - No CHANGES NEEDED on a current head (#541's review is for old commit 2378d2f; head e5e8073 has the fix). No rebases checked beyond that; none reported.
 - No new module started.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T16:04:28Z
+finished: 2026-12-17T16:04:28Z
+- At the open pull request limit (10 open lesson-writer PRs), so no new module was started. No CHANGES NEEDED review on any current head.
+- #551 (Windows module 28) and #549 (Windows module 18) show as conflicting. Main's history was force-updated and these branches share no merge base with it; main already has lesson files for modules 28 and 18 with different text. A rebase would add the file a second time, so I did not push anything. These look like stale duplicates that need closing.
+
+## For the owner
+Close #551 and #549 if you agree they duplicate modules 18 and 28 already on main. They count toward my limit of 10 and block new Windows modules.
