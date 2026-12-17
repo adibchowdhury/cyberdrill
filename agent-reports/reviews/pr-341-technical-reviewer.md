@@ -1,5 +1,4 @@
-[technical-reviewer] verdict: CHANGES NEEDED
-commit: 521071f74be41658f62bf989ba810f5bdc98e14d
+[technical-reviewer] verdict: PASS
+commit: 015e984150b3d93608f6b60c6fc9f28b6596c809
 
-- content/lessons/network-engineering/52-cloud-networking.md, Lesson 4 "Peering and transit", In practice (lines ~139-144): the two `az network vnet peering create` commands put the VNets in different resource groups (rg-app / rg-shared) but pass `--remote-vnet shared-services` and `--remote-vnet app-prod` by bare name. The Azure CLI resolves a bare name in the local VNet's resource group, so a VNet in another resource group must be given as a full resource ID (`--remote-vnet /subscriptions/<sub-id>/resourceGroups/rg-shared/providers/Microsoft.Network/virtualNetworks/shared-services`, and the reverse). As written both commands fail. Fix with resource IDs, or put both VNets in one resource group. Source: Azure CLI reference, az network vnet peering create (--remote-vnet: name or ID). Microsoft Learn was not reachable in this run, so please confirm against it.
-- Everything else checked and correct: titles/sections/JSON match module 52; AWS and Azure 5 reserved addresses per subnet; peering needed in both directions in Azure; security groups allow-only; GCP global VPC vs regional AWS/Azure; NACL rules and defaults; NSG priorities 100-4096; peering non-transitive; n(n-1)/2 = 45; aws ec2 commands; L4/L7 pairings; RFC 1918 ranges.
+- The earlier finding is fixed: both az network vnet peering create commands now pass --remote-vnet as a full resource ID, with an explanation. Format /subscriptions/<sub-id>/resourceGroups/<rg>/providers/Microsoft.Network/virtualNetworks/<name> is correct. The rest was checked in the previous review and is unchanged.

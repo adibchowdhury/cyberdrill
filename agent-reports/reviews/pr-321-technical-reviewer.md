@@ -1,4 +1,4 @@
 [technical-reviewer] verdict: PASS
-commit: d35e49194a26f07a7b88e60400b37fe013a0acda
+commit: fda83dfc7ccd58b648e2dda477be32b58435db82
 
-- Earlier findings fixed: image name is now docker.io/nginxinc/nginx-unprivileged, the read-only example adds --tmpfs /tmp and /var/cache/nginx, and the Containerfile/Dockerfile note now says docker build needs -f Containerfile. Titles, sections and JSON match.
+- Lesson file is unchanged since the previous PASS (rebased only). Earlier fixes (nginx-unprivileged image, tmpfs for read-only example, -f Containerfile note) remain in place.
