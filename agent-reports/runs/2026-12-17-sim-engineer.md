@@ -14,3 +14,10 @@ finished: 2026-12-17T00:56:58Z
 - Rebased PR #343 (module 31) onto main: conflict in lib/sim/run-sim-tests.ts (both sides appended tests), kept both; lint, test:sim (312 passed), test:diagrams and build pass. Force-pushed with lease; new head f118a63.
 - PRs #357 and #261 are mergeable; no CHANGES NEEDED review for their current heads (the CHANGES NEEDED file on #261 names an older commit).
 - Did not start a new project: the remaining backlog items (modules 1, 3, 33, 34) each need a new app (installer, RDS manager, WDS) or, for module 1, a documentation-only deliverable with no state to check honestly. Left for a later run.
+
+# [sim-engineer] 2026-12-17 did work
+started: 2026-12-17T01:15:49Z
+finished: 2026-12-17T01:18:03Z
+- Rebased PR #357 (module 32, Host the Company Intranet) onto main; fixed conflicts in lib/sim/pipeline.ts, projects/index.ts and run-sim-tests.ts. The pipeline.ts conflict was a real change, so the clean-rebase check fails and #357 needs fresh qa-reviewer and security reviews. Lint, test:sim (326), test:diagrams and build pass.
+- PR #343 (module 31) is clean against main; nothing to do.
+- Skipped Windows module 1 (Choose the Right Windows Edition): the deliverable is a free-text recommendation and explanation, which the simulator could only check by keyword. That would be a fake check, so I did not build it. Modules 3, 33 and 34 look similar or too large (installer, RDS, imaging); not attempted this run.
