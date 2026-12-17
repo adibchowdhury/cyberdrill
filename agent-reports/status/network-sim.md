@@ -1,9 +1,7 @@
 # [network-sim] working
-started: 2026-12-17T07:35:10Z
-updated: 2026-12-17T07:45:57Z
-task: Building Network module 14 project: Take Over an Undocumented Router (simulation)
+started: 2026-12-17T09:08:57Z
+updated: 2026-12-17T09:08:57Z
+task: Building Network module 14 project: Take Over an Undocumented Router
 
-- 2026-12-17T07:35:10Z Started the run
-- 2026-12-17T07:36:00Z 7 own PRs open, none need rebase or fixes; picked module 12
-- 2026-12-17T08:10:00Z Opened PR #510 (module 12) and #511 (module 13 scenario lab); checks pass
-- 2026-12-17T07:45:57Z Starting module 14 (router CLI, running vs startup, baseline, backup)
+- 2026-12-17T09:08:57Z Started the run; previous run's status was stale (died), took over
+- 2026-12-17T09:08:57Z 9 own PRs open, none conflicting, no CHANGES NEEDED; picking module 14
