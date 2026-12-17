@@ -1,12 +1,13 @@
 import type { AddressConfig } from "./addressing";
+import type { DnsState } from "./dns";
 
 /** Plain, serializable state of the simulated office network. Changed only through `engine.ts`. */
 export const NETWORK_STATE_VERSION = 1;
 
-export type DeviceId = "pc-a" | "sw1" | "pc-b" | "pc-lena" | "pc-omar" | "pc-priya";
+export type DeviceId = "pc-a" | "sw1" | "pc-b" | "pc-lena" | "pc-omar" | "pc-priya" | "dns1";
 
 /** Which lab a saved machine belongs to: module 3's flat office, module 2's three-users lab or module 5's unaddressed small office. */
-export type LabId = "slow-flat" | "layers" | "addressing";
+export type LabId = "slow-flat" | "layers" | "addressing" | "dns";
 
 export type DuplexSetting = "auto" | "full" | "half";
 export type SpeedSetting = "auto" | "10" | "100";
@@ -41,5 +42,7 @@ export type MachineState = {
   layersArp: string[];
   /** Addressing lab only: the address plan the learner has entered, by device id. */
   addresses: Record<string, AddressConfig>;
+  /** DNS lab only: the forwarders, records and caches of the office name service. */
+  dns?: DnsState;
   ticket: Ticket;
 };

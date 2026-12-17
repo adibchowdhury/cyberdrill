@@ -22,6 +22,15 @@ export function acceptSavedNetwork(value: unknown): MachineState | null {
     }
     return { ...state, lab: "addressing", findings: {}, layersArp: [] };
   }
+  if (state.lab === "dns") {
+    const dns = state.dns;
+    if (!dns || !Array.isArray(dns.forwarders) || !Array.isArray(dns.added) || !Array.isArray(dns.clientCache) || !Array.isArray(dns.serverCache)) return null;
+    if (!dns.forwarders.every((item) => typeof item === "string") || !dns.serverCache.every((item) => typeof item === "string")) return null;
+    if (!dns.added.every((item) => item && typeof item.name === "string" && typeof item.ip === "string")) return null;
+    if (!dns.clientCache.every((item) => item && typeof item.name === "string" && typeof item.ip === "string" && typeof item.ttl === "number" && (item.status === "ok" || item.status === "nxdomain"))) return null;
+    if (!Array.isArray(state.history["pc-a"]) || !Array.isArray(state.history["dns1"])) return null;
+    return { ...state, lab: "dns", findings: {}, layersArp: [], addresses: {} };
+  }
   if (!Array.isArray(state.history.sw1)) return null;
   const lab = state.lab === "layers" ? "layers" : "slow-flat";
   return { ...state, lab, addresses: {}, findings: state.findings && typeof state.findings === "object" ? state.findings : {}, layersArp: Array.isArray(state.layersArp) ? state.layersArp : [] };

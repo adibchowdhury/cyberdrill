@@ -527,4 +527,205 @@ test("the addressing project is registered and its tasks point at real lessons",
   assert.equal(findNetworkProject("network-engineering", "ethernet-and-switching-basics", "assign-addresses-to-a-small-office"), null);
 });
 
+// ---------------------------------------------------------------- module 9: DNS lab
+
+const dnsProject = findNetworkProject("network-engineering", "dns", "fix-name-resolution-for-an-office")!;
+const dnsDone = (state: MachineState) => dnsProject.tasks.filter((task) => task.check(state)).map((task) => task.id);
+const dnsStart = () => createMachine("dns");
+const client = (lines: string[], start: MachineState = dnsStart()) => run("pc-a", lines, start);
+const server = (lines: string[], start: MachineState = dnsStart()) => run("dns1", lines, start);
+
+const FIX_FORWARDER = "Set-DnsServerForwarder -IPAddress 1.1.1.1, 8.8.8.8";
+const FIX_RECORD = 'Add-DnsServerResourceRecordA -ZoneName "corp.local" -Name "files01" -IPv4Address "10.0.10.20"';
+
+test("the DNS lab starts with all three faults", () => {
+  assert.equal(dnsProject.lab, "dns");
+  assert.equal(prompt(dnsStart(), "pc-a"), "PS C:\\Users\\ana>");
+  assert.equal(prompt(dnsStart(), "dns1"), "PS C:\\Users\\Administrator>");
+  assert.deepEqual(dnsDone(dnsStart()), []);
+  // The internet works by address, but names fail.
+  assert.equal(client(["ping 8.8.8.8"]).code, 0);
+  const web = client(["nslookup www.example.com"]);
+  assert.equal(web.code, 1);
+  assert.match(web.out, /can't find www\.example\.com: Server failed/);
+  assert.match(client(["ping www.example.com"]).out, /could not find host www\.example\.com/);
+  assert.match(client(["Resolve-DnsName www.example.com"]).out, /DNS server failure/);
+  // The internal name fails, and is already cached as not existing.
+  assert.match(client(["Resolve-DnsName files01.corp.local"]).out, /DNS name does not exist/);
+  assert.match(client(["nslookup files01.corp.local"]).out, /Non-existent domain/);
+  assert.match(client(["Get-DnsClientCache"]).out, /files01\.corp\.local\s+files01\.corp\.local\s+A\s+NotExist/);
+});
+
+test("nslookup against a specific server shows where the fault is", () => {
+  const via = client(["nslookup www.example.com 8.8.8.8"]);
+  assert.equal(via.code, 0);
+  assert.match(via.out, /Server:  dns\.google\nAddress:  8\.8\.8\.8/);
+  assert.match(via.out, /Non-authoritative answer:\nName:    www\.example\.com\nAddress:  203\.0\.113\.10/);
+  // A public resolver knows nothing about the internal zone.
+  assert.match(client(["nslookup printer01.corp.local 8.8.8.8"]).out, /Non-existent domain/);
+  // The internal server answers its own zone authoritatively.
+  const own = client(["nslookup printer01.corp.local"]);
+  assert.equal(own.code, 0);
+  assert.doesNotMatch(own.out, /Non-authoritative/);
+  assert.match(own.out, /Address:  10\.0\.10\.30/);
+  assert.equal(client(["nslookup www.example.com 10.9.9.9"]).code, 1);
+  assert.match(client(["nslookup www.example.com 10.9.9.9"]).out, /timed-out/);
+});
+
+test("record types and reverse lookups come from the lessons' examples", () => {
+  const mx = client(["nslookup -type=MX example.com 8.8.8.8"]);
+  assert.match(mx.out, /example\.com\tMX preference = 10, mail exchanger = mail\.example\.com/);
+  assert.match(mx.out, /mail\.example\.com\tinternet address = 203\.0\.113\.25/);
+  assert.match(client(["nslookup -type=TXT example.com 8.8.8.8"]).out, /v=spf1 mx -all/);
+  assert.match(client(["nslookup 203.0.113.10 8.8.8.8"]).out, /Name:    www\.example\.com/);
+  assert.match(client(["nslookup -type=bogus example.com"]).out, /Invalid option/);
+  const resolved = client(["Resolve-DnsName example.com -Type MX -Server 8.8.8.8"]);
+  assert.equal(resolved.code, 0);
+  assert.match(resolved.out, /NameExchange\s+Preference/);
+  assert.match(resolved.out, /mail\.example\.com\s+10/);
+  assert.match(client(["Resolve-DnsName -Name www.example.com -Server 1.1.1.1"]).out, /203\.0\.113\.10/);
+});
+
+test("DNS1's cmdlets show and change the zone and the forwarders", () => {
+  assert.match(server(["Get-DnsServerZone"]).out, /corp\.local\s+Primary/);
+  const records = server(['Get-DnsServerResourceRecord -ZoneName "corp.local"']).out;
+  assert.match(records, /printer01\s+A\s+1\s+0\s+01:00:00\s+10\.0\.10\.30/);
+  assert.doesNotMatch(records, /files01/);
+  assert.match(server(["Get-DnsServerForwarder"]).out, /IPAddress\s+: \{10\.0\.10\.250\}/);
+  const set = server([FIX_FORWARDER, "Get-DnsServerForwarder"]);
+  assert.match(set.out, /IPAddress\s+: \{1\.1\.1\.1, 8\.8\.8\.8\}/);
+  const added = server([FIX_RECORD, 'Get-DnsServerResourceRecord -ZoneName corp.local']);
+  assert.match(added.out, /files01\s+A\s+1\s+0\s+01:00:00\s+10\.0\.10\.20/);
+  assert.equal(server(["hostname"]).out, "DNS1\n");
+});
+
+test("DNS1 refuses bad cmdlet input the way PowerShell does", () => {
+  assert.match(server(["Add-DnsServerResourceRecordA -ZoneName corp.local -Name files01"]).out, /missing mandatory parameters: IPv4Address/);
+  assert.match(server(["Add-DnsServerResourceRecordA -ZoneName nope.local -Name files01 -IPv4Address 10.0.10.20"]).out, /Failed to get zone information for zone nope\.local/);
+  assert.match(server(["Add-DnsServerResourceRecordA -ZoneName corp.local -Name files01 -IPv4Address 10.0.10.300"]).out, /Cannot bind parameter 'IPv4Address'/);
+  assert.match(server(["Set-DnsServerForwarder"]).out, /missing mandatory parameters: IPAddress/);
+  assert.match(server(["Set-DnsServerForwarder -IPAddress dns.google"]).out, /Cannot bind parameter 'IPAddress'/);
+  assert.match(server(["Get-Foo"]).out, /CommandNotFoundException/);
+  const twice = server([FIX_RECORD, FIX_RECORD]);
+  assert.equal(twice.code, 1);
+  assert.match(twice.out, /already exists/);
+  // The failed commands change nothing.
+  assert.deepEqual(server(["Set-DnsServerForwarder -IPAddress nope"]).state.dns, dnsStart().dns);
+});
+
+test("fixing the forwarder alone brings back outside names but not files01", () => {
+  const state = server([FIX_FORWARDER]).state;
+  const web = client(["nslookup www.example.com", "ping www.example.com"], state);
+  assert.equal(web.code, 0);
+  assert.match(web.out, /Pinging www\.example\.com \[203\.0\.113\.10\]/);
+  assert.match(web.out, /Reply from 203\.0\.113\.10/);
+  assert.deepEqual(dnsDone(state), ["forwarder"]);
+  assert.equal(client(["nslookup files01.corp.local"], state).code, 1);
+});
+
+test("a fixed record still fails from PC-A until its cached answer is cleared", () => {
+  const fixed = server([FIX_FORWARDER, FIX_RECORD]).state;
+  // nslookup asks the server directly, so it already sees the new record...
+  const direct = client(["nslookup files01.corp.local"], fixed);
+  assert.equal(direct.code, 0);
+  assert.match(direct.out, /Address:  10\.0\.10\.20/);
+  // ...but ping and Resolve-DnsName use the client's cache, which still says the name does not exist.
+  assert.match(client(["ping files01"], fixed).out, /could not find host files01/);
+  assert.match(client(["Resolve-DnsName files01.corp.local"], fixed).out, /DNS name does not exist/);
+  assert.ok(!dnsDone(fixed).includes("client-cache"));
+  for (const flush of ["Clear-DnsClientCache", "ipconfig /flushdns"]) {
+    const cleared = client([flush], fixed);
+    assert.equal(cleared.code, 0);
+    assert.ok(dnsDone(cleared.state).includes("client-cache"), flush);
+    const ping = client(["ping files01"], cleared.state);
+    assert.equal(ping.code, 0);
+    assert.match(ping.out, /Pinging files01\.corp\.local \[10\.0\.10\.20\]/);
+  }
+  assert.match(client(["ipconfig /flushdns"], fixed).out, /Successfully flushed the DNS Resolver Cache/);
+});
+
+test("clearing the cache before adding the record does not count, and the miss is cached again", () => {
+  const early = client(["Clear-DnsClientCache"]).state;
+  assert.ok(!dnsDone(early).includes("client-cache"), "the record is still missing");
+  const again = client(["Resolve-DnsName files01.corp.local"], early);
+  assert.equal(again.code, 1);
+  assert.match(client(["Get-DnsClientCache"], again.state).out, /files01\.corp\.local\s+files01\.corp\.local\s+A\s+NotExist/);
+  // A successful lookup is cached too, with its address.
+  const ok = client(["Resolve-DnsName printer01.corp.local", "Get-DnsClientCache"], early);
+  assert.match(ok.out, /printer01\.corp\.local\s+printer01\.corp\.local\s+A\s+Success.*10\.0\.10\.30/);
+});
+
+test("DNS1 answers from its cache until Clear-DnsServerCache", () => {
+  let state = server([FIX_FORWARDER]).state;
+  state = client(["nslookup www.example.com"], state).state;
+  assert.deepEqual(state.dns!.serverCache, ["www.example.com|A"]);
+  // The forwarders break again; the cached answer still works, a new name does not.
+  state = server(["Set-DnsServerForwarder -IPAddress 10.0.10.250"], state).state;
+  assert.equal(client(["nslookup www.example.com"], state).code, 0);
+  assert.equal(client(["nslookup mail.example.com"], state).code, 1);
+  const cleared = server(["Clear-DnsServerCache"], state);
+  assert.equal(cleared.code, 0);
+  assert.match(cleared.out, /Clear-DnsServerCache/);
+  assert.equal(client(["nslookup www.example.com"], cleared.state).code, 1);
+});
+
+test("a learner completing the DNS project", () => {
+  let state = dnsStart();
+  state = client(["ping 8.8.8.8", "ipconfig /all"], state).state;
+  assert.deepEqual(dnsDone(state), ["not-connectivity", "client-servers"]);
+  const ipconfig = client(["ipconfig /all"], state).out;
+  assert.match(ipconfig, /DNS Servers \. \. \. \. \. \. \. \. \. \. \. : 10\.0\.10\.5/);
+  state = client(["nslookup www.example.com", "nslookup www.example.com 8.8.8.8"], state).state;
+  state = server([FIX_FORWARDER, "Clear-DnsServerCache", FIX_RECORD], state).state;
+  assert.deepEqual(dnsDone(state), ["not-connectivity", "client-servers", "compare-resolver", "forwarder", "record"]);
+  state = client(["Clear-DnsClientCache"], state).state;
+  assert.equal(dnsDone(state).includes("verify"), false, "nothing proved from PC-A yet");
+  state = client(["ping files01.corp.local", "Resolve-DnsName www.example.com"], state).state;
+  assert.deepEqual(dnsDone(state), dnsProject.tasks.map((task) => task.id));
+});
+
+test("Get-DnsClientServerAddress and a short name with the suffix", () => {
+  assert.match(client(["Get-DnsClientServerAddress"]).out, /Ethernet\s+4\s+IPv4\s+\{10\.0\.10\.5\}/);
+  assert.match(client(["Get-DnsClientServerAddress -AddressFamily IPv4"]).state.log.at(-1)!.line, /^get-dnsclientserveraddress/);
+  assert.match(client(["ping printer01"]).out, /Pinging printer01\.corp\.local \[10\.0\.10\.30\]/);
+  assert.match(client(["ping 10.0.10.99"]).out, /Destination host unreachable/);
+});
+
+test("DNS checks are not met by commands that failed or by wrong fixes", () => {
+  // A forwarder that is not a working resolver does not count; an empty or mixed list does not either.
+  assert.ok(!dnsDone(server(["Set-DnsServerForwarder -IPAddress 10.0.10.251"]).state).includes("forwarder"));
+  assert.ok(!dnsDone(server(["Set-DnsServerForwarder -IPAddress 8.8.8.8, 10.0.10.250"]).state).includes("forwarder"));
+  assert.ok(dnsDone(server(["Set-DnsServerForwarder -IPAddress 9.9.9.9"]).state).includes("forwarder"));
+  // A record with the wrong address, or for another name, is not the fix.
+  assert.ok(!dnsDone(server(['Add-DnsServerResourceRecordA -ZoneName corp.local -Name files01 -IPv4Address 10.0.10.21']).state).includes("record"));
+  assert.ok(!dnsDone(server(['Add-DnsServerResourceRecordA -ZoneName corp.local -Name files02 -IPv4Address 10.0.10.20']).state).includes("record"));
+  // Pinging the public IP from the wrong tab, or a failed ping, does not count.
+  assert.ok(!dnsDone(run("dns1", ["ping 8.8.8.8"]).state).includes("not-connectivity"));
+  assert.ok(!dnsDone(client(["ping 10.0.10.99"]).state).includes("not-connectivity"));
+  // Looking up the names without fixing anything proves nothing.
+  assert.ok(!dnsDone(client(["ping files01", "nslookup www.example.com"]).state).includes("verify"));
+});
+
+test("the DNS lab survives a reload and bad saves are refused", () => {
+  let state = server([FIX_FORWARDER, FIX_RECORD]).state;
+  state = client(["Clear-DnsClientCache", "ping files01"], state).state;
+  const restored = parseNetwork(serializeNetwork(state));
+  assert.ok(restored);
+  assert.deepEqual(restored, state);
+  assert.equal(restored!.lab, "dns");
+  assert.deepEqual(dnsDone(restored!), dnsDone(state));
+  assert.equal(parseNetwork(JSON.stringify({ ...state, dns: null })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, dns: { ...state.dns, forwarders: "8.8.8.8" } })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, dns: { ...state.dns, clientCache: [{ name: "x", status: "weird", ip: "", ttl: 1 }] } })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, history: { "pc-a": [] } })), null);
+  // The three faults are the project's starting point and a reset returns to them.
+  assert.deepEqual(createMachine("dns").dns, dnsStart().dns);
+});
+
+test("the DNS project is registered and its tasks point at real lessons", () => {
+  assert.equal(new Set(dnsProject.tasks.map((task) => task.id)).size, dnsProject.tasks.length);
+  for (const task of dnsProject.tasks) assert.ok(task.lesson >= 1 && task.lesson <= 5, task.id);
+  assert.equal(findNetworkProject("network-engineering", "ipv4-addressing", "fix-name-resolution-for-an-office"), null);
+});
+
 console.log(`Network simulator: ${passed} tests passed.`);

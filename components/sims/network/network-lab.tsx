@@ -39,6 +39,10 @@ const DEVICES_BY_LAB: Record<LabId, DeviceTab[]> = {
     { id: "pc-a", label: "PC-A", detail: "Reception Windows PC", banner: PC_BANNER },
     { id: "pc-b", label: "PC-B", detail: "Sales Windows PC", banner: PC_BANNER },
   ],
+  dns: [
+    { id: "pc-a", label: "PC-A", detail: "Reception Windows PC, 10.0.10.57", banner: `${PC_BANNER}\nWindows PowerShell session as ana. Mira reported: "Websites will not open and \\\\files01 is not found."` },
+    { id: "dns1", label: "DNS1", detail: "Windows Server with the DNS role, 10.0.10.5", banner: "Windows Server [Version 10.0.20348]\nThis is a CyberDrill simulation of an administrator PowerShell session on the DNS server, not a real server." },
+  ],
 };
 
 const LAYER_NAMES = ["Physical", "Data link", "Network", "Transport", "Session", "Presentation", "Application"];
@@ -261,6 +265,16 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
                   </div>
                 ))}
               </div>
+              </>
+              ) : lab === "dns" ? (
+              <>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">THE NETWORK</h3>
+              <p className="mt-1 text-xs text-[#3f3f46]">One office network, 10.0.10.0/24, domain corp.local. You can open PC-A (a Windows PC) and DNS1 (the Windows DNS server). The router GW1 is 10.0.10.1 and the file server is 10.0.10.20.</p>
+              <ul className="mt-1 space-y-0.5 text-xs">
+                <li><span className="font-semibold">PC-A</span> · Reception PC · 10.0.10.57</li>
+                <li><span className="font-semibold">DNS1</span> · DNS server · 10.0.10.5</li>
+                <li><span className="font-semibold">GW1</span> · Router · 10.0.10.1</li>
+              </ul>
               </>
               ) : lab === "addressing" ? (
               <>

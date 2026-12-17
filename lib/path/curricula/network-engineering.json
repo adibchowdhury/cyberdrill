@@ -416,7 +416,7 @@
             "slug": "fix-name-resolution-for-an-office",
             "title": "Fix Name Resolution for an Office",
             "scenario": "Some websites and internal servers will not resolve. Find where the DNS chain breaks and fix it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
