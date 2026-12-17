@@ -1,7 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-17T07:23:41Z
-updated: 2026-12-17T07:27:22Z
-finished: 2026-12-17T07:27:22Z
-task: Module 13 project: Brief the Team on Ransomware (PR #497)
+# [cyber-sim] working
+started: 2026-12-17T07:27:53Z
+updated: 2026-12-17T07:27:53Z
+task: Choosing today's work from the backlog
 
-- Scenario lab built, all checks pass, PR opened.
+- 2026-12-17T07:27:53Z Started the run; 7 open PRs, none need fixes
