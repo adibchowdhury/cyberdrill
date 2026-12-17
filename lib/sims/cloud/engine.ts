@@ -22,7 +22,7 @@ function bashBuiltin(state: CloudState, line: string): CommandResult | null {
     return { state, output: state.files[file].replace(/\n$/, ""), ok: true };
   }
   if (name === "pwd") return { state, output: "/home/alex", ok: true };
-  if (name === "help") return { state, output: "This terminal understands: az (login, account, group list, resource list, vm list), ls, cat <file>, clear.\nTip: add --help to an az command.", ok: true };
+  if (name === "help") return { state, output: "This terminal understands: az (login, account, group, resource, vm, tag, lock), ls, cat <file>, clear.\nTip: add --help to an az command.", ok: true };
   return null;
 }
 

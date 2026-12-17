@@ -68,7 +68,9 @@ function evalFilter(condition: string, item: Json) {
   const match = /^(.+?)\s*(==|!=)\s*(.+)$/.exec(condition.trim());
   if (!match) throw new QueryError(`Bad jmespath expression: Invalid filter '${condition}':`);
   const left = evalPath(match[1], item);
-  const right = literal(match[3]);
+  const rightText = match[3].trim();
+  // A bare word is a field name in JMESPath, so `tags.owner==null` compares with a missing field (null).
+  const right = /^[A-Za-z_][A-Za-z0-9_]*$/.test(rightText) ? evalPath(rightText, item) : /^`null`$/.test(rightText) ? null : literal(rightText);
   return match[2] === "==" ? left === right : left !== right;
 }
 

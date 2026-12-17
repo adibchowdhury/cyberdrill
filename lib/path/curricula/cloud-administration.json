@@ -536,7 +536,7 @@
             "slug": "tidy-an-untagged-subscription",
             "title": "Tidy an Untagged Subscription",
             "scenario": "Finance cannot tell who owns which resources. Define a naming and tagging standard and apply it to a messy subscription.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

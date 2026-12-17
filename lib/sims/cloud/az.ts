@@ -4,18 +4,24 @@ import { QueryError, runQuery } from "./query";
 import type { Json } from "./query";
 import { canonicalColumn, normalizeCommand, splitOutsideQuotes, tokenize } from "./shell";
 import { USER_NAME } from "./data";
-import type { CloudResource, CloudState, ExportRecord } from "./types";
+import type { CloudLock, CloudResource, CloudState, ExportRecord } from "./types";
 
 export type CommandResult = { state: CloudState; output: string; ok: boolean };
 
 const HELP: Record<string, string> = {
-  "az": "Group\n    az\n\nSubgroups:\n    account  : Manage Azure subscription information.\n    group    : Manage resource groups and template deployments.\n    resource : Manage Azure resources.\n    vm       : Manage Linux or Windows virtual machines.\n\nCommands:\n    login    : Log in to Azure.\n    logout   : Log out to remove access to Azure subscriptions.",
+  "az": "Group\n    az\n\nSubgroups:\n    account  : Manage Azure subscription information.\n    group    : Manage resource groups and template deployments.\n    resource : Manage Azure resources.\n    tag      : Tag Management on a resource.\n    lock     : Manage Azure locks.\n    vm       : Manage Linux or Windows virtual machines.\n\nCommands:\n    login    : Log in to Azure.\n    logout   : Log out to remove access to Azure subscriptions.",
   "az login": "Command\n    az login : Log in to Azure.\n\nArguments\n    --use-device-code : Use CLI's old authentication flow based on device code.",
   "az account show": "Command\n    az account show : Get the details of a subscription.",
   "az account list": "Command\n    az account list : Get a list of subscriptions for the logged in account.",
   "az account set": "Command\n    az account set : Set a subscription to be the current active subscription.\n\nArguments\n    --subscription -s [Required] : Name or ID of subscription.",
   "az group list": "Command\n    az group list : List resource groups.\n\nArguments\n    --query : JMESPath query string.\n    --output -o : Output format.  Allowed values: json, table, tsv, yaml, none.",
   "az resource list": "Command\n    az resource list : List resources.\n\nArguments\n    --location -l       : Resource location.\n    --resource-group -g : Name of resource group.\n    --query             : JMESPath query string.\n    --output -o         : Output format.  Allowed values: json, table, tsv, yaml, none.",
+  "az tag update": "Command\n    az tag update : Selectively update the set of tags on a resource or subscription.\n\nArguments\n    --resource-id [Required] : The resource identifier for the tagged entity.\n    --operation              : The update operation: Merge, Replace or Delete.  Allowed values: Delete, Merge, Replace.  Default: Merge.\n    --tags                   : Space-separated tags: key[=value] [key[=value] ...].",
+  "az lock create": "Command\n    az lock create : Create a lock.\n\nArguments\n    --lock-type -t [Required]  : The type of lock restriction.  Allowed values: CanNotDelete, ReadOnly.\n    --name -n [Required]       : Name of the lock.\n    --resource-group -g        : Name of resource group.\n    --notes                    : Notes about this lock.",
+  "az lock list": "Command\n    az lock list : List lock information.\n\nArguments\n    --resource-group -g : Name of resource group.",
+  "az lock delete": "Command\n    az lock delete : Delete a lock.\n\nArguments\n    --name -n           : Name of the lock.\n    --resource-group -g : Name of resource group.",
+  "az group delete": "Command\n    az group delete : Delete a resource group.\n\nArguments\n    --name -n [Required] : Name of the resource group.\n    --yes -y             : Do not prompt for confirmation.",
+  "az group show": "Command\n    az group show : Get a resource group.\n\nArguments\n    --name -n [Required] : Name of the resource group.",
   "az vm list": "Command\n    az vm list : List details of Virtual Machines.\n\nArguments\n    --resource-group -g : Name of resource group.",
 };
 
@@ -51,18 +57,90 @@ export function resourceId(resource: CloudResource) {
   return `/subscriptions/${resource.subscriptionId}/resourceGroups/${resource.resourceGroup}/providers/${provider}/${tail}`;
 }
 
-type Parsed = { positional: string[]; options: Map<string, string>; flags: Set<string>; unknown: string[] };
+const LOCK_COLUMNS: [string, string][] = [["level", "Level"], ["name", "Name"], ["notes", "Notes"], ["resourceGroup", "ResourceGroup"]];
 
-const VALUE_OPTIONS: Record<string, string> = { "-o": "output", "--output": "output", "--query": "query", "-g": "resource-group", "--resource-group": "resource-group", "--subscription": "subscription", "-s": "subscription", "-l": "location", "--location": "location" };
-const FLAG_OPTIONS = new Set(["--use-device-code", "--help", "-h", "--only-show-errors", "--debug", "--verbose"]);
+function lockJson(lock: CloudLock): Json {
+  return {
+    id: `/subscriptions/${lock.subscriptionId}/resourceGroups/${lock.resourceGroup}/providers/Microsoft.Authorization/locks/${lock.name}`,
+    level: lock.level,
+    name: lock.name,
+    notes: lock.notes || null,
+    owners: null,
+    resourceGroup: lock.resourceGroup,
+    type: "Microsoft.Authorization/locks",
+  };
+}
+
+export type Taggable = { kind: "resource"; index: number; scope: string } | { kind: "group"; index: number; scope: string };
+
+/** Find the resource or resource group an ID points to (IDs are not case sensitive). */
+export function findTaggable(state: CloudState, id: string): Taggable | null {
+  const key = id.trim().replace(/\/$/, "").toLowerCase();
+  const resourceIndex = state.resources.findIndex((item) => resourceId(item).toLowerCase() === key);
+  if (resourceIndex >= 0) return { kind: "resource", index: resourceIndex, scope: resourceId(state.resources[resourceIndex]) };
+  const groupIndex = state.resourceGroups.findIndex((item) => `/subscriptions/${item.subscriptionId}/resourceGroups/${item.name}`.toLowerCase() === key);
+  if (groupIndex >= 0) {
+    const item = state.resourceGroups[groupIndex];
+    return { kind: "group", index: groupIndex, scope: `/subscriptions/${item.subscriptionId}/resourceGroups/${item.name}` };
+  }
+  return null;
+}
+
+export function tagsOf(state: CloudState, target: Taggable) {
+  return target.kind === "resource" ? state.resources[target.index].tags : state.resourceGroups[target.index].tags;
+}
+
+/** `key=value` words; a bare `key` means an empty value, as in the real CLI. */
+export function parseTagWords(words: string[]): [string, string][] {
+  return words.map((word) => {
+    const at = word.indexOf("=");
+    return at < 0 ? [word, ""] : [word.slice(0, at), word.slice(at + 1)];
+  });
+}
+
+/** Merge, replace or delete tags. Azure tag names are not case sensitive; values are. */
+export function applyTagOperation(state: CloudState, target: Taggable, operation: string, wanted: [string, string][]): CloudState {
+  const current = tagsOf(state, target) ?? {};
+  let result: Record<string, string> = {};
+  if (operation === "replace") {
+    for (const [key, value] of wanted) result[key] = value;
+  } else if (operation === "delete") {
+    const names = new Set(wanted.map(([key]) => key.toLowerCase()));
+    result = Object.fromEntries(Object.entries(current).filter(([key]) => !names.has(key.toLowerCase())));
+  } else {
+    result = { ...current };
+    for (const [key, value] of wanted) {
+      for (const existing of Object.keys(result)) if (existing.toLowerCase() === key.toLowerCase()) delete result[existing];
+      result[key] = value;
+    }
+  }
+  const tags = Object.keys(result).length ? result : null;
+  if (target.kind === "resource") return { ...state, resources: state.resources.map((item, index) => (index === target.index ? { ...item, tags } : item)) };
+  return { ...state, resourceGroups: state.resourceGroups.map((item, index) => (index === target.index ? { ...item, tags } : item)) };
+}
+
+type Parsed = { positional: string[]; options: Map<string, string>; flags: Set<string>; unknown: string[]; tags: string[] | null };
+
+const VALUE_OPTIONS: Record<string, string> = { "-o": "output", "--output": "output", "--query": "query", "-g": "resource-group", "--resource-group": "resource-group", "--subscription": "subscription", "-s": "subscription", "-l": "location", "--location": "location", "--name": "name", "-n": "name", "--resource-id": "resource-id", "--operation": "operation", "--lock-type": "lock-type", "-t": "lock-type", "--notes": "notes" };
+/** Options that take any number of `key[=value]` words. */
+const TAG_OPTIONS = new Set(["--tags"]);
+const FLAG_OPTIONS = new Set(["--yes", "-y", "--use-device-code", "--help", "-h", "--only-show-errors", "--debug", "--verbose"]);
 
 function parseArgs(words: string[]): Parsed {
-  const parsed: Parsed = { positional: [], options: new Map(), flags: new Set(), unknown: [] };
+  const parsed: Parsed = { positional: [], options: new Map(), flags: new Set(), unknown: [], tags: null };
   for (let index = 0; index < words.length; index += 1) {
     const word = words[index];
     const equals = word.startsWith("--") ? word.indexOf("=") : -1;
     const name = equals > 0 ? word.slice(0, equals) : word;
-    if (name in VALUE_OPTIONS) {
+    if (TAG_OPTIONS.has(name)) {
+      const values: string[] = [];
+      if (equals > 0) values.push(word.slice(equals + 1));
+      while (index + 1 < words.length && !words[index + 1].startsWith("-")) {
+        values.push(words[index + 1]);
+        index += 1;
+      }
+      parsed.tags = [...(parsed.tags ?? []), ...values];
+    } else if (name in VALUE_OPTIONS) {
       const value = equals > 0 ? word.slice(equals + 1) : words[index + 1];
       if (value === undefined || (equals < 0 && value.startsWith("-") && value.length > 1 && !/^-\d/.test(value))) {
         parsed.unknown.push(`${name}: expected one argument`);
@@ -188,6 +266,78 @@ export function runAz(state: CloudState, line: string, redirect: string | null =
       }));
     return finish(groups, GROUP_COLUMNS);
   }
+  if (group === "group" && (action === "show" || action === "delete")) {
+    const needLogin = signedInCheck();
+    if (needLogin) return needLogin;
+    const name = parsed.options.get("name");
+    if (!name) return fail(state, `az group ${action}: error: the following arguments are required: --name/-n/--resource-group/-g`);
+    if (parsed.unknown.length || extra) return fail(state, `az: error: unrecognized arguments: ${[...verbs.slice(2), ...parsed.unknown].join(" ")}`);
+    const target = state.resourceGroups.find((item) => item.subscriptionId === state.cli.subscriptionId && item.name.toLowerCase() === name.toLowerCase());
+    if (!target) return fail(state, `ERROR: (ResourceGroupNotFound) Resource group '${name}' could not be found.\nCode: ResourceGroupNotFound\nMessage: Resource group '${name}' could not be found.`);
+    const scope = `/subscriptions/${target.subscriptionId}/resourceGroups/${target.name}`;
+    if (action === "show") {
+      return finish({ id: scope, location: target.location, managedBy: null, name: target.name, properties: { provisioningState: "Succeeded" }, tags: target.tags, type: "Microsoft.Resources/resourceGroups" }, null);
+    }
+    if (!parsed.flags.has("--yes") && !parsed.flags.has("-y")) {
+      return fail(state, "Are you sure you want to perform this operation? (y/n): The sim cannot answer prompts, so add --yes (or -y) to confirm.");
+    }
+    if (state.locks.some((lock) => lock.subscriptionId === target.subscriptionId && lock.resourceGroup === target.name)) {
+      return fail(state, `ERROR: (ScopeLocked) The scope '${scope}' cannot perform delete operation because following scope(s) are locked: '${scope}'. Please remove the lock and try again.\nCode: ScopeLocked\nMessage: The scope '${scope}' cannot perform delete operation because following scope(s) are locked: '${scope}'. Please remove the lock and try again.`);
+    }
+    const remaining = {
+      ...state,
+      resourceGroups: state.resourceGroups.filter((item) => item !== target),
+      resources: state.resources.filter((item) => !(item.subscriptionId === target.subscriptionId && item.resourceGroup === target.name)),
+    };
+    return { state: remaining, output: "", ok: true };
+  }
+  if (group === "tag" && action === "update") {
+    const needLogin = signedInCheck();
+    if (needLogin) return needLogin;
+    if (extra || parsed.unknown.length) return fail(state, `az: error: unrecognized arguments: ${[...verbs.slice(3), ...parsed.unknown].join(" ")}`);
+    const id = parsed.options.get("resource-id");
+    if (!id) return fail(state, "az tag update: error: the following arguments are required: --resource-id");
+    const operation = (parsed.options.get("operation") ?? "Merge").toLowerCase();
+    if (!["merge", "replace", "delete"].includes(operation)) {
+      return fail(state, `az: error: argument --operation: invalid choice: '${parsed.options.get("operation")}'. (choose from 'Delete', 'Merge', 'Replace')`);
+    }
+    if (!parsed.tags || !parsed.tags.length) return fail(state, "ERROR: Please specify --tags.");
+    const found = findTaggable(state, id);
+    if (!found) return fail(state, `ERROR: (ResourceNotFound) The Resource '${id}' was not found.\nCode: ResourceNotFound\nMessage: The Resource '${id}' was not found.`);
+    const wanted = parseTagWords(parsed.tags);
+    const next = applyTagOperation(state, found, operation, wanted);
+    const tagsNow = tagsOf(next, found) ?? {};
+    const data: Json = { id: `${found.scope}/providers/Microsoft.Resources/tags/default`, name: "default", properties: { tags: tagsNow }, type: "Microsoft.Resources/tags" };
+    return finish(data, null, next);
+  }
+  if (group === "lock" && (action === "create" || action === "list" || action === "delete")) {
+    const needLogin = signedInCheck();
+    if (needLogin) return needLogin;
+    if (extra || parsed.unknown.length) return fail(state, `az: error: unrecognized arguments: ${[...verbs.slice(3), ...parsed.unknown].join(" ")}`);
+    const groupName = parsed.options.get("resource-group");
+    const target = groupName ? state.resourceGroups.find((item) => item.subscriptionId === state.cli.subscriptionId && item.name.toLowerCase() === groupName.toLowerCase()) : undefined;
+    if (groupName && !target) return fail(state, `ERROR: (ResourceGroupNotFound) Resource group '${groupName}' could not be found.\nCode: ResourceGroupNotFound\nMessage: Resource group '${groupName}' could not be found.`);
+    if (action === "list") {
+      const items = state.locks.filter((lock) => lock.subscriptionId === state.cli.subscriptionId && (!target || lock.resourceGroup === target.name));
+      return finish(items.map(lockJson), LOCK_COLUMNS);
+    }
+    const name = parsed.options.get("name");
+    if (!name) return fail(state, `az lock ${action}: error: the following arguments are required: --name/-n`);
+    if (!target) return fail(state, "ERROR: The sim supports locks on resource groups only. Add --resource-group <name>.");
+    if (action === "create") {
+      const type = parsed.options.get("lock-type");
+      if (!type) return fail(state, "az lock create: error: the following arguments are required: --lock-type/-t");
+      const level = type.toLowerCase() === "cannotdelete" ? "CanNotDelete" : type.toLowerCase() === "readonly" ? "ReadOnly" : null;
+      if (!level) return fail(state, `az: error: argument --lock-type/-t: invalid choice: '${type}'. (choose from 'CanNotDelete', 'ReadOnly')`);
+      if (!/^[A-Za-z0-9._()-]{1,260}$/.test(name) || name.endsWith(".")) return fail(state, `ERROR: (InvalidResourceName) The lock name '${name}' is not valid.`);
+      const lock: CloudLock = { name, level, resourceGroup: target.name, subscriptionId: target.subscriptionId, notes: parsed.options.get("notes") ?? "" };
+      const others = state.locks.filter((item) => !(item.subscriptionId === lock.subscriptionId && item.resourceGroup === lock.resourceGroup && item.name.toLowerCase() === name.toLowerCase()));
+      return finish(lockJson(lock), null, { ...state, locks: [...others, lock] });
+    }
+    const existing = state.locks.find((item) => item.subscriptionId === state.cli.subscriptionId && item.resourceGroup === target.name && item.name.toLowerCase() === name.toLowerCase());
+    if (!existing) return fail(state, `ERROR: (LockNotFound) The lock '${name}' could not be found.\nCode: LockNotFound\nMessage: The lock '${name}' could not be found.`);
+    return { state: { ...state, locks: state.locks.filter((item) => item !== existing) }, output: "", ok: true };
+  }
   if ((group === "resource" || group === "vm") && action === "list") {
     const needLogin = signedInCheck();
     if (needLogin) return needLogin;
@@ -205,7 +355,7 @@ export function runAz(state: CloudState, line: string, redirect: string | null =
     const filtered = Boolean(groupName || location);
     return finish(data, group === "vm" ? VM_COLUMNS : RESOURCE_COLUMNS, state, group === "resource" ? (rows) => exportRecord(line, format, query, rows, state.cli.subscriptionId, filtered, ["name", "resourcegroup", "location", "type"]) : undefined);
   }
-  return fail(state, `az: '${verbs.join(" ")}' is not in the sim's command list. Try: az login, az account show|list|set, az group list, az resource list, az vm list.`);
+  return fail(state, `az: '${verbs.join(" ")}' is not in the sim's command list. Try: az login, az account show|list|set, az group list|show|delete, az resource list, az vm list, az tag update, az lock create|list|delete.`);
 }
 
 export function splitRedirect(line: string): { command: string; redirect: string | null } {

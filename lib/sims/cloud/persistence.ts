@@ -13,6 +13,7 @@ export function acceptSavedCloud(value: unknown): CloudState | null {
   if (!Array.isArray(state.subscriptions) || !Array.isArray(state.resources) || !Array.isArray(state.resourceGroups)) return null;
   if (!state.cli || !state.powershell || !state.files || !Array.isArray(state.history) || !Array.isArray(state.exports)) return null;
   if (!Array.isArray(state.notifications)) state.notifications = [];
+  if (!Array.isArray(state.locks)) state.locks = [];
   return state;
 }
 
