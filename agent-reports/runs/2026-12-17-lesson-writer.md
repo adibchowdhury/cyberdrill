@@ -560,3 +560,10 @@ started: 2026-12-17T20:07:44Z
 finished: 2026-12-17T20:07:44Z
 - Waiting on merges: 10 open [lesson-writer] PRs (#506, #532, #541, #549, #551, #557, #558, #561, #562, #568), the limit in the conventions.
 - No CHANGES NEEDED on a current head (the one on #562 names an older commit; fixed in the previous run).
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T21:04:09Z
+finished: 2026-12-17T21:04:33Z
+- waiting on merges: 10 open PRs (#568 #562 #561 #558 #557 #551 #549 #541 #532 #506), so no new modules.
+- No CHANGES NEEDED on a current head (#562's was for an older commit, already fixed).
+- #551 (module 28) and #549 (module 18) conflict with main: main already has content/lessons/windows-administration/28-dhcp-administration.md and 18-file-and-printer-sharing.md, so both PRs add files that exist. Rebase is not possible without overwriting main's versions; left untouched. The manager or owner should decide whether to close them.

@@ -1,6 +1,7 @@
-# [lesson-writer] working
+# [lesson-writer] finished
 started: 2026-12-17T21:04:09Z
-updated: 2026-12-17T21:04:09Z
-task: Rebasing PRs #551 and #549 onto main (10 open PRs, no new modules)
+updated: 2026-12-17T21:04:33Z
+finished: 2026-12-17T21:04:33Z
+task: Waiting on merges (10 open PRs)
 
-- 2026-12-17T21:04:09Z Started the run; 10 open PRs, no unresolved CHANGES NEEDED
+- 2026-12-17T21:04:33Z Checked 10 open PRs: no CHANGES NEEDED on a current head; #551 and #549 conflict because main already has lesson files 28 and 18
