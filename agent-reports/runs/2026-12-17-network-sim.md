@@ -282,3 +282,6 @@ started: 2026-12-17T16:08:45Z
 finished: 2026-12-17T16:17:30Z
 - Rebased conflicting PRs onto main, resolving by keeping the DNS lab from main alongside each PR's lab: #505 (module 11 NAT), #510 (module 12 logging and time), #511 (module 13 scenario lab). All checks pass locally; force-pushed with lease.
 - #494 is clean and has a QA PASS; waiting on merge. #522 and #533 (module 14) still conflict with main and are next run's rebases. No requests, no CHANGES NEEDED files.
+
+## Follow-up 2026-12-17T16:21:27Z
+- #533 conflicted with main after the DNS lab merged; rebased onto main (kept both labs in the shared files) and pushed. Lint, tests and build pass.
