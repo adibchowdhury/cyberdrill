@@ -27,3 +27,10 @@ finished: 2026-12-17T03:06:21Z
 - Diagram for Windows module 15 (Driver Management): PR #389 https://github.com/adibchowdhury/cyberdrill/pull/389. Launch modules 15 to 35 still have no diagram; next runs continue at module 16.
 - No CHANGES NEEDED feedback. My open PR #351 (module 18) is obsolete: main already has module 18 and the file conflicts; left alone for the owner or manager to close.
 - Ideas section is empty; all planned Windows modules to 37 have lesson files (backlog box for module 23 is still unticked although its file exists).
+
+# [lesson-writer] 2026-12-17 did work
+started: 2026-12-17T04:01:00Z
+finished: 2026-12-17T04:06:07Z
+- Fixed technical-reviewer feedback on PR #389 (driver store diagram): new 2D layout with two sources, Device Manager, driver store and adapter; glyphs changed; lint, test:diagrams, test:sim, build and diagram e2e pass.
+- Module 38 VMware Administration: PR #418.
+- PR #351 (module 18) is superseded by module 18 already on main; it cannot be closed by me, the owner or manager may close it.
