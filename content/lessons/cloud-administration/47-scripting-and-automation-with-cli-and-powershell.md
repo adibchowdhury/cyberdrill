@@ -9,7 +9,7 @@ A script is a saved list of commands. In the cloud it has two big advantages ove
 ### Key ideas
 - Azure has two command-line tools. **Azure PowerShell** (the `Az` module) uses PowerShell cmdlets such as `Get-AzVM` that return objects. The **Azure CLI** (`az`) is a single program that returns JSON, a table or plain text. AWS has its own CLI (`aws`) and the AWS Tools for PowerShell. They do the same jobs, so use what your team already uses.
 - PowerShell passes **objects** through the pipeline, so you filter on properties. The Azure CLI passes **text or JSON**, so you shape the output with `--query` (a JMESPath expression) and `--output`.
-- Scripts need an identity. At your desk you sign in as yourself. A script that runs unattended should use a **managed identity** or a **service principal** (module 5 and module 52) with only the permissions it needs.
+- Scripts need an identity. At your desk you sign in as yourself. A script that runs unattended should use a **managed identity** or a **service principal** (module 14, and module 52 for Key Vault) with only the permissions it needs.
 - Choose the right subscription before you run anything. A script that runs against the wrong subscription is a common, expensive mistake.
 - Stopping a VM from inside its operating system leaves it allocated and billed for compute. A VM that is **deallocated** releases the compute and stops that charge. In PowerShell, `Stop-AzVM` deallocates by default. In the CLI, use `az vm deallocate`, because `az vm stop` does not release compute.
 
@@ -53,7 +53,7 @@ Most cloud jobs are the same action applied to many resources. Loops let one scr
 - A **variable** holds a value you use more than once, such as a tag name. In PowerShell it starts with `$`. In Bash you assign without a space (`name=value`) and read with `$name`.
 - A **loop** repeats commands for each item. PowerShell uses `foreach` or `ForEach-Object`. Bash uses `for ... in ... do ... done`.
 - **Parameters** are the inputs to a script. A PowerShell `param()` block gives each one a name, a type and a default value. A script with parameters can run for `dev` today and `test` tomorrow.
-- **Filter on the server where you can.** `az vm list` plus a `--query` filter, or `Get-AzVM` followed by `Where-Object`, picks the resources you want. Tags are the usual way to say which resources a script may touch.
+- **Filter by tag before you act.** `az vm list` plus a `--query` filter, or `Get-AzVM` followed by `Where-Object`, picks the resources you want. Both filter on your machine after the full list comes back, so for very large estates use Azure Resource Graph to filter on the server. Tags are the usual way to say which resources a script may touch.
 - Do not hard-code names, IDs or secrets. Pass them in as parameters, read them from the environment, or fetch secrets from a vault (module 52).
 
 ### In practice
@@ -130,7 +130,7 @@ foreach ($vm in $vms) {
         Write-Output "Stopped $($vm.Name)"
     }
     catch {
-        Write-Error "Failed to stop $($vm.Name): $($_.Exception.Message)"
+        Write-Warning "Failed to stop $($vm.Name): $($_.Exception.Message)"
         $failed += $vm.Name
     }
 }
@@ -147,7 +147,7 @@ if ! az vm deallocate --ids "$id"; then
 fi
 ```
 
-- Use `Write-Output` for the record you want to keep and `Write-Error` for failures. Automation services store the output of each run.
+- Use `Write-Output` for the record you want to keep and `Write-Warning` for failures you handle and carry on from. Automation services store the output of each run. Save `Write-Error` and `throw` for failures that should stop the script, and note that with `$ErrorActionPreference = 'Stop'` a `Write-Error` ends the script on the spot.
 
 ### Common mistakes
 - Wrapping a cmdlet in `try/catch` without `-ErrorAction Stop`, so the catch block never runs.
