@@ -1106,4 +1106,209 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "secure-network-protocols-and-dns-security",
+    slug: "retire-insecure-protocols",
+    ticket: {
+      id: "CHG-4023",
+      title: "Retire Insecure Protocols",
+      priority: "High",
+      from: "Tomas Novak, Web Team Lead",
+      request:
+        "A scan found Telnet, FTP and SMBv1 in use. Plan how to replace each one safely, set our minimum TLS standard and add DNS filtering.",
+      requirements: [
+        "Use the evidence on this page: the scan results, the owner notes and the resolver log.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "scan",
+        title: "Authorised scan of 192.0.2.0/24",
+        kind: "table",
+        body:
+          "Host | Port | Finding\nops-gw (192.0.2.12) | 23/tcp | Telnet open; 22/tcp closed\nfiles01 (192.0.2.30) | 21/tcp | FTP open; 22/tcp open with key login\nfs-old (192.0.2.40) | 445/tcp | SMBv1 enabled alongside SMB 2 and 3\nweb01 (192.0.2.50) | 80/tcp | HTTP answers with the full site and no redirect\nweb01 (192.0.2.50) | 443/tcp | TLS 1.0, 1.1 and 1.2 accepted; no TLS 1.3; no HSTS header\nmon01 (192.0.2.60) | 161/udp | SNMP v2c with a community string",
+      },
+      {
+        id: "owners",
+        title: "Owner notes",
+        kind: "note",
+        body:
+          "ops-gw: jump box used by two admins, both on Linux laptops.\nfiles01: a supplier uploads price files every night with an FTP client that also supports SFTP.\nfs-old: only the third-floor copier needs SMBv1 (scan to folder). The copier's maker has ended support and no firmware update exists.\nweb01: public site; the certificate is renewed by hand and nobody is named as owner.\nmon01: monitoring server; the tool it polls supports SNMPv3.",
+      },
+      {
+        id: "resolver",
+        title: "Resolver log, one hour (192.0.2.53)",
+        kind: "log",
+        body:
+          "Client | Queries | Pattern\nlap-114 | 4,812 | A and TXT queries for different 50-character random labels under one domain, e.g. k3x9f0q2....t.badzone.example; large TXT answers\nws-22 | 2,950 | www.example.com and a few other well-known sites, repeated\nsrv-09 | 24 | pool.ntp.org, once an hour\nprn-03 | 6 | the printer maker's firmware update site, once a day",
+      },
+    ],
+    parts: [
+      {
+        id: "inventory",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which scan findings are legacy or cleartext services that must be replaced or isolated? Choose all that apply.",
+        options: [
+          { id: "telnet", label: "Telnet on ops-gw" },
+          { id: "ftp", label: "FTP on files01" },
+          { id: "smb1", label: "SMBv1 on fs-old" },
+          { id: "snmp", label: "SNMP v2c with a community string on mon01" },
+          { id: "tls10", label: "TLS 1.0 and 1.1 still accepted on web01" },
+          { id: "ssh", label: "SSH with key login on files01" },
+          { id: "https", label: "TLS 1.2 on web01's port 443" },
+        ],
+        answer: ["telnet", "ftp", "smb1", "snmp", "tls10"],
+        explanation:
+          "Lesson 1 and lesson 3: Telnet, FTP, SMBv1 and SNMP v1 and v2c expose passwords or carry known weaknesses, and TLS 1.0 and 1.1 are deprecated. SSH with keys and TLS 1.2 are the secure side of the table and need no retirement.",
+      },
+      {
+        id: "smb1",
+        kind: "single",
+        lesson: 1,
+        prompt: "The copier cannot be updated and still needs SMBv1. What is the best plan?",
+        options: [
+          { id: "iso", label: "Look for a replacement or a scan-to-email option; until then, put the copier in its own zone that can reach only its one share, with a date to retire it." },
+          { id: "leave", label: "Leave it as it is: the copier is on the internal network, so it is safe." },
+          { id: "off", label: "Disable SMBv1 on fs-old today without telling anyone, and deal with complaints later." },
+          { id: "block", label: "Block TCP 445 everywhere in the company." },
+        ],
+        answer: "iso",
+        explanation:
+          "Lesson 1: a device that cannot be upgraded needs a plan, such as a replacement or isolation as a compensating control, not silence. Switching it off unannounced breaks scanning and the change gets reverted, blocking SMB everywhere breaks file sharing, and an internal network is not automatically safe.",
+      },
+      {
+        id: "replace",
+        kind: "table",
+        lesson: 2,
+        prompt: "For each insecure service, pick its secure replacement.",
+        columns: ["Replacement"],
+        rows: [
+          { id: "telnet", label: "Telnet on ops-gw", cells: [{ id: "telnet", column: "Replacement" }] },
+          { id: "ftp", label: "FTP price-file upload on files01", cells: [{ id: "ftp", column: "Replacement" }] },
+          { id: "http", label: "HTTP on web01", cells: [{ id: "http", column: "Replacement" }] },
+          { id: "snmp", label: "SNMP v2c on mon01", cells: [{ id: "snmp", column: "Replacement" }] },
+        ],
+        options: [
+          { id: "ssh", label: "SSH with public keys (TCP 22)" },
+          { id: "sftp", label: "SFTP over the existing SSH service (TCP 22)" },
+          { id: "https", label: "HTTPS (TCP 443), port 80 redirected, HSTS header sent" },
+          { id: "snmp3", label: "SNMPv3 with authentication and encryption" },
+          { id: "ftps", label: "FTPS, needing control and data ports" },
+          { id: "vpn", label: "Keep Telnet, but only inside the VPN" },
+        ],
+        answer: { telnet: "ssh", ftp: "sftp", http: "https", snmp: "snmp3" },
+        explanation:
+          "Lesson 2: SSH replaces Telnet, SFTP replaces FTP (the supplier's client already supports it and port 22 is open), HTTPS with a redirect and HSTS replaces HTTP, and SNMPv3 replaces v1 and v2c. FTPS would work but needs extra firewall ports and is a different protocol from SFTP. Telnet inside a VPN is still cleartext.",
+      },
+      {
+        id: "cutover",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps in order for moving ops-gw from Telnet to hardened SSH without locking the admins out.",
+        items: [
+          { id: "disable", label: "Stop and disable the Telnet service and block TCP 23" },
+          { id: "keys", label: "Create an ed25519 key pair for each admin and install the public keys" },
+          { id: "second", label: "Open a second session to confirm the new settings let the admins in" },
+          { id: "config", label: "Set PermitRootLogin no, PasswordAuthentication no and AllowUsers, then run sshd -t" },
+          { id: "keytest", label: "Test a login with the key while password login is still allowed" },
+          { id: "reload", label: "Reload the SSH service, keeping the current session open" },
+        ],
+        answer: ["keys", "keytest", "config", "reload", "second", "disable"],
+        explanation:
+          "Lesson 2: confirm key login works before password login is turned off, test the configuration file, reload with a session still open, prove a fresh login works, and only then retire Telnet. Turning off passwords before keys work, or leaving Telnet running beside SSH, are the mistakes the lesson warns about.",
+      },
+      {
+        id: "tls",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which entries belong in the minimum TLS standard for web01 and the other servers? Choose all that apply.",
+        options: [
+          { id: "versions", label: "Allow TLS 1.3 and TLS 1.2 only; disable SSL 3.0, TLS 1.0 and TLS 1.1" },
+          { id: "suites", label: "Prefer ECDHE key exchange with AES-GCM or ChaCha20-Poly1305" },
+          { id: "weak", label: "Remove RC4, 3DES, export-grade and NULL cipher suites" },
+          { id: "expiry", label: "Record every certificate with an owner and expiry date, and renew before it expires (automate with ACME where possible)" },
+          { id: "compat", label: "Keep TLS 1.0 on for compatibility without checking who uses it" },
+          { id: "k", label: "Use curl -k in scripts when a certificate warning appears" },
+          { id: "self", label: "Use a self-signed certificate on the public site" },
+        ],
+        answer: ["versions", "suites", "weak", "expiry"],
+        explanation:
+          "Lesson 3: the standard names the allowed versions and strong suites with forward secrecy, removes weak suites, and makes certificate renewal someone's job (web01's hand-renewed, ownerless certificate is exactly the gap). Keeping old versions unchecked, turning off verification and teaching users to accept self-signed warnings remove the protection TLS gives.",
+      },
+      {
+        id: "tunnel",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which client in the resolver log shows signs of DNS tunnelling, and what is the right first step?",
+        options: [
+          { id: "lap", label: "lap-114: many unique long random names under one domain with large TXT answers. Treat it as a possible compromise: block the domain and investigate the laptop." },
+          { id: "ws", label: "ws-22: heavy traffic to well-known sites. Block it." },
+          { id: "srv", label: "srv-09: hourly NTP pool lookups. Isolate the server." },
+          { id: "prn", label: "prn-03: a daily lookup of the printer's update site. Block the printer." },
+        ],
+        answer: "lap",
+        explanation:
+          "Lesson 4: tunnelling (MITRE ATT&CK T1071.004) looks like very long or random-looking names, many unique subdomains of one domain and large TXT responses. The other clients show ordinary, repetitive lookups.",
+      },
+      {
+        id: "dnssec",
+        kind: "single",
+        lesson: 4,
+        prompt: "Tomas asks what turning on DNSSEC validation on our resolver will do. Which statement is correct?",
+        options: [
+          { id: "auth", label: "It lets the resolver check that answers for signed zones are genuine and unaltered; it does not encrypt DNS or hide which names are looked up." },
+          { id: "enc", label: "It encrypts DNS queries so nobody on the path can see which names are looked up." },
+          { id: "block", label: "It blocks malicious domains, so DNS filtering is no longer needed." },
+          { id: "tunnel", label: "It stops DNS tunnelling." },
+        ],
+        answer: "auth",
+        explanation:
+          "Lesson 4: DNSSEC signs records (RRSIG, DNSKEY and DS) so a validating resolver can detect forged answers. Encrypted transports such as DoT and DoH protect the path, and filtering is a separate control.",
+      },
+      {
+        id: "filtering",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which steps make DNS filtering on 192.0.2.53 hold up? Choose all that apply.",
+        options: [
+          { id: "egress", label: "Block outbound UDP and TCP 53 and TCP 853 from clients to anything except 192.0.2.53" },
+          { id: "doh", label: "Manage browser DNS over HTTPS settings so devices cannot bypass the filter" },
+          { id: "log", label: "Log every blocked query and review top blocked domains and devices each week" },
+          { id: "sink", label: "Sinkhole known-bad names to a safe address and investigate any device that connects to it" },
+          { id: "any", label: "Filter on the resolver but let devices use any resolver they like" },
+          { id: "drop", label: "Keep blocked-query logs for 24 hours and never read them" },
+        ],
+        answer: ["egress", "doh", "log", "sink"],
+        explanation:
+          "Lesson 5: a filter only protects devices that use it, so block other resolvers and manage DoH, then use the logs and a sinkhole to find which devices reached for bad domains. Unread logs and a bypassable filter give little protection.",
+      },
+      {
+        id: "mail",
+        kind: "table",
+        lesson: 5,
+        prompt: "Tomas also wants email covered. For each need, pick the control that meets it.",
+        columns: ["Control"],
+        rows: [
+          { id: "tls", label: "Tell sending servers to require valid TLS when they deliver mail to us", cells: [{ id: "tls", column: "Control" }] },
+          { id: "list", label: "List the servers allowed to send mail for our domain", cells: [{ id: "list", column: "Control" }] },
+          { id: "observe", label: "See who sends as us before we start rejecting anything", cells: [{ id: "observe", column: "Control" }] },
+          { id: "sign", label: "Let receivers check that a message really was signed by our domain", cells: [{ id: "sign", column: "Control" }] },
+        ],
+        options: [
+          { id: "mtasts", label: "MTA-STS" },
+          { id: "spf", label: "SPF" },
+          { id: "dmarc", label: "DMARC with p=none and a reporting address" },
+          { id: "dkim", label: "DKIM" },
+          { id: "starttls", label: "STARTTLS alone" },
+          { id: "reject", label: "DMARC with p=reject from day one" },
+        ],
+        answer: { tls: "mtasts", list: "spf", observe: "dmarc", sign: "dkim" },
+        explanation:
+          "Lesson 5: MTA-STS makes sending servers require valid TLS, because STARTTLS alone can be stripped by someone on the path. SPF lists allowed senders, DKIM signs messages, and DMARC starts at p=none so you can observe before moving to quarantine and reject; going straight to reject can block real mail.",
+      },
+    ],
+  },
 ];
