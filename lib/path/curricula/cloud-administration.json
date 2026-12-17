@@ -1054,7 +1054,7 @@
             "slug": "require-mfa-for-admins",
             "title": "Require MFA for Administrators",
             "scenario": "Leadership wants MFA for administrators first. Design the policy, an emergency access plan and the rollout.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
