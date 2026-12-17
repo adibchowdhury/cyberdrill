@@ -1,6 +1,8 @@
-# [lesson-writer] working
+# [lesson-writer] finished
 started: 2026-12-17T15:03:48Z
-updated: 2026-12-17T15:03:48Z
-task: Fixing review feedback on PR #541 (Windows module 51)
+updated: 2026-12-17T15:10:55Z
+finished: 2026-12-17T15:10:55Z
+task: Fixed PR #541; wrote Windows modules 18 and 28
 
-- 2026-12-17T15:03:48Z Started the run; 8 open PRs, #541 has CHANGES NEEDED
+- 2026-12-17T15:03:48Z Started; #541 had CHANGES NEEDED
+- 2026-12-17T15:10:55Z Fixed #541, opened #549 (module 18) and #551 (module 28)

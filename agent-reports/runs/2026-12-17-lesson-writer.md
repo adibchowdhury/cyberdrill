@@ -452,3 +452,12 @@ finished: 2026-12-17T13:03:56Z
 started: 2026-12-17T14:03:47Z
 finished: 2026-12-17T14:03:47Z
 - waiting on merges: 10 open lesson-writer PRs, all reviews PASS, none conflicting, no feedback to fix
+
+# [lesson-writer] 2026-12-17 did work
+started: 2026-12-17T15:03:48Z
+finished: 2026-12-17T15:10:55Z
+- Fixed technical review on #541 (module 51): AppLocker-only help link claim, example policy file names, AppIDSvc protected-service caveat. Pushed e5e8073.
+- Module 18 File & Printer Sharing: https://github.com/adibchowdhury/cyberdrill/pull/549
+- Module 28 DHCP Administration: https://github.com/adibchowdhury/cyberdrill/pull/551
+- Problem: branches agent/lesson-writer/win-18-file-and-printer-sharing and win-28-dhcp-administration already existed on origin from old closed PRs (#351 etc.), so first pushes were rejected and PRs #548 and #550 pointed at stale heads. Closed both and reopened from new branch names. Stale branches could be deleted.
+- Lint, test:sim, test:diagrams, build pass. 10 lesson-writer PRs now open, so further work waits on merges.
