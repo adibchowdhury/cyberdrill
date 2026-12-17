@@ -565,9 +565,9 @@ html {
 }
 
 .sroom-dialog {
-  width: min(460px, 94vw);
-  max-height: 90svh;
-  margin: auto 3vw auto auto;
+  width: min(960px, 94vw);
+  max-height: 88svh;
+  margin: auto;
   border: 1px solid #344860;
   border-radius: 22px;
   background: #091525f7;
@@ -576,7 +576,8 @@ html {
 }
 
 .sroom-dialog::backdrop {
-  background: linear-gradient(90deg, #01071722, #010817a6);
+  background: #010817a6;
+  backdrop-filter: blur(3px);
 }
 
 @media (max-width: 950px), (max-height: 620px) {
@@ -609,7 +610,6 @@ html {
 
 @media (max-width: 640px) {
   .sroom-dialog {
-    margin: auto;
     padding: 22px;
   }
 }
