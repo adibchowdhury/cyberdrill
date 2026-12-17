@@ -47,11 +47,16 @@ const showcases: Showcase[] = [
 ];
 
 /**
- * The /projects page for signed-out visitors: one full-height section per path,
+ * Sample projects, shown on /path below the server room: one full-height section per path,
  * each with a sample project recording that plays once it scrolls into view.
  */
 export function ProjectsShowcase() {
   const rootRef = useRef<HTMLDivElement>(null);
+
+  // Links and the signed-out /projects redirect point at #projects; the room above renders client-side, so scroll here once mounted.
+  useEffect(() => {
+    if (window.location.hash === "#projects") rootRef.current?.scrollIntoView();
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -121,8 +126,10 @@ export function ProjectsShowcase() {
   }, []);
 
   return (
-    <div ref={rootRef} className="pshow -mx-5 -my-8 min-[760px]:-mx-8">
-      <h1 className="sr-only">Projects</h1>
+    <div ref={rootRef} id="projects" aria-labelledby="pshow-title" role="region" className="pshow -mx-5 -mb-8 min-[760px]:-mx-8">
+      <h2 id="pshow-title" className="sr-only">
+        Projects
+      </h2>
       {showcases.map((item, index) => (
         <section
           key={item.id}
@@ -159,8 +166,8 @@ export function ProjectsShowcase() {
             Start free
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-          <Link href="/path" className="pshow-secondary">
-            Browse learning paths
+          <Link href="/pricing" className="pshow-secondary">
+            See pricing
           </Link>
         </div>
       </section>

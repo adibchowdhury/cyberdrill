@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ProjectCatalog } from "@/components/projects/project-catalog";
-import { ProjectsShowcase } from "@/components/projects/projects-showcase";
 import { getViewer } from "@/lib/access";
 import { pageMeta } from "@/lib/site";
 
@@ -20,10 +20,10 @@ export default function ProjectsPage() {
   );
 }
 
-/** Signed-out visitors get the showcase; signed-in learners get the full catalog with their progress. */
+/** The catalog is for signed-in learners; signed-out visitors see the sample projects on /path instead. */
 async function ProjectsForViewer() {
   const viewer = await getViewer();
-  if (!viewer.signedIn) return <ProjectsShowcase />;
+  if (!viewer.signedIn) redirect("/path#projects");
   return (
     <div>
       <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Projects</h1>
