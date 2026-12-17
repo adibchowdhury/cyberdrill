@@ -451,7 +451,7 @@
             "slug": "list-resources-without-the-portal",
             "title": "List Resources Without the Portal",
             "scenario": "A manager wants a weekly inventory of all resources. Produce it with the CLI and PowerShell instead of clicking through the portal.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
