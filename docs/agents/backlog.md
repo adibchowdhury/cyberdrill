@@ -43,10 +43,10 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [x] The Interview Academy is all Pro (done 2026-12-16).
 - [x] Refunds: cancel anytime, no refunds; Pro stays active until the end of the period already paid (done 2026-12-16).
 - [x] Sales tax is added on top of the $9.99 and $99 prices where it applies (Stripe prices are tax-exclusive); Stripe Managed Payments collects it (done 2026-12-16).
-- [ ] Open a separate Stripe account for CyberDrill under your existing Stripe login, activate it and turn on Managed Payments (Stripe reviews the business).
+- [x] Open a separate Stripe account for CyberDrill under your existing Stripe login, activate it and turn on Managed Payments (done 2026-12-16; Stripe's "Get Stripe Verified" step is still optional and open).
 - [x] Create Felix's restricted Stripe test key and a separate cloud environment for him, with the key as a network secret for `api.stripe.com` (not an environment variable), and move Felix's schedule onto it (done 2026-12-16).
 - [x] In Vercel, add the Stripe test key for checkout, `STRIPE_SECRET_KEY` (done 2026-12-16).
-- [ ] In Stripe (sandbox), add a webhook endpoint `https://<site>/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created`, `.updated` and `.deleted`; then in Vercel add its signing secret as `STRIPE_WEBHOOK_SECRET` and the Supabase secret key (Project settings → API keys) as `SUPABASE_SECRET_KEY`, and redeploy. Never paste keys in chat or the repository.
+- [x] Stripe webhooks (sandbox for Preview, live for Production) to `/api/stripe/webhook`, with `STRIPE_WEBHOOK_SECRET` and `SUPABASE_SECRET_KEY` in Vercel (done 2026-12-16).
 
 **Payments and subscriptions (by Fri Jan 15)**
 - [x] Pricing page: CyberDrill Pro at $9.99 a month or $99 a year, what it includes, and what is free. Its Pro button says "Coming soon" until checkout works. (done 2026-12-16)
@@ -65,7 +65,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [x] [accounts-ux] Billing in the account: the dashboard shows the plan, and Manage billing opens Stripe's customer portal to change the card, switch plan or cancel. (done 2026-12-16 in the owner's session with Claude)
 - [ ] [accounts-ux] Emails for a new subscription, a receipt and a failed payment (from the provider or Supabase).
 - [ ] [accounts-ux] Tests for free, paid, cancelled and past-due accounts, in the provider's test mode.
-- [ ] Switch to live keys, then make one real purchase and refund it.
+- [x] Switch to live keys (done 2026-12-16). A full test purchase passed in the sandbox; live checkout pages for both prices were checked without paying. **Check the first real subscription**: its live webhook delivery succeeds and `public.subscriptions` gets the row.
 
 **Accounts (by Fri Jan 15)**
 - [ ] [accounts-ux] Save learner progress to the account in Supabase, and bring over existing browser progress at the first sign-in, so it follows the learner to every device.
