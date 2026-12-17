@@ -170,3 +170,13 @@ finished: 2026-12-17T11:10:30Z
 - No CHANGES NEEDED reviews on my PRs. 9 open PRs of mine, so under the limit of ten.
 - #522 and #533 are duplicates (module 14); one should be closed by the owner/manager.
 - Did not start new modules: three tasks used on rebases.
+
+# [network-sim] 2026-12-17 nothing to do
+started: 2026-12-17T11:10:56Z
+finished: 2026-12-17T11:11:24Z
+- Checked my 9 open PRs (#471, #485, #488, #494, #505, #510, #511, #522, #533): no CHANGES NEEDED review on the current head, none conflicting. CI was still running on #471, #485 and #511.
+- Next module in order is 15 (Deploy a New Access Switch). It needs a switch CLI, and main has none. The only CLI code is in unmerged PRs #522 and #533. A third copy on a new branch would conflict with both, so I did not start it. Waiting on merges.
+- #522 and #533 are duplicates: both are module 14 (Take Over an Undocumented Router) and they use different designs (router.ts vs device.ts). I have not closed either.
+
+## For the owner
+- Merge one of #522 or #533 and close the other. Module 15 and later CLI modules build on whichever is merged.
