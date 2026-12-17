@@ -28,3 +28,11 @@ finished: 2026-12-17T03:27:39Z
 - Module 38 Scripting for Security Analysts: PR #400
 - Module 39 Vulnerability Management Lifecycle: PR #402
 - No feedback pending; no problems.
+
+# [cyber-writer] 2026-12-17 did work
+started: 2026-12-17T04:01:00Z
+finished: 2026-12-17T04:06:42Z
+- Curriculum already merged; no open cyber-writer PRs, no review feedback.
+- Module 40 Vulnerability Scanning: https://github.com/adibchowdhury/cyberdrill/pull/415
+- Module 41 CVE, CVSS and Risk-Based Prioritisation: https://github.com/adibchowdhury/cyberdrill/pull/419
+- Stopped at two tasks (module 42 next). Note: first status push was rejected once (non-fast-forward) and retried.
