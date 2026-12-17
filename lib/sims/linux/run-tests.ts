@@ -979,9 +979,9 @@ test("uniq collapses only adjacent lines and -c counts them", () => {
 });
 
 test("cut takes fields and characters", () => {
-  assert.equal(out("cut -d: -f1 /etc/passwd"), "root\nsyslog\nstudent\n");
+  assert.equal(out("cut -d: -f1 /etc/passwd"), "root\ndaemon\nwww-data\nsyslog\nsshd\nstudent\n");
   assert.equal(out("cut -d: -f1,7 /etc/passwd").split("\n")[0], "root:/bin/bash");
-  assert.equal(out("cut -d: -f7 /etc/passwd | sort | uniq -c | sort -rn | head -n 1"), "      2 /bin/bash\n");
+  assert.equal(out("cut -d: -f7 /etc/passwd | sort | uniq -c | sort -rn | head -n 1"), "      4 /usr/sbin/nologin\n");
   assert.equal(out("cut -c1-3 data.txt", data("abcdef\nxyz123\n")), "abc\nxyz\n");
   assert.equal(out("cut -d' ' -f2- data.txt", data("a b c\nd e f\n")), "b c\ne f\n");
   assert.equal(out("cut -d: -f2 data.txt", data("no delimiter here\na:b\n")), "no delimiter here\nb\n", "a line without the delimiter is printed whole");
