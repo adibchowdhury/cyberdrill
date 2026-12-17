@@ -95,3 +95,11 @@ finished: 2026-12-17T12:42:00Z
 - Checked the "friendly errors and empty states" item against main: expired reset link, failed confirmation, unconfirmed email and dashboard empty states all exist. Opened PR #545 to tick it (docs only).
 - Advisors not re-read this run.
 - Note: app/auth/confirm/route.ts still has a TEMP console.log of recovery AMR methods; left alone.
+
+## Run 2026-12-17T13:35:47Z
+started: 2026-12-17T13:35:47Z
+finished: 2026-12-17T13:36:14Z
+- PR #544 (Pro lock): legal PASS on head; security and QA reviews not yet in. PR #545 (docs tick): no reviews yet. No feedback to fix, no migration to apply.
+- Advisors read: performance clean; security only leaked-password protection (owner mail still open).
+- No new buildable task: remaining launch items are provider-side or already covered by test:auth. The TEMP console.log in app/auth/confirm/route.ts is still there, left alone (owner's debugging).
+- Outcome: nothing to do.
