@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, ChevronUp, RotateCcw } from "lucide-react";
-import { createMachine, prompt, runCommand } from "@/lib/sims/linux/engine";
+import { prompt, runCommand } from "@/lib/sims/linux/engine";
 import { linuxOwnerId, linuxStorageKey, parseLinux, serializeLinux } from "@/lib/sims/linux/persistence";
-import { findLinuxProject } from "@/lib/sims/linux/projects";
+import { findLinuxProject, startingMachine } from "@/lib/sims/linux/projects";
 import type { MachineState } from "@/lib/sims/linux/types";
 import { lessonHref } from "@/lib/path/data";
 import type { SimulatorProps } from "@/lib/sims/registry";
@@ -17,7 +17,7 @@ const BANNER = "Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-45-generic x86_64
 
 export function LinuxServer({ path, module, project: projectSlug, title, eyebrow, backHref }: SimulatorProps) {
   const project = useMemo(() => findLinuxProject(path, module, projectSlug), [path, module, projectSlug]);
-  const [state, setState] = useState<MachineState>(() => createMachine());
+  const [state, setState] = useState<MachineState>(() => startingMachine(findLinuxProject(path, module, projectSlug)));
   const [lines, setLines] = useState<Line[]>([]);
   const [input, setInput] = useState("");
   const [recall, setRecall] = useState<number | null>(null);
@@ -91,7 +91,7 @@ export function LinuxServer({ path, module, project: projectSlug, title, eyebrow
 
   function reset() {
     if (!window.confirm("Reset the server to its starting state? Your work in this project will be lost.")) return;
-    setState(createMachine());
+    setState(startingMachine(project));
     setLines([]);
     setSubmitted(false);
   }

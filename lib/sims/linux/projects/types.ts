@@ -14,4 +14,6 @@ export type LinuxProject = {
   slug: string;
   ticket: { id: string; title: string; priority: string; from: string; request: string; requirements: string[] };
   tasks: LinuxTask[];
+  /** Adds the files this project starts with. Runs once, on a fresh machine. */
+  seed?: (state: MachineState) => void;
 };

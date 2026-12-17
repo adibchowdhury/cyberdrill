@@ -1,6 +1,6 @@
 import { runBuiltinOrProgram, findProgram, writeFile } from "./commands";
 import type { Result } from "./commands";
-import { createNodes } from "./fs";
+import { baseName, children, createNodes, lookup, resolve } from "./fs";
 import { LINUX_STATE_VERSION } from "./types";
 import type { MachineState } from "./types";
 
@@ -180,10 +180,171 @@ function words(text: string): { words: string[]; redirects: { append: boolean; t
 }
 
 /** Expands quotes, $VAR, ${VAR}, $?, $0, $(...) and ~ in one raw word. Unquoted results are split on whitespace. */
+type Field = { text: string; /** The word as a glob: characters that were quoted are escaped with a backslash. */ pat: string; wild: boolean };
+
+/** Splits a glob into its pieces: the text before the first `[`-class or `*`, and a RegExp for one path component. */
+function componentRegExp(comp: string) {
+  let source = "";
+  for (let i = 0; i < comp.length; i += 1) {
+    const ch = comp[i];
+    if (ch === "\\") source += (comp[++i] ?? "").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+    else if (ch === "*") source += "[^/]*";
+    else if (ch === "?") source += "[^/]";
+    else if (ch === "[") {
+      let end = i + 1;
+      if (comp[end] === "!" || comp[end] === "^") end += 1;
+      if (comp[end] === "]") end += 1;
+      while (end < comp.length && comp[end] !== "]") end += 1;
+      if (end >= comp.length) source += "\\[";
+      else {
+        let body = comp.slice(i + 1, end);
+        const negate = body[0] === "!" || body[0] === "^";
+        if (negate) body = body.slice(1);
+        source += `[${negate ? "^" : ""}${body.replace(/\\(.)/g, "$1").replace(/[\\\]^]/g, "\\$&")}]`;
+        i = end;
+      }
+    } else source += ch.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  }
+  return new RegExp(`^${source}$`);
+}
+
+const hasWild = (comp: string) => /(^|[^\\])[*?[]/.test(comp.replace(/\\\\/g, ""));
+const unescape = (comp: string) => comp.replace(/\\(.)/g, "$1");
+
+/** Replaces a word that has an unquoted * ? or [ with the file names it matches. A pattern with no match stays as typed. */
+function globField(state: MachineState, field: Field): string[] {
+  if (!field.wild) return [field.text];
+  const parts = field.pat.split("/");
+  let found: string[] = [field.pat.startsWith("/") ? "/" : ""];
+  parts.forEach((part, index) => {
+    if (index === 0 && part === "" && field.pat.startsWith("/")) return;
+    const next: string[] = [];
+    for (const base of found) {
+      const dir = lookup(state, resolve(state, base || "."));
+      const joinName = (name: string) => (base === "" ? name : base.endsWith("/") ? `${base}${name}` : `${base}/${name}`);
+      if (part === "") {
+        next.push(base.endsWith("/") || base === "" ? base : `${base}/`);
+      } else if (!hasWild(part)) next.push(joinName(unescape(part)));
+      else if (dir?.node.type === "dir") {
+        const expression = componentRegExp(part);
+        const dotted = unescape(part).startsWith(".");
+        for (const child of children(state, dir.path)) {
+          const name = baseName(child);
+          if (name.startsWith(".") && !dotted) continue;
+          if (expression.test(name)) next.push(joinName(name));
+        }
+      }
+    }
+    found = next;
+  });
+  const matches = found.filter((path) => {
+    const real = state.nodes[resolve(state, path.replace(/(.)\/+$/, "$1") || ".")];
+    return real && (!path.endsWith("/") || lookup(state, resolve(state, path.replace(/(.)\/+$/, "$1")))?.node.type === "dir");
+  });
+  return matches.length ? matches : [field.text];
+}
+
+/** Brace expansion: {a,b} and {1..5}. It only produces text and never looks at the file system. */
+function braceExpand(word: string): string[] {
+  let quote: string | null = null;
+  for (let i = 0; i < word.length; i += 1) {
+    const ch = word[i];
+    if (quote) {
+      if (ch === "\\" && quote === '"') i += 1;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "\\") i += 1;
+    else if (ch === "'" || ch === '"') quote = ch;
+    else if (ch === "$" && (word[i + 1] === "{" || word[i + 1] === "(")) {
+      const open = word[i + 1];
+      const close = open === "{" ? "}" : ")";
+      let depth = 0;
+      for (let j = i + 1; j < word.length; j += 1) {
+        if (word[j] === open) depth += 1;
+        else if (word[j] === close && --depth === 0) {
+          i = j;
+          break;
+        }
+      }
+    } else if (ch === "{") {
+      let depth = 0;
+      let inner: string | null = null;
+      const commas: number[] = [];
+      let end = -1;
+      for (let j = i; j < word.length; j += 1) {
+        const c = word[j];
+        if (c === "\\") j += 1;
+        else if (c === "'" || c === '"') {
+          const close = word.indexOf(c, j + 1);
+          if (close === -1) break;
+          j = close;
+        } else if (c === "{") depth += 1;
+        else if (c === "}" && --depth === 0) {
+          end = j;
+          break;
+        } else if (c === "," && depth === 1) commas.push(j);
+      }
+      if (end === -1) continue;
+      inner = word.slice(i + 1, end);
+      const prefix = word.slice(0, i);
+      const suffix = word.slice(end + 1);
+      let alternatives: string[] | null = null;
+      if (commas.length) {
+        alternatives = [];
+        let from = i + 1;
+        for (const comma of commas) {
+          alternatives.push(word.slice(from, comma));
+          from = comma + 1;
+        }
+        alternatives.push(word.slice(from, end));
+      } else {
+        const numeric = /^(-?\d+)\.\.(-?\d+)(?:\.\.(-?\d+))?$/.exec(inner);
+        const letters = /^([A-Za-z])\.\.([A-Za-z])(?:\.\.(-?\d+))?$/.exec(inner);
+        if (numeric || letters) {
+          const startText = (numeric ?? letters)![1];
+          const endText = (numeric ?? letters)![2];
+          const start = numeric ? Number(startText) : startText.charCodeAt(0);
+          const stop = numeric ? Number(endText) : endText.charCodeAt(0);
+          const step = Math.abs(Number((numeric ?? letters)![3] ?? 1)) || 1;
+          const width = numeric && (/^-?0\d/.test(startText) || /^-?0\d/.test(endText)) ? Math.max(startText.length, endText.length) : 0;
+          alternatives = [];
+          for (let n = start; start <= stop ? n <= stop : n >= stop; n += start <= stop ? step : -step) {
+            alternatives.push(numeric ? (width ? (n < 0 ? "-" : "") + String(Math.abs(n)).padStart(width - (n < 0 ? 1 : 0), "0") : String(n)) : String.fromCharCode(n));
+          }
+        }
+      }
+      if (alternatives) return alternatives.flatMap((alternative) => braceExpand(prefix + alternative + suffix));
+      i = end;
+    }
+  }
+  return [word];
+}
+
 function expand(state: MachineState, rawWord: string, run: (line: string) => string): string[] {
-  const fields: string[] = [];
+  const fields: Field[] = [];
   let current = "";
+  let pat = "";
+  let wild = false;
   let has = false;
+  const lit = (text: string) => {
+    current += text;
+    pat += text.replace(/[\\*?[\]]/g, "\\$&");
+    has = true;
+  };
+  const raw = (text: string) => {
+    current += text;
+    pat += text;
+    if (/[*?[]/.test(text)) wild = true;
+    has = true;
+  };
+  const pushField = () => {
+    fields.push({ text: current, pat, wild });
+    current = "";
+    pat = "";
+    wild = false;
+    has = false;
+  };
   const home = state.vars.HOME?.value ?? "";
   const lookupVar = (name: string) => {
     if (name === "?") return String(state.status);
@@ -193,15 +354,8 @@ function expand(state: MachineState, rawWord: string, run: (line: string) => str
   const addUnquoted = (value: string) => {
     const parts = value.split(/\s+/);
     parts.forEach((part, index) => {
-      if (index > 0) {
-        if (has) fields.push(current);
-        current = "";
-        has = false;
-      }
-      if (part) {
-        current += part;
-        has = true;
-      }
+      if (index > 0 && has) pushField();
+      if (part) raw(part);
     });
   };
   const variable = (at: number, quoted: boolean): number => {
@@ -232,21 +386,18 @@ function expand(state: MachineState, rawWord: string, run: (line: string) => str
       value = lookupVar(rawWord.slice(at + 1, j));
       end = j - 1;
     } else {
-      current += "$";
-      has = true;
+      lit("$");
       return at;
     }
-    if (quoted) {
-      current += value;
-      has = true;
-    } else addUnquoted(value);
+    if (quoted) lit(value);
+    else addUnquoted(value);
     return end;
   };
   for (let i = 0; i < rawWord.length; i += 1) {
     const ch = rawWord[i];
     if (ch === "'") {
       const close = rawWord.indexOf("'", i + 1);
-      current += rawWord.slice(i + 1, close === -1 ? rawWord.length : close);
+      lit(rawWord.slice(i + 1, close === -1 ? rawWord.length : close));
       has = true;
       i = close === -1 ? rawWord.length : close;
     } else if (ch === '"') {
@@ -254,25 +405,20 @@ function expand(state: MachineState, rawWord: string, run: (line: string) => str
       i += 1;
       while (i < rawWord.length && rawWord[i] !== '"') {
         if (rawWord[i] === "\\" && '"\\$`'.includes(rawWord[i + 1] ?? "")) {
-          current += rawWord[i + 1];
+          lit(rawWord[i + 1]);
           i += 2;
         } else if (rawWord[i] === "$") i = variable(i, true) + 1;
-        else current += rawWord[i++];
+        else lit(rawWord[i++]);
       }
     } else if (ch === "\\") {
-      current += rawWord[++i] ?? "";
-      has = true;
+      lit(rawWord[++i] ?? "");
     } else if (ch === "$") i = variable(i, false);
     else if (ch === "~" && i === 0 && (rawWord.length === 1 || rawWord[1] === "/")) {
-      current += home;
-      has = true;
-    } else {
-      current += ch;
-      has = true;
-    }
+      lit(home);
+    } else raw(ch);
   }
-  if (has) fields.push(current);
-  return fields;
+  if (has) pushField();
+  return fields.flatMap((field) => globField(state, field));
 }
 
 // ---- execution -----------------------------------------------------------------------------
@@ -287,7 +433,7 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
     state.log.push(...sub.log.slice(before));
     return result.out;
   };
-  const argv = parsed.words.flatMap((w) => expand(state, w, runSub));
+  const argv = parsed.words.flatMap((w) => braceExpand(w).flatMap((piece) => expand(state, piece, runSub)));
   const targets = parsed.redirects.flatMap((r) => expand(state, r.target, runSub).map((target) => ({ ...r, target })));
   const mergeErr = parsed.mergeErr;
 

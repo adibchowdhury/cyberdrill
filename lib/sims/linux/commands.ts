@@ -1,11 +1,12 @@
 import { BOOT, CLOCK, baseName, canRead, canWriteDir, children, inodeOf, linkCount, lookup, modeString, normalize, parentOf, readFile, resolve, size } from "./fs";
+import { cp, diff, mv, rmdir } from "./files";
 import type { FsNode, MachineState } from "./types";
 
 export type Result = { out: string; err: string; code: number };
 export type Ctx = { state: MachineState; stdin: string | null; /** True when stdout is a pipe or file, not the terminal. */ piped?: boolean; runChild: (state: MachineState, line: string) => Result };
 
-const ok = (out = ""): Result => ({ out, err: "", code: 0 });
-const fail = (err: string, code = 1): Result => ({ out: "", err, code });
+export const ok = (out = ""): Result => ({ out, err: "", code: 0 });
+export const fail = (err: string, code = 1): Result => ({ out: "", err, code });
 
 export const KERNEL = "6.8.0-45-generic";
 const KERNEL_VERSION = "#45-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug 30 12:02:04 UTC 2024";
@@ -14,7 +15,7 @@ const SEARCH_DIR = "/usr/bin";
 export const BUILTINS = ["cd", "pwd", "echo", "type", "export", "alias", "history", "command", "true", "false", "exit", "unalias", "source", "clear"];
 export const PROGRAMS = [
   "ls", "cat", "whoami", "id", "hostname", "hostnamectl", "date", "uname", "uptime", "who", "nproc", "which", "printenv", "env",
-  "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "less", "tty", "ln", "find", "tree", "realpath", "readlink", "whereis",
+  "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis",
 ];
 
 export function findProgram(state: MachineState, name: string) {
@@ -45,7 +46,7 @@ function dateString(utc: boolean) {
 }
 
 /** Splits arguments into short flags, long flags and operands. Everything after `--` is an operand. */
-function parse(args: string[], shortWithValue = "") {
+export function parse(args: string[], shortWithValue = "") {
   const flags = new Set<string>();
   const values: Record<string, string> = {};
   const operands: string[] = [];
@@ -75,7 +76,7 @@ function invalid(cmd: string, flag: string): Result {
   return fail(`${cmd}: ${text}\nTry '${cmd} --help' for more information.\n`, 1);
 }
 
-function badFlag(cmd: string, flags: Set<string>, allowed: string[]): Result | null {
+export function badFlag(cmd: string, flags: Set<string>, allowed: string[]): Result | null {
   for (const flag of flags) if (!allowed.includes(flag)) return invalid(cmd, flag);
   return null;
 }
@@ -333,14 +334,22 @@ function make(state: MachineState, cmd: "mkdir" | "touch", args: string[]): Resu
   const { flags, operands } = parse(args);
   if (!operands.length) return fail(`${cmd}: missing operand\nTry '${cmd} --help' for more information.\n`);
   let err = "";
+  let out = "";
   for (const name of operands) {
     const path = resolve(state, name);
     const existing = state.nodes[path];
     const now = CLOCK.toISOString();
     if (cmd === "touch") {
-      if (existing) continue;
+      if (existing) {
+        if (existing.type === "file") existing.mtime = now;
+        continue;
+      }
       if (state.nodes[parentOf(path)]?.type !== "dir") {
         err += `touch: cannot touch '${name}': No such file or directory\n`;
+        continue;
+      }
+      if (!canWriteDir(state, state.nodes[parentOf(path)])) {
+        err += `touch: cannot touch '${name}': Permission denied\n`;
         continue;
       }
       state.nodes[path] = { type: "file", owner: state.user, group: state.user, mode: 0o644, mtime: now, content: "" };
@@ -360,9 +369,22 @@ function make(state: MachineState, cmd: "mkdir" | "touch", args: string[]): Resu
       err += `mkdir: cannot create directory '${name}': No such file or directory\n`;
       continue;
     }
-    for (const dir of chain) state.nodes[dir] = { type: "dir", owner: state.user, group: state.user, mode: 0o755, mtime: now };
+    if (!canWriteDir(state, state.nodes[parentOf(chain[0])] ?? state.nodes["/"])) {
+      err += `mkdir: cannot create directory '${name}': Permission denied\n`;
+      continue;
+    }
+    let shown = name.replace(/(.)\/+$/, "$1");
+    const shownNames: string[] = [];
+    for (let i = 0; i < chain.length; i += 1) {
+      shownNames.unshift(shown);
+      shown = shown.includes("/") ? shown.slice(0, shown.lastIndexOf("/")) : shown;
+    }
+    chain.forEach((dir, index) => {
+      state.nodes[dir] = { type: "dir", owner: state.user, group: state.user, mode: 0o755, mtime: now };
+      if (flags.has("v") || flags.has("verbose")) out += `mkdir: created directory '${shownNames[index]}'\n`;
+    });
   }
-  return { out: "", err, code: err ? 1 : 0 };
+  return { out, err, code: err ? 1 : 0 };
 }
 
 /** Writes `text` to a file the way `>` and `>>` do. Returns an error message when it cannot. */
@@ -473,12 +495,19 @@ function ln(state: MachineState, args: string[]): Result {
 
 function rm(state: MachineState, args: string[]): Result {
   const { flags, operands } = parse(args);
-  const bad = badFlag("rm", flags, ["r", "R", "recursive", "f", "force", "v", "verbose"]);
+  const bad = badFlag("rm", flags, ["r", "R", "recursive", "f", "force", "v", "verbose", "i", "I"]);
   if (bad) return bad;
   const force = flags.has("f") || flags.has("force");
   const recursive = flags.has("r") || flags.has("R") || flags.has("recursive");
+  const verbose = flags.has("v") || flags.has("verbose");
   if (!operands.length) return force ? ok() : fail("rm: missing operand\nTry 'rm --help' for more information.\n");
+  // The terminal cannot answer a question, so -i and -I show the prompt and take it as "no", like an empty stdin.
+  if (flags.has("I") && !force && (operands.length > 3 || recursive)) {
+    const count = operands.length === 1 ? "1 argument" : `${operands.length} arguments`;
+    return { out: "", err: `rm: remove ${count}${recursive ? " recursively" : ""}? \n`, code: 0 };
+  }
   let err = "";
+  let out = "";
   for (const name of operands) {
     const path = resolve(state, name.replace(/(.)\/+$/, "$1"));
     const node = state.nodes[path];
@@ -503,9 +532,22 @@ function rm(state: MachineState, args: string[]): Result {
       err += `rm: cannot remove '${name}': Permission denied\n`;
       continue;
     }
-    for (const key of Object.keys(state.nodes)) if (key === path || key.startsWith(`${path}/`)) delete state.nodes[key];
+    if (flags.has("i") && !force) {
+      const what = node.type === "dir" ? "descend into directory" : node.type === "link" ? "remove symbolic link" : node.content === "" ? "remove regular empty file" : "remove regular file";
+      err += `rm: ${what} '${name}'? \n`;
+      continue;
+    }
+    const doomed = Object.keys(state.nodes).filter((key) => key === path || key.startsWith(`${path}/`));
+    if (verbose) {
+      // Contents are listed before the directory that held them, as rm -rv does.
+      for (const key of doomed.sort().reverse()) {
+        const shown = key === path ? name.replace(/(.)\/+$/, "$1") : `${name.replace(/\/+$/, "")}${key.slice(path.length)}`;
+        out += `removed ${state.nodes[key].type === "dir" ? "directory " : ""}'${shown}'\n`;
+      }
+    }
+    for (const key of doomed) delete state.nodes[key];
   }
-  return { out: "", err, code: err ? 1 : 0 };
+  return { out, err, code: err.split("\n").some((line) => line && !line.endsWith("? ")) ? 1 : 0 };
 }
 
 function realpathCmd(state: MachineState, args: string[]): Result {
@@ -769,6 +811,14 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return tr(args, stdin);
     case "ln":
       return ln(state, args);
+    case "cp":
+      return cp(state, args);
+    case "mv":
+      return mv(state, args);
+    case "rmdir":
+      return rmdir(state, args);
+    case "diff":
+      return diff(state, args);
     case "rm":
       return rm(state, args);
     case "find":
