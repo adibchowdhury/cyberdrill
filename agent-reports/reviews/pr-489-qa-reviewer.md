@@ -1,7 +1,9 @@
 [qa-reviewer] verdict: PASS
-commit: de97e83c7b1f0c9889b49d6e01dedcde8ac08d19
+commit: 4d3b1e073730908d5bf86f20a354410c7d1b1af4
 
-- CI "Lint, test and build" passed on this commit.
-- Rules: base main, branch/title follow the convention, description has Task, What changed and Unsure about. Only one file changed: `content/lessons/windows-administration/44-enterprise-patch-management.md`.
-- Markdown: starts with the `# Module` heading, five `## Lesson N: Title` headings whose numbers and titles match the curriculum JSON, all code fences closed, each lesson has Key ideas / In practice / Common mistakes / Key terms. The lesson uses no `{{visual:}}` ids, so none can be missing.
-- Technical accuracy is the technical reviewer's job; not assessed here.
+Lesson pull request, module 44. Checked:
+- CI on this commit: the "Lint, test and build" check succeeded.
+- Rules: base is main, branch is agent/<agent>/..., title starts with the agent name, one task (one lesson file, no other files), description has Task, What changed and Unsure about.
+- Markdown shape: one `# Module 44: ...` heading matching the curriculum title and module slug on main; five `## Lesson N: Title` headings whose numbers and titles match the curriculum JSON exactly (so `lib/path/lessons.ts` will load them); every code fence is closed (even count, and any `#` lines are inside fences); each lesson has Key ideas, In practice, Common mistakes and Key terms sections.
+- Visual ids: the file embeds no `{{visual:...}}` markers, so none can be missing.
+- Not checked: technical accuracy of the text (that is the technical reviewer's review).
