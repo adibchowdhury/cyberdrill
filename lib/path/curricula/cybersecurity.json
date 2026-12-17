@@ -269,7 +269,7 @@
             "slug": "explain-a-suspicious-connection",
             "title": "Explain a Suspicious Connection",
             "scenario": "A user reports a slow laptop and the firewall log shows an unusual outbound connection. Explain what the connection is using ports, protocols and DNS.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
