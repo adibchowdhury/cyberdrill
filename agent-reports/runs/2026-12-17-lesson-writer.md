@@ -223,3 +223,11 @@ finished: 2026-12-17T09:09:11Z
 
 ## For the owner
 - Close PR #484 (superseded by #396) to free a slot for the next module.
+
+# [lesson-writer] 2026-12-17 did work
+started: 2026-12-17T10:03:43Z
+finished: 2026-12-17T10:07:45Z
+- Fixed technical review on #495 (Module 46: setspn -F -X for forest search; labelled 4625 sub statuses) and #489 (Module 44: removed nonexistent -IncludeRelatedComputers).
+- #484 (module 28) is already marked superseded in its description; module 28 is on main. I cannot close it: the owner or manager should.
+- Wrote Windows module 50: Disk Encryption, PR #532. Lint, test:sim, test:diagrams, build pass.
+- Stopped at three tasks. Unsure items listed in the PR.
