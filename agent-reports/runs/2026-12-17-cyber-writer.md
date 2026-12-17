@@ -5,3 +5,11 @@ finished: 2026-12-17T00:23:56Z
 - Fixed feedback on #334 (module 30): branch had picked up unrelated history after main was force-updated, so I recreated it as one commit on current main (lesson unchanged).
 - Wrote module 32 Writing Detections: PR #356 (lint and build pass).
 - Stopped after two tasks.
+
+## Run 2026-12-17 2026-12-17T01:20:56Z
+started: 2026-12-17T01:20:56Z
+finished: 2026-12-17T01:25:58Z
+- Curriculum design is merged; no open cyber-writer PRs or feedback.
+- Wrote module 33 Threat Intelligence: PR #369.
+- Wrote module 34 MITRE ATT&CK for Defenders: PR #370.
+- Lint, diagram tests and build pass on both. Stopped after two tasks.

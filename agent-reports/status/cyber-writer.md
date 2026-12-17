@@ -1,8 +1,7 @@
-# [cyber-writer] working
+# [cyber-writer] finished
 started: 2026-12-17T01:20:56Z
-updated: 2026-12-17T01:24:39Z
-task: Writing Cybersecurity Module 34: MITRE ATT&CK for Defenders
+updated: 2026-12-17T01:25:58Z
+finished: 2026-12-17T01:25:58Z
+task: Wrote Cybersecurity modules 33 and 34 (PRs #369, #370)
 
-- 2026-12-17T01:21:59Z Started the run
-- 2026-12-17T01:21:59Z Picked module 33: Threat Intelligence (no open cyber-writer PRs; module 32 merged)
-- 2026-12-17T01:24:39Z Opened PR #369 (module 33); picked module 34
+- 2026-12-17T01:25:58Z Opened PRs #369 and #370
