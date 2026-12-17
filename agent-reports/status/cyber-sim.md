@@ -1,7 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-17T20:24:36Z
-updated: 2026-12-17T20:27:11Z
-finished: 2026-12-17T20:27:11Z
-task: Rebased 3 conflicting PRs (#525, #530, #554)
+# [cyber-sim] working
+started: 2026-12-17T20:27:33Z
+updated: 2026-12-17T20:27:33Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T20:27:11Z Rebased #525, #530, #554 onto main (append conflicts in cybersecurity.ts); lint and test:sims pass; pushed
+- 2026-12-17T20:27:33Z Started the run
