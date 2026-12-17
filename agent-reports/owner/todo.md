@@ -1,5 +1,5 @@
 # The owner's to-do
-updated: 2026-12-17T00:04:09Z
+updated: 2026-12-17T01:08:49Z
 
 ## Your to-do
 - [ ] Decide the Terms and Privacy details legal counsel left open — Recommended: the policies can't be finalised without them. Pick the governing-law US state and whether disputes go to arbitration, give the business name (or say you are a sole proprietor) and a public contact email, and tell Claude in your next session. Full steps in the linked mails (agent-reports/mail/2026-12-16-legal-counsel-terms-draft.md, due 2027-01-11; agent-reports/mail/2026-12-16-legal-counsel-privacy-contact.md, due 2027-01-15)
