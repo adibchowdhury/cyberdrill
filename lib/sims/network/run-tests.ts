@@ -728,4 +728,261 @@ test("the DNS project is registered and its tasks point at real lessons", () => 
   assert.equal(findNetworkProject("network-engineering", "ipv4-addressing", "fix-name-resolution-for-an-office"), null);
 });
 
+// ---------------------------------------------------------------- module 10: DHCP lab
+
+const dhcpProject = findNetworkProject("network-engineering", "dhcp", "get-a-new-floor-its-addresses")!;
+const dhcpDone = (state: MachineState) => dhcpProject.tasks.filter((task) => task.check(state)).map((task) => task.id);
+const dhcpStart = () => createMachine("dhcp");
+const floor = (lines: string[], start: MachineState = dhcpStart()) => run("pc-f3", lines, start);
+const dhcpServer = (lines: string[], start: MachineState = dhcpStart()) => run("dhcp1", lines, start);
+const router = (lines: string[], start: MachineState = dhcpStart()) => run("r1", lines, start);
+
+const SCOPE = 'Add-DhcpServerv4Scope -Name "Floor 3" -StartRange 10.20.30.11 -EndRange 10.20.30.250 -SubnetMask 255.255.255.0 -LeaseDuration 8.00:00:00';
+const EXCLUDE = "Add-DhcpServerv4ExclusionRange -ScopeId 10.20.30.0 -StartRange 10.20.30.200 -EndRange 10.20.30.210";
+const RESERVE = 'Add-DhcpServerv4Reservation -ScopeId 10.20.30.0 -IPAddress 10.20.30.50 -ClientId "aa-bb-cc-dd-ee-ff" -Name "Floor3-Printer"';
+const OPTIONS = 'Set-DhcpServerv4OptionValue -ScopeId 10.20.30.0 -Router 10.20.30.1 -DnsServer 10.20.10.5,10.20.10.6 -DnsDomain "corp.example.com"';
+const AUTHORIZE = "Add-DhcpServerInDC";
+const RELAY = ["enable", "configure terminal", "interface GigabitEthernet0/0.30", "ip helper-address 10.20.10.10", "end"];
+const serverSetup = [AUTHORIZE, SCOPE, EXCLUDE, RESERVE, OPTIONS];
+const configured = () => router(RELAY, dhcpServer(serverSetup).state).state;
+
+test("the DHCP lab starts with no lease and three things missing", () => {
+  assert.equal(dhcpProject.lab, "dhcp");
+  assert.equal(prompt(dhcpStart(), "pc-f3"), "PS C:\\Users\\sam>");
+  assert.equal(prompt(dhcpStart(), "dhcp1"), "PS C:\\Users\\Administrator>");
+  assert.equal(prompt(dhcpStart(), "r1"), "R1>");
+  assert.deepEqual(dhcpDone(dhcpStart()), []);
+  const all = floor(["ipconfig /all"]).out;
+  assert.match(all, /DHCP Enabled\. \. \. \. \. \. \. \. \. \. \. : Yes/);
+  assert.match(all, /Autoconfiguration IPv4 Address\. \. : 169\.254\.30\.3\(Preferred\)/);
+  assert.match(all, /Subnet Mask \. \. \. \. \. \. \. \. \. \. \. : 255\.255\.0\.0/);
+  const renew = floor(["ipconfig /renew"]);
+  assert.equal(renew.code, 1);
+  assert.match(renew.out, /unable to contact your DHCP server\. Request has timed out\./);
+  assert.match(floor(["ping 10.20.30.1"]).out, /General failure/);
+  assert.equal(floor(["ipconfig /release"]).code, 1);
+  assert.equal(dhcpServer(["Get-DhcpServerInDC"]).out, "");
+});
+
+test("a full setup gives PC-F3 an address, gateway, DNS and domain", () => {
+  const state = configured();
+  const renew = floor(["ipconfig /renew"], state);
+  assert.equal(renew.code, 0);
+  assert.match(renew.out, /IPv4 Address\. \. \. \. \. \. \. \. \. \. \. : 10\.20\.30\.11\n/);
+  const all = floor(["ipconfig /all"], renew.state).out;
+  assert.match(all, /Connection-specific DNS Suffix  \. : corp\.example\.com/);
+  assert.match(all, /IPv4 Address\. \. \. \. \. \. \. \. \. \. \. : 10\.20\.30\.11\(Preferred\)/);
+  assert.match(all, /Subnet Mask \. \. \. \. \. \. \. \. \. \. \. : 255\.255\.255\.0/);
+  assert.match(all, /Lease Obtained\. \. \. \. \. \. \. \. \. \. : Thursday, December 17, 2026 7:30:00 AM/);
+  assert.match(all, /Lease Expires \. \. \. \. \. \. \. \. \. \. : Friday, December 25, 2026 7:30:00 AM/);
+  assert.match(all, /Default Gateway \. \. \. \. \. \. \. \. \. : 10\.20\.30\.1/);
+  assert.match(all, /DHCP Server \. \. \. \. \. \. \. \. \. \. \. : 10\.20\.10\.10/);
+  assert.match(all, /DNS Servers \. \. \. \. \. \. \. \. \. \. \. : 10\.20\.10\.5\n {39}10\.20\.10\.6/);
+  assert.equal(floor(["ping 10.20.30.1"], renew.state).code, 0);
+  const far = floor(["ping 10.20.10.5"], renew.state);
+  assert.equal(far.code, 0);
+  assert.match(far.out, /TTL=127/);
+  assert.equal(floor(["ping 10.20.10.77"], renew.state).code, 1);
+  assert.equal(floor(["ping 10.20.10.5"], floor(["ipconfig /release"], renew.state).state).code, 1);
+});
+
+test("the server shows the lease, the scope and the statistics", () => {
+  const state = floor(["ipconfig /renew"], configured()).state;
+  const lease = dhcpServer(["Get-DhcpServerv4Lease -ScopeId 10.20.30.0"], state).out;
+  assert.match(lease, /10\.20\.30\.11\s+10\.20\.30\.0\s+00-15-5d-0a-1e-03\s+PC-F3\s+Active\s+12\/25\/2026 7:30:00 AM/);
+  const stats = dhcpServer(["Get-DhcpServerv4ScopeStatistics -ScopeId 10.20.30.0"], state).out;
+  assert.match(stats, /10\.20\.30\.0\s+227\s+1\s+1\s+0/);
+  assert.match(dhcpServer(["Get-DhcpServerv4Scope"], state).out, /10\.20\.30\.0\s+255\.255\.255\.0\s+Floor 3\s+Active\s+10\.20\.30\.11\s+10\.20\.30\.250\s+8\.00:00:00/);
+  assert.match(dhcpServer(["Get-DhcpServerInDC"], state).out, /10\.20\.10\.10\s+dhcp1\.corp\.example\.com/);
+  // Releasing returns the address to the pool.
+  const released = floor(["ipconfig /release"], state);
+  assert.match(released.out, /Autoconfiguration IPv4 Address/);
+  assert.equal(dhcpServer(["Get-DhcpServerv4Lease -ScopeId 10.20.30.0"], released.state).out, "");
+});
+
+test("each missing piece alone leaves the client without an address", () => {
+  const without = (skip: string) => {
+    let state = dhcpStart();
+    if (skip !== "authorize") state = dhcpServer([AUTHORIZE], state).state;
+    if (skip !== "scope") state = dhcpServer([SCOPE], state).state;
+    if (skip !== "relay") state = router(RELAY, state).state;
+    return floor(["ipconfig /renew"], state);
+  };
+  assert.equal(without("authorize").code, 1, "an unauthorized server never answers");
+  assert.equal(without("scope").code, 1, "a relay with no scope gets no answer");
+  assert.equal(without("relay").code, 1, "a scope with no relay never sees the broadcast");
+  assert.equal(without("none").code, 0);
+});
+
+test("the helper address must be on the client's interface and point at DHCP1", () => {
+  const server = dhcpServer([AUTHORIZE, SCOPE]).state;
+  const wrongInterface = router(["enable", "conf t", "interface g0/0.10", "ip helper-address 10.20.10.10", "end"], server).state;
+  assert.equal(floor(["ipconfig /renew"], wrongInterface).code, 1);
+  assert.ok(!dhcpDone(wrongInterface).includes("relay"));
+  const wrongServer = router(["enable", "conf t", "interface g0/0.30", "ip helper-address 10.20.10.11", "end"], server).state;
+  assert.equal(floor(["ipconfig /renew"], wrongServer).code, 1);
+  const right = router(["enable", "conf t", "interface g0/0.30", "ip helper-address 10.20.10.11", "ip helper-address 10.20.10.10", "end"], server).state;
+  assert.equal(floor(["ipconfig /renew"], right).code, 0, "a second helper does not hurt");
+  const removed = router(["enable", "conf t", "int gi0/0.30", "no ip helper-address 10.20.10.10", "end"], configured()).state;
+  assert.equal(floor(["ipconfig /renew"], removed).code, 1);
+});
+
+test("R1 behaves like an IOS router", () => {
+  assert.match(router(["configure terminal"]).out, /Invalid input detected/, "needs enable first");
+  assert.match(router(["enable", "show running-config interface Gi0/0.7"]).out, /Invalid input detected/);
+  assert.match(router(["enable", "ip helper-address 10.20.10.10"]).out, /Invalid input detected/, "an interface command");
+  assert.match(router(["enable", "conf t", "interface g0/0.30", "ip helper-address 10.20.10"]).out, /Invalid input detected/);
+  assert.equal(router(["enable", "conf t", "interface g0/0.30", "ip helper-address"]).out, "% Incomplete command.\n");
+  const prompts = ["R1>", "R1#", "R1(config)#", "R1(config-subif)#"];
+  let state = dhcpStart();
+  const seen: string[] = [prompt(state, "r1")];
+  for (const line of ["enable", "configure terminal", "interface g0/0.30"]) {
+    state = router([line], state).state;
+    seen.push(prompt(state, "r1"));
+  }
+  assert.deepEqual(seen, prompts);
+  assert.equal(prompt(router(["exit"], state).state, "r1"), "R1(config)#");
+  assert.equal(prompt(router(["end"], state).state, "r1"), "R1#");
+  const shown = router(["enable", "show running-config interface GigabitEthernet0/0.30"]);
+  assert.match(shown.out, /interface GigabitEthernet0\/0\.30\n encapsulation dot1Q 30\n ip address 10\.20\.30\.1 255\.255\.255\.0\nend\n/);
+  assert.doesNotMatch(shown.out, /helper-address/);
+  const withHelper = router(["enable", ...RELAY.slice(1), "show running-config interface g0/0.30"]);
+  assert.match(withHelper.out, / ip helper-address 10\.20\.10\.10\nend\n/);
+  assert.equal(withHelper.state.log.at(-1)?.line, "show running-config interface gigabitethernet0/0.30");
+  assert.match(router(["enable", "conf t", "int g0/0.30", "ip helper-address 10.20.10.10", "ip helper-address 10.20.10.10"]).state.dhcp!.helpers["GigabitEthernet0/0.30"].join(), /^10\.20\.10\.10$/);
+});
+
+test("DHCP1's cmdlets refuse bad input the way PowerShell does", () => {
+  assert.match(dhcpServer(["Add-DhcpServerv4Scope -Name x -StartRange 10.20.30.11"]).out, /missing mandatory parameters: EndRange, SubnetMask/);
+  assert.match(dhcpServer(["Add-DhcpServerv4Scope -Name x -StartRange 10.20.30.11 -EndRange 10.20.31.5 -SubnetMask 255.255.255.0"]).out, /not valid/);
+  assert.match(dhcpServer(["Add-DhcpServerv4Scope -Name x -StartRange 10.20.30.11 -EndRange 10.20.30.250 -SubnetMask 255.0.255.0"]).out, /Cannot bind parameter 'SubnetMask'/);
+  assert.match(dhcpServer(["Add-DhcpServerv4Scope -Name x -StartRange 10.20.30.0 -EndRange 10.20.30.250 -SubnetMask 255.255.255.0"]).out, /network or broadcast/);
+  assert.match(dhcpServer([SCOPE, SCOPE]).out, /already exists/);
+  assert.match(dhcpServer([EXCLUDE]).out, /scope does not exist/);
+  assert.match(dhcpServer([SCOPE, "Add-DhcpServerv4ExclusionRange -ScopeId 10.20.30.0 -StartRange 10.20.30.250 -EndRange 10.20.30.255"]).out, /must lie inside/);
+  assert.match(dhcpServer([SCOPE, 'Add-DhcpServerv4Reservation -ScopeId 10.20.30.0 -IPAddress 10.20.30.50 -ClientId "aa-bb-cc"']).out, /Cannot bind parameter 'ClientId'/);
+  assert.match(dhcpServer([SCOPE, 'Add-DhcpServerv4Reservation -ScopeId 10.20.30.0 -IPAddress 10.20.40.50 -ClientId aa-bb-cc-dd-ee-ff']).out, /not in the range/);
+  assert.match(dhcpServer([SCOPE, RESERVE, RESERVE]).out, /already reserved/);
+  assert.match(dhcpServer([SCOPE, "Set-DhcpServerv4OptionValue -ScopeId 10.20.30.0"]).out, /missing mandatory parameters: OptionId/);
+  assert.match(dhcpServer([SCOPE, "Set-DhcpServerv4OptionValue -ScopeId 10.20.30.0 -Router 10.20.30.999"]).out, /Cannot bind parameter 'Router'/);
+  assert.match(dhcpServer(["Set-DhcpServerv4OptionValue -ScopeId 10.20.99.0 -Router 10.20.99.1"]).out, /scope does not exist/);
+  assert.match(dhcpServer([AUTHORIZE, AUTHORIZE]).out, /already authorized/);
+  assert.match(dhcpServer(["Get-Foo"]).out, /CommandNotFoundException/);
+  assert.match(dhcpServer(["Get-DhcpServerv4Lease"]).out, /missing mandatory parameters: ScopeId/);
+  // Failed commands change nothing.
+  assert.deepEqual(dhcpServer([EXCLUDE]).state.dhcp, dhcpStart().dhcp);
+});
+
+test("the reservation gives the printer its address and the pool skips it", () => {
+  const state = dhcpServer([AUTHORIZE, 'Add-DhcpServerv4Scope -Name "Floor 3" -StartRange 10.20.30.11 -EndRange 10.20.30.50 -SubnetMask 255.255.255.0', `Add-DhcpServerv4Reservation -ScopeId 10.20.30.0 -IPAddress 10.20.30.11 -ClientId 00-15-5D-0A-1E-03`]).state;
+  // The reservation is for PC-F3's own MAC here, so it gets the reserved address, not the first free one.
+  const lease = floor(["ipconfig /renew"], router(RELAY, state).state);
+  assert.match(lease.out, /10\.20\.30\.11/);
+  // A reservation with someone else's MAC keeps its address out of the pool.
+  const other = dhcpServer([AUTHORIZE, 'Add-DhcpServerv4Scope -Name "Floor 3" -StartRange 10.20.30.11 -EndRange 10.20.30.12 -SubnetMask 255.255.255.0', "Add-DhcpServerv4Reservation -ScopeId 10.20.30.0 -IPAddress 10.20.30.11 -ClientId aa-bb-cc-dd-ee-ff"]).state;
+  assert.match(floor(["ipconfig /renew"], router(RELAY, other).state).out, /10\.20\.30\.12/);
+  assert.match(dhcpServer(["Get-DhcpServerv4Lease -ScopeId 10.20.30.0"], floor(["ipconfig /renew"], router(RELAY, other).state).state).out, /10\.20\.30\.12\s+10\.20\.30\.0\s+00-15-5d-0a-1e-03\s+PC-F3\s+Active\s/);
+});
+
+test("an exhausted scope and a pool that includes fixed addresses", () => {
+  // One address in the pool, and a reservation takes it: nothing is left for the PC.
+  const full = dhcpServer([AUTHORIZE, "Add-DhcpServerv4Scope -Name Tiny -StartRange 10.20.30.11 -EndRange 10.20.30.11 -SubnetMask 255.255.255.0", "Add-DhcpServerv4Reservation -ScopeId 10.20.30.0 -IPAddress 10.20.30.11 -ClientId aa-bb-cc-dd-ee-ff"]).state;
+  assert.equal(floor(["ipconfig /renew"], router(RELAY, full).state).code, 1);
+  assert.match(dhcpServer(["Get-DhcpServerv4ScopeStatistics -ScopeId 10.20.30.0"], full).out, /10\.20\.30\.0\s+0\s+0\s+1\s+0/);
+  // The pool starts on the router's own address and nothing is excluded: the client is handed .1.
+  const greedy = dhcpServer([AUTHORIZE, "Add-DhcpServerv4Scope -Name Floor3 -StartRange 10.20.30.1 -EndRange 10.20.30.250 -SubnetMask 255.255.255.0"]).state;
+  const conflicted = floor(["ipconfig /renew"], router(RELAY, greedy).state);
+  assert.equal(conflicted.code, 0);
+  assert.match(floor(["ipconfig /all"], conflicted.state).out, /10\.20\.30\.1\(Duplicate\)/);
+  assert.equal(floor(["ping 10.20.30.1"], conflicted.state).code, 1);
+  assert.ok(!dhcpDone(conflicted.state).includes("scope"), "a scope that overlaps the fixed devices is not the right scope");
+  // Excluding .1 to .10 fixes it.
+  const fixed = dhcpServer(["Add-DhcpServerv4ExclusionRange -ScopeId 10.20.30.0 -StartRange 10.20.30.1 -EndRange 10.20.30.10"], greedy).state;
+  assert.match(floor(["ipconfig /renew"], router(RELAY, fixed).state).out, /10\.20\.30\.11/);
+});
+
+test("wrong options still give an address but break the client", () => {
+  const noOptions = router(RELAY, dhcpServer([AUTHORIZE, SCOPE]).state).state;
+  const lease = floor(["ipconfig /renew"], noOptions);
+  assert.equal(lease.code, 0);
+  const all = floor(["ipconfig /all"], lease.state).out;
+  assert.match(all, /Default Gateway \. \. \. \. \. \. \. \. \. : \n/);
+  assert.doesNotMatch(all, /DNS Servers/);
+  assert.equal(floor(["ping 10.20.10.5"], lease.state).code, 1, "no gateway means no access beyond the subnet");
+  assert.equal(floor(["ping 10.20.30.1"], lease.state).code, 0);
+  assert.ok(!dhcpDone(noOptions).includes("options"));
+  // A wrong gateway or one missing DNS server is not the right answer.
+  const wrongGateway = dhcpServer(["Set-DhcpServerv4OptionValue -ScopeId 10.20.30.0 -Router 10.20.30.254 -DnsServer 10.20.10.5,10.20.10.6 -DnsDomain corp.example.com"], dhcpServer([AUTHORIZE, SCOPE]).state).state;
+  assert.ok(!dhcpDone(wrongGateway).includes("options"));
+  const oneDns = dhcpServer(["Set-DhcpServerv4OptionValue -ScopeId 10.20.30.0 -Router 10.20.30.1 -DnsServer 10.20.10.5 -DnsDomain corp.example.com"], dhcpServer([AUTHORIZE, SCOPE]).state).state;
+  assert.ok(!dhcpDone(oneDns).includes("options"));
+  // Server-level options reach the scope when it sets none of its own, and the scope's own win.
+  const serverLevel = dhcpServer(["Set-DhcpServerv4OptionValue -Router 10.20.30.1 -DnsServer 10.20.10.5,10.20.10.6 -DnsDomain corp.example.com"], dhcpServer([AUTHORIZE, SCOPE]).state).state;
+  assert.ok(dhcpDone(serverLevel).includes("options"));
+  const overridden = dhcpServer(["Set-DhcpServerv4OptionValue -ScopeId 10.20.30.0 -Router 10.20.30.254"], serverLevel).state;
+  assert.ok(!dhcpDone(overridden).includes("options"));
+  // Options changed after the lease do not reach the client until it renews.
+  const later = dhcpServer([OPTIONS], lease.state);
+  assert.ok(!dhcpDone(floor(["ipconfig /all", "ping 10.20.10.5"], later.state).state).includes("verify"));
+  assert.equal(floor(["ipconfig /renew"], later.state).code, 0);
+  assert.match(floor(["ipconfig /renew", "ipconfig /all"], later.state).out, /Default Gateway \. \. \. \. \. \. \. \. \. : 10\.20\.30\.1/);
+});
+
+test("a learner completing the DHCP project", () => {
+  let state = floor(["ipconfig /all"]).state;
+  assert.deepEqual(dhcpDone(state), ["check-client"]);
+  state = dhcpServer([AUTHORIZE, "Get-DhcpServerInDC"], state).state;
+  state = dhcpServer([SCOPE, EXCLUDE, RESERVE, OPTIONS], state).state;
+  assert.deepEqual(dhcpDone(state), ["check-client", "authorize", "scope", "exclusion", "reservation", "options"]);
+  // Renewing before the relay exists fails, as the lesson warns.
+  assert.equal(floor(["ipconfig /renew"], state).code, 1);
+  state = router(RELAY, state).state;
+  assert.ok(dhcpDone(state).includes("relay"));
+  assert.ok(!dhcpDone(state).includes("verify"));
+  state = floor(["ipconfig /release", "ipconfig /renew", "ipconfig /all"], state).state;
+  assert.ok(!dhcpDone(state).includes("verify"), "the ping through the gateway is still missing");
+  state = floor(["ping 10.20.10.5"], state).state;
+  assert.deepEqual(dhcpDone(state), dhcpProject.tasks.map((task) => task.id));
+});
+
+test("DHCP checks need the right device, a successful command and the right state", () => {
+  assert.ok(!dhcpDone(run("dhcp1", ["ipconfig /all"]).state).includes("check-client"));
+  assert.ok(!dhcpDone(dhcpServer([AUTHORIZE]).state).includes("authorize"), "authorizing is confirmed with Get-DhcpServerInDC");
+  assert.ok(dhcpDone(dhcpServer([AUTHORIZE, "Get-DhcpServerInDC"]).state).includes("authorize"));
+  assert.ok(!dhcpDone(dhcpServer(["Get-DhcpServerInDC"]).state).includes("authorize"));
+  // A scope with the wrong mask, or one that starts on the fixed addresses, is not the Floor 3 scope.
+  assert.ok(!dhcpDone(dhcpServer(["Add-DhcpServerv4Scope -Name f -StartRange 10.20.30.11 -EndRange 10.20.30.250 -SubnetMask 255.255.0.0"]).state).includes("scope"));
+  assert.ok(!dhcpDone(dhcpServer(["Add-DhcpServerv4Scope -Name f -StartRange 10.20.30.5 -EndRange 10.20.30.250 -SubnetMask 255.255.255.0"]).state).includes("scope"));
+  // Partial exclusions, and a reservation for the wrong address or MAC, do not count.
+  const scope = dhcpServer([SCOPE]).state;
+  assert.ok(!dhcpDone(dhcpServer(["Add-DhcpServerv4ExclusionRange -ScopeId 10.20.30.0 -StartRange 10.20.30.200 -EndRange 10.20.30.205"], scope).state).includes("exclusion"));
+  assert.ok(dhcpDone(dhcpServer([EXCLUDE], scope).state).includes("exclusion"));
+  assert.ok(!dhcpDone(dhcpServer(["Add-DhcpServerv4Reservation -ScopeId 10.20.30.0 -IPAddress 10.20.30.50 -ClientId aa-bb-cc-dd-ee-00"], scope).state).includes("reservation"));
+  assert.ok(!dhcpDone(dhcpServer(["Add-DhcpServerv4Reservation -ScopeId 10.20.30.0 -IPAddress 10.20.30.51 -ClientId aa-bb-cc-dd-ee-ff"], scope).state).includes("reservation"));
+  assert.ok(dhcpDone(dhcpServer(["Add-DhcpServerv4Reservation -ScopeId 10.20.30.0 -IPAddress 10.20.30.50 -ClientId AABBCCDDEEFF"], scope).state).includes("reservation"));
+});
+
+test("the DHCP lab survives a reload and bad saves are refused", () => {
+  let state = router(RELAY, dhcpServer(serverSetup).state).state;
+  state = floor(["ipconfig /renew", "ipconfig /all"], state).state;
+  const restored = parseNetwork(serializeNetwork(state));
+  assert.ok(restored);
+  assert.deepEqual(restored, state);
+  assert.equal(restored!.lab, "dhcp");
+  assert.deepEqual(dhcpDone(restored!), dhcpDone(state));
+  assert.equal(prompt(restored!, "r1"), "R1#");
+  assert.equal(parseNetwork(JSON.stringify({ ...state, dhcp: null })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, dhcp: { ...state.dhcp, scopes: "none" } })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, dhcp: { ...state.dhcp, helpers: { x: "y" } } })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, dhcp: { ...state.dhcp, session: { mode: "root", iface: null } } })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, history: { "pc-f3": [] } })), null);
+  assert.deepEqual(createMachine("dhcp").dhcp, dhcpStart().dhcp);
+});
+
+test("the DHCP project is registered and its tasks point at real lessons", () => {
+  assert.equal(new Set(dhcpProject.tasks.map((task) => task.id)).size, dhcpProject.tasks.length);
+  for (const task of dhcpProject.tasks) assert.ok(task.lesson >= 1 && task.lesson <= 5, task.id);
+  assert.equal(findNetworkProject("network-engineering", "dns", "get-a-new-floor-its-addresses"), null);
+});
+
 console.log(`Network simulator: ${passed} tests passed.`);
