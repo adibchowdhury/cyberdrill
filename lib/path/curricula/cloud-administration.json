@@ -620,7 +620,7 @@
           "project": {
             "slug": "estimate-the-monthly-cost",
             "title": "Estimate the Monthly Cost",
-            "scenario": "A team wants to host a small web app. Estimate its monthly cost with the pricing calculator and explain what drives it.",
+            "scenario": "A team wants to host a small web app. Inventory what Contoso's production web group already runs, tag it for cost tracking and estimate what drives its monthly cost.",
             "status": "coming-soon",
             "lessons": [
               {
@@ -655,26 +655,26 @@
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Tom Fischer, Project Manager",
-                "request": "Before I ask for budget: roughly what will this web app cost per month, and what could make that number go up?"
+                "request": "Before I ask for budget: roughly what does our web app cost to run each month, and what could make that number go up?"
               },
               "requirements": [
-                "Use the official pricing calculator",
-                "Include compute, storage and bandwidth",
-                "State your assumptions",
-                "Name three cost risks"
+                "Work in the Contoso-Prod subscription",
+                "List the resources in rg-web with their types",
+                "Tag rg-web with cost-centre=CC1042 so Finance can see its bill",
+                "Write cost-estimate.txt: the services and sizes, your assumptions, the pricing calculator you would use and three cost risks"
               ],
               "tasks": [
                 {
-                  "title": "Choose the services and sizes",
+                  "title": "List the resources in rg-web",
                   "lesson": 1
                 },
                 {
-                  "title": "Build the estimate in the calculator",
-                  "lesson": 2
+                  "title": "Tag rg-web with its cost centre",
+                  "lesson": 3
                 },
                 {
-                  "title": "List the assumptions behind it",
-                  "lesson": 3
+                  "title": "List the assumptions behind the estimate",
+                  "lesson": 4
                 },
                 {
                   "title": "Explain what would raise the bill",
@@ -685,7 +685,7 @@
                 "cloud-console",
                 "notepad"
               ],
-              "deliverable": "A cost estimate with assumptions and risks."
+              "deliverable": "cost-estimate.txt: a cost estimate with assumptions and risks, plus rg-web tagged with its cost centre."
             }
           }
         }
