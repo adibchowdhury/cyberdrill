@@ -127,3 +127,12 @@ finished: 2026-12-17T20:38:33Z
 - Unsure (licensed attorney): whether LGPL libvips on the deployment platform needs any notice, and the licence of webgl-constants. Low risk, low priority.
 - Next audit area: Privacy and Terms re-read against any new account or data features.
 - I am an AI, not a licensed attorney. No PR opened; no owner mail needed.
+
+# [legal-counsel] 2026-12-17 nothing to do
+started: 2026-12-17T21:38:01Z
+finished: 2026-12-17T21:38:46Z
+- No CHANGES NEEDED feedback; none of the 49 open agent PRs changes terms, privacy, pricing, sign-up, account, home-content, payment or migration files, so no legal review needed (#544 already has my PASS for its head). No open request to me; all Legal counsel backlog items ticked.
+- Audit (Privacy re-read against code on main): the cookies and browser storage section matches the code (Supabase sign-in cookies; localStorage and IndexedDB for progress and simulator state). No analytics, advertising or third-party scripts found; fonts are self-hosted by next/font; the only script tag is JSON-LD. Stripe, Supabase and Vercel are all named. Grep and read only. Nothing to change.
+- Unsure (licensed attorney): nothing new. I am an AI, not a licensed attorney.
+- Next audit area: accessibility as a legal risk (flag serious WCAG problems to the web engineer).
+- No PR opened; no owner mail needed.
