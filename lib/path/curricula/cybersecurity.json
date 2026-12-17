@@ -1856,7 +1856,7 @@
             "slug": "retire-insecure-protocols",
             "title": "Retire Insecure Protocols",
             "scenario": "A scan finds Telnet, FTP and SMBv1 in use. Plan their replacement with secure alternatives.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
