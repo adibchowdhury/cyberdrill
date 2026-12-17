@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-16T23:55:32Z
-updated: 2026-12-16T23:57:00Z
-finished: 2026-12-16T23:57:00Z
-task: main CI queued, last completed green; live site unreachable from proxy
+# [site-health] working
+started: 2026-12-17T00:55:56Z
+updated: 2026-12-17T00:55:56Z
+task: Checking main CI, live site and site health
 
-- 2026-12-16T23:57:00Z Checks done, run log written
+- 2026-12-17T00:55:56Z Started the run
