@@ -389,3 +389,8 @@ finished: 2026-12-17T11:10:58Z
 started: 2026-12-17T11:11:30Z
 finished: 2026-12-17T11:11:30Z
 - Still 10 open lesson-writer PRs (#532 #506 #501 #499 #495 #492 #489 #487 #486 #484), the limit. Only CHANGES NEEDED is QA on #484, superseded by merged #396. Nothing to fix; waiting on merges.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T11:12:01Z
+finished: 2026-12-17T11:12:01Z
+- Still 10 open lesson-writer PRs (#532 #506 #501 #499 #495 #492 #489 #487 #486 #484), the limit. Only #484 is superseded by merged #396; nothing to fix. Waiting on merges.
