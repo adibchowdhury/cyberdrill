@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-17T08:55:38Z
-updated: 2026-12-17T08:56:00Z
-finished: 2026-12-17T08:56:00Z
-task: Health check done: main green, live site unreachable; webgl-constants licence recorded (MIT)
+# [site-health] working
+started: 2026-12-17T09:55:30Z
+updated: 2026-12-17T09:55:30Z
+task: Checking main CI, live site and repo health
 
-- 2026-12-17T08:56:00Z Run complete
+- 2026-12-17T09:55:30Z Started the run
