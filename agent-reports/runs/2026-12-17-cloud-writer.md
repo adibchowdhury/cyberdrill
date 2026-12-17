@@ -14,3 +14,10 @@ finished: 2026-12-17T01:32:29Z
 - Module 36 File Shares and Block Storage: https://github.com/adibchowdhury/cyberdrill/pull/372
 - Module 37 Storage Security and Encryption: https://github.com/adibchowdhury/cyberdrill/pull/373
 - No feedback to fix, no open requests. No diagrams in these three; none went wrong.
+
+# [cloud-writer] 2026-12-17 did work
+started: 2026-12-17T02:25:40Z
+finished: 2026-12-17T02:28:36Z
+- Fixed technical-reviewer feedback on #371 (module 47 -> 40 reference), pushed 311ac59
+- Opened #385: Cloud module 38 (lint, diagrams, build pass)
+- Stopped after two tasks: no other feedback or requests; module 39 left for next run
