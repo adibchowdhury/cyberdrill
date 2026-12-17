@@ -95,3 +95,9 @@ started: 2026-12-17T13:10:47Z
 finished: 2026-12-17T13:10:47Z
 - All 65 curriculum modules have lesson files; no open linux-writer pull requests or requests. Not Sunday, so no lesson edits.
 - Note: the backlog design item is still unticked although the curriculum is merged; left as is (owner/secretary).
+
+# [linux-writer] 2026-12-17 nothing to do
+started: 2026-12-17T14:10:55Z
+finished: 2026-12-17T14:10:55Z
+- All 65 modules have lesson files; every launch module has a diagram; path status is available.
+- No open linux-writer pull requests, no open requests to me, no Linux visuals backlog items; not a Sunday, so no editing pass.
