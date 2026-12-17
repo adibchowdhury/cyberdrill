@@ -785,4 +785,147 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "antivirus-and-endpoint-detection-and-response",
+    slug: "triage-an-endpoint-alert",
+    ticket: {
+      id: "INC-4014",
+      title: "Triage an Endpoint Alert",
+      priority: "High",
+      from: "SOC Queue (auto-generated), reviewed by Aisha Rahman",
+      request:
+        "The EDR flagged an unusual process on a sales laptop. Read the alert and process tree, decide whether it is malicious, contain the host if needed, and record what you checked.",
+      requirements: [
+        "Use the evidence on this page: the alert, the process tree and the endpoint context.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "alert",
+        title: "EDR alert",
+        kind: "log",
+        body:
+          "Alert: Suspicious PowerShell launched by Office application\nSeverity: Medium\nHost: SAL-LT-07 (sales laptop)   User: sam.okoye\nTime (UTC): 09:12:41\nProcess: powershell.exe   Parent: WINWORD.EXE\nCommand line: powershell.exe -nop -w hidden -enc SQBFAFgA...\nTechnique: T1059.001 PowerShell\nAction taken by the agent: none (detect only)",
+      },
+      {
+        id: "tree",
+        title: "Process tree for SAL-LT-07",
+        kind: "log",
+        body:
+          "explorer.exe\n └─ WINWORD.EXE  \"Quote_Q4.docm\"\n     └─ powershell.exe -nop -w hidden -enc SQBFAFgA...\n         └─ rundll32.exe  C:\\Users\\sam.okoye\\AppData\\Local\\Temp\\x.dll\n             └─ connection to 203.0.113.23:443 (first time seen in this company)",
+      },
+      {
+        id: "context",
+        title: "Endpoint context",
+        kind: "table",
+        body:
+          "Item | Detail\nUser role | Sales; no administrator tasks, no change ticket open for this laptop\nFile source | Quote_Q4.docm arrived by email from an outside sender 8 minutes earlier\nx.dll | Unsigned; created 09:12:44; seen on no other machine\nAgent state | Healthy, tamper protection on\nOther devices | 3 other staff received the same email",
+      },
+    ],
+    parts: [
+      {
+        id: "suspicious",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which details in the process tree make this alert suspicious? Choose all that apply.",
+        options: [
+          { id: "parent", label: "A Word document started a PowerShell process" },
+          { id: "cmd", label: "The command line is encoded and hides its window (-enc, -w hidden)" },
+          { id: "path", label: "A DLL in a user's Temp folder was run by rundll32.exe" },
+          { id: "outbound", label: "The DLL's process made an outbound connection to an address never seen before" },
+          { id: "severity", label: "The alert's severity label is Medium" },
+          { id: "explorer", label: "explorer.exe is at the top of the tree" },
+        ],
+        answer: ["parent", "cmd", "path", "outbound"],
+        explanation:
+          "Lesson 3: an Office program should not spawn a shell, an encoded hidden command line and a library run from a Temp folder are classic signs, and a first-time outbound connection completes the staging pattern. The severity label is not evidence (a Medium alert can start a serious attack), and explorer.exe starting Word is normal.",
+      },
+      {
+        id: "decision",
+        kind: "single",
+        lesson: 3,
+        prompt: "Using the evidence and the context, what is your decision?",
+        options: [
+          { id: "tp", label: "True positive: real malicious activity. Escalate and contain." },
+          { id: "fp", label: "False positive: the user is in sales, so a macro document is normal." },
+          { id: "btp", label: "Benign true positive: an authorised test. Close the alert." },
+          { id: "wait", label: "Wait to see whether the alert repeats before deciding." },
+        ],
+        answer: "tp",
+        explanation:
+          "Lesson 3: the chain from an emailed document to hidden encoded PowerShell, an unsigned DLL in Temp and a new outbound connection is a true positive. There is no change ticket or test to make it benign, and context here (an outside email, three other recipients) points the other way.",
+      },
+      {
+        id: "notes",
+        kind: "table",
+        lesson: 3,
+        prompt: "Complete the triage note: for each field, pick the entry that belongs in it.",
+        columns: ["Entry"],
+        rows: [
+          { id: "decision", label: "Decision", cells: [{ id: "decision", column: "Entry" }] },
+          { id: "evidence", label: "Evidence", cells: [{ id: "evidence", column: "Entry" }] },
+          { id: "next", label: "Next", cells: [{ id: "next", column: "Entry" }] },
+        ],
+        options: [
+          { id: "tp", label: "True positive" },
+          { id: "chain", label: "Word to hidden encoded PowerShell to Temp DLL to outbound 443" },
+          { id: "isolate", label: "Isolate host, preserve evidence, notify the incident lead" },
+          { id: "sev", label: "Severity was Medium" },
+          { id: "close", label: "Close as noise" },
+        ],
+        answer: { decision: "tp", evidence: "chain", next: "isolate" },
+        explanation:
+          "Lesson 3: the decision and the evidence are the deliverable. Record what you checked as a chain, not the severity label, and say the next step so the incident lead can pick it up.",
+      },
+      {
+        id: "containment",
+        kind: "single",
+        lesson: 4,
+        prompt: "The agent only detected. What should you do to the laptop first?",
+        options: [
+          { id: "a", label: "Isolate it in the EDR console so it keeps its link to the EDR service but cannot reach other systems." },
+          { id: "b", label: "Power it off and reimage it straight away." },
+          { id: "c", label: "Ask Sam to delete the document and keep working." },
+          { id: "d", label: "Run a full antivirus scan and, if clean, leave the laptop online." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: isolation stops the attacker reaching out or moving sideways while you can still investigate. Powering off or reimaging destroys memory and other volatile evidence, and a clean scan does not undo what has already run.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put these evidence steps in order, following the order of volatility and the lesson's guidance.",
+        items: [
+          { id: "package", label: "Pull the EDR investigation package (processes, connections, autoruns, event logs) and record its hash" },
+          { id: "isolate", label: "Isolate the host in the EDR console" },
+          { id: "user", label: "Reset Sam's password and revoke sessions" },
+          { id: "sweep", label: "Search other devices for the DLL hash and the outbound address" },
+          { id: "tell", label: "Tell Sam to stop using the laptop and leave it powered on" },
+        ],
+        answer: ["isolate", "tell", "package", "user", "sweep"],
+        explanation:
+          "Lesson 4: contain first, tell the user to leave the machine powered and untouched, collect volatile data through the investigation package (recording a hash for chain of custody), then deal with the account and check for the same indicators elsewhere. Three other staff got the same email, so the sweep matters.",
+      },
+      {
+        id: "tuning",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Later, a finance team's signed macro add-in, FinanceReports.xlam, causes the same \"Office spawns script host\" alert 212 times in 30 days. What is the best tuning change?",
+        options: [
+          { id: "a", label: "Exclude only that signed add-in on the Finance group's devices, with an owner, an approver and a 90-day review." },
+          { id: "b", label: "Exclude all of C:\\Users so the noise stops." },
+          { id: "c", label: "Switch the rule off for every device." },
+          { id: "d", label: "Exclude every .xlam and .docm file everywhere." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: keep exclusions as narrow as possible, name one signed binary and one group, and give every exclusion an owner, a reason, an approval and a review date. Broad exclusions such as a whole profile folder become hiding places, and tuning is meant to improve accuracy, not just cut the alert count.",
+      },
+    ],
+  },
 ];
