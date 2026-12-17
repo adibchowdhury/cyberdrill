@@ -73,7 +73,7 @@ For servers that you run as VMs, a replication service keeps a ready copy of the
 
 ### Key ideas
 - **Azure Site Recovery (ASR)** replicates Azure VMs to another Azure region (and on-premises servers to Azure). It copies disk changes continuously into storage in the target region. The target VMs do not run until failover, so you pay mainly for storage and the replication service, not for compute.
-- ASR creates **recovery points**: **crash-consistent** points about every 5 minutes, and **app-consistent** points on a schedule you set (the default policy takes one every hour). The RPO is how old the recovery point you choose is. The default retention is 24 hours.
+- ASR creates **recovery points**: **crash-consistent** points about every 5 minutes, and **app-consistent** points on a schedule you set (the default Azure-to-Azure policy takes one every 4 hours). The RPO is how old the recovery point you choose is. The default retention is 24 hours.
 - ASR needs a **Recovery Services vault** in the target region, a target resource group and virtual network, and cache storage in the source region. Plan the target network, with address ranges that match what the application expects.
 - A **recovery plan** groups machines and orders them: for example the database first, then the application servers, then the web servers, with manual steps or scripts in between.
 - **AWS Elastic Disaster Recovery (DRS)** installs an agent on each source server, replicates block by block to a low-cost **staging area** in the target region and launches recovery instances from it at failover. It can reach an RPO of seconds and an RTO of minutes.
