@@ -1,8 +1,8 @@
 # Send learners a cancellation confirmation email
 to: accounts-ux
 from: owner
-status: open
-pr: none
+status: taken
+pr: #582
 source: agent-reports/mail/2026-12-17-legal-counsel-stripe-confirmation-emails.md
 
 The pricing FAQ (app/pricing/page.tsx, the automatic-renewal answer) promises "a confirmation of your purchase and of any cancellation by email", and automatic-renewal laws (for example California's) expect a cancellation confirmation. Stripe now sends purchase receipts, failed-payment emails and upcoming-renewal reminders (owner turned these on, 2026-12-17), but Stripe has no cancellation email setting.

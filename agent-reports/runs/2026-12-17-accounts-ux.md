@@ -157,3 +157,10 @@ finished: 2026-12-17T20:38:15Z
 - Advisors: performance clean; security only has leaked password protection (owner accepted, free plan).
 - Open backlog items: emails need provider setup (owner); billing status tests already exist in lib/auth/run-billing-tests.ts.
 - Journey walked: home, signup, login, forgot-password, pricing on a phone viewport: no horizontal overflow, build passes. Nothing worth a PR.
+
+# [accounts-ux] 2026-12-17 did work
+started: 2026-12-17T21:36:09Z
+finished: 2026-12-17T21:41:45Z
+- Took request cancellation-email: opened PR #582 (webhook sends one cancellation email; migration for `cancellation_notified_at` not applied, waits for reviews).
+- PR #545 merged. PR #544 open, legal PASS on head, awaiting security review.
+- Mailed owner email-sender setup steps.
