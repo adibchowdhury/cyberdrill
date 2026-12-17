@@ -1,8 +1,7 @@
-[qa-reviewer] verdict: PASS
-commit: 9773f7d426558eae68167c9c2aff3b0ebe3cad8d
+[qa-reviewer] verdict: CHANGES NEEDED
+commit: 7458c72cc76448b015a292fce3ec46e683e109e7
 
-- CI "Lint, test and build" passed on this commit.
-- Rules: title starts with the agent name, branch `agent/network-writer/net-61-iac-and-apis`, base main, one task, description has Task / What changed / Unsure about. Only file changed is `content/lessons/network-engineering/61-infrastructure-as-code-and-apis.md` (allowed for the author).
-- Lesson markdown: single `# Module` heading, five `## Lesson` headings, code fences balanced, no `{{visual}}` ids used.
-- No code or accessibility changes. Factual points in "Unsure about" are for the technical reviewer.
-- Note for the manager: another open PR (426) covers the same module and the same file; merge only one and leave the other for its author to close.
+- CI "Lint, test and build" passed. Base main, title and branch follow the pattern, only `content/lessons/network-engineering/61-infrastructure-as-code-and-apis.md` changes (allowed).
+- Mechanical lesson checks on this head pass: one `# Module 61` heading (a `# ` line inside a code fence in 61 is a shell comment), five `## Lesson` headings whose numbers and titles match `network-engineering.json`, every lesson has Key ideas / In practice / Common mistakes / Key terms, code fences balanced, no `{{visual}}` ids. The file is byte-identical to the one I passed on the earlier commit.
+- **Problem: the pull request no longer matches what it says.** Module 61 is already on `main` (merged earlier, #426 era), so this branch does not add a file: it replaces the merged lesson with a different, wholesale-rewritten text (about 130-170 lines changed). The description still says "Adds ... all five lessons", and the only commit message is "restore reviewed lesson text". A reader of the description would think nothing on `main` changes.
+- Needed from the author: either close this pull request if the merged text on `main` is the one to keep, or update the description so Task says this replaces module 61's merged text and why (for example that `main` holds an unreviewed version), and say which text the technical reviewer passed. The reviewers' earlier PASS verdicts were for the old head; the technical reviewer should re-check that this text is the one they fact-checked. This is a rule/scope finding, not a content bug.
