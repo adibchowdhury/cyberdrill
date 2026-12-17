@@ -3052,7 +3052,7 @@
             "slug": "give-remote-staff-a-desktop",
             "title": "Give Remote Staff a Desktop",
             "scenario": "Staff need to reach a work desktop from home. Deploy Remote Desktop Services securely.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -740,6 +740,20 @@ export type PkiCertificate = {
   issuer: string;
 };
 
+// Remote Desktop Services on one deployment: its servers and their roles, the certificates the server holds and which
+// role each is bound to, the gateway settings, session collections with who may connect, and per-user or per-device licensing.
+export type RdsState = {
+  deployment: null | { broker: string; servers: Array<{ name: string; roles: string[] }> };
+  // Short names of the computers the deployment can reach.
+  knownServers: string[];
+  certificates: Array<{ thumbprint: string; subject: string; issuer: string; external: boolean }>;
+  bound: Array<{ role: string; thumbprint: string }>;
+  gateway: null | { server: string; externalFqdn: string; mode: "Custom" | "Automatic" | "DoNotUse"; logonMethod: string; useCachedCredentials: boolean; bypassLocal: boolean };
+  collections: Array<{ name: string; sessionHosts: string[]; userGroups: string[] }>;
+  licensing: null | { server: string; mode: "PerUser" | "PerDevice" | "NotConfigured" };
+  gatewayTested: boolean;
+};
+
 // Active Directory Certificate Services on one server: the certification authority once it is configured, the
 // templates that exist in the forest, the ones this CA issues, the certificates it has issued to this computer,
 // and whether a CRL has been published since the CA was installed.
@@ -843,6 +857,7 @@ export type MachineState = {
   dhcp?: DhcpState;
   fileServices?: FileServicesState;
   pki?: PkiState;
+  rds?: RdsState;
 };
 
 export type FsCreate = {
