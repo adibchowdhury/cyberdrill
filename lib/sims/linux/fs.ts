@@ -101,16 +101,58 @@ export function linkCount(state: MachineState, path: string, node: FsNode) {
   return 1;
 }
 
-/** Whether the current user can read (list) a directory. */
-export function canRead(state: MachineState, node: FsNode) {
-  if (state.user === "root") return true;
-  return node.owner === state.user ? (node.mode & 0o400) !== 0 : (node.mode & 0o004) !== 0;
+/** The names of every group a user belongs to: the primary group from /etc/passwd and each group that lists the user. */
+export function groupsOfUser(state: MachineState, user: string): string[] {
+  const rows = (path: string) => {
+    const node = state.nodes[path];
+    return node?.type === "file" ? node.content.split("\n").filter(Boolean).map((line) => line.split(":")) : [];
+  };
+  const primary = rows("/etc/passwd").find((fields) => fields[0] === user)?.[3];
+  return rows("/etc/group")
+    .filter((fields) => (primary !== undefined && fields[2] === primary) || (fields[3] ?? "").split(",").includes(user))
+    .map((fields) => fields[0]);
 }
 
-/** Whether the current user can create or remove entries in a directory. */
+/** Whether the current user holds a permission (4 read, 2 write, 1 execute) on a node. The owner class wins, then the group class, then other. */
+export function permits(state: MachineState, node: FsNode, bit: 4 | 2 | 1) {
+  if (state.user === "root") return bit !== 1 || node.type === "dir" || (node.mode & 0o111) !== 0;
+  const shift = node.owner === state.user ? 6 : groupsOfUser(state, state.user).includes(node.group) ? 3 : 0;
+  return ((node.mode >> shift) & bit) !== 0;
+}
+
+/** Whether the current user can read a file or list a directory. */
+export function canRead(state: MachineState, node: FsNode) {
+  return permits(state, node, 4);
+}
+
+/** Whether the current user can create or remove entries in a directory (write and execute on it). */
 export function canWriteDir(state: MachineState, node: FsNode) {
-  if (state.user === "root") return true;
-  return node.owner === state.user ? (node.mode & 0o200) !== 0 : (node.mode & 0o002) !== 0;
+  return permits(state, node, 2) && permits(state, node, 1);
+}
+
+/** The first directory on the way to a path that the current user may not enter (no execute permission), or null. */
+export function blockedAt(state: MachineState, path: string): string | null {
+  if (state.user === "root") return null;
+  const parts = normalize(path).split("/").filter(Boolean);
+  let current = "";
+  for (let i = 0; i < parts.length; i += 1) {
+    const dir = current || "/";
+    const node = state.nodes[dir];
+    if (node?.type === "dir" && !permits(state, node, 1)) return dir;
+    current += `/${parts[i]}`;
+  }
+  return null;
+}
+
+/** Owner, group and extra mode bits for a new entry: it takes the directory's group when the directory has the setgid bit. */
+export function newEntry(state: MachineState, parent: FsNode | undefined, type: "dir" | "other") {
+  const inherit = !!parent && (parent.mode & 0o2000) !== 0;
+  return { owner: state.user, group: inherit ? parent.group : state.user, extra: inherit && type === "dir" ? 0o2000 : 0 };
+}
+
+/** Whether the sticky bit on a directory stops the current user removing an entry. */
+export function stickyBlocks(state: MachineState, parent: FsNode | undefined, node: FsNode) {
+  return !!parent && (parent.mode & 0o1000) !== 0 && state.user !== "root" && node.owner !== state.user && parent.owner !== state.user;
 }
 
 export function readFile(state: MachineState, path: string) {
@@ -211,7 +253,7 @@ const USR_BIN = [
   "apropos", "awk", "cut", "tee", "uniq", "bash", "cat", "cp", "date", "dd", "df", "diff", "dirname", "du", "env", "find", "grep", "head", "hostname", "id", "less", "ln",
   "ls", "man", "mkdir", "mv", "nproc", "printenv", "readlink", "realpath", "rm", "rmdir", "sed", "sh", "sort", "ssh", "tail", "touch", "tr",
   "tree", "tty", "uname", "uptime", "wc", "whatis", "whereis", "which", "who", "whoami",
-  "sudo", "groups", "getent", "passwd", "chage", "gpasswd",
+  "sudo", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
 ];
 
 export const OS_RELEASE = `PRETTY_NAME="Ubuntu 24.04.1 LTS"

@@ -798,7 +798,7 @@
             "slug": "secure-a-shared-team-directory",
             "title": "Secure a Shared Team Directory",
             "scenario": "Finance data is readable by everyone. Lock it down to the right group.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

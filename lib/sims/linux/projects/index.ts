@@ -7,9 +7,10 @@ import { findTheNoisiestHostsInALog } from "./find-the-noisiest-hosts-in-a-log";
 import { organiseASharedProjectFolder } from "./organise-a-shared-project-folder";
 import { learnAnUnfamiliarToolFromItsDocumentation } from "./learn-an-unfamiliar-tool-from-its-documentation";
 import { onboardAndOffboardStaffAccounts } from "./onboard-and-offboard-staff-accounts";
+import { secureASharedTeamDirectory } from "./secure-a-shared-team-directory";
 import type { LinuxProject } from "./types";
 
-export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts];
+export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory];
 
 export function findLinuxProject(path: string, module: string, project: string) {
   if (path !== "linux-administration") return null;
