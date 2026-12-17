@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-17T01:35:38Z
-updated: 2026-12-17T01:36:09Z
-finished: 2026-12-17T01:36:09Z
-task: Ticked progress-sync backlog item (PR #374)
+# [accounts-ux] working
+started: 2026-12-17T02:35:55Z
+updated: 2026-12-17T02:35:55Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T01:36:09Z Done
+- 2026-12-17T02:35:55Z Started the run
