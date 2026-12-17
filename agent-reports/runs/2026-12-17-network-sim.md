@@ -86,3 +86,13 @@ finished: 2026-12-17T07:13:06Z
 - Checked #462, #466, #471: all clean, no CHANGES NEEDED, no rebase needed.
 - Module 8 scenario lab (Document What the Firewall Must Allow): https://github.com/adibchowdhury/cyberdrill/pull/485
 - Stopped after one task; modules 9 onward wait on open PRs / next run.
+
+# [network-sim] 2026-12-17 did work
+started: 2026-12-17T07:13:31Z
+finished: 2026-12-17T07:26:24Z
+- Checked my open PRs (#462, #466, #471, #485): no CHANGES NEEDED reviews and none conflict with main, so nothing to rebase or fix.
+- Module 9 DNS: simulation "Fix Name Resolution for an Office" (PowerShell client, Windows DNS server, forwarder, missing A record, stale client cache). PR https://github.com/adibchowdhury/cyberdrill/pull/488
+- Module 10 DHCP: simulation "Get a New Floor Its Addresses" (client, Windows DHCP server, Cisco router relay). PR https://github.com/adibchowdhury/cyberdrill/pull/494
+- Stopped at two tasks: each is a new lab with its own command set. Module 11 (NAT and PAT) is next run.
+- Both PRs touch the same shared lines (types.ts, engine.ts, persistence.ts, network-lab.tsx, projects/index.ts), so the second to merge will need a rebase; I will do it next run.
+- Nothing for the owner.
