@@ -57,3 +57,12 @@ finished: 2026-12-17T08:42:44Z
 - Left for next run: #452 (CI still pending), #491, #492, #493, #495, #498, #499, #501, #502, #503, #504, #506, #507, #509, #512, #515.
 - Microsoft Learn was not reachable from this session, so checks used prior knowledge of official docs; noted in the reviews.
 - No requests filed.
+
+# [technical-reviewer] 2026-12-17 did work
+started: 2026-12-17T09:40:37Z
+finished: 2026-12-17T09:42:44Z
+- Reviewed 6 lesson PRs (cap). PASS: #491, #492, #493, #498. CHANGES NEEDED: #489 (re-review: earlier fixes confirmed, but Get-WsusComputer -IncludeRelatedComputers is not a real parameter), #495 (setspn -X is domain-level; needs -F for the forest).
+- Skipped #452: no CI run reported and the branch conflicts with main (merge state dirty).
+- Left for next run: #499, #501, #502, #503, #504, #506, #507, #509, #512, #515, #524, #526, #528, #529.
+- Microsoft Learn was not reachable (host not allowed), so facts were checked from knowledge; the #489 finding says so.
+- No requests filed.
