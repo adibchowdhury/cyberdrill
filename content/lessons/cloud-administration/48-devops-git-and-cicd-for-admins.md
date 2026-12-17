@@ -17,7 +17,7 @@ Git records every change to a set of files, who made it and why. It is the base 
 - Git is not a backup of production. It records what you meant to deploy.
 
 ### In practice
-- Start a repository for the infrastructure code and make a first commit:
+- Start a repository for the infrastructure code and make a first commit. Pushing straight to `main` is fine only for this first commit in a new, empty repository; from the next change on, use a branch (lesson 2):
 
 ```bash
 git clone https://github.com/contoso/infra.git
@@ -124,12 +124,13 @@ A pipeline is a set of automatic steps that runs when something happens in the r
 
 ### In practice
 - A pipeline for a Bicep repo runs three jobs in order. Validate runs on every PR. Deploy to test runs when the PR merges to `main`. Deploy to production waits for an approval.
+- Each environment has a `.bicepparam` file whose first line is `using main.bicep`, naming the template it fills in. Pass it to the CLI without an `@` prefix (the `@` form is for JSON parameter files).
 - The core commands in the validate job:
 
 ```bash
 az bicep build --file main.bicep
-az deployment group validate --resource-group rg-test --template-file main.bicep --parameters @test.bicepparam
-az deployment group what-if --resource-group rg-test --template-file main.bicep --parameters @test.bicepparam
+az deployment group validate --resource-group rg-test --template-file main.bicep --parameters test.bicepparam
+az deployment group what-if --resource-group rg-test --template-file main.bicep --parameters test.bicepparam
 ```
 
 - Read the what-if output in the log. It lists each resource as create, modify or delete, so a reviewer can see a delete before it happens.
@@ -154,7 +155,7 @@ The two tools you will meet most are GitHub Actions and Azure Pipelines. They ha
 ### Key ideas
 - **GitHub Actions** workflows are YAML files in `.github/workflows/`. Each has `on:` (the triggers), `jobs:` and `steps:`. A step runs a shell command (`run:`) or a reusable **action** (`uses:`).
 - **Azure Pipelines** uses a YAML file, often `azure-pipelines.yml`, with `trigger:`, `stages:`, `jobs:` and `steps:`. It connects to Azure with a **service connection**.
-- Both need an identity to sign in to Azure. The best option is **workload identity federation** (OpenID Connect, OIDC): the pipeline proves who it is with a short-lived token, so no secret is stored. Create an app registration or managed identity, add a **federated credential** that names your repo and branch or environment, and give it a role on the resource group (module 11).
+- Both need an identity to sign in to Azure. The best option is **workload identity federation** (OpenID Connect, OIDC): the pipeline proves who it is with a short-lived token, so no secret is stored. Create an app registration or managed identity, add a **federated credential** that names your repo and the trigger it accepts (a branch, an environment, or `pull_request` for jobs that run on pull requests), and give it a role on the resource group (module 11).
 - On AWS, a workflow signs in by assuming an IAM role through OIDC, with the `aws-actions/configure-aws-credentials` action.
 - Pin actions and tasks to a version, because they run with your pipeline's access. Prefer actions from the provider, and read others before you use them.
 - Give the pipeline's identity the least privilege it needs and scope it to the resource group, not the subscription.
@@ -190,7 +191,7 @@ jobs:
           az deployment group what-if \
             --resource-group rg-test \
             --template-file main.bicep \
-            --parameters @test.bicepparam
+            --parameters test.bicepparam
 
   deploy-test:
     if: github.ref == 'refs/heads/main'
@@ -209,7 +210,7 @@ jobs:
           az deployment group create \
             --resource-group rg-test \
             --template-file main.bicep \
-            --parameters @test.bicepparam
+            --parameters test.bicepparam
 ```
 
 - The same idea in Azure Pipelines:
@@ -233,7 +234,7 @@ steps:
         az deployment group what-if \
           --resource-group rg-test \
           --template-file main.bicep \
-          --parameters @test.bicepparam
+          --parameters test.bicepparam
 ```
 
 - The `AZURE_CLIENT_ID`, tenant and subscription IDs are identifiers, not secrets, so they can be variables. There is no password anywhere.
@@ -268,7 +269,7 @@ The last two controls are who must approve a deployment and where the secrets li
 - Add the approval to a GitHub environment:
   1. Open the repository and go to Settings, then Environments, then New environment, and name it `production`.
   2. Under Required reviewers, add the change approvers group, and tick Prevent self-review.
-  3. Under Deployment branches, choose Selected branches and add `main`.
+  3. Under Deployment branches, choose Selected branches and tags and add `main`.
 - Use the environment in the production job so it waits:
 
 ```yaml
@@ -283,7 +284,7 @@ The last two controls are who must approve a deployment and where the secrets li
           client-id: ${{ vars.AZURE_CLIENT_ID_PROD }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID_PROD }}
-      - run: az deployment group create --resource-group rg-prod --template-file main.bicep --parameters @prod.bicepparam
+      - run: az deployment group create --resource-group rg-prod --template-file main.bicep --parameters prod.bicepparam
 ```
 
 - Run one change end to end for the ticket: create a branch, edit the template, open a PR, check the what-if result, get the PR approved, merge, watch the test deployment, approve production, and check the resource in the portal and the run log.
