@@ -11,7 +11,9 @@ const LESSON_TITLE = "User mode vs kernel mode";
 
 test("path page opens from the path list", async ({ page }) => {
   await page.goto("/path");
-  await page.locator(`a[href="${PATH_URL}"]`).first().click();
+  // Each path is a rack: selecting it opens a panel with the link into the path.
+  await page.getByRole("button", { name: /Windows Administration/ }).first().click();
+  await page.getByRole("dialog").locator(`a[href="${PATH_URL}"]`).click();
   await expect(page).toHaveURL(new RegExp(`${PATH_URL}$`));
   await expect(page.locator("h1").first()).toBeVisible();
 });
