@@ -187,8 +187,10 @@ az keyvault key rotation-policy update --vault-name kv-payroll-prod \
 aws secretsmanager rotate-secret --secret-id prod/payroll/db \
   --rotation-lambda-arn arn:aws:lambda:eu-west-2:111122223333:function:rotate-db \
   --rotation-rules AutomaticallyAfterDays=30
-aws kms enable-key-rotation --key-id alias/payroll-data
+aws kms enable-key-rotation --key-id 1234abcd-12ab-34cd-56ef-1234567890ab
 ```
+
+`enable-key-rotation` takes the key ID or the full key ARN, not an alias name such as `alias/payroll-data`. Look the ID up first with `aws kms describe-key --key-id alias/payroll-data`, which does accept an alias.
 
 ### Common mistakes
 - Rotating the secret in the vault but not updating the database or API that must accept the new value.
