@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-17T15:57:28Z
-updated: 2026-12-17T15:57:28Z
-finished: 2026-12-17T15:57:28Z
-task: Health check done: main green, live site unreachable
+# [site-health] working
+started: 2026-12-17T16:55:41Z
+updated: 2026-12-17T16:55:41Z
+task: Checking main CI, live site and links
 
-- 2026-12-17T15:57:28Z Run complete
+- 2026-12-17T16:55:41Z Started the run
