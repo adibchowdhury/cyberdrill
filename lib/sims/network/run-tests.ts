@@ -985,4 +985,190 @@ test("the DHCP project is registered and its tasks point at real lessons", () =>
   assert.equal(findNetworkProject("network-engineering", "dns", "get-a-new-floor-its-addresses"), null);
 });
 
+// ---------------------------------------------------------------- module 11: NAT lab
+
+const natProject = findNetworkProject("network-engineering", "nat-and-pat", "publish-an-internal-server-safely")!;
+const natDone = (state: MachineState) => natProject.tasks.filter((task) => task.check(state)).map((task) => task.id);
+const natStart = () => createMachine("nat");
+const gw = (lines: string[], start: MachineState = natStart()) => run("gw1", lines, start);
+const mark = ["enable", "conf t", "int gi0/0", "ip nat inside", "exit", "int gi0/1", "ip nat outside", "exit"];
+const PAT = ["access-list 1 permit 192.168.10.0 0.0.0.255", "ip nat inside source list 1 interface gi0/1 overload"];
+const FORWARD = "ip nat inside source static tcp 192.168.10.20 443 203.0.113.2 443";
+
+test("GW1 prompts and IOS-style errors", () => {
+  assert.equal(prompt(natStart(), "gw1"), "GW1>");
+  assert.equal(prompt(gw(["enable", "conf t"]).state, "gw1"), "GW1(config)#");
+  assert.equal(prompt(gw(["enable", "conf t", "interface gigabitethernet0/0"]).state, "gw1"), "GW1(config-if)#");
+  assert.equal(prompt(natStart(), "pc-a"), "PS C:\\Users\\ana>");
+  assert.equal(prompt(natStart(), "remote-pc"), "PS C:\\Users\\guest>");
+  assert.match(gw(["configure terminal"]).out, /Invalid input detected/, "needs enable first");
+  assert.match(gw(["enable", "conf t", "ip nat outside"]).out, /Invalid input detected/, "ip nat outside is an interface command");
+  assert.match(gw(["enable", "conf t", "int gi0/5"]).out, /Invalid input detected/);
+  assert.equal(gw(["enable", "conf t", "ip nat inside source"]).out, "% Incomplete command.\n");
+  assert.match(gw(["enable", "conf t", "access-list 1 permit 192.168.10.0 0.0.0.300"]).out, /Invalid input detected/);
+  assert.match(gw(["enable", "conf t", "ip nat inside source list 1 interface gi0/1 overload"]).out, /^$/);
+});
+
+test("interfaces and rules show in the running configuration", () => {
+  const state = gw([...mark, ...PAT, FORWARD, "end"]).state;
+  const config = gw(["show running-config"], state).out;
+  assert.match(config, /interface GigabitEthernet0\/0\n ip address 192\.168\.10\.1 255\.255\.255\.0\n ip nat inside/);
+  assert.match(config, /ip nat outside/);
+  assert.match(config, /ip nat inside source list 1 interface GigabitEthernet0\/1 overload/);
+  assert.match(config, /ip nat inside source static tcp 192\.168\.10\.20 443 203\.0\.113\.2 443/);
+  assert.match(config, /access-list 1 permit 192\.168\.10\.0 0\.0\.0\.255/);
+  assert.match(gw(["show access-lists"], state).out, /10 permit 192\.168\.10\.0, wildcard bits 0\.0\.0\.255/);
+  // The same line twice does not stack, and the `no` form removes it.
+  const twice = gw([...mark, FORWARD, FORWARD, "end"]).state;
+  assert.equal(twice.nat!.rules.length, 1);
+  assert.equal(gw(["conf t", `no ${FORWARD}`], twice).state.nat!.rules.length, 0);
+});
+
+test("nothing is translated until interfaces are marked and a rule matches", () => {
+  const start = natStart();
+  const timedOut = run("pc-a", ["ping 198.51.100.10"], start);
+  assert.equal(timedOut.code, 1);
+  assert.match(timedOut.out, /Request timed out/);
+  // Rules without inside and outside marks do nothing.
+  const unmarked = gw(["enable", "conf t", ...PAT, "end"]).state;
+  assert.equal(run("pc-a", ["ping 198.51.100.10"], unmarked).code, 1);
+  // Marks without a rule do nothing either, and the router counts the misses.
+  const marked = gw([...mark, "end"]).state;
+  const miss = run("pc-a", ["ping 198.51.100.10"], marked);
+  assert.equal(miss.code, 1);
+  assert.equal(miss.state.nat!.misses, 4);
+  assert.match(gw(["show ip nat statistics"], miss.state).out, /Hits: 0  Misses: 4/);
+  // Inside and outside the wrong way round does nothing.
+  const swapped = gw(["enable", "conf t", "int gi0/0", "ip nat outside", "exit", "int gi0/1", "ip nat inside", "exit", ...PAT, "end"]).state;
+  assert.equal(run("pc-a", ["ping 198.51.100.10"], swapped).code, 1);
+});
+
+test("PAT lets every inside host out and shows port-based translations", () => {
+  const state = gw([...mark, ...PAT, "end"]).state;
+  const a = run("pc-a", ["ping 198.51.100.10"], state);
+  assert.equal(a.code, 0);
+  assert.match(a.out, /Reply from 198\.51\.100\.10: bytes=32 time=18ms TTL=116/);
+  const b = run("pc-b", ["ping 198.51.100.10", "Test-NetConnection 198.51.100.10 -Port 443"], a.state);
+  assert.equal(b.code, 0);
+  assert.match(b.out, /TcpTestSucceeded\s+: True/);
+  const table = gw(["show ip nat translations"], b.state).out;
+  assert.match(table, /^Pro\s+Inside global\s+Inside local\s+Outside local\s+Outside global/);
+  assert.match(table, /icmp\s+203\.0\.113\.2:1\s+192\.168\.10\.50:1\s+198\.51\.100\.10:1\s+198\.51\.100\.10:1/);
+  assert.match(table, /icmp\s+203\.0\.113\.2:2\s+192\.168\.10\.51:2/);
+  assert.match(table, /tcp\s+203\.0\.113\.2:\d+\s+192\.168\.10\.51:\d+\s+198\.51\.100\.10:443/);
+  const stats = gw(["show ip nat statistics"], b.state).out;
+  assert.match(stats, /Outside interfaces:\n  GigabitEthernet0\/1\nInside interfaces:\n  GigabitEthernet0\/0/);
+  assert.match(stats, /\[Id: 1\] access-list 1 interface GigabitEthernet0\/1 refcount 3/);
+  // The inside host still reaches things inside, and an internet host cannot ping a private address.
+  assert.equal(run("pc-a", ["ping 192.168.10.20"], state).code, 0);
+  assert.equal(run("remote-pc", ["ping 192.168.10.20"], state).code, 1);
+});
+
+test("a too-narrow wildcard mask leaves some hosts untranslated", () => {
+  const narrow = gw([...mark, "access-list 1 permit 192.168.10.0 0.0.0.31", "ip nat inside source list 1 interface gi0/1 overload", "end"]).state;
+  assert.equal(run("pc-a", ["ping 198.51.100.10"], narrow).code, 1, "192.168.10.50 is outside 192.168.10.0/27");
+  assert.ok(!natDone(narrow).includes("pat"));
+  const anyList = gw([...mark, "access-list 1 permit any", "ip nat inside source list 1 interface gi0/1 overload", "end"]).state;
+  assert.ok(!natDone(anyList).includes("pat"), "permit any translates things outside the office network too");
+});
+
+test("without overload only one inside host can use the public address", () => {
+  const state = gw([...mark, "access-list 1 permit 192.168.10.0 0.0.0.255", "ip nat inside source list 1 interface gi0/1", "end"]).state;
+  const a = run("pc-a", ["ping 198.51.100.10"], state);
+  assert.equal(a.code, 0);
+  const b = run("pc-b", ["ping 198.51.100.10"], a.state);
+  assert.equal(b.code, 1, "the second host finds the address taken");
+  assert.ok(!natDone(b.state).includes("pat"));
+  const cleared = gw(["clear ip nat translation *"], b.state).state;
+  assert.equal(cleared.nat!.dynamic.length, 0);
+  assert.equal(run("pc-b", ["ping 198.51.100.10"], cleared).code, 0);
+});
+
+test("port forwarding publishes only the forwarded port", () => {
+  const base = gw([...mark, ...PAT, FORWARD, "end"]).state;
+  const https = run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 443"], base);
+  assert.equal(https.code, 0);
+  assert.match(https.out, /RemotePort\s+: 443/);
+  assert.match(https.out, /TcpTestSucceeded\s+: True/);
+  const rdp = run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 3389"], https.state);
+  assert.equal(rdp.code, 1);
+  assert.match(rdp.out, /WARNING: TCP connect to \(203\.0\.113\.2 : 3389\) failed/);
+  assert.match(rdp.out, /TcpTestSucceeded\s+: False/);
+  // The router answers a ping on its own address, so the failure is the port, not the address.
+  assert.match(rdp.out, /PingSucceeded\s+: True/);
+  assert.match(gw(["show ip nat translations"], rdp.state).out, /tcp\s+203\.0\.113\.2:443\s+192\.168\.10\.20:443\s+198\.51\.100\.50:\d+\s+198\.51\.100\.50:\d+/);
+  assert.match(gw(["show ip nat translations"], base).out, /tcp\s+203\.0\.113\.2:443\s+192\.168\.10\.20:443\s+---\s+---/);
+});
+
+test("the common mistakes: no inside/outside marks, a wrong target port, a whole-host mapping, a test from inside", () => {
+  const unmarked = gw(["enable", "conf t", ...PAT, FORWARD, "end"]).state;
+  assert.equal(run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 443"], unmarked).code, 1);
+  const wrongPort = gw([...mark, ...PAT, "ip nat inside source static tcp 192.168.10.20 8443 203.0.113.2 443", "end"]).state;
+  assert.equal(run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 443"], wrongPort).code, 1, "nothing listens on 8443 on WEB1");
+  // Static NAT of the whole host exposes remote desktop too.
+  const whole = gw([...mark, ...PAT, "ip nat inside source static 192.168.10.20 203.0.113.2", "end"]).state;
+  assert.equal(run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 3389"], whole).code, 0);
+  assert.ok(!natDone(whole).includes("only-https"));
+  // A public address the provider does not route to the office reaches nothing.
+  const unrouted = gw([...mark, ...PAT, "ip nat inside source static 192.168.10.20 203.0.113.10", "end"]).state;
+  assert.equal(run("remote-pc", ["Test-NetConnection 203.0.113.10 -Port 443"], unrouted).code, 1);
+  // Testing the published server from inside fails even though the rule is right.
+  const inside = gw([...mark, ...PAT, FORWARD, "end"]).state;
+  assert.equal(run("pc-a", ["Test-NetConnection 203.0.113.2 -Port 443"], inside).code, 1);
+  assert.equal(run("pc-a", ["Test-NetConnection 192.168.10.20 -Port 443"], inside).code, 0);
+});
+
+test("the NAT project is completed by configuring and then proving it, not by typing the commands in any order", () => {
+  let state = gw([...mark, ...PAT, FORWARD, "end"]).state;
+  assert.deepEqual(natDone(state), ["interfaces", "pat", "forward", "only-https"]);
+  state = run("pc-a", ["ping 198.51.100.10"], state).state;
+  state = run("pc-b", ["ping 198.51.100.10"], state).state;
+  state = run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 443", "Test-NetConnection 203.0.113.2 -Port 3389"], state).state;
+  state = gw(["show ip nat translations", "show ip nat statistics"], state).state;
+  assert.deepEqual(natDone(state), natProject.tasks.map((task) => task.id));
+});
+
+test("proof gathered before the configuration is right does not count", () => {
+  // The RDP test fails at the start too, but only counts once HTTPS is published.
+  let early = run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 3389", "Test-NetConnection 203.0.113.2 -Port 443"]).state;
+  assert.deepEqual(natDone(early), []);
+  early = gw([...mark, ...PAT, FORWARD, "end"], early).state;
+  assert.ok(!natDone(early).includes("outside-closed"));
+  assert.ok(!natDone(early).includes("outside-https"));
+  // Reading the table with nothing in it is not the inspection.
+  assert.ok(!natDone(gw(["enable", "show ip nat translations", "show ip nat statistics"]).state).includes("inspect"));
+  // A whole-host mapping next to the forward fails the "only HTTPS" task even after the tests.
+  let state = gw([...mark, ...PAT, FORWARD, "ip nat inside source static 192.168.10.20 203.0.113.10", "end"]).state;
+  state = run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 3389"], state).state;
+  assert.ok(!natDone(state).includes("outside-closed"));
+});
+
+test("PowerShell and router commands outside the lab say so", () => {
+  assert.match(run("pc-a", ["tracert 8.8.8.8"], natStart()).out, /is not recognized as the name of a cmdlet/);
+  assert.match(run("pc-a", ["ipconfig"], natStart()).out, /IPv4 Address\. \. \. \. \. \. \. \. \. \. \. : 192\.168\.10\.50/);
+  assert.match(run("remote-pc", ["ipconfig"], natStart()).out, /198\.51\.100\.50/);
+  assert.match(run("pc-a", ["Test-NetConnection foo -Port 443"], natStart()).out, /Name resolution of foo failed/);
+  assert.match(gw(["ping 192.168.10.20"]).out, /Success rate is 100 percent/);
+  assert.match(gw(["ping 192.168.10.99"]).out, /Success rate is 0 percent/);
+});
+
+test("the NAT lab survives a reload", () => {
+  let state = gw([...mark, ...PAT, FORWARD, "end"]).state;
+  state = run("pc-a", ["ping 198.51.100.10"], state).state;
+  const restored = parseNetwork(serializeNetwork(state));
+  assert.ok(restored);
+  assert.deepEqual(restored, state);
+  assert.equal(restored!.lab, "nat");
+  assert.deepEqual(natDone(restored!), natDone(state));
+  assert.equal(parseNetwork(JSON.stringify({ ...state, nat: null })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, nat: { ...state.nat, rules: "x" } })), null);
+});
+
+test("the NAT project is registered and its tasks point at real lessons", () => {
+  assert.equal(natProject.lab, "nat");
+  for (const task of natProject.tasks) assert.ok(task.lesson >= 1 && task.lesson <= 5, task.id);
+  assert.equal(new Set(natProject.tasks.map((task) => task.id)).size, natProject.tasks.length);
+  assert.deepEqual(natDone(natStart()), []);
+});
+
 console.log(`Network simulator: ${passed} tests passed.`);

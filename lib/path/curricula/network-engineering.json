@@ -510,7 +510,7 @@
             "slug": "publish-an-internal-server-safely",
             "title": "Publish an Internal Server Safely",
             "scenario": "A web server must be reachable from the internet while everything else stays private. Configure the address translation.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -48,6 +48,12 @@ export function acceptSavedNetwork(value: unknown): MachineState | null {
     if (!["pc-f3", "dhcp1", "r1"].every((id) => Array.isArray(state.history[id]))) return null;
     return { ...state, lab: "dhcp", findings: {}, layersArp: [], addresses: {} };
   }
+  if (state.lab === "nat") {
+    const nat = state.nat;
+    if (!nat || typeof nat !== "object" || !nat.roles || !nat.acls || !Array.isArray(nat.rules) || !Array.isArray(nat.dynamic) || !Array.isArray(nat.checks)) return null;
+    if (typeof nat.hits !== "number" || typeof nat.misses !== "number" || typeof nat.nextPort !== "number" || !Array.isArray(state.history["gw1"])) return null;
+    return { ...state, lab: "nat", findings: {}, layersArp: [], addresses: {} };
+  }
   if (!Array.isArray(state.history.sw1)) return null;
   const lab = state.lab === "layers" ? "layers" : "slow-flat";
   return { ...state, lab, addresses: {}, findings: state.findings && typeof state.findings === "object" ? state.findings : {}, layersArp: Array.isArray(state.layersArp) ? state.layersArp : [] };
