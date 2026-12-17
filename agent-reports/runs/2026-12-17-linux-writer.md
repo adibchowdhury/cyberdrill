@@ -64,3 +64,9 @@ finished: 2026-12-17T07:11:35Z
 ## Run 2026-12-17T07:12:09Z
 - Curriculum merged; every module has a lesson file or open PR. Open [linux-writer] PRs: #431, #445, #451. Their CHANGES NEEDED reviews name older commits; fixes are pushed and await re-review. Nothing new to do.
 - Outcome: nothing to do.
+
+# [linux-writer] 2026-12-17 nothing to do
+started: 2026-12-17T08:11:09Z
+finished: 2026-12-17T08:11:09Z
+- Curriculum merged; all 65 modules have a lesson file or open PR (#431, #445, #451). No new module to write.
+- #451 technical-review finding (restic init) already fixed in 0acce765; #431 and #445 clean and passing; waiting on re-review/merge.
