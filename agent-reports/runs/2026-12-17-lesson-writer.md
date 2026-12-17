@@ -231,3 +231,13 @@ finished: 2026-12-17T10:07:45Z
 - #484 (module 28) is already marked superseded in its description; module 28 is on main. I cannot close it: the owner or manager should.
 - Wrote Windows module 50: Disk Encryption, PR #532. Lint, test:sim, test:diagrams, build pass.
 - Stopped at three tasks. Unsure items listed in the PR.
+
+## 2026-12-17T10:08:17Z
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T10:08:17Z
+finished: 2026-12-17T10:08:17Z
+- 10 open [lesson-writer] PRs (#532, #506, #501, #499, #495, #492, #489, #487, #486, #484), the limit; waiting on merges.
+- No feedback to fix: #495 and #489 already have fix commits awaiting technical re-review. #484 QA CHANGES NEEDED is for a superseded PR (module 28 is on main).
+
+## For the owner
+- Close PR #484 (superseded by #396) to free a slot for the next module.
