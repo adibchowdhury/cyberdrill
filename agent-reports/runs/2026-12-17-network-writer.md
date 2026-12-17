@@ -60,3 +60,10 @@ finished: 2026-12-17T04:19:42Z
 - Module 62 Network Design and Capacity Planning: https://github.com/adibchowdhury/cyberdrill/pull/432
 - Lint, test:diagrams, test:sim and build passed for both.
 - Noticed: PRs #423 and #424 are both open for module 60 (duplicate). Left both for the manager/owner to resolve. All 62 modules now have a lesson or an open PR; next run moves to diagrams.
+
+# [network-writer] 2026-12-17 did work
+started: 2026-12-17T04:09:36Z
+finished: 2026-12-17T04:22:07Z
+- Module 62 Network Design and Capacity Planning: https://github.com/adibchowdhury/cyberdrill/pull/436 (lint, test:diagrams, test:sim, build pass)
+- Every module in the curriculum now has a lesson file or an open PR.
+- Duplicate PRs still open for the manager: #423/#424 (module 60) and #426/#427 (module 61); one of each pair should be closed.
