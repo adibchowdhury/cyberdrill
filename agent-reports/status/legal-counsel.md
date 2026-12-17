@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-17T06:37:53Z
-updated: 2026-12-17T06:39:09Z
-finished: 2026-12-17T06:39:09Z
-task: Audited marketing claims, sign-up wording and package licences; closed obsolete PR #326
+# [legal-counsel] working
+started: 2026-12-17T07:37:35Z
+updated: 2026-12-17T07:37:35Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T06:39:09Z Done
+- 2026-12-17T07:37:35Z Started the run
