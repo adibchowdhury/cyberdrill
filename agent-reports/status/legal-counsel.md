@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-17T05:37:50Z
-updated: 2026-12-17T05:41:06Z
-finished: 2026-12-17T05:41:06Z
-task: Audited Privacy page against code; opened PR #476 ticking the item
+# [legal-counsel] working
+started: 2026-12-17T06:37:56Z
+updated: 2026-12-17T06:37:56Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T05:41:06Z Done
+- 2026-12-17T06:37:56Z Started the run
