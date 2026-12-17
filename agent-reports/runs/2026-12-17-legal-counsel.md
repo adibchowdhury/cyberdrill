@@ -16,3 +16,12 @@ finished: 2026-12-17T08:39:09Z
 - Unsure (needs a licensed attorney or a human check): whether LGPL binaries bundled in a server deployment need any notice; no open-source notices page exists. No change made.
 - Auto mode blocked one step: running npm ci plus npx to fetch a third-party licence checker. I used the lockfile instead. The audit was complete without it.
 - No PR opened; no mail needed (nothing only the owner can do).
+
+# [legal-counsel] 2026-12-17 did work (third run)
+started: 2026-12-17T09:37:58Z
+finished: 2026-12-17T09:39:35Z
+- Fix feedback: #476 had a QA CHANGES NEEDED (backlog line not ticked, branch stale/conflicting). Rebuilt the one-line change on current main with the box ticked and pushed to the same branch (head 670bccc). Docs-only, so I did not run lint/build locally; CI will.
+- Legal reviews: only #480 touches legal files and it already has my PASS for its head.
+- Task: no open request to me (the cloud portal request is done via merged #388). Audited security-training wording and honest marketing: Terms forbid testing systems without permission (app/terms/page.tsx ~112) and the home FAQ denies certification and job guarantees. No change needed.
+- Unsure (for a licensed attorney): nothing new. Next audit area: accessibility as legal risk.
+- No owner mail needed.
