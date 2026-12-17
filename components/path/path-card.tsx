@@ -178,17 +178,15 @@ function Band({
   tall,
   motion,
   paused,
-  large = false,
 }: {
   path: Path;
   tall: boolean;
   motion: boolean;
   paused: boolean;
-  large?: boolean;
 }) {
   return (
     <div
-      className={`relative overflow-hidden ${large ? "h-[280px] min-[1024px]:h-[360px]" : tall ? "h-[200px]" : "h-[110px] saturate-[0.6]"}`}
+      className={`relative overflow-hidden ${tall ? "h-[200px]" : "h-[110px] saturate-[0.6]"}`}
       style={{
         background: `radial-gradient(ellipse at center, color-mix(in srgb, ${path.color} 70%, #27272a) 0%, color-mix(in srgb, ${path.color} 26%, #27272a) 48%, #27272a 78%)`,
       }}
@@ -211,22 +209,13 @@ function Band({
         aria-hidden="true"
       />
       <div className="relative grid h-full place-items-center" style={{ color: path.color }}>
-        <PathArt id={path.illustration} size={large ? 220 : tall ? 160 : 90} motion={motion} paused={paused || !tall} />
+        <PathArt id={path.illustration} size={tall ? 160 : 90} motion={motion} paused={paused || !tall} />
       </div>
       <div
         className="absolute inset-x-0 bottom-0 h-px"
         style={{ background: `linear-gradient(to right, transparent, ${path.color}, transparent)` }}
         aria-hidden="true"
       />
-    </div>
-  );
-}
-
-export function PathArtwork({ path, large = false }: { path: Path; large?: boolean }) {
-  const { ref, paused, motion } = useCardMotion(path.status === "available");
-  return (
-    <div ref={ref as RefObject<HTMLDivElement>} className="overflow-hidden rounded-xl border border-line bg-surface">
-      <Band path={path} tall motion={motion} paused={paused} large={large} />
     </div>
   );
 }
