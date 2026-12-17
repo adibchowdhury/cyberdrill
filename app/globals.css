@@ -622,35 +622,40 @@ html {
   color: #fff;
 }
 
+/* Same footprint as the home hero: a page-width grid, copy in 2 parts and the screen in 3. */
 .pshow-section {
-  display: flex;
-  min-height: calc(100svh - 65px);
-  align-items: center;
-  justify-content: center;
-  gap: 4vw;
   border-top: 1px solid #253043;
-  background: radial-gradient(ellipse at var(--pos) 50%, color-mix(in srgb, var(--c) 17%, transparent), transparent 57%);
-  padding: 6vh 4vw;
+  background: radial-gradient(ellipse at var(--pos) 50%, color-mix(in srgb, var(--c) 14%, transparent), transparent 60%);
+  padding: clamp(64px, 11vh, 112px) 56px;
+}
+
+.pshow-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 56px;
+  max-width: 1488px;
+  margin-inline: auto;
 }
 
 .pshow-section:first-of-type {
   border-top: 0;
 }
 
-.pshow-section:nth-of-type(even) {
-  flex-direction: row-reverse;
+.pshow-section:nth-of-type(even) .pshow-copy {
+  order: 2;
 }
 
 .pshow-copy {
-  width: 28vw;
+  max-width: 30rem;
 }
 
 .pshow h2 {
   margin: 0;
-  font-size: 3.2vw;
+  font-size: clamp(28px, 2.6vw, 40px);
   font-weight: 700;
   line-height: 1.15;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
 }
 
 .pshow h2 span {
@@ -661,8 +666,8 @@ html {
 .pshow p {
   margin-top: 1em;
   color: #c0cada;
-  font-size: clamp(17px, 1.4vw, 28px);
-  line-height: 1.55;
+  font-size: 17px;
+  line-height: 1.65;
 }
 
 .pshow-screen {
@@ -672,9 +677,9 @@ html {
 
 .pshow-screen video {
   display: block;
-  width: 59vw;
-  border: 0.7vw solid #090b12;
-  border-radius: 1.3vw;
+  width: 100%;
+  border: 8px solid #090b12;
+  border-radius: 14px;
   outline: 1px solid #475770;
   background: #090b12;
 }
@@ -687,7 +692,7 @@ html {
 .pshow-screen::after {
   display: block;
   width: 26%;
-  height: 3.1vw;
+  height: 34px;
   margin: auto;
   background: linear-gradient(#06070a, #404654);
   clip-path: polygon(24% 0, 76% 0, 83% 86%, 100% 86%, 100% 100%, 0 100%, 0 86%, 17% 86%);
@@ -698,12 +703,12 @@ html {
   --c: #66aeff;
   border-top: 1px solid #253043;
   background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--c) 14%, transparent), transparent 60%);
-  padding: 16vh 6vw;
+  padding: clamp(72px, 13vh, 128px) 6vw;
   text-align: center;
 }
 
 .pshow-cta h2 {
-  font-size: clamp(34px, 3.2vw, 60px);
+  font-size: clamp(30px, 2.8vw, 44px);
 }
 
 .pshow-cta p {
@@ -749,23 +754,35 @@ html {
   background: #172b43;
 }
 
-@media (max-width: 850px) {
-  .pshow-section,
-  .pshow-section:nth-of-type(even) {
-    flex-direction: column;
-    gap: 26px;
+@media (max-width: 1023px) {
+  .pshow-section {
+    padding-inline: 24px;
   }
 
-  .pshow-copy,
+  .pshow-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .pshow-section:nth-of-type(even) .pshow-copy {
+    order: 0;
+  }
+
+  .pshow-copy {
+    max-width: 40rem;
+  }
+
+  .pshow-screen {
+    width: 100%;
+    max-width: 720px;
+  }
+
   .pshow-screen video {
-    width: 90vw;
-  }
-
-  .pshow h2 {
-    font-size: clamp(34px, 7vw, 54px);
+    border-width: 6px;
+    border-radius: 10px;
   }
 
   .pshow-screen::after {
-    height: 5vw;
+    height: 22px;
   }
 }
