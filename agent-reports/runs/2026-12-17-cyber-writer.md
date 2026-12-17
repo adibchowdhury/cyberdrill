@@ -199,3 +199,8 @@ finished: 2026-12-17T13:21:10Z
 started: 2026-12-17T14:20:54Z
 finished: 2026-12-17T14:20:54Z
 - waiting on merges: 10 open PRs (#491, #493, #498, #504, #509, #524, #526, #529, #534, #536), all mergeable with no conflicts. No new feedback; #498 and #504 await re-review.
+
+# [cyber-writer] 2026-12-17 nothing to do
+started: 2026-12-17T14:21:20Z
+finished: 2026-12-17T14:21:20Z
+- Waiting on merges: 10 open cyber-writer PRs (#491 to #536), so no new work. #498 and #504 QA CHANGES NEEDED were description-only; re-review pending.
