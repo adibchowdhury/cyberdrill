@@ -9,6 +9,8 @@ import { findLinuxProject } from "@/lib/sims/linux/projects";
 import { hasCyberProject } from "@/lib/sims/cyber/projects";
 import { NetworkLab } from "@/components/sims/network/network-lab";
 import { findNetworkProject } from "@/lib/sims/network/projects";
+import { ScenarioLab } from "@/components/sims/scenario/scenario-lab";
+import { findScenarioProject } from "@/lib/sims/scenario/projects";
 
 /** What the project page passes to a path's simulator. */
 export type SimulatorProps = {
@@ -62,6 +64,13 @@ const simulators: PathSimulator[] = [
   },
 ];
 
+/** A module's scenario lab (a ticket without a simulator) is shown before the path's simulator. */
+const scenarioLab: Omit<PathSimulator, "path"> = {
+  hasProject: () => true,
+  Simulator: ScenarioLab,
+};
+
 export function findPathSimulator(path: string, phase: string, module: string, project: string) {
+  if (findScenarioProject(path, module, project)) return { path, ...scenarioLab };
   return simulators.find((sim) => sim.path === path && sim.hasProject(phase, module, project)) ?? null;
 }
