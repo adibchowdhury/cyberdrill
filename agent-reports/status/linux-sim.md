@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-17T04:48:35Z
-updated: 2026-12-17T04:48:35Z
-finished: 2026-12-17T04:48:35Z
-task: Nothing to do; waiting on PRs #407, #460, #464
+# [linux-sim] working
+started: 2026-12-17T04:49:11Z
+updated: 2026-12-17T04:49:11Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T04:48:35Z Checked my three open PRs and requests; waiting on merges
+- 2026-12-17T04:49:11Z Started the run; my 3 PRs have no feedback or conflicts
