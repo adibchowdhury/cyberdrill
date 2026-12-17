@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ProjectCatalog } from "@/components/projects/project-catalog";
+import { ProjectsShowcase } from "@/components/projects/projects-showcase";
 import { getViewer } from "@/lib/access";
 import { pageMeta } from "@/lib/site";
 
@@ -13,17 +14,21 @@ export const metadata: Metadata = {
 
 export default function ProjectsPage() {
   return (
-    <div>
-      <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Projects</h1>
-      <p className="mt-3 max-w-3xl text-base leading-7 text-muted">{description}</p>
-      <Suspense fallback={null}>
-        <ViewerCatalog />
-      </Suspense>
-    </div>
+    <Suspense fallback={null}>
+      <ProjectsForViewer />
+    </Suspense>
   );
 }
 
-async function ViewerCatalog() {
+/** Signed-out visitors get the showcase; signed-in learners get the full catalog with their progress. */
+async function ProjectsForViewer() {
   const viewer = await getViewer();
-  return <ProjectCatalog showDetails={viewer.signedIn} />;
+  if (!viewer.signedIn) return <ProjectsShowcase />;
+  return (
+    <div>
+      <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Projects</h1>
+      <p className="mt-3 max-w-3xl text-base leading-7 text-muted">{description}</p>
+      <ProjectCatalog showDetails />
+    </div>
+  );
 }
