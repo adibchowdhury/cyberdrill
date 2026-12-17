@@ -1,5 +1,5 @@
 [qa-reviewer] verdict: PASS
-commit: 3ee2fd05ba5974f076096ac6f47b9405196ab96e
+commit: 49d054d3e59e92fa1cc7b5cb2665099bc6ccce1c
 
-- CI passed on this commit (check run "Lint, test and build"); branch merges cleanly with main; base `main`, agent branch name, one task, one lesson file only.
-- Lesson file checked by script against `lib/path/curricula`: filename slug and `# Module N: Title` heading match the curriculum, the `## Lesson N: Title` headings match the curriculum lesson numbers and titles exactly, every lesson has Key ideas, In practice, Common mistakes and Key terms, code fences are closed, and the lesson uses no `{{visual:id}}` embeds, so no ids needed resolving. 5 lessons, 2518 words. I did not fact-check the technical content: that is the technical reviewer's job.
+Cloud module 53 lesson only (`content/lessons/cloud-administration/53-data-protection-and-encryption-in-the-cloud.md`). CI succeeded. Re-review after new commit. Checked: filename and `# Module 53` heading match the curriculum, the five `## Lesson N` titles match the JSON exactly, every lesson has Key ideas, In practice, Common mistakes and Key terms, no `{{visual}}` tags, and `npm run test:diagrams` passes. Description has all three sections.
+- Read the Azure CLI and AWS CLI blocks: the Key Vault rotation policy file, the storage CMK steps (identity, role assignment, `--encryption-key-source Microsoft.Keyvault`), `aws kms enable-key-rotation`, EBS default encryption and S3 public access block all look consistent with the real tools. The author flags the managed identity step as untested; the technical reviewer should confirm.
