@@ -242,6 +242,8 @@ test("permissions: removing setuid from sudo breaks sudo until the hosting conso
   assert.equal(done(run(sudoWork, state))[0], false);
   const back = run([{ type: "rescue" }, ...cmd("sudo ufw status")], state);
   assert.ok(output(back).includes("Status: inactive"));
+  const audited = run(cmd("sudo lynis audit system"), project.initial());
+  assert.notEqual(applyAction(project, audited, { type: "rescue" }).changes, audited.auditedAt, "using the rescue console makes an earlier audit out of date");
 });
 
 test("benchmark: the audit must follow the last change, with the right benchmark and an honest checklist", () => {

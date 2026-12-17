@@ -59,7 +59,7 @@ export function applyAction(project: LinuxHardenProject, state: LinuxHardenState
       return { ...state, checklist: { ...state.checklist, [action.id]: { ...row, [action.field]: action.value } } };
     }
     case "rescue": {
-      const next = { ...state, ufw: { ...state.ufw, active: false }, perms: { ...state.perms, "/usr/bin/sudo": { ...state.perms["/usr/bin/sudo"], mode: "4755" } } };
+      const next = { ...state, changes: state.changes + 1, ufw: { ...state.ufw, active: false }, perms: { ...state.perms, "/usr/bin/sudo": { ...state.perms["/usr/bin/sudo"], mode: "4755" } } };
       return push(next, [{ kind: "output", text: "[hosting console] Logged in on the console as root. Firewall disabled and the setuid bit on /usr/bin/sudo restored. Your SSH session is back." }]);
     }
     case "ticket.submit":

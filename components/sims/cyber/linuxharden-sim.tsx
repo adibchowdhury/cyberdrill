@@ -149,6 +149,7 @@ function Ticket({ definition, state, dispatch }: { definition: LinuxHardenProjec
               {task.title}
               <a className="block text-xs text-accent underline-offset-2 hover:underline" href={lessonHref(definition.path, definition.slug, task.lessonSlug)} target="_blank" rel="noreferrer">
                 Lesson {task.lesson}
+                <span className="sr-only"> (opens in a new tab)</span>
               </a>
             </span>
           </li>
@@ -176,7 +177,7 @@ function Terminal({ state, dispatch }: { state: LinuxHardenState; dispatch: Disp
       <p className="text-sm text-muted">
         SSH session on {HOST} ({HOST_ADDRESS}), {COMPANY}&apos;s new web server running {OS_NAME}, signed in as {ADMIN}. Type <code>help</code> to see the commands.
       </p>
-      <div ref={log} role="log" aria-label="Terminal output" className="mt-3 h-72 overflow-y-auto rounded border border-line bg-terminal p-3 font-mono text-xs text-terminal-foreground">
+      <div ref={log} role="log" tabIndex={0} aria-label="Terminal output" className="mt-3 h-72 overflow-y-auto rounded border border-line bg-terminal p-3 font-mono text-xs text-terminal-foreground">
         {state.console.length === 0 ? <p className="text-terminal-muted">No commands run yet.</p> : null}
         {state.console.map((line, index) => (
           <pre key={index} className={`whitespace-pre-wrap ${line.kind === "input" ? "text-terminal-prompt" : line.kind === "error" ? "text-warning" : ""}`}>
@@ -200,14 +201,16 @@ function Terminal({ state, dispatch }: { state: LinuxHardenState; dispatch: Disp
           Run
         </button>
       </form>
+      <div role="status" className={stuck ? "mt-3 rounded border border-line bg-background p-3 text-sm" : "sr-only"}>
       {stuck ? (
-        <div className="mt-3 rounded border border-line bg-background p-3 text-sm" role="status">
+        <>
           <p>{lockedOut(state) ? "Your SSH session was cut off by the firewall." : "sudo no longer works on this server."} The hosting provider&apos;s console is the way back in.</p>
           <button type="button" className={`${button} mt-2`} onClick={() => dispatch({ type: "rescue" })}>
             Reconnect through the hosting console
           </button>
-        </div>
+        </>
       ) : null}
+      </div>
     </section>
   );
 }
