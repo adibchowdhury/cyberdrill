@@ -1,7 +1,7 @@
-[qa-reviewer] verdict: PASS
-commit: 8eeb31dc11a558c8c126201655c094278821f750
+[qa-reviewer] verdict: CHANGES NEEDED
+commit: a49067205172db62c8e7571bdacf44874a2f781e
 
-- CI "Lint, test and build" passed on this commit.
-- Rules: branch, title, base main and description (Task, What changed, Unsure about) are fine; only a lesson markdown file changed.
-- Lesson markdown: `# Module` / `## Lesson` headings, code fences closed, no visual ids used.
-- Note: duplicate of #432 (same module); the manager should merge only one.
+- CI "Lint, test and build" passed. Base main, title and branch follow the pattern, only `content/lessons/network-engineering/62-network-design-and-capacity-planning.md` changes (allowed).
+- Mechanical lesson checks on this head pass: one `# Module 62` heading (a `# ` line inside a code fence in 61 is a shell comment), five `## Lesson` headings whose numbers and titles match `network-engineering.json`, every lesson has Key ideas / In practice / Common mistakes / Key terms, code fences balanced, no `{{visual}}` ids. The file is byte-identical to the one I passed on the earlier commit.
+- **Problem: the pull request no longer matches what it says.** Module 62 is already on `main` (merged earlier, #432 era), so this branch does not add a file: it replaces the merged lesson with a different, wholesale-rewritten text (about 130-170 lines changed). The description still says "Adds ... all five lessons", and the only commit message is "restore reviewed lesson text". A reader of the description would think nothing on `main` changes.
+- Needed from the author: either close this pull request if the merged text on `main` is the one to keep, or update the description so Task says this replaces module 62's merged text and why (for example that `main` holds an unreviewed version), and say which text the technical reviewer passed. The reviewers' earlier PASS verdicts were for the old head; the technical reviewer should re-check that this text is the one they fact-checked. This is a rule/scope finding, not a content bug.
