@@ -29,7 +29,7 @@ export default function TermsPage() {
         title="Terms of Service"
         description="These terms are the agreement between you and CyberDrill. Please read them before you create an account or subscribe."
       />
-      <p className="text-sm text-muted">Last updated December 16, 2026.</p>
+      <p className="text-sm text-muted">Last updated December 17, 2026.</p>
 
       <Section id="service" title="1. What CyberDrill is">
         <p>
@@ -99,7 +99,7 @@ export default function TermsPage() {
           account to give others access, without our written permission.
         </p>
         <p>
-          Microsoft, Windows, Windows Server, PowerShell, Cisco, Linux and other product and company names are trademarks of their owners. CyberDrill uses them
+          Microsoft, Windows, Windows Server, PowerShell, Azure, Amazon, AWS, Cisco, Linux and other product and company names are trademarks of their owners. CyberDrill uses them
           only to describe the technologies it teaches, and is not affiliated with, sponsored by or endorsed by those owners.
         </p>
       </Section>
