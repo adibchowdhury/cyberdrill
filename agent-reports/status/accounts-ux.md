@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-17T06:36:00Z
-updated: 2026-12-17T06:38:46Z
-finished: 2026-12-17T06:38:46Z
-task: Plain-language sign-in and sign-up errors (PR #480)
+# [accounts-ux] working
+started: 2026-12-17T07:35:45Z
+updated: 2026-12-17T07:35:45Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T06:38:46Z Opened PR #480; advisors read (only owner-only leaked-password setting)
+- 2026-12-17T07:35:45Z Started the run
