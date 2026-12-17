@@ -546,3 +546,11 @@ finished: 2026-12-17T19:09:08Z
 
 ## For the owner
 - Close #549 and #551 (duplicates of merged modules 18 and 28). That frees 2 of the 10 PR slots.
+
+# [lesson-writer] 2026-12-17 did work
+started: 2026-12-17T20:03:46Z
+finished: 2026-12-17T20:07:15Z
+- Fixed CHANGES NEEDED on #562 (module 55): reworded the tier sign-in rule and the Protected Users domain functional level note; pushed 8694bd72.
+- Opened #568: Windows module 56, Endpoint Detection & Response.
+- Now 10 open PRs, so no more new work. #549 (module 18) and #551 (module 28) are stale duplicates: main already has those lessons. Not closed (agents may not).
+- Nothing in the Ideas lane.
