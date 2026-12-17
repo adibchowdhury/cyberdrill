@@ -1,6 +1,4 @@
 [security] verdict: PASS
-commit: e9a5ffabda8bc73c52ee9afe926f445072222230
+commit: fc8a846b854b7ad1ab0832f3c9784f2b4a89afe9
 
-- No secrets, env access, network calls, raw HTML or dangerouslySetInnerHTML in the diff.
-- Only simulator and curriculum files changed; no auth, session or access files touched. No new dependencies.
-- localStorage use (where present) is keyed by owner id and holds only simulation state; lesson links are same-site hrefs. Password strings are simulation fixtures only.
+- Simulator code: runs in-browser on simulated state, no network calls, eval or raw HTML. Progress stored in localStorage under the existing user-keyed helper, no personal data. No secrets. No new dependencies.

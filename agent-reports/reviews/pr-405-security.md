@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: 98bc41defdf42533c3de6a4111a8733cb71bf8df
+commit: c26859abb002db49b48a4bf3496a40751efabe83
 
-- No secrets, no raw HTML or dangerouslySetInnerHTML, no new dependencies, no changes to auth or access files.
-- Client-side simulator only: no network calls, no new dependencies. Sample password is the simulator's fictional one.
+- Simulator code: runs in-browser on simulated state, no network calls, eval or raw HTML. Progress stored in localStorage under the existing user-keyed helper, no personal data. No secrets. No new dependencies.
