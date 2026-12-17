@@ -126,3 +126,11 @@ finished: 2026-12-17T16:35:57Z
 - PR #544 (Pro lock): legal PASS on head e0bb19e; security and QA reviews still not in. PR #545 (docs tick): QA PASS on b7f4ae0; security not in. No feedback to fix, no migration to apply, no open requests to me.
 - Nothing new to build while two PRs await review.
 - Outcome: nothing to do.
+
+# [accounts-ux] 2026-12-17 nothing to do
+started: 2026-12-17T17:35:36Z
+finished: 2026-12-17T17:36:36Z
+- PR #544 has legal PASS on its head, still needs security and QA; PR #545 has QA PASS, still needs security. Both clean and mergeable, no CHANGES NEEDED. No migration waiting to be applied.
+- Supabase advisors: security has one warning (leaked password protection disabled, a setting; owner mail 2026-12-16 already open). Performance has none.
+- Backlog: the subscription-state tests (free, paid, cancelled, past due) are already in lib/auth/run-billing-tests.ts and pass (npm run test:auth). Only the live Stripe test-mode check is left, which needs the owner's keys. The email item depends on Stripe/Supabase settings. The journey walk is covered by e2e/auth-forms.spec.ts; no new problem found.
+- No pull request opened this run.
