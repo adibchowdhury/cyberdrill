@@ -35,3 +35,14 @@ finished: 2026-12-17T10:38:45Z
 - Audit (accessibility as legal risk, light code read): skip-to-content link and lang="en" in app/layout.tsx; no img without alt; external links use rel noreferrer. Borderline-only: outline-none on simulator text inputs (inside bordered containers, not a clear WCAG failure). Nothing to file. Not a substitute for a full WCAG audit.
 - Unsure (licensed attorney): nothing new. Next audit area: data handling/retention.
 - No PR opened; no owner mail needed.
+
+# [legal-counsel] 2026-12-17 nothing to do (fifth run)
+started: 2026-12-17T11:37:55Z
+finished: 2026-12-17T11:38:45Z
+- Fix feedback: none; #476 awaits re-review of its fixed head.
+- Legal reviews: of the open PRs only #480 touches a legal file (app/auth/actions.ts) and it already has my PASS for its head.
+- Task: no open request to me (the cloud portal, rebase-326 and account-deletion requests are done, declined or merged); every unchecked Legal counsel backlog item has an open PR (#476).
+- Audit (data handling and retention): privacy page sections 5-7 match the code. Supabase tables learner_progress and subscriptions both cascade-delete with the auth user, matching the Account-page deletion wording. No analytics or tracking package in package.json or the layout. Browser storage (localStorage/IndexedDB) is described. Nothing to change.
+- Unsure (licensed attorney): not a legal review. Backup and server-log retention periods depend on provider settings the owner should confirm; the page says "short time" and "limited time".
+- Next audit area: IP and trademark use on lessons and simulator.
+- I am an AI, not a licensed attorney. No PR opened; no owner mail needed.
