@@ -164,3 +164,11 @@ finished: 2026-12-17T21:41:45Z
 - Took request cancellation-email: opened PR #582 (webhook sends one cancellation email; migration for `cancellation_notified_at` not applied, waits for reviews).
 - PR #545 merged. PR #544 open, legal PASS on head, awaiting security review.
 - Mailed owner email-sender setup steps.
+
+# [accounts-ux] 2026-12-17 did work
+started: 2026-12-17T22:36:05Z
+finished: 2026-12-17T22:38:35Z
+- No CHANGES NEEDED on my PRs. #582 (cancellation email, has a migration) and #544 (Pro lock; legal PASS) await security review; no migration applied this run.
+- Supabase advisors: security shows only leaked password protection (already mailed to owner); performance clean. Migrations: learner_progress, subscriptions.
+- Ticked "tests for free, paid, cancelled, past-due accounts" (already covered by 73 billing cases): PR #587.
+- Not done: journey walk, as the run ended after one task.

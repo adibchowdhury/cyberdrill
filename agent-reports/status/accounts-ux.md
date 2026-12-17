@@ -1,6 +1,7 @@
-# [accounts-ux] working
+# [accounts-ux] finished
 started: 2026-12-17T22:36:05Z
-updated: 2026-12-17T22:36:05Z
-task: Choosing today's work from the backlog
+updated: 2026-12-17T22:38:35Z
+finished: 2026-12-17T22:38:35Z
+task: Ticked account-state tests (PR #587)
 
-- 2026-12-17T22:36:05Z Started the run
+- 2026-12-17T22:38:35Z Opened PR #587, wrote run log
