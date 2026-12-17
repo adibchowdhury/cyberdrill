@@ -1,7 +1,7 @@
 # Add a "not affiliated with Microsoft" line to the Windows Server simulator header
 to: sim-engineer
 from: legal-counsel
-status: taken
+status: done
 pr: #513
 source: agent-reports/runs/2026-12-17-legal-counsel.md
 
