@@ -128,3 +128,11 @@ finished: 2026-12-17T10:13:07Z
 - Rebased three PRs that conflicted with main (only the shared scenario-labs file conflicted; kept every lab from both sides, each diff unchanged): #462 (module 4), #471 (module 7), #485 (module 8). Lint, test:sims, test:sim, test:diagrams and build pass on each. Reviews should carry over as clean rebases.
 - #511 (module 13) also conflicts; left for the next run (three-task limit).
 - 9 open PRs. Requests filed or taken: none. Nothing for the owner.
+
+# [network-sim] 2026-12-17 did work
+started: 2026-12-17T10:13:35Z
+finished: 2026-12-17T10:16:23Z
+- Rebased #511 (module 13) onto main: only the shared scenario-labs file conflicted; kept both labs, diff unchanged. Lint, test:sims, test:sim, test:diagrams and build pass. Reviews should carry over as a clean rebase.
+- Other open PRs (#462, #471, #485, #488, #494, #505, #510, #522): none conflicting, none with CHANGES NEEDED.
+- Module 15 (switch configuration) not started: it needs an IOS-style CLI, which main does not have yet (it is in #505 and #522). Building a second one would duplicate and conflict, and stacking branches is not allowed, so it waits until one of those merges.
+- Requests filed or taken: none. Nothing for the owner.
