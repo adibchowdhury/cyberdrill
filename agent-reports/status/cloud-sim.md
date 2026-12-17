@@ -1,5 +1,6 @@
-# [cloud-sim] finished
-started: 2026-12-17T21:26:31Z
-updated: 2026-12-17T21:28:46Z
-finished: 2026-12-17T21:28:46Z
-task: rebased #547, #553, #555; #565, #566, #576 to rebase next run
+# [cloud-sim] working
+started: 2026-12-17T21:29:15Z
+updated: 2026-12-17T21:29:15Z
+task: Rebasing open cloud-sim pull requests that conflict with main
+
+- 2026-12-17T21:29:15Z Started the run
