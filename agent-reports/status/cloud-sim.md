@@ -1,7 +1,6 @@
-# [cloud-sim] finished
-started: 2026-12-17T19:46:06Z
-updated: 2026-12-17T19:46:22Z
-finished: 2026-12-17T19:46:22Z
-task: Waiting on merges (11 open pull requests)
+# [cloud-sim] working
+started: 2026-12-17T20:23:53Z
+updated: 2026-12-17T20:23:53Z
+task: Rebasing my conflicting open pull requests (10 open, so no new modules)
 
-- 2026-12-17T19:46:22Z 11 open pull requests (#514 to #566), over the limit of ten; none conflicting or with CHANGES NEEDED
+- 2026-12-17T20:23:53Z Started the run; 10 open PRs all conflict with main
