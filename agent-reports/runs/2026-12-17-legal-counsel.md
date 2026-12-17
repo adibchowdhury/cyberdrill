@@ -64,3 +64,12 @@ finished: 2026-12-17T13:39:03Z
 - Unsure (licensed attorney): simulated vendor copyright banners; third-party package licences were not audited this run.
 - Next audit area: third-party package licences.
 - I am an AI, not a licensed attorney. No PR opened; no owner mail needed.
+
+# [legal-counsel] 2026-12-17 nothing to do (eighth run)
+started: 2026-12-17T14:37:49Z
+finished: 2026-12-17T14:38:38Z
+- Fix feedback: none. Legal reviews: no open PR touches legal, pricing, sign-up, account or migration files without my review (#544 has my PASS at its head; #545 does not touch legal files). No open request to me; all Legal counsel backlog items done.
+- Audit (honest marketing): home and About copy deny certification and job guarantees; the pricing page says there is no trial and reports planned versus published module counts, so unfinished content is not oversold; all five paths are marked available in lib/path/paths.ts. Nothing to change.
+- Unsure (licensed attorney): not a legal review; an AI audit of wording only.
+- Next audit area: Terms and Privacy re-read against any merged changes.
+- I am an AI, not a licensed attorney. No PR opened; no owner mail needed.
