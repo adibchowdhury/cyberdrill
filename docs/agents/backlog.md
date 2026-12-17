@@ -69,7 +69,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [x] Switch to live keys (done 2026-12-16). A full test purchase passed in the sandbox; live checkout pages for both prices were checked without paying. **Check the first real subscription**: its live webhook delivery succeeds and `public.subscriptions` gets the row.
 
 **Accounts (by Fri Jan 15)**
-- [ ] [accounts-ux] Save learner progress to the account in Supabase, and bring over existing browser progress at the first sign-in, so it follows the learner to every device.
+- [x] [accounts-ux] Save learner progress to the account in Supabase, and bring over existing browser progress at the first sign-in, so it follows the learner to every device. (PR #302; migration applied 2026-12-16)
 - [x] [accounts-ux] Dashboard shows the learner's plan and their progress from the account.
 - [x] [accounts-ux] Delete the account and its data from the account page.
 
