@@ -1,4 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: 98bc41defdf42533c3de6a4111a8733cb71bf8df
+commit: c26859abb002db49b48a4bf3496a40751efabe83
 
-- Simulator PR: CI passed on this commit. New simulator behavior has tests (added to the sim test runner). Files are within the sim engineer's area; base main, branch and title follow the convention, description has Task, What changed, Unsure about. No bugs or accessibility regressions found in a skim of the diff.
+- CI passed on this commit; rules, title, base, description and file scope are in order. Branch merges cleanly with main.
+- Read: all of `lib/sim/deploy.ts` (wdsutil, WDS cmdlets, DISM mount/commit/package/driver, Sysprep, Start-VM) and the project checks in `image-twenty-new-laptops.ts`. State is cloned before changes, bad input gets an error and no state change, and the checks need a generalized capture with apps, the update committed, and the laptop deployed from that image. No bugs found. 11 new tests exist in `run-sim-tests.ts` (CI test:sim passes).
+- No accessibility surface changed.
