@@ -1171,4 +1171,225 @@ test("the NAT project is registered and its tasks point at real lessons", () => 
   assert.deepEqual(natDone(natStart()), []);
 });
 
+// ---------------------------------------------------------------- module 12: central logging and time
+
+const mgmtProject = networkProjects.find((item) => item.slug === "set-up-central-logging-and-time")!;
+const mgmtDone = (state: MachineState) => mgmtProject.tasks.filter((task) => task.check(state)).map((task) => task.id);
+const rtr = (lines: string[], start: MachineState = createMachine("mgmt")) => run("rtr1", lines, start);
+const syslog = (lines: string[], start: MachineState) => run("syslog1", lines, start);
+const CONF = ["enable", "configure terminal"];
+const NTP = ["ntp server 10.0.0.10", "ntp server 10.0.0.11", "clock timezone UTC 0"];
+const LOGGING = ["service timestamps log datetime msec", "logging host 10.0.0.20", "logging trap informational", "logging source-interface Loopback0"];
+/** Enough harmless commands for NTP to finish synchronizing (each one moves the lab clock on a minute). */
+const WAIT = Array.from({ length: 6 }, () => "show clock");
+const fullSetup = () => rtr([...CONF, ...NTP, ...LOGGING, "end", "show ntp associations", ...WAIT, "show ntp status", "show logging"]).state;
+
+test("RTR1 prompts and modes", () => {
+  const fresh = createMachine("mgmt");
+  assert.equal(prompt(fresh, "rtr1"), "RTR1>");
+  assert.equal(prompt(rtr(["enable"]).state, "rtr1"), "RTR1#");
+  assert.equal(prompt(rtr(CONF).state, "rtr1"), "RTR1(config)#");
+  assert.equal(prompt(rtr([...CONF, "end"]).state, "rtr1"), "RTR1#");
+  assert.equal(prompt(fresh, "syslog1"), "admin@syslog1:~$");
+  assert.match(rtr(["configure terminal"]).out, /Invalid input detected/, "needs enable first");
+  assert.match(rtr([...CONF, "show clock"]).out, /Invalid input detected/, "show is not a config command");
+  assert.match(rtr(["enable", "ntp server 10.0.0.10"]).out, /Invalid input detected/);
+  assert.equal(rtr(["show"]).out, "% Incomplete command.\n");
+  assert.match(rtr([...CONF, "ntp server 10.0.0.300"]).out, /Invalid input detected/);
+  assert.match(rtr([...CONF, "logging trap loud"]).out, /Invalid input detected/);
+  assert.match(rtr([...CONF, "logging source-interface Loopback9"]).out, /Invalid input detected/);
+});
+
+test("nothing is done at the start", () => {
+  assert.deepEqual(mgmtDone(createMachine("mgmt")), []);
+  assert.equal(mgmtProject.tasks.length, 9);
+});
+
+test("the router's clock starts wrong, and NTP is unsynchronized", () => {
+  assert.match(rtr(["show clock"]).out, /^\*01:47:12\.\d{3} PST Thu Dec 17 2026\n$/);
+  assert.match(rtr(["show ntp status"]).out, /^Clock is unsynchronized, stratum 16, no reference clock/);
+  assert.match(rtr(["show clock detail"]).out, /Time source is user configured/);
+  assert.match(rtr(["enable", "show running-config"]).out, /clock timezone PST -8 0/);
+});
+
+test("commands can be abbreviated and are recorded in full", () => {
+  const result = rtr(["en", "conf t", "ntp ser 10.0.0.10", "clock time utc 0", "logg trap info", "end", "sh ntp stat"]);
+  assert.equal(result.code, 0);
+  const lines = result.state.log.map((entry) => entry.line);
+  assert.ok(lines.includes("ntp server 10.0.0.10"));
+  assert.ok(lines.includes("clock timezone utc 0") || lines.includes("clock timezone UTC 0") || lines.some((line) => /^clock timezone/.test(line)));
+  assert.ok(lines.includes("logging trap informational"));
+  assert.ok(lines.includes("show ntp status"));
+  assert.equal(rtr([...CONF, "logging trap 6"]).state.mgmt!.trap, 6);
+  assert.equal(rtr([...CONF, "logging trap warnings"]).state.mgmt!.trap, 4);
+  assert.match(rtr([...CONF, "logging trap e"]).out, /Ambiguous command|Invalid input/);
+});
+
+test("NTP synchronizes only with a real server, after a few minutes", () => {
+  const configured = rtr([...CONF, "ntp server 10.0.0.10", "end"]);
+  assert.match(rtr(["show ntp associations"], configured.state).out, /~10\.0\.0\.10\s+\.INIT\./);
+  assert.match(rtr(["show ntp status"], configured.state).out, /unsynchronized/);
+  const later = rtr(WAIT, configured.state).state;
+  const status = rtr(["show ntp status"], later).out;
+  assert.match(status, /Clock is synchronized, stratum 3, reference is 10\.0\.0\.10/);
+  assert.match(rtr(["show ntp associations"], later).out, /\*~10\.0\.0\.10\s+10\.0\.0\.1\s+2/);
+  assert.match(rtr(["show clock detail"], later).out, /^[0-9]{2}:[0-9]{2}:[0-9]{2}\.\d{3} PST Thu Dec 17 2026\nTime source is NTP/);
+  // A mistyped server never answers.
+  const typo = rtr([...CONF, "ntp server 10.0.0.100", "end", ...WAIT, ...WAIT], createMachine("mgmt"));
+  assert.match(rtr(["show ntp status"], typo.state).out, /unsynchronized/);
+  assert.match(rtr(["show ntp associations"], typo.state).out, /~10\.0\.0\.100\s+\.INIT\./);
+  // Removing the only real server ends synchronization.
+  const removed = rtr([...CONF, "no ntp server 10.0.0.10", "end"], later).state;
+  assert.match(rtr(["show ntp status"], removed).out, /unsynchronized/);
+});
+
+test("once synchronized the clock is right: a few minutes behind where the wrong clock was", () => {
+  const before = rtr(["show clock"]).out;
+  const state = rtr([...CONF, ...NTP, "end", ...WAIT]).state;
+  const clock = rtr(["show clock"], state).out;
+  assert.match(clock, /UTC Thu Dec 17 2026/);
+  assert.doesNotMatch(clock, /^\*/);
+  // Real time at this point is 09:44 plus the minutes spent on commands (13 so far), plus the clock's own current minute.
+  assert.match(clock, /^09:5[0-9]:/);
+  assert.notEqual(before, clock);
+});
+
+test("logging stays on the router until it is pointed at the syslog server", () => {
+  const local = rtr([...CONF, "end"]).state;
+  assert.equal(syslog(["cat /var/log/network.log"], local).out, "");
+  assert.match(rtr(["show logging"], local).out, /%SYS-5-CONFIG_I: Configured from console by console/);
+  assert.match(rtr(["show logging"], local).out, /Trap logging: level debugging/);
+});
+
+test("a message reaches SYSLOG1 with the router's stamp, the real time and the source address", () => {
+  const state = fullSetup();
+  const tail = syslog(["tail -n 2 /var/log/network.log"], state).out;
+  assert.match(tail, /^Dec 17 (?:09|10):\d{2}:\d{2} 10\.255\.255\.1 Dec 17 (?:09|10):\d{2}:\d{2}\.\d{3}: %SYS-5-CONFIG_I: Configured from console by console\n$/);
+  assert.match(rtr(["send log management test from this device"], state).state.mgmt!.server.at(-1)!.text, /%SYS-5-USERLOG_NOTICE: Message from tty0\(user id: \) : management test from this device/);
+  assert.match(syslog(["date"], state).out, /^Thu Dec 17 (?:09|10):\d{2}:\d{2} UTC 2026\n$/);
+  assert.match(syslog(["hostname"], state).out, /^syslog1\n$/);
+  assert.match(syslog(["ls /var/log"], state).out, /network\.log/);
+  assert.match(syslog(["cat /var/log/missing.log"], state).out, /No such file or directory/);
+  assert.match(syslog(["grep CONFIG_I /var/log/network.log"], state).out, /10\.255\.255\.1/);
+  assert.equal(syslog(["grep NOSUCH /var/log/network.log"], state).code, 1);
+  assert.match(syslog(["flarp"], state).out, /command not found/);
+});
+
+test("the router's wrong clock shows in what SYSLOG1 receives until NTP corrects it", () => {
+  // Logging is set up first, before NTP has had time to work.
+  const early = rtr([...CONF, "service timestamps log datetime msec", "logging host 10.0.0.20", "logging source-interface Loopback0", "end"]).state;
+  const line = early.mgmt!.server.at(-1)!;
+  assert.match(line.text, /^Dec 17 09:4\d:\d{2} 10\.255\.255\.1 Dec 17 09:5\d:\d{2}\.\d{3}: /);
+  assert.ok(line.text.includes("*Dec") === false, "the asterisk is not sent to the server");
+  const router = early.mgmt!.buffer.at(-1)!;
+  assert.match(router, /^\*Dec 17 09:5\d:\d{2}\.\d{3}: %SYS-5-CONFIG_I/, "the router marks an unsynchronized time with an asterisk");
+  assert.equal(line.good, false);
+  // The stamp is minutes ahead of the time the server received it.
+  const stamp = /Dec 17 (\d\d):(\d\d):(\d\d)\.\d{3}/.exec(line.text)!;
+  const recv = /^Dec 17 (\d\d):(\d\d):(\d\d)/.exec(line.text)!;
+  const seconds = (parts: RegExpExecArray) => Number(parts[1]) * 3600 + Number(parts[2]) * 60 + Number(parts[3]);
+  assert.ok(seconds(stamp) - seconds(recv) >= 190);
+});
+
+test("without datetime stamps the router uses uptime, and a plain datetime has no milliseconds", () => {
+  const uptime = rtr([...CONF, "logging host 10.0.0.20", "end"]).state.mgmt!.server.at(-1)!.text;
+  assert.match(uptime, /^Dec 17 09:\d{2}:\d{2} 10\.0\.0\.2 5d03h: %SYS-5-CONFIG_I/);
+  const plain = rtr([...CONF, "service timestamps log datetime", "logging host 10.0.0.20", "end"]).state.mgmt!.server.at(-1)!.text;
+  assert.match(plain, /10\.0\.0\.2 Dec 17 \d{2}:\d{2}:\d{2}: %SYS/);
+  const none = rtr([...CONF, "no service timestamps log", "logging host 10.0.0.20", "end"]).state.mgmt!.server.at(-1)!.text;
+  assert.match(none, /10\.0\.0\.2 %SYS-5-CONFIG_I/);
+});
+
+test("the trap level decides what the server receives", () => {
+  const warnings = rtr([...CONF, "logging host 10.0.0.20", "logging trap warnings", "end"]).state;
+  assert.equal(warnings.mgmt!.server.length, 0, "a notice-level message is not sent at level warnings");
+  const notifications = rtr([...CONF, "logging host 10.0.0.20", "logging trap notifications", "end"]).state;
+  assert.equal(notifications.mgmt!.server.length, 1);
+  const debugging = rtr([...CONF, "logging host 10.0.0.20", "logging trap debugging", "end"]).state;
+  assert.equal(debugging.mgmt!.server.length, 1);
+  // A host that does not exist receives nothing.
+  assert.equal(rtr([...CONF, "logging host 10.0.0.99", "end"]).state.mgmt!.server.length, 0);
+  // no logging host stops the flow.
+  const stopped = rtr([...CONF, "logging host 10.0.0.20", "no logging host 10.0.0.20", "end"]).state;
+  assert.equal(stopped.mgmt!.server.length, 0);
+});
+
+test("show logging, output filters and show running-config", () => {
+  const state = fullSetup();
+  const logging = rtr(["show logging"], state).out;
+  assert.match(logging, /Trap logging: level informational/);
+  assert.match(logging, /Logging to 10\.0\.0\.20 {2}\(udp port 514/);
+  assert.match(logging, /Logging source-interface: Loopback0/);
+  assert.equal(rtr(["show logging | include Logging to"], state).out.trim().split("\n").length, 1);
+  assert.match(rtr(["show logging | include Logging to"], state).out, /Logging to 10\.0\.0\.20/);
+  assert.equal(rtr(["show logging | include nothinglikethis"], state).out, "");
+  assert.match(rtr(["show logging | begin Log Buffer"], state).out, /^Log Buffer/);
+  assert.doesNotMatch(rtr(["show logging | exclude Console"], state).out, /Console logging/);
+  assert.match(rtr([...CONF, "show logging | include x"], state).out, /Invalid input/);
+  assert.match(rtr(["show logging | flarp x"], state).out, /Invalid input/);
+  const config = rtr(["show running-config"], state).out;
+  assert.match(config, /service timestamps log datetime msec/);
+  assert.match(config, /clock timezone UTC 0/);
+  assert.match(config, /logging source-interface Loopback0\nlogging host 10\.0\.0\.20\nntp server 10\.0\.0\.10\nntp server 10\.0\.0\.11/);
+  assert.doesNotMatch(config, /logging trap/, "informational is the default, so it is not shown");
+  assert.match(rtr(["ping 10.0.0.20"], state).out, /Success rate is 100 percent/);
+  assert.match(rtr(["ping 10.0.0.99"], state).out, /Success rate is 0 percent/);
+});
+
+test("a learner completing the project", () => {
+  const state = fullSetup();
+  const sent = syslog(["tail -n 3 /var/log/network.log"], state).state;
+  assert.deepEqual(mgmtDone(sent), mgmtProject.tasks.map((task) => task.id));
+});
+
+test("the common mistakes do not complete the tasks", () => {
+  // Debugging level is not accepted, and the stamp has no milliseconds.
+  const debug = rtr([...CONF, ...NTP, "service timestamps log datetime", "logging host 10.0.0.20", "logging trap debugging", "logging source-interface Loopback0", "end", ...WAIT, "show ntp status", "show logging"]).state;
+  const debugDone = mgmtDone(syslog(["tail /var/log/network.log"], debug).state);
+  assert.ok(!debugDone.includes("severity"));
+  assert.ok(!debugDone.includes("timestamps"));
+  assert.ok(!debugDone.includes("arrives"));
+  // Only one NTP server, and a wrong time zone.
+  const half = rtr([...CONF, "ntp server 10.0.0.10", "clock timezone EST -5", "end"]).state;
+  assert.ok(!mgmtDone(half).includes("ntp-servers"));
+  assert.ok(!mgmtDone(half).includes("utc"));
+  assert.match(rtr(["show clock"], half).out, /EST/);
+  // No source interface: messages arrive from the physical address.
+  const noSource = rtr([...CONF, ...NTP, "service timestamps log datetime msec", "logging host 10.0.0.20", "logging trap informational", "end", ...WAIT, "show ntp status", "show logging"]).state;
+  const noSourceDone = mgmtDone(syslog(["tail /var/log/network.log"], noSource).state);
+  assert.ok(!noSourceDone.includes("source"));
+  assert.ok(!noSourceDone.includes("arrives"));
+  assert.match(syslog(["tail -n 1 /var/log/network.log"], noSource).out, /10\.0\.0\.2 /);
+  // Reading the log before the clock is right is not proof, however good the configuration looks.
+  const rushed = rtr([...CONF, ...LOGGING, ...NTP, "end", "show logging"]).state;
+  const rushedDone = mgmtDone(syslog(["tail /var/log/network.log"], rushed).state);
+  assert.ok(rushedDone.includes("source") && rushedDone.includes("syslog-host"));
+  assert.ok(!rushedDone.includes("arrives"));
+  assert.ok(!rushedDone.includes("synchronized"));
+  // Looking at show ntp status too early is not proof either, and neither is reading it without a server.
+  assert.ok(!mgmtDone(rtr(["show ntp status", ...WAIT, "show ntp status"]).state).includes("synchronized"));
+  // A host that is wrong does not pass show logging.
+  assert.ok(!mgmtDone(rtr([...CONF, "logging host 10.0.0.99", "end", "show logging"]).state).includes("verify-logging"));
+});
+
+test("the management lab survives a reload", () => {
+  const state = syslog(["tail /var/log/network.log"], fullSetup()).state;
+  const restored = parseNetwork(serializeNetwork(state));
+  assert.ok(restored);
+  assert.deepEqual(restored, state);
+  assert.equal(restored!.lab, "mgmt");
+  assert.deepEqual(mgmtDone(restored!), mgmtDone(state));
+  assert.equal(parseNetwork(JSON.stringify({ ...state, mgmt: null })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, mgmt: { ...state.mgmt, ntpServers: "10.0.0.10" } })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, history: { syslog1: [] } })), null);
+});
+
+test("the management project is registered and its tasks point at real lessons", () => {
+  assert.equal(mgmtProject.lab, "mgmt");
+  for (const task of mgmtProject.tasks) assert.ok(task.lesson >= 1 && task.lesson <= 5, task.id);
+  assert.equal(new Set(mgmtProject.tasks.map((task) => task.id)).size, mgmtProject.tasks.length);
+  assert.equal(findNetworkProject("network-engineering", "time-and-network-management-protocols", "set-up-central-logging-and-time"), mgmtProject);
+  assert.equal(findNetworkProject("network-engineering", "dns", "set-up-central-logging-and-time"), null);
+});
+
 console.log(`Network simulator: ${passed} tests passed.`);

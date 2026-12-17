@@ -556,7 +556,7 @@
             "slug": "set-up-central-logging-and-time",
             "title": "Set Up Central Logging and Time",
             "scenario": "Device logs have wrong timestamps and live only on each device. Centralize logging and fix the time.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

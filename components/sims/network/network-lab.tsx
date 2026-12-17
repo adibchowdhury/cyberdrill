@@ -56,6 +56,10 @@ const DEVICES_BY_LAB: Record<LabId, DeviceTab[]> = {
     { id: "pc-b", label: "PC-B", detail: "Sales PC inside the office", banner: PS_BANNER },
     { id: "remote-pc", label: "REMOTE-PC", detail: "A laptop on the internet", banner: `${PS_BANNER}\nThis laptop is outside the office, on the internet.` },
   ],
+  mgmt: [
+    { id: "rtr1", label: "RTR1", detail: "Office router, management address 10.0.0.2", banner: "RTR1 console. This is a CyberDrill simulation of a router command line, not a real device.\nUser Access Verification: no password is set in this lab." },
+    { id: "syslog1", label: "SYSLOG1", detail: "Linux syslog server, 10.0.0.20", banner: "SYSLOG1: Linux server collecting network device logs in /var/log/network.log.\nThis is a CyberDrill simulation of a Linux shell, not a real server. Its clock is correct." },
+  ],
 };
 
 const LAYER_NAMES = ["Physical", "Data link", "Network", "Transport", "Session", "Presentation", "Application"];
@@ -312,6 +316,17 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
                   </li>
                 ))}
                 <li><span className="font-semibold">Internet host</span> · 198.51.100.10 · answers ping and HTTPS</li>
+              </ul>
+              </>
+              ) : lab === "mgmt" ? (
+              <>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">THE NETWORK</h3>
+              <p className="mt-1 text-xs text-[#3f3f46]">A management network, 10.0.0.0/24. You can open RTR1 and SYSLOG1. Each command you enter moves the lab&apos;s clock on by one minute, so NTP can finish synchronizing.</p>
+              <ul className="mt-1 space-y-0.5 text-xs">
+                <li><span className="font-semibold">RTR1</span> · router · GigabitEthernet0/0 10.0.0.2 · Loopback0 10.255.255.1</li>
+                <li><span className="font-semibold">NTP1</span> · internal NTP server · 10.0.0.10</li>
+                <li><span className="font-semibold">NTP2</span> · internal NTP server · 10.0.0.11</li>
+                <li><span className="font-semibold">SYSLOG1</span> · syslog server · 10.0.0.20</li>
               </ul>
               </>
               ) : lab === "addressing" ? (
