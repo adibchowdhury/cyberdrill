@@ -1,6 +1,4 @@
 [qa-reviewer] verdict: PASS
-commit: 632005e1cedcf331561b71f4096eea39bf35d0b8
+commit: 311ac59b0fee5f053e34297fa442117bd3413991
 
-- CI "Lint, test and build" succeeded on this commit; title, branch, base main and description (Task, What changed, Unsure about) are in order.
-- Lesson markdown: headings match curriculum, fences closed, CI and diagram checks pass.
-- No issues found.
+CI (Lint, test and build) passed on this commit. Rules: agent branch, title, base main, one task, description has Task / What changed / Unsure about, only the author's allowed files. Lesson markdown: one Module heading, five Lesson headings matching the curriculum JSON titles, code fences closed, sections present, no visual ids. Cloud 35. Head changed since the last review; re-reviewed the lesson at the new commit.

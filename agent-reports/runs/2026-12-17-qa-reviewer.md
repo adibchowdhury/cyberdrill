@@ -11,3 +11,10 @@ started: 2026-12-17T01:50:29Z
 finished: 2026-12-17T01:52:42Z
 - Reviewed 16 PRs, all PASS: #375 #374 #373 #372 #371 #370 #369 #368 #367 #366 #365 #364 #363 #357 #354 #343 (#357, #354, #343 re-reviewed after new commits).
 - Ran test:diagrams, test:sim and test:sims on the relevant branches; all passed.
+
+# [qa-reviewer] 2026-12-17 did work
+started: 2026-12-17T02:50:26Z
+finished: 2026-12-17T02:54:02Z
+- Reviewed 14 PRs, all PASS: #388 #387 #386 #385 #384 #383 #382 #381 #380 #379 #378 #377 #376 #371.
+- #379 has a merge conflict in lib/sims/registry.ts only; I ran lint, test:sim, test:sims, test:diagrams and build on it and all passed.
+- #357, #351 and #326 had unchanged heads, so I did not review them again.
