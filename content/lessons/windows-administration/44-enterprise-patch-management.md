@@ -53,7 +53,7 @@ Get-ComputerInfo -Property WindowsProductName, OsVersion, OsBuildNumber
 - **Computer groups** are collections of machines inside WSUS. You approve each update for a group, not for the whole company.
 - An update is only installed once it is **approved**. Unapproved updates are never offered to clients.
 - WSUS needs a content disk with plenty of free space and a database. It listens on TCP **8530** (HTTP) and **8531** (HTTPS). Use HTTPS in production.
-- Clients are pointed at the server with Group Policy: **Computer Configuration > Administrative Templates > Windows Components > Windows Update > Specify intranet Microsoft update service location**. Setting **Enable client-side targeting** in the same place puts each machine in a named WSUS group automatically.
+- Clients are pointed at the server with Group Policy: **Computer Configuration > Administrative Templates > Windows Components > Windows Update > Specify intranet Microsoft update service location**. Setting **Enable client-side targeting** in the same place puts each machine in a named WSUS group automatically. This only works if the server allows it: create the groups first, then in the WSUS console open **Options > Computers** and choose **Use Group Policy or registry settings on computers**. The default, **Use the Update Services console**, ignores the policy. The group name in the policy must match the WSUS group name exactly.
 - Old and superseded updates build up. Run the cleanup wizard regularly, or the database and disk grow until the console becomes slow.
 
 ### In practice
@@ -158,7 +158,7 @@ $wsus = Get-WsusServer -Name HQ-UPD01 -PortNumber 8530
 foreach ($name in 'Test','Pilot','Broad') { $wsus.CreateComputerTargetGroup($name) | Out-Null }
 ```
 
-- Set one **Enable client-side targeting** policy per ring, each linked to the right organisational unit or filtered by a security group, with the matching group name.
+- Set one **Enable client-side targeting** policy per ring, each linked to the right organisational unit or filtered by a security group, with the matching group name. Remember the server-side switch: in the WSUS console, **Options > Computers > Use Group Policy or registry settings on computers**. Without it the policy is ignored and no machine joins a ring.
 - Approve on the schedule, one ring at a time. For example, security updates for Test straight away:
 
 ```powershell
@@ -200,7 +200,7 @@ Patching is only finished when you can show it. **Compliance** is the share of m
 
 ```powershell
 $wsus = Get-WsusServer -Name HQ-UPD01 -PortNumber 8530
-Get-WsusComputer -ComputerUpdateStatus Needed -IncludeRelatedComputers |
+Get-WsusComputer -UpdateServer $wsus -ComputerUpdateStatus FailedOrNeeded -IncludeRelatedComputers |
   Select-Object FullDomainName, LastReportedStatusTime |
   Sort-Object LastReportedStatusTime
 ```
