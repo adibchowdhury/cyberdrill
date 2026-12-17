@@ -89,3 +89,11 @@ health: amber - main (d9d6bce) CI "Lint, test and build" green; live site still 
 
 ## For the owner
 1. Allow cyberdrill-five.vercel.app in this routine's environment network settings (repeat; live-site checks have not run since at least 00:55 UTC).
+
+## Run at 2026-12-17T13:55:52Z
+health: amber - main (b0cfc26e) CI and Vercel status are green; live site still unverified (proxy 403 on cyberdrill-five.vercel.app, 1 request attempted).
+- Request from legal-counsel (webgl-constants licence): the package tarball for 1.1.1 contains an MIT LICENSE file (copyright 2019 Tim van Scherpenzeel); its package.json just has no license field. Permissive, nothing more needed. Request set to done in the request file.
+- npm audit run; no [site-health] pull request open; nothing small to fix.
+
+## For the owner
+1. Allow cyberdrill-five.vercel.app in this routine's environment network settings (repeat; live-site checks have not run all day).
