@@ -2556,4 +2556,165 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "availability-sets-zones-and-scale-sets",
+    slug: "remove-the-single-point-of-failure",
+    ticket: {
+      id: "CHG-3022",
+      title: "Remove the Single Point of Failure",
+      priority: "High",
+      from: "Olivia Grant, Head of E-commerce",
+      request:
+        "The shop went down for two hours when one server was restarted. It must not happen again. Below is what we run today and what the extra servers would cost. Please redesign it, tell me what availability to expect and what it will cost.",
+      requirements: [
+        "Use the evidence on this page: Olivia's note, the VM list and the price sheet.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "The company is fictional. The prices are illustrative figures for this exercise, not real Azure prices.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Olivia's note",
+        kind: "email",
+        body:
+          "Subject: Shop outage on Tuesday\n\nHi,\nOn Tuesday a server restart took the shop offline for two hours, in the middle of a sale. We can afford a short blip but not another outage like that. If surviving a whole data centre problem is affordable, we want it. Please tell me the SLA we will have, in plain words, and the extra monthly cost before you start.\nThanks, Olivia",
+      },
+      {
+        id: "vms",
+        title: "az vm list for rg-prod-shop (region westeurope)",
+        kind: "table",
+        body:
+          "Name | Role | Size | Zones | Availability set | OS disk\nvm-shop-web-001 | Web and app | Standard_D2s_v5 | none | none | Premium SSD\nvm-shop-db-001 | Database | Standard_D4s_v5 | none | none | Premium SSD\n\nNo load balancer exists. Customers reach the shop through one public IP address on vm-shop-web-001. az vm list-skus shows Standard_D2s_v5 is available in zones 1, 2 and 3 in westeurope.",
+      },
+      {
+        id: "prices",
+        title: "Illustrative monthly price sheet",
+        kind: "table",
+        body:
+          "Item | Monthly cost\nOne Standard_D2s_v5 web VM with a Premium SSD disk | 70\nStandard load balancer | 18\nAvailability set | 0\nAvailability zones | 0\nCost of one hour of shop downtime during a sale (lost sales) | 4000",
+      },
+    ],
+    parts: [
+      {
+        id: "spofs",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which are single points of failure in the shop today? Choose all that apply.",
+        options: [
+          { id: "web", label: "vm-shop-web-001: one VM runs the whole web and app tier" },
+          { id: "db", label: "vm-shop-db-001: one VM holds the only copy of the database server" },
+          { id: "lb", label: "There is no load balancer, so all traffic goes to one VM through one public IP" },
+          { id: "rg", label: "The resource group name rg-prod-shop" },
+          { id: "sla", label: "The 99.9% figure on the SLA page" },
+        ],
+        answer: ["web", "db", "lb"],
+        explanation:
+          "Lesson 1: a single point of failure is any one component whose failure stops the service. The web VM, the database VM and the single route in are all it. A resource group name and an SLA figure are not components that can fail. Fixing only the web tier would leave the database as the next weak link, so tell Olivia about it.",
+      },
+      {
+        id: "choice",
+        kind: "single",
+        lesson: 3,
+        prompt: "Olivia would like to survive a data centre problem if it is affordable. What do you propose for the web tier?",
+        options: [
+          { id: "a", label: "Two VMs, one in zone 1 and one in zone 2 of westeurope, behind a Standard load balancer" },
+          { id: "b", label: "Two VMs in one availability set in one data centre, behind a load balancer" },
+          { id: "c", label: "One larger VM so it is less likely to fail" },
+          { id: "d", label: "Two VMs in zone 1, so they are close together and fast" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: the region supports zones, and zones give the strongest protection because each is a separate location with its own power and cooling. An availability set protects against a rack failure and maintenance, but all its VMs are in one data centre. One bigger VM is still one VM, and two VMs in the same zone are not zone resilient. Zones cost nothing extra, only the second VM and the load balancer.",
+      },
+      {
+        id: "facts",
+        kind: "table",
+        lesson: 2,
+        prompt: "Before you start, say whether each statement is true.",
+        columns: ["True or false"],
+        rows: [
+          { id: "recreate", label: "A VM's zone is chosen when it is created, so moving it means recreating it, for example from a snapshot", cells: [{ id: "recreate-tf", column: "True or false" }] },
+          { id: "addset", label: "You can add the existing vm-shop-web-001 to an availability set afterwards", cells: [{ id: "addset-tf", column: "True or false" }] },
+          { id: "both", label: "A VM can be in an availability zone and an availability set at the same time", cells: [{ id: "both-tf", column: "True or false" }] },
+        ],
+        options: [
+          { id: "true", label: "True" },
+          { id: "false", label: "False" },
+          { id: "root", label: "True only for Linux" },
+        ],
+        answer: { "recreate-tf": "true", "addset-tf": "false", "both-tf": "false" },
+        explanation:
+          "Lesson 2 and Lesson 3: both the availability set and the zone are chosen when the VM is created, a VM is in a zone or in a set, not both, and changing either means recreating the VM. Take a snapshot of the old VM's disk first so nothing is lost.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the build in a sensible order.",
+        items: [
+          { id: "test", label: "Stop one web VM and confirm the shop stays up" },
+          { id: "skus", label: "Check that the VM size supports zones in westeurope with az vm list-skus" },
+          { id: "vms", label: "Create vm-shop-web-01 in zone 1 and vm-shop-web-02 in zone 2 with the same image and setup" },
+          { id: "lb", label: "Create the Standard load balancer and a health probe, and add both VMs to it" },
+          { id: "record", label: "Record the design, the SLA and the extra cost in the change ticket" },
+        ],
+        answer: ["skus", "vms", "lb", "test", "record"],
+        explanation:
+          "Lesson 3: check the region and size support zones before the design is approved, create the zonal VMs, put them behind a load balancer with a health probe, then test by stopping one VM, because an untested design is only a hope. Write it up last.",
+      },
+      {
+        id: "slas",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each design to the VM SLA Microsoft publishes for it.",
+        columns: ["VM SLA"],
+        rows: [
+          { id: "single", label: "One VM using Premium SSD for all disks (today)", cells: [{ id: "single-sla", column: "VM SLA" }] },
+          { id: "set", label: "Two or more VMs in an availability set", cells: [{ id: "set-sla", column: "VM SLA" }] },
+          { id: "zones", label: "Two or more VMs across two or more zones", cells: [{ id: "zones-sla", column: "VM SLA" }] },
+        ],
+        options: [
+          { id: "999", label: "99.9%" },
+          { id: "9995", label: "99.95%" },
+          { id: "9999", label: "99.99%" },
+          { id: "100", label: "100%" },
+        ],
+        answer: { "single-sla": "999", "set-sla": "9995", "zones-sla": "9999" },
+        explanation:
+          "Lesson 5: the published VM SLA rises with the design: 99.9% for one premium-disk VM, 99.95% for an availability set and 99.99% for zones. No SLA is 100%, and the higher figures only apply if you build the design as the provider requires, so check the current SLA page before you quote them.",
+      },
+      {
+        id: "words",
+        kind: "single",
+        lesson: 5,
+        prompt: "How should the SLA be put to Olivia in the ticket?",
+        options: [
+          { id: "a", label: "The web tier will be covered by a 99.99% VM SLA, about 53 minutes of downtime a year, but the single database VM is still a weak link and a bad deployment is not covered." },
+          { id: "b", label: "The shop will be up 99.99% of the time, guaranteed." },
+          { id: "c", label: "The shop can never go down again." },
+          { id: "d", label: "The SLA gives us back the sales we lose in an outage." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: an SLA is the minimum the provider promises, not a forecast, and its remedy is a service credit on the bill, not lost sales. 99.99% over a year allows about 53 minutes. A chain is as weak as its weakest part, so name the database and say what the SLA does not cover, such as your own mistakes.",
+      },
+      {
+        id: "cost",
+        kind: "single",
+        lesson: 5,
+        prompt: "Using the price sheet, what is the extra monthly cost of the zone design for the web tier, and is it worth it?",
+        options: [
+          { id: "a", label: "88 a month (one extra VM at 70 plus the load balancer at 18), small next to 4000 for one hour of downtime during a sale" },
+          { id: "b", label: "70 a month, because the load balancer is free" },
+          { id: "c", label: "0 a month, because zones cost nothing" },
+          { id: "d", label: "176 a month, because both VMs and the load balancer are new" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: show the extra cost next to the better SLA. Zones themselves are free, and the existing VM stays, so the extra is the second VM (70) plus the load balancer (18), which is 88. One avoided hour of downtime pays for years of it. Quote it as extra, not as the new total, and check current prices before you commit.",
+      },
+    ],
+  },
 ];
