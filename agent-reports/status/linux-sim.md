@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-17T13:14:30Z
-updated: 2026-12-17T13:14:09Z
-finished: 2026-12-17T13:14:09Z
-task: Nothing to do; module 10 waits on #500 merging
+# [linux-sim] working
+started: 2026-12-17T14:13:46Z
+updated: 2026-12-17T14:13:46Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T13:14:09Z Rechecked PRs #464, #470, #490, #500 (open, clean, no CHANGES NEEDED), requests (none)
+- 2026-12-17T14:13:46Z Started the run
