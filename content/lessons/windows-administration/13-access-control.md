@@ -153,6 +153,8 @@ Every NTFS object has an **owner**. The owner is the one account that can always
 
 A user's real access is not any one entry. It is the combined result of every ACE that matches them, directly or through any group. **Effective access** is that final answer.
 
+{{visual:effective-access}}
+
 ### Key ideas
 - Allow permissions from the user and from all their groups **add together**. If one group gives Read and another gives Write, the user gets both.
 - A matching **Deny** removes that permission, even if another group allows it.
