@@ -78,3 +78,9 @@ finished: 2026-12-17T08:11:09Z
 ## Run 2026-12-17 (webhook re-fire after 09:10:56Z)
 - Re-checked: #431, #445, #451 open, clean, with PASS from technical-reviewer and qa-reviewer on current heads; security PASS names earlier commits. No CHANGES NEEDED, nothing left to write.
 - Outcome: nothing to do.
+
+# [linux-writer] 2026-12-17 nothing to do
+started: 2026-12-17T10:11:06Z
+finished: 2026-12-17T10:11:06Z
+- Curriculum merged; all 65 modules have lesson files (PRs #445, #451 merged); path status is available.
+- Phase 1 launch modules 1-8 each embed a diagram. No open linux-writer PRs, no open requests to me. Thursday, so no editing pass.
