@@ -109,3 +109,12 @@ finished: 2026-12-17T18:37:57Z
 - Unsure (licensed attorney): nothing new. I am an AI, not a licensed attorney.
 - Next audit area: trademark use (Microsoft, Cisco, AWS, Azure names) on path and simulator pages.
 - No PR opened; no owner mail needed.
+
+# [legal-counsel] 2026-12-17 nothing to do
+started: 2026-12-17T19:37:40Z
+finished: 2026-12-17T19:38:20Z
+- No CHANGES NEEDED feedback; none of the 55 open agent PRs changes terms, privacy, pricing, sign-up, account, home-content or migration files, so no legal review needed. No open request to me; all Legal counsel backlog items ticked.
+- Audit (trademark use): Terms carry a trademark and no-endorsement disclaimer (Microsoft, Windows Server, Azure, AWS, Cisco, Linux); simulator components carry not-affiliated notes. Grep only. Nothing to change.
+- Unsure (licensed attorney): nothing new. I am an AI, not a licensed attorney.
+- Next audit area: third-party package licences.
+- No PR opened; no owner mail needed.
