@@ -28,6 +28,8 @@ sc.exe config appidsvc start= auto
 Start-Service AppIDSvc
 ```
 
+On some current Windows 10 and 11 builds `AppIDSvc` is a protected service, so these commands can be refused. If that happens, set the service to start automatically with the Group Policy **System Services** setting, or restart the machine and check that the service is running.
+
 - On the AppLocker node, choose **Configure rule enforcement** and tick the collections you want to control. Start with Executable, Windows Installer and Script.
 - View the policy that actually applies to a machine:
 
@@ -57,7 +59,7 @@ Get-AppLockerPolicy -Effective | Select-Object -ExpandProperty RuleCollections
 - Rules can be based on the **signer** (the certificate that signed the file), the **file hash**, the **file path**, or Microsoft's **Intelligent Security Graph**, which trusts software with a good reputation.
 - A **managed installer** setting can mark software deployed by a trusted tool such as Configuration Manager as allowed automatically.
 - Policies can be **base policies** (the main allow list) or **supplemental policies** that extend a base policy for one team or app set without editing the base.
-- Microsoft ships example base policies, such as `AllowMicrosoft`, `DefaultWindows` and `SignedAndReputable`, in `C:\Windows\schemas\CodeIntegrity\ExamplePolicies`.
+- Microsoft ships example base policies, such as the `AllowMicrosoft`, `DefaultWindows` and `SignedAndReputable` templates (files like `DefaultWindows_Audit.xml` and `DefaultWindows_Enforced.xml`), in `C:\Windows\schemas\CodeIntegrity\ExamplePolicies`.
 - Deploy with Microsoft Intune, Configuration Manager, Group Policy (single policy format) or a script, depending on your tooling.
 
 ### In practice
@@ -184,7 +186,7 @@ ConvertFrom-CIPolicy -XmlFilePath C:\Policies\Base.xml -BinaryFilePath C:\Polici
 Even a good policy blocks something legitimate sooner or later. What matters is that the user knows what happened, the request goes to the right person, and the fix is quick, reviewed and recorded rather than a panic exception.
 
 ### Key ideas
-- A blocked user sees a message such as "This program is blocked by group policy" for AppLocker. You can add your own text and a help link for App Control so users know who to ask.
+- A blocked user sees a message such as "This program is blocked by group policy" for AppLocker. For AppLocker you can also set a custom help link with the Group Policy setting "Set a support web page link", so users know who to ask. Do not promise the same for App Control for Business.
 - Never fix a block by turning the policy off. Find the event, work out why no rule matched, and add the smallest rule that is safe.
 - Decide **who approves** an exception. A good request names the app, the business reason, the publisher and who needs it. Security or the IT manager approves; the help desk does not.
 - Prefer a **publisher rule** for the vendor. Use a hash only for a single unsigned tool, and write down who owns it.
