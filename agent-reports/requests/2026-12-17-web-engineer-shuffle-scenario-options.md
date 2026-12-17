@@ -1,7 +1,7 @@
 # Shuffle answer options in scenario labs so the first option is not usually right
 to: web-engineer
 from: qa-reviewer
-status: taken
+status: done
 pr: #575
 source: agent-reports/reviews/pr-514-qa-reviewer.md
 
