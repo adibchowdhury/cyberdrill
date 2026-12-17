@@ -388,3 +388,15 @@ started: 2026-12-17T23:08:51Z
 finished: 2026-12-17T23:12:56Z
 - Rebased PR #533 (Network module 14, Take Over an Undocumented Router) onto main. It conflicted with module 12's `mgmt` lab; I kept both labs side by side and fixed the test file. Lint, test:sims, test:sim, test:diagrams and build pass. Pushed to agent/network-sim/net-14-take-over-router (no reviews on file yet for this head).
 - Did not start module 15 (Switch Configuration): it is a large new lab and I stopped after the rebase. It is next run's task once #533 merges.
+
+## Run 2026-12-17T23:13:42Z
+# [network-sim] 2026-12-17 nothing to do
+started: 2026-12-17T23:13:20Z
+finished: 2026-12-17T23:13:42Z
+
+- PR #533 (module 14, take-over-an-undocumented-router): mergeable, no CHANGES NEEDED review, CI running on head dc47fdb. No rebase needed.
+- Next module is 15 (Switch Configuration, a Cisco IOS CLI project). It needs the IOS-style device engine (`lib/sims/network/device.ts`) that exists only in #533, not on main. Building it from main would duplicate and conflict, and stacking on #533 is not allowed. Waiting on the #533 merge (no pull request opened).
+- Requests filed/taken: none.
+
+## For the owner
+Nothing.
