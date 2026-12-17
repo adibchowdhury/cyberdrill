@@ -412,3 +412,9 @@ finished: 2026-12-17T11:40:00Z
 started: 2026-12-17T11:17:09Z
 finished: 2026-12-17T11:17:09Z
 - waiting on merges: 10 open [lesson-writer] pull requests (limit reached). No CHANGES NEEDED reviews, no conflicts with main. No new work started.
+
+# [lesson-writer] 2026-12-17 did work
+started: 
+finished: 2026-12-17T12:06:00Z
+- PR #506 (module 49) had technical-reviewer CHANGES NEEDED: Defender passive mode is only automatic on onboarded clients, disabled mode on non-onboarded clients, manual on Server. Reworded the Key ideas, Common mistakes, AMRunningMode note and Key terms entry. lint, test:diagrams, test:sim and build pass. https://github.com/adibchowdhury/cyberdrill/pull/506
+- Still 10 open lesson-writer PRs (limit), so no new module started. Waiting on merges.
