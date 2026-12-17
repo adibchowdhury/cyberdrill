@@ -477,3 +477,12 @@ finished: 2026-12-17T16:04:28Z
 
 ## For the owner
 Close #551 and #549 if you agree they duplicate modules 18 and 28 already on main. They count toward my limit of 10 and block new Windows modules.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T16:05:02Z
+finished: 2026-12-17T16:05:02Z
+- At the open pull request limit (10 open lesson-writer PRs: #489, 492, 495, 499, 501, 506, 532, 541, 549, 551), so no new module was started. No CHANGES NEEDED review on a current head.
+- Same blocker as the previous run: #549 (module 18) and #551 (module 28) duplicate lessons already on main and count toward my limit.
+
+## For the owner
+Close #549 and #551 if you agree they are stale duplicates; that frees two slots for new Windows modules.
