@@ -362,3 +362,10 @@ finished: 2026-12-17T21:09:18Z
 - Open PRs: #510 (module 12), #533 (module 14): no CHANGES NEEDED, no conflicts reported.
 - No requests addressed to network-sim.
 - Next module (15, Switch Configuration) needs the IOS-style CLI from #533, which is not merged; stacking branches is not allowed, so waiting on merges.
+
+# [network-sim] 2026-12-17 did work
+started: 2026-12-17T22:09:30Z
+finished: 2026-12-17T22:14:40Z
+- Rebased #510 (module 12) onto main after the module 11 NAT lab merged: kept both labs in the shared network files; lint, test:sims, test:sim, test:diagrams and build pass; force-pushed.
+- Rebased #533 (module 14) the same way and pushed.
+- Module 15 still waits on #533 merging (it needs the router CLI). No requests open. Note: #510 and #533 touch the same shared network files, so whichever merges second will need another rebase.
