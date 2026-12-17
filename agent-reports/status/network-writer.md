@@ -1,6 +1,7 @@
-# [network-writer] working
-started: 2026-12-17T04:19:05Z
-updated: 2026-12-17T04:19:05Z
-task: Writing Network module 62: Network Design and Capacity Planning
+# [network-writer] finished
+started: 2026-12-17T04:09:36Z
+updated: 2026-12-17T04:19:42Z
+finished: 2026-12-17T04:19:42Z
+task: Wrote Network modules 61 and 62
 
-- 2026-12-17T04:19:05Z Started the run; picked Module 62 (only module without a lesson)
+- 2026-12-17T04:19:42Z Opened PRs #427 (module 61) and #432 (module 62)
