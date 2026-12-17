@@ -1390,6 +1390,7 @@ test("the management project is registered and its tasks point at real lessons",
   assert.equal(new Set(mgmtProject.tasks.map((task) => task.id)).size, mgmtProject.tasks.length);
   assert.equal(findNetworkProject("network-engineering", "time-and-network-management-protocols", "set-up-central-logging-and-time"), mgmtProject);
   assert.equal(findNetworkProject("network-engineering", "dns", "set-up-central-logging-and-time"), null);
+});
 
 // ---------------------------------------------------------------- module 14: take over an undocumented router
 
