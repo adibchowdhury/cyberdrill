@@ -107,7 +107,7 @@
             "slug": "map-an-attack-for-the-board",
             "title": "Map an Attack for the Board",
             "scenario": "Directors read about a ransomware attack at a competitor. Map how such an attack unfolds and where we could have stopped it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

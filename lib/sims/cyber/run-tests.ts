@@ -1,4 +1,5 @@
 import "./access/tests";
+import "./attack-map/tests";
 import "./download/tests";
 import "./briefing/tests";
 import assert from "node:assert/strict";
