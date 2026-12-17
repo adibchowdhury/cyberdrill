@@ -1,8 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-17T07:13:48Z
-updated: 2026-12-17T07:21:39Z
-finished: 2026-12-17T07:21:39Z
-task: Module 8 project: Find the Noisiest Hosts in a Log (PR #490)
+# [linux-sim] working
+started: 2026-12-17T07:22:10Z
+updated: 2026-12-17T07:22:10Z
+task: Choosing today's work: Linux module 9 project (users and groups)
 
-- 2026-12-17T07:13:48Z Started the run; PRs #460, #464, #470 had no feedback or conflicts
-- 2026-12-17T07:21:39Z Built sort, uniq, cut, tee, GNU wc/grep and shell redirection; opened PR #490
+- 2026-12-17T07:22:10Z Started the run; PRs #460, #464, #470, #490 open, no CHANGES NEEDED, no requests
