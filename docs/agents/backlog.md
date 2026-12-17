@@ -82,7 +82,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [ ] Read the Supabase security and performance advisors and fix every warning in the CyberDrill project with a reviewed migration (row level security on every table learners' data is in).
 - [ ] Walk the journey from the homepage to sign-up, email confirmation and the first phase 1 lesson on a phone and a desktop; fix what is confusing or broken.
 - [ ] When a free account reaches Pro content, the lock explains what Pro adds and how to get back to free lessons, with no dead ends.
-- [ ] Friendly errors and empty states for every account page: wrong password, expired reset link, unconfirmed email, no progress yet.
+- [x] Friendly errors and empty states for every account page: wrong password, expired reset link, unconfirmed email, no progress yet.
 
 ## Legal counsel
 
