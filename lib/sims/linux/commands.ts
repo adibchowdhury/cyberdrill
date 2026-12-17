@@ -1,7 +1,9 @@
 import { BOOT, CLOCK, baseName, blockedAt, canRead, canWriteDir, children, inodeOf, linkCount, lookup, modeString, newEntry, normalize, parentOf, permits, readFile, resolve, size, stickyBlocks } from "./fs";
 import { cp, diff, mv, rmdir } from "./files";
 import { cut, grep, sort, tee, uniq, wc } from "./text";
-import { maySudo, readDb, runChage, runGetent, runGpasswd, runGroupadd, runGroupdel, runGroups, runId, runPasswd, runUseradd, runUserdel, runUsermod, unreadable } from "./accounts";
+import { runChage, runGetent, runGpasswd, runGroupadd, runGroupdel, runGroups, runId, runPasswd, runUseradd, runUserdel, runUsermod, unreadable } from "./accounts";
+import { leaveShell, runJournalctl, runSu, runSudo, runSystemctl, runVisudo } from "./admin";
+import { openEditor } from "./editor";
 import { runApropos, runMan, runWhatis } from "./manual";
 import { runApt, runAptCache, runAptMark, runDpkg, runDpkgQuery } from "./packages";
 import { idOf, runChgrp, runChmod, runChown, runGetfacl, runNamei, runStat, runUmask } from "./perms";
@@ -21,11 +23,11 @@ export const BUILTINS = ["umask", "cd", "pwd", "echo", "type", "export", "alias"
 export const PROGRAMS = [
   "ls", "cat", "whoami", "id", "hostname", "hostnamectl", "date", "uname", "uptime", "who", "nproc", "which", "printenv", "env",
   "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "whatis", "apropos", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis", "nano", "vim", "vi", "view", "sort", "uniq", "cut", "tee",
-  "sudo", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
+  "sudo", "su", "systemctl", "journalctl", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
   "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo"];
 
 export function findProgram(state: MachineState, name: string) {
   const dirs = (state.vars.PATH?.value ?? "").split(":");
@@ -148,39 +150,6 @@ function hostnamectl(state: MachineState): Result {
     ["  Hardware Model", "Standard PC _Q35 + ICH9, 2009_"],
   ];
   return ok(rows.map(([k, v]) => `${k}: ${v}`).join("\n") + "\n");
-}
-
-/** sudo [-u USER] COMMAND: runs one command as root (or as USER) for members of the sudo group. The password prompt is not simulated. */
-function sudo(ctx: Ctx, args: string[]): Result {
-  const { state } = ctx;
-  if (!args.length) return fail("usage: sudo [-h | -K | -k | -V]\nusage: sudo COMMAND [ARG ...]\n", 1);
-  let target = "root";
-  let words = args;
-  if (words[0] === "-u" || words[0] === "--user") {
-    if (words.length < 2) return fail("sudo: option requires an argument -- 'u'\nusage: sudo [-h | -K | -k | -V]\n", 1);
-    target = words[1];
-    words = words.slice(2);
-  } else if (words[0].startsWith("--user=")) {
-    target = words[0].slice("--user=".length);
-    words = words.slice(1);
-  } else if (words[0].startsWith("-")) return fail(`sudo: unsupported option '${words[0]}' in this simulator\n`, 1);
-  if (!maySudo(state)) return fail(`${state.user} is not in the sudoers file.\n`, 1);
-  const account = readDb(state).passwd.find((u) => u.name === target);
-  if (!account) return fail(`sudo: unknown user ${target}\nsudo: error initializing audit plugin sudoers_audit\n`, 1);
-  if (!words.length) return fail("usage: sudo [-h | -K | -k | -V]\nusage: sudo COMMAND [ARG ...]\n", 1);
-  const [cmd, ...rest] = words;
-  if (!findProgram(state, cmd) && !["echo", "pwd", "true", "false"].includes(cmd)) return fail(`sudo: ${cmd}: command not found\n`, 1);
-  const quote = (word: string) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`);
-  const before = state.user;
-  const home = state.vars.HOME;
-  state.user = target;
-  state.vars.HOME = { value: account.home, exported: home?.exported ?? true };
-  try {
-    return ctx.runChild(state, [cmd, ...rest].map(quote).join(" "));
-  } finally {
-    state.user = before;
-    if (home) state.vars.HOME = home;
-  }
 }
 
 function humanSize(bytes: number) {
@@ -919,7 +888,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "umask":
       return runUmask(args);
     case "sudo":
-      return sudo(ctx, args);
+      return runSudo(ctx, args);
     case "apt":
     case "apt-get":
       return runApt(state, args, name);
@@ -931,6 +900,14 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return runDpkg(state, args);
     case "dpkg-query":
       return runDpkgQuery(state, args);
+    case "su":
+      return runSu(ctx, args);
+    case "visudo":
+      return runVisudo(ctx, args, openEditor);
+    case "systemctl":
+      return runSystemctl(ctx, args);
+    case "journalctl":
+      return runJournalctl(ctx, args);
     case "hostname":
       return ok(`${state.hostname}\n`);
     case "hostnamectl":
@@ -1121,6 +1098,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "source":
       return args[0] ? ok() : fail("bash: source: filename argument required\n", 2);
     case "exit":
+      leaveShell(state);
       return ok("logout\n");
     case "bash":
     case "sh": {

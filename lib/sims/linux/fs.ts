@@ -1,3 +1,4 @@
+import { DEFAULT_SUDOERS, SUDOERS_README } from "./sudoers";
 import type { FsNode, MachineState } from "./types";
 
 export const CLOCK = new Date(Date.UTC(2026, 11, 16, 8, 30, 0));
@@ -237,7 +238,10 @@ export function createNodes(user: string, hostname: string): Record<string, FsNo
     "/etc/skel/.bashrc": file("# ~/.bashrc: executed by bash(1) for non-login shells.\nalias ll='ls -alF'\n"),
     "/etc/skel/.profile": file("# ~/.profile: executed by the command interpreter for login shells.\n"),
     "/var/log/syslog": file("", "syslog", 0o640),
-    "/var/log/auth.log": file("", "syslog", 0o640),
+    "/var/log/auth.log": { ...file("", "syslog", 0o640), group: "adm" },
+    "/etc/sudoers": file(DEFAULT_SUDOERS, "root", 0o440),
+    "/etc/sudoers.d": dir("root", 0o750),
+    "/etc/sudoers.d/README": file(SUDOERS_README, "root", 0o440),
     "/var/log/dpkg.log": file("2026-12-13 04:19:10 startup archives unpack\n"),
     "/var/log/kern.log": file("", "syslog", 0o640),
     [home]: dir(user, 0o750),
@@ -245,7 +249,7 @@ export function createNodes(user: string, hostname: string): Record<string, FsNo
     [`${home}/.profile`]: file("# ~/.profile: executed by the command interpreter for login shells.\n", user),
   };
   for (const name of USR_BIN) nodes[`/usr/bin/${name}`] = file("\u007fELF", "root", 0o755);
-  for (const name of ["adduser", "fdisk", "ip", "useradd", "usermod", "userdel", "groupadd", "groupdel"]) nodes[`/usr/sbin/${name}`] = file("\u007fELF", "root", 0o755);
+  for (const name of ["adduser", "fdisk", "ip", "useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo"]) nodes[`/usr/sbin/${name}`] = file("\u007fELF", "root", 0o755);
   return nodes;
 }
 
@@ -253,7 +257,7 @@ const USR_BIN = [
   "apropos", "awk", "cut", "tee", "uniq", "bash", "cat", "cp", "date", "dd", "df", "diff", "dirname", "du", "env", "find", "grep", "head", "hostname", "id", "less", "ln",
   "ls", "man", "mkdir", "mv", "nproc", "printenv", "readlink", "realpath", "rm", "rmdir", "sed", "sh", "sort", "ssh", "tail", "touch", "tr",
   "tree", "tty", "uname", "uptime", "wc", "whatis", "whereis", "which", "who", "whoami",
-  "sudo", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
+  "sudo", "su", "systemctl", "journalctl", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
   "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
 ];
 

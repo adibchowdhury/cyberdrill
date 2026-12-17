@@ -967,7 +967,7 @@
             "slug": "delegate-limited-admin-rights-to-support-staff",
             "title": "Delegate Limited Admin Rights to Support Staff",
             "scenario": "The help desk needs to restart one service without full root.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
