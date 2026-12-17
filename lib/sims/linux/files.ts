@@ -1,6 +1,6 @@
 import type { Result } from "./commands";
 import { badFlag, fail, parse } from "./commands";
-import { CLOCK, baseName, canWriteDir, children, lookup, normalize, parentOf, resolve } from "./fs";
+import { CLOCK, baseName, canRead, canWriteDir, children, lookup, newEntry, normalize, parentOf, permits, resolve, stickyBlocks } from "./fs";
 import type { FsNode, MachineState } from "./types";
 
 /** cp, mv, rmdir and diff. Interactive prompts (-i) cannot be answered in this terminal, so they behave as if the answer was no. */
@@ -8,7 +8,7 @@ import type { FsNode, MachineState } from "./types";
 const TRY = (cmd: string) => `Try '${cmd} --help' for more information.\n`;
 const stripSlashes = (name: string) => (name.replace(/\/+$/, "") === "" ? name : name.replace(/\/+$/, ""));
 const join = (dir: string, name: string) => (dir.endsWith("/") ? `${dir}${name}` : `${dir}/${name}`);
-const canReadNode = (state: MachineState, node: FsNode) => state.user === "root" || (node.owner === state.user ? (node.mode & 0o400) !== 0 : (node.mode & 0o004) !== 0);
+const canReadNode = (state: MachineState, node: FsNode) => canRead(state, node);
 
 /** Every node at or below a path, parents before children. */
 function subtree(state: MachineState, path: string) {
@@ -39,7 +39,7 @@ function copyTree(state: MachineState, src: string, srcName: string, dst: string
   if (!parent || parent.type !== "dir") return { out, err: `cp: cannot create ${source.type === "dir" ? "directory" : "regular file"} '${dstName}': No such file or directory\n`, bad: true };
   const existing = state.nodes[dst];
   const owner = state.user === "root" && opts.preserve ? source.owner : state.user;
-  const group = state.user === "root" && opts.preserve ? source.group : state.user;
+  const group = state.user === "root" && opts.preserve ? source.group : newEntry(state, parent, "other").group;
   const mtime = opts.preserve ? source.mtime : CLOCK.toISOString();
   const mode = opts.preserve ? source.mode : source.mode & ~0o022;
   if (existing) {
@@ -53,7 +53,7 @@ function copyTree(state: MachineState, src: string, srcName: string, dst: string
   if (!existing && !canWriteDir(state, parent)) {
     return { out, err: `cp: cannot create ${source.type === "dir" ? "directory" : "regular file"} '${dstName}': Permission denied\n`, bad: true };
   }
-  if (existing && source.type !== "dir" && existing.type === "file" && !(state.user === "root" || (existing.owner === state.user ? existing.mode & 0o200 : existing.mode & 0o002))) {
+  if (existing && source.type !== "dir" && existing.type === "file" && !permits(state, existing, 2)) {
     return { out, err: `cp: cannot create regular file '${dstName}': Permission denied\n`, bad: true };
   }
   if (source.type === "dir") {
@@ -195,6 +195,11 @@ export function mv(state: MachineState, args: string[]): Result {
     const sourceParent = state.nodes[parentOf(srcPath)];
     if (!canWriteDir(state, targetParent) || (sourceParent && !canWriteDir(state, sourceParent))) {
       err += `mv: cannot move '${name}' to '${targetName}': Permission denied\n`;
+      code = 1;
+      continue;
+    }
+    if (sourceParent && stickyBlocks(state, sourceParent, raw)) {
+      err += `mv: cannot move '${name}' to '${targetName}': Operation not permitted\n`;
       code = 1;
       continue;
     }
