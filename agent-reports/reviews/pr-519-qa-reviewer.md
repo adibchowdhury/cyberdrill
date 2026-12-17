@@ -1,7 +1,7 @@
 [qa-reviewer] verdict: PASS
-commit: dd6c5467537f50cee49e0a1ab921aa265f74e477
+commit: ebbf2e3d4dfec85c5801e3dd91809f46dc5a606f
 
-- CI passed on this commit.
-- Rules: branch, title, base main, three-part description, one task, only allowed files.
-- Code: read the full 24-part lab (about 400 lines). Module slug aws-iam-users-roles-and-policies and project slug lock-down-the-aws-root-account match the curriculum JSON; part ids unique; answers valid; generic scenario tests cover it. Account ID 111122223333 and 192.0.2.x style data are examples only; no keys or secrets. Answers agree with lesson 12 (root unrestricted by IAM policies but limited by SCPs, explicit deny wins, boundaries only cut back, trust vs permission policy).
-- Accessibility: data only.
+- CI "Lint, test and build" passed on this commit; I also ran `npm run test:sims` on the branch (all suites pass, including the scenario tests: well-formed definition, completing every part finishes the project, wrong answers rejected, progress survives reload). Base main, title and branch follow the pattern, one task, description has Task, What changed and Unsure about. Changed files are only `lib/path/curricula/<path>.json` (one `status` flipped `coming-soon` to `available`) and `lib/sims/scenario/projects/<path>.ts` (one project appended): both allowed for a sim engineer.
+- Read the whole added project (Lock Down the AWS Account, 22 parts): module and slug match the curriculum entry, ticket id matches the brief, every part's `lesson` number is within the module's five lessons, answers refer to real option ids, ordered parts are shown out of order, no scoring of free text. Title "Lock Down the AWS Account" matches the curriculum project title; the draft policy shown in the evidence matches what the questions ask about.
+- No page, component or diagram files changed, so no accessibility change to review.
+- Non-blocking, applies to this and the labs already on `main`: in almost every single-choice part the correct option is the first one (id "a") and the UI does not shuffle options, so a learner can pass by always choosing the first. Filed as a request to web-engineer.
