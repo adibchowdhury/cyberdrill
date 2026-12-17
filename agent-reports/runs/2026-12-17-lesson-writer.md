@@ -587,3 +587,9 @@ finished: 2026-12-17T22:09:27Z
 started: 2026-12-17T22:10:33Z
 finished: 2026-12-17T22:10:33Z
 - Still 10 open [lesson-writer] PRs (limit reached); nothing new to fix or rebase. #549 and #551 remain stale duplicates awaiting closure by the manager/owner.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T22:11:40Z
+finished: 2026-12-17T22:11:40Z
+- Waiting on merges: 10 open [lesson-writer] PRs (#583, #568, #562, #561, #558, #557, #551, #549, #532, #506), at the limit.
+- No CHANGES NEEDED on any current head (the one on #562 is for an older commit). No new work started.
