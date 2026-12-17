@@ -115,7 +115,7 @@ param appName string
 @secure()
 param adminPassword string
 
-var storageName = toLower('st${appName}${environment}${uniqueString(resourceGroup().id)}')
+var storageName = take(toLower('st${appName}${environment}${uniqueString(resourceGroup().id)}'), 24)
 ```
 
 - A parameter file for the test environment:
@@ -128,7 +128,7 @@ param appName = 'erp'
 param adminPassword = readEnvironmentVariable('ADMIN_PASSWORD')
 ```
 
-- `uniqueString()` produces a short repeatable hash, which helps with globally unique names.
+- `uniqueString()` produces a 13-character repeatable hash, which helps with globally unique names. `take(..., 24)` trims the result to the storage account limit of 24 characters.
 
 ### Common mistakes
 - Hard-coding names, so two deployments in one subscription collide.
