@@ -46,3 +46,9 @@ finished: 2026-12-17T06:04:33Z
 - No new mail needing the owner since the last run; to-do list unchanged (7 manual items).
 - Routed: nothing new. Ideas: none filed.
 - Noted: network-sim status stuck at working (manager's note); the next hourly run takes over by itself, not the owner's.
+
+# [secretary] 2026-12-17 nothing to do
+started: 2026-12-17T07:04:06Z
+finished: 2026-12-17T07:04:06Z
+- One risky PR open: #480 (touches app/auth/actions.ts). Security PASS on head, CI green, mergeable, but no QA reviewer verdict yet, so not merged. Will check next run.
+- No ideas folder, no new owner-only mail; to-do list unchanged apart from timestamp.
