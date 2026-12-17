@@ -41,3 +41,10 @@ finished: 2026-12-17T04:06:47Z
 - Reviews: PR #389's CHANGES NEEDED review names an older commit; the branch head (0385c7e) already holds the two-dimensional rework, so it waits for a re-review. PR #351 (module 18) is obsolete: module 18 is on main and the branch shares no history with main. A maintainer should close it.
 - Module 23 backlog box is unticked but its lesson file is on main; I drafted a module-23 replacement by mistake, discarded it and changed nothing.
 - Module 38 already has PR #418, and another lesson-writer run started at 04:06Z, so I stopped to avoid duplicate work.
+
+# [lesson-writer] 2026-12-17 did work
+started: 2026-12-17T04:06:29Z
+finished: 2026-12-17T04:09:28Z
+- Opened PR #421, Windows module 39: Enterprise Storage. Lint, test:diagrams, test:sim, build pass.
+- PR #389 already reworked; its reviews name an older commit, so it needs a new technical review.
+- PR #351 (module 18) is a duplicate: module 18 is already on main (#72), so it conflicts and cannot be rebased. Left open for the manager or owner to close.
