@@ -271,3 +271,10 @@ finished: 2026-12-17T10:10:40Z
 - 10 open [lesson-writer] PRs (#532, #506, #501, #499, #495, #492, #489, #487, #486, #484), the open PR limit. Waiting on merges.
 - No CHANGES NEEDED to fix: #495 and #489 heads moved after their reviews (awaiting re-review); #484 is superseded (module 28 already on main). None conflict with main.
 - Opened no new PR.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T10:11:21Z
+finished: 2026-12-17T10:11:21Z
+- 10 open lesson-writer PRs (limit reached): no new work started.
+- #495 and #489 have new heads since their CHANGES NEEDED reviews; waiting for re-review.
+- #484 is marked superseded (module 28 already merged via #147); its QA CHANGES NEEDED stands and it still uses a slot. Owner may close it.
