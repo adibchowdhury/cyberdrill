@@ -28,6 +28,7 @@ import { createStorageServer } from "./machines/storage-server";
 import { accountsOf, isMember } from "./accounts";
 import { createItLaptop } from "./machines/it-laptop";
 import { reportOk } from "./projects/prepare-a-pc-for-windows-11";
+import { kernelModeOk } from "./projects/choose-the-right-windows-edition";
 import { applyFirmware, bootName, createFleet, verdictFor } from "./fleet";
 import { acceptSaved, createMemoryStore } from "./persistence";
 import { buildDemoTimeline, replayDemoScript } from "./demo-script";
@@ -5159,6 +5160,63 @@ test("the certificate server's state survives a page reload", () => {
   const restored = JSON.parse(JSON.stringify(state)) as MachineState;
   assert.equal(csTasks(restored).certificate, true);
   assert.equal(csTasks(restored).ca, true);
+});
+
+function editionTasks(state: MachineState) {
+  const project = findSimProject("windows-administration", "windows-foundations", "windows-architecture", "choose-the-right-windows-edition");
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function editionDoc(rows: string[]) {
+  let state = createItLaptop();
+  rows.forEach((row, index) => {
+    state = run(state, "ps", `${index ? "Add-Content" : "Set-Content"} C:\\IT\\edition-recommendation.txt '${row}'`).state;
+  });
+  return state;
+}
+
+const GOOD_EDITIONS = [
+  "Finance - Pro, because it needs BitLocker, domain join and Group Policy",
+  "Warehouse - Home, because the kiosk only runs a browser and Home is the lowest cost",
+  "Reception - Pro, because the shared PC must join the domain",
+  "Drivers run in kernel mode because they need direct hardware access, so a faulty driver can crash the system",
+  "Enterprise costs more and adds features we do not need",
+];
+
+test("edition project starts with nothing done", () => {
+  assert.deepEqual(editionTasks(createItLaptop()), { features: false, compare: false, recommend: false, kernel: false, document: false });
+});
+
+test("learner completes the edition project", () => {
+  assert.deepEqual(editionTasks(editionDoc(GOOD_EDITIONS)), { features: true, compare: true, recommend: true, kernel: true, document: true });
+  assert.equal(kernelModeOk(editionDoc(GOOD_EDITIONS)), true);
+});
+
+test("edition project: common mistakes are not accepted", () => {
+  const swap = (index: number, row: string) => GOOD_EDITIONS.map((line, i) => (i === index ? row : line));
+  // Home for Finance cannot join the domain or use BitLocker management.
+  const homeFinance = editionTasks(editionDoc(swap(0, "Finance - Home, because it needs BitLocker and a domain")));
+  assert.equal(homeFinance.recommend, false);
+  assert.equal(homeFinance.document, false);
+  // Home for Reception cannot join the domain.
+  assert.equal(editionTasks(editionDoc(swap(2, "Reception - Home, because the shared PC must join the domain"))).recommend, false);
+  // Enterprise for the kiosk pays for more than needed.
+  assert.equal(editionTasks(editionDoc(swap(1, "Warehouse - Enterprise, because it is a kiosk"))).recommend, false);
+  // A server edition is wrong for a PC.
+  assert.equal(editionTasks(editionDoc(swap(0, "Finance - Windows Server Datacenter because of BitLocker"))).recommend, false);
+  // Ruling an edition out does not count as recommending it.
+  assert.equal(editionTasks(editionDoc(swap(0, "Finance - Pro, not Home, because it needs BitLocker and domain join"))).document, true);
+  // No reason given for a department.
+  const noReason = editionTasks(editionDoc(swap(2, "Reception - Pro")));
+  assert.equal(noReason.recommend, true);
+  assert.equal(noReason.features, false);
+  assert.equal(noReason.document, false);
+  // Missing department, missing kernel-mode explanation, nothing saved.
+  assert.equal(editionTasks(editionDoc(GOOD_EDITIONS.slice(0, 1))).recommend, false);
+  assert.equal(editionTasks(editionDoc(GOOD_EDITIONS.filter((_, i) => i !== 3))).kernel, false);
+  assert.equal(editionTasks(editionDoc(["Drivers are in kernel mode"])).kernel, false);
+  assert.equal(editionTasks(editionDoc(GOOD_EDITIONS.filter((_, i) => i !== 4))).compare, false);
 });
 
 void Promise.all(pending).then(() => {
