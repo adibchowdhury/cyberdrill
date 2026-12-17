@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createMachine, prompt, runCommand } from "./engine";
 import { parseLinux, serializeLinux } from "./persistence";
-import { findLinuxProject, linuxProjects } from "./projects";
+import { findLinuxProject, linuxProjects, startingMachine } from "./projects";
 import type { MachineState } from "./types";
 
 let passed = 0;
@@ -139,7 +139,7 @@ const project = findLinuxProject("linux-administration", "the-shell-and-command-
 
 test("project is registered", () => {
   assert.ok(project);
-  assert.equal(linuxProjects.length, 2);
+  assert.equal(linuxProjects.length, 3);
   assert.equal(findLinuxProject("linux-administration", "x", "y"), null);
   assert.equal(findLinuxProject("network-engineering", "the-shell-and-command-line", "gather-a-system-fact-sheet"), null);
 });
@@ -412,6 +412,191 @@ test("map project mistakes do not count", () => {
   assert.equal(mapStatus(relativeOnly)[1], true, "cd ~ expands to an absolute path");
   const noAbsolute = run(["cd ..", "cd student"]).state;
   assert.equal(mapStatus(noAbsolute)[1], false, "only relative paths used");
+});
+
+// ---- Module 5: files and directories --------------------------------------------------------
+
+test("brace expansion makes text, globs match file names", () => {
+  assert.equal(out("echo {a,b,c}"), "a b c\n");
+  assert.equal(out("echo {1..5}"), "1 2 3 4 5\n");
+  assert.equal(out("echo data-{01..03}.csv"), "data-01.csv data-02.csv data-03.csv\n");
+  assert.equal(out("echo {a,b}{1,2}"), "a1 a2 b1 b2\n");
+  assert.equal(out("echo {a, b}"), "{a, b}\n", "a space stops brace expansion");
+  assert.equal(out('echo "{a,b}" \'{c,d}\''), "{a,b} {c,d}\n", "quotes switch it off");
+  assert.equal(out("echo {5..1}"), "5 4 3 2 1\n");
+  assert.equal(out("echo ${HOME}{,/x}"), "/home/student /home/student/x\n");
+  const state = run(["mkdir -p w", "cd w", "touch report-{jan,feb}.txt a1.csv a2.csv a10.csv photo.jpg photo.png .hidden"]).state;
+  assert.equal(out("echo *.txt", state), "report-feb.txt report-jan.txt\n");
+  assert.equal(out("echo a?.csv", state), "a1.csv a2.csv\n");
+  assert.equal(out("echo a[0-9].csv", state), "a1.csv a2.csv\n");
+  assert.equal(out("echo a[!1].csv", state), "a2.csv\n");
+  assert.equal(out("echo *.{jpg,png}", state), "photo.jpg photo.png\n");
+  assert.equal(out("echo *", state), "a1.csv a10.csv a2.csv photo.jpg photo.png report-feb.txt report-jan.txt\n", "hidden files are skipped");
+  assert.equal(out("echo .[!.]*", state), ".hidden\n");
+  assert.equal(out("echo *.xyz", state), "*.xyz\n", "no match: the pattern is passed through");
+  assert.equal(out('echo "*.txt" \'*.txt\' \\*.txt', state), "*.txt *.txt *.txt\n");
+  assert.equal(out("echo /etc/ssh/ssh*_config", state), "/etc/ssh/ssh_config /etc/ssh/sshd_config\n");
+  assert.equal(out("echo ../w/*.png", state), "../w/photo.png\n");
+  assert.equal(out("ls *.xyz", state), "ls: cannot access '*.xyz': No such file or directory\n");
+});
+
+test("touch, mkdir -p and -v", () => {
+  assert.equal(out("mkdir -pv project/reports/2026"), "mkdir: created directory 'project'\nmkdir: created directory 'project/reports'\nmkdir: created directory 'project/reports/2026'\n");
+  assert.equal(out("mkdir logs/archive/old"), "mkdir: cannot create directory 'logs/archive/old': No such file or directory\n");
+  assert.equal(run(["mkdir -p logs/archive/old", "ls logs/archive"]).out, "old\n");
+  assert.equal(out("mkdir my reports ; ls"), "my  reports\n");
+  assert.equal(out("mkdir /var/log/x"), "mkdir: cannot create directory '/var/log/x': Permission denied\n");
+});
+
+test("cp copies files, needs -r for directories and keeps the original", () => {
+  const base = run(["mkdir -p p/data", "echo hi > p/a.txt", "echo yo > p/data/b.txt"]).state;
+  assert.equal(run(["cp p/a.txt p/a.bak", "cat p/a.bak", "cat p/a.txt"], base).out, "hi\n");
+  assert.equal(out("cp p q", base), "cp: -r not specified; omitting directory 'p'\n");
+  assert.equal(run(["cp p q"], base).code, 1);
+  const copied = run(["cp -a p q"], base);
+  assert.equal(copied.code, 0);
+  assert.equal(out("cat q/data/b.txt", copied.state), "yo\n");
+  assert.equal(out("diff -r p q", copied.state), "");
+  assert.equal(out("cp -r p/ q2 && ls q2", base), "a.txt  data\n");
+  assert.equal(out("cp p/a.txt p/data", base), "");
+  assert.equal(out("ls p/data", base), "b.txt\n");
+  assert.equal(out("cp -v p/a.txt p/z.txt", base), "'p/a.txt' -> 'p/z.txt'\n");
+  assert.equal(out("cp -rv p r", base), "'p' -> 'r'\n'p/a.txt' -> 'r/a.txt'\n'p/data' -> 'r/data'\n'p/data/b.txt' -> 'r/data/b.txt'\n");
+  assert.equal(out("cp nope x", base), "cp: cannot stat 'nope': No such file or directory\n");
+  assert.equal(out("cp p/a.txt backup/", base), "cp: cannot create regular file 'backup/': Not a directory\n");
+  assert.equal(out("cp p/a.txt p/a.txt", base), "cp: 'p/a.txt' and 'p/a.txt' are the same file\n");
+  assert.equal(out("cp -r p p/data/p", base), "cp: cannot copy a directory, 'p', into itself, 'p/data/p'\n");
+  assert.equal(out("cp", base), "cp: missing file operand\nTry 'cp --help' for more information.\n");
+  assert.equal(out("cp a", base), "cp: missing destination file operand after 'a'\nTry 'cp --help' for more information.\n");
+  assert.equal(out("cp p/a.txt p/data/b.txt p/nofolder", base), "cp: target 'p/nofolder' is not a directory\n");
+  const overwrite = run(["echo new > p/a.txt", "cp p/data/b.txt p/a.txt", "cat p/a.txt"], base);
+  assert.equal(overwrite.out, "yo\n", "plain cp overwrites silently");
+  assert.equal(run(["cp -n p/data/b.txt p/a.txt", "cat p/a.txt"], base).out, "hi\n", "-n never overwrites");
+  assert.equal(run(["cp -i p/data/b.txt p/a.txt", "cat p/a.txt"], base).out, "hi\n", "-i answered no leaves the file alone");
+  assert.equal(out("cp /etc/hostname /etc/newfile", base), "cp: cannot create regular file '/etc/newfile': Permission denied\n");
+  assert.equal(out("cp /etc/hostname ~", base), "");
+});
+
+test("mv moves into a directory, renames, and warns about the common slips", () => {
+  const base = run(["mkdir -p p/data reports", "echo hi > p/a.txt", "echo yo > p/data/b.txt", "touch todo.txt"]).state;
+  const moved = run(["mv todo.txt p/data/"], base);
+  assert.equal(out("ls p/data", moved.state), "b.txt  todo.txt\n".replace("  ", "  "));
+  assert.equal(out("ls todo.txt", moved.state), "ls: cannot access 'todo.txt': No such file or directory\n");
+  assert.equal(out("mv p/a.txt p/renamed.txt && ls p", base), "data  renamed.txt\n");
+  assert.equal(out("mv p newname && ls newname/data", base), "b.txt\n", "directories move without -r");
+  assert.equal(run(["mv todo.txt nofolder", "cat nofolder"], base).out, "", "a missing destination silently renames");
+  assert.equal(out("mv todo.txt nofolder/", base), "mv: cannot move 'todo.txt' to 'nofolder/': Not a directory\n");
+  assert.equal(out("mv nope reports/", base), "mv: cannot stat 'nope': No such file or directory\n");
+  assert.equal(out("mv p p/data", base), "mv: cannot move 'p' to a subdirectory of itself, 'p/data/p'\n");
+  assert.equal(out("mv todo.txt todo.txt", base), "mv: 'todo.txt' and 'todo.txt' are the same file\n");
+  assert.equal(out("mv -v todo.txt reports/", base), "renamed 'todo.txt' -> 'reports/todo.txt'\n");
+  assert.equal(out("mv todo.txt p/a.txt p/data/b.txt", base), "mv: target 'p/data/b.txt' is not a directory\n");
+  assert.equal(run(["echo A > a1", "echo B > b1", "mv -n a1 b1", "cat b1"], base).out, "B\n");
+  assert.equal(run(["echo A > a1", "echo B > b1", "mv a1 b1", "cat b1"], base).out, "A\n", "mv overwrites silently");
+  assert.equal(out("mv /etc/hostname /tmp/", base), "mv: cannot move '/etc/hostname' to '/tmp/hostname': Permission denied\n");
+  assert.equal(run(["mkdir -p one/sub two", "cd one/sub", "mv ../../one ../../two/", "pwd"], base).out, "/home/student/two/one/sub\n", "the shell goes with a moved directory");
+  assert.equal(run(["ln -s /var/log lk", "mv lk lk2", "readlink lk2"], base).out, "/var/log\n");
+});
+
+test("rm -v and rmdir", () => {
+  const base = run(["mkdir -p d/e", "touch a.tmp b.tmp d/e/f", "mkdir empty"]).state;
+  assert.equal(out("rm -v *.tmp", base), "removed 'a.tmp'\nremoved 'b.tmp'\n");
+  assert.equal(out("rm -rv d", base), "removed 'd/e/f'\nremoved directory 'd/e'\nremoved directory 'd'\n");
+  assert.equal(out("rm d", base), "rm: cannot remove 'd': Is a directory\n");
+  assert.equal(out("rm -i a.tmp", base), "rm: remove regular empty file 'a.tmp'? \n");
+  assert.equal(run(["rm -i a.tmp", "ls a.tmp"], base).out, "a.tmp\n", "the question is answered no");
+  assert.equal(out("rmdir d", base), "rmdir: failed to remove 'd': Directory not empty\n");
+  assert.equal(run(["rmdir empty", "ls"], base).out, "a.tmp  b.tmp  d\n");
+  assert.equal(out("rmdir -v empty", base), "rmdir: removing directory, 'empty'\n");
+  assert.equal(out("rmdir nope", base), "rmdir: failed to remove 'nope': No such file or directory\n");
+  assert.equal(out("rmdir a.tmp", base), "rmdir: failed to remove 'a.tmp': Not a directory\n");
+  assert.equal(run(["rm d/e/f", "rmdir -p d/e", "ls"], base).out, "a.tmp  b.tmp  empty\n");
+  assert.equal(out("rm -I a.tmp b.tmp d/e/f empty", base), "rm: remove 4 arguments? \n");
+});
+
+test("diff compares files and trees", () => {
+  const base = run(["mkdir x y", "echo a > x/f", "echo b >> x/f", "echo c >> x/f", "echo a > y/f", "echo B >> y/f", "echo c >> y/f", "echo d >> y/f", "touch x/only"]).state;
+  assert.equal(out("diff x/f y/f", base), "2c2\n< b\n---\n> B\n3a4\n> d\n");
+  assert.equal(run(["diff x/f y/f"], base).code, 1);
+  assert.equal(out("diff -q x y", base), "Files x/f and y/f differ\nOnly in x: only\n");
+  assert.equal(out("diff -rq x y", base).includes("Only in x: only"), true);
+  assert.equal(run(["diff x/f x/f"], base).code, 0);
+  assert.equal(out("diff x/f nope", base), "diff: nope: No such file or directory\n");
+  assert.equal(run(["diff x/f nope"], base).code, 2);
+});
+
+function organiseStatus(state: MachineState) {
+  const project = findLinuxProject("linux-administration", "working-with-files-and-directories", "organise-a-shared-project-folder");
+  assert.ok(project);
+  return project.tasks.map((task) => task.check(state));
+}
+
+function fresh() {
+  const project = findLinuxProject("linux-administration", "working-with-files-and-directories", "organise-a-shared-project-folder");
+  assert.ok(project);
+  return startingMachine(project);
+}
+
+test("the shared project folder starts full of loose files", () => {
+  const state = fresh();
+  assert.equal(out("ls team-project | wc -l", state), "75\n");
+  assert.equal(out("ls team-project/*.csv | wc -l", state), "40\n");
+  assert.deepEqual(organiseStatus(state), [false, false, false, false]);
+  assert.equal(findLinuxProject("linux-administration", "working-with-files-and-directories", "organise-a-shared-project-folder")?.ticket.id, "REQ-3005");
+  assert.equal(out("ls team-project", createMachine()), "ls: cannot access 'team-project': No such file or directory\n", "other projects do not get these files");
+});
+
+test("completing the organise project, step by step", () => {
+  let state = fresh();
+  const step = (line: string) => {
+    const result = runCommand(state, line);
+    state = result.state;
+    assert.equal(result.code, 0, `${line}: ${result.output}`);
+    return organiseStatus(state);
+  };
+  step("cd team-project");
+  assert.deepEqual(step("mkdir -p reports data archive"), [true, false, false, false]);
+  assert.deepEqual(step("cp -a ../team-project ../team-project-backup"), [true, true, false, false]);
+  step("ls *.txt *.csv | wc -l");
+  step("mv -v report-*.txt minutes-*.txt reports/");
+  assert.deepEqual(step("mv data-*.csv data/"), [true, true, false, false]);
+  assert.deepEqual(step("mv *.bak archive/"), [true, true, true, false]);
+  assert.equal(out("ls | wc -l", state), "3\n");
+  assert.deepEqual(step("ls reports | wc -l"), [true, true, true, true]);
+  assert.equal(out("ls reports | wc -l", state), "20\n");
+  assert.equal(out("ls data | wc -l", state), "40\n");
+  assert.equal(out("ls archive | wc -l", state), "15\n");
+  assert.equal(out("ls ../team-project-backup | wc -l", state), "78\n");
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(organiseStatus(reloaded), [true, true, true, true], "progress survives a reload");
+});
+
+test("organise project mistakes do not count", () => {
+  // Moving before backing up.
+  let state = run(["cd team-project", "mkdir reports data archive", "mv *.txt reports/", "cp -a ../team-project ../backup"], fresh()).state;
+  assert.equal(organiseStatus(state)[1], false, "a backup made after moving is not a backup");
+  // Typing every name instead of a wildcard.
+  state = run(["cd team-project", "mkdir -p reports data archive", "cp -a ../team-project ../backup", "mv report-2026-01.txt reports/"], fresh()).state;
+  assert.equal(organiseStatus(state)[2], false);
+  // Copying instead of moving leaves the loose files behind.
+  state = run(["cd team-project", "mkdir -p reports data archive", "cp -a ../team-project ../backup", "cp *.txt reports/", "cp *.csv data/", "cp *.bak archive/"], fresh()).state;
+  assert.equal(organiseStatus(state)[2], false);
+  // Deleting a file breaks the move and the backup keeps its copy.
+  state = run(["cd team-project", "mkdir -p reports data archive", "cp -a ../team-project ../backup", "rm data-001.csv", "mv *.txt reports/", "mv *.csv data/", "mv *.bak archive/"], fresh()).state;
+  assert.equal(organiseStatus(state)[2], false, "a deleted file is not allowed");
+  // A backup that is only part of the folder.
+  state = run(["cd team-project", "mkdir -p reports data archive", "mkdir ../partial", "cp *.txt ../partial/"], fresh()).state;
+  assert.equal(organiseStatus(state)[1], false);
+  // A copy inside the project does not count as an outside backup.
+  state = run(["cd team-project", "mkdir -p reports data archive", "mkdir keep", "cp *.txt *.csv *.bak keep/"], fresh()).state;
+  assert.equal(organiseStatus(state)[1], false);
+  // Counting before anything has moved proves nothing.
+  state = run(["cd team-project", "ls | wc -l"], fresh()).state;
+  assert.equal(organiseStatus(state)[3], false);
+  // Wildcards that only match some files leave strays.
+  state = run(["cd team-project", "mkdir -p reports data archive", "cp -a ../team-project ../backup", "mv report-*.txt reports/", "mv data-0*.csv data/", "mv *.bak archive/"], fresh()).state;
+  assert.equal(organiseStatus(state)[2], false, "minutes-*.txt are still loose");
 });
 
 console.log(`linux simulator: ${passed} tests passed`);

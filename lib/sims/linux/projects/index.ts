@@ -1,10 +1,20 @@
+import { createMachine } from "../engine";
+import type { MachineState } from "../types";
 import { gatherASystemFactSheet } from "./gather-a-system-fact-sheet";
 import { mapTheServerDirectoryLayout } from "./map-the-server-directory-layout";
+import { organiseASharedProjectFolder } from "./organise-a-shared-project-folder";
 import type { LinuxProject } from "./types";
 
-export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout];
+export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder];
 
 export function findLinuxProject(path: string, module: string, project: string) {
   if (path !== "linux-administration") return null;
   return linuxProjects.find((item) => item.module === module && item.slug === project) ?? null;
+}
+
+/** A fresh machine for a project, with the files that project starts with. */
+export function startingMachine(project: LinuxProject | null): MachineState {
+  const state = createMachine();
+  project?.seed?.(state);
+  return state;
 }
