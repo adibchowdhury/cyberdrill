@@ -1,5 +1,5 @@
 # [manager] finished
-started: 2026-12-17T08:56:41Z
-updated: 2026-12-17T09:02:45Z
-finished: 2026-12-17T09:02:45Z
-task: Checked open pull requests; ready ones already merged by a concurrent run
+started: 2026-12-17T09:03:46Z
+updated: 2026-12-17T09:03:46Z
+finished: 2026-12-17T09:03:46Z
+task: Checked open pull requests; none ready, main CI still running
