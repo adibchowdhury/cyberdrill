@@ -18,3 +18,8 @@ finished: 2026-12-17T02:54:02Z
 - Reviewed 14 PRs, all PASS: #388 #387 #386 #385 #384 #383 #382 #381 #380 #379 #378 #377 #376 #371.
 - #379 has a merge conflict in lib/sims/registry.ts only; I ran lint, test:sim, test:sims, test:diagrams and build on it and all passed.
 - #357, #351 and #326 had unchanged heads, so I did not review them again.
+
+# [qa-reviewer] 2026-12-17 did work
+started: 2026-12-17T03:50:00Z
+finished: 2026-12-17T03:52:03Z
+- Reviewed 16 PRs (#389-#406), all PASS: CI green on each head commit, rules and lesson/diagram/sim checks fine.
