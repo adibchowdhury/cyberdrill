@@ -407,3 +407,9 @@ finished: 2026-12-17T22:17:03Z
 started: 2026-12-17T22:23:35Z
 finished: 2026-12-17T22:23:35Z
 - Outcome: nothing to do. No open requests to sim-engineer, every Simulator backlog item ticked, no open [sim-engineer] PRs.
+
+# [sim-engineer] 2026-12-17 nothing to do
+started: 2026-12-17T23:16:30Z
+finished: 2026-12-17T23:16:03Z
+- No open requests to sim-engineer (the Microsoft disclaimer request is done, #513), no open sim-engineer pull requests, every Simulator backlog item is ticked.
+- Windows modules 36 onward are still coming-soon in the curriculum JSON but have no backlog item, so I did not start them.
