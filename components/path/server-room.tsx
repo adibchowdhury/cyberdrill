@@ -8,7 +8,6 @@ import type { RoomPath } from "@/lib/path/room";
 
 const ATLAS = "/path/racks.webp";
 const ENTRANCE_MS = 2300;
-const COMPACT = "(max-width: 950px), (max-height: 620px)";
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
 function useMedia(query: string) {
@@ -29,16 +28,15 @@ function rackCode(index: number) {
 
 /**
  * The /path page: a server room where each rack is a learning path. Select a rack to open its details.
- * Phones, small windows and devices without WebGL get the List view.
+ * Devices that cannot draw WebGL get a plain list of the same racks instead.
  */
 export function ServerRoom({ paths }: { paths: RoomPath[] }) {
-  const compact = useMedia(COMPACT);
   const reduced = useMedia(REDUCED);
-  const [manual, setManual] = useState<"room" | "list" | null>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(-1);
-  const flat = failed || (manual ?? (compact ? "list" : "room")) === "list";
+  // The room is the page; the plain list only appears when the device cannot draw 3D.
+  const flat = failed;
 
   const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -180,9 +178,6 @@ export function ServerRoom({ paths }: { paths: RoomPath[] }) {
     wakeRef.current();
   }
 
-  function choose(mode: "room" | "list") {
-    setManual(mode);
-  }
 
   const selected = open >= 0 ? paths[open] : null;
   const hideRoomUi = !flat && open >= 0;
@@ -197,16 +192,8 @@ export function ServerRoom({ paths }: { paths: RoomPath[] }) {
           Learning paths
         </h1>
         <p className="text-[clamp(13px,1.9vh,17px)] text-[#b1c2d9]">
-          {failed ? "3D is unavailable on this device. Choose a path below." : flat ? "Choose a path to see its phases, tools and projects." : "Select a rack to explore a path."}
+          {failed ? "3D is unavailable on this device. Choose a path below." : "Select a rack to explore a path."}
         </p>
-        <div className="sroom-controls" role="group" aria-label="View">
-          <button type="button" aria-pressed={!flat} disabled={failed} onClick={() => choose("room")}>
-            3D view
-          </button>
-          <button type="button" aria-pressed={flat} onClick={() => choose("list")}>
-            List view
-          </button>
-        </div>
       </div>
 
       <div className={`sroom-racks ${hideRoomUi ? "sroom-hidden" : ""}`} role="list" aria-label="Learning paths">
@@ -232,6 +219,9 @@ export function ServerRoom({ paths }: { paths: RoomPath[] }) {
                   <span aria-hidden="true">↗</span>
                 </span>
                 <span className="sroom-name">{path.title}</span>
+                <span className="sroom-short" aria-hidden="true">
+                  {path.shortTitle}
+                </span>
                 <span className="sroom-info">{path.description}</span>
                 <span className="sroom-meta">
                   {path.phases.length} phases · {path.modules} modules
