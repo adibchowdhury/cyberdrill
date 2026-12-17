@@ -1,14 +1,15 @@
 import type { AddressConfig } from "./addressing";
 import type { DnsState } from "./dns";
 import type { DhcpState } from "./dhcp";
+import type { NatState } from "./nat";
 
 /** Plain, serializable state of the simulated office network. Changed only through `engine.ts`. */
 export const NETWORK_STATE_VERSION = 1;
 
-export type DeviceId = "pc-a" | "sw1" | "pc-b" | "pc-lena" | "pc-omar" | "pc-priya" | "dns1" | "pc-f3" | "dhcp1" | "r1";
+export type DeviceId = "pc-a" | "sw1" | "pc-b" | "pc-lena" | "pc-omar" | "pc-priya" | "dns1" | "pc-f3" | "dhcp1" | "r1" | "gw1" | "remote-pc";
 
-/** Which lab a saved machine belongs to: module 3's flat office, module 2's three-users lab, module 5's unaddressed small office, module 9's DNS lab or module 10's DHCP lab. */
-export type LabId = "slow-flat" | "layers" | "addressing" | "dns" | "dhcp";
+/** Which lab a saved machine belongs to: module 3's flat office, module 2's three-users lab, module 5's unaddressed small office, module 9's DNS lab, module 10's DHCP lab or module 11's office behind one public address. */
+export type LabId = "slow-flat" | "layers" | "addressing" | "dns" | "dhcp" | "nat";
 
 export type DuplexSetting = "auto" | "full" | "half";
 export type SpeedSetting = "auto" | "10" | "100";
@@ -47,5 +48,7 @@ export type MachineState = {
   dns?: DnsState;
   /** DHCP lab only: the server, the relay on the router and the client's lease. */
   dhcp?: DhcpState;
+  /** NAT lab only: interface roles, access lists, translation rules and the translation table on GW1. */
+  nat?: NatState;
   ticket: Ticket;
 };
