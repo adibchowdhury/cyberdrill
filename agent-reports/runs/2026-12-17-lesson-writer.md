@@ -125,3 +125,9 @@ started: 2026-12-17T07:31:42Z
 finished: 2026-12-17T07:35:21Z
 - Opened https://github.com/adibchowdhury/cyberdrill/pull/506 (Windows module 49: Endpoint Protection)
 - Only one module: reached the ten open pull request limit (waiting on merges). Modules 50 onward left.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T07:35:51Z
+finished: 2026-12-17T07:35:51Z
+- waiting on merges: 10 open [lesson-writer] PRs (#440, #484, #486, #487, #489, #492, #495, #499, #501, #506), the limit in the conventions.
+- No current CHANGES NEEDED review (the one on #440 names an older commit) and no PR conflicts with main.
