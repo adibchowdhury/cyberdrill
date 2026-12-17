@@ -261,7 +261,7 @@
             "slug": "subnet-a-growing-company",
             "title": "Subnet a Growing Company",
             "scenario": "The company is adding departments and running out of space. Design a subnet plan that fits each department with room to grow.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
