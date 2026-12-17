@@ -603,7 +603,7 @@
             "slug": "diagnose-a-website-that-will-not-load",
             "title": "Diagnose a Website That Will Not Load",
             "scenario": "Users can reach the server but the website fails. Work through the protocols to find the cause.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
