@@ -151,3 +151,8 @@ health: amber - main (5c0ebf6) CI "Lint, test and build" and Vercel status green
 health: green - main (da0473d) CI and status green; live site now reachable and healthy; lint, build and npm audit (0) pass locally.
 - Live site (8 GETs): / 200, /path 200 (2.3s), /sitemap.xml 200, /robots.txt 200, made-up path 404, all under 3s; HTTP redirects to HTTPS (308); certificate expires 2027-01-29 (about 6 weeks); headers present: Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy, X-Frame-Options and frame-ancestors. No lesson page checked (they need sign-in). This ends the earlier proxy 403 blocker.
 - Build compiled with no warnings. No [site-health] pull request open or opened; nothing small to fix. Daily security checks done earlier today; workflows not reviewed.
+
+## Run at 2026-12-17T22:55:53Z
+health: green - main (9f238ce) CI and status green; live site healthy; lint, build (no warnings) and npm audit (0) pass locally.
+- Live site (6 GETs): / 200, /path 200 (1.6s), /sitemap.xml 200, /robots.txt 200, made-up path 404, all under 3s; HTTP redirects to HTTPS (308); certificate expires 2027-01-16 (about 4 weeks, above the 14-day limit; the date differs from the earlier run's, so worth watching renewal); HSTS, nosniff, Referrer-Policy, X-Frame-Options and frame-ancestors present.
+- No [site-health] pull request open; the only request to me (webgl-constants licence) is already done. Nothing small to fix. Daily security checks done earlier today; workflows not reviewed.
