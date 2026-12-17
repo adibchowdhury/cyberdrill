@@ -1,8 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-17T15:27:00Z
-updated: 2026-12-17T15:31:22Z
-finished: 2026-12-17T15:31:22Z
-task: Rebased PRs #525, #530 and #540 onto main
+# [cyber-sim] working
+started: 2026-12-17T15:31:54Z
+updated: 2026-12-17T15:31:54Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T15:31:22Z Rebased #525, #530 (clean, reviews carry over) and #540 (shared files merged); lint, tests and build pass; pushed
-- 2026-12-17T15:31:22Z #542 and #546 still conflict; next run
+- 2026-12-17T15:31:54Z Started the run
