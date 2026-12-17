@@ -1092,7 +1092,7 @@
             "slug": "triage-an-endpoint-alert",
             "title": "Triage an Endpoint Alert",
             "scenario": "The EDR flags a suspicious process on a sales laptop. Review the alert, decide whether it is real and isolate the host if needed.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
