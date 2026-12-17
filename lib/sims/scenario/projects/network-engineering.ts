@@ -180,4 +180,237 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "subnetting",
+    slug: "subnet-a-growing-company",
+    ticket: {
+      id: "NET-1006",
+      title: "Subnet a Growing Company",
+      priority: "Normal",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "We are adding departments and the single flat network is full. Planning has given us one block, 10.60.0.0/24, for the new office. Please size a subnet for each department, place them in the block without overlaps, and sort out a support ticket that looks like an addressing problem.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the department needs and the support ticket.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: New office addressing\n\nHi,\nThe block for the new office is 10.60.0.0/24. Each department is listed below with the hosts it has today; please give each one a subnet that still fits it next year. One of the old VLANs uses the mask 255.255.255.240 and I do not know what that means. Also, the branch will get its own addresses later, and I have been told to keep them together so they can be advertised as one route.\nThanks, Marta",
+      },
+      {
+        id: "needs",
+        title: "Department needs",
+        kind: "table",
+        body:
+          "Subnet | Hosts today | Room for growth\nSales | 90 | up to 110\nEngineering | 45 | up to 55\nServers | 25 | up to 28\nPrinters and badge readers | 10 | up to 12\nRouter link to the data center | 2 | none",
+      },
+      {
+        id: "ticket",
+        title: "Support ticket 4412",
+        kind: "note",
+        body:
+          "A Sales laptop at 10.60.0.130/25 cannot reach the Sales printer at 10.60.0.100. Both are plugged into the same switch and both have link lights. Other laptops in the 10.60.0.128 range can reach each other.",
+      },
+      {
+        id: "branch",
+        title: "Branch address blocks reserved",
+        kind: "table",
+        body:
+          "Block | Planned use\n10.60.4.0/24 | Branch users\n10.60.5.0/24 | Branch servers\n10.60.6.0/24 | Branch Wi-Fi\n10.60.7.0/24 | Branch devices\n10.60.8.0/24 | Second branch users\n10.60.9.0/24 | Second branch servers\n10.60.10.0/24 | Second branch Wi-Fi\n10.60.11.0/24 | Second branch devices",
+      },
+    ],
+    parts: [
+      {
+        id: "mask",
+        kind: "single",
+        lesson: 1,
+        prompt: "What prefix length is the mask 255.255.255.240 that Marta mentions?",
+        options: [
+          { id: "p26", label: "/26" },
+          { id: "p27", label: "/27" },
+          { id: "p28", label: "/28" },
+          { id: "p29", label: "/29" },
+        ],
+        answer: "p28",
+        explanation:
+          "Lesson 1: the prefix length counts the 1 bits in the mask. 240 is 11110000 in the last octet, which is 4 ones, so 24 + 4 = /28 (16 addresses).",
+      },
+      {
+        id: "sizes",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the smallest prefix whose usable hosts fit each subnet, with the room for growth in the table.",
+        columns: ["Subnet", "Prefix"],
+        rows: [
+          { id: "sales", label: "Sales (up to 110 hosts)", cells: [{ id: "sales", column: "Prefix" }] },
+          { id: "eng", label: "Engineering (up to 55 hosts)", cells: [{ id: "eng", column: "Prefix" }] },
+          { id: "srv", label: "Servers (up to 28 hosts)", cells: [{ id: "srv", column: "Prefix" }] },
+          { id: "dev", label: "Printers and badge readers (up to 12 hosts)", cells: [{ id: "dev", column: "Prefix" }] },
+          { id: "link", label: "Router link (2 hosts)", cells: [{ id: "link", column: "Prefix" }] },
+        ],
+        options: [
+          { id: "p25", label: "/25 (126 usable hosts)" },
+          { id: "p26", label: "/26 (62 usable hosts)" },
+          { id: "p27", label: "/27 (30 usable hosts)" },
+          { id: "p28", label: "/28 (14 usable hosts)" },
+          { id: "p30", label: "/30 (2 usable hosts)" },
+        ],
+        answer: { sales: "p25", eng: "p26", srv: "p27", dev: "p28", link: "p30" },
+        explanation:
+          "Lesson 2: usable hosts are 2^(host bits) minus 2. 110 hosts needs 7 host bits (126 usable), a /25; 55 needs 6 (62), a /26; 28 needs 5 (30), a /27; 12 needs 4 (14), a /28; and a point-to-point router link uses a /30. Sizing to the growth figure, not today's headcount, keeps the plan from needing a redo next year.",
+      },
+      {
+        id: "split",
+        kind: "single",
+        lesson: 2,
+        prompt: "Marta asks what would happen if the /24 were split into equal /27 subnets. What do you tell her?",
+        options: [
+          { id: "a", label: "8 subnets, each with 30 usable hosts." },
+          { id: "b", label: "4 subnets, each with 62 usable hosts." },
+          { id: "c", label: "8 subnets, each with 32 usable hosts." },
+          { id: "d", label: "16 subnets, each with 14 usable hosts." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a /24 split into /27 subnets borrows 3 bits, so 2^3 = 8 subnets. That leaves 5 host bits, so 2^5 - 2 = 30 usable hosts each. Forgetting the minus 2 for the network and broadcast addresses gives the wrong 32.",
+      },
+      {
+        id: "range",
+        kind: "table",
+        lesson: 3,
+        prompt: "A new server has the address 10.60.0.141/26. Pick the address for each line of its subnet.",
+        columns: ["Line", "Address"],
+        rows: [
+          { id: "net", label: "Network address", cells: [{ id: "net", column: "Address" }] },
+          { id: "first", label: "First usable address", cells: [{ id: "first", column: "Address" }] },
+          { id: "last", label: "Last usable address", cells: [{ id: "last", column: "Address" }] },
+          { id: "bcast", label: "Broadcast address", cells: [{ id: "bcast", column: "Address" }] },
+        ],
+        options: [
+          { id: "a128", label: "10.60.0.128" },
+          { id: "a129", label: "10.60.0.129" },
+          { id: "a190", label: "10.60.0.190" },
+          { id: "a191", label: "10.60.0.191" },
+        ],
+        answer: { net: "a128", first: "a129", last: "a190", bcast: "a191" },
+        explanation:
+          "Lesson 3: a /26 has the mask .192, so the block size is 256 - 192 = 64 and subnets start at 0, 64, 128 and 192. 141 falls between 128 and 192, so the network is 10.60.0.128, the broadcast is one less than the next multiple (10.60.0.191), and the usable range is .129 to .190.",
+      },
+      {
+        id: "ticket",
+        kind: "single",
+        lesson: 6,
+        prompt: "Why can the laptop at 10.60.0.130/25 not reach the printer at 10.60.0.100, even on the same switch?",
+        options: [
+          { id: "a", label: "A /25 splits the block at .128, so .130 is in the .128 subnet and .100 is in the .0 subnet: different networks, so the traffic must go through a gateway." },
+          { id: "b", label: "The printer's cable is longer than 100 m." },
+          { id: "c", label: "10.60.0.100 is the broadcast address of the laptop's subnet." },
+          { id: "d", label: "A /25 can only hold hosts from .1 to .99." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: .130/25 is in the .128 subnet and .100 is in the .0 subnet, so they are on different networks and traffic between them has to go through the gateway. Sharing a switch does not put two hosts in the same subnet; their addresses and mask decide that. The broadcast address of the .128/25 subnet is .255, not .100.",
+      },
+      {
+        id: "placement",
+        kind: "table",
+        lesson: 4,
+        prompt: "Place the subnets inside 10.60.0.0/24, largest first, with no overlaps. Pick each subnet's network address.",
+        columns: ["Subnet", "Network address"],
+        rows: [
+          { id: "sales", label: "Sales (/25)", cells: [{ id: "sales", column: "Network address" }] },
+          { id: "eng", label: "Engineering (/26)", cells: [{ id: "eng", column: "Network address" }] },
+          { id: "srv", label: "Servers (/27)", cells: [{ id: "srv", column: "Network address" }] },
+          { id: "dev", label: "Printers and badge readers (/28)", cells: [{ id: "dev", column: "Network address" }] },
+          { id: "link", label: "Router link (/30)", cells: [{ id: "link", column: "Network address" }] },
+        ],
+        options: [
+          { id: "s0", label: "10.60.0.0/25" },
+          { id: "s128", label: "10.60.0.128/26" },
+          { id: "s192", label: "10.60.0.192/27" },
+          { id: "s224", label: "10.60.0.224/28" },
+          { id: "s240", label: "10.60.0.240/30" },
+          { id: "s100", label: "10.60.0.100/26" },
+        ],
+        answer: { sales: "s0", eng: "s128", srv: "s192", dev: "s224", link: "s240" },
+        explanation:
+          "Lesson 4: allocate the largest subnet first, start each subnet on a multiple of its own block size, and never overlap. The /25 takes .0 to .127, the /26 takes .128 to .191, the /27 takes .192 to .223, the /28 takes .224 to .239 and the /30 starts at .240. 10.60.0.100/26 is not a multiple of 64 and would overlap the Sales subnet.",
+      },
+      {
+        id: "draft",
+        kind: "single",
+        lesson: 4,
+        prompt: "A colleague's draft plan starts Engineering's /26 at 10.60.0.100. What is wrong with it?",
+        options: [
+          { id: "a", label: "A /26 must start on a multiple of 64 (0, 64, 128 or 192), and this one would also overlap Sales." },
+          { id: "b", label: "Nothing, because any address can start a subnet." },
+          { id: "c", label: "A /26 is too large for 45 hosts, so it should be a /24." },
+          { id: "d", label: "The subnets should be placed smallest first." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: each subnet must start on a multiple of its own block size, and starting a /26 at .100 is the lesson's own example of a common mistake. Overlapping subnets share addresses, which breaks routing. Allocating the largest subnets first is what keeps the plan tidy.",
+      },
+      {
+        id: "summary",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which set of reserved branch blocks can headquarters advertise as one summary route without pulling in addresses it does not own?",
+        options: [
+          { id: "a", label: "10.60.4.0/24, 10.60.5.0/24, 10.60.6.0/24 and 10.60.7.0/24, as 10.60.4.0/22" },
+          { id: "b", label: "10.60.5.0/24, 10.60.6.0/24, 10.60.7.0/24 and 10.60.8.0/24, as one route" },
+          { id: "c", label: "10.60.4.0/24, 10.60.5.0/24 and 10.60.7.0/24, as 10.60.4.0/22" },
+          { id: "d", label: "10.60.6.0/24, 10.60.7.0/24, 10.60.8.0/24 and 10.60.9.0/24, as one route" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: networks can be summarized when they are contiguous and line up on a power-of-two boundary. Four /24s starting at 4 share their first 22 bits, giving 10.60.4.0/22. Blocks 5 to 8 and 6 to 9 cross a boundary of four, and leaving out 10.60.6.0/24 would make the /22 cover a block that is not part of the plan, which can cause black holes.",
+      },
+      {
+        id: "summary2",
+        kind: "single",
+        lesson: 5,
+        prompt: "The second branch uses 10.60.8.0/24 to 10.60.11.0/24. What is its summary?",
+        options: [
+          { id: "a", label: "10.60.8.0/21" },
+          { id: "b", label: "10.60.8.0/22" },
+          { id: "c", label: "10.60.8.0/23" },
+          { id: "d", label: "10.60.8.0/24" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: four contiguous /24s summarize to a /22, because they share the first 22 bits (the third octet runs 8 to 11, a block of four starting on a multiple of four). Eight /24s would be needed for a /21.",
+      },
+      {
+        id: "masks",
+        kind: "table",
+        lesson: 6,
+        prompt: "Pick the last-octet mask value for each prefix, as an engineer memorizes them.",
+        columns: ["Prefix", "Last octet of the mask"],
+        rows: [
+          { id: "p26", label: "/26", cells: [{ id: "p26", column: "Last octet of the mask" }] },
+          { id: "p27", label: "/27", cells: [{ id: "p27", column: "Last octet of the mask" }] },
+          { id: "p28", label: "/28", cells: [{ id: "p28", column: "Last octet of the mask" }] },
+          { id: "p30", label: "/30", cells: [{ id: "p30", column: "Last octet of the mask" }] },
+        ],
+        options: [
+          { id: "m192", label: "192" },
+          { id: "m224", label: "224" },
+          { id: "m240", label: "240" },
+          { id: "m248", label: "248" },
+          { id: "m252", label: "252" },
+        ],
+        answer: { p26: "m192", p27: "m224", p28: "m240", p30: "m252" },
+        explanation:
+          "Lesson 6: memorize 128 (/25), 192 (/26), 224 (/27), 240 (/28), 248 (/29), 252 (/30), 254 (/31) and 255 (/32). 248 is /29, so it is the one left over here.",
+      },
+    ],
+  },
 ];
