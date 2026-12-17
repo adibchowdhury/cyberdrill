@@ -22,11 +22,11 @@ klist
 klist purge
 ```
 
-- See which SPNs an account holds, and look for duplicates in the forest:
+- See which SPNs an account holds, and look for duplicates in the forest (`-F` searches the whole forest; plain `-X` searches only the current domain):
 
 ```powershell
 setspn -L HQ-FS01
-setspn -X
+setspn -F -X
 ```
 
 - Find the domain controller your computer is using:
