@@ -52,3 +52,11 @@ health: amber - main (b0cfc26) CI and Vercel status green, lint, build and npm a
 
 ## For the owner
 1. Allow cyberdrill-five.vercel.app in this routine's environment network settings (repeat; live-site checks have not run since at least 00:55 UTC).
+
+## Run at 2026-12-17T08:55:38Z
+health: amber - main (07c9882) CI and status green; live site still unverified (proxy 403 on cyberdrill-five.vercel.app, 1 request attempted).
+- Took request 2026-12-17-site-health-webgl-constants-licence: webgl-constants@1.1.1 ships an MIT LICENSE file (copyright 2019 Tim van Scherpenzeel); package.json just lacks a license field. Permissive, no action needed. Recorded here and in the request file.
+- Daily security checks already done earlier today; no local build rerun this run. No [site-health] pull request open; nothing small to fix.
+
+## For the owner
+1. Allow cyberdrill-five.vercel.app in this routine's environment network settings (repeat; live-site checks have not run since at least 00:55 UTC).
