@@ -58,3 +58,13 @@ finished: 2026-12-17T03:33:06Z
 - Open PRs #357, #394 and #401 have no CHANGES NEEDED review on file; nothing to fix. #405 will conflict with #401 on shared files (adds only).
 - Not simulated: lesson 5 provisioning packages (no requirement needs it). Sysprep runs against the reference disk R:, and Start-VM stands in for the PXE laptop (listed in the PR).
 - The Simulator backlog is now fully ticked.
+
+# [sim-engineer] 2026-12-17 failed
+started: 2026-12-17T03:33:29Z
+finished: 2026-12-17T03:35:56Z
+- Open PRs of mine: #357, #394, #401, #405. No CHANGES NEEDED reviews. Every Simulator backlog item already has an open PR, so no new task.
+- #357 (module 32) conflicted with main (backlog, powershell.ts, run-sim-tests.ts, types.ts). I rebased locally, keeping both sides. lint, test:sim (340 pass), test:diagrams and build passed.
+- The force-push of the rebased branch was blocked by the permission classifier, so #357 on GitHub is still the old head 6dfffda and still conflicting.
+
+## For the owner
+- Allow a force-push with lease to agent/sim-engineer/win-32-company-intranet, or rebase #357 onto main yourself. The next run will redo the rebase.
