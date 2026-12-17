@@ -5,3 +5,9 @@ finished: 2026-12-17T00:56:46Z
 - Re-reviews that now pass: #348 (fail-closed fix landed), #334, #321, #261 (CI green after main was fixed).
 - #351 had no CI (conflicting); ran npm ci, lint, test:diagrams and build locally: all pass.
 - #351, #343 and #326 conflict with main; authors should rebase (clean rebase keeps reviews).
+
+# [qa-reviewer] 2026-12-17 did work
+started: 2026-12-17T01:50:29Z
+finished: 2026-12-17T01:52:42Z
+- Reviewed 16 PRs, all PASS: #375 #374 #373 #372 #371 #370 #369 #368 #367 #366 #365 #364 #363 #357 #354 #343 (#357, #354, #343 re-reviewed after new commits).
+- Ran test:diagrams, test:sim and test:sims on the relevant branches; all passed.

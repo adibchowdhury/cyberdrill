@@ -1,4 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: 594d98dd9534aae2929cb2303d01ba52e9983547
+commit: 6dfffda8758a83e17b101909824d118b45d6f98c
 
-CI passed (lint, test:sim, test:sims, diagrams, build, e2e). Rules fine: Windows simulator files plus the project status and backlog tick. Code: IIS hooks are gated on state.iis so other machines are unaffected; project checks verify the real outcome (site path and state, dedicated pool, https binding served 200 over the certificate, redirect on a separate site, log directory). 253 new lines in lib/sim/run-sim-tests.ts cover the new behaviour. The ticket states what the simulator cannot do (no IIS Manager, no URL Rewrite).
+- CI "Lint, test and build" succeeded on this commit; title, branch, base main and description (Task, What changed, Unsure about) are in order.
+- Windows sim: test:sim passes (326 tests) with new IIS tests; status available; only sim files changed.
+- No issues found.

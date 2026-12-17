@@ -1,4 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: 30fa604424a651c23ce3cb7930ae93a3217a192c
+commit: 434074a0f91302472eb528f9028e8bd8bf13bca5
 
-CI (Lint, test and build) passed on this commit. Rules: branch, title, base main, Task / What changed / Unsure about present; only the author's lesson file changed. Lesson file: starts with the Module heading, Lesson headings and titles match the curriculum JSON, every section present for each lesson, code fences closed, any visual ids exist in the registry.
+- CI "Lint, test and build" succeeded on this commit; title, branch, base main and description (Task, What changed, Unsure about) are in order.
+- Lesson markdown: headings match curriculum, fences closed, CI and diagram checks pass.
+- No issues found.
