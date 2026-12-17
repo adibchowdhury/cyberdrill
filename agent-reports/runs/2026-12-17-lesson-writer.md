@@ -554,3 +554,9 @@ finished: 2026-12-17T20:07:15Z
 - Opened #568: Windows module 56, Endpoint Detection & Response.
 - Now 10 open PRs, so no more new work. #549 (module 18) and #551 (module 28) are stale duplicates: main already has those lessons. Not closed (agents may not).
 - Nothing in the Ideas lane.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T20:07:44Z
+finished: 2026-12-17T20:07:44Z
+- Waiting on merges: 10 open [lesson-writer] PRs (#506, #532, #541, #549, #551, #557, #558, #561, #562, #568), the limit in the conventions.
+- No CHANGES NEEDED on a current head (the one on #562 names an older commit; fixed in the previous run).
