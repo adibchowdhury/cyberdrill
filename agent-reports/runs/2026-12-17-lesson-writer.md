@@ -593,3 +593,13 @@ started: 2026-12-17T22:11:40Z
 finished: 2026-12-17T22:11:40Z
 - Waiting on merges: 10 open [lesson-writer] PRs (#583, #568, #562, #561, #558, #557, #551, #549, #532, #506), at the limit.
 - No CHANGES NEEDED on any current head (the one on #562 is for an older commit). No new work started.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T22:12:43Z
+finished: 2026-12-17T22:13:06Z
+- At the 10 open PR limit, so no new modules.
+- No CHANGES NEEDED review on a current head commit (#562's is for an older commit).
+- #551 (module 28) and #549 (module 18) conflict with main because those modules were already merged (#147 and #72, the latter under a different filename). Rebasing would only add duplicate lessons, so I left them.
+
+## For the owner
+- Close PRs #551 and #549 as duplicates. That frees 2 of the 10 PR slots.
