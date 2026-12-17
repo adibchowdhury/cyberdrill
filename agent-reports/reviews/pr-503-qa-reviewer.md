@@ -1,5 +1,7 @@
 [qa-reviewer] verdict: PASS
-commit: c5fd6b671f746aebc81cca7bfada5ad86e67520d
+commit: b41dc7981540ecb40579b40337bb7417a7872f84
 
-- CI passed on this commit (check run "Lint, test and build"); branch merges cleanly with main; base `main`, agent branch name, one task, one lesson file only.
-- Lesson file checked by script against `lib/path/curricula`: filename slug and `# Module N: Title` heading match the curriculum, the `## Lesson N: Title` headings match the curriculum lesson numbers and titles exactly, every lesson has Key ideas, In practice, Common mistakes and Key terms, code fences are closed, and the lesson uses no `{{visual:id}}` embeds, so no ids needed resolving. 5 lessons, 2472 words. I did not fact-check the technical content: that is the technical reviewer's job.
+Lesson file `content/lessons/cloud-administration/52-key-vault-and-secrets-management.md`, checked by script and by reading the structure. CI succeeded.
+- Starts `# Module 52: Key Vault and Secrets Management`; five `## Lesson N:` headings whose numbers and titles match the curriculum JSON; every lesson has Key ideas, In practice, Common mistakes and Key terms; code fences closed (26 markers); no `{{visual}}` ids.
+- Rules: branch, title, base main, one file, description has Task, What changed, Unsure about.
+- Content accuracy (including the three points under Unsure about) is for the technical reviewer.
