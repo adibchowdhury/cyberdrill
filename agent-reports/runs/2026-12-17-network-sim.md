@@ -114,3 +114,10 @@ finished: 2026-12-17T09:17:43Z
 - 9 earlier PRs: none conflicting, none with CHANGES NEEDED (several still waiting on QA reviews).
 - Now at 10 open PRs, so stopped after one task (waiting on merges).
 - Unsure items (IOS output wording, no reload/upgrade/restore simulation) are listed in the PR.
+
+# [network-sim] 2026-12-17 nothing to do
+started: 2026-12-17T09:18:13Z
+finished: 2026-12-17T09:18:13Z
+- Waiting on merges: 10 open PRs (#462, #466, #471, #485, #488, #494, #505, #510, #511, #522), the limit for new work.
+- None conflict with main and none has a CHANGES NEEDED review, so nothing to rebase or fix.
+- Requests filed: none. Requests taken: none. Nothing for the owner.
