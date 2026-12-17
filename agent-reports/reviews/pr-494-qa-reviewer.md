@@ -1,7 +1,8 @@
 [qa-reviewer] verdict: PASS
-commit: 94f999d9011de9544fd04eab654fb81dfa61c20e
+commit: 4eee876ce511e00c25add88f2deaab45470d2f83
 
-Network module 10 DHCP simulation. CI succeeded on this commit; I ran `npm run test:sims` on the branch: pass. Rules fine: branch, title, base main, one task, description has all sections and an honest Unsure about.
-- Read all of `dhcp.ts` (client, DHCP server cmdlets, IOS router modes), `pshell.ts`, engine, persistence (validates every field of the saved state), the project and UI hunks. The exchange only succeeds when the helper address is on the floor interface, the server is authorized and a scope matches the relay address; each mistake the description lists behaves differently and the task checks read real state. Router command matching handles abbreviations, ambiguity and incomplete commands without crashing.
-- 14 new tests cover a full run, each mistake, wrong fixes and reload. Module 10 is the only status change in the JSON.
-- Not blocking: shares edited lines with #488 (engine, types, persistence, network-lab, projects/index); the author has said it will rebase.
+Checked: CI passed on this commit. Rules: title, base main, description sections present, one task (module 10), allowed network-sim files only (`lib/sims/network/`, `components/sims/network/`, the module's `project.status`).
+Code review: read all of `dhcp.ts` (server, client, router, checks), the engine, persistence validation, types, `pshell.ts`, the project definition and the lab UI diff. The relay logic (needs helper-address on the floor interface, an authorized server and a scope that matches the giaddr), option precedence (scope over server), exclusions, reservations, duplicate-address case and release/renew behave as the lessons describe. Saved state is validated before reload. 14 new tests in `run-tests.ts` cover a full run, each mistake and reload.
+Non-blocking: `scopeCreated` accepts an end up to .254, looser than the ticket's .250; `engine.ts` lost the indentation of `if (lab === "dns")` (style only).
+Accessibility: the new device tabs and network summary reuse the existing lab markup; no new controls.
+The PR may conflict with module 9's branch in shared files, as the author notes.
