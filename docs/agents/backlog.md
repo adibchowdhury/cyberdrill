@@ -222,8 +222,9 @@ All of these are in the launch. If a project cannot be done honestly in the simu
 Network Engineering projects, taken by Ravi (`network-sim`). Follow `docs/agents/path-simulators.md`.
 
 - [x] Build the Network Engineering simulator (`lib/sims/network/`, `components/sims/network/`) together with its first working project: the lowest-numbered module with merged lessons whose project brief can be done hands-on. Add the path's entry in `lib/sims/registry.ts`.
+- [ ] Build the scenario lab foundation (see "Scenario labs" in `docs/agents/path-simulators.md`): the shared engine in `lib/sims/scenario/` (the five kinds of part, checking, saving progress keyed by user id and path), the screen in `components/sims/scenario/` (ticket and evidence beside the parts, keyboard and screen-reader friendly), the registry check that shows a module's scenario lab before the path's simulator, one empty projects file per path in `lib/sims/scenario/projects/`, and tests in `lib/sims/scenario/run-tests.ts`. Ship it with the first scenario lab: Network module 1, "Map How Data Moves in an Office".
 
-After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Network phases 1 and 2 (modules 1 to 14) are in the launch. A module whose brief cannot be done honestly in the simulator stays Coming Soon; say why in the run log.
+After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Network phases 1 and 2 (modules 1 to 14) are in the launch. A module whose brief cannot be done honestly in the simulator gets a scenario lab instead.
 
 ## Linux simulator
 
@@ -231,7 +232,7 @@ Linux Administration projects, taken by Ines (`linux-sim`). Follow `docs/agents/
 
 - [x] Build the Linux Administration simulator (`lib/sims/linux/`, `components/sims/linux/`) together with its first working project: the lowest-numbered module with merged lessons whose project brief can be done hands-on. Add the path's entry in `lib/sims/registry.ts`.
 
-After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Phase 1 is in the launch. A module whose brief cannot be done honestly in the simulator stays Coming Soon; say why in the run log.
+After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Phase 1 is in the launch. A module whose brief cannot be done honestly in the simulator gets a scenario lab instead, once the scenario lab foundation (Network simulator section) is merged.
 
 ## Cyber simulator
 
@@ -239,7 +240,7 @@ Cybersecurity projects, taken by Sofia (`cyber-sim`). Follow `docs/agents/path-s
 
 - [x] Build the Cybersecurity simulator (`lib/sims/cyber/`, `components/sims/cyber/`) together with its first working project: the lowest-numbered module with merged lessons whose project brief can be done hands-on. Add the path's entry in `lib/sims/registry.ts`.
 
-After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Phase 1 is in the launch. A module whose brief cannot be done honestly in the simulator stays Coming Soon; say why in the run log.
+After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Phase 1 is in the launch. A module whose brief cannot be done honestly in the simulator gets a scenario lab instead, once the scenario lab foundation (Network simulator section) is merged.
 
 ## Cloud simulator
 
@@ -247,7 +248,7 @@ Cloud Administration projects, taken by Malik (`cloud-sim`). Follow `docs/agents
 
 - [x] Build the Cloud Administration simulator (`lib/sims/cloud/`, `components/sims/cloud/`) together with its first working project: the lowest-numbered module with merged lessons whose project brief can be done hands-on. Add the path's entry in `lib/sims/registry.ts`.
 
-After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Phase 1 is in the launch. A module whose brief cannot be done honestly in the simulator stays Coming Soon; say why in the run log.
+After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Phase 1 is in the launch. A module whose brief cannot be done honestly in the simulator gets a scenario lab instead, once the scenario lab foundation (Network simulator section) is merged.
 
 ## Web engineer
 
