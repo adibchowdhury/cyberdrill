@@ -6,10 +6,10 @@ export type AgentId =
   | "lesson-writer"
   | "technical-reviewer"
   | "security"
+  | "appsec"
   | "qa-reviewer"
   | "manager"
   | "sim-engineer"
-  | "e2e-tester"
   | "site-health"
   | "web-engineer"
   | "network-writer"
@@ -68,9 +68,10 @@ export type AgentInfo = {
   since: number;
   /** When it retired: it no longer runs, and HQ shows it as retired. */
   retired?: number;
+  /** Why its schedule is switched off for now. HQ shows it as paused. */
+  paused?: string;
 };
 
-const EXPANDED_TEAM = Date.UTC(2026, 11, 14, 7, 30, 0);
 /** The team moved from one nightly shift to runs around the clock. */
 const AROUND_THE_CLOCK = Date.UTC(2026, 11, 15, 8, 0, 0);
 /** One curriculum developer per path. */
@@ -79,17 +80,21 @@ const PATH_WRITERS = Date.UTC(2026, 11, 15, 9, 30, 0);
 const BUSINESS_TEAM = Date.UTC(2026, 11, 17, 6, 0, 0);
 /** One simulator engineer per path joined (Linux, Network, Cybersecurity, Cloud). */
 const PATH_SIMS = Date.UTC(2026, 11, 17, 12, 0, 0);
+/** A second application security engineer joined to split pull request reviews with Rosa. */
+const SECOND_APPSEC = Date.UTC(2026, 11, 17, 21, 0, 0);
+/** Paused by the owner on Dec 17, 2026 until every path's content is written. */
+const REVIEWERS_PAUSED = "Paused until all content is written. Grace merges on a security PASS and green CI meanwhile.";
 /** The secretary joined. */
 const SECRETARY_STARTS = Date.UTC(2026, 11, 17, 6, 0, 0);
 
 export const AGENTS: AgentInfo[] = [
   { id: "lesson-writer", first: "Maya", name: "Windows curriculum developer", lane: "Lesson writer", department: "curriculum", role: "Windows Administration expert: writes its lesson modules and animated diagrams, and edits them on Sundays. Up to three tasks a run, every hour.", color: "#60a5fa", hour: 0, minute: 0, every: 1, since: AROUND_THE_CLOCK },
-  { id: "technical-reviewer", first: "Theo", name: "Technical reviewer", department: "qa", role: "Fact-checks lesson, content and diagram pull requests, every hour.", color: "#c084fc", hour: 0, minute: 40, every: 1, since: AROUND_THE_CLOCK },
-  { id: "security", first: "Rosa", name: "Application security", lane: "Security", department: "it-security", role: "Owns the security of the site's code: reviews every pull request and audits and fixes sign-in, sessions, access checks and injection, every hour.", color: "#f87171", hour: 0, minute: 45, every: 1, since: AROUND_THE_CLOCK },
-  { id: "qa-reviewer", first: "Sam", name: "QA reviewer", department: "qa", role: "Checks CI, code, accessibility and the rules in every agent pull request, every hour.", color: "#4ade80", hour: 0, minute: 50, every: 1, since: AROUND_THE_CLOCK },
+  { id: "technical-reviewer", first: "Theo", name: "Technical reviewer", department: "qa", role: "Fact-checks lesson, content and diagram pull requests, every hour.", color: "#c084fc", hour: 0, minute: 40, every: 1, since: AROUND_THE_CLOCK, paused: REVIEWERS_PAUSED },
+  { id: "security", first: "Rosa", name: "Application security", lane: "Security", department: "it-security", role: "Owns the security of the site's code: reviews the even-numbered pull requests and audits and fixes sign-in, sessions, access checks and injection, every hour.", color: "#f87171", hour: 0, minute: 45, every: 1, since: AROUND_THE_CLOCK },
+  { id: "appsec", first: "Victor", name: "Application security (second)", lane: "Security", department: "it-security", role: "Works with Rosa: reviews the odd-numbered pull requests for security problems, every hour.", color: "#fb923c", hour: 0, minute: 15, every: 1, since: SECOND_APPSEC },
+  { id: "qa-reviewer", first: "Sam", name: "QA reviewer", department: "qa", role: "Checks CI, code, accessibility and the rules in every agent pull request, every hour.", color: "#4ade80", hour: 0, minute: 50, every: 1, since: AROUND_THE_CLOCK, paused: REVIEWERS_PAUSED },
   { id: "manager", first: "Grace", name: "Manager", department: "executive", role: "Checks the others ran and followed the process, merges pull requests minutes after they pass every review, and keeps the day's report with your to-do list, every hour.", color: "#fbbf24", hour: 0, minute: 58, every: 1, since: AROUND_THE_CLOCK },
   { id: "sim-engineer", first: "Kenji", name: "Sim engineer", lane: "Simulator", department: "engineering", role: "Builds working Windows Server simulations for projects, with tests, every hour.", color: "#22d3ee", hour: 0, minute: 15, every: 1, since: AROUND_THE_CLOCK },
-  { id: "e2e-tester", first: "Ava", name: "End-to-end tester", department: "qa", role: "Retired on Dec 15, 2026. The web engineer now writes browser tests with each feature.", color: "#818cf8", hour: 11, since: EXPANDED_TEAM, retired: AROUND_THE_CLOCK },
   { id: "site-health", first: "Zara", name: "Site security and health", lane: "Site health", department: "it-security", role: "Owns the site as a whole: builds, deploys, the live site's uptime, certificate and headers, links and routes, dependencies and security alerts, every hour.", color: "#10b981", hour: 0, minute: 55, every: 1, since: AROUND_THE_CLOCK },
   { id: "web-engineer", first: "Marcus", name: "Web engineer", lane: "Web engineer", department: "engineering", role: "Builds website features with their browser tests, and fixes accessibility problems and slow pages, every hour.", color: "#e879f9", hour: 0, minute: 30, every: 1, since: AROUND_THE_CLOCK },
   { id: "network-writer", first: "Diego", name: "Network curriculum developer", lane: "Network writer", department: "curriculum", role: "Network Engineering expert: writes its lesson modules and animated diagrams. Up to three tasks a run, every hour.", color: "#2dd4bf", hour: 0, minute: 5, every: 1, since: PATH_WRITERS },
@@ -109,7 +114,19 @@ export const AGENTS: AgentInfo[] = [
 /** Agents whose pull requests change lesson content, and so also need the technical reviewer. */
 export const CONTENT_AUTHORS: AgentId[] = ["lesson-writer", "network-writer", "linux-writer", "cyber-writer", "cloud-writer"];
 
-export const REVIEWERS: AgentId[] = ["technical-reviewer", "security", "qa-reviewer"];
+export const REVIEWERS: AgentId[] = ["technical-reviewer", "security", "appsec", "qa-reviewer"];
+
+/** The security reviewer for a pull request: Rosa takes even numbers, Victor odd ones. */
+export function securityReviewerFor(pr: number): AgentId {
+  return pr % 2 === 0 ? "security" : "appsec";
+}
+
+/** Reviewers whose verdict a pull request needs right now (paused reviewers are left out). */
+export function requiredReviewers(pr: number, author: AgentId | null): AgentId[] {
+  const all: AgentId[] = [securityReviewerFor(pr), "qa-reviewer"];
+  if (author && CONTENT_AUTHORS.includes(author)) all.unshift("technical-reviewer");
+  return all.filter((id) => !agentInfo(id).paused);
+}
 
 export function agentInfo(id: AgentId) {
   return AGENTS.find((agent) => agent.id === id)!;

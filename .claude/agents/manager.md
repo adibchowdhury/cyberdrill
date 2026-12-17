@@ -37,9 +37,7 @@ First follow "One run at a time" in the conventions. Many runs start because a r
 
 ## What each agent did
 - **Lesson writer:** <what it did, with links, or "did not run">
-- **Technical reviewer:** <verdicts given, with links>
-- **Security:** <reviews, audits, fixes, with links>
-- **QA reviewer:** <verdicts given, with links>
+- **Security (Rosa and Victor):** <reviews, audits, fixes, with links>
 - **Legal counsel, Accounts and UX, CPA:** <what each did, with links, and mail they sent you>
 - <one line for every other agent that was due, the same way>
 

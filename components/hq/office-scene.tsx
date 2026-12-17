@@ -157,6 +157,7 @@ const STATE_COLOR: Record<AgentState, string> = {
   failed: "#ef4444",
   missed: "#f59e0b",
   waiting: "#71717a",
+  paused: "#71717a",
   retired: "#52525b",
 };
 

@@ -58,6 +58,7 @@ const STATE_TONE: Record<AgentStatus["state"], string> = {
   waiting: "bg-[#8a8a8a]",
   failed: "bg-[#c42b1c]",
   missed: "bg-[#d97706]",
+  paused: "bg-[#a8a8a8]",
   retired: "bg-[#c8c8c8]",
 };
 
