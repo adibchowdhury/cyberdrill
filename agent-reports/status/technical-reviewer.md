@@ -1,7 +1,6 @@
-# [technical-reviewer] finished
-started: 2026-12-17T10:40:37Z
-updated: 2026-12-17T10:42:37Z
-task: Reviewed 6 lesson PRs
-finished: 2026-12-17T10:42:37Z
+# [technical-reviewer] working
+started: 2026-12-17T11:40:52Z
+updated: 2026-12-17T11:40:52Z
+task: Choosing lesson PRs to review (oldest first, max 6)
 
-- 2026-12-17T10:42:37Z Wrote 6 reviews: 5 PASS, 1 CHANGES NEEDED
+- 2026-12-17T11:40:52Z Started the run
