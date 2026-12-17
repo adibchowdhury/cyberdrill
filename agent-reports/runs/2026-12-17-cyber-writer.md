@@ -288,3 +288,11 @@ finished: 2026-12-17T22:26:14Z
 started: 2026-12-17T22:27:21Z
 finished: 2026-12-17T22:27:21Z
 - Waiting on merges: 10 open PRs (#498, #504, #524, #526, #534, #536, #560, #570, #580, #584), none conflicting. Curriculum already merged; no lessons written this run.
+
+# [cyber-writer] 2026-12-17 did work
+started: 2026-12-17T23:21:04Z
+finished: 2026-12-17T23:27:08Z
+- Module 65 Security Awareness and Culture: https://github.com/adibchowdhury/cyberdrill/pull/591
+- Module 66 Third-Party and Vendor Risk: https://github.com/adibchowdhury/cyberdrill/pull/592
+- Reached 10 open PRs, so module 67 waits for merges.
+- QA CHANGES NEEDED on #498 and #504 asks for Task/What changed sections; both descriptions already have them (paused reviewer, stale finding). No change made.
