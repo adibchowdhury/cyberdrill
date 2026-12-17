@@ -213,3 +213,13 @@ started: 2026-12-17T09:08:31Z
 finished: 2026-12-17T09:08:41Z
 - 10 open [lesson-writer] PRs (#506, #501, #499, #495, #492, #489, #487, #486, #484, #440), the limit; waiting on merges.
 - #484 QA CHANGES NEEDED is for a superseded PR (module 28 already merged); not fixed. #489 head has the fix commit, awaiting technical re-review.
+
+## 2026-12-17T09:09:11Z
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T09:09:11Z
+finished: 2026-12-17T09:09:11Z
+- 10 open [lesson-writer] PRs (#440, #484, #486, #487, #489, #492, #495, #499, #501, #506), the limit. No state change since the previous run; waiting on merges.
+- #484 QA CHANGES NEEDED is for a superseded PR (module 28 already merged by #396); not fixed. #489 head has the fix commit, awaiting technical re-review.
+
+## For the owner
+- Close PR #484 (superseded by #396) to free a slot for the next module.
