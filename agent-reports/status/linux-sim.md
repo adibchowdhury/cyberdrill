@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-17T20:14:25Z
-updated: 2026-12-17T20:14:32Z
-finished: 2026-12-17T20:14:32Z
-task: Nothing to do; waiting on #563 to merge
+# [linux-sim] working
+started: 2026-12-17T20:15:00Z
+updated: 2026-12-17T20:15:00Z
+task: Linux module 11 project (special permissions, umask, ACLs)
 
-- 2026-12-17T20:14:32Z Checked PRs, reviews and requests; nothing actionable
+- 2026-12-17T20:15:00Z Picked module 11 (PR 563 for module 10 still open, 10 PR limit not hit)
