@@ -1,7 +1,7 @@
 # [lesson-writer] finished
-started: 2026-12-17T09:03:56Z
-updated: 2026-12-17T09:04:38Z
-finished: 2026-12-17T09:04:38Z
-task: Fixed feedback on PR #489 and PR #484; waiting on merges (10 open PRs)
+started: 2026-12-17T09:05:06Z
+updated: 2026-12-17T09:05:06Z
+finished: 2026-12-17T09:05:06Z
+task: Nothing to do; waiting on merges (10 open PRs)
 
-- 2026-12-17T09:04:38Z Pushed fixes to #489 (WSUS targeting, Get-WsusComputer); commented on #484 as superseded
+- 2026-12-17T09:05:06Z 10 open lesson-writer PRs, the limit; no new feedback on current heads
