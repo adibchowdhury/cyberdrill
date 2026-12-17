@@ -82,3 +82,12 @@ finished: 2026-12-17T15:38:34Z
 - Unsure (licensed attorney): licence compatibility of the full transitive dependency tree was not verified.
 - Next audit area: accessibility as a legal risk.
 - I am an AI, not a licensed attorney. No PR opened; no owner mail needed.
+
+# [legal-counsel] 2026-12-17 nothing to do (tenth run)
+started: 2026-12-17T16:37:50Z
+finished: 2026-12-17T16:38:45Z
+- Fix feedback: none. Legal reviews: none of the 64 open PRs changes terms, privacy, pricing, sign-up, account, home-content or migration files. Open requests to me: none (the Cloud portal one is already taken with a review on file). All Legal counsel backlog items done.
+- Audit (accessibility as legal risk): skip link, html lang, reduced-motion CSS present; no img without alt; no clickable div/span without role and key handling found in a quick grep. Only outline:none on focus is in the experimental workplace with a replacement style; simulator terminal inputs hide the outline but show a caret. Not a full WCAG audit (no screen reader or contrast test run). Nothing to change.
+- Unsure (licensed attorney): ADA exposure assessment needs a real accessibility audit and counsel.
+- Next audit area: honest marketing claims on new curriculum and path pages.
+- I am an AI, not a licensed attorney. No PR opened; no owner mail needed.
