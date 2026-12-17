@@ -1,6 +1,7 @@
-# [linux-writer] working
+# [linux-writer] finished
 started: 2026-12-17T00:10:59Z
-updated: 2026-12-17T00:10:59Z
-task: Rebasing PR #321 (module 52) onto green main, then writing Linux module 53: Building Images and Compose
+updated: 2026-12-17T00:13:25Z
+finished: 2026-12-17T00:13:25Z
+task: Opened PR #354 (module 53)
 
-- 2026-12-17T00:10:59Z Started the run; main is green again
+- 2026-12-17T00:13:25Z Rebased #321, opened #354
