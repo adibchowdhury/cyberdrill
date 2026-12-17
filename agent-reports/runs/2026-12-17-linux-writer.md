@@ -123,3 +123,8 @@ finished: 2026-12-17T17:10:51Z
 started: 2026-12-17T18:10:46Z
 finished: 2026-12-17T18:10:46Z
 - All 65 curriculum modules have lesson files; no open [linux-writer] pull requests; the only request to me (pipeline-streams) is done; no [linux] ideas; every phase 1 module has a diagram; not Sunday.
+
+# [linux-writer] 2026-12-17 nothing to do
+started: 2026-12-17T19:10:54Z
+finished: 2026-12-17T19:10:54Z
+- All 65 curriculum modules have lesson files; no open [linux-writer] pull requests; no open requests to me; no [linux] ideas; phase 1 diagrams present; not Sunday, so no editing pass.
