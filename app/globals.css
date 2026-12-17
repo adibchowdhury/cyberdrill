@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Lesson markdown is not markup: Tailwind would read text such as Ansible's `[all:vars]` as a class and the dev server fails to parse the CSS it makes. */
+@source not "../content";
 
 /* One dark theme. `surface` is cards, inputs, and menus. `raised` is the hover surface, because existing components use hover:bg-raised and chips need to stay distinct from cards. */
 
