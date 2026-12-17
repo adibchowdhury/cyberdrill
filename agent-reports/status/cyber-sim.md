@@ -1,7 +1,8 @@
 # [cyber-sim] finished
-started: 2026-12-17T04:54:31Z
-updated: 2026-12-17T05:02:00Z
-finished: 2026-12-17T05:02:00Z
-task: Opened module 11 project PR #475
+started: 2026-12-17T07:18:33Z
+updated: 2026-12-17T07:23:20Z
+finished: 2026-12-17T07:23:20Z
+task: Rebased #411 and #475 onto main
 
-- 2026-12-17T05:02:00Z Picked module 11 (no feedback, no conflicts); opened #475, all checks pass locally
+- Rebased #411 (module 3) and #475 (module 11) onto main, keeping both sides of the shared cyber wiring; lint, test:sims, test:sim, test:diagrams and build pass. Pushed with force-with-lease.
+- Module 12 (Hardening Linux) is next; it builds on the hardening console in #475, so it waits for that to merge rather than stacking branches.
