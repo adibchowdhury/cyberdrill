@@ -1,11 +1,10 @@
 [technical-reviewer] verdict: CHANGES NEEDED
-commit: 88c0d83f5031848c0f0e3198b181a11b69b33896
+commit: 83bc7dbab6741b81260d0ac5bee24d8c0156d8ba
 
-Changed file: lib/path/curricula/cloud-administration.json only (rewrites the project briefs of modules 1, 2, 3, 4, 5 and 8). No renumbering, statuses and tiers unchanged, JSON shape matches the other modules. Checked every task's `lesson` number against the module's lessons and against what those lessons teach.
-Changes needed:
-1. Module 2 (Map Who Secures What): the tasks lock rg-data (CanNotDelete) and tag it, both mapped to lesson 3 ("What you always secure"). No lesson in module 2 teaches locks or tags; they are taught in module 7 (lessons 3 and 4). Either teach them in module 2 or change the project to checks a learner can do from modules 1-2.
-2. Module 3: "Lock the production web group, rg-web" is mapped to lesson 5, which is about securing the first account, not locks (module 7). Also "Make Contoso-Prod the active subscription" is mapped to lesson 1, but `az account set` is taught in lesson 4.
-3. Module 4: "Tag each resource group with its data residency" (lesson 4) needs tagging, which is only taught in module 7.
-4. Module 5: "List the virtual machines in rg-web" is mapped to lesson 3 (SSH and RDP), but the VM listing is in lesson 1 or lesson 5. "Write the connection guide" (lesson 3) is fine.
-5. Module 8 tags rg-web (lesson 3, "Free tiers and trials"); tagging comes from module 7, so cite that or move the task to a lesson that covers it.
-The briefs themselves are realistic tickets, and module 1's status "available" is untouched. Once every task points at a lesson that teaches it (or at an earlier module, noted in the brief), this is fine.
+Changed file: lib/path/curricula/cloud-administration.json only; compared with origin/main it touches only the project briefs of modules 1, 2, 3, 4, 5 and 8 (statuses, slugs, titles, ticket ids and lessons unchanged). Module 1 is good: both tasks map to lessons that teach them.
+Still needs changes (my earlier points 1 to 5 are only partly fixed):
+1. The new notes say '(lock skill from module 7)' and '(tag skill from module 7)', but module 7 comes after modules 2, 3, 4 and 8, so a learner working in order has not met az lock create or az tag update yet. Either tell the learner in the brief where to learn it (module 7 lesson 4 for locks, lesson 3 for tags) and say it is a preview, or put the commands in the requirements, or leave locks and tags out of these projects. 'Skill from module 7' alone is not enough.
+2. Module 2: the lock and tag tasks now point at lesson 4 (Responsibility by service model), which teaches neither. Module 3: 'Lock rg-web' still points at lesson 5 (Creating and securing the first account); module 4 'Tag each resource group' points at lesson 4 (Choosing a region); module 8 'Tag rg-web' points at lesson 3 (Free tiers and trials). A task's lesson number should be a lesson that teaches the skill, or the task should name the other module explicitly (see 1).
+3. The listing tasks use az group list and az resource list (module 2 task 1 to lesson 1, module 4 task 1 to lesson 1, module 8 task 1 to lesson 1); those commands are first taught in module 7 lesson 1. Same fix as 1.
+Fixed since my earlier review: module 3 'Make Contoso-Prod the active subscription' now points at lesson 4, which teaches az account set; module 5 'List the virtual machines' now points at lesson 5, which uses az vm list.
+Source: lesson text in content/lessons/cloud-administration/01 to 08; module 7 lessons 1, 3, 4.
