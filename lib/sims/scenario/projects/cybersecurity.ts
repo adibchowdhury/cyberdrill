@@ -1927,4 +1927,240 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "network-traffic-analysis",
+    slug: "analyse-a-suspicious-capture",
+    ticket: {
+      id: "INC-4025",
+      title: "Analyse a Suspicious Capture",
+      priority: "High",
+      from: "SOC Queue - Auto-generated",
+      request:
+        "A laptop is suspected of talking to an unknown server. Review the capture and flow summary and report what you find, including whether data left the network.",
+      requirements: [
+        "Use the evidence on this page: the alert, the capture record, the conversation summary, the stream excerpt and the baseline.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "alert",
+        title: "Alert INC-4025",
+        kind: "note",
+        body:
+          "Source: firewall policy 'Unknown outbound'\nHost: lap-207 (192.168.1.50), owner Dana Reyes, Finance\nSummary: repeated outbound connections to 203.0.113.77 overnight and a large upload at 02:10. Nobody was logged in. The laptop was taken off the Wi-Fi at 07:40 and a capture file was saved from the office switch's mirror port.",
+      },
+      {
+        id: "record",
+        title: "Capture record",
+        kind: "table",
+        body:
+          "Item | Detail\nAuthorisation | Written approval from the IT Manager, ticket INC-4025\nCapture point | SPAN port on sw-office-1 mirroring the laptop's switch port\nCapture filter | host 192.168.1.50\nTime window | 2026-12-16 18:00 to 2026-12-17 07:40 UTC (sensor clock synchronised by NTP)\nFile | lap207.pcap on the sensor, 1.9 GB; hash not yet recorded\nStorage | Sensor's public share, readable by all staff",
+      },
+      {
+        id: "conv",
+        title: "Conversations from lap207.pcap (outbound, tshark -z conv,tcp)",
+        kind: "table",
+        body:
+          "Destination | Port | Connections | Bytes out | Bytes in | Notes\n192.168.1.10 (file server) | 445 | 6 | 12 MB | 480 MB | Usual evening backup sync\n198.51.100.10 (update site) | 443 | 1 | 2 MB | 40 MB | Seen every night in the baseline\n198.51.100.20 | 80 | 1 | 0.1 MB | 1.2 MB | Cleartext HTTP, stream 12\n203.0.113.77 | 443 | 840 | 0.5 MB | 0.9 MB | TLS, SNI cdn-update.example, domain registered 5 days ago\n203.0.113.90 | 443 | 1 | 310 MB | 0.4 MB | TLS, SNI files-share.example, first seen in this capture, 02:10 to 02:31\n192.168.1.0/24 (254 hosts) | 445 | 254 | 0.1 MB | 0 MB | One SYN each, no replies from most",
+      },
+      {
+        id: "stream",
+        title: "Stream 12, followed (tcp.stream == 12)",
+        kind: "log",
+        body:
+          "GET /tools/invoice_viewer.exe HTTP/1.1\nHost: dl.invoices-tools.example\nUser-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)\n\nHTTP/1.1 200 OK\nContent-Type: application/octet-stream\nContent-Length: 1204224\n\n[binary data, first bytes 'MZ']\n\nExport objects, HTTP: invoice_viewer.exe, 1,204,224 bytes\nSHA-256: 9f2c...e41a (not yet looked up)\nDestination 198.51.100.20 is not in the laptop's baseline.",
+      },
+      {
+        id: "times",
+        title: "SYN times to 203.0.113.77:443 (first ten, seconds after 18:00:00)",
+        kind: "table",
+        body:
+          "No. | Seconds | Gap\n1 | 0 | -\n2 | 63 | 63\n3 | 118 | 55\n4 | 182 | 64\n5 | 241 | 59\n6 | 304 | 63\n7 | 359 | 55\n8 | 421 | 62\n9 | 481 | 60\n10 | 545 | 64\nThe pattern continues all night, with each connection about 600 bytes out and 1 KB in. Business hours traffic to this address is zero.",
+      },
+      {
+        id: "baseline",
+        title: "Baseline for finance laptops (30 days, clean period)",
+        kind: "table",
+        body:
+          "Item | Normal\nDestinations | File server, proxy, DNS server, Microsoft and vendor update addresses, the cloud accounting service\nOutbound per laptop per day | Under 150 MB\nActive hours | 07:00 to 19:00; backup sync 19:00 to 21:00\nInternal scanning | None",
+      },
+    ],
+    parts: [
+      {
+        id: "handling",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Looking at the capture record, which actions are needed to handle lap207.pcap properly? Choose all that apply.",
+        options: [
+          { id: "hash", label: "Record a SHA-256 hash of the file now and note who has handled it" },
+          { id: "store", label: "Move it to a restricted folder tied to INC-4025 and set a retention date" },
+          { id: "tz", label: "Keep the capture point, filter, time window and time zone in the ticket" },
+          { id: "share", label: "Leave it on the public share so everyone in the team can open it" },
+          { id: "email", label: "Email the file to the whole SOC so each person has a copy" },
+          { id: "all", label: "Start a new capture of everything on the switch with no filter, with no end date" },
+        ],
+        answer: ["hash", "store", "tz"],
+        explanation:
+          "Lesson 1: a capture can hold passwords and personal data, so it is evidence. Hash it, record who handled it and where and when it was taken, and keep it in a restricted place with a retention date. A readable public share and emailing copies around are the mistakes the lesson names, and an unfiltered capture with no end date over-collects.",
+      },
+      {
+        id: "filters",
+        kind: "table",
+        lesson: 2,
+        prompt: "For each goal, pick the Wireshark display filter that does it.",
+        columns: ["Display filter"],
+        rows: [
+          { id: "host", label: "Show traffic to or from the laptop", cells: [{ id: "host", column: "Display filter" }] },
+          { id: "dns", label: "Show the laptop's DNS queries (requests, not responses)", cells: [{ id: "dns", column: "Display filter" }] },
+          { id: "syn", label: "Show new connection attempts from the laptop", cells: [{ id: "syn", column: "Display filter" }] },
+          { id: "sni", label: "Show TLS client hellos from the laptop, to read the server names", cells: [{ id: "sni", column: "Display filter" }] },
+        ],
+        options: [
+          { id: "addr", label: "ip.addr == 192.168.1.50" },
+          { id: "q", label: "ip.src == 192.168.1.50 && dns.flags.response == 0" },
+          { id: "synf", label: "ip.src == 192.168.1.50 && tcp.flags.syn == 1 && tcp.flags.ack == 0" },
+          { id: "hello", label: "ip.src == 192.168.1.50 && tls.handshake.type == 1" },
+          { id: "bpf", label: "host 192.168.1.50" },
+          { id: "ne", label: "ip.addr != 192.168.1.50" },
+        ],
+        answer: { host: "addr", dns: "q", syn: "synf", sni: "hello" },
+        explanation:
+          "Lesson 2: ip.addr matches either direction, dns.flags.response == 0 keeps only questions, SYN set with ACK clear shows connection attempts, and tls.handshake.type == 1 is the client hello that carries the server name. 'host 192.168.1.50' is capture-filter (BPF) syntax and does not belong in the display filter bar, and 'ip.addr !=' behaves differently between Wireshark versions.",
+      },
+      {
+        id: "outside",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which display filter shows only the laptop's traffic that leaves the local 192.168.1.0/24 network?",
+        options: [
+          { id: "ok", label: "ip.addr == 192.168.1.50 && !(ip.dst == 192.168.1.0/24)" },
+          { id: "bpf", label: "host 192.168.1.50 and not net 192.168.1.0/24" },
+          { id: "ne", label: "ip.addr != 192.168.1.0/24" },
+          { id: "port", label: "tcp.port == 443" },
+        ],
+        answer: "ok",
+        explanation:
+          "Lesson 2: combine the laptop's address with a negated destination subnet. The BPF version is the wrong syntax for the display filter bar, 'ip.addr !=' can still show packets where the other address matches, and filtering on port 443 would miss other ports and trusts a port number that malware can use for anything.",
+      },
+      {
+        id: "exe",
+        kind: "single",
+        lesson: 3,
+        prompt: "Stream 12 shows the laptop downloaded invoice_viewer.exe over HTTP from a host that is not in its baseline. What do you do with the recovered file?",
+        options: [
+          { id: "hash", label: "Leave it unopened, hash it, look the hash up in threat intelligence and, if needed, analyse it only in an isolated environment." },
+          { id: "run", label: "Run it on your own workstation to see what it does." },
+          { id: "mail", label: "Email it to the owner to ask whether they recognise it." },
+          { id: "del", label: "Delete it, since the stream already shows it is bad." },
+        ],
+        answer: "hash",
+        explanation:
+          "Lesson 3: hash first, run never. A recovered file may be malware, so it stays off normal machines, and the hash lets you check it without executing anything. Deleting it throws away evidence, and emailing it spreads it.",
+      },
+      {
+        id: "streamfacts",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which findings does stream 12 support? Choose all that apply.",
+        options: [
+          { id: "clear", label: "The download was over cleartext HTTP, so the request and the file were readable and could be recovered from the capture" },
+          { id: "exe", label: "The response is a Windows executable (it starts with 'MZ') from a host the laptop never normally contacts" },
+          { id: "ua", label: "The user agent is a normal browser string, so the user agent alone does not prove the request was automated" },
+          { id: "encrypted", label: "The stream was encrypted, so nothing about it can be known" },
+          { id: "proof", label: "The download proves the laptop was compromised by this file" },
+          { id: "safe", label: "Port 80 means the traffic is harmless" },
+        ],
+        answer: ["clear", "exe", "ua"],
+        explanation:
+          "Lesson 3: a followed cleartext stream shows the request, host and a file you can export and hash. A browser-like user agent can be faked, so it neither clears nor convicts the request. One download is a lead, not proof of infection, and port numbers say nothing about whether traffic is safe.",
+      },
+      {
+        id: "flows",
+        kind: "table",
+        lesson: 4,
+        prompt: "Using the conversation summary and the baseline, classify each destination.",
+        columns: ["Assessment"],
+        rows: [
+          { id: "fs", label: "192.168.1.10 on port 445 (480 MB in, 12 MB out)", cells: [{ id: "fs", column: "Assessment" }] },
+          { id: "cdn", label: "203.0.113.77 on 443 (840 similar connections overnight)", cells: [{ id: "cdn", column: "Assessment" }] },
+          { id: "share", label: "203.0.113.90 on 443 (310 MB out, once, 02:10)", cells: [{ id: "share", column: "Assessment" }] },
+          { id: "sweep", label: "192.168.1.0/24 on 445 (one SYN to each of 254 hosts)", cells: [{ id: "sweep", column: "Assessment" }] },
+        ],
+        options: [
+          { id: "normal", label: "In the baseline: expected, mostly inbound backup sync" },
+          { id: "beacon", label: "Beaconing candidate: regular small connections to one outside address" },
+          { id: "exfil", label: "Possible data exfiltration: large outbound transfer to a new destination" },
+          { id: "scan", label: "Scan: one source probing many hosts on one port" },
+          { id: "dos", label: "Denial-of-service traffic aimed at the laptop" },
+        ],
+        answer: { fs: "normal", cdn: "beacon", share: "exfil", sweep: "scan" },
+        explanation:
+          "Lesson 4: the baseline makes the file server normal, while an outside address with regular small flows, a one-off large outbound transfer to a new destination, and one source touching 254 addresses on one port each match the patterns in lesson 5. These are anomalies to investigate, not proof by themselves.",
+      },
+      {
+        id: "direction",
+        kind: "single",
+        lesson: 4,
+        prompt: "The file server flow (480 MB in) is larger than the 310 MB upload. Why is the upload the bigger concern?",
+        options: [
+          { id: "dir", label: "It is outbound, to a destination not in the baseline, at 02:10 when nobody was working, and well above the normal 150 MB a day outbound." },
+          { id: "size", label: "Any transfer over 300 MB is an attack." },
+          { id: "tls", label: "It used TLS, and TLS is only used by attackers." },
+          { id: "same", label: "It is not a concern; both transfers are equally normal." },
+        ],
+        answer: "dir",
+        explanation:
+          "Lesson 4: direction, destination and timing against the baseline matter more than raw size. A large inbound backup sync is normal for this laptop, but a big outbound transfer to a new address at night is not.",
+      },
+      {
+        id: "beacon",
+        kind: "single",
+        lesson: 5,
+        prompt: "Look at the SYN times to 203.0.113.77:443. What do the gaps show?",
+        options: [
+          { id: "beacon", label: "A gap of about 60 seconds with a few seconds of jitter, continuing overnight to one outside address: a beaconing candidate, to be confirmed against the domain and the process on the laptop." },
+          { id: "browse", label: "Random browsing, because the gaps are not exactly 60 seconds." },
+          { id: "update", label: "A normal update check, because it uses port 443." },
+          { id: "nothing", label: "Nothing: encrypted traffic cannot be analysed." },
+        ],
+        answer: "beacon",
+        explanation:
+          "Lesson 5: beacons often add jitter, so look for a pattern rather than an exact clock. Regular, similar-sized connections around the clock, to a recently registered domain, with zero use during business hours, make a strong lead, and the port does not make it benign. Even encrypted traffic still shows timing, size and destination.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the investigation steps in a sensible order.",
+        items: [
+          { id: "hand", label: "Write up the findings with confidence, and hand the confirmed incident to the incident response process" },
+          { id: "conv", label: "Use Statistics, Conversations to find the top outbound destinations and volumes" },
+          { id: "intel", label: "Check the destination addresses and domains in threat intelligence and look at their registration age" },
+          { id: "gaps", label: "Filter on one destination and list connection times to check for regular gaps" },
+          { id: "host", label: "Correlate with endpoint logs to find which process on the laptop made the connections" },
+          { id: "iso", label: "Isolate the laptop through the incident process without wiping it" },
+        ],
+        answer: ["conv", "gaps", "intel", "host", "iso", "hand"],
+        explanation:
+          "Lesson 5: find the interesting hosts first, test one pattern at a time, add outside context, tie it to a process on the host, and contain without deleting evidence before handing a confirmed incident over. Blocking the address and moving on without finding the process is the mistake the lesson warns about.",
+      },
+      {
+        id: "report",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which sentence is the best answer to 'Did data leave the network?' in the report?",
+        options: [
+          { id: "likely", label: "Probably yes: 310 MB went out to 203.0.113.90 over TLS between 02:10 and 02:31, a new destination at night and about twice the normal daily outbound volume. The content cannot be read, so what was sent is unconfirmed; the host also beacons to 203.0.113.77 and scanned the LAN. Moderate to high confidence; escalated to incident response." },
+          { id: "no", label: "No: the upload was encrypted, so nothing can be said." },
+          { id: "yes", label: "Yes: customer data was stolen, confirmed from the capture." },
+          { id: "none", label: "Not enough to say anything; close the ticket." },
+        ],
+        answer: "likely",
+        explanation:
+          "Lesson 5: encryption hides content but not volume, timing or destination, so a report says what the evidence supports and how confident you are. Claiming theft you cannot confirm, or concluding there was none because of encryption, both fail to match the evidence.",
+      },
+    ],
+  },
 ];

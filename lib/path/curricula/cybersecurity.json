@@ -2022,7 +2022,7 @@
             "slug": "analyse-a-suspicious-capture",
             "title": "Analyse a Suspicious Capture",
             "scenario": "A packet capture from a possibly infected laptop arrives. Find what it talked to and what it sent.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
