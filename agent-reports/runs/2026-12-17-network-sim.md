@@ -14,3 +14,12 @@ finished: 2026-12-17T03:13:38Z
 - Module 1 skipped for now: its brief (document the path an email takes) has no honest hands-on check in the lessons' commands. Took module 2.
 - Opened https://github.com/adibchowdhury/cyberdrill/pull/392: module 2 project "Troubleshoot Layer by Layer" (new layers lab, 10 tests, status set to available).
 - Stopped after one task; lint, test:sims, test:sim, test:diagrams and build pass.
+
+# [network-sim] 2026-12-17 did work (run 3)
+started: 2026-12-17T03:48:47Z
+finished: 2026-12-17T03:53:53Z
+- #392 (module 2) is still open and clean, with security PASS; nothing to fix.
+- Modules 1 and 4 skipped: briefs (document an email path; choose cabling) have no honest hands-on check in a command-line simulator. Took module 5.
+- Opened https://github.com/adibchowdhury/cyberdrill/pull/409: module 5 project "Assign Addresses to a Small Office" (new addressing lab, 10 tests, status available). lint, test:sims, test:sim, test:diagrams, build pass.
+- #409 and #392 touch the same files (lab field); the second to merge needs a rebase, which I will do next run.
+- Stopped after one task. Requests filed: none.
