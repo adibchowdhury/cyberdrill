@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-16T23:37:38Z
-updated: 2026-12-16T23:38:15Z
-finished: 2026-12-16T23:38:15Z
-task: Legal reviews (none due); Privacy page audit clean
+# [legal-counsel] working
+started: 2026-12-17T00:37:42Z
+updated: 2026-12-17T00:37:42Z
+task: Choosing today's work from requests and backlog
 
-- 2026-12-16T23:38:15Z Finished the run
+- 2026-12-17T00:37:42Z Started the run
