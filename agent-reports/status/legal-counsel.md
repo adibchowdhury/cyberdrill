@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-17T04:37:32Z
-updated: 2026-12-17T04:40:19Z
-finished: 2026-12-17T04:40:19Z
-task: Ticked Terms and renewal audit items (PR #454), mailed owner about Stripe emails
+# [legal-counsel] working
+started: 2026-12-17T05:37:50Z
+updated: 2026-12-17T05:37:50Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T04:40:19Z Done
+- 2026-12-17T05:37:50Z Started the run
