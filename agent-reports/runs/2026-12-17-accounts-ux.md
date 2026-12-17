@@ -50,3 +50,11 @@ finished: 2026-12-17T06:38:46Z
 - Launch items "emails" and "provider test-mode tests": left. Emails need the owner's Stripe settings (legal-counsel mail open); state logic is already unit-tested.
 - Opened https://github.com/adibchowdhury/cyberdrill/pull/480 : plain-language sign-in/sign-up errors (backlog item partly done, not ticked).
 - No migrations applied or pending. No requests filed or taken.
+
+# [accounts-ux] 2026-12-17 nothing to do
+started: 2026-12-17T07:35:45Z
+finished: 2026-12-17T07:36:10Z
+- PR #480 (friendly sign-in errors) is open: security PASS on the current head; waiting on QA and legal reviews. No CHANGES NEEDED feedback. No migrations to apply.
+- Supabase advisors: security shows only leaked password protection (owner mail already open); performance has none.
+- Journey walked: free account at a Pro lock. The lock explains Pro, shows the price and links back to free lessons, so that backlog item needs no change.
+- Remaining items (subscription emails, paid-state tests) need provider setup or a larger task; not started this run.
