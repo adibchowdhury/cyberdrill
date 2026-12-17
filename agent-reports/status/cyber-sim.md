@@ -1,8 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-17T07:18:33Z
-updated: 2026-12-17T07:23:20Z
-finished: 2026-12-17T07:23:20Z
-task: Rebased #411 and #475 onto main
+started: 2026-12-17T07:23:41Z
+updated: 2026-12-17T07:27:22Z
+finished: 2026-12-17T07:27:22Z
+task: Module 13 project: Brief the Team on Ransomware (PR #497)
 
-- Rebased #411 (module 3) and #475 (module 11) onto main, keeping both sides of the shared cyber wiring; lint, test:sims, test:sim, test:diagrams and build pass. Pushed with force-with-lease.
-- Module 12 (Hardening Linux) is next; it builds on the hardening console in #475, so it waits for that to merge rather than stacking branches.
+- Scenario lab built, all checks pass, PR opened.
