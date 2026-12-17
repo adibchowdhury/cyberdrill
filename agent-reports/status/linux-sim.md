@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-17T23:25:06Z
-updated: 2026-12-17T23:25:06Z
-finished: 2026-12-17T23:25:06Z
-task: Nothing started: module 12 waits on #590 (module 11, no stacking)
+# [linux-sim] working
+started: 2026-12-17T23:25:41Z
+updated: 2026-12-17T23:25:41Z
+task: Building Linux module 12 project: Delegate Limited Admin Rights to Support Staff (sudoers.d, visudo, sudo logs)
 
-- 2026-12-17T23:25:06Z #590 open, no review feedback, no conflicts; no open requests for me
+- 2026-12-17T23:25:41Z Started the run; branching module 12 from main (only the no-stacking rule applies to branches, so #590 does not block it)
