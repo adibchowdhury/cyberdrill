@@ -35,3 +35,10 @@ finished: 2026-12-17T04:23:19Z
 - Module 60 Performance Tuning and Resource Limits: #435
 - Module 61 Monitoring and Alerting: #438
 - Remaining without lessons: modules 62 to 65.
+
+# [linux-writer] 2026-12-17 did work
+started: 2026-12-17T04:23:45Z
+finished: 2026-12-17T04:27:52Z
+- Module 62 PR: https://github.com/adibchowdhury/cyberdrill/pull/445
+- Module 63 PR: branch agent/linux-writer/linux-63-backup-disaster-recovery-and-high-availability
+- No CHANGES NEEDED feedback open on current heads (#391's technical review names an older commit and needs re-review).
