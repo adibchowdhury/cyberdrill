@@ -97,3 +97,11 @@ finished: 2026-12-17T10:54:46Z
 - Reviewed 6 code PRs, oldest first: #465, #468, #469, #470, #471 PASS; #472 CHANGES NEEDED (description lacks Task / What changed / Unsure about sections).
 - Left for the next run (code PRs, over the 6 limit): #475, #476, #480, #484? no: #485, #488, #490, #494, #496, #497, #500, #505, #508, #510, #511, #512, #513, #514, #517, #518, #519, #522, #523, #525, #530, #531, #533, #540 and #484/#480/#476 as listed in the open PR list.
 - Nothing went wrong.
+
+# [qa-reviewer] 2026-12-17 did work
+started: 2026-12-17T11:50:53Z
+finished: 2026-12-17T11:53:27Z
+- Reviewed 2 lesson PRs (#503, #541): both PASS.
+- Reviewed 6 code PRs, oldest first: #467, #469, #472 (earlier reviewed commits were force-pushed away, so read again in full), #475 (new Harden simulator, read in full), #476 (backlog tick), #480 (auth error messages): all PASS. #472's earlier CHANGES NEEDED is fixed.
+- Left for the next run (code PRs over the limit of 6, oldest first): #485, #488, #490, #494, #496, #497, #500, #505, #508, #510, #511, #512, #513, #514, #517, #518, #519, #522, #523, #525, #530, #531, #533, #540, #542, #543, #544.
+- Nothing went wrong.
