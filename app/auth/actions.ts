@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { signInErrorMessage, signUpErrorMessage } from "@/lib/auth/messages";
 import { safeNext } from "@/lib/auth/next";
 import { clearRecoveryCookie, hasRecoveryCookie } from "@/lib/auth/recovery";
 import { createClient } from "@/lib/supabase/server";
@@ -32,7 +33,7 @@ export async function login(_state: AuthState, formData: FormData): Promise<Auth
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    return { error: error.message, message: null };
+    return { error: signInErrorMessage(error), message: null };
   }
 
   revalidatePath("/", "layout");
@@ -61,7 +62,7 @@ export async function signup(_state: AuthState, formData: FormData): Promise<Aut
   });
 
   if (error) {
-    return { error: error.message, message: null };
+    return { error: signUpErrorMessage(error), message: null };
   }
 
   return { error: null, message: "Check your email to confirm your account" };
