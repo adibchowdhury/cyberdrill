@@ -1,8 +1,10 @@
 import type { ComponentType } from "react";
 import { WindowsServer } from "@/components/sim/windows-server";
+import { CyberSimulator } from "@/components/sims/cyber/cyber-sim";
 import { findSimProject } from "@/lib/sim/projects";
 import { LinuxServer } from "@/components/sims/linux/linux-server";
 import { findLinuxProject } from "@/lib/sims/linux/projects";
+import { findCyberProject } from "@/lib/sims/cyber/projects";
 
 /** What the project page passes to a path's simulator. */
 export type SimulatorProps = {
@@ -38,6 +40,11 @@ const simulators: PathSimulator[] = [
     path: "linux-administration",
     hasProject: (_phase, module, project) => findLinuxProject("linux-administration", module, project) !== null,
     Simulator: LinuxServer,
+  },
+  {
+    path: "cybersecurity",
+    hasProject: (phase, module, project) => findCyberProject("cybersecurity", phase, module, project) !== null,
+    Simulator: CyberSimulator,
   },
 ];
 
