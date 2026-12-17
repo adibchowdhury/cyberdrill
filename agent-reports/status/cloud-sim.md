@@ -1,7 +1,7 @@
 # [cloud-sim] finished
-started: 2026-12-17T04:56:12Z
-updated: 2026-12-17T04:58:54Z
-finished: 2026-12-17T04:58:54Z
-task: Cloud module 5 scenario lab, PR #472
+started: 2026-12-17T07:23:30Z
+updated: 2026-12-17T07:27:18Z
+finished: 2026-12-17T07:27:18Z
+task: Cloud module 8 scenario lab, PR #496
 
-- 2026-12-17T04:58:54Z Opened PR #472; run logged
+- 2026-12-17T07:27:18Z Opened PR #496; run logged
