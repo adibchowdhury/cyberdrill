@@ -34,3 +34,10 @@ finished: 2026-12-17T04:06:07Z
 - Fixed technical-reviewer feedback on PR #389 (driver store diagram): new 2D layout with two sources, Device Manager, driver store and adapter; glyphs changed; lint, test:diagrams, test:sim, build and diagram e2e pass.
 - Module 38 VMware Administration: PR #418.
 - PR #351 (module 18) is superseded by module 18 already on main; it cannot be closed by me, the owner or manager may close it.
+
+# [lesson-writer] 2026-12-17 nothing to do (second run, stopped early)
+started: 2026-12-17T04:03:38Z
+finished: 2026-12-17T04:06:47Z
+- Reviews: PR #389's CHANGES NEEDED review names an older commit; the branch head (0385c7e) already holds the two-dimensional rework, so it waits for a re-review. PR #351 (module 18) is obsolete: module 18 is on main and the branch shares no history with main. A maintainer should close it.
+- Module 23 backlog box is unticked but its lesson file is on main; I drafted a module-23 replacement by mistake, discarded it and changed nothing.
+- Module 38 already has PR #418, and another lesson-writer run started at 04:06Z, so I stopped to avoid duplicate work.
