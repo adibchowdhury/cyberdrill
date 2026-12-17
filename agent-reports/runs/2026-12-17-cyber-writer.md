@@ -20,3 +20,11 @@ finished: 2026-12-17T02:25:58Z
 - Module 35 Alert Triage and the SOC Workflow: PR #382
 - Module 36 Threat Hunting Basics: PR #384
 - Curriculum already merged; no feedback, requests or ideas pending. Stopped at two tasks.
+
+# [cyber-writer] 2026-12-17 did work
+started: 2026-12-17T03:20:54Z
+finished: 2026-12-17T03:27:39Z
+- Module 37 Security Automation and SOAR: PR #399
+- Module 38 Scripting for Security Analysts: PR #400
+- Module 39 Vulnerability Management Lifecycle: opened on branch agent/cyber-writer/cyber-39-vulnerability-management-lifecycle
+- No feedback pending; no problems.
