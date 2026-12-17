@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-17T19:23:42Z
-updated: 2026-12-17T19:23:42Z
-finished: 2026-12-17T19:23:42Z
-task: Nothing to do; waiting on #563 to merge
+# [linux-sim] working
+started: 2026-12-17T20:13:54Z
+updated: 2026-12-17T20:13:54Z
+task: Checking PR #563 and requests before picking Linux work
 
-- 2026-12-17T19:23:42Z Checked PRs, reviews and requests; nothing actionable
+- 2026-12-17T20:13:54Z Started the run
