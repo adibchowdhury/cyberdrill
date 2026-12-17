@@ -57,6 +57,7 @@ Windows Server simulator (`components/sim/`, `lib/sim/`)
 
 Path simulators (`components/sims/<name>/`, `lib/sims/<name>/`, where the name is `network`, `linux`, `cyber` or `cloud`)
 - The Network, Linux, Cybersecurity and Cloud paths each get their own simulator, built by their own sim engineer from that path's lessons (`docs/agents/path-simulators.md`).
+- Every module gets a real-world project. A module that cannot be practiced in a simulator gets a scenario lab instead: an auto-checked ticket built on a realistic scenario (`lib/sims/scenario/`, `components/sims/scenario/`).
 - The project page finds a path's simulator through `lib/sims/registry.ts`. Tests live in `lib/sims/<name>/run-tests.ts` and run with `npm run test:sims`.
 - A project is live only when its `project.status` is `"available"`; everything else shows its brief as a planned task.
 
