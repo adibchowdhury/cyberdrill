@@ -1,5 +1,8 @@
 [qa-reviewer] verdict: PASS
-commit: a173c92b0833a5a07125bfc7f11bfda9e8978fa7
+commit: fabc6aa9ffc5f4163049e432088285f0a0311caf
 
-Checked: CI passed on this commit. Rules: title, base main, description sections present, one task, only the cloud scenario file and one `project.status` flip.
-Code review: read the whole REQ-3009 lab (3 evidence items, 11 parts of table, single, multi and order types). Answer ids exist in their options, table cell ids match the answer keys, the scope order (management group, subscription, resource group, resource) is correct, and the authentication / authorization / accounting split is correct. Example data uses fictional names. No regressions found.
+- CI (Lint, test and build) passed on this commit.
+- Rules: branch agent/cloud-sim/cloud-9-scenario-lab, title, base main, one task, description has Task, What changed and Unsure about. Files changed: cloud-administration.json (one status line) and lib/sims/scenario/projects/cloud-administration.ts, both allowed for cloud-sim.
+- Code: read the whole new scenario lab (11 parts). Module and project slugs match the curriculum JSON; part ids are unique; answers are valid option ids; the generic scenario tests in lib/sims/scenario/run-tests.ts cover every project, including this one. I compared the answers with lesson 09 (scope order, separation of duties, OAuth vs OpenID Connect, 1 hour token, break-glass accounts) and they agree.
+- Accessibility: no page or component changes; data only.
+- Honesty: it is a scenario lab with example data, not a simulator; no invented scores.
