@@ -57,7 +57,7 @@ Technical lead:  Amit Rao, IT Operations (24h phone number on file)
 Window:          Mon 08:00 - Fri 18:00, testing allowed 20:00 - 06:00 only
 In scope:        198.51.100.0/28 (web tier), portal.example.com
 Out of scope:    203.0.113.0/24 (payment provider), third-party SaaS, all denial-of-service
-Source IPs:      203.0.113.77 (tester) - logged by SOC
+Source IPs:      192.0.2.77 (tester) - logged by SOC
 Data handling:   Evidence sent by encrypted file share; deleted 90 days after final report
 Stop procedure:  Call the technical lead, then the tester lead; testing pauses at once
 ```
@@ -90,7 +90,7 @@ Knowing the shape of a test shows where your defences are meant to notice it.
 ### In practice
 - Record the test window in your ticketing system and tag alerts from the tester's source addresses so analysts do not escalate them as real incidents (unless the exercise is deliberately unannounced).
 - Ask the testers for a **timeline** of significant actions with timestamps. Compare it against your SIEM (module 31) and note each gap: what should have fired and did not.
-- Treat any alert during the window that does not match the timeline as a possible real attacker, and follow your normal incident process (module 35).
+- Treat any alert during the window that does not match the timeline as a possible real attacker, and follow your normal incident process (module 55).
 
 ### Common mistakes
 - Switching off monitoring to "make the test easier". Doing that tests nothing about detection.
@@ -116,7 +116,7 @@ A report is only useful if the right people can understand it and act on it.
 - Separate **confirmed** findings from **possible** ones. A tester may note a suspected weakness they could not prove in the time allowed.
 - Look for **root causes**. Ten findings might come from one missing build standard or a missing patch process. Fixing that one cause is better than ten separate repairs.
 - The report is **sensitive**. It is a map of your weaknesses. Store it encrypted, share it only with named people and do not email it in plain text.
-- Challenge the report politely. If you think a finding is wrong, ask for evidence. If it is a **false positive**, record why. If a risk is accepted rather than fixed, that needs a documented decision from the owner (module 39).
+- Challenge the report politely. If you think a finding is wrong, ask for evidence. If it is a **false positive**, record why. If a risk is accepted rather than fixed, that needs a documented decision from the owner (module 63).
 
 ### In practice
 - Hold a short triage meeting with system owners, listing each finding with an owner and a proposed due date.
@@ -126,7 +126,7 @@ A report is only useful if the right people can understand it and act on it.
 ```text
 Finding 07 - Administrative interface exposed to the internet     Severity: High
 Affected:    portal.example.com (198.51.100.20), path /admin
-Evidence:    Login page reachable from 203.0.113.77 without VPN; no lockout after 20 failed attempts
+Evidence:    Login page reachable from 192.0.2.77 without VPN; no lockout after 20 failed attempts
 Impact:      Repeated guessing could expose a privileged account (see finding 04, weak passwords)
 Fix:         Restrict /admin to the VPN range; enable lockout and multi-factor authentication
 Verify by:   Request from an external address returns an error; lockout triggers after 5 failures
@@ -151,7 +151,7 @@ A test is only worth the fixes that follow it.
 ### Key ideas
 - Each finding becomes a **ticket** with an owner, a severity, a due date and a link to the evidence. Agree **target dates** by severity in advance, as a vulnerability management policy does (module 39).
 - Not every fix is the same size. Choose between a **remediation** (remove the cause), a **mitigation** (reduce the risk while a full fix is prepared, such as a firewall rule or a disabled feature) and **acceptance** (a signed decision by the owner, with an expiry date and review).
-- Fixes change systems, so use **change management** (module 9): test in a non-production system first where you can, plan a rollback and record what changed.
+- Fixes change systems, so use **change management** (module 15): test in a non-production system first where you can, plan a rollback and record what changed.
 - **Retesting** confirms a fix works. Many testers offer a retest within a set period, often limited to the original findings. Ask for it in the contract. The retest should use the same method as the original finding, so the result is comparable.
 - Mark a finding **closed** only when evidence shows the repair works, not when the ticket says "done". Record who verified it and how.
 - Track **metrics**: time to fix by severity, number of findings that reappear, and the share closed on time. A repeat finding in a later test is a sign that the underlying process is not fixed.
