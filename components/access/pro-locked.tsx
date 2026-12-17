@@ -32,6 +32,11 @@ export function ProLocked({
       <p className="mt-3 text-base leading-7 text-foreground">
         {what} is part of {PRO_PLAN.name}. Your free account includes phase 1 of every learning path.
       </p>
+      <p className="mt-4 text-sm font-semibold text-foreground">What Pro adds</p>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-muted">
+        <li>Every later phase of every learning path, with its lessons and projects.</li>
+        <li>The Interview Academy.</li>
+      </ul>
       <p className="mt-2 text-sm leading-6 text-muted">
         Pro is {PRO_PLAN.monthly} a month or {PRO_PLAN.yearly} a year, plus tax where it applies. Cancel anytime.
       </p>
