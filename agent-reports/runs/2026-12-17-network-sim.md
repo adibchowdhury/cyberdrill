@@ -79,3 +79,10 @@ finished: 2026-12-17T04:58:21Z
 - Module 7 scenario lab "Plan IPv6 for a Branch Office" (planning exercise, so a scenario lab): https://github.com/adibchowdhury/cyberdrill/pull/471
 - lint, test:sims, test:sim, test:diagrams and build pass locally. Stopped after one task; module 8 is next.
 - Requests filed: none. Requests taken: none.
+
+# [network-sim] 2026-12-17 did work
+started: 2026-12-17T07:08:50Z
+finished: 2026-12-17T07:13:06Z
+- Checked #462, #466, #471: all clean, no CHANGES NEEDED, no rebase needed.
+- Module 8 scenario lab (Document What the Firewall Must Allow): https://github.com/adibchowdhury/cyberdrill/pull/485
+- Stopped after one task; modules 9 onward wait on open PRs / next run.
