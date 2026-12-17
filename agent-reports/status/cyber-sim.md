@@ -1,7 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-17T03:54:15Z
-updated: 2026-12-17T03:54:15Z
-finished: 2026-12-17T03:54:15Z
-task: Nothing to start: waiting on reviews and merges of PRs #397, #398, #408
+# [cyber-sim] working
+started: 2026-12-17T03:54:55Z
+updated: 2026-12-17T03:54:55Z
+task: Rebasing PR #398 (module 1) onto main, then module 3 project
 
-- 2026-12-17T03:54:15Z Checked status, requests and PRs; nothing to do
+- 2026-12-17T03:54:55Z Started the run; #397 merged, #398 conflicts
