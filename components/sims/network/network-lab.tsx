@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, ChevronUp, RotateCcw } from "lucide-react";
+import { ADDRESS_DEVICES, setAddress } from "@/lib/sims/network/addressing";
 import { createMachine, prompt, runCommand } from "@/lib/sims/network/engine";
 import { HOSTS } from "@/lib/sims/network/lab";
 import { LAYERS_USERS, setFinding } from "@/lib/sims/network/layers";
@@ -17,6 +18,7 @@ type Line = { prompt: string; command: string; output: string };
 
 type DeviceTab = { id: DeviceId; label: string; detail: string; banner: string };
 
+const PC_BANNER = "Microsoft Windows [Version 10.0.26100]\nThis is a CyberDrill simulation of a command prompt, not a real PC.";
 const SWITCH_BANNER = "SW1 console. This is a CyberDrill simulation of a switch command line, not a real device.\nUser Access Verification: no password is set in this lab.";
 
 const DEVICES_BY_LAB: Record<LabId, DeviceTab[]> = {
@@ -32,6 +34,10 @@ const DEVICES_BY_LAB: Record<LabId, DeviceTab[]> = {
       banner: `Microsoft Windows [Version 10.0.26100]\nThis is a CyberDrill simulation of a command prompt, not a real PC. ${user.person} reported: ${user.complaint}`,
     })),
     { id: "sw1" as DeviceId, label: "SW1", detail: "Switch, 8 FastEthernet ports", banner: SWITCH_BANNER },
+  ],
+  addressing: [
+    { id: "pc-a", label: "PC-A", detail: "Reception Windows PC", banner: PC_BANNER },
+    { id: "pc-b", label: "PC-B", detail: "Sales Windows PC", banner: PC_BANNER },
   ],
 };
 
@@ -253,6 +259,34 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
                       ))}
                     </select>
                   </div>
+                ))}
+              </div>
+              </>
+              ) : lab === "addressing" ? (
+              <>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">THE NETWORK</h3>
+              <p className="mt-1 text-xs text-[#3f3f46]">Five devices on one switch, none with an address yet. You can open PC-A and PC-B; the others are configured here.</p>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">ADDRESS PLAN</h3>
+              <p className="mt-1 text-xs text-[#3f3f46]">Type each device&apos;s IPv4 address, subnet mask and default gateway, like 10.1.1.20 and 255.255.255.0.</p>
+              <div className="mt-2 space-y-3">
+                {ADDRESS_DEVICES.map((item) => (
+                  <fieldset key={item.id} className="rounded border border-[#d0d0d0] p-2">
+                    <legend className="px-1 text-xs font-semibold">{item.name} <span className="font-normal text-[#3f3f46]">· {item.role}</span></legend>
+                    {(["ip", "mask", ...(item.needsGateway ? ["gateway"] : [])] as ("ip" | "mask" | "gateway")[]).map((field) => (
+                      <div key={field} className="mt-1 flex items-center gap-2 text-xs">
+                        <label htmlFor={`addr-${item.id}-${field}`} className="w-24 shrink-0">{field === "ip" ? "IP address" : field === "mask" ? "Subnet mask" : "Default gateway"}</label>
+                        <input
+                          id={`addr-${item.id}-${field}`}
+                          value={state.addresses[item.id]?.[field] ?? ""}
+                          onChange={(event) => setState((previous) => setAddress(previous, item.id, field, event.target.value))}
+                          inputMode="decimal"
+                          autoComplete="off"
+                          spellCheck={false}
+                          className="h-8 min-w-0 flex-1 rounded border border-[#8a8a8a] bg-white px-2 font-mono text-xs text-[#1b1b1b] outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0]"
+                        />
+                      </div>
+                    ))}
+                  </fieldset>
                 ))}
               </div>
               </>

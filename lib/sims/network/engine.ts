@@ -10,16 +10,17 @@ import {
   hostOnPort,
   shortPort,
 } from "./lab";
+import { addressingPrompt, emptyAddresses, runAddressing } from "./addressing";
 import { layersPrompt, runLayers } from "./layers";
 import { NETWORK_STATE_VERSION } from "./types";
-import type { CliMode, DeviceId, LabId, DuplexSetting, MachineState, PortConfig, SpeedSetting } from "./types";
+import type { CliMode, DeviceId, DuplexSetting, LabId, MachineState, PortConfig, SpeedSetting } from "./types";
 
 export const SWITCH_NAME = "SW1";
 export const PC_NAME = "PC-A";
 const PC_HOST = HOSTS.find((host) => host.id === "pc-a")!;
 
 export function createMachine(lab: LabId = "slow-flat"): MachineState {
-  if (lab === "layers") {
+  if (lab === "layers" || lab === "addressing") {
     return {
       version: NETWORK_STATE_VERSION,
       lab,
@@ -27,9 +28,10 @@ export function createMachine(lab: LabId = "slow-flat"): MachineState {
       ports: {},
       arpCache: [],
       log: [],
-      history: { "pc-lena": [], "pc-omar": [], "pc-priya": [], sw1: [] },
+      history: lab === "layers" ? { "pc-lena": [], "pc-omar": [], "pc-priya": [], sw1: [] } : { "pc-a": [], "pc-b": [] },
       findings: {},
       layersArp: [],
+      addresses: lab === "addressing" ? emptyAddresses() : {},
       ticket: { collapsed: false },
     };
   }
@@ -38,6 +40,7 @@ export function createMachine(lab: LabId = "slow-flat"): MachineState {
     lab,
     findings: {},
     layersArp: [],
+    addresses: {},
     switchSession: { mode: "user", iface: null },
     ports: defaultPorts(),
     arpCache: ["gw1", "file-srv", "cam-nvr"],
@@ -52,6 +55,7 @@ export type CommandResult = { state: MachineState; output: string; code: number 
 /** What the learner sees before typing: the prompt of one device. */
 export function prompt(state: MachineState, device: DeviceId) {
   if (state.lab === "layers") return layersPrompt(state, device);
+  if (state.lab === "addressing") return addressingPrompt(device);
   if (device === "pc-a") return "C:\\Users\\ana>";
   const { mode, iface } = state.switchSession;
   switch (mode) {
@@ -74,7 +78,7 @@ export function runCommand(state: MachineState, device: DeviceId, rawLine: strin
   if (!line) return { state: next, output: "", code: 0 };
 
   const result =
-    next.lab === "layers" ? runLayers(next, device, line) : device === "pc-a" ? runHost(next, line) : runSwitch(next, line, prompt(next, "sw1"));
+    next.lab === "layers" ? runLayers(next, device, line) : next.lab === "addressing" ? runAddressing(next, device, line) : device === "pc-a" ? runHost(next, line) : runSwitch(next, line, prompt(next, "sw1"));
   next = result.state;
   if (result.canonical) next = { ...next, log: [...next.log, { device, line: result.canonical, code: result.code }] };
   return { state: next, output: result.output, code: result.code };

@@ -215,7 +215,7 @@
             "slug": "assign-addresses-to-a-small-office",
             "title": "Assign Addresses to a Small Office",
             "scenario": "A small office is setting up its first network. Choose a private range and assign addresses to every device type.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

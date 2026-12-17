@@ -1,10 +1,12 @@
+import type { AddressConfig } from "./addressing";
+
 /** Plain, serializable state of the simulated office network. Changed only through `engine.ts`. */
 export const NETWORK_STATE_VERSION = 1;
 
-export type DeviceId = "pc-a" | "sw1" | "pc-lena" | "pc-omar" | "pc-priya";
+export type DeviceId = "pc-a" | "sw1" | "pc-b" | "pc-lena" | "pc-omar" | "pc-priya";
 
-/** Which lab a saved machine belongs to: module 3's flat office or module 2's three-users lab. */
-export type LabId = "slow-flat" | "layers";
+/** Which lab a saved machine belongs to: module 3's flat office, module 2's three-users lab or module 5's unaddressed small office. */
+export type LabId = "slow-flat" | "layers" | "addressing";
 
 export type DuplexSetting = "auto" | "full" | "half";
 export type SpeedSetting = "auto" | "10" | "100";
@@ -37,5 +39,7 @@ export type MachineState = {
   findings: Record<string, number>;
   /** Layers lab only: ARP entries each PC has learned, as `<device>:<ip>`. */
   layersArp: string[];
+  /** Addressing lab only: the address plan the learner has entered, by device id. */
+  addresses: Record<string, AddressConfig>;
   ticket: Ticket;
 };

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { ADDRESS_DEVICES, broadcastOf, evaluate, parseIp, prefixOf, setAddress } from "./addressing";
 import { createMachine, linkState, prompt, runCommand } from "./engine";
 import { setFinding } from "./layers";
 import { parseNetwork, serializeNetwork } from "./persistence";
@@ -329,6 +330,201 @@ test("layers state survives a reload, and old saves still load as the flat offic
   const loaded = parseNetwork(JSON.stringify(old));
   assert.equal(loaded?.lab, "slow-flat");
   assert.deepEqual(loaded?.findings, {});
+});
+
+// ---------------------------------------------------------------- module 5: addressing lab
+
+const addressing = findNetworkProject("network-engineering", "ipv4-addressing", "assign-addresses-to-a-small-office")!;
+const addrDone = (state: MachineState) => addressing.tasks.filter((task) => task.check(state)).map((task) => task.id);
+const addrStart = () => createMachine("addressing");
+type Plan = Record<string, [string, string, string]>;
+
+function plan(entries: Plan, start: MachineState = addrStart()) {
+  let state = start;
+  for (const [device, [ip, mask, gateway]] of Object.entries(entries)) {
+    state = setAddress(setAddress(setAddress(state, device, "ip", ip), device, "mask", mask), device, "gateway", gateway);
+  }
+  return state;
+}
+
+const GOOD: Plan = {
+  gw1: ["192.168.10.1", "255.255.255.0", ""],
+  "file-srv": ["192.168.10.10", "255.255.255.0", "192.168.10.1"],
+  "pc-a": ["192.168.10.101", "255.255.255.0", "192.168.10.1"],
+  "pc-b": ["192.168.10.102", "255.255.255.0", "192.168.10.1"],
+  printer: ["192.168.10.50", "255.255.255.0", "192.168.10.1"],
+};
+
+const pcA = (lines: string[], start: MachineState) => run("pc-a", lines, start);
+const pcB = (lines: string[], start: MachineState) => run("pc-b", lines, start);
+
+test("address maths", () => {
+  assert.equal(parseIp("10.0.10.20"), 167774740);
+  assert.equal(parseIp("256.1.1.1"), null);
+  assert.equal(parseIp("10.0.10"), null);
+  assert.equal(prefixOf("255.255.255.0"), 24);
+  assert.equal(prefixOf("255.255.255.224"), 27);
+  assert.equal(prefixOf("255.0.255.0"), null, "masks must be contiguous");
+  assert.equal(prefixOf("0.0.0.0"), null);
+  assert.equal(evaluate({ ip: "192.168.1.255", mask: "255.255.255.0", gateway: "" })?.reserved, true);
+  assert.equal(evaluate({ ip: "192.168.1.0", mask: "255.255.255.0", gateway: "" })?.reserved, true);
+  assert.equal(evaluate({ ip: "192.168.1.25", mask: "255.255.255.0", gateway: "" })?.reserved, false);
+  assert.equal(evaluate({ ip: "127.0.0.1", mask: "255.0.0.0", gateway: "" }), null, "loopback is not a host address");
+  assert.equal(broadcastOf(parseIp("192.168.1.25")!, 24), parseIp("192.168.1.255"));
+});
+
+test("an unconfigured PC falls back to a 169.254 address and cannot reach anything", () => {
+  const state = addrStart();
+  const ip = pcA(["ipconfig"], state).out;
+  assert.match(ip, /Autoconfiguration IPv4 Address[ .]+: 169\.254\.\d+\.\d+/);
+  assert.match(ip, /Subnet Mask[ .]+: 255\.255\.0\.0/);
+  assert.match(pcA(["ping 192.168.10.1"], state).out, /General failure/);
+  assert.equal(prompt(state, "pc-b"), "C:\\Users\\ben>");
+  assert.equal(pcB(["hostname"], state).out, "PC-B\n");
+});
+
+test("ipconfig shows the configured plan", () => {
+  const state = plan(GOOD);
+  const out = pcA(["ipconfig"], state).out;
+  assert.match(out, /IPv4 Address[ .]+: 192\.168\.10\.101/);
+  assert.match(out, /Subnet Mask[ .]+: 255\.255\.255\.0/);
+  assert.match(out, /Default Gateway[ .]+: 192\.168\.10\.1/);
+  assert.match(pcB(["ipconfig /all"], state).out, /192\.168\.10\.102\(Preferred\)/);
+  assert.match(pcB(["ipconfig /all"], state).out, /Physical Address[ .]+: 00-15-5D-0A-14-2D/);
+  assert.equal(pcA(["ipconfig /bogus"], state).code, 1);
+});
+
+test("a correct plan lets PCs reach the router, the server, the printer and the internet", () => {
+  const state = plan(GOOD);
+  const toRouter = pcA(["ping 192.168.10.1"], state);
+  assert.equal(toRouter.code, 0);
+  assert.match(toRouter.out, /Reply from 192\.168\.10\.1: bytes=32 time<1ms TTL=64/);
+  assert.match(pcA(["ping 192.168.10.10"], state).out, /Received = 4/);
+  assert.match(pcA(["ping 192.168.10.50"], state).out, /TTL=64/);
+  assert.match(pcA(["ping 192.168.10.102"], state).out, /Received = 4/);
+  const outside = pcB(["ping 8.8.8.8"], state);
+  assert.equal(outside.code, 0);
+  assert.match(outside.out, /Reply from 8\.8\.8\.8: bytes=32 time=14ms TTL=117/);
+  assert.match(pcB(["ping 127.0.0.1"], state).out, /Received = 4/);
+  assert.match(pcA(["ping 192.168.10.101"], state).out, /Received = 4/, "a PC can ping itself");
+});
+
+test("an address nobody has is unreachable, and a private address beyond the router is too", () => {
+  const state = plan(GOOD);
+  const none = pcA(["ping 192.168.10.200"], state);
+  assert.equal(none.code, 1);
+  assert.match(none.out, /Reply from 192\.168\.10\.101: Destination host unreachable\./);
+  assert.match(pcA(["ping 10.9.9.9"], state).out, /Reply from 192\.168\.10\.1: Destination host unreachable\./);
+  assert.match(pcA(["ping nonsense"], state).out, /could not find host/);
+});
+
+test("a missing or wrong gateway cuts a PC off from the internet but not from the office", () => {
+  const none = plan({ "pc-a": ["192.168.10.101", "255.255.255.0", ""] }, plan(GOOD));
+  assert.match(pcA(["ping 8.8.8.8"], none).out, /General failure/);
+  assert.match(pcA(["ping 192.168.10.10"], none).out, /Received = 4/);
+  const wrong = plan({ "pc-a": ["192.168.10.101", "255.255.255.0", "192.168.10.99"] }, plan(GOOD));
+  assert.match(pcA(["ping 8.8.8.8"], wrong).out, /Request timed out\./);
+  const outside = plan({ "pc-a": ["192.168.10.101", "255.255.255.0", "192.168.20.1"] }, plan(GOOD));
+  assert.match(pcA(["ping 8.8.8.8"], outside).out, /General failure/, "a gateway off the local subnet is unusable");
+  assert.ok(!addrDone(outside).includes("gateways"));
+});
+
+test("a wrong mask breaks pings the way the lessons describe", () => {
+  // PC-A thinks the whole 192.168.0.0/16 is local, so it never sends 8.8.8.8... but it does for off-/16 addresses.
+  const wide = plan({ "pc-a": ["192.168.10.101", "255.255.0.0", "192.168.10.1"] }, plan(GOOD));
+  assert.match(pcA(["ping 192.168.77.5"], wide).out, /Destination host unreachable/, "it ARPs for a host that is not on the real subnet");
+  const narrow = plan({ "pc-a": ["192.168.10.101", "255.255.255.252", "192.168.10.1"] }, plan(GOOD));
+  assert.match(pcA(["ping 192.168.10.10"], narrow).out, /General failure|Destination host unreachable/, "the server looks remote, and the gateway is off this tiny subnet");
+  const mismatch = plan({ "file-srv": ["192.168.10.10", "255.255.255.252", "192.168.10.1"] }, plan(GOOD));
+  assert.match(pcA(["ping 192.168.10.10"], mismatch).out, /Request timed out\./, "the server's reply goes the wrong way");
+});
+
+test("completing the project ticks every task", () => {
+  assert.deepEqual(addrDone(addrStart()), []);
+  let state = plan(GOOD);
+  assert.deepEqual(addrDone(state), ["private-range", "one-subnet", "room-to-grow", "usable-addresses", "gateways"]);
+  state = pcA(["ipconfig", "ping 192.168.10.1", "ping 192.168.10.10"], state).state;
+  assert.ok(addrDone(state).includes("verify-local"));
+  state = pcB(["ping 8.8.8.8"], state).state;
+  assert.equal(addrDone(state).length, addressing.tasks.length);
+  // Other private ranges and prefix lengths work too.
+  const other = plan({
+    gw1: ["10.20.0.1", "255.255.255.224", ""],
+    "file-srv": ["10.20.0.10", "255.255.255.224", "10.20.0.1"],
+    "pc-a": ["10.20.0.11", "255.255.255.224", "10.20.0.1"],
+    "pc-b": ["10.20.0.12", "255.255.255.224", "10.20.0.1"],
+    printer: ["10.20.0.13", "255.255.255.224", "10.20.0.1"],
+  });
+  assert.deepEqual(addrDone(other), ["private-range", "one-subnet", "room-to-grow", "usable-addresses", "gateways"]);
+  const range172 = plan({
+    gw1: ["172.31.0.1", "255.255.255.0", ""],
+    "file-srv": ["172.31.0.10", "255.255.255.0", "172.31.0.1"],
+    "pc-a": ["172.31.0.11", "255.255.255.0", "172.31.0.1"],
+    "pc-b": ["172.31.0.12", "255.255.255.0", "172.31.0.1"],
+    printer: ["172.31.0.13", "255.255.255.0", "172.31.0.1"],
+  });
+  assert.ok(addrDone(range172).includes("private-range"));
+});
+
+test("the common mistakes from the lessons do not pass", () => {
+  const swap = (device: string, entry: [string, string, string]) => plan({ [device]: entry }, plan(GOOD));
+  // A public range used internally.
+  const publicRange = plan(Object.fromEntries(Object.entries(GOOD).map(([id, [ip, mask, gw]]) => [id, [ip.replace("192.168.10", "8.8.8"), mask, gw.replace("192.168.10", "8.8.8")]])) as Plan);
+  assert.ok(!addrDone(publicRange).includes("private-range"));
+  // 172.32.x.x is just outside 172.16.0.0/12.
+  assert.ok(!addrDone(swap("pc-a", ["172.32.0.5", "255.255.255.0", "192.168.10.1"])).includes("private-range"));
+  // The network and broadcast addresses are not assignable.
+  assert.ok(!addrDone(swap("printer", ["192.168.10.0", "255.255.255.0", "192.168.10.1"])).includes("usable-addresses"));
+  assert.ok(!addrDone(swap("printer", ["192.168.10.255", "255.255.255.0", "192.168.10.1"])).includes("usable-addresses"));
+  // Two devices with one address.
+  const clash = swap("printer", ["192.168.10.101", "255.255.255.0", "192.168.10.1"]);
+  assert.ok(!addrDone(clash).includes("usable-addresses"));
+  assert.match(pcA(["ipconfig /all"], clash).out, /\(Duplicate\)/);
+  // A device on a different subnet.
+  assert.ok(!addrDone(swap("pc-b", ["192.168.20.102", "255.255.255.0", "192.168.10.1"])).includes("one-subnet"));
+  // A different mask on one device.
+  assert.ok(!addrDone(swap("pc-b", ["192.168.10.102", "255.255.255.128", "192.168.10.1"])).includes("one-subnet"));
+  // Too small a subnet (a /29 holds 6 hosts) and a non-contiguous or invalid mask.
+  const tiny = plan(Object.fromEntries(Object.entries(GOOD).map(([id, [ip, , gw]]) => [id, [ip.replace(/\.\d+$/, (last) => `.${Number(last.slice(1)) % 6 + 1}`), "255.255.255.248", gw]])) as Plan);
+  assert.ok(!addrDone(tiny).includes("room-to-grow"));
+  assert.ok(!addrDone(swap("pc-a", ["192.168.10.101", "255.0.255.0", "192.168.10.1"])).includes("one-subnet"));
+  assert.ok(!addrDone(swap("pc-a", ["192.168.10.300", "255.255.255.0", "192.168.10.1"])).includes("private-range"));
+  // A gateway that is not the router.
+  assert.ok(!addrDone(swap("file-srv", ["192.168.10.10", "255.255.255.0", "192.168.10.77"])).includes("gateways"));
+  // The router cannot be left without an address.
+  assert.ok(!addrDone(plan({ gw1: ["", "", ""] }, plan(GOOD))).includes("gateways"));
+  // Reading output is not enough without a correct plan, and a correct plan is not enough without checking.
+  const unchecked = pcA(["ipconfig", "ping 192.168.10.1", "ping 192.168.10.10"], plan(GOOD));
+  assert.ok(addrDone(unchecked.state).includes("verify-local"));
+  assert.ok(!addrDone(plan(GOOD)).includes("verify-local"));
+  assert.ok(!addrDone(pcA(["ipconfig", "ping 192.168.10.1", "ping 192.168.10.10"], addrStart()).state).includes("verify-local"));
+  // A failed ping does not count as evidence.
+  assert.ok(!addrDone(pcB(["ping 8.8.8.8"], swap("pc-b", ["192.168.10.102", "255.255.255.0", ""])).state).includes("verify-remote"));
+});
+
+test("the address plan survives a reload", () => {
+  let state = plan(GOOD);
+  state = pcA(["ipconfig", "ping 192.168.10.1"], state).state;
+  const restored = parseNetwork(serializeNetwork(state));
+  assert.ok(restored);
+  assert.deepEqual(restored, state);
+  assert.equal(restored!.lab, "addressing");
+  assert.deepEqual(addrDone(restored!), addrDone(state));
+  assert.equal(parseNetwork(JSON.stringify({ ...state, addresses: null })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, addresses: { gw1: { ip: 5 } } })), null);
+  // A save from before the labs existed is the flat office.
+  const legacy = JSON.parse(serializeNetwork(createMachine()));
+  delete legacy.lab;
+  delete legacy.addresses;
+  assert.equal(parseNetwork(JSON.stringify(legacy))?.lab, "slow-flat");
+});
+
+test("the addressing project is registered and its tasks point at real lessons", () => {
+  assert.equal(addressing.lab, "addressing");
+  for (const task of addressing.tasks) assert.ok(task.lesson >= 1 && task.lesson <= 5, task.id);
+  assert.equal(new Set(addressing.tasks.map((task) => task.id)).size, addressing.tasks.length);
+  assert.equal(ADDRESS_DEVICES.length, 5);
+  assert.equal(findNetworkProject("network-engineering", "ethernet-and-switching-basics", "assign-addresses-to-a-small-office"), null);
 });
 
 console.log(`Network simulator: ${passed} tests passed.`);
