@@ -1057,4 +1057,283 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "microsoft-entra-id-tenants-users-and-groups",
+    slug: "onboard-the-new-starters",
+    ticket: {
+      id: "REQ-3010",
+      title: "Onboard the New Starters",
+      priority: "Normal",
+      from: "Grace Liu, HR Coordinator",
+      request:
+        "Five people start Monday and a contractor joins for a month. They need accounts and the right access to Finance apps. Work through the evidence and settle how you will set them up in Microsoft Entra ID.",
+      requirements: [
+        "Create five users.",
+        "Add them to the Finance group.",
+        "Invite the contractor as a guest.",
+        "Assign licenses.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Grace's message",
+        kind: "email",
+        body:
+          "Subject: Monday starters\n\nHi,\nFive people join Finance on Monday: Ana Silva, Ben Okoye, Chen Wei, Dara Cole and Eli Park. Sam Reyes from Fabrikam is a contractor for one month and only needs the Finance reporting app. Our domain is contoso.com. Everyone is based in the UK except Sam. Please make sure they can sign in and open Microsoft 365 on day one.\nThanks, Grace",
+      },
+      {
+        id: "tenant",
+        title: "Tenant details (example data)",
+        kind: "table",
+        body:
+          "Item | Value\nTenant initial domain | contoso.onmicrosoft.com\nVerified custom domain | contoso.com\nGroup | SG-Finance-Users (assigned membership, no owner)\nMicrosoft 365 licenses | 20 seats, 18 assigned\nEntra ID plan | P1",
+      },
+      {
+        id: "note",
+        title: "Your own notes",
+        kind: "note",
+        body:
+          "Check which tenant the CLI is signed in to before creating anything.\nSam has no account here: invite, do not create.\nSam's work ends in one month.",
+      },
+    ],
+    parts: [
+      {
+        id: "what-is-entra",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Before you start, which statements about Microsoft Entra ID are correct?",
+        options: [
+          { id: "tenant", label: "A tenant is one dedicated instance of Entra ID, identified by a tenant ID" },
+          { id: "rename", label: "It was called Azure Active Directory until it was renamed in 2023" },
+          { id: "roles", label: "Entra roles control the directory; Azure roles control Azure resources" },
+          { id: "gpo", label: "It has domain controllers and Group Policy like Windows Active Directory" },
+          { id: "same", label: "A Global Administrator automatically manages every Azure subscription resource" },
+        ],
+        answer: ["tenant", "rename", "roles"],
+        explanation:
+          "Lesson 1: Entra ID is a cloud identity service, not Active Directory moved to the cloud, and its roles are separate from Azure RBAC roles.",
+      },
+      {
+        id: "right-tenant",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which command shows the tenant and account the Azure CLI is signed in to?",
+        options: [
+          { id: "a", label: "az account show --query \"{tenant:tenantId, user:user.name}\" --output table" },
+          { id: "b", label: "az ad user list" },
+          { id: "c", label: "az group list" },
+          { id: "d", label: "az ad group create" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: confirm the tenant before creating or deleting identities, because administrators who work with several customers mix them up.",
+      },
+      {
+        id: "upn",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which user principal name is right for Ana Silva, using the verified domain?",
+        options: [
+          { id: "a", label: "ana.silva@contoso.com" },
+          { id: "b", label: "ana.silva@contoso.co" },
+          { id: "c", label: "ana silva" },
+          { id: "d", label: "ana.silva@fabrikam.example" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the UPN looks like an email address. A wrong domain is a common mistake and leaves the user unable to sign in.",
+      },
+      {
+        id: "user-properties",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which things should be set or done when you create each of the five users?",
+        options: [
+          { id: "usage", label: "Set usage location to United Kingdom so a license can be assigned" },
+          { id: "dept", label: "Fill in the department as Finance" },
+          { id: "temp", label: "Use a temporary password and require a change at first sign-in" },
+          { id: "chat", label: "Send the password to each person by chat" },
+          { id: "admin", label: "Give each of them an Entra administrator role in case they need it" },
+        ],
+        answer: ["usage", "dept", "temp"],
+        explanation:
+          "Lesson 2: usage location is needed before licensing, a temporary password must be changed at first sign-in and never sent by chat, and most staff should hold no Entra role.",
+      },
+      {
+        id: "create-command",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps for creating one user and checking the result in order.",
+        items: [
+          { id: "show", label: "Find the user by UPN with az ad user show to confirm the object ID" },
+          { id: "tenant", label: "Confirm you are in the right tenant" },
+          { id: "create", label: "Run az ad user create with the display name, UPN and a temporary password" },
+        ],
+        answer: ["tenant", "create", "show"],
+        explanation:
+          "Lesson 2: check the tenant first, create the account with a forced password change, then look it up by UPN to confirm it.",
+      },
+      {
+        id: "group-type",
+        kind: "table",
+        lesson: 3,
+        prompt: "Decide how each group should be set up for this job.",
+        columns: ["Choice"],
+        rows: [
+          { id: "type", label: "Group type for access to Finance apps", cells: [{ id: "type-c", column: "Choice" }] },
+          { id: "membership", label: "Membership for these five starters, since department may be blank at first", cells: [{ id: "membership-c", column: "Choice" }] },
+          { id: "owner", label: "The group currently has no owner", cells: [{ id: "owner-c", column: "Choice" }] },
+        ],
+        options: [
+          { id: "sec", label: "Security group" },
+          { id: "assigned", label: "Assigned: add the people yourself" },
+          { id: "setowner", label: "Set an owner so the group is not abandoned" },
+          { id: "m365", label: "Microsoft 365 group" },
+          { id: "ignore", label: "Leave it, owners are optional" },
+        ],
+        answer: { "type-c": "sec", "membership-c": "assigned", "owner-c": "setowner" },
+        explanation:
+          "Lesson 3: a security group grants access to apps. A dynamic rule that depends on a blank property silently drops people, so assigned membership is safe here. Every group should have an owner.",
+      },
+      {
+        id: "group-commands",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which commands add a user to SG-Finance-Users and check who is in it?",
+        options: [
+          { id: "add", label: "az ad group member add --group \"SG-Finance-Users\" --member-id <user-object-id>" },
+          { id: "list", label: "az ad group member list --group \"SG-Finance-Users\" --query \"[].displayName\" --output table" },
+          { id: "create", label: "az ad group create --display-name \"SG-Finance-Users\" (to add a member to an existing group)" },
+          { id: "user", label: "az ad user create (to add a member to a group)" },
+        ],
+        answer: ["add", "list"],
+        explanation:
+          "Lesson 3: member add puts a user in the group and member list shows who is there. Creating a group again does not add anyone.",
+      },
+      {
+        id: "dynamic",
+        kind: "single",
+        lesson: 3,
+        prompt: "Priya later asks to make Finance membership automatic. Which is the correct dynamic rule and requirement?",
+        options: [
+          { id: "a", label: "user.department -eq \"Finance\", and it needs Entra ID P1" },
+          { id: "b", label: "user.department -eq \"Finance\", and it works on the Free tier" },
+          { id: "c", label: "user.location -eq \"Finance\", and it needs no license" },
+          { id: "d", label: "Dynamic groups cannot use user properties" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: dynamic user groups use rules on properties such as department and need Entra ID P1. People with a blank department would fall out of the group.",
+      },
+      {
+        id: "guest",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Sam Reyes is from another organization. Which actions are right?",
+        options: [
+          { id: "invite", label: "Invite Sam as a guest with New-MgInvitation, so Sam signs in with their own account" },
+          { id: "accept", label: "Expect Sam to accept the invitation email before anything works" },
+          { id: "limit", label: "Add Sam only to the group for the Finance reporting app" },
+          { id: "create", label: "Create a full member account with a contoso.com password for Sam" },
+          { id: "all", label: "Add Sam to every Finance group so access never blocks them" },
+        ],
+        answer: ["invite", "accept", "limit"],
+        explanation:
+          "Lesson 4: a guest uses their own organization's sign-in, must accept the invitation, and has no access until granted. Give only what the project needs.",
+      },
+      {
+        id: "guest-end",
+        kind: "single",
+        lesson: 4,
+        prompt: "Sam leaves after one month. What should you do now so access really ends?",
+        options: [
+          { id: "a", label: "Note the end date and set an expiry or review date, so the guest is removed when the work ends" },
+          { id: "b", label: "Nothing: guest accounts expire by themselves" },
+          { id: "c", label: "Wait for Sam to ask for removal" },
+          { id: "d", label: "Keep the guest, because deleting guests breaks Finance" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: guests that are forgotten last for years. An end date, or an access review on P2, brings the access to a close.",
+      },
+      {
+        id: "guest-upn",
+        kind: "single",
+        lesson: 4,
+        prompt: "In the directory, which user principal name marks Sam as an external guest?",
+        options: [
+          { id: "a", label: "sam_fabrikam.example#EXT#@contoso.onmicrosoft.com" },
+          { id: "b", label: "sam@contoso.com" },
+          { id: "c", label: "sam.reyes" },
+          { id: "d", label: "sam@contoso.onmicrosoft.com" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: guests have a UPN containing #EXT#, which marks them as external.",
+      },
+      {
+        id: "license-seats",
+        kind: "single",
+        lesson: 5,
+        prompt: "The tenant has 20 Microsoft 365 seats with 18 assigned. How many can you give out Monday?",
+        options: [
+          { id: "a", label: "2 seats, so you must free 3 or buy more before all five employees are licensed" },
+          { id: "b", label: "20 seats, because assigned seats are shared" },
+          { id: "c", label: "5 seats, because every license is unlimited" },
+          { id: "d", label: "0 seats, because licenses are only for guests" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: each assigned user uses one seat. Running out is a common mistake that stops the next starter from working, and the leaver's old license should be removed to free a seat.",
+      },
+      {
+        id: "license-method",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which are good ways to license the five starters?",
+        options: [
+          { id: "group", label: "Assign the license to the Finance group (group-based licensing, which needs P1)" },
+          { id: "check", label: "Check the group's licensing page for errors such as a missing usage location or no free seats" },
+          { id: "usage", label: "Set usage location first" },
+          { id: "skip", label: "Skip licenses, since an account is enough to open Microsoft 365" },
+        ],
+        answer: ["group", "check", "usage"],
+        explanation:
+          "Lesson 5: licenses unlock the apps, not the account. Group-based licensing saves manual work, and removing someone from the group frees their seat.",
+      },
+      {
+        id: "domain-verify",
+        kind: "order",
+        lesson: 5,
+        prompt: "If contoso.com were not yet verified, put the steps for adding it in order.",
+        items: [
+          { id: "verify", label: "Select Verify once the DNS change has spread" },
+          { id: "txt", label: "Create the TXT record at the DNS host with the name and value Entra shows" },
+          { id: "add", label: "Add contoso.com under Custom domain names" },
+          { id: "upn", label: "Change user UPNs to the new domain and tell the users" },
+        ],
+        answer: ["add", "txt", "verify", "upn"],
+        explanation:
+          "Lesson 5: prove ownership with a TXT record, wait for DNS, verify, and only then move UPNs to the domain. Deleting the record later can break the verified status.",
+      },
+      {
+        id: "record",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which lines belong in the short record of access granted that Grace asked for?",
+        options: [
+          { id: "users", label: "Five named members in contoso.com, department Finance, usage location United Kingdom" },
+          { id: "grp", label: "Membership of SG-Finance-Users, which now has an owner" },
+          { id: "guest", label: "Sam Reyes as a guest with only the Finance reporting app, end date one month away" },
+          { id: "pw", label: "Each person's temporary password" },
+          { id: "lic", label: "Licenses assigned through the group, with seats checked" },
+        ],
+        answer: ["users", "grp", "guest", "lic"],
+        explanation:
+          "Lessons 2 to 5: the record shows who has what and until when. Passwords are never written down or sent in plain text.",
+      },
+    ],
+  },
 ];
