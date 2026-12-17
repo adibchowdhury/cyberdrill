@@ -175,4 +175,19 @@ test("saved state keys never share paths or learners, and bad saves are ignored"
   assert.deepEqual(odd.solved, { a: true });
 });
 
+test("firewall lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("network-engineering", "essential-protocols-and-ports", "document-what-the-firewall-must-allow")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // UDP-only DNS, a rule on the client's ephemeral port, trusting ping, and "allow everything" are all wrong.
+  assert.equal(isCorrect(part("dns"), "a"), false);
+  assert.equal(isCorrect(part("direction"), "b"), false);
+  assert.equal(isCorrect(part("icmp"), ["a", "b", "c", "d"]), false);
+  assert.equal(isCorrect(part("rdp"), "d"), false);
+  assert.equal(isCorrect(part("request"), ["a", "b", "c", "d", "e", "f"]), false);
+  assert.equal(isCorrect(part("request"), ["a", "b", "c"]), false);
+  // Refused and timed out are different causes.
+  assert.equal(isCorrect(part("failures"), { timeout: "nolisten", refused: "drop", cert: "above" }), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);

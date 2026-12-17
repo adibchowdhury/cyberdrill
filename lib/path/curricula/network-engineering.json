@@ -359,7 +359,7 @@
             "slug": "document-what-the-firewall-must-allow",
             "title": "Document What the Firewall Must Allow",
             "scenario": "A new application needs to talk to three servers. Work out exactly which protocols and ports must be allowed.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
