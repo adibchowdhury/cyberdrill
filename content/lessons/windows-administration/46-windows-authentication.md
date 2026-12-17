@@ -161,7 +161,7 @@ Most authentication failures come from a short list of causes. The logs name the
 ### Key ideas
 - **Clock skew** (more than 5 minutes): Kerberos error `KRB_AP_ERR_SKEW`, code `0x25`. Fix time on the client or server so that it follows the domain hierarchy.
 - **Wrong password**: event **4771** with failure code `0x18` on the domain controller, or event **4625** on the server with sub status `0xC000006A`. Often this is a service or scheduled task still using an old saved password.
-- **Account state**: locked out (`0xC0000234`), disabled (`0xC0000072`), expired or password expired (`0x17` in 4771). Check the account in AD.
+- **Account state**: locked out (`0xC0000234`) or disabled (`0xC0000072`) as event 4625 sub statuses, or password expired (`0x17` in event 4771). Check the account in AD.
 - **Unknown or duplicate SPN**: event 4769 with failure code `0x7` means the service name is not registered. A duplicate SPN makes the ticket unreadable to the service (`KRB_AP_ERR_MODIFIED`). Use `setspn -X` to find them.
 - **Broken secure channel**: a member computer with a bad machine password cannot authenticate users. Repair it with `Reset-ComputerMachinePassword` or `Test-ComputerSecureChannel -Repair -Credential <admin>`.
 - **DNS**: if the client cannot find a domain controller, nothing else works. Check the client's DNS servers first.
