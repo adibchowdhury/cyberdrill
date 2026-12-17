@@ -140,7 +140,7 @@ const project = findLinuxProject("linux-administration", "the-shell-and-command-
 
 test("project is registered", () => {
   assert.ok(project);
-  assert.ok(linuxProjects.length >= 9);
+  assert.ok(linuxProjects.length >= 10);
   assert.equal(findLinuxProject("linux-administration", "x", "y"), null);
   assert.equal(findLinuxProject("network-engineering", "the-shell-and-command-line", "gather-a-system-fact-sheet"), null);
 });
@@ -1634,6 +1634,158 @@ test("web stack project: the common mistakes do not count", () => {
   assert.equal(list("dpkg-query -W nginx nginx-common prometheus-node-exporter bash > installed-packages.txt"), false);
   assert.equal(list("echo 'nginx latest' > installed-packages.txt"), false);
   assert.equal(list("dpkg -l 'nginx*' 'prometheus-node-exporter' > installed-packages.txt"), true);
+});
+
+// ---- Module 14: processes and job control ---------------------------------------------------
+
+const runaway = findLinuxProject("linux-administration", "processes-and-job-control", "stop-a-runaway-process")!;
+const incident = () => startingMachine(runaway);
+const incidentStatus = (state: MachineState) => runaway.tasks.map((task) => task.check(state));
+
+test("ps, top and pgrep read the process table the lessons describe", () => {
+  assert.match(out("ps"), /^ {4}PID TTY {10}TIME CMD\n {3}2201 pts\/0 {4}00:00:00 bash\n {3}\d+ pts\/0 {4}00:00:00 ps\n$/);
+  const aux = out("ps aux");
+  assert.match(aux, /^USER {9}PID %CPU %MEM {4}VSZ {3}RSS TTY {6}STAT START {3}TIME COMMAND\n/);
+  assert.match(aux, /\nroot {11}1 {2}0\.0 {2}0\.7 {2}22532 13184 \? {8}Ss {3}Dec13 {3}0:02 \/sbin\/init\n/);
+  assert.match(out("ps -ef | head -2"), /^UID {10}PID {4}PPID {2}C STIME TTY {10}TIME CMD\nroot {11}1 {7}0 {2}0 Dec13 \? {8}00:00:02 \/sbin\/init\n$/);
+  assert.equal(out("ps -o ppid= -p $$").trim(), "2200");
+  assert.match(out("ps -o pid,ppid,user,stat,cmd -p $$"), /^ {4}PID {4}PPID USER {5}STAT CMD\n {3}2201 {4}2200 student {2}Ss\+ {2}-bash\n$/);
+  assert.equal(out("pgrep sshd"), "702\n2144\n2200\n");
+  assert.equal(out("pgrep -a -x nginx").split("\n").length, 4);
+  assert.equal(run(["pgrep nothing-here"]).code, 1);
+  assert.match(out("top -b -n 1 | head -3"), /^top - 08:30:00 up 3 days, {2}4:12, {2}1 user, {2}load average: 0\.08, 0\.03, 0\.01\nTasks:/);
+  assert.match(out("ps -ef --forest | grep 'student@'"), /\\_ sshd: student@pts\/0/);
+  assert.match(out("ps -o bogus"), /^error: unknown user-defined format specifier "bogus"/);
+});
+
+test("signals: kill follows the rules the lesson teaches", () => {
+  const start = run(["sleep 300 &", "sleep 100 &"]);
+  assert.equal(start.out, "[2] 3401\n");
+  assert.equal(out("jobs", start.state), "[1]-  Running                 sleep 300 &\n[2]+  Running                 sleep 100 &\n");
+  assert.match(out("jobs -l", start.state), /^\[1\]- {2}3400 Running {17}sleep 300 &\n/);
+  assert.equal(out("echo $!", start.state), "3401\n");
+  const killed = run(["kill %1"], start.state);
+  assert.equal(killed.out, "[1]-  Terminated              sleep 300\n");
+  assert.equal(out("jobs", killed.state), "[2]+  Running                 sleep 100 &\n");
+  assert.equal(out("pgrep sleep", killed.state), "3401\n");
+  assert.equal(out("kill -l TERM"), "15\n");
+  assert.equal(out("kill -l 9"), "KILL\n");
+  assert.equal(out("kill -FOO 1"), "bash: kill: FOO: invalid signal specification\n");
+  assert.equal(out("kill 99999"), "bash: kill: (99999) - No such process\n");
+  assert.equal(out("kill 1"), "bash: kill: (1) - Operation not permitted\n");
+  assert.equal(out("kill abc"), "bash: kill: abc: arguments must be process or job IDs\n");
+  assert.equal(run(["kill"]).code, 2);
+  // sudo may signal anyone, but nobody can kill init.
+  assert.equal(run(["sudo kill -9 1"]).code, 0);
+  assert.match(out("pgrep -x systemd", run(["sudo kill -9 1"]).state), /^1\n/);
+  // Stopped jobs: a stopped process waits, SIGCONT resumes it.
+  const stopped = run(["sleep 300 &", "kill -STOP %1"]);
+  assert.match(stopped.out, /^\[1\]\+ {2}Stopped {17}sleep 300\n$/);
+  assert.match(out("ps -o stat= -p 3400", stopped.state), /^T/);
+  assert.equal(out("bg", stopped.state), "[1]+ sleep 300 &\n");
+  assert.equal(out("jobs", run(["bg"], stopped.state).state), "[1]+  Running                 sleep 300 &\n");
+  assert.equal(out("kill %5", stopped.state), "bash: kill: %5: no such job\n");
+  assert.equal(out("fg", createMachine()), "bash: fg: current: no such job\n");
+});
+
+test("nice, renice and nohup behave as the lesson says", () => {
+  const job = run(["sleep 500 &"]);
+  assert.equal(out("renice -n 10 -p 3400", job.state), "3400 (process ID) old priority 0, new priority 10\n");
+  const niced = run(["renice -n 10 -p 3400"], job.state);
+  assert.match(out("ps -o pid,ni,cmd -p 3400", niced.state), /3400 {2}10 sleep 500/);
+  assert.match(out("ps -o stat= -p 3400", niced.state), /^SN/);
+  // Ordinary users cannot give a process more priority again, or touch other people's.
+  assert.equal(out("renice -n 0 -p 3400", niced.state), "renice: failed to set priority for 3400 (process ID): Permission denied\n");
+  assert.equal(out("renice -n 5 -p 906"), "renice: failed to set priority for 906 (process ID): Operation not permitted\n");
+  assert.equal(out("renice -n 5 -p 99999"), "renice: failed to get priority for 99999 (process ID): No such process\n");
+  assert.match(out("sudo renice -n -5 -p 3400", niced.state), /old priority 10, new priority -5/);
+  // nice starts a command at a given value; the default is 10.
+  assert.equal(out("nice"), "0\n");
+  const bg = run(["nice -n 19 sleep 200 &"]);
+  assert.match(out("ps -o ni= -p 3400", bg.state), /19/);
+  assert.match(out("nice -n -5 true"), /^nice: cannot set niceness: Permission denied\n/);
+  assert.match(out("nohup sleep 100 &"), /^\[1\] 3400\nnohup: ignoring input and appending output to 'nohup.out'\n$/);
+  const detached = run(["sleep 100 &", "disown -h %1", "jobs"]);
+  assert.equal(detached.out, "");
+  assert.equal(out("sleep"), "sleep: missing operand\nTry 'sleep --help' for more information.\n");
+});
+
+test("pkill and killall use the same rules as kill", () => {
+  const two = run(["sleep 100 &", "sleep 200 &"]);
+  assert.equal(run(["pkill sleep"], two.state).code, 0);
+  assert.equal(out("pgrep sleep", run(["pkill sleep"], two.state).state), "");
+  assert.equal(run(["pkill nothing-here"]).code, 1);
+  assert.equal(out("pkill nginx"), "pkill: killing pid 905 failed: Operation not permitted\npkill: killing pid 906 failed: Operation not permitted\npkill: killing pid 907 failed: Operation not permitted\n");
+  assert.equal(run(["sudo pkill -HUP nginx"]).code, 0);
+  assert.equal(out("killall -9 nothing-here"), "nothing-here: no process found\n");
+});
+
+test("Stop a Runaway Process: the table the ticket describes", () => {
+  const state = incident();
+  const top = out("ps aux --sort=-%cpu | head -3", state);
+  assert.match(top, /\nwww-data {4}3142 97\.8 .* R {4}08:25 .* \/usr\/bin\/python3 \/var\/www\/reports\/export_report\.py\n/);
+  assert.match(out("ps -o pid,ppid,user,stat,cmd -p 3142", state), /3142 {4}3141 www-data R {4}\/usr\/bin\/python3/);
+  assert.match(out("top -b -n 1 | head -8 | tail -1", state), /^ +3142 www-data +20 +0 .* R +97\.8 /);
+  assert.match(out("ps -eo pid,stat,cmd | grep defunct", state), /3160 Z/);
+  assert.match(out("uptime", state), /load average: 1\.4\d, /);
+  assert.match(out("cat /var/www/reports/export_report.py", state), /SIGTERM/);
+  assert.equal(out("ls /home/student/bin", state), "archive-logs.sh\n");
+});
+
+test("Stop a Runaway Process: a learner completing the project", () => {
+  const start = incident();
+  assert.deepEqual(incidentStatus(start), [false, false, false, false, false]);
+  const found = run(["ps aux --sort=-%cpu | head -5"], start);
+  assert.deepEqual(incidentStatus(found.state), [true, false, false, false, false]);
+  const owner = run(["ps -o pid,ppid,user,%cpu,cmd -p 3142"], found.state);
+  assert.deepEqual(incidentStatus(owner.state), [true, true, false, false, false]);
+  // The learner's own account may not signal www-data's process.
+  const plain = run(["kill 3142"], owner.state);
+  assert.equal(plain.out, "bash: kill: (3142) - Operation not permitted\n");
+  const term = run(["sudo kill 3142"], owner.state);
+  assert.equal(term.code, 0);
+  assert.match(out("pgrep -a python", term.state), /^3142 /);
+  assert.equal(incidentStatus(term.state)[2], false);
+  const kill = run(["sudo kill -9 3142"], term.state);
+  assert.equal(out("pgrep -a python", kill.state), "");
+  assert.equal(incidentStatus(kill.state)[2], true);
+  assert.match(out("uptime", kill.state), /load average: 0\.[4-9]\d, /);
+  const nice = run(["renice -n 15 -p 3151"], kill.state);
+  assert.equal(nice.out, "3151 (process ID) old priority 0, new priority 15\n");
+  assert.deepEqual(incidentStatus(nice.state), [true, true, true, true, false]);
+  const note = run(["echo 'INC-3014: python3 export_report.py PID 3142 owned by www-data. Sent SIGTERM, ignored, then SIGKILL. Reniced archive job to 15.' > incident.txt"], nice.state);
+  assert.deepEqual(incidentStatus(note.state), [true, true, true, true, true]);
+  // The work survives a reload.
+  const reloaded = parseLinux(serializeLinux(note.state))!;
+  assert.deepEqual(incidentStatus(reloaded), [true, true, true, true, true]);
+  assert.equal(out("ps -o ni= -p 3151", reloaded).trim(), "15");
+});
+
+test("Stop a Runaway Process: the mistakes the lessons warn about", () => {
+  const start = incident();
+  // SIGKILL straight away skips the graceful stop.
+  const hasty = run(["sudo kill -9 3142"], start);
+  assert.equal(incidentStatus(hasty.state)[2], false);
+  // Killing the batch job instead of slowing it down, or stopping a service.
+  const wrongJob = run(["kill -9 3151", "sudo kill 3142", "sudo kill -9 3142"], start);
+  assert.equal(incidentStatus(wrongJob.state)[2], false);
+  assert.equal(incidentStatus(wrongJob.state)[3], false);
+  const nginx = run(["sudo kill 3142", "sudo kill -9 3142", "sudo kill -9 905"], start);
+  assert.equal(incidentStatus(nginx.state)[2], false);
+  // A zombie cannot be killed; the parent has to be dealt with.
+  const zombie = run(["sudo kill -9 3160"], start);
+  assert.match(out("ps -eo pid,stat,cmd | grep defunct", zombie.state), /3160 Z/);
+  // Looking at the process is not the same as seeing its parent: aux has no PPID.
+  const aux = run(["ps aux"], start);
+  assert.equal(incidentStatus(aux.state)[0], true);
+  assert.equal(incidentStatus(aux.state)[1], false);
+  // Lowering the priority too little does not count as slowing it down, and the process must exist.
+  assert.equal(incidentStatus(run(["renice -n 2 -p 3151"], start).state)[3], false);
+  // The note has to say what happened.
+  assert.equal(incidentStatus(run(["echo done > incident.txt"], start).state)[4], false);
+  // Killing the parent shell script reparents what is left, and a zombie goes away with its parent.
+  const parent = run(["sudo kill -9 3151"], start);
+  assert.equal(out("ps -eo pid,stat | grep ' Z'", parent.state), "");
 });
 
 console.log(`linux simulator: ${passed} tests passed`);
