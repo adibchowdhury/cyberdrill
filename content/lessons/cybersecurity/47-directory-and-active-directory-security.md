@@ -7,7 +7,7 @@
 A single compromised directory can hand an attacker every account in the organisation.
 
 ### Key ideas
-- A **directory service** stores identities and their attributes. In AD, a **domain** is a security boundary, and **domain controllers (DCs)** are the servers that hold a copy of the directory and answer sign-in requests. A **forest** is one or more domains that trust each other.
+- A **directory service** stores identities and their attributes. In AD, a **domain** is an administrative and replication unit, and **domain controllers (DCs)** are the servers that hold a copy of the directory and answer sign-in requests. A **forest** is one or more domains that trust each other, and it is the real security boundary.
 - DCs hold the password hashes for every account in the domain (in the `NTDS.dit` database). Anyone who can read that database, or who holds the powerful **Domain Admins** or **Enterprise Admins** groups, can act as any user.
 - Because so many systems trust AD (file servers, email, VPN, cloud sign-in synced from it), a compromise of AD is a compromise of the organisation. Ransomware groups routinely aim for domain admin before encrypting anything (module 2).
 - Most AD weaknesses are not software flaws. They are **misconfigurations that build up over time**: too many privileged accounts, old service accounts with weak passwords, unconstrained delegation, unmanaged groups and unpatched DCs.
@@ -30,7 +30,7 @@ Get-ADGroupMember -Identity "Domain Admins" -Recursive |
 ### Key terms
 - **Active Directory (AD)**: Microsoft's directory service for identities and access in a Windows network.
 - **Domain controller (DC)**: a server that holds the directory and authenticates users.
-- **Domain / forest**: a security boundary / a set of trusting domains.
+- **Domain / forest**: an administrative unit / the security boundary: a set of trusting domains.
 - **Domain Admins**: the group with full control of a domain.
 
 ## Lesson 2: How Kerberos and NTLM authentication work
@@ -125,7 +125,7 @@ Remove-ADGroupMember -Identity "Domain Admins" -Members "jsmith" -Confirm:$true
 Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly
 Search-ADAccount -PasswordNeverExpires -UsersOnly
 ```
-- Take the change through change management (module 7) and keep a rollback: removing a group member can break an application that quietly depended on it.
+- Take the change through change management (module 15) and keep a rollback: removing a group member can break an application that quietly depended on it.
 
 ### Common mistakes
 - One account used for both email and domain administration.
@@ -161,7 +161,7 @@ You cannot respond to what you cannot see, and AD does not log everything by def
 - Use **baselines**: know how many Domain Admins you have and who they are, so a change stands out.
 - **Group Policy security** matters too: GPOs run with high privilege on many machines, so restrict who can create or edit them, review changes, and treat a GPO edit as a change to be approved (module 11).
 - Run regular **health and exposure checks**: unconstrained delegation, stale privileged accounts, passwords that never expire, unpatched DCs, and legacy protocols. Dedicated AD assessment tools (such as PingCastle or Purple Knight) can help when used on your own domain.
-- Practise the response: for a suspected domain compromise, the plan includes isolating affected hosts, resetting privileged credentials, resetting `krbtgt` twice, and rebuilding where needed (modules 6 and 35).
+- Practise the response: for a suspected domain compromise, the plan includes isolating affected hosts, resetting privileged credentials, resetting `krbtgt` twice, and rebuilding where needed (module 55).
 
 ### In practice
 - Write the monitoring list for a ticket: the events, the threshold, who is alerted and what the first check is.
