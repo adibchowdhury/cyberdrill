@@ -1,5 +1,5 @@
 # The owner's to-do
-updated: 2026-12-17T03:08:00Z
+updated: 2026-12-17T04:03:47Z
 
 ## Your to-do
 - [ ] Re-enable the disabled Stripe webhook endpoint (test mode) — Recommended: while it is disabled the site is not told about new or cancelled subscriptions, so a paying learner would not get Pro. In Stripe (Test mode) open Developers, Webhooks, the endpoint ending /api/stripe/webhook, check its recent delivery errors, then click Enable and confirm STRIPE_WEBHOOK_SECRET in Vercel still matches; if deliveries fail, tell Claude the error (agent-reports/mail/2026-12-17-cpa-webhook-disabled.md)
