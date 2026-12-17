@@ -28,7 +28,7 @@
             "slug": "pick-a-distribution-for-a-small-office-server",
             "title": "Pick a Distribution for a Small Office Server",
             "scenario": "The office wants a file and web server on Linux. Compare candidate distributions and recommend one with reasons.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
