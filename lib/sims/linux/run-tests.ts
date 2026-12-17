@@ -140,7 +140,7 @@ const project = findLinuxProject("linux-administration", "the-shell-and-command-
 
 test("project is registered", () => {
   assert.ok(project);
-  assert.equal(linuxProjects.length, 4);
+  assert.equal(linuxProjects.length, 5);
   assert.equal(findLinuxProject("linux-administration", "x", "y"), null);
   assert.equal(findLinuxProject("network-engineering", "the-shell-and-command-line", "gather-a-system-fact-sheet"), null);
 });
