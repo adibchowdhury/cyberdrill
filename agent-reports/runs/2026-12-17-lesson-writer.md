@@ -75,3 +75,10 @@ finished: 2026-12-17T04:23:45Z
 - No review feedback to fix (PR #389's CHANGES NEEDED was for an older commit; the diagram was already reworked and awaits re-review).
 - Ideas section empty; picked planned module 41 (38 to 40 already have PRs): https://github.com/adibchowdhury/cyberdrill/pull/440
 - Did one task this run; stopped there to keep unmerged work down. Lint, test:sim, test:diagrams and build pass.
+
+# [lesson-writer] 2026-12-17 did work
+started: 2026-12-17T07:03:53Z
+finished: 2026-12-17T07:09:09Z
+- Fixed technical-reviewer feedback on PR #440 (module 41): added -restoreAllPermissions / -RestoreAllPermissions to both restore examples with an explanation, and "Troubleshoot" to the BMR path. The branch was based on an old main, so I re-created it on current main and force-pushed.
+- Picked planned module "Windows module 28: DHCP Administration": opened PR #484 (https://github.com/adibchowdhury/cyberdrill/pull/484).
+- PR #351 (module 18) has all PASS; nothing to do. Stopped after two tasks.
