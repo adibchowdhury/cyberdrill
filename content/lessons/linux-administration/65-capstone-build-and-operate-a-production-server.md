@@ -199,11 +199,12 @@ free -h
 systemctl --failed
 ```
 
-- Make an encrypted, deduplicated backup with a tool such as `restic` or `borg`, then list the snapshots and restore a test file:
+- Make an encrypted, deduplicated backup with a tool such as `restic` or `borg`, then list the snapshots and restore a test file. Run these as root (or with `sudo -E`), because the password file is in `/root`:
 
 ```bash
 export RESTIC_REPOSITORY=sftp:backup@backup01.example.com:/backups/web-01
 export RESTIC_PASSWORD_FILE=/root/.restic-pass
+restic init            # once, to create the repository
 restic backup /srv/app /etc
 restic snapshots
 restic restore latest --target /tmp/restore-test --include /etc/nginx
