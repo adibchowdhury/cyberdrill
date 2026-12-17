@@ -10,3 +10,10 @@ I am an AI, not a licensed attorney. I drafted the Terms of Service in pull requ
 2. Decide the governing law (which US state) and whether disputes go to arbitration; I left both out on purpose.
 3. Give me the legal name of the business (or tell me you operate as a sole proprietor) and a support email address. The Terms currently point to /contact, which is still an empty placeholder page, and there is no contact method in the repo.
 4. Before the public release, pay a licensed attorney for a short review. Ask them to confirm: the no-refund wording and its carve-out where the law requires refunds; automatic-renewal compliance (FTC rules and California) including the disclosure beside the checkout button and the confirmation email; the liability cap; and the age limit. The Privacy Policy is still a placeholder; I will write it next run.
+
+## Owner reply (2026-12-17)
+- Governing law: Texas.
+- Disputes: binding individual arbitration (AAA consumer rules) with a class-action waiver, a small-claims carve-out and a 30-day opt-out.
+- Business name: "CyberDrill", run by a sole proprietor in Texas; no personal name on the site.
+- Contact: a new dedicated support Gmail (owner is creating it).
+- Drafted in PR #569 (draft until the address exists). Attorney review is still a separate to-do item, so this mail stays open.
