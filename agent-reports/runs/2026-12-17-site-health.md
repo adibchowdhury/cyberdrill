@@ -67,3 +67,11 @@ health: amber - main (c0c8e07) lint, build and npm audit (0) pass, CI on b0cfc26
 
 ## For the owner
 1. Allow cyberdrill-five.vercel.app in this routine's environment network settings (repeat).
+
+## Run at 2026-12-17T10:59:56Z
+health: amber - main (ba9ba74) CI and status green; lint, test:sim (370), test:diagrams (82), build (no warnings) and npm audit (0) pass on a clean checkout; live site still unverified (proxy 403 on cyberdrill-five.vercel.app, 1 request attempted).
+- Dependabot open alerts: 0. Request from legal-counsel on webgl-constants was already resolved (MIT). No [site-health] pull request open or needed.
+- The CSS optimisation warning seen in earlier runs did not appear on this build.
+
+## For the owner
+1. Allow cyberdrill-five.vercel.app in this routine's environment network settings (repeat; live-site checks have not run since at least 00:55 UTC).
