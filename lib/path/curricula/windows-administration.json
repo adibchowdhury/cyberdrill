@@ -2962,7 +2962,7 @@
             "slug": "host-the-company-intranet",
             "title": "Host the Company Intranet",
             "scenario": "Publish the intranet site securely over HTTPS with its own application pool.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

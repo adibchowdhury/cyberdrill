@@ -1,3 +1,4 @@
+import { iisSource, isIisSource } from "./iis";
 import { applyFs, lookup, normalizePath, psFsError, readContent } from "./fs";
 import { padLeft, padRight, psTermError } from "./format";
 import { pnpDeviceRows, pnpEntityRows, signedDriverRows, windowsDriverRows } from "./drivers";
@@ -282,6 +283,8 @@ function propertyOf(value: unknown, name: string): PsScalar | undefined {
     return key ? ((value as Row)[key] as PsScalar) : null;
   }
   if (typeof value === "string" && name.toLowerCase() === "length") return value.length;
+  // A certificate's DnsNameList is a list of names with a Unicode form; rows hold the single name as text, so it is its own Unicode form.
+  if (typeof value === "string" && name.toLowerCase() === "unicode") return value;
   return null;
 }
 
@@ -982,6 +985,10 @@ function runFlow(state: MachineState, ctx: ShellContext, pipeline: string): { st
     const imported = importCsv(state, ctx, first.rest);
     if (typeof imported === "string") return imported;
     flow = imported.flow;
+  } else if (state.iis && isIisSource(state, stages[0])) {
+    const source = iisSource(state, stages[0]);
+    if (typeof source === "string") return source;
+    flow = { type: source?.type ?? "System.Object", rows: source?.rows ?? [] };
   } else if (SOURCES.has(name) || PIPE_ONLY_SOURCES.has(name)) {
     const source = sourceRows(state, name, readArgs(words(first.rest), ["id", "driveletter", "classname", "class", "name", "property", "friendlyname", "status"], ["online", "all", "presentonly"]));
     if (typeof source === "string") return source;
