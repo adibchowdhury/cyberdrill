@@ -143,3 +143,10 @@ finished: 2026-12-17T16:53:07Z
 - Reviewed the 6 oldest pull requests whose head commit had changed since my last review (heads were rebased, old commits gone, so each was re-read in full): #496 PASS, #505 PASS, #508 PASS, #510 PASS, #511 PASS, #512 CHANGES NEEDED (conflicts in design with #496; no module 8 simulator project).
 - Left for the next run (limit of 6 reached, oldest first): #514, #517, #518, #519, #522, #523, #525, #530, #531, #533, #540, #542, #543, #544, #546, #547, #552, #553, #554, #555 (no review yet). Lesson-only pull requests (e.g. #524, #526, #528) already have current reviews.
 - Nothing went wrong.
+
+# [qa-reviewer] 2026-12-17 did work
+started: 2026-12-17T17:50:42Z
+finished: 2026-12-17T17:53:27Z
+- Reviewed 6 code PRs and 1 lesson PR, all PASS: #514, #517, #518, #519 (cloud scenario labs), #522 (network router lab), #523 (cyber scenario lab), #556 (cloud module 60 lesson).
+- Non-blocking notes: #517 wrong character name in one part; #518 scope of help desk role not in evidence; #522 learner-typed legacy passwords kept in state, and GitHub reports it conflicting; #533 duplicates #522 (same module 14 project).
+- Left for the next run (6-per-run limit, oldest first): #530, #531, #533, #540, #542, #543, #544, #546, #547, #552, #553, #554, #555.
