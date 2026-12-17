@@ -73,7 +73,7 @@ sudo mariadb-secure-installation
 sudo mariadb -e 'SELECT VERSION();'
 ```
 
-- Allow one application server to reach PostgreSQL. In `postgresql.conf` set `listen_addresses = 'localhost,10.0.0.5'` (the database host's own address), then add a line to `pg_hba.conf` for that one client and reload:
+- Allow one application server to reach PostgreSQL. In `postgresql.conf` set `listen_addresses = 'localhost,10.0.0.5'` (the database host's own address), then add a line to `pg_hba.conf` for that one client. A change to `listen_addresses` needs a restart; a reload is enough only for `pg_hba.conf`:
 
 ```ini
 # TYPE  DATABASE  USER     ADDRESS        METHOD
@@ -81,7 +81,7 @@ host    appdb     appuser  10.0.0.20/32   scram-sha-256
 ```
 
 ```bash
-sudo systemctl reload postgresql
+sudo systemctl restart postgresql
 sudo ufw allow from 10.0.0.20 to any port 5432 proto tcp
 ```
 
@@ -160,10 +160,10 @@ A backup you have never restored is only a hope. Plan the backup, automate it, a
 - Run backups from a **systemd timer** or **cron**. Give the job credentials from a protected file such as `~/.pgpass` or `~/.my.cnf`, with `chmod 600`.
 
 ### In practice
-- Back up and restore a PostgreSQL database:
+- Back up and restore a PostgreSQL database. The `> file` redirect runs as your own user, not under `sudo`, and `/var/backups` is owned by root, so the examples pipe into `sudo tee` instead:
 
 ```bash
-sudo -u postgres pg_dump -Fc appdb > /var/backups/appdb-$(date +%F).dump
+sudo -u postgres pg_dump -Fc appdb | sudo tee /var/backups/appdb-$(date +%F).dump > /dev/null
 sudo -u postgres createdb appdb_test
 sudo -u postgres pg_restore --dbname=appdb_test /var/backups/appdb-2026-12-17.dump
 sudo -u postgres psql -d appdb_test -c '\dt'
@@ -172,7 +172,7 @@ sudo -u postgres psql -d appdb_test -c '\dt'
 - Back up and restore a MariaDB database:
 
 ```bash
-sudo mariadb-dump --single-transaction appdb | gzip > /var/backups/appdb-$(date +%F).sql.gz
+sudo mariadb-dump --single-transaction appdb | gzip | sudo tee /var/backups/appdb-$(date +%F).sql.gz > /dev/null
 sudo mariadb -e 'CREATE DATABASE appdb_test;'
 gunzip -c /var/backups/appdb-2026-12-17.sql.gz | sudo mariadb appdb_test
 ```
