@@ -1,5 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: 714ee33aa9cee4443109885e50e80f437725737e
+commit: 4c28682bfa4e64a5e1a8682572210d6e72693186
 
-- CI passed on this commit (check run "Lint, test and build"); branch merges cleanly with main; base `main`, agent branch name, one task, one lesson file only.
-- Lesson file checked by script against `lib/path/curricula`: filename slug and `# Module N: Title` heading match the curriculum, the `## Lesson N: Title` headings match the curriculum lesson numbers and titles exactly, every lesson has Key ideas, In practice, Common mistakes and Key terms, code fences are closed, and the lesson uses no `{{visual:id}}` embeds, so no ids needed resolving. 5 lessons, 2539 words. I did not fact-check the technical content: that is the technical reviewer's job.
+Windows module 49 lesson only (`content/lessons/windows-administration/49-endpoint-protection.md`). CI succeeded. Checked: filename and `# Module 49: Endpoint Protection` heading match the curriculum, the five `## Lesson N` titles match the JSON exactly, every lesson has Key ideas, In practice, Common mistakes and Key terms, no `{{visual}}` tags, and `npm run test:diagrams` passes (82 diagrams). Description has all three sections and lists what the author was unsure about.
+- Read the PowerShell blocks: cmdlets and parameters look right (Get-MpComputerStatus, Set-MpPreference -ScanScheduleDay/-ScanParameters/-SignatureUpdateInterval, Add/Remove-MpPreference -ExclusionPath, IsTamperProtected, Get-MpThreatDetection, event IDs 1116/1117, the Windows Advanced Threat Protection `OnboardingState` key).
+- For the technical reviewer, not blocking: the text lists `AMRunningMode` values as `Passive`; the property shows `Passive Mode` on current Windows. The technical review should confirm.
