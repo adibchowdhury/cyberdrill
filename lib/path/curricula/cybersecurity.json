@@ -28,7 +28,7 @@
             "slug": "explain-security-to-a-new-hire",
             "title": "Explain Security to a New Hire",
             "scenario": "A new finance hire asks why the company cares about security. Write a one-page briefing that uses the CIA triad on real company data.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -1,5 +1,6 @@
 import "./access/tests";
 import "./download/tests";
+import "./briefing/tests";
 import assert from "node:assert/strict";
 import { applyAction, runConsole } from "./engine";
 import { acceptSaved, createMemoryStore, storageKey } from "./persistence";
