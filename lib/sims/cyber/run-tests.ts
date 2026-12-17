@@ -1,3 +1,4 @@
+import "./access/tests";
 import "./download/tests";
 import assert from "node:assert/strict";
 import { applyAction, runConsole } from "./engine";

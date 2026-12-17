@@ -431,7 +431,7 @@
             "slug": "fix-weak-sign-in-practices",
             "title": "Fix Weak Sign-in Practices",
             "scenario": "An audit finds shared accounts and weak passwords. Recommend an authentication and access-control plan using MFA and least privilege.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
