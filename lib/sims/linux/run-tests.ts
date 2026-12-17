@@ -140,7 +140,7 @@ const project = findLinuxProject("linux-administration", "the-shell-and-command-
 
 test("project is registered", () => {
   assert.ok(project);
-  assert.ok(linuxProjects.length >= 9);
+  assert.ok(linuxProjects.length >= 10);
   assert.equal(findLinuxProject("linux-administration", "x", "y"), null);
   assert.equal(findLinuxProject("network-engineering", "the-shell-and-command-line", "gather-a-system-fact-sheet"), null);
 });
@@ -1636,4 +1636,220 @@ test("web stack project: the common mistakes do not count", () => {
   assert.equal(list("dpkg -l 'nginx*' 'prometheus-node-exporter' > installed-packages.txt"), true);
 });
 
+// ---- special permissions, umask and ACLs -----------------------------------------------------
+
+const collabProject = findLinuxProject("linux-administration", "special-permissions-umask-and-acls", "build-a-collaboration-folder-with-inheritance");
+const collabStart = () => startingMachine(collabProject);
+const collabStatus = (state: MachineState) => collabProject!.tasks.map((task) => task.check(state));
+
+test("umask: shows, sets and understands symbolic modes", () => {
+  assert.equal(out("umask"), "0022\n");
+  assert.equal(out("umask -S"), "u=rwx,g=rx,o=rx\n");
+  assert.equal(out("umask -p"), "umask 0022\n");
+  const set = run(["umask 077", "umask", "umask -S", "touch a", "mkdir d"]);
+  assert.equal(set.state.nodes["/home/student/a"].mode, 0o600);
+  assert.equal(set.state.nodes["/home/student/d"].mode, 0o700);
+  assert.equal(run(["umask 077", "umask -S"]).out, "u=rwx,g=,o=\n");
+  assert.equal(run(["umask 002", "touch a", "mkdir d"]).state.nodes["/home/student/a"].mode, 0o664);
+  assert.equal(run(["umask 002", "mkdir d"]).state.nodes["/home/student/d"].mode, 0o775);
+  assert.equal(run(["umask 027", "touch a"]).state.nodes["/home/student/a"].mode, 0o640);
+  // Symbolic modes name the permissions that stay.
+  assert.equal(run(["umask u=rwx,g=rwx,o=", "umask"]).out, "0007\n");
+  assert.equal(run(["umask g+w", "umask"]).out, "0002\n");
+  assert.equal(run(["umask 089"]).out, "bash: umask: 089: octal number out of range\n");
+  assert.equal(run(["umask 999"]).code, 1);
+  assert.match(run(["umask u=q"]).out, /invalid symbolic mode/);
+  // New files are never executable, whatever the umask.
+  assert.equal(run(["umask 000", "touch a"]).state.nodes["/home/student/a"].mode, 0o666);
+  // sudo keeps the stricter of the caller's umask and its own 022.
+  const loose = run(["umask 002", "sudo touch /srv/root-made"]);
+  assert.equal(loose.state.nodes["/srv/root-made"].mode, 0o644);
+  assert.equal(loose.state.umask, 0o002, "the shell's umask is back after sudo");
+  assert.equal(run(["umask 077", "sudo touch /srv/root-made"]).state.nodes["/srv/root-made"].mode, 0o600);
+});
+
+test("setfacl and getfacl: named entries, the mask and ls +", () => {
+  let state = collabStart();
+  state = run(["touch /tmp/f", "chmod 644 /tmp/f"], state).state;
+  assert.equal(out("getfacl /tmp/f", state), "# file: tmp/f\n# owner: student\n# group: student\nuser::rw-\ngroup::r--\nother::r--\n\ngetfacl: Removing leading '/' from absolute path names\n");
+  state = run(["setfacl -m u:mei:rw /tmp/f"], state).state;
+  assert.equal(state.nodes["/tmp/f"].mode, 0o664, "the group digit becomes the mask");
+  assert.match(out("ls -l /tmp/f", state), /^-rw-rw-r--\+ 1 student student/);
+  assert.equal(out("getfacl -p /tmp/f", state), "# file: /tmp/f\n# owner: student\n# group: student\nuser::rw-\nuser:mei:rw-\ngroup::r--\nmask::rw-\nother::r--\n\n");
+  // Named users can write, others cannot.
+  assert.equal(run(["sudo -u mei touch /tmp/f"], state).code, 0);
+  assert.equal(run(["sudo -u omar touch /tmp/f"], state).code, 1);
+  // chmod g-w lowers the mask and the entry's effective rights show.
+  const masked = run(["chmod g-w /tmp/f"], state);
+  assert.match(out("getfacl -p /tmp/f", masked.state), /user:mei:rw-\t\t\t#effective:r--\n/);
+  assert.match(out("getfacl -p /tmp/f", masked.state), /mask::r--\n/);
+  assert.equal(run(["sudo -u mei touch /tmp/f"], masked.state).code, 1);
+  // A named group, an explicit mask, and removal.
+  const more = run(["setfacl -m g:apollo:rwx,m::rx /tmp/f"], state).state;
+  assert.match(out("getfacl -p /tmp/f", more), /user:mei:rw-\t\t\t#effective:r--\ngroup::r--\ngroup:apollo:rwx\t\t#effective:r-x\nmask::r-x\n/);
+  const removed = run(["setfacl -x u:mei /tmp/f"], state).state;
+  assert.doesNotMatch(out("ls -l /tmp/f", removed), /\+/);
+  assert.equal(removed.nodes["/tmp/f"].mode, 0o644);
+  assert.equal(run(["setfacl -m u:mei:rw /tmp/f", "setfacl -b /tmp/f"], collabStart()).state.nodes["/tmp/f"], undefined);
+  const stripped = run(["touch /tmp/g", "setfacl -m u:mei:rw /tmp/g", "setfacl -b /tmp/g"], collabStart()).state;
+  assert.equal(stripped.nodes["/tmp/g"].mode, 0o644);
+  assert.doesNotMatch(out("ls -l /tmp/g", stripped), /\+/);
+  // Octal and X permissions.
+  assert.match(out("getfacl -p /tmp/f", run(["setfacl -m u:omar:6 /tmp/f"], state).state), /user:omar:rw-/);
+  // Errors.
+  assert.equal(run(["setfacl -m u:nobody-here:rw /tmp/f"], state).out, "setfacl: Option -m: Invalid argument near character 3\n");
+  assert.equal(run(["setfacl -m x:mei:rw /tmp/f"], state).out, "setfacl: Option -m: Invalid argument near character 1\n");
+  assert.equal(run(["setfacl -m u:mei:rz /tmp/f"], state).out, "setfacl: Option -m: Invalid argument near character 7\n");
+  assert.equal(run(["setfacl -m u:mei:rw /tmp/none"], state).out, "setfacl: /tmp/none: No such file or directory\n");
+  assert.match(run(["setfacl /tmp/f"], state).out, /^Usage: setfacl/);
+  assert.match(run(["setfacl -m u:mei:rw"], state).out, /^Usage: setfacl/);
+  assert.equal(run(["sudo -u omar setfacl -m u:omar:rw /tmp/f"], state).out, "setfacl: /tmp/f: Operation not permitted\n");
+  assert.equal(run(["setfacl -m d:u:mei:rw /tmp/f"], state).out, "setfacl: /tmp/f: Invalid argument\n");
+  assert.equal(run(["getfacl /tmp/none"], state).out, "getfacl: /tmp/none: No such file or directory\n");
+});
+
+test("default ACLs are inherited and replace the umask", () => {
+  let state = run(["sudo mkdir /srv/shared", "sudo chgrp apollo /srv/shared", "sudo chmod 2770 /srv/shared", "sudo setfacl -m d:g:apollo:rwx /srv/shared"], collabStart()).state;
+  assert.equal(out("getfacl -p /srv/shared", state), "# file: /srv/shared\n# owner: root\n# group: apollo\n# flags: -s-\nuser::rwx\ngroup::rwx\nother::---\ndefault:user::rwx\ndefault:group::rwx\ndefault:group:apollo:rwx\ndefault:mask::rwx\ndefault:other::---\n\n");
+  assert.match(out("ls -ld /srv/shared", state), /^drwxrws---\+ 2 root\s+apollo/);
+  state = run(["sudo -u mei touch /srv/shared/a.txt", "sudo -u mei mkdir /srv/shared/sub", "sudo -u mei touch /srv/shared/sub/b.txt"], state).state;
+  // Mei's umask would be 022 under sudo; the default ACL gives the group write anyway.
+  assert.equal(state.nodes["/srv/shared/a.txt"].mode, 0o660);
+  assert.equal(state.nodes["/srv/shared/a.txt"].group, "apollo");
+  assert.equal(state.nodes["/srv/shared/sub"].mode & 0o7777, 0o2770);
+  assert.equal(state.nodes["/srv/shared/sub/b.txt"].group, "apollo");
+  assert.match(out("sudo ls -l /srv/shared", state), /-rw-rw----\+ 1 mei\s+apollo/);
+  assert.match(out("sudo getfacl -p /srv/shared/sub", state), /default:group:apollo:rwx/);
+  assert.doesNotMatch(out("sudo getfacl -p /srv/shared/a.txt", state), /default:/);
+  assert.equal(run(["sudo -u omar touch /srv/shared/a.txt"], state).code, 0);
+  assert.equal(run(["sudo -u kai ls /srv/shared"], state).out, "ls: cannot open directory '/srv/shared': Permission denied\n");
+  // -k removes the default; -b removes everything.
+  const noDefault = run(["sudo setfacl -k /srv/shared"], state).state;
+  assert.doesNotMatch(out("ls -ld /srv/shared", noDefault), /\+/);
+  assert.equal(run(["sudo -u mei touch /srv/shared/c.txt"], noDefault).state.nodes["/srv/shared/c.txt"].mode, 0o644);
+  // With only the setgid bit, new files take the group but the umask still limits them.
+  const plain = run(["sudo mkdir /srv/p", "sudo chgrp apollo /srv/p", "sudo chmod 2770 /srv/p", "sudo -u mei touch /srv/p/x"], collabStart()).state;
+  assert.equal(plain.nodes["/srv/p/x"].group, "apollo");
+  assert.equal(plain.nodes["/srv/p/x"].mode, 0o644);
+  // cp inherits too; cp -a keeps the source's ACL.
+  const copied = run(["touch /tmp/s", "sudo cp /tmp/s /srv/shared/s"], state).state;
+  assert.equal(copied.nodes["/srv/shared/s"].mode, 0o640, "cp asks for the source mode, 644, and the default ACL trims it");
+  // Recursive entries reach everything below.
+  const recursive = run(["sudo setfacl -R -m g:apollo:rX /srv/finance-none"], state);
+  assert.equal(recursive.code, 1);
+  // getfacl -R walks the tree.
+  assert.equal([...out("sudo getfacl -pR /srv/shared", state).matchAll(/# file:/g)].length, 4);
+});
+
+test("find: -xdev and -ls, with setuid and setgid modes", () => {
+  const state = collabStart();
+  assert.equal(out("find /usr/bin -xdev -type f -perm -4000", state), "/usr/bin/chfn\n/usr/bin/chsh\n/usr/bin/gpasswd\n/usr/bin/mount\n/usr/bin/newgrp\n/usr/bin/passwd\n/usr/bin/su\n/usr/bin/sudo\n/usr/bin/umount\n");
+  assert.equal(out("find /tmp /var/www -type f -perm /6000", state), "/tmp/.cache-sync\n/var/www/html/uploads/.thumbs\n");
+  assert.match(out("find /usr/bin/passwd -ls", state), /^\s*\d+\s+\d+ -rwsr-xr-x\s+1 root\s+root\s+4 Dec 16 08:30 \/usr\/bin\/passwd\n$/);
+  assert.equal(out("stat -c '%A %a' /usr/bin/passwd", state), "-rwsr-xr-x 4755\n");
+  // chmod u+s and a capital S.
+  const marked = run(["touch f", "chmod 644 f", "chmod u+s f"]);
+  assert.match(out("ls -l f", marked.state), /^-rwSr--r--/);
+  assert.equal(out("ls -ld /tmp", collabStart()).slice(0, 10), "drwxrwxrwx", "the stock /tmp of this lab stays as it was");
+});
+
+test("collaboration project: starts open with nothing done", () => {
+  assert.ok(collabProject);
+  const state = collabStart();
+  assert.equal(collabProject.ticket.id, "REQ-3011");
+  assert.deepEqual(collabStatus(state), [false, false, false, false, false, false, false]);
+  assert.equal(out("getent group apollo", state), "apollo:x:2003:mei,omar\n");
+  assert.equal(out("stat -c '%A %U:%G' /srv/apollo", state), "drwxr-xr-x student:student\n");
+});
+
+test("collaboration project: a learner completing it passes every task and it survives a reload", () => {
+  let state = run(["sudo chgrp -R apollo /srv/apollo", "sudo chmod 770 /srv/apollo"], collabStart()).state;
+  assert.deepEqual(collabStatus(state).slice(0, 2), [true, false]);
+  state = run(["sudo chmod g+s /srv/apollo"], state).state;
+  assert.deepEqual(collabStatus(state).slice(0, 2), [true, true]);
+  // The umask: the shell command alone is not saved for new sessions.
+  state = run(["umask 002"], state).state;
+  assert.equal(collabStatus(state)[2], false);
+  state = run(["echo 'umask 002' >> ~/.bashrc"], state).state;
+  assert.equal(collabStatus(state)[2], true);
+  // The default ACL, then the existing files.
+  state = run(["sudo setfacl -m d:g:apollo:rwx /srv/apollo"], state).state;
+  assert.equal(collabStatus(state)[3], true);
+  assert.equal(collabStatus(state)[4], false, "existing files are still student-only");
+  state = run(["sudo chmod -R g+rwX,o-rwx /srv/apollo"], state).state;
+  assert.equal(collabStatus(state)[4], true);
+  // The two-user test.
+  state = run(["sudo -u mei touch /srv/apollo/draft.txt"], state).state;
+  assert.equal(collabStatus(state)[5], false, "a test file left behind and no second user");
+  state = run(["sudo -u omar touch /srv/apollo/draft.txt", "ls -l /srv/apollo"], state).state;
+  assert.equal(collabStatus(state)[5], false, "the test file is still there");
+  state = run(["sudo rm /srv/apollo/draft.txt"], state).state;
+  assert.equal(collabStatus(state)[5], true);
+  // The audit.
+  state = run(["sudo find / -xdev -type f -perm -4000 2>/dev/null"], state).state;
+  assert.equal(collabStatus(state)[6], false);
+  state = run(["sudo chmod u-s /var/www/html/uploads/.thumbs /tmp/.cache-sync"], state).state;
+  assert.deepEqual(collabStatus(state), [true, true, true, true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(collabStatus(reloaded), [true, true, true, true, true, true, true]);
+  assert.equal(out("getfacl -p /srv/apollo", reloaded).includes("default:group:apollo:rwx"), true);
+  assert.equal(reloaded.umask, state.umask);
+});
+
+test("collaboration project: relative paths and the ACL route work too", () => {
+  let state = run(["sudo chgrp -R apollo /srv/apollo", "sudo chmod 2770 /srv/apollo", "sudo setfacl -R -m g:apollo:rwX /srv/apollo", "sudo setfacl -d -m g:apollo:rwx /srv/apollo", "sudo chmod -R o-rwx /srv/apollo"], collabStart()).state;
+  assert.deepEqual(collabStatus(state).slice(0, 5), [true, true, false, true, true]);
+  state = run(["cd /srv/apollo", "sudo -u omar mkdir notes", "sudo -u mei touch notes"], state).state;
+  assert.equal(collabStatus(state)[5], false, "the folder is still there");
+  state = run(["sudo rmdir notes"], state).state;
+  assert.equal(collabStatus(state)[5], true);
+  assert.equal(run(["umask 002 # team"], state).code, 0);
+  // login.defs works for the umask too.
+  const defs = structuredClone(state);
+  const loginDefs = defs.nodes["/etc/login.defs"];
+  assert.ok(loginDefs?.type === "file");
+  loginDefs.content = loginDefs.content.replace("UMASK\t\t022", "UMASK\t\t002");
+  assert.equal(collabStatus(defs)[2], true);
+});
+
+test("collaboration project: the common mistakes do not count", () => {
+  const base = collabStart();
+  // chmod 777 opens the folder to everyone.
+  assert.deepEqual(collabStatus(run(["sudo chgrp apollo /srv/apollo", "sudo chmod 2777 /srv/apollo"], base).state).slice(0, 2), [false, true]);
+  // A default ACL set before closing the folder to others copies the open "other" entry.
+  const early = run(["sudo chgrp -R apollo /srv/apollo", "sudo setfacl -m d:g:apollo:rwx /srv/apollo", "sudo chmod 2770 /srv/apollo"], base).state;
+  assert.equal(collabStatus(early)[3], false);
+  assert.equal(run(["sudo setfacl -m d:o::--- /srv/apollo"], early).state.nodes["/srv/apollo"].type, "dir");
+  // Without the group only the owner can work: new files are student's.
+  assert.equal(collabStatus(run(["sudo setfacl -m d:g:apollo:rwx /srv/apollo"], base).state)[3], false);
+  // A read-only default does not let members edit.
+  const readOnly = run(["sudo chgrp apollo /srv/apollo", "sudo chmod 2770 /srv/apollo", "sudo setfacl -m d:g:apollo:r /srv/apollo"], base).state;
+  assert.equal(collabStatus(readOnly)[3], false);
+  // A umask that still blocks the group, or only set in the shell, is not saved.
+  assert.equal(collabStatus(run(["echo 'umask 077' >> ~/.bashrc"], base).state)[2], false);
+  assert.equal(collabStatus(run(["umask 002"], base).state)[2], false);
+  assert.equal(collabStatus(base)[2], false, "the stock UMASK 022 does not count");
+  // Testing as root, or with one user only, proves nothing.
+  const fixed = run(["sudo chgrp -R apollo /srv/apollo", "sudo chmod -R g+rwX,o-rwx /srv/apollo", "sudo chmod g+s /srv/apollo", "sudo setfacl -m d:g:apollo:rwx /srv/apollo"], base).state;
+  assert.equal(collabStatus(run(["sudo touch /srv/apollo/x", "sudo rm /srv/apollo/x"], fixed).state)[5], false);
+  assert.equal(collabStatus(run(["sudo -u mei touch /srv/apollo/x", "sudo -u mei touch /srv/apollo/x", "sudo rm /srv/apollo/x"], fixed).state)[5], false);
+  // The outsider cannot be the second user.
+  assert.equal(collabStatus(run(["sudo -u mei touch /srv/apollo/x", "sudo -u kai touch /srv/apollo/x", "sudo rm /srv/apollo/x"], fixed).state)[5], false);
+  // Before the folder is fixed a second user is refused, which does not count either.
+  assert.equal(collabStatus(run(["sudo -u mei touch /srv/apollo/x", "sudo -u omar touch /srv/apollo/x"], base).state)[5], false);
+  // The audit: removing setuid from a standard program, or from nothing, is not done.
+  const audited = run(["sudo find / -xdev -type f -perm -4000"], base).state;
+  assert.equal(collabStatus(audited)[6], false);
+  const broken = run(["sudo chmod u-s /var/www/html/uploads/.thumbs /tmp/.cache-sync /usr/bin/sudo"], audited).state;
+  assert.equal(collabStatus(broken)[6], false, "sudo must stay setuid");
+  const unsearched = run(["sudo chmod u-s /var/www/html/uploads/.thumbs /tmp/.cache-sync"], base).state;
+  assert.equal(collabStatus(unsearched)[6], false, "searching comes first");
+  const removed = run(["sudo rm /var/www/html/uploads/.thumbs /tmp/.cache-sync"], audited).state;
+  assert.equal(collabStatus(removed)[6], true);
+  // Without sudo nothing changes.
+  assert.equal(run(["chmod u-s /tmp/.cache-sync"], audited).state.nodes["/tmp/.cache-sync"].mode, 0o4755);
+});
+
 console.log(`linux simulator: ${passed} tests passed`);
+
