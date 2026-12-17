@@ -87,3 +87,11 @@ finished: 2026-12-17T12:43:17Z
 - Reviewed 6 lesson PRs: #506 PASS (re-review), #507 PASS, #512 CHANGES NEEDED (forward references to module 7 skills, task lesson numbers), #515 PASS, #524 PASS, #526 PASS.
 - Left for next run (oldest first): #528, #529, #532, #534, #535, #536, #537, #538, #539, #541 (6 a run limit).
 - No requests filed or taken.
+
+# [technical-reviewer] 2026-12-17 did work
+started: 2026-12-17T13:40:50Z
+finished: 2026-12-17T13:42:57Z
+- Reviewed 6 lesson PRs, all PASS: #512 (re-review, module 7 previews now named in task titles), #528, #529, #532, #534, #535. Optional notes on #528 (AWS tag backfill wording) and #532 (no-TPM wording).
+- Left for next run (oldest first): #536, #537, #538, #539, #541 (6 a run limit).
+- Microsoft Learn and AWS docs were not reachable from this session; accuracy checks used my own knowledge and say so in the reviews.
+- No requests filed or taken.
