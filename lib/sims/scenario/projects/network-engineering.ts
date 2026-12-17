@@ -829,4 +829,189 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "essential-protocols-and-ports",
+    slug: "document-what-the-firewall-must-allow",
+    ticket: {
+      id: "NET-1008",
+      title: "Document What the Firewall Must Allow",
+      priority: "Normal",
+      from: "Tomas Reyes, network engineer (firewall owner)",
+      request:
+        "Finance is rolling out a new timesheet application on APP-HQ01. It must talk to three servers, and the vendor's install sheet is vague. I will not open \"any\" for it. Work out exactly which protocols and ports the firewall request needs, and tell me what to do about the vendor's remote access ask.",
+      requirements: [
+        "Use the evidence on this page: the vendor's sheet, the test results and the server list.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "sheet",
+        title: "Vendor install sheet (excerpt)",
+        kind: "note",
+        body:
+          "Application server: APP-HQ01\n- Stores data in a PostgreSQL database (server: DB-HQ01).\n- Sends confirmation email by authenticated submission to the mail server (MAIL-HQ01).\n- Looks up names and keeps its clock correct using the domain controller (DC-HQ01).\n- Support: please allow RDP from our support address 203.0.113.50 directly to APP-HQ01 so we can help.\nPorts: \"allow all traffic between these servers to be safe\".",
+      },
+      {
+        id: "servers",
+        title: "Server list",
+        kind: "table",
+        body:
+          "Server | Address | Role\nAPP-HQ01 | 10.0.30.20 | New timesheet application\nDB-HQ01 | 10.0.20.10 | Database server\nMAIL-HQ01 | 10.0.20.25 | Internal mail server\nDC-HQ01 | 10.0.20.5 | Domain controller: DNS and time",
+      },
+      {
+        id: "tests",
+        title: "Connection tests from APP-HQ01 (summary)",
+        kind: "log",
+        body:
+          "Test | Result\nping MAIL-HQ01 | Replies\nTCP 587 to MAIL-HQ01 | Timed out\nTCP 5432 to DB-HQ01 | Connection refused\nTCP 443 to the vendor licence page | Handshake completes, then the page shows a certificate error",
+      },
+      {
+        id: "security",
+        title: "Security team note",
+        kind: "email",
+        body:
+          "Subject: Server VLAN hardening\n\nWe plan to block ICMP entirely to the server VLAN, since ping is only used by people who are lazy about testing real services. Please confirm that is fine.\n- Security",
+      },
+    ],
+    parts: [
+      {
+        id: "needs",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each thing the application needs to the protocol and port the firewall request must name.",
+        columns: ["Need", "Protocol and port"],
+        rows: [
+          { id: "db", label: "PostgreSQL database on DB-HQ01", cells: [{ id: "db", column: "Protocol and port" }] },
+          { id: "mail", label: "Authenticated email submission to MAIL-HQ01", cells: [{ id: "mail", column: "Protocol and port" }] },
+          { id: "time", label: "Clock synchronisation (NTP) with DC-HQ01", cells: [{ id: "time", column: "Protocol and port" }] },
+        ],
+        options: [
+          { id: "t5432", label: "TCP 5432" },
+          { id: "t587", label: "TCP 587" },
+          { id: "u123", label: "UDP 123" },
+          { id: "t1433", label: "TCP 1433" },
+          { id: "t110", label: "TCP 110" },
+        ],
+        answer: { db: "t5432", mail: "t587", time: "u123" },
+        explanation:
+          "Lesson 5: PostgreSQL listens on 5432 (1433 is Microsoft SQL Server), SMTP submission is 587 over TCP (110 is POP3, for reading mail), and NTP is UDP 123.",
+      },
+      {
+        id: "dns",
+        kind: "single",
+        lesson: 1,
+        prompt: "The application looks up names on DC-HQ01. Which DNS rule should the request ask for?",
+        options: [
+          { id: "a", label: "UDP 53 only, because DNS is a UDP protocol." },
+          { id: "b", label: "TCP 53 only, because TCP is more reliable." },
+          { id: "c", label: "Both UDP 53 and TCP 53." },
+          { id: "d", label: "UDP 67 and UDP 68." },
+        ],
+        answer: "c",
+        explanation:
+          "Lessons 1 and 5: DNS normally uses UDP 53 but switches to TCP 53 for large responses and zone transfers. Allowing only UDP causes odd, intermittent failures. Ports 67 and 68 are DHCP.",
+      },
+      {
+        id: "direction",
+        kind: "single",
+        lesson: 2,
+        prompt: "Tomas drafts the database rule. Which one is written the right way round?",
+        options: [
+          { id: "a", label: "From APP-HQ01 to DB-HQ01, destination TCP 5432." },
+          { id: "b", label: "From APP-HQ01 to DB-HQ01, destination TCP 49152 to 65535, because that is the port the app opens." },
+          { id: "c", label: "From DB-HQ01 to APP-HQ01, destination TCP 5432." },
+          { id: "d", label: "From APP-HQ01 to DB-HQ01, destination UDP 5432." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a server listens on its own port and a client connects to it, so the rule names the server's port (5432) as the destination. The client's ephemeral port is picked fresh for each connection and is not what you write rules for. The protocol must match too: this is TCP.",
+      },
+      {
+        id: "failures",
+        kind: "table",
+        lesson: 3,
+        prompt: "Read the connection tests. Pick the most likely cause for each result.",
+        columns: ["Test result", "Most likely cause"],
+        rows: [
+          { id: "timeout", label: "TCP 587 to MAIL-HQ01 times out, though ping replies", cells: [{ id: "timeout", column: "Most likely cause" }] },
+          { id: "refused", label: "TCP 5432 to DB-HQ01 is refused", cells: [{ id: "refused", column: "Most likely cause" }] },
+          { id: "cert", label: "TCP 443 handshake completes, then a certificate error appears", cells: [{ id: "cert", column: "Most likely cause" }] },
+        ],
+        options: [
+          { id: "drop", label: "Something is dropping the SYN, often a firewall" },
+          { id: "nolisten", label: "The host answered, but nothing is listening on that port" },
+          { id: "above", label: "A problem above the transport layer, such as TLS" },
+          { id: "down", label: "The host is powered off" },
+        ],
+        answer: { timeout: "drop", refused: "nolisten", cert: "above" },
+        explanation:
+          "Lesson 3: a SYN with no reply points to something dropping the traffic. A SYN answered with RST (connection refused) means the host is reachable but nothing listens on that port, so changing the firewall will not fix it. If the handshake completes and then it fails, look above the transport layer.",
+      },
+      {
+        id: "icmp",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Security wants to block all ICMP to the server VLAN. Select every statement that is correct.",
+        options: [
+          { id: "a", label: "A ping reply proves layer 3 connectivity to that address, and nothing more." },
+          { id: "b", label: "If a server does not answer ping, it is down." },
+          { id: "c", label: "Blocking all ICMP can break path MTU discovery, which relies on ICMP messages." },
+          { id: "d", label: "A server that does not answer ping can still be serving its port." },
+          { id: "e", label: "ICMP uses port 7 over TCP." },
+        ],
+        answer: ["a", "c", "d"],
+        explanation:
+          "Lesson 4: a reply shows only that the address is reachable at layer 3, many firewalls block ICMP so no reply does not mean the host is down, and blocking all ICMP can cause hard-to-diagnose MTU problems. ICMP has types, not ports.",
+      },
+      {
+        id: "handshake",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps in the order they happen when APP-HQ01 opens its first database connection.",
+        items: [
+          { id: "ack", label: "APP-HQ01 sends ACK, and the connection is established" },
+          { id: "query", label: "APP-HQ01 sends its first query" },
+          { id: "syn", label: "APP-HQ01 sends SYN to DB-HQ01 on TCP 5432" },
+          { id: "synack", label: "DB-HQ01 replies with SYN-ACK" },
+        ],
+        answer: ["syn", "synack", "ack", "query"],
+        explanation:
+          "Lesson 3: the client sends SYN, the server answers SYN-ACK, and the client confirms with ACK. Only then can data flow. This is why a rule must let the first SYN through in the client-to-server direction.",
+      },
+      {
+        id: "rdp",
+        kind: "single",
+        lesson: 5,
+        prompt: "The vendor asks for RDP from 203.0.113.50 directly to APP-HQ01 across the internet, and for \"all traffic\" between the servers. What goes in the reply?",
+        options: [
+          { id: "a", label: "Agree: it is only one address, so exposing RDP directly is fine." },
+          { id: "b", label: "Decline both. Exposing RDP (TCP 3389) directly to the internet is a serious risk, and the rules will list only the ports the application needs." },
+          { id: "c", label: "Agree, but open UDP 3389 instead of TCP 3389." },
+          { id: "d", label: "Decline RDP but open all ports to the vendor address instead." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: anything exposing 23, 445 or 3389 directly to the internet is a common and serious finding, and \"allow any port\" is the mistake of not identifying the ports needed. Build rules port by port from the application's real needs and document why each is open.",
+      },
+      {
+        id: "request",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Select every rule that belongs in the firewall request for APP-HQ01.",
+        options: [
+          { id: "a", label: "APP-HQ01 to DB-HQ01: TCP 5432" },
+          { id: "b", label: "APP-HQ01 to MAIL-HQ01: TCP 587" },
+          { id: "c", label: "APP-HQ01 to DC-HQ01: UDP 53 and TCP 53" },
+          { id: "d", label: "APP-HQ01 to DC-HQ01: UDP 123" },
+          { id: "e", label: "APP-HQ01 to DB-HQ01: TCP 49152 to 65535" },
+          { id: "f", label: "Any source to APP-HQ01: TCP 3389" },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lessons 1, 2 and 5: the request lists each real need as a protocol and a server-side port: the database, mail submission, DNS over both UDP and TCP, and NTP over UDP. Ephemeral ports are the client's side and need no rule of their own, and RDP from anywhere is the exposure Tomas refused.",
+      },
+    ],
+  },
 ];
