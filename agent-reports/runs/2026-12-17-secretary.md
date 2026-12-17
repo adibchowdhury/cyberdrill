@@ -99,3 +99,10 @@ finished: 2026-12-17T19:04:19Z
 - No open PR touches risky files or agent rules; merged nothing.
 - No ideas on file. Security reviews are flowing again, so the earlier push-permission problem is gone.
 - Owner to-do refreshed; all 9 items still manual.
+
+# [secretary] 2026-12-17 nothing to do
+started: 2026-12-17T20:03:34Z
+finished: 2026-12-17T20:04:16Z
+- Checked 56 open PRs for risky files: only #567 (owner's, changes agent rules, so not mine to merge). Merged nothing.
+- Mail triaged: remaining open mails are manual setup; to-do refreshed (#522 now closed and removed; #567 added for the owner).
+- No ideas or untagged launch items checked changed.
