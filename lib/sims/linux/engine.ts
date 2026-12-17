@@ -92,7 +92,11 @@ function split(line: string): Piece[] | string {
         continue;
       }
       let op = ch;
-      if ((ch === "|" || ch === "&") && line[i + 1] === ch) {
+      if (ch === "|" && line[i + 1] === "&") {
+        // `a |& b` is short for `a 2>&1 | b`.
+        current += " 2>&1";
+        i += 1;
+      } else if ((ch === "|" || ch === "&") && line[i + 1] === ch) {
         op = ch + ch;
         i += 1;
       }
@@ -109,11 +113,14 @@ function split(line: string): Piece[] | string {
 type Word = { raw: string };
 
 /** Splits one simple command into words and redirections, respecting quotes. */
-function words(text: string): { words: string[]; redirects: { append: boolean; target: string; fd: 1 | 2 }[]; mergeErr: boolean } | string {
+type Redirect = { append: boolean; target: string; /** 0 is input, 1 is stdout, 2 is stderr and 3 is both (&>). */ fd: 0 | 1 | 2 | 3 };
+
+function words(text: string): { words: string[]; redirects: Redirect[]; mergeErr: boolean; mergeFirst: boolean } | string {
   const raw: string[] = [];
-  const redirects: { append: boolean; target: string; fd: 1 | 2 }[] = [];
+  const redirects: Redirect[] = [];
   let mergeErr = false;
-  let pendingFd: 1 | 2 = 1;
+  let mergeAt = -1;
+  let pendingFd: 0 | 1 | 2 | 3 = 1;
   let current = "";
   let has = false;
   let quote: string | null = null;
@@ -155,9 +162,21 @@ function words(text: string): { words: string[]; redirects: { append: boolean; t
     } else if (depth === 0 && /\s/.test(ch)) push();
     else if (depth === 0 && ch === ">" && current === "2" && has && text[i + 1] === "&" && text[i + 2] === "1") {
       mergeErr = true;
+      // 2>&1 before a stdout redirection sends stderr to where stdout pointed at that moment: the terminal.
+      mergeAt = redirects.length;
       current = "";
       has = false;
       i += 2;
+    } else if (depth === 0 && ch === "<") {
+      push();
+      pendingFd = 0;
+      pendingRedirect = false;
+    } else if (depth === 0 && ch === "&" && text[i + 1] === ">" && !has) {
+      i += 1;
+      pendingFd = 3;
+      const append = text[i + 1] === ">";
+      if (append) i += 1;
+      pendingRedirect = append;
     } else if (depth === 0 && ch === ">") {
       const toStderr = current === "2" && has;
       if (toStderr) {
@@ -177,7 +196,8 @@ function words(text: string): { words: string[]; redirects: { append: boolean; t
   push();
   if (pendingRedirect !== null) return "syntax error near unexpected token `newline'";
   void ({} as Word);
-  return { words: raw, redirects, mergeErr };
+  const mergeFirst = mergeAt >= 0 && redirects.slice(mergeAt).some((r) => r.fd === 1 || r.fd === 3);
+  return { words: raw, redirects, mergeErr, mergeFirst };
 }
 
 /** Expands quotes, $VAR, ${VAR}, $?, $0, $(...) and ~ in one raw word. Unquoted results are split on whitespace. */
@@ -436,7 +456,7 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
   };
   const argv = parsed.words.flatMap((w) => braceExpand(w).flatMap((piece) => expand(state, piece, runSub)));
   const targets = parsed.redirects.flatMap((r) => expand(state, r.target, runSub).map((target) => ({ ...r, target })));
-  const mergeErr = parsed.mergeErr;
+  const mergeErr = parsed.mergeErr && !parsed.mergeFirst;
 
   // Plain assignments: NAME=value with no command.
   let rest = argv;
@@ -446,10 +466,28 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
     assignments.push([rest[0].slice(0, eq), rest[0].slice(eq + 1)]);
     rest = rest.slice(1);
   }
+  // Redirections are set up before the command starts: input is read, and each output file is created or emptied.
+  let input = stdin;
+  let setup = "";
+  const failed = new Set<object>();
+  for (const target of targets) {
+    if (target.fd === 0) {
+      const found = lookup(state, resolve(state, target.target));
+      if (!found) setup += `bash: ${target.target}: No such file or directory\n`;
+      else if (found.node.type === "dir") setup += `bash: ${target.target}: Is a directory\n`;
+      else if (found.node.type === "file") input = found.node.content;
+    } else {
+      const problem = writeFile(state, target.target, "", target.append);
+      if (problem) {
+        setup += problem;
+        failed.add(target);
+      }
+    }
+  }
   let result: Result;
   if (!rest.length) {
     for (const [key, value] of assignments) state.vars[key] = { value, exported: state.vars[key]?.exported ?? false };
-    result = { out: "", err: "", code: 0 };
+    result = setup ? { out: "", err: setup, code: 1 } : { out: "", err: "", code: 0 };
   } else {
     let name = rest[0];
     let args = rest.slice(1);
@@ -459,8 +497,10 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
       name = aliasWords[0] ?? name;
       args = [...aliasWords.slice(1), ...args];
     }
-    result = dispatch(state, name, args, stdin, piped || parsed.redirects.some((r) => r.fd === 1));
-    state.log.push({ line: [name, ...args].join(" "), code: result.code });
+    result = setup
+      ? { out: "", err: setup, code: 1 }
+      : dispatch(state, name, args, input, piped || targets.some((r) => r.fd === 1 || r.fd === 3));
+    if (!setup) state.log.push({ line: [name, ...args].join(" "), code: result.code });
   }
   let out = result.out;
   let err = result.err;
@@ -468,10 +508,16 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
     out += err;
     err = "";
   }
+  // The files were emptied (or created) before the command ran, so what it printed is appended now.
   for (const target of targets) {
-    const problem = writeFile(state, target.target, target.fd === 2 ? err : out, target.append);
+    if (target.fd === 0 || failed.has(target)) continue;
+    const text = target.fd === 2 ? err : target.fd === 3 ? out + err : out;
     if (target.fd === 2) err = "";
-    else out = "";
+    else if (target.fd === 3) {
+      out = "";
+      err = "";
+    } else out = "";
+    const problem = writeFile(state, target.target, text, true);
     if (problem) {
       err += problem;
       result = { ...result, code: 1 };

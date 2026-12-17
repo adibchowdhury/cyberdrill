@@ -620,7 +620,7 @@
             "slug": "find-the-noisiest-hosts-in-a-log",
             "title": "Find the Noisiest Hosts in a Log",
             "scenario": "Management wants to know which IP addresses hit the web server most.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
