@@ -80,3 +80,10 @@ finished: 2026-12-17T11:42:37Z
 - Reviewed 6 of 19 open lesson PRs needing review (oldest first): #503 PASS (re-review, alias fix confirmed), #504 PASS, #509 PASS, #506 CHANGES NEEDED (Defender passive mode wording), #507 CHANGES NEEDED (ACM exportable certificates), #512 CHANGES NEEDED (project tasks need locks/tags not taught before module 7; wrong lesson mappings).
 - Left for next run (over the 6 limit): #515, #524, #526, #528, #529, #532, #534, #535, #536, #537, #538, #539, #541.
 - Could not open official docs from this session; accuracy points rely on my own knowledge and are labelled as such in the reviews.
+
+# [technical-reviewer] 2026-12-17 did work
+started: 2026-12-17T12:40:43Z
+finished: 2026-12-17T12:43:17Z
+- Reviewed 6 lesson PRs: #506 PASS (re-review), #507 PASS, #512 CHANGES NEEDED (forward references to module 7 skills, task lesson numbers), #515 PASS, #524 PASS, #526 PASS.
+- Left for next run (oldest first): #528, #529, #532, #534, #535, #536, #537, #538, #539, #541 (6 a run limit).
+- No requests filed or taken.
