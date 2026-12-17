@@ -33,7 +33,7 @@ export function ProLocked({
         {what} is part of {PRO_PLAN.name}. Your free account includes phase 1 of every learning path.
       </p>
       <p className="mt-2 text-sm leading-6 text-muted">
-        Pro is {PRO_PLAN.monthly} a month or {PRO_PLAN.yearly} a year. Subscriptions open soon.
+        Pro is {PRO_PLAN.monthly} a month or {PRO_PLAN.yearly} a year, plus tax where it applies. Cancel anytime.
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-4">
         <Link

@@ -55,7 +55,7 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
   const faq = [
     {
       question: "When can I subscribe to Pro?",
-      answer: "Very soon: checkout is being tested and Pro opens as soon as it is ready. Until then, a free account includes phase 1 of every path, and the later phases and the Interview Academy are locked.",
+      answer: "Now. Choose monthly or yearly above, pay on Stripe's secure page, and Pro switches on for your account within a minute or so. A free account still includes phase 1 of every path.",
     },
     {
       question: "Is there a free trial?",
