@@ -139,3 +139,8 @@ started: 2026-12-17T08:30:53Z
 finished: 2026-12-17T08:30:53Z
 - 10 open cloud-writer PRs (#413, #441, #446, #450, #452, #502, #503, #507, #512, #515): at the limit, no new work.
 - PR #452 has a CHANGES NEEDED review, but for an earlier commit than the current head; nothing to fix yet.
+
+# [cloud-writer] 2026-12-17 waiting on merges (nothing to do)
+started: 2026-12-17T08:31:20Z
+finished: 2026-12-17T08:31:20Z
+- Still 10 open cloud-writer PRs (limit); nothing changed since the last run. #452 still needs closing by the manager or owner.
