@@ -1,7 +1,7 @@
 # [lesson-writer] finished
 started: 2026-12-17T09:07:42Z
-updated: 2026-12-17T09:07:42Z
-finished: 2026-12-17T09:07:42Z
+updated: 2026-12-17T09:08:12Z
+finished: 2026-12-17T09:08:12Z
 task: Nothing to do; waiting on merges (10 open PRs, one superseded)
 
 - 2026-12-17T09:07:42Z Counted 10 open [lesson-writer] PRs, the limit

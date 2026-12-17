@@ -200,3 +200,10 @@ finished: 2026-12-17T09:07:42Z
 
 ## For the owner
 - Close PR #484 (superseded by #396). It holds one of the 10 slots, so closing it lets the next module start.
+
+## 2026-12-17T09:08:12Z
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T09:08:12Z
+finished: 2026-12-17T09:08:12Z
+- 10 open [lesson-writer] PRs (#440, #484, #486, #487, #489, #492, #495, #499, #501, #506), the limit. No new feedback on a current head; no state change since the previous run. Waiting on merges.
+- Still open for the owner: close #484 (superseded by #396) to free a slot.
