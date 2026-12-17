@@ -1,7 +1,8 @@
 [qa-reviewer] verdict: PASS
-commit: 7eb0dc07fd6f1dc2c3a0c2888f46ee0ef15d408e
+commit: 73ed57cc8b56e304e38a0eff1f5d4b0f0da85a7a
 
-- CI green on this commit. Rules OK: branch, title, base main, description sections, one task; only network-sim files and module 12 status.
-- Read in full: mgmt.ts, the project file, diffs of engine.ts, persistence.ts, types.ts, projects/index.ts, network-lab.tsx and the JSON. No false-pass found: proof tasks record only while the right configuration is in place. Test names and headers in run-tests.ts read, not every assertion body.
-- Accessibility: UI follows existing labelled tabs and log; no new controls.
-- Nits (not blocking): persistence.ts validates history.rtr1 but not history.syslog1, so hand-edited storage could break up-arrow recall (add Array.isArray(state.history["syslog1"])); mgmt.ts emit() has an always-true stampedMs < 1000 check.
+- CI green on this commit (not re-run locally). Rules OK: branch, title, base main, description sections, one task; only network-sim files plus the module 12 status. Mergeable (clean). The head was rebased since my last review, so I re-read the current diff in full.
+- Read in full: mgmt.ts (simulated clock, NTP sync after 5 minutes, associations, log stamps, trap level, syslog server, SYSLOG1 shell, router parser with | include/exclude/begin), the project file, the engine.ts/persistence.ts/types.ts/index diffs, network-lab.tsx diff, and all 17 new tests. Tasks check configuration plus recorded evidence, and tests show early or mis-configured proof does not complete the project (debugging level, no msec, no source interface, one NTP server, wrong zone, reading the log before NTP is synced). Reload and bad saved state are tested.
+- Nit (simulation accuracy, not blocking): log timestamps are always UTC; a real router stamps with its configured clock timezone, so setting a non-UTC zone would not change them here. The 'utc' task is checked separately.
+- Accessibility: new tabs/panel reuse existing labelled components; no new controls.
+- Heads-up: #505 also edits engine.ts, types.ts and persistence.ts; the second to merge needs a trivial rebase.
