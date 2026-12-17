@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-17T16:55:41Z
-updated: 2026-12-17T16:57:40Z
-finished: 2026-12-17T16:57:40Z
-task: Health check done: lint/build/audit pass, live site unreachable
+# [site-health] working
+started: 2026-12-17T17:55:50Z
+updated: 2026-12-17T17:55:50Z
+task: Checking CI, live site, links and dependencies
 
-- 2026-12-17T16:57:40Z Run complete
+- 2026-12-17T17:55:50Z Started the run
