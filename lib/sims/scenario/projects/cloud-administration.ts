@@ -481,4 +481,205 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "regions-and-availability-zones",
+    slug: "choose-a-region-for-a-new-app",
+    ticket: {
+      id: "REQ-3004",
+      title: "Choose a Region for a New App",
+      priority: "Normal",
+      from: "Olivia Grant, Head of E-commerce",
+      request:
+        "We are launching a shop for UK and Irish customers. Where should we host it, and what happens if a data centre goes down? Please recommend a region and a layout, and write down the trade-offs so I can take them to the board.",
+      requirements: [
+        "Customer data must stay in the UK or EU.",
+        "The shop must survive one data centre failing.",
+        "Low latency for UK customers.",
+        "Document the trade-offs.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Olivia's note",
+        kind: "email",
+        body:
+          "Subject: The new shop\n\nHi,\nAlmost all our customers are in the UK, with some in Ireland. Our legal adviser says customer data has to stay in the UK or the EU. The shop is a web app on virtual machines with a database, and product photos that rarely change. If one data centre fails on a sale day we cannot be offline. We could live with a few hours of downtime if a whole region were lost, but not with losing orders from the last few minutes.\nThanks, Olivia",
+      },
+      {
+        id: "regions",
+        title: "Candidate regions",
+        kind: "table",
+        body:
+          "Region | Short name | Location | Region pair\nUK South | uksouth | London | ukwest\nNorth Europe | northeurope | Ireland | westeurope\nWest Europe | westeurope | Netherlands | northeurope\nEast US | eastus | Virginia, United States | westus",
+      },
+      {
+        id: "draft",
+        title: "First draft layout",
+        kind: "log",
+        body:
+          "Region: eastus (the portal default, left unchanged)\nWeb tier: vm-web-1 and vm-web-2, both in zone 1\nDatabase: one server in zone 1\nProduct photos: served from storage in the same region\nRecovery: none planned",
+      },
+    ],
+    parts: [
+      {
+        id: "residency",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which candidate regions meet the rule that customer data stays in the UK or the EU? Choose all that apply.",
+        options: [
+          { id: "uksouth", label: "uksouth (London)" },
+          { id: "northeurope", label: "northeurope (Ireland)" },
+          { id: "westeurope", label: "westeurope (Netherlands)" },
+          { id: "eastus", label: "eastus (Virginia, United States)" },
+        ],
+        answer: ["uksouth", "northeurope", "westeurope"],
+        explanation:
+          "Lesson 4: data residency means keeping data in a stated place, and you read the requirement exactly. London, Ireland and the Netherlands are in the UK or EU. Virginia is not, so eastus is out however convenient the default is.",
+      },
+      {
+        id: "default",
+        kind: "single",
+        lesson: 1,
+        prompt: "The first draft uses eastus because it was the portal default. What is wrong with that?",
+        options: [
+          { id: "a", label: "The default was never checked against the requirements. Choose the region on purpose, because a deployed resource stays where it is created." },
+          { id: "b", label: "Nothing. The portal always picks the best region for the customer." },
+          { id: "c", label: "Regions cannot be chosen in the portal, only in the CLI." },
+          { id: "d", label: "Every region has exactly the same services, so it does not matter." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1 and lesson 4: a common mistake is leaving the default region unchecked. A regional resource lives in one region, and moving it later usually means rebuilding it, so pick early.",
+      },
+      {
+        id: "factors",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which factors should decide the primary region for this shop? Choose all that apply.",
+        options: [
+          { id: "latency", label: "Latency: distance to the UK customers" },
+          { id: "law", label: "Law: where the data is allowed to live" },
+          { id: "cost", label: "Cost: prices differ by region, and moving data between regions is charged" },
+          { id: "services", label: "Service availability: the VM sizes and services needed must exist there" },
+          { id: "alpha", label: "Which region name comes first in the alphabet" },
+        ],
+        answer: ["latency", "law", "cost", "services"],
+        explanation:
+          "Lesson 4: choosing a region is a trade-off between closeness to users, cost, services offered and where the law lets data live. The alphabet plays no part.",
+      },
+      {
+        id: "primary",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which region is the best primary choice for mostly UK customers whose data must stay in the UK or EU?",
+        options: [
+          { id: "uksouth", label: "uksouth (London)" },
+          { id: "eastus", label: "eastus (Virginia)" },
+          { id: "northeurope", label: "northeurope (Ireland)" },
+          { id: "westeurope", label: "westeurope (Netherlands)" },
+        ],
+        answer: "uksouth",
+        explanation:
+          "Lesson 4: the same case study picks uksouth for the lowest latency to UK users while meeting the residency rule. The EU regions also meet the rule, but they are further from most customers. Confirm prices and that the VM sizes you need exist there before you commit.",
+      },
+      {
+        id: "zones",
+        kind: "single",
+        lesson: 2,
+        prompt: "The draft puts both web servers in zone 1. What is the right fix to survive one data centre failing?",
+        options: [
+          { id: "a", label: "Put one web server in zone 1 and one in zone 2, behind a load balancer, and make the database survive a zone failure too." },
+          { id: "b", label: "Keep both in zone 1 and add a third server there." },
+          { id: "c", label: "Rely on the region pair to cover a zone failure." },
+          { id: "d", label: "Move the web servers to a CDN edge location." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: two copies in the same zone is not high availability. Spread the copies over different zones behind a load balancer, and remember the data layer must survive a zone failure as well.",
+      },
+      {
+        id: "outage",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Zone 1 loses power on a sale day, with the corrected layout in place. Which statements are true? Choose all that apply.",
+        options: [
+          { id: "traffic", label: "Traffic goes to the web server in zone 2 through the load balancer." },
+          { id: "region", label: "The region and the zone 2 data centre keep running, because zones are separate buildings with their own power, cooling and networking." },
+          { id: "data", label: "The database must also have a copy outside zone 1, or the shop still goes down." },
+          { id: "deleted", label: "Zone redundancy would also bring back data a staff member deleted by mistake." },
+        ],
+        answer: ["traffic", "region", "data"],
+        explanation:
+          "Lesson 2: zones are physically separate with their own power, cooling and networking, so the other zone keeps serving. Zones do not protect against deleted data or a bad deployment, which is why that last statement is wrong.",
+      },
+      {
+        id: "dr",
+        kind: "single",
+        lesson: 3,
+        prompt: "Olivia can accept hours of downtime if a whole region is lost. Which statement about disaster recovery is right?",
+        options: [
+          { id: "a", label: "Zones are inside one region, so recovering from losing a region needs a copy in a second region, such as the paired region ukwest." },
+          { id: "b", label: "Zones already cover a whole-region outage, so no second region is needed." },
+          { id: "c", label: "The paired region is used automatically, so nothing needs configuring." },
+          { id: "d", label: "A recovery plan only needs testing after a real disaster." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: treating zone redundancy as disaster recovery is a common mistake. The pair has some built-in benefits, but you still choose and configure what is copied, and you must test the failover.",
+      },
+      {
+        id: "objectives",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each of Olivia's needs to the recovery objective that measures it.",
+        columns: ["Need", "Objective"],
+        rows: [
+          { id: "downtime", label: "A few hours of downtime is acceptable", cells: [{ id: "downtime", column: "Objective" }] },
+          { id: "orders", label: "Orders from the last few minutes must not be lost", cells: [{ id: "orders", column: "Objective" }] },
+        ],
+        options: [
+          { id: "rto", label: "RTO (recovery time objective)" },
+          { id: "rpo", label: "RPO (recovery point objective)" },
+        ],
+        answer: { downtime: "rto", orders: "rpo" },
+        explanation:
+          "Lesson 3: the RTO is how long you can be down, and the RPO is how much recent data you can lose, measured in time. The plan should match this business need, because a second region costs more.",
+      },
+      {
+        id: "cdn",
+        kind: "table",
+        lesson: 5,
+        prompt: "The shop will use a content delivery network. For each kind of content, decide whether the edge should cache it.",
+        columns: ["Content", "At the edge"],
+        rows: [
+          { id: "photos", label: "Product photos that rarely change", cells: [{ id: "photos", column: "At the edge" }] },
+          { id: "basket", label: "A customer's basket and account page", cells: [{ id: "basket", column: "At the edge" }] },
+        ],
+        options: [
+          { id: "cache", label: "Cache it" },
+          { id: "nocache", label: "Do not cache it" },
+        ],
+        answer: { photos: "cache", basket: "nocache" },
+        explanation:
+          "Lesson 5: caching suits static content such as images. Pages with personal data should not be cached, or one customer could see another's content. A CDN also does not replace regions and zones, because it holds no second copy of the application.",
+      },
+      {
+        id: "policy",
+        kind: "single",
+        lesson: 4,
+        prompt: "How can the company stop someone creating resources in a region that breaks the residency rule?",
+        options: [
+          { id: "a", label: "Assign the built-in Azure Policy \"Allowed locations\", listing only the approved regions." },
+          { id: "b", label: "Ask everyone to remember the rule." },
+          { id: "c", label: "Rename the resource groups after the region." },
+          { id: "d", label: "Delete the eastus region from the subscription." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: companies enforce their region choice with policy, and the built-in Allowed locations policy blocks resources in other regions.",
+      },
+    ],
+  },
 ];
