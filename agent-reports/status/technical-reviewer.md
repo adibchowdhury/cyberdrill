@@ -1,7 +1,6 @@
-# [technical-reviewer] finished
-started: 
-updated: 2026-12-16T23:42:19Z
-task: Reviewed 7 PRs (#335, #340-#342, #344-#346)
-finished: 2026-12-16T23:42:19Z
+# [technical-reviewer] working
+started: 2026-12-17T00:40:34Z
+updated: 2026-12-17T00:40:34Z
+task: Reviewing 11 curriculum PRs (#351-#360, #341, #334, #321)
 
-- 2026-12-16T23:42:19Z Wrote 7 reviews: 6 PASS, 1 CHANGES NEEDED (#341)
+- 2026-12-17T00:40:34Z Started the run
