@@ -1,7 +1,7 @@
-# [cyber-sim] working
+# [cyber-sim] finished
 started: 2026-12-17T15:41:23Z
-updated: 2026-12-17T15:41:46Z
-task: Building Module 21 project: Segment a Flat Network
+updated: 2026-12-17T15:45:39Z
+finished: 2026-12-17T15:45:39Z
+task: Module 21 scenario lab "Segment a Flat Network" (PR #554)
 
-- 2026-12-17T15:41:23Z Started the run
-- 2026-12-17T15:41:46Z Picked module 21 (no open PR, lessons merged)
+- 2026-12-17T15:45:39Z Opened PR #554; lint, tests and build pass
