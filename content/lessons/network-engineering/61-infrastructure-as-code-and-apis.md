@@ -1,236 +1,269 @@
 # Module 61: Infrastructure as Code and APIs
 
-Typing commands into one device at a time does not scale, and it leaves no record of what was changed. Modern network teams manage devices through APIs and keep their configuration in version-controlled files. This module covers network APIs, NETCONF and RESTCONF, Ansible, Git for configurations, and automatic checks that catch drift. Addresses and device names are invented examples from private and documentation ranges. Commands are Cisco IOS XE unless marked otherwise, and support varies by platform and software version, so check your vendor's documentation.
+Typing commands into one device at a time does not scale, and it leaves no record of what was intended. Infrastructure as code treats device configuration like software: it is described in text files, stored in version control, changed through review and checked automatically. This module covers network APIs, NETCONF and RESTCONF, Ansible, Git, and continuous validation. Addresses are invented examples from private and documentation ranges (RFC 1918 and RFC 5737). Commands are Cisco IOS XE or standard Linux tools unless marked otherwise.
 
 ## Lesson 1: Network APIs
 
-A command-line interface is built for humans. An API (application programming interface) is built for programs, so it returns structured data instead of text you have to read.
+A command-line interface is built for people: it prints text that a person reads. An application programming interface (API) is built for programs: it accepts a structured request and returns structured data.
 
 ### Key ideas
-- **An API is a defined way for software to talk to a device.** The program sends a request and receives a reply in a known format, so it does not have to guess where a value sits in a screen of text.
-- **Most network APIs use JSON, XML or YAML.** These formats store data as named fields, such as an interface name and its description, which makes them easy for code to read.
-- **REST APIs use HTTP methods.** `GET` reads, `POST` creates, `PUT` replaces, `PATCH` changes part of something and `DELETE` removes it. The address is a URL that names the thing you want.
-- **Status codes tell you what happened.** `200` means success, `201` means created, `401` means you are not authenticated, `404` means the thing does not exist.
-- **Use HTTPS and real credentials.** An API can change a whole network, so protect it as strictly as SSH: encrypted transport, individual accounts or tokens, and the least privilege that does the job.
-- **Controllers expose one API for many devices.** Cloud-managed and controller-based networks let you send one request to the controller, which changes the devices for you.
+- **An API gives a program a stable way to talk to a device or controller.** Instead of scraping `show` output, the program asks for named data and receives fields it can use directly.
+- **Most network APIs use HTTP.** A REST-style API uses HTTP methods on URLs: `GET` reads, `POST` creates, `PUT` replaces, `PATCH` changes part of a resource and `DELETE` removes it. The response carries a status code such as 200 (OK), 201 (created), 401 (not authenticated), 404 (not found).
+- **Data comes as JSON or XML.** JSON is the common choice: objects in braces, lists in square brackets, keys and values. XML is used by NETCONF and by some older APIs.
+- **Devices and controllers both offer APIs.** Some devices expose an API directly. Controllers, cloud platforms and management systems expose one for the whole network.
+- **Authenticate every call.** APIs use a username and password, a token or a certificate. Always send them over HTTPS, and never put credentials in a script that is stored in version control.
+- **Structured data beats parsed text.** A field name does not change when the output layout changes with a software release.
 
 ### In practice
-A request to read one interface through a REST-style API, shown with `curl` (the address is a documentation address, and the token is a placeholder):
+Reading data from a REST API with `curl` (a documentation address and an invented token):
 
 ```bash
 curl -s -H "Accept: application/json" \
      -H "Authorization: Bearer $API_TOKEN" \
-     https://192.0.2.10/api/v1/interfaces/GigabitEthernet1
+     https://192.0.2.10/api/v1/devices/sw-a1
 ```
-
-The reply is data a script can use directly:
 
 ```json
 {
-  "name": "GigabitEthernet1",
-  "description": "Uplink to CORE-1",
-  "enabled": true
+  "hostname": "sw-a1",
+  "model": "example-48p",
+  "mgmt_ip": "10.0.99.11",
+  "uptime_seconds": 864000
 }
 ```
 
-Never put a real token in a script you share or store in version control. Read it from an environment variable or a secrets store.
+The same call in Python with the `requests` library:
+
+```python
+import os
+import requests
+
+resp = requests.get(
+    "https://192.0.2.10/api/v1/devices/sw-a1",
+    headers={"Authorization": f"Bearer {os.environ['API_TOKEN']}"},
+    timeout=10,
+)
+resp.raise_for_status()
+print(resp.json()["hostname"])
+```
+
+The token comes from an environment variable, the call has a timeout, and `raise_for_status()` turns an HTTP error into an exception instead of silently continuing.
 
 ### Common mistakes
-- Sending credentials over plain HTTP.
-- Hard-coding passwords or tokens in scripts.
-- Assuming every platform supports the same API. Check the vendor's documentation.
-- Ignoring the status code and assuming the change worked.
+- Turning off certificate checking to make an error go away, instead of installing the right certificate.
+- Hard-coding credentials in a script.
+- Making a call with no timeout, so one unreachable device stops a whole run.
+- Assuming a `PUT` changes one field; it replaces the resource.
 
 ### Key terms
-- **API**: a defined interface for programs to talk to software or a device.
-- **REST**: a style of API that uses HTTP methods and URLs.
-- **JSON**: a text format for structured data using names and values.
-- **Token**: a secret value that proves who is making a request.
+- **API**: a defined way for one program to request data or actions from another.
+- **REST**: a style of API that uses HTTP methods on resource URLs.
+- **JSON**: a text format for structured data made of objects, lists, strings and numbers.
+- **Token**: a secret value that proves who is calling.
 
 ## Lesson 2: NETCONF and RESTCONF
 
-NETCONF and RESTCONF are standard protocols for configuring devices. Both work with data models written in YANG, so the same model can describe a setting on different devices.
+NETCONF and RESTCONF are standard protocols for configuring and reading devices. Both work with data models written in YANG, so the same structured model can describe a configuration on different devices.
 
 ### Key ideas
-- **YANG is the language of the data model.** It defines which settings and status values a device has and what type each one is (RFC 7950). A model is organised as a tree.
-- **NETCONF is defined in RFC 6241.** It sends XML messages and normally runs over SSH, on TCP port 830 by default (RFC 6242).
-- **NETCONF has datastores and transactions.** You can edit a candidate configuration and commit it on devices that support that feature, and a failed edit does not leave a half-applied change.
-- **RESTCONF is defined in RFC 8040.** It offers a REST-style interface to the same YANG data over HTTPS, using `GET`, `POST`, `PUT`, `PATCH` and `DELETE`, with JSON or XML.
-- **Choose by need.** NETCONF suits transactional changes and automation tools. RESTCONF suits quick reads and simple scripts that already speak HTTP.
-- **Models differ by source.** Standard models (such as those from the IETF and OpenConfig) aim to work across vendors. Native vendor models cover every feature on that vendor's devices.
+- **YANG describes the data.** YANG (RFC 7950) is a modelling language that defines the structure of configuration and state: which containers, lists and fields exist, and their types. Standard models come from the IETF and OpenConfig, and vendors publish their own.
+- **NETCONF (RFC 6241) uses XML over SSH.** It runs as an SSH subsystem, on TCP port 830 by default (RFC 6242). Its main operations are `get` (state and configuration), `get-config`, `edit-config`, `lock` and `unlock`, `commit` and `close-session`.
+- **NETCONF works with datastores.** The `running` datastore holds the active configuration. Some devices also offer a `candidate` datastore: you stage changes there, then `commit`, so a set of changes applies together or not at all.
+- **RESTCONF (RFC 8040) maps the same models to HTTP.** It uses HTTPS with JSON or XML, and the usual methods `GET`, `POST`, `PUT`, `PATCH` and `DELETE`. Its data lives under the `/restconf/data` path.
+- **Choose by the job.** NETCONF suits transactional changes with locks and commits. RESTCONF suits simple reads and small changes from scripts and web tools.
+- **Support depends on the platform.** Check that the device software supports the protocol and the models you need before you design around it.
 
 ### In practice
-On a Cisco IOS XE device, NETCONF and RESTCONF are turned on in configuration mode:
+Turning on both on a Cisco IOS XE device (RESTCONF needs the HTTPS server and an authenticated user):
 
 ```text
-configure terminal
+conf t
  netconf-yang
  restconf
  ip http secure-server
+ ip http authentication local
 end
 ```
 
-Then a RESTCONF `GET` reads an interface using the standard `ietf-interfaces` model:
+Reading one interface over RESTCONF, using the IETF interfaces model:
 
 ```bash
-curl -s -u "$USER:$PASS" \
-     -H "Accept: application/yang-data+json" \
-     https://192.0.2.10/restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet1
+curl -s -u "$NET_USER:$NET_PASS" \
+  -H "Accept: application/yang-data+json" \
+  https://192.0.2.20/restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet1
 ```
 
-A NETCONF session starts with an SSH connection to the NETCONF port:
+A NETCONF `get-config` request, sent inside an SSH session on port 830 after the hello exchange:
 
-```bash
-ssh -s -p 830 admin@192.0.2.10 netconf
+```xml
+<rpc message-id="101" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+  <get-config>
+    <source><running/></source>
+    <filter type="subtree">
+      <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces"/>
+    </filter>
+  </get-config>
+</rpc>
 ```
 
-In practice you use a library, such as Python's `ncclient`, instead of typing XML by hand.
+In Python, the `ncclient` library handles the session; `manager.connect(host=..., port=830, ...)` opens it and `get_config(source="running")` returns the reply.
 
 ### Common mistakes
-- Turning on NETCONF or RESTCONF and leaving them reachable from every network. Limit access with an ACL and use a management network.
-- Sending plain HTTP, or skipping certificate checks in production.
-- Confusing the data model with the protocol. The model says what can be configured; the protocol carries the request.
-- Assuming a model path that works on one platform works on another.
+- Using the wrong media type: RESTCONF expects `application/yang-data+json` or `application/yang-data+xml`.
+- Editing the running configuration of a device with no plan to save it, then losing the change on reload.
+- Forgetting to `lock` a datastore, so two tools change it at once.
+- Assuming a model path from one vendor exists on another.
 
 ### Key terms
-- **YANG**: a language that describes the data a device can be configured with and report.
-- **NETCONF**: an XML-based protocol, usually over SSH, for changing and reading device configuration.
-- **RESTCONF**: an HTTP-based protocol for the same YANG data.
-- **Datastore**: a place where configuration is stored, such as the running or candidate configuration.
+- **YANG**: the language that defines the structure of configuration and state data.
+- **Datastore**: a store of configuration, such as `running` or `candidate`.
+- **NETCONF**: an XML protocol over SSH for managing devices.
+- **RESTCONF**: an HTTP protocol that gives REST-style access to YANG data.
 
 ## Lesson 3: Ansible for networks
 
-Ansible is an automation tool that runs a plan of tasks against many devices. You describe the result you want, and Ansible connects to each device and does the work.
+Ansible is an automation tool that runs tasks on many devices from one control machine. It needs no software on the devices: for network gear it connects over SSH (or an API) and runs the commands for you.
 
 ### Key ideas
-- **It needs no agent on the device.** For network devices Ansible runs on a control machine and connects to each device over SSH, or over an API such as NETCONF.
-- **An inventory lists your devices.** It groups them (for example `switches` and `routers`) and holds connection settings and per-device variables.
-- **A playbook is a YAML file of tasks.** Each task calls a module, such as `cisco.ios.ios_config` to push configuration or `cisco.ios.ios_facts` to collect information.
-- **Modules aim to be idempotent.** Running the same task twice should leave the same result, and the second run should report no change. Check what each module does, because raw command modules are not always idempotent.
-- **Use check mode and diff first.** `--check` shows what would change without changing it, and `--diff` shows the lines affected.
-- **Keep secrets out of playbooks.** Use Ansible Vault or a secrets store for passwords.
+- **An inventory lists the devices.** It groups them (for example `switches` and `routers`) and holds variables for each group or host.
+- **A playbook is a YAML file of plays and tasks.** Each task calls a module, such as `cisco.ios.ios_config` to push configuration or `cisco.ios.ios_facts` to gather facts.
+- **Network devices use a network connection.** Set `ansible_connection=ansible.netcommon.network_cli` and `ansible_network_os=cisco.ios.ios` so Ansible connects over SSH and talks to the CLI.
+- **Modules are idempotent where possible.** Run twice, the second run changes nothing because the device already matches. Idempotence makes a playbook safe to repeat.
+- **Variables and templates separate data from logic.** Put the VLAN list or the NTP servers in variables, and write the tasks once.
+- **Check mode shows what would change.** `ansible-playbook --check --diff` reports differences without applying them, for modules that support it.
+- **Protect secrets.** Keep passwords in Ansible Vault (`ansible-vault encrypt`) or an external secrets store, not in plain text.
 
 ### In practice
-An inventory file, `inventory.yml`:
+An inventory file, `inventory.ini`, with private management addresses:
 
-```yaml
-all:
-  children:
-    switches:
-      hosts:
-        sw-a1:
-          ansible_host: 192.0.2.21
-        sw-a2:
-          ansible_host: 192.0.2.22
-      vars:
-        ansible_network_os: cisco.ios.ios
-        ansible_connection: ansible.netcommon.network_cli
-        ansible_user: automation
+```ini
+[switches]
+sw-a1 ansible_host=10.0.99.11
+sw-a2 ansible_host=10.0.99.12
+
+[switches:vars]
+ansible_connection=ansible.netcommon.network_cli
+ansible_network_os=cisco.ios.ios
+ansible_user=automation
 ```
 
 A playbook, `ntp.yml`, that makes sure two NTP servers are set:
 
 ```yaml
-- name: Standard NTP settings
+---
+- name: Standard NTP configuration
   hosts: switches
   gather_facts: false
   tasks:
-    - name: Configure NTP servers
+    - name: Set NTP servers
       cisco.ios.ios_config:
         lines:
-          - ntp server 192.0.2.123
-          - ntp server 192.0.2.124
+          - ntp server 10.0.0.1
+          - ntp server 10.0.0.2
+        save_when: modified
 ```
 
-Run it in check mode first, then for real:
+Preview first, then apply:
 
 ```bash
-ansible-playbook -i inventory.yml ntp.yml --check --diff
-ansible-playbook -i inventory.yml ntp.yml
+ansible-playbook -i inventory.ini ntp.yml --check --diff
+ansible-playbook -i inventory.ini ntp.yml
 ```
 
-The password comes from Ansible Vault or a prompt (`--ask-pass`), never from the playbook.
+The first command shows any lines that would be added. The second applies them and saves only on devices that changed.
 
 ### Common mistakes
-- Running a playbook against every device at once without testing on one.
-- Skipping `--check`, so the first sign of a mistake is an outage.
-- Writing a long list of raw commands instead of using a module built for the job.
-- Storing passwords in plain text in the inventory.
+- Running a playbook against every device at once with no test on one device first. Use `--limit sw-a1` to start small.
+- Writing tasks that are not idempotent, such as raw commands that always report a change.
+- Storing the password in the inventory file in plain text.
+- Skipping `--check`, then discovering a typo on fifty switches.
 
 ### Key terms
-- **Inventory**: the list of devices and their settings.
-- **Playbook**: a YAML file describing the tasks to run.
-- **Module**: a unit of work, such as pushing configuration or collecting facts.
-- **Idempotent**: giving the same result however many times it is run.
+- **Inventory**: the list of managed devices and their variables.
+- **Playbook**: a YAML file that describes the tasks to run on a set of hosts.
+- **Module**: a unit of work that a task calls, such as `ios_config`.
+- **Idempotent**: safe to run repeatedly, because it changes only what differs.
 
 ## Lesson 4: Version control for configurations
 
-Version control records every change to a set of files: who changed it, when, and why. For network configurations that gives you history, review and an easy way back.
+Version control records every change to a set of files: who made it, when, and why. Git is the standard tool. Configurations and playbooks stored in Git become a history you can review, compare and restore.
 
 ### Key ideas
-- **Git is the standard tool.** A repository holds your files, and each commit is a saved snapshot with a message.
-- **Store what you can rebuild from.** Keep playbooks, templates, inventory and variable files. Keep device configuration backups too, with secrets removed.
-- **Use branches for changes.** Make the change on a branch, open a pull request or merge request, and have a colleague review it before it reaches the main branch. This is the peer review from change management, built into the tool.
-- **Write meaningful commit messages.** "Add NTP server for site B (CHG-1042)" is useful in a year; "update" is not.
-- **The repository is the source of truth.** Changes happen through the repository, and the devices follow. A change made by hand on a device is drift (see the next lesson).
-- **Protect the repository.** Limit who can approve merges, and never commit passwords, keys or SNMP communities. A secret that was committed stays in the history, so change it.
-- **Tags mark known-good states.** A tag such as `2026-12-release` lets you return to a version that worked.
+- **A repository holds the files and their history.** Each saved change is a commit with an author, a time and a message.
+- **Commit small, with clear messages.** "Add VLAN 30 to access switches (ticket CHG-1042)" is useful in a year. "Updates" is not.
+- **Branches separate work.** Make changes on a branch, then merge to the main branch only after review. The main branch then always matches the intended network.
+- **Review catches mistakes.** A pull request (or merge request) shows the exact difference. A second person reads it before it is merged, which fits the change process from Module 59.
+- **History makes rollback easy.** `git revert` creates a commit that undoes an earlier one, and `git log` shows when a line changed.
+- **Keep secrets out.** A repository keeps history forever. A password committed once must be treated as exposed and changed. Use a `.gitignore` file and a secrets store.
+- **Treat Git as the source of truth.** If the device differs from the repository, the repository is the intended state and the difference is drift.
 
 ### In practice
-A change from start to finish:
+Starting a repository and making a reviewed change:
 
 ```bash
-git switch -c add-site-b-ntp
-# edit group_vars/switches.yml
+git init net-configs
+cd net-configs
+git add inventory.ini ntp.yml
+git commit -m "Add NTP playbook for access switches"
+
+git switch -c add-ntp-server-3
+# edit ntp.yml to add a third server
 git diff
-git add group_vars/switches.yml
-git commit -m "Add NTP server 192.0.2.124 for site B (CHG-1042)"
-git push -u origin add-site-b-ntp
+git commit -am "Add third NTP server 10.0.0.3 (CHG-1043)"
+git push -u origin add-ntp-server-3
 ```
 
-After review the branch is merged. To see who changed a line and why, or to undo a change:
+The pull request for `add-ntp-server-3` shows one added line. A reviewer approves it, it merges, and the pipeline applies it. To see the history of one file:
 
 ```bash
-git log --oneline -- group_vars/switches.yml
-git blame group_vars/switches.yml
-git revert <commit-id>
+git log --oneline -- ntp.yml
 ```
 
-`git revert` adds a new commit that reverses an earlier one, so the history stays honest.
+A simple layout keeps things findable: `inventory/`, `group_vars/`, `playbooks/`, `templates/` and `README.md`.
 
 ### Common mistakes
-- Committing secrets, then deleting them in a later commit. They are still in the history.
-- Working directly on the main branch with no review.
-- Making a change on a device by hand and never updating the repository.
-- Writing commit messages that say nothing.
+- Committing passwords, private keys or SNMP community strings.
+- Making changes directly on devices and never updating the repository, so the repository is wrong.
+- Committing large unrelated changes together, which cannot be reviewed or reverted cleanly.
+- Working straight on the main branch with no review.
 
 ### Key terms
-- **Repository**: a project folder with its full change history.
-- **Commit**: a saved snapshot of changes with a message.
-- **Branch**: a separate line of work that can be reviewed and merged.
-- **Source of truth**: the record the live network is meant to match.
+- **Commit**: a saved set of changes with a message.
+- **Branch**: a separate line of work that can be merged later.
+- **Pull request**: a request to merge a branch, with a review of the difference.
+- **Drift**: a device configuration that no longer matches the intended one.
 
 ## Lesson 5: Continuous validation
 
-Configuration drifts: someone makes a quick fix on a device, a replacement is set up slightly differently, or a change is applied to nine switches out of ten. Continuous validation checks automatically, before and after changes, that the network is what the code says it should be.
+Writing a configuration as code only helps if it is checked. Continuous validation runs automatic tests every time something changes, and again on a schedule, so errors are found before and after a change rather than by users.
 
 ### Key ideas
-- **Drift is a difference between intended and actual.** The intended state is in the repository. The actual state is read from the devices.
-- **Check before you deploy.** Automated tests on a pull request can check that files are valid YAML, that templates produce valid configuration and that rules such as "every switch has an NTP server" are met.
-- **Test on a copy first.** A lab or virtual network lets you try a change where a mistake costs nothing.
-- **Check after you deploy.** Compare the device's state with what you expected: is the interface up, is the neighbour present, does the route exist? Do this as part of the change, then keep running it on a schedule.
-- **Pipelines run the checks for you.** A CI/CD pipeline runs your tests on each pull request and can deploy to a lab, then to production, with a person approving the last step.
-- **Alert on drift, then decide.** Either the device is wrong and gets corrected, or the code is wrong and gets updated. Never ignore the difference.
-- **Keep the rollback ready.** Automation makes a mistake spread faster, so deploy to a few devices first and keep a way back (see change management).
+- **Test before the change.** On every pull request a pipeline can run checks in order: file syntax (`yamllint`), playbook syntax (`ansible-playbook --syntax-check`), a style check (`ansible-lint`) and a dry run with `--check --diff`.
+- **Test after the change.** Confirm the result on the device: the neighbour is up, the route is present, the service answers. A change that applied but broke traffic is a failed change.
+- **Test on a lab first.** A virtual or lab copy of the network lets the pipeline apply the change somewhere harmless. Promote it to production only if the tests pass.
+- **Detect drift on a schedule.** Run a check-mode job regularly. Any reported change means a device was altered outside the process, which is what the repository exists to prevent.
+- **Keep the rollback ready.** Store the previous known-good configuration, and write the rollback step before the change, as Module 59 teaches.
+- **Make results visible.** A failed pipeline should stop the merge or the rollout and tell a person.
+- **Start small.** A few reliable checks that people trust are worth more than a large suite that is ignored.
 
 ### In practice
-Compare a device with its stored configuration, using the check mode and diff from earlier:
+A minimal pipeline definition in the style of GitHub Actions, `.github/workflows/validate.yml`:
 
-```bash
-ansible-playbook -i inventory.yml ntp.yml --check --diff
+```yaml
+name: validate-network
+on: [pull_request]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install ansible ansible-lint yamllint
+      - run: yamllint .
+      - run: ansible-playbook -i inventory.ini ntp.yml --syntax-check
+      - run: ansible-lint
 ```
 
-If the output shows changes, the device has drifted from the code. A simple post-change check with `ios_command` confirms what you expect:
+After a change, a post-check playbook can confirm the result:
 
 ```yaml
 - name: Verify NTP is synchronised
@@ -240,21 +273,16 @@ If the output shows changes, the device has drifted from the code. A simple post
   failed_when: "'Clock is synchronized' not in ntp.stdout[0]"
 ```
 
-A pipeline might run, on every pull request:
-
-1. Lint the YAML and templates.
-2. Deploy to a lab or virtual network.
-3. Run the post-change checks.
-4. Report pass or fail on the pull request.
+A nightly drift job runs `ansible-playbook -i inventory.ini ntp.yml --check --diff`. If the output shows changes, a person investigates why a device differs from the repository.
 
 ### Common mistakes
-- Automating deployment but not validation, so errors are found by users.
-- Running checks only once, so drift returns unnoticed.
-- Pushing straight to every production device.
-- Letting engineers keep changing devices by hand, which makes the repository wrong.
+- Checking only syntax, so a valid but wrong configuration still passes.
+- Never testing the rollback.
+- Letting the pipeline fail for weeks until nobody reads it.
+- Applying changes to every device at once with no staged rollout.
 
 ### Key terms
-- **Configuration drift**: devices differing from their intended configuration.
-- **Validation**: automatic checks that the network matches what is intended.
-- **CI/CD pipeline**: automation that tests and deploys changes when they are proposed.
-- **Intended state**: how the network should be, as recorded in the repository.
+- **Pipeline**: an automatic series of checks and steps that runs when code changes.
+- **Linting**: automatic checking of files for errors and bad style.
+- **Drift detection**: a scheduled comparison of devices against the intended configuration.
+- **Post-change validation**: tests that confirm the network works after a change.
