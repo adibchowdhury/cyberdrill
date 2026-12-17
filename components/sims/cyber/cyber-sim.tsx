@@ -6,7 +6,8 @@ import { Check, Circle, Flag, RotateCcw } from "lucide-react";
 import { lessonHref } from "@/lib/path/data";
 import { applyAction } from "@/lib/sims/cyber/engine";
 import { createBrowserStore } from "@/lib/sims/cyber/persistence";
-import { findCyberProject, findDownloadProject } from "@/lib/sims/cyber/projects";
+import { findAccessProject, findCyberProject, findDownloadProject } from "@/lib/sims/cyber/projects";
+import { AccessWorkbench } from "./access-sim";
 import { DownloadWorkbench } from "./download-sim";
 import type { CyberAction, CyberProject, CyberState, ToolId } from "@/lib/sims/cyber/types";
 import type { SimulatorProps } from "@/lib/sims/registry";
@@ -29,6 +30,8 @@ const primary = "rounded bg-primary px-3 py-1.5 text-sm font-medium text-on-acce
 export function CyberSimulator({ path, phase, module, project, title, eyebrow, backHref }: SimulatorProps) {
   const download = findDownloadProject(path, phase, module, project);
   if (download) return <DownloadWorkbench definition={download} title={title} eyebrow={eyebrow} backHref={backHref} />;
+  const access = findAccessProject(path, phase, module, project);
+  if (access) return <AccessWorkbench definition={access} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const definition = findCyberProject(path, phase, module, project);
   if (!definition) return null;
   return <Workbench definition={definition} title={title} eyebrow={eyebrow} backHref={backHref} />;
