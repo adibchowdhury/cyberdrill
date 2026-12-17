@@ -17,6 +17,7 @@ import { createWorkstationPolicyServer } from "./machines/workstation-policy-ser
 import { createPrintFileServer } from "./machines/print-file-server";
 import { createPrintServer } from "./machines/print-server";
 import { createCertificateServer } from "./machines/certificate-server";
+import { createRdsServer } from "./machines/rds-server";
 import { createTimeDriftDc } from "./machines/time-drift-dc";
 import { effectiveAccess } from "./sharing";
 import { createInventoryServer } from "./machines/inventory-server";
@@ -5328,4 +5329,156 @@ test("install project: installing to a small partition, or without Pro, does not
 void Promise.all(pending).then(() => {
   if (process.exitCode) process.exit(process.exitCode);
   console.log(`${passed} tests passed`);
+});
+
+const RD_PROJECT = ["windows-administration", "windows-server-infrastructure", "remote-desktop-services", "give-remote-staff-a-desktop"] as const;
+
+function rdTasks(state: MachineState) {
+  return taskStates(findSimProject(...RD_PROJECT)!, state);
+}
+
+const RD_DEPLOY = "New-RDSessionDeployment -ConnectionBroker HQ-RDS01.harborline.local -WebAccessServer HQ-RDS01.harborline.local -SessionHost HQ-RDS01.harborline.local";
+const RD_COLLECTION = "New-RDSessionCollection -CollectionName RemoteDesktops -SessionHost HQ-RDS01.harborline.local -ConnectionBroker HQ-RDS01.harborline.local";
+const RD_GROUP = "Set-RDSessionCollectionConfiguration -CollectionName RemoteDesktops -UserGroup HARBORLINE\\RemoteStaff";
+const RD_GATEWAY = "Add-RDServer -Server HQ-GW01.harborline.local -Role RDS-GATEWAY -ConnectionBroker HQ-RDS01.harborline.local -GatewayExternalFqdn rds.harborline.com";
+const RD_GWCONFIG = "Set-RDDeploymentGatewayConfiguration -GatewayMode Custom -GatewayExternalFqdn rds.harborline.com -LogonMethod Password -UseCachedCredentials $true -BypassLocal $false -Force";
+const RD_CERT = "Set-RDCertificate -Role RDGateway -ImportPath C:\\Certs\\rds.harborline.com.pfx -Password (ConvertTo-SecureString 'x' -AsPlainText -Force) -ConnectionBroker HQ-RDS01.harborline.local -Force";
+const RD_LICROLE = "Add-RDServer -Server HQ-RDS01.harborline.local -Role RDS-LICENSING -ConnectionBroker HQ-RDS01.harborline.local";
+const RD_LICENSE = "Set-RDLicenseConfiguration -LicenseServer HQ-RDS01.harborline.local -Mode PerUser -ConnectionBroker HQ-RDS01.harborline.local -Force";
+const RD_TEST = "Test-NetConnection rds.harborline.com -Port 443";
+const RD_ALL = [RD_DEPLOY, RD_COLLECTION, RD_GROUP, RD_GATEWAY, RD_GWCONFIG, RD_CERT, RD_LICROLE, RD_LICENSE];
+
+test("the RDS project starts with nothing done on HQ-RDS01", () => {
+  const state = createRdsServer();
+  assert.equal(state.hostname, "HQ-RDS01");
+  assert.deepEqual(rdTasks(state), { deploy: false, collection: false, gateway: false, licensing: false, test: false });
+  assert.equal(findSimProject(...RD_PROJECT)?.machine.id, "rds-server");
+  assert.match(run(state, "ps", "Get-RDServer").text, /no Remote Desktop deployment/);
+});
+
+test("a learner who finishes the RDS project passes every task", () => {
+  const done = runLines(createRdsServer(), [...RD_ALL, RD_TEST]);
+  assert.deepEqual(rdTasks(done), { deploy: true, collection: true, gateway: true, licensing: true, test: true });
+  assert.match(run(done, "ps", "Get-RDServer").text, /Roles\s+: \{RDS-GATEWAY\}/);
+  assert.match(run(done, "ps", "Get-RDLicenseConfiguration").text, /Mode\s+: PerUser/);
+  assert.match(run(done, "ps", "Get-RDDeploymentGatewayConfiguration").text, /GatewayExternalFqdn\s+: rds\.harborline\.com/);
+  assert.match(run(done, "ps", "Get-RDSessionCollectionConfiguration -CollectionName RemoteDesktops -UserGroup").text, /\{HARBORLINE\\RemoteStaff\}/);
+});
+
+test("New-RDSessionDeployment needs every parameter, full names and known servers, and runs once", () => {
+  const state = createRdsServer();
+  assert.match(run(state, "ps", "New-RDSessionDeployment -WebAccessServer HQ-RDS01.harborline.local -SessionHost HQ-RDS01.harborline.local").text, /Missing an argument for parameter 'ConnectionBroker'/);
+  assert.match(run(state, "ps", RD_DEPLOY.replace(/HQ-RDS01\.harborline\.local/g, "HQ-RDS01")).text, /fully qualified/);
+  assert.match(run(state, "ps", RD_DEPLOY.replace("-SessionHost HQ-RDS01.harborline.local", "-SessionHost HQ-NOPE.harborline.local")).text, /could not be reached/);
+  const deployed = run(state, "ps", RD_DEPLOY);
+  assert.equal(deployed.text.trim(), "");
+  assert.match(run(deployed.state, "ps", RD_DEPLOY).text, /already exists/);
+  assert.match(run(deployed.state, "ps", "Get-RDServer").text, /Roles\s+: \{RDS-CONNECTION-BROKER, RDS-WEB-ACCESS, RDS-RD-SERVER\}/);
+  assert.equal(rdTasks(deployed.state).deploy, true);
+});
+
+test("putting the broker or session host on the wrong server does not finish the deploy task", () => {
+  const gw = runLines(createRdsServer(), [RD_DEPLOY.replace(/-SessionHost HQ-RDS01/, "-SessionHost HQ-GW01")]);
+  assert.equal(rdTasks(gw).deploy, false);
+  const wrongBroker = runLines(createRdsServer(), [RD_DEPLOY.replace("-ConnectionBroker HQ-RDS01", "-ConnectionBroker HQ-GW01")]);
+  assert.equal(rdTasks(wrongBroker).deploy, false);
+});
+
+test("RDS cmdlets other than New-RDSessionDeployment refuse to run without a deployment", () => {
+  const state = createRdsServer();
+  for (const line of [RD_COLLECTION, RD_GATEWAY, RD_LICENSE, RD_CERT]) assert.match(run(state, "ps", line).text, /no Remote Desktop deployment/);
+});
+
+test("a session collection needs a session host in the deployment and starts open to Domain Users", () => {
+  const deployed = runLines(createRdsServer(), [RD_DEPLOY]);
+  assert.match(run(deployed, "ps", RD_COLLECTION.replace("HQ-RDS01.harborline.local -Conn", "HQ-GW01.harborline.local -Conn")).text, /not a Remote Desktop Session Host/);
+  assert.match(run(deployed, "ps", "New-RDSessionCollection -CollectionName X -SessionHost HQ-RDS01.harborline.local").text, /ConnectionBroker/);
+  const made = runLines(deployed, [RD_COLLECTION]);
+  assert.match(run(made, "ps", RD_COLLECTION).text, /already exists/);
+  assert.match(run(made, "ps", "Get-RDSessionCollection").text, /CollectionName\s+: RemoteDesktops/);
+  assert.match(run(made, "ps", "Get-RDSessionCollectionConfiguration -CollectionName RemoteDesktops").text, /HARBORLINE\\Domain Users/);
+  assert.equal(rdTasks(made).collection, false);
+});
+
+test("only the RemoteStaff group finishes the collection task, and the group name must be DOMAIN\\Group and exist", () => {
+  const made = runLines(createRdsServer(), [RD_DEPLOY, RD_COLLECTION]);
+  assert.match(run(made, "ps", RD_GROUP.replace("HARBORLINE\\RemoteStaff", "RemoteStaff")).text, /DOMAIN\\GroupName/);
+  assert.match(run(made, "ps", RD_GROUP.replace("RemoteStaff", "Nobody")).text, /was not found in Active Directory/);
+  assert.match(run(made, "ps", RD_GROUP.replace("RemoteDesktops", "Nope")).text, /does not exist/);
+  assert.equal(rdTasks(runLines(made, [RD_GROUP.replace("RemoteStaff", "Finance")])).collection, false);
+  assert.equal(rdTasks(runLines(made, [RD_GROUP.replace("RemoteStaff", "'Domain Users'")])).collection, false);
+  assert.equal(rdTasks(runLines(made, [RD_GROUP])).collection, true);
+  const both = runLines(made, [RD_GROUP.replace("HARBORLINE\\RemoteStaff", "HARBORLINE\\RemoteStaff,HARBORLINE\\Finance")]);
+  assert.equal(rdTasks(both).collection, false);
+});
+
+test("Add-RDServer needs the external name for a gateway, a valid role and refuses duplicates", () => {
+  const deployed = runLines(createRdsServer(), [RD_DEPLOY]);
+  assert.match(run(deployed, "ps", RD_GATEWAY.replace(" -GatewayExternalFqdn rds.harborline.com", "")).text, /GatewayExternalFqdn parameter is required/);
+  assert.match(run(deployed, "ps", "Add-RDServer -Server HQ-GW01.harborline.local -Role Bogus").text, /does not belong to the set/);
+  assert.match(run(deployed, "ps", "Add-RDServer -Server HQ-GW01.harborline.local -Role RDS-RD-SERVER -GatewayExternalFqdn x.example.com").text, /RDS-GATEWAY role only/);
+  assert.match(run(deployed, "ps", "Add-RDServer -Server HQ-RDS01.harborline.local -Role RDS-WEB-ACCESS").text, /already has the role/);
+  const added = runLines(deployed, [RD_GATEWAY]);
+  assert.match(run(added, "ps", RD_GATEWAY).text, /already has the role RDS-GATEWAY/);
+  assert.match(run(added, "ps", "Get-RDServer").text, /HQ-GW01\.harborline\.local\s*\r?\n?Roles\s+: \{RDS-GATEWAY\}/);
+});
+
+test("the gateway task needs Custom mode, the public name and the external certificate", () => {
+  const added = runLines(createRdsServer(), [RD_DEPLOY, RD_GATEWAY]);
+  assert.equal(rdTasks(added).gateway, false);
+  const configured = runLines(added, [RD_GWCONFIG]);
+  assert.equal(rdTasks(configured).gateway, false);
+  const internal = runLines(configured, ["Set-RDCertificate -Role RDGateway -Thumbprint A83E55D1074B9C62F0E1D7A4B35C8E9926D01F7B -Force"]);
+  assert.equal(rdTasks(internal).gateway, false);
+  const external = runLines(configured, ["Set-RDCertificate -Role RDGateway -Thumbprint 6b1f0c2a9d44e8a7c3150f9b72d86e4a1c0f5d33 -Force"]);
+  assert.equal(rdTasks(external).gateway, true);
+  assert.match(run(external, "ps", "Get-RDCertificate").text, /Role\s+: RDGateway\s*\r?\n?Level\s+: Trusted\s*\r?\n?Subject\s+: rds\.harborline\.com/);
+  const wrongName = runLines(external, ["Set-RDDeploymentGatewayConfiguration -GatewayMode Custom -GatewayExternalFqdn gw.harborline.com -Force"]);
+  assert.equal(rdTasks(wrongName).gateway, false);
+  assert.equal(rdTasks(runLines(external, ["Set-RDDeploymentGatewayConfiguration -GatewayMode DoNotUse"])).gateway, false);
+});
+
+test("Set-RDCertificate and Set-RDDeploymentGatewayConfiguration validate their input", () => {
+  const added = runLines(createRdsServer(), [RD_DEPLOY]);
+  assert.match(run(added, "ps", "Set-RDCertificate -Role RDGateway -Thumbprint 6B1F0C2A9D44E8A7C3150F9B72D86E4A1C0F5D33").text, /no RD Gateway server/);
+  const gateway = runLines(added, [RD_GATEWAY]);
+  assert.match(run(gateway, "ps", "Set-RDCertificate -Role Bogus -Thumbprint 1").text, /does not belong to the set/);
+  assert.match(run(gateway, "ps", "Set-RDCertificate -Role RDGateway -Thumbprint 0000").text, /No certificate with the thumbprint/);
+  assert.match(run(gateway, "ps", "Set-RDCertificate -Role RDGateway -ImportPath C:\\Certs\\rds.harborline.com.pfx").text, /Missing an argument for parameter 'Password'/);
+  assert.match(run(gateway, "ps", "Set-RDCertificate -Role RDGateway -ImportPath C:\\Certs\\other.pfx -Password x").text, /Cannot find the certificate file/);
+  assert.match(run(gateway, "ps", "Set-RDCertificate -Role RDGateway").text, /Specify the certificate/);
+  assert.match(run(gateway, "ps", "Set-RDDeploymentGatewayConfiguration -GatewayMode Custom").text, /GatewayExternalFqdn is required/);
+  assert.match(run(gateway, "ps", "Set-RDDeploymentGatewayConfiguration -GatewayMode Bogus").text, /does not belong to the set/);
+  assert.match(run(added, "ps", "Set-RDDeploymentGatewayConfiguration -GatewayMode Custom -GatewayExternalFqdn rds.harborline.com").text, /no RD Gateway server/);
+});
+
+test("licensing needs the license role first, and per-device mode does not finish the task", () => {
+  const deployed = runLines(createRdsServer(), [RD_DEPLOY]);
+  assert.match(run(deployed, "ps", RD_LICENSE).text, /not a Remote Desktop license server/);
+  const role = runLines(deployed, [RD_LICROLE]);
+  assert.match(run(role, "ps", RD_LICENSE.replace("PerUser", "Bogus")).text, /does not belong to the set/);
+  assert.equal(rdTasks(runLines(role, [RD_LICENSE.replace("PerUser", "PerDevice")])).licensing, false);
+  assert.equal(rdTasks(role).licensing, false);
+  assert.equal(rdTasks(runLines(role, [RD_LICENSE])).licensing, true);
+  assert.match(run(createRdsServer(), "ps", "Get-RDLicenseConfiguration").text, /no Remote Desktop deployment/);
+});
+
+test("Test-NetConnection to the gateway fails until the certificate and Custom mode are set, then finishes the test task", () => {
+  const added = runLines(createRdsServer(), [RD_DEPLOY, RD_GATEWAY]);
+  const early = run(added, "ps", RD_TEST);
+  assert.match(early.text, /TcpTestSucceeded : False/);
+  assert.match(early.text, /WARNING: TCP connect/);
+  assert.equal(rdTasks(early.state).test, false);
+  const wrongCert = run(runLines(added, [RD_GWCONFIG, "Set-RDCertificate -Role RDGateway -Thumbprint A83E55D1074B9C62F0E1D7A4B35C8E9926D01F7B"]), "ps", RD_TEST);
+  assert.match(wrongCert.text, /not from a public certificate authority/);
+  assert.equal(rdTasks(wrongCert.state).test, false);
+  const ready = run(runLines(added, [RD_GWCONFIG, RD_CERT]), "ps", RD_TEST);
+  assert.match(ready.text, /TcpTestSucceeded : True/);
+  assert.equal(rdTasks(ready.state).test, true);
+});
+
+test("Test-NetConnection to other targets is left to the rest of the shell", () => {
+  const state = runLines(createRdsServer(), [RD_DEPLOY, RD_GATEWAY]);
+  assert.doesNotMatch(run(state, "ps", "Test-NetConnection rds.harborline.com -Port 80").text, /TcpTestSucceeded/);
+  assert.equal(rdTasks(run(state, "ps", "Test-NetConnection somewhere.example.com -Port 443").state).test, false);
 });

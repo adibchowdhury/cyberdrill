@@ -30,6 +30,7 @@ import { standardizeWorkstationsWithGroupPolicy } from "./standardize-workstatio
 import { fixNameResolutionAcrossTheCompany } from "./fix-name-resolution-across-the-company";
 import { issueCertificatesForInternalServices } from "./issue-certificates-for-internal-services";
 import { setUpDhcpForANewFloor } from "./set-up-dhcp-for-a-new-floor";
+import { giveRemoteStaffADesktop } from "./give-remote-staff-a-desktop";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
@@ -65,6 +66,7 @@ const projects: SimProject[] = [
   fixTimeDriftBreakingLogons,
   manageServersWithoutLeavingYourDesk,
   prepareAServerForItsNewRoles,
+  giveRemoteStaffADesktop,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

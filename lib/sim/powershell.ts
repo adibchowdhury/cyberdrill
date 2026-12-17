@@ -2,6 +2,7 @@ import { topologyStatement } from "./adtopology";
 import { clockOffset, restartTimeService, timeStatement } from "./timesync";
 import { dhcpStatement } from "./dhcp";
 import { pkiStatement } from "./pki";
+import { rdsStatement } from "./rds";
 import { fileServicesStatement } from "./fileservices";
 import { dnsStatement } from "./dns";
 import { groupPolicyStatement } from "./grouppolicy";
@@ -261,6 +262,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.fileServices) {
     const served = fileServicesStatement(state, statement);
     if (served) return { state: served.state, cwd: ctx.cwd, lines: served.lines, actions: [], confirm: served.confirm };
+  }
+  if (state.rds) {
+    const remote = rdsStatement(state, statement);
+    if (remote) return { state: remote.state, cwd: ctx.cwd, lines: remote.lines, actions: [] };
   }
   if (state.pki) {
     const issued = pkiStatement(state, statement, ctx.now.toISOString());
