@@ -111,7 +111,7 @@
             "slug": "stand-up-a-training-lab-vm",
             "title": "Stand Up a Training Lab VM",
             "scenario": "A new hire needs a disposable Linux machine to practise on. Build it, patch it and take a clean snapshot.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
