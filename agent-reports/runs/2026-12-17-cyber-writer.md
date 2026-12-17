@@ -18,5 +18,5 @@ finished: 2026-12-17T01:25:58Z
 started: 2026-12-17T02:20:55Z
 finished: 2026-12-17T02:25:58Z
 - Module 35 Alert Triage and the SOC Workflow: PR #382
-- Module 36 Threat Hunting Basics: branch agent/cyber-writer/cyber-36-threat-hunting-basics
+- Module 36 Threat Hunting Basics: PR #384
 - Curriculum already merged; no feedback, requests or ideas pending. Stopped at two tasks.
