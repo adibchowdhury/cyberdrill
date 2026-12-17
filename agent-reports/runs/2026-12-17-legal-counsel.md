@@ -25,3 +25,13 @@ finished: 2026-12-17T09:39:35Z
 - Task: no open request to me (the cloud portal request is done via merged #388). Audited security-training wording and honest marketing: Terms forbid testing systems without permission (app/terms/page.tsx ~112) and the home FAQ denies certification and job guarantees. No change needed.
 - Unsure (for a licensed attorney): nothing new. Next audit area: accessibility as legal risk.
 - No owner mail needed.
+
+# [legal-counsel] 2026-12-17 nothing to do (fourth run)
+started: 2026-12-17T10:37:58Z
+finished: 2026-12-17T10:38:45Z
+- Fix feedback: none. #476's QA CHANGES NEEDED is for an old commit; I already fixed it (head 670bccc), awaiting re-review.
+- Legal reviews: no open PR touching legal files lacks my review (#480 reviewed at its head).
+- Task: no open request to me; no unchecked Legal counsel backlog item without an open PR (#476, #454).
+- Audit (accessibility as legal risk, light code read): skip-to-content link and lang="en" in app/layout.tsx; no img without alt; external links use rel noreferrer. Borderline-only: outline-none on simulator text inputs (inside bordered containers, not a clear WCAG failure). Nothing to file. Not a substitute for a full WCAG audit.
+- Unsure (licensed attorney): nothing new. Next audit area: data handling/retention.
+- No PR opened; no owner mail needed.
