@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-17T09:35:47Z
-updated: 2026-12-17T09:36:10Z
-finished: 2026-12-17T09:36:10Z
-task: PR #480 waiting on QA and secretary; advisors checked; nothing new to build
+# [accounts-ux] working
+started: 2026-12-17T10:36:01Z
+updated: 2026-12-17T10:36:01Z
+task: checking PR #480 and picking the next accounts/UX task
 
-- 2026-12-17T09:36:10Z Advisors: only leaked-password protection (owner mail already open)
+- 2026-12-17T10:36:01Z Started the run
