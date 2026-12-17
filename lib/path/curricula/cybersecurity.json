@@ -2105,7 +2105,7 @@
             "slug": "prepare-for-a-traffic-flood",
             "title": "Prepare for a Traffic Flood",
             "scenario": "The website was slow during a sale. Plan defences against floods of traffic and bad bot activity.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
