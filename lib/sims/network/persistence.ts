@@ -54,6 +54,13 @@ export function acceptSavedNetwork(value: unknown): MachineState | null {
     if (typeof nat.hits !== "number" || typeof nat.misses !== "number" || typeof nat.nextPort !== "number" || !Array.isArray(state.history["gw1"])) return null;
     return { ...state, lab: "nat", findings: {}, layersArp: [], addresses: {} };
   }
+  if (state.lab === "mgmt") {
+    const mgmt = state.mgmt;
+    if (!mgmt || typeof mgmt !== "object" || typeof mgmt.elapsed !== "number" || !mgmt.tz || typeof mgmt.tz.name !== "string" || typeof mgmt.tz.hours !== "number") return null;
+    if (!Array.isArray(mgmt.ntpServers) || !Array.isArray(mgmt.logHosts) || !Array.isArray(mgmt.buffer) || !Array.isArray(mgmt.server) || !Array.isArray(mgmt.checks)) return null;
+    if (typeof mgmt.trap !== "number" || typeof mgmt.timestamps !== "string" || typeof mgmt.corrected !== "boolean" || !Array.isArray(state.history["rtr1"])) return null;
+    return { ...state, lab: "mgmt", findings: {}, layersArp: [], addresses: {} };
+  }
   if (!Array.isArray(state.history.sw1)) return null;
   const lab = state.lab === "layers" ? "layers" : "slow-flat";
   return { ...state, lab, addresses: {}, findings: state.findings && typeof state.findings === "object" ? state.findings : {}, layersArp: Array.isArray(state.layersArp) ? state.layersArp : [] };
