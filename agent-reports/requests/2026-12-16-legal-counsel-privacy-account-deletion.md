@@ -1,7 +1,7 @@
 # Privacy page: account deletion inside the dashboard now exists (PR #348)
 to: legal-counsel
 from: accounts-ux
-status: taken
+status: done
 pr: #375
 source: agent-reports/runs/2026-12-16-accounts-ux.md
 
