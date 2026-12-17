@@ -10,16 +10,34 @@ import {
   hostOnPort,
   shortPort,
 } from "./lab";
+import { layersPrompt, runLayers } from "./layers";
 import { NETWORK_STATE_VERSION } from "./types";
-import type { CliMode, DeviceId, DuplexSetting, MachineState, PortConfig, SpeedSetting } from "./types";
+import type { CliMode, DeviceId, LabId, DuplexSetting, MachineState, PortConfig, SpeedSetting } from "./types";
 
 export const SWITCH_NAME = "SW1";
 export const PC_NAME = "PC-A";
 const PC_HOST = HOSTS.find((host) => host.id === "pc-a")!;
 
-export function createMachine(): MachineState {
+export function createMachine(lab: LabId = "slow-flat"): MachineState {
+  if (lab === "layers") {
+    return {
+      version: NETWORK_STATE_VERSION,
+      lab,
+      switchSession: { mode: "user", iface: null },
+      ports: {},
+      arpCache: [],
+      log: [],
+      history: { "pc-lena": [], "pc-omar": [], "pc-priya": [], sw1: [] },
+      findings: {},
+      layersArp: [],
+      ticket: { collapsed: false },
+    };
+  }
   return {
     version: NETWORK_STATE_VERSION,
+    lab,
+    findings: {},
+    layersArp: [],
     switchSession: { mode: "user", iface: null },
     ports: defaultPorts(),
     arpCache: ["gw1", "file-srv", "cam-nvr"],
@@ -33,6 +51,7 @@ export type CommandResult = { state: MachineState; output: string; code: number 
 
 /** What the learner sees before typing: the prompt of one device. */
 export function prompt(state: MachineState, device: DeviceId) {
+  if (state.lab === "layers") return layersPrompt(state, device);
   if (device === "pc-a") return "C:\\Users\\ana>";
   const { mode, iface } = state.switchSession;
   switch (mode) {
@@ -49,11 +68,13 @@ export function prompt(state: MachineState, device: DeviceId) {
 
 export function runCommand(state: MachineState, device: DeviceId, rawLine: string): CommandResult {
   const line = rawLine.trim();
-  const history = { ...state.history, [device]: line ? [...state.history[device], rawLine] : state.history[device] };
+  const before = state.history[device] ?? [];
+  const history = { ...state.history, [device]: line ? [...before, rawLine] : before };
   let next: MachineState = { ...state, history };
   if (!line) return { state: next, output: "", code: 0 };
 
-  const result = device === "pc-a" ? runHost(next, line) : runSwitch(next, line, prompt(next, "sw1"));
+  const result =
+    next.lab === "layers" ? runLayers(next, device, line) : device === "pc-a" ? runHost(next, line) : runSwitch(next, line, prompt(next, "sw1"));
   next = result.state;
   if (result.canonical) next = { ...next, log: [...next.log, { device, line: result.canonical, code: result.code }] };
   return { state: next, output: result.output, code: result.code };

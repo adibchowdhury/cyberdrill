@@ -12,8 +12,10 @@ export function acceptSavedNetwork(value: unknown): MachineState | null {
   if (state.version !== NETWORK_STATE_VERSION) return null;
   if (!state.switchSession || typeof state.switchSession.mode !== "string") return null;
   if (!state.ports || typeof state.ports !== "object" || !Array.isArray(state.log) || !Array.isArray(state.arpCache)) return null;
-  if (!state.history || !Array.isArray(state.history["pc-a"]) || !Array.isArray(state.history.sw1) || !state.ticket) return null;
-  return state;
+  if (!state.history || typeof state.history !== "object" || !Array.isArray(state.history.sw1) || !state.ticket) return null;
+  // Saves from before the layers lab existed have no lab field: they are the flat office.
+  const lab = state.lab === "layers" ? "layers" : "slow-flat";
+  return { ...state, lab, findings: state.findings && typeof state.findings === "object" ? state.findings : {}, layersArp: Array.isArray(state.layersArp) ? state.layersArp : [] };
 }
 
 export function serializeNetwork(state: MachineState) {

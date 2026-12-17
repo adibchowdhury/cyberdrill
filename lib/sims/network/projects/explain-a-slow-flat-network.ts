@@ -9,6 +9,7 @@ export const explainASlowFlatNetwork: NetworkProject = {
   path: "network-engineering",
   module: "ethernet-and-switching-basics",
   slug: "explain-a-slow-flat-network",
+  lab: "slow-flat",
   ticket: {
     id: "NET-3003",
     title: "Explain a Slow, Flat Network",

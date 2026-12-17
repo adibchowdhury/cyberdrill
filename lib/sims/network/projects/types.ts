@@ -1,4 +1,4 @@
-import type { MachineState } from "../types";
+import type { LabId, MachineState } from "../types";
 
 export type NetworkTask = {
   id: string;
@@ -12,6 +12,8 @@ export type NetworkProject = {
   path: "network-engineering";
   module: string;
   slug: string;
+  /** Which simulated office this project runs in. */
+  lab: LabId;
   ticket: { id: string; title: string; priority: string; from: string; request: string; requirements: string[] };
   tasks: NetworkTask[];
 };
