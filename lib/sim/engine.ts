@@ -2,6 +2,7 @@ import { applyFs } from "./fs";
 import { bootServices } from "./services";
 import { normalizeKey } from "./registry";
 import { applyFirmware } from "./fleet";
+import { applyInstall } from "./setup";
 import type { Action, Feature, MachineState } from "./types";
 import { defaultWorkspace } from "./types";
 
@@ -98,6 +99,12 @@ export function reduce(state: MachineState, action: Action, now = "2026-12-05T12
     case "pc.firmware": {
       const pc = next.fleet?.find((item) => item.id === action.id);
       if (pc) Object.assign(pc, applyFirmware(pc, action.settings));
+      return next;
+    }
+    case "setup.set": {
+      if (!next.setup || next.setup.done) return next;
+      next.setup = action.setup;
+      applyInstall(next);
       return next;
     }
     case "svc.set": {

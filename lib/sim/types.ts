@@ -377,6 +377,26 @@ export type StoragePool = { name: string; diskNumbers: number[] };
 export type VirtualDisk = { name: string; pool: string; resiliency: "Simple" | "Mirror" | "Parity"; size: number; diskNumber: number };
 
 export type StorageState = { disks: SimDisk[]; pools: StoragePool[]; virtualDisks: VirtualDisk[] };
+export type SetupPartition = { type: "recovery" | "efi" | "msr" | "primary"; sizeMb: number; formatted: boolean; windows: boolean };
+
+// A PC whose disk is blank: the learner boots Windows Setup, partitions the disk and finishes first-run setup.
+export type SetupState = {
+  stage: "boot" | "blocked" | "language" | "install-type" | "disk" | "oobe" | "done";
+  bootMode: "UEFI" | "Legacy" | null;
+  notice: string;
+  language: string;
+  edition: string | null;
+  installType: "custom" | null;
+  partitions: SetupPartition[];
+  target: number | null;
+  region: string | null;
+  keyboard: string | null;
+  timeZone: string | null;
+  accountName: string | null;
+  password: string | null;
+  done: boolean;
+};
+
 export type BootDevice = "disk" | "usb" | "network";
 
 export type FleetPc = {
@@ -795,6 +815,7 @@ export type MachineState = {
   psVars?: Record<string, PsVariable>;
   storage?: StorageState;
   fleet?: FleetPc[];
+  setup?: SetupState;
   tasks?: ScheduledTask[];
   // The "All Tasks History" switch: the Task Scheduler operational log is off by default.
   taskHistory?: boolean;
@@ -947,6 +968,7 @@ export type Action =
     }
   | { type: "pc.inspect"; id: string }
   | { type: "pc.firmware"; id: string; settings: FleetSettings }
+  | { type: "setup.set"; setup: SetupState }
   | { type: "proc.stop"; pid: number }
   | { type: "ui.open"; title: string; x: number; y: number; width: number; height: number; payload: WindowPayload }
   | { type: "ui.close"; id: string }

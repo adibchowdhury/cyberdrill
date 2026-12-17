@@ -6,6 +6,7 @@ import { buildADepartmentalFileServer } from "./build-a-departmental-file-server
 import { centralizeTheOfficePrinters } from "./centralize-the-office-printers";
 import { buildASystemInventoryReport } from "./build-a-system-inventory-report";
 import { buildTheCompanysFirstDomain } from "./build-the-company-s-first-domain";
+import { installWindowsOnANewWorkstation } from "./install-windows-on-a-new-workstation";
 import { chooseTheRightWindowsEdition } from "./choose-the-right-windows-edition";
 import { buildAWindowsServer } from "./build-a-windows-server";
 import { fixTimeDriftBreakingLogons } from "./fix-time-drift-breaking-logons";
@@ -32,6 +33,7 @@ import { setUpDhcpForANewFloor } from "./set-up-dhcp-for-a-new-floor";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
+  installWindowsOnANewWorkstation,
   chooseTheRightWindowsEdition,
   buildAWindowsServer,
   buildADepartmentalFileServer,

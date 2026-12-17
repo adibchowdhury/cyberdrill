@@ -35,6 +35,9 @@ import { buildDemoTimeline, replayDemoScript } from "./demo-script";
 import { execPowerShell } from "./powershell";
 import { findService } from "./services";
 import type { FsNode, MachineState } from "./types";
+import { createBlankPc } from "./machines/blank-pc";
+import { BOOT_ENTRIES, bootFrom, chooseInstallType, chooseLanguage, deletePartition, finishOobe, installTo, newPartition, restartToBoot, CENTRAL } from "./setup";
+import type { SetupResult } from "./setup";
 import { createNewWorkstation } from "./machines/new-workstation";
 import { consoleContent, MACHINE_ENV_KEY, USER_ENV_KEY, MEMORY_KEY, CRASH_KEY, VISUAL_KEY, machinePath } from "./workstation";
 
@@ -5217,6 +5220,109 @@ test("edition project: common mistakes are not accepted", () => {
   assert.equal(editionTasks(editionDoc(GOOD_EDITIONS.filter((_, i) => i !== 3))).kernel, false);
   assert.equal(editionTasks(editionDoc(["Drivers are in kernel mode"])).kernel, false);
   assert.equal(editionTasks(editionDoc(GOOD_EDITIONS.filter((_, i) => i !== 4))).compare, false);
+});
+
+// Module 3 project: install Windows on a new workstation.
+const installProject = findSimProject("windows-administration", "windows-foundations", "windows-installation", "install-windows-on-a-new-workstation")!;
+function installTasks(state: MachineState) {
+  return Object.fromEntries(installProject.tasks.map((task) => [task.id, task.check(state)]));
+}
+function step(state: MachineState, result: SetupResult) {
+  return reduce(state, { type: "setup.set", setup: result.setup }, now.toISOString());
+}
+function installTo4(state: MachineState, edition = "Windows 11 Pro") {
+  let s = state;
+  s = step(s, bootFrom(s.setup!, "usb-uefi"));
+  s = step(s, chooseLanguage(s.setup!, "English (United States)", edition));
+  s = step(s, chooseInstallType(s.setup!, "custom"));
+  s = step(s, newPartition(s.setup!, 512 * 1024 - 1000 - 100 - 16));
+  s = step(s, installTo(s.setup!, 3));
+  return s;
+}
+const OOBE = { region: "United States", keyboard: "US", timeZone: CENTRAL, accountName: "lena", password: "Winter#2026" };
+
+test("install project: is registered and starts with Setup waiting at the boot menu", () => {
+  const state = createBlankPc();
+  assert.equal(state.setup?.stage, "boot");
+  assert.deepEqual(Object.values(installTasks(state)), [false, false, false, false, false]);
+});
+
+test("install project: a learner completing the project passes every task", () => {
+  let state = installTo4(createBlankPc());
+  assert.equal(state.setup?.stage, "oobe");
+  assert.deepEqual(state.setup?.partitions.map((part) => part.type), ["recovery", "efi", "msr", "primary"]);
+  assert.equal(installTasks(state).partition, true);
+  assert.equal(installTasks(state).oobe, false);
+  const finished = finishOobe(state.setup!, OOBE);
+  assert.equal(finished.error, null);
+  state = step(state, finished);
+  assert.equal(state.hostname, "DESKTOP-4K7QH2M");
+  assert.equal(state.osEdition, "Windows 11 Pro");
+  assert.equal(isMember(accountsOf(state), "Administrators", "lena"), true);
+  assert.equal(installTasks(state).rename, false);
+  const renamed = ps(state, "C:\\", "Rename-Computer -NewName ACC-PC07");
+  assert.equal(installTasks(renamed.state).rename, false, "the new name waits for a restart");
+  state = ps(renamed.state, "C:\\", "Restart-Computer -Force").state;
+  assert.equal(state.hostname, "ACC-PC07");
+  assert.deepEqual(Object.values(installTasks(state)), [true, true, true, true, true]);
+});
+
+test("install project: legacy BIOS boot cannot install Windows 11", () => {
+  const legacy = bootFrom(createBlankPc().setup!, "usb-legacy");
+  assert.equal(legacy.setup.stage, "blocked");
+  assert.match(legacy.setup.notice, /UEFI and Secure Boot/);
+  const state = step(createBlankPc(), legacy);
+  assert.equal(installTasks(state).media, false);
+  assert.equal(restartToBoot(legacy.setup).setup.stage, "boot");
+  assert.ok(bootFrom(createBlankPc().setup!, "disk").error);
+  assert.equal(BOOT_ENTRIES.length, 3);
+});
+
+test("install project: upgrade is not offered on a blank disk", () => {
+  let setup = bootFrom(createBlankPc().setup!, "usb-uefi").setup;
+  setup = chooseLanguage(setup, "English (United States)", "Windows 11 Pro").setup;
+  const upgrade = chooseInstallType(setup, "upgrade");
+  assert.match(upgrade.error ?? "", /Upgrade is not available/);
+  assert.equal(upgrade.setup.stage, "install-type");
+});
+
+test("install project: partitioning mistakes are caught", () => {
+  let setup = bootFrom(createBlankPc().setup!, "usb-uefi").setup;
+  setup = chooseInstallType(chooseLanguage(setup, "English (United States)", "Windows 11 Pro").setup, "custom").setup;
+  assert.ok(installTo(setup, 0).error, "nothing to install to on a blank disk");
+  assert.ok(newPartition(setup, 600 * 1024).error, "more than the disk holds");
+  const small = newPartition(setup, 40 * 1024).setup;
+  assert.match(installTo(small, 3).error ?? "", /too small/);
+  assert.match(installTo(small, 1).error ?? "", /System partition/);
+  assert.match(installTo(small, 0).error ?? "", /Recovery partition/);
+  // Deleting the extra partitions and starting again gives the default layout.
+  let again = small;
+  for (let i = 0; i < 4; i += 1) again = deletePartition(again, 0).setup;
+  assert.equal(again.partitions.length, 0);
+  const full = newPartition(again, 512 * 1024 - 1116).setup;
+  assert.equal(installTo(full, 3).error, null);
+});
+
+test("install project: installing to a small partition, or without Pro, does not complete the tasks", () => {
+  const home = installTo4(createBlankPc(), "Windows 11 Home");
+  assert.equal(installTasks(home).clean, false);
+  assert.match(finishOobe(home.setup!, OOBE).error ?? "", /Microsoft account/);
+  const state = installTo4(createBlankPc());
+  assert.ok(finishOobe(state.setup!, { ...OOBE, region: "" }).error);
+  assert.ok(finishOobe(state.setup!, { ...OOBE, password: "" }).error);
+  assert.ok(finishOobe(state.setup!, { ...OOBE, accountName: "" }).error);
+  const eastern = finishOobe(state.setup!, { ...OOBE, timeZone: "(UTC-05:00) Eastern Time (US & Canada)" });
+  assert.equal(installTasks(step(state, eastern)).oobe, false);
+  // The partition layout check fails when the disk was split in two.
+  const split = bootFrom(createBlankPc().setup!, "usb-uefi").setup;
+  let s = createBlankPc();
+  s = step(s, { setup: split, error: null });
+  s = step(s, chooseLanguage(s.setup!, "English (United States)", "Windows 11 Pro"));
+  s = step(s, chooseInstallType(s.setup!, "custom"));
+  s = step(s, newPartition(s.setup!, 100 * 1024));
+  s = step(s, newPartition(s.setup!, 100 * 1024));
+  s = step(s, installTo(s.setup!, 4));
+  assert.equal(installTasks(s).partition, false);
 });
 
 void Promise.all(pending).then(() => {
