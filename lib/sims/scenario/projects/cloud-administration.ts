@@ -883,4 +883,178 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "cloud-pricing-and-billing-basics",
+    slug: "estimate-the-monthly-cost",
+    ticket: {
+      id: "REQ-3008",
+      title: "Estimate the Monthly Cost",
+      priority: "Normal",
+      from: "Tom Fischer, Project Manager",
+      request:
+        "Before I ask for budget: roughly what will this web app cost per month, and what could make that number go up? Please work out what the estimate must include, what to assume, and what the risks are.",
+      requirements: [
+        "Use the official pricing calculator.",
+        "Include compute, storage and bandwidth.",
+        "State your assumptions.",
+        "Name three cost risks.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Tom's message",
+        kind: "email",
+        body:
+          "Subject: Budget for the booking web app\n\nHi,\nThe team wants to host the booking web app in the cloud. It will run on one Linux server that is on all the time, with a database on its disk, nightly backups and a public address. We expect about 100 GB of downloads by visitors a month, though it could double after the launch. The team may drop the project after six months if it does not take off.\nThanks, Tom",
+      },
+      {
+        id: "design",
+        title: "Draft design from the developers",
+        kind: "table",
+        body:
+          "Part | Detail\nServer | 1 Linux virtual machine, 2 vCPUs, UK South\nOS disk and data disk | 128 GB SSD each\nBackup | Nightly, kept for 30 days\nPublic IP | 1 static address\nOutbound traffic | about 100 GB a month\nMonitoring | Basic metrics and logs",
+      },
+      {
+        id: "bill",
+        title: "Last month's bill for a similar test app (example figures)",
+        kind: "table",
+        body:
+          "Service | Share of the bill\nVirtual machines | 52%\nStorage (disks and backup) | 21%\nBandwidth (data out) | 9%\nPublic IP addresses | 5%\nLog storage | 13%",
+      },
+    ],
+    parts: [
+      {
+        id: "meters",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which parts of the draft design cost money and must appear in the estimate?",
+        options: [
+          { id: "vm", label: "The virtual machine's compute" },
+          { id: "disks", label: "The two disks" },
+          { id: "backup", label: "The nightly backup" },
+          { id: "ip", label: "The static public IP address" },
+          { id: "egress", label: "Outbound traffic to visitors" },
+          { id: "ingress", label: "Data that visitors upload to the app" },
+        ],
+        answer: ["vm", "disks", "backup", "ip", "egress"],
+        explanation:
+          "Lesson 1: a service has several meters, so the disks, backup, IP address and outbound traffic are billed separately from the VM. Data coming into the cloud is generally free.",
+      },
+      {
+        id: "hours",
+        kind: "single",
+        lesson: 4,
+        prompt: "The server runs all the time. How many hours a month should the estimate use for it?",
+        options: [
+          { id: "a", label: "About 730, the usual average month" },
+          { id: "b", label: "About 160, a working month" },
+          { id: "c", label: "About 24, one day" },
+          { id: "d", label: "Zero, because the free tier covers it" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: always-on estimates use about 730 hours a month. A free allowance only applies to listed services and sizes, so it cannot be assumed.",
+      },
+      {
+        id: "model",
+        kind: "single",
+        lesson: 2,
+        prompt: "The team may drop the project after six months. Which pricing option should the estimate start with?",
+        options: [
+          { id: "a", label: "Pay-as-you-go, because there is no commitment" },
+          { id: "b", label: "A three-year reservation, for the biggest discount" },
+          { id: "c", label: "Spot capacity, because it is the cheapest" },
+          { id: "d", label: "A free trial that renews each year" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a commitment is a bet, and you still pay if you stop using the resource. A new project that may be cancelled stays on pay-as-you-go. Spot can be evicted, which suits an interruptible batch job, not a booking site.",
+      },
+      {
+        id: "assumptions",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which of these belong in the written assumptions next to the estimate?",
+        options: [
+          { id: "region", label: "Region and operating system: UK South, Linux" },
+          { id: "size", label: "VM size and hours: 2 vCPUs, 730 hours a month" },
+          { id: "traffic", label: "Outbound traffic: about 100 GB a month" },
+          { id: "pay", label: "Pricing option: pay-as-you-go, no commitment" },
+          { id: "promise", label: "That the total is a guaranteed price" },
+        ],
+        answer: ["region", "size", "traffic", "pay"],
+        explanation:
+          "Lesson 4: the assumptions matter as much as the total, and the region, operating system, hours and traffic all change the price. The estimate is a forecast, never a promise.",
+      },
+      {
+        id: "table",
+        kind: "table",
+        lesson: 1,
+        prompt: "For each item in the design, pick the unit it is billed in.",
+        columns: ["Billed in"],
+        rows: [
+          { id: "vm", label: "Virtual machine compute", cells: [{ id: "vm-unit", column: "Billed in" }] },
+          { id: "disk", label: "Managed disks", cells: [{ id: "disk-unit", column: "Billed in" }] },
+          { id: "out", label: "Outbound traffic", cells: [{ id: "out-unit", column: "Billed in" }] },
+        ],
+        options: [
+          { id: "hours", label: "Hours the resource runs, at a rate set by its size" },
+          { id: "gbmonth", label: "Gigabytes provisioned per month" },
+          { id: "gbout", label: "Gigabytes sent out to the internet" },
+        ],
+        answer: { "vm-unit": "hours", "disk-unit": "gbmonth", "out-unit": "gbout" },
+        explanation:
+          "Lesson 1: compute is billed for the time a resource runs or is allocated, storage per gigabyte per month, and data transfer per gigabyte that leaves the cloud.",
+      },
+      {
+        id: "risks",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Tom asked what could make the bill rise. Which are real cost risks for this app?",
+        options: [
+          { id: "traffic", label: "Traffic doubles after the launch, so outbound data doubles" },
+          { id: "left", label: "A test server or disk is left running after the project ends" },
+          { id: "logs", label: "Log storage keeps growing with no limit" },
+          { id: "dealloc", label: "Deallocating the server when it is not needed" },
+          { id: "tags", label: "Resources with no owner tag, so nobody notices the charge" },
+        ],
+        answer: ["traffic", "left", "logs", "tags"],
+        explanation:
+          "Lessons 1, 3 and 5: growth in traffic, forgotten resources, unlimited logs and untagged resources all push the bill up unseen. Deallocating a VM that is not in use stops its compute charge, so it lowers cost.",
+      },
+      {
+        id: "first-look",
+        kind: "single",
+        lesson: 5,
+        prompt: "In the example bill, one line is far bigger than the rest. What is the best first step in Cost analysis?",
+        options: [
+          { id: "a", label: "Group by service to see the big items, then by resource group or tag to find the owner" },
+          { id: "b", label: "Look only at the monthly total" },
+          { id: "c", label: "Delete the smallest line first" },
+          { id: "d", label: "Wait for the next bill" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: group by service first, then by resource group or tag to see who owns it. Daily costs show the day something changed, and a total on its own hides the trend.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps of building and sharing the estimate in a sensible order.",
+        items: [
+          { id: "share", label: "Save the estimate and share it with the assumptions" },
+          { id: "compare", label: "Compare options, changing one thing at a time" },
+          { id: "list", label: "List every part of the design: compute, disks, backup, IP, traffic" },
+          { id: "enter", label: "Enter each part in the pricing calculator with honest usage" },
+          { id: "alert", label: "Suggest a budget alert for the real deployment" },
+        ],
+        answer: ["list", "enter", "compare", "share", "alert"],
+        explanation:
+          "Lessons 3 to 5: start from the full design, enter honest usage, change one thing at a time to compare, then share the estimate with its assumptions. A budget alert catches a surprise early once the app is live.",
+      },
+    ],
+  },
 ];
