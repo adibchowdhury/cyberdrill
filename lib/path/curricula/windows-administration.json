@@ -204,7 +204,7 @@
             "slug": "install-windows-on-a-new-workstation",
             "title": "Install Windows on a New Workstation",
             "scenario": "A new PC arrived with a blank drive. Install Windows, partition it correctly and complete setup for a staff member.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
