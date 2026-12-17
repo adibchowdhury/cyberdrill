@@ -1,7 +1,6 @@
-# [network-writer] finished
-started: 2026-12-17T04:13:07Z
-updated: 2026-12-17T04:15:55Z
-finished: 2026-12-17T04:15:55Z
-task: Wrote Network module 61: Infrastructure as Code and APIs (#426)
+# [network-writer] working
+started: 2026-12-17T04:19:05Z
+updated: 2026-12-17T04:19:05Z
+task: Writing Network module 62: Network Design and Capacity Planning
 
-- 2026-12-17T04:15:55Z Opened PR #426
+- 2026-12-17T04:19:05Z Started the run; picked Module 62 (only module without a lesson)
