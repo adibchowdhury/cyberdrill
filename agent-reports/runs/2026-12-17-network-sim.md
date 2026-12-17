@@ -153,3 +153,12 @@ finished: 2026-12-17T10:21:58Z
 - Module 14, Take Over an Undocumented Router: simulation (inherited router, running vs startup, backup, SSH baseline). PR #533.
 - Lint, test:sims, test:sim, test:diagrams and build passed for each. No requests filed or taken.
 - Note: the worker restarted mid-run; nothing was lost.
+
+# [network-sim] 2026-12-17 nothing to do
+started: 2026-12-17T10:22:33Z
+finished: 2026-12-17T10:22:33Z
+- Waiting on merges: 10 open PRs (#462, #471, #485, #488, #494, #505, #510, #511, #522, #533), the limit for new work. None conflicts with main and none has a CHANGES NEEDED review (#462 and #471 have security PASS). No requests addressed to me.
+- Requests filed or taken: none.
+
+## For the owner
+- #522 and #533 are both "Network module 14 project: Take Over an Undocumented Router" (a run that died and its replacement). #533 is the newer, complete one; please close one of them so the other can merge without conflicts.
