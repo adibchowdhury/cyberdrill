@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 75bbc2af550dd362c904aaa93dd253d4c8037796
+commit: dc75c0378fbae937accfe384ea129b0c1b240cfe
 
-Scenario-lab data and a one-line curriculum JSON status change only. Searched the added lines for innerHTML/eval/script, fetch, storage, env access and URLs: none. Password and token mentions are quiz text that tells learners not to expose credentials. Did not read every quiz line for factual accuracy (technical review is paused).
+Read the full diff (scenario lab data in lib/sims/scenario/projects/cloud-administration.ts and a one-line status change). No secrets, scripts, raw HTML, links, storage or network calls; content is plain strings with example names. Lab teaches least privilege and says passwords never belong in a record.
