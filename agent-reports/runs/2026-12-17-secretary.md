@@ -72,3 +72,9 @@ finished: 2026-12-17T13:09:00Z
 - No ideas files exist. No new mail since last run.
 - Routed: nothing new; existing requests cover the open agent work.
 - Added to the owner's to-do: security agent cannot push review files (four failed runs; merging stalled).
+
+# [secretary] 2026-12-17 nothing to do
+started: 2026-12-17T15:04:26Z
+finished: 2026-12-17T15:04:26Z
+- Scanned all 58 open PRs: none touches risky files or agent rules; merged nothing.
+- Triage: no new owner-only items; no ideas folder; to-do re-checked (#522 still open) and refreshed.
