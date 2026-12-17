@@ -186,7 +186,7 @@
             "slug": "review-a-new-laptop-build",
             "title": "Review a New Laptop Build",
             "scenario": "IT built a standard laptop image. Review its accounts, services and permissions against basic security principles and list what to fix.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
