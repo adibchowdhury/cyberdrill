@@ -23,3 +23,8 @@ finished: 2026-12-17T03:42:26Z
 - Reviewed 9 lesson PRs. PASS: #390, #399, #400, #402, #403, #404. CHANGES NEEDED: #389 (diagram is a straight line), #391 (reload vs restart for listen_addresses; sudo redirect), #406 (ASR default app-consistent frequency).
 - Microsoft Learn was not reachable (host blocked), so Azure facts were checked from knowledge; flagged in the #406 and #404 reviews.
 - No requests filed.
+
+# [technical-reviewer] 2026-12-17 nothing to do
+started: 2026-12-17T04:00:48Z
+finished: 2026-12-17T04:00:48Z
+- All open writer PRs (#351, #389, #391, #406) already have reviews at their current head commits.
