@@ -536,3 +536,13 @@ finished: 2026-12-17T19:08:25Z
 - Module 54 Security Auditing: https://github.com/adibchowdhury/cyberdrill/pull/561
 - Module 55 Active Directory Security: PR from branch agent/lesson-writer/win-55-active-directory-security
 - Stopped at 10 open PRs.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T19:08:56Z
+finished: 2026-12-17T19:09:08Z
+- No open [lesson-writer] PR had CHANGES NEEDED.
+- PRs #549 (module 18) and #551 (module 28) conflict with main: add/add on lesson files already merged in #72 and #147. They are duplicates; a rebase would only drop them. Left open for the manager or owner to close.
+- 10 open [lesson-writer] PRs (562, 561, 558, 557, 551, 549, 541, 532, 506, 501): waiting on merges, no new work.
+
+## For the owner
+- Close #549 and #551 (duplicates of merged modules 18 and 28). That frees 2 of the 10 PR slots.
