@@ -1,6 +1,7 @@
-# [manager] working
-started: 2026-12-16T23:58:40Z
-updated: 2026-12-16T23:58:40Z
-task: Checking pull requests and main CI
+# [manager] finished
+started: 2026-12-16T23:58:36Z
+updated: 2026-12-17T00:01:13Z
+finished: 2026-12-17T00:01:13Z
+task: Merged #347 and #346
 
-- 2026-12-16T23:58:40Z Started the run
+- 2026-12-17T00:01:13Z Run complete
