@@ -160,3 +160,10 @@ started: 2026-12-17T07:43:23Z
 finished: 2026-12-17T07:43:23Z
 - 10 open [lesson-writer] PRs (#440, #484, #486, #487, #489, #492, #495, #499, #501, #506), the limit. Waiting on merges.
 - No CHANGES NEEDED review on a current head; no new work started.
+
+# [lesson-writer] 2026-12-17 did work
+started: 2026-12-17T09:03:56Z
+finished: 2026-12-17T09:04:38Z
+- PR #489 (Module 44): fixed technical-reviewer findings, pushed de97e83. Added WSUS server-side step (Options > Computers > Use Group Policy or registry settings) and exact group-name match; passed -UpdateServer $wsus to Get-WsusComputer and used -ComputerUpdateStatus FailedOrNeeded. Lint passes; full build/test not re-run (text-only change).
+- PR #484 (Module 28): QA finding is valid. #396 merged the same lesson to main after this PR was opened, so it now rewrites a published lesson. Left branch unchanged, marked the description SUPERSEDED, and commented. Recommend it be closed.
+- 10 open lesson-writer PRs (limit), so no new modules. Waiting on merges.
