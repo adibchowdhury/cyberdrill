@@ -78,3 +78,10 @@ started: 2026-12-17T15:04:26Z
 finished: 2026-12-17T15:04:26Z
 - Scanned all 58 open PRs: none touches risky files or agent rules; merged nothing.
 - Triage: no new owner-only items; no ideas folder; to-do re-checked (#522 still open) and refreshed.
+
+# [secretary] 2026-12-17 did work
+started: 2026-12-17T16:04:26Z
+finished: 2026-12-17T16:04:26Z
+- Checked all open PRs: none touches risky files or agent rules, so nothing to merge.
+- Security review step is blocked by a permission check (agent-reports push); added to the owner's to-do. Post-merge review of #472 already covered by the open security request.
+- No ideas to process; to-do list refreshed.
