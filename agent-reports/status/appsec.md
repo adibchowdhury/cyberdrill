@@ -1,7 +1,8 @@
-# [appsec] working
+# [appsec] finished
 started: 2026-12-17T22:15:47Z
-updated: 2026-12-17T22:17:10Z
-task: Reviewing PR #581
+updated: 2026-12-17T22:17:17Z
+task: Run finished: 10 PRs reviewed, all PASS
+finished: 2026-12-17T22:17:17Z
 
 - 2026-12-17T22:15:47Z Started the run
 - 2026-12-17T22:16:54Z PASS on PR #557
