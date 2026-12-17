@@ -2064,4 +2064,226 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "identity-and-access-fundamentals",
+    slug: "explain-the-access-model",
+    ticket: {
+      id: "REQ-3009",
+      title: "Explain the Access Model",
+      priority: "Normal",
+      from: "Priya Nair, Compliance Lead",
+      request:
+        "Auditors want to know how someone proves who they are and how we decide what they can do in our cloud apps. Please work through the evidence and settle the access model we will describe to them.",
+      requirements: [
+        "Separate authentication from authorization.",
+        "Explain least privilege with two examples.",
+        "Describe single sign-on.",
+        "Keep it audit-ready.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Priya's message",
+        kind: "email",
+        body:
+          "Subject: Audit next month\n\nHi,\nThe auditors will ask how staff sign in to our cloud apps and who can change things. A few items from the incident log worry me: a support technician has Contributor on the whole subscription, one shared admin account is used by the whole platform team, and people keep their old access when they change teams. Please help me describe what we do and what we should fix.\nThanks, Priya",
+      },
+      {
+        id: "log",
+        title: "Sign-in and access log excerpt (example data)",
+        kind: "log",
+        body:
+          "09:02 j.okafor  sign-in succeeded (password + authenticator prompt)\n09:03 j.okafor  open rg-shop-dev    ALLOWED (Reader)\n09:04 j.okafor  delete vm-shop-01   DENIED  (no permission)\n09:15 m.lopez   sign-in FAILED (wrong password)\n09:41 svc-deploy  token issued, expires in 1 hour\n10:20 platform-admin  delete rg-shop-test  ALLOWED (Owner, shared account)",
+      },
+      {
+        id: "roles",
+        title: "Current role assignments (example data)",
+        kind: "table",
+        body:
+          "Identity | Role | Scope\nSupport technician | Contributor | Whole subscription\nPlatform team (shared) | Owner | Whole subscription\nDeveloper group | Reader | rg-shop-dev\nFinance analyst | Reader | Whole subscription",
+      },
+    ],
+    parts: [
+      {
+        id: "authn-authz",
+        kind: "table",
+        lesson: 1,
+        prompt: "Look at the log. For each line, pick whether it shows authentication or authorization.",
+        columns: ["Layer"],
+        rows: [
+          { id: "ok", label: "09:02 j.okafor signs in with a password and an authenticator prompt", cells: [{ id: "ok-layer", column: "Layer" }] },
+          { id: "denied", label: "09:04 j.okafor is denied when deleting vm-shop-01", cells: [{ id: "denied-layer", column: "Layer" }] },
+          { id: "failed", label: "09:15 m.lopez fails to sign in with a wrong password", cells: [{ id: "failed-layer", column: "Layer" }] },
+        ],
+        options: [
+          { id: "authn", label: "Authentication: proving who you are" },
+          { id: "authz", label: "Authorization: deciding what you may do" },
+          { id: "acct", label: "Accounting: recording what was done" },
+        ],
+        answer: { "ok-layer": "authn", "denied-layer": "authz", "failed-layer": "authn" },
+        explanation:
+          "Lesson 1: signing in, or failing to, is authentication. j.okafor proved who they are but has only Reader, so the denied delete is authorization. Fix the two in different places.",
+      },
+      {
+        id: "accounting",
+        kind: "single",
+        lesson: 1,
+        prompt: "The log shows platform-admin deleting a resource group. Why is that a problem for the auditors?",
+        options: [
+          { id: "a", label: "A shared account means the record cannot say which person did it" },
+          { id: "b", label: "Deleting a resource group is never allowed" },
+          { id: "c", label: "Authorization always fails for shared accounts" },
+          { id: "d", label: "Owner cannot be recorded in logs" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: accounting records who did what and when. One account used by several people hides who acted, so each administrator needs their own identity.",
+      },
+      {
+        id: "mfa",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which of these count as two or more kinds of proof for multi-factor authentication?",
+        options: [
+          { id: "pw-phone", label: "A password plus a code from an authenticator app" },
+          { id: "pw-key", label: "A password plus a security key" },
+          { id: "pw-pin", label: "A password plus a second password" },
+          { id: "key-finger", label: "A security key plus a fingerprint" },
+        ],
+        answer: ["pw-phone", "pw-key", "key-finger"],
+        explanation:
+          "Lesson 1: MFA combines different kinds of proof: something you know, something you have and something you are. Two passwords are both something you know, so they are one kind.",
+      },
+      {
+        id: "least-privilege",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which changes to the role table apply least privilege?",
+        options: [
+          { id: "tech", label: "Give the support technician a role that only restarts virtual machines, on the one resource group they support" },
+          { id: "shared", label: "Replace the shared Owner account with a few named administrators" },
+          { id: "all-owner", label: "Make every developer Owner so nothing is blocked" },
+          { id: "finance", label: "Give the finance analyst Reader only on the resource groups they report on" },
+        ],
+        answer: ["tech", "shared", "finance"],
+        explanation:
+          "Lesson 2: least privilege means the narrowest role at the smallest scope, held by identities that can be told apart. Owner for everyone is the opposite.",
+      },
+      {
+        id: "scope-order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put these scopes in order from the widest to the narrowest.",
+        items: [
+          { id: "rg", label: "A resource group" },
+          { id: "resource", label: "A single resource" },
+          { id: "sub", label: "A subscription" },
+          { id: "mg", label: "A management group" },
+        ],
+        answer: ["mg", "sub", "rg", "resource"],
+        explanation:
+          "Lesson 2: a role assigned at a scope applies to everything below it. Assigning at the resource group is far safer than at the whole subscription.",
+      },
+      {
+        id: "separation",
+        kind: "single",
+        lesson: 2,
+        prompt: "Priya wants a separation of duties example for the auditors. Which one fits?",
+        options: [
+          { id: "a", label: "One team writes the code and another team approves the release to production" },
+          { id: "b", label: "One administrator both creates and approves every change" },
+          { id: "c", label: "Everyone shares one password and signs actions in a spreadsheet" },
+          { id: "d", label: "The Owner role is given to the whole team" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: separation of duties splits a sensitive task so that no single person, or stolen account, can complete it alone.",
+      },
+      {
+        id: "sso",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which statements correctly describe single sign-on for the auditors?",
+        options: [
+          { id: "idp", label: "Staff authenticate once to the identity provider, and each app trusts it" },
+          { id: "off", label: "Disabling one directory account cuts off every app that uses SSO" },
+          { id: "mfa-once", label: "MFA can be enforced in one place, at the identity provider" },
+          { id: "same-pw", label: "It means everyone uses the same password for every app" },
+          { id: "local", label: "Apps should keep local passwords as a back-up sign-in" },
+        ],
+        answer: ["idp", "off", "mfa-once"],
+        explanation:
+          "Lesson 3: SSO is one sign-in to a protected identity provider, not one shared password. Leftover local passwords are a back door that bypasses it.",
+      },
+      {
+        id: "tokens",
+        kind: "table",
+        lesson: 4,
+        prompt: "The log shows a token issued to svc-deploy. Match each term to what it does.",
+        columns: ["Meaning"],
+        rows: [
+          { id: "oauth", label: "OAuth 2.0", cells: [{ id: "oauth-m", column: "Meaning" }] },
+          { id: "oidc", label: "OpenID Connect", cells: [{ id: "oidc-m", column: "Meaning" }] },
+          { id: "refresh", label: "Refresh token", cells: [{ id: "refresh-m", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "authz", label: "Delegates limited access and issues access tokens (authorization)" },
+          { id: "authn", label: "Adds an ID token that says who signed in (authentication)" },
+          { id: "renew", label: "Gets a new access token without signing in again" },
+        ],
+        answer: { "oauth-m": "authz", "oidc-m": "authn", "refresh-m": "renew" },
+        explanation:
+          "Lesson 4: OAuth authorizes, OpenID Connect adds authentication on top, and a longer-lived refresh token fetches new short-lived access tokens.",
+      },
+      {
+        id: "token-handling",
+        kind: "single",
+        lesson: 4,
+        prompt: "A colleague wants to paste a working access token into the audit ticket to show how it looks. What should you advise?",
+        options: [
+          { id: "a", label: "Do not. A valid token is a credential, so show only the expiry time or a redacted example" },
+          { id: "b", label: "Go ahead, because tokens expire in an hour anyway" },
+          { id: "c", label: "Go ahead, because decoding it proves it is safe" },
+          { id: "d", label: "Paste it into a public chat so everyone can check it" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: anyone who holds a valid token can use it, so treat it like a password. The lesson's command prints only when the token expires.",
+      },
+      {
+        id: "perimeter",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Priya asks why identity matters more than the office firewall. Which points are right?",
+        options: [
+          { id: "internet", label: "Cloud apps are reached over the internet, so network location no longer proves trust" },
+          { id: "zt", label: "Zero Trust verifies every request, uses least privilege and assumes breach" },
+          { id: "ca", label: "Conditional Access can require MFA or block a sign-in from an unusual place" },
+          { id: "fw", label: "A firewall alone fully protects a cloud service" },
+          { id: "exempt", label: "Senior staff can safely be exempt from MFA" },
+        ],
+        answer: ["internet", "zt", "ca"],
+        explanation:
+          "Lesson 5: with remote work and cloud apps the perimeter is gone, so identity is the control point. The network is one layer, not the only one, and administrators get the strictest rules.",
+      },
+      {
+        id: "audit-fixes",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which fixes would you put in the audit-ready summary?",
+        options: [
+          { id: "named", label: "Replace the shared admin account with named accounts that use MFA" },
+          { id: "review", label: "Review role assignments regularly and remove access when people change teams" },
+          { id: "breakglass", label: "Keep two monitored emergency (break-glass) accounts so a policy mistake cannot lock everyone out" },
+          { id: "logs-off", label: "Turn logging off to save money" },
+          { id: "sub-contrib", label: "Keep Contributor at subscription scope for the support technician" },
+        ],
+        answer: ["named", "review", "breakglass"],
+        explanation:
+          "Lessons 1, 2 and 5: named identities give accounting, reviews stop permissions growing, and break-glass accounts prevent a lock-out. Logs are the evidence an investigation needs, and a subscription-wide Contributor breaks least privilege.",
+      },
+    ],
+  },
 ];
