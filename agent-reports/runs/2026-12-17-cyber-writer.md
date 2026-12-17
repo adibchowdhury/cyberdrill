@@ -249,3 +249,9 @@ finished: 2026-12-17T18:26:29Z
 started: 2026-12-17T18:26:55Z
 finished: 2026-12-17T18:26:55Z
 - Waiting on merges: 10 open PRs (#498, #504, #509, #524, #526, #529, #534, #536, #559, #560). No CHANGES NEEDED on a current head except QA notes on #498/#504, which were description-only and already addressed. No new work.
+
+# [cyber-writer] 2026-12-17 nothing to do
+started: 2026-12-17T18:27:36Z
+finished: 2026-12-17T18:28:09Z
+- 10 open cyber-writer PRs (#498, #504, #509, #524, #526, #529, #534, #536, #559, #560), at the limit: waiting on merges.
+- QA CHANGES NEEDED on #498 and #504 only asks for Task/What changed/Unsure about in the description; both descriptions already contain them, so no code change. Re-review should clear it.
