@@ -1,8 +1,8 @@
-import { BOOT, CLOCK, baseName, children, lookup, modeString, parentOf, readFile, resolve, size } from "./fs";
-import type { MachineState } from "./types";
+import { BOOT, CLOCK, baseName, canRead, canWriteDir, children, inodeOf, linkCount, lookup, modeString, normalize, parentOf, readFile, resolve, size } from "./fs";
+import type { FsNode, MachineState } from "./types";
 
 export type Result = { out: string; err: string; code: number };
-export type Ctx = { state: MachineState; stdin: string | null; runChild: (state: MachineState, line: string) => Result };
+export type Ctx = { state: MachineState; stdin: string | null; /** True when stdout is a pipe or file, not the terminal. */ piped?: boolean; runChild: (state: MachineState, line: string) => Result };
 
 const ok = (out = ""): Result => ({ out, err: "", code: 0 });
 const fail = (err: string, code = 1): Result => ({ out: "", err, code });
@@ -14,7 +14,7 @@ const SEARCH_DIR = "/usr/bin";
 export const BUILTINS = ["cd", "pwd", "echo", "type", "export", "alias", "history", "command", "true", "false", "exit", "unalias", "source", "clear"];
 export const PROGRAMS = [
   "ls", "cat", "whoami", "id", "hostname", "hostnamectl", "date", "uname", "uptime", "who", "nproc", "which", "printenv", "env",
-  "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "less", "tty",
+  "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "less", "tty", "ln", "find", "tree", "realpath", "readlink", "whereis",
 ];
 
 export function findProgram(state: MachineState, name: string) {
@@ -150,34 +150,83 @@ function id(state: MachineState, args: string[]): Result {
   return ok(`uid=1000(${name}) gid=1000(${name}) groups=1000(${name}),4(adm),27(sudo),100(users)\n`);
 }
 
-function lsLine(node: ReturnType<typeof lookup> & object, name: string, long: boolean, classify: boolean) {
-  const n = node.node;
-  let label = name;
-  if (classify) {
-    if (n.type === "dir") label += "/";
-    else if (n.type === "link") label += "@";
-    else if (n.mode & 0o111) label += "*";
+function humanSize(bytes: number) {
+  if (bytes < 1024) return String(bytes);
+  const units = ["K", "M", "G"];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
   }
-  if (!long) return label;
-  const d = new Date(n.mtime);
-  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()];
-  const when = `${month} ${pad(String(d.getUTCDate()), 2)} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
-  const arrow = n.type === "link" ? ` -> ${n.target}` : "";
-  return `${modeString(n)} 1 ${n.owner.padEnd(7)} ${n.group.padEnd(7)} ${pad(String(size(n)), 5)} ${when} ${label}${arrow}`;
+  const rounded = Math.ceil(value * 10) / 10;
+  return `${rounded >= 10 ? Math.ceil(value) : rounded.toFixed(1)}${units[unit]}`;
 }
 
-function ls(state: MachineState, args: string[]): Result {
+type LsOptions = { long: boolean; classify: boolean; human: boolean; inode: boolean };
+
+function lsLine(state: MachineState, path: string, node: FsNode, name: string, opts: LsOptions) {
+  let label = name;
+  if (opts.classify) {
+    if (node.type === "dir") label += "/";
+    else if (node.type === "link") label += "@";
+    else if (node.mode & 0o111) label += "*";
+  }
+  const prefix = opts.inode ? `${inodeOf(path, node)} ` : "";
+  if (!opts.long) return `${prefix}${label}`;
+  const d = new Date(node.mtime);
+  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()];
+  const when = `${month} ${pad(String(d.getUTCDate()), 2)} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+  const arrow = node.type === "link" ? ` -> ${node.target}` : "";
+  const bytes = size(node);
+  const shown = opts.human ? humanSize(bytes) : String(bytes);
+  return `${prefix}${modeString(node)} ${linkCount(state, path, node)} ${node.owner.padEnd(7)} ${node.group.padEnd(7)} ${pad(shown, 5)} ${when} ${label}${arrow}`;
+}
+
+function ls(state: MachineState, args: string[], piped = false): Result {
   const { flags, operands } = parse(args);
-  const bad = badFlag("ls", flags, ["l", "a", "all", "F", "C", "1", "h", "human-readable", "color", "d", "A", "R"]);
+  const bad = badFlag("ls", flags, ["l", "a", "all", "F", "C", "1", "h", "human-readable", "color", "d", "A", "R", "recursive", "i", "inode", "t"]);
   if (bad) return bad;
   const long = flags.has("l");
   const dots = flags.has("a") || flags.has("all");
   const all = dots || flags.has("A");
-  const classify = flags.has("F");
-  const targets = operands.length ? operands : ["."];
+  const opts: LsOptions = { long, classify: flags.has("F"), human: flags.has("h") || flags.has("human-readable"), inode: flags.has("i") || flags.has("inode") };
+  const recursive = flags.has("R") || flags.has("recursive");
+  const oneLine = long || flags.has("1") || piped;
+  // ls sorts its operands too, in the same order it sorts names.
+  const targets = operands.length ? [...operands].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) : ["."];
   let out = "";
   let err = "";
   let code = 0;
+
+  const listDir = (display: string, dirPath: string, dirNode: FsNode, header: boolean) => {
+    if (!canRead(state, dirNode)) {
+      err += `ls: cannot open directory '${display}': Permission denied\n`;
+      code = 2;
+      return;
+    }
+    if (header) out += `${display}:\n`;
+    const names = children(state, dirPath).map((p) => ({ path: p, name: baseName(p) }));
+    const shown = names.filter((entry) => all || !entry.name.startsWith("."));
+    const rows = shown.map((entry) => lsLine(state, entry.path, state.nodes[entry.path], entry.name, opts));
+    if (dots) {
+      rows.unshift(...[".", ".."].map((n) => lsLine(state, dirPath, dirNode, n, opts)));
+    }
+    if (long) out += `total ${Math.max(0, Math.ceil(rows.length * 4))}\n`;
+    out += rows.length ? (oneLine ? rows.join("\n") : rows.join("  ")) + "\n" : "";
+    if (recursive) {
+      for (const entry of shown) {
+        const node = state.nodes[entry.path];
+        if (node.type === "dir") {
+          out += "\n";
+          listDir(display === "/" ? `/${entry.name}` : `${display}/${entry.name}`, entry.path, node, true);
+        }
+      }
+    }
+  };
+
+  const files: string[] = [];
+  const dirs: { target: string; path: string; node: FsNode }[] = [];
   for (const target of targets) {
     const path = resolve(state, target);
     const raw = state.nodes[path];
@@ -187,21 +236,18 @@ function ls(state: MachineState, args: string[]): Result {
       code = 2;
       continue;
     }
-    if (targets.length > 1) out += `${target}:\n`;
-    if (found.node.type !== "dir" || flags.has("d")) {
-      out += `${lsLine({ path, node: raw }, target, long, classify)}\n`;
-    } else {
-      const names = children(state, found.path).map((p) => ({ path: p, name: baseName(p) }));
-      const shown = names.filter((entry) => all || !entry.name.startsWith("."));
-      const rows = shown.map((entry) => lsLine({ path: entry.path, node: state.nodes[entry.path] }, entry.name, long, classify));
-      if (dots) {
-        rows.unshift(...[".", ".."].map((n) => lsLine({ path: found.path, node: found.node }, n, long, classify)));
-      }
-      if (long) out += `total ${Math.max(0, Math.ceil(rows.length * 4))}\n`;
-      out += rows.length ? (long || flags.has("1") ? rows.join("\n") : rows.join("  ")) + "\n" : "";
-    }
-    if (targets.length > 1) out += "\n";
+    // A symbolic link to a directory is listed as a link in long format, unless the name ends in a slash.
+    const followLink = raw.type === "link" && found.node.type === "dir" && (!long || target.endsWith("/"));
+    if (flags.has("d") || (raw.type !== "dir" && !followLink && found.node.type !== "dir") || (raw.type === "link" && found.node.type === "dir" && !followLink)) {
+      files.push(lsLine(state, path, raw, target, opts));
+    } else if (found.node.type === "dir") dirs.push({ target, path: found.path, node: found.node });
+    else files.push(lsLine(state, path, raw, target, opts));
   }
+  if (files.length) out += files.join(oneLine ? "\n" : "  ") + "\n";
+  dirs.forEach((dir, index) => {
+    if (index > 0 || files.length) out += "\n";
+    listDir(dir.target, dir.path, dir.node, targets.length > 1 || recursive);
+  });
   return { out, err, code };
 }
 
@@ -322,6 +368,7 @@ function make(state: MachineState, cmd: "mkdir" | "touch", args: string[]): Resu
 /** Writes `text` to a file the way `>` and `>>` do. Returns an error message when it cannot. */
 export function writeFile(state: MachineState, name: string, text: string, append: boolean): string | null {
   const path = resolve(state, name);
+  if (path === "/dev/null") return null;
   const found = lookup(state, path);
   if (found?.node.type === "dir") return `bash: ${name}: Is a directory\n`;
   if (!found && state.nodes[parentOf(path)]?.type !== "dir") return `bash: ${name}: No such file or directory\n`;
@@ -332,6 +379,15 @@ export function writeFile(state: MachineState, name: string, text: string, appen
     if (!mine) return `bash: ${name}: Permission denied\n`;
     node.content = append ? node.content + text : text;
     node.mtime = CLOCK.toISOString();
+    // Hard links are names for one file: every name sees the new data.
+    if (node.inode !== undefined) {
+      for (const other of Object.values(state.nodes)) {
+        if (other.type === "file" && other.inode === node.inode) {
+          other.content = node.content;
+          other.mtime = node.mtime;
+        }
+      }
+    }
   } else {
     const dir = state.nodes[parentOf(target)];
     const allowed = dir && (dir.owner === state.user ? dir.mode & 0o200 : dir.mode & 0o002);
@@ -351,6 +407,321 @@ function describe(state: MachineState, name: string): { text: string; code: numb
 
 function shellQuote(value: string) {
   return `'${value}'`;
+}
+
+function ln(state: MachineState, args: string[]): Result {
+  const { flags, operands } = parse(args);
+  const bad = badFlag("ln", flags, ["s", "symbolic", "f", "force", "v", "verbose"]);
+  if (bad) return bad;
+  const symbolic = flags.has("s") || flags.has("symbolic");
+  const force = flags.has("f") || flags.has("force");
+  if (!operands.length) return fail("ln: missing file operand\nTry 'ln --help' for more information.\n");
+  if (operands.length === 1) return fail(`ln: missing destination file operand after '${operands[0]}'\nTry 'ln --help' for more information.\n`);
+  if (operands.length > 2) {
+    const last = lookup(state, resolve(state, operands[operands.length - 1]));
+    if (!last || last.node.type !== "dir") return fail(`ln: target '${operands[operands.length - 1]}': No such file or directory\n`);
+  }
+  const dest = operands[operands.length - 1];
+  const sources = operands.slice(0, -1);
+  let err = "";
+  for (const source of sources) {
+    let linkName = dest;
+    let linkPath = resolve(state, dest);
+    const existing = lookup(state, linkPath);
+    if (existing?.node.type === "dir") {
+      linkName = `${dest.replace(/\/$/, "")}/${baseName(source.replace(/\/$/, ""))}`;
+      linkPath = resolve(state, linkName);
+    }
+    const parent = state.nodes[parentOf(linkPath)];
+    if (!parent || parent.type !== "dir") {
+      err += `ln: failed to create ${symbolic ? "symbolic" : "hard"} link '${linkName}': No such file or directory\n`;
+      continue;
+    }
+    if (!canWriteDir(state, parent)) {
+      err += `ln: failed to create ${symbolic ? "symbolic" : "hard"} link '${linkName}': Permission denied\n`;
+      continue;
+    }
+    if (state.nodes[linkPath]) {
+      if (!force) {
+        err += `ln: failed to create ${symbolic ? "symbolic" : "hard"} link '${linkName}': File exists\n`;
+        continue;
+      }
+      delete state.nodes[linkPath];
+    }
+    if (symbolic) {
+      state.nodes[linkPath] = { type: "link", owner: state.user, group: state.user, mode: 0o777, mtime: CLOCK.toISOString(), target: source };
+      continue;
+    }
+    const sourcePath = resolve(state, source);
+    const raw = state.nodes[sourcePath];
+    const found = lookup(state, sourcePath);
+    if (!raw || !found) {
+      err += `ln: failed to access '${source}': No such file or directory\n`;
+      continue;
+    }
+    if (found.node.type === "dir") {
+      err += `ln: ${source}: hard link not allowed for directory\n`;
+      continue;
+    }
+    if (found.node.type === "file") {
+      if (found.node.inode === undefined) found.node.inode = inodeOf(found.path, found.node);
+      state.nodes[linkPath] = { ...found.node };
+    }
+  }
+  return { out: "", err, code: err ? 1 : 0 };
+}
+
+function rm(state: MachineState, args: string[]): Result {
+  const { flags, operands } = parse(args);
+  const bad = badFlag("rm", flags, ["r", "R", "recursive", "f", "force", "v", "verbose"]);
+  if (bad) return bad;
+  const force = flags.has("f") || flags.has("force");
+  const recursive = flags.has("r") || flags.has("R") || flags.has("recursive");
+  if (!operands.length) return force ? ok() : fail("rm: missing operand\nTry 'rm --help' for more information.\n");
+  let err = "";
+  for (const name of operands) {
+    const path = resolve(state, name.replace(/(.)\/+$/, "$1"));
+    const node = state.nodes[path];
+    if (!node) {
+      if (!force) err += `rm: cannot remove '${name}': No such file or directory\n`;
+      continue;
+    }
+    if (node.type === "dir" && name.endsWith("/") === false && !recursive) {
+      err += `rm: cannot remove '${name}': Is a directory\n`;
+      continue;
+    }
+    if (node.type === "link" && name.endsWith("/")) {
+      err += `rm: cannot remove '${name}': Is a directory\n`;
+      continue;
+    }
+    if (node.type === "dir" && !recursive) {
+      err += `rm: cannot remove '${name}': Is a directory\n`;
+      continue;
+    }
+    const parent = state.nodes[parentOf(path)];
+    if (path === "/" || (parent && !canWriteDir(state, parent))) {
+      err += `rm: cannot remove '${name}': Permission denied\n`;
+      continue;
+    }
+    for (const key of Object.keys(state.nodes)) if (key === path || key.startsWith(`${path}/`)) delete state.nodes[key];
+  }
+  return { out: "", err, code: err ? 1 : 0 };
+}
+
+function realpathCmd(state: MachineState, args: string[]): Result {
+  const { operands } = parse(args);
+  if (!operands.length) return fail("realpath: missing operand\nTry 'realpath --help' for more information.\n");
+  let out = "";
+  let err = "";
+  for (const name of operands) {
+    const found = lookup(state, resolve(state, name));
+    if (!found) err += `realpath: ${name}: No such file or directory\n`;
+    else out += `${found.path}\n`;
+  }
+  return { out, err, code: err ? 1 : 0 };
+}
+
+function readlink(state: MachineState, args: string[]): Result {
+  const { flags, operands } = parse(args);
+  const bad = badFlag("readlink", flags, ["f", "canonicalize", "e", "n"]);
+  if (bad) return bad;
+  if (!operands.length) return { out: "", err: "", code: 1 };
+  const name = operands[0];
+  const path = resolve(state, name);
+  const node = state.nodes[path];
+  if (flags.has("f") || flags.has("canonicalize") || flags.has("e")) {
+    let current = path;
+    for (let hops = 0; hops < 8; hops += 1) {
+      const step = state.nodes[current];
+      if (step?.type !== "link") break;
+      current = resolve({ ...state, cwd: parentOf(current) }, step.target);
+    }
+    if (!state.nodes[current] && (flags.has("e") || !state.nodes[parentOf(current)])) return { out: "", err: "", code: 1 };
+    return ok(`${current}\n`);
+  }
+  if (!node || node.type !== "link") return { out: "", err: "", code: 1 };
+  return ok(`${node.target}\n`);
+}
+
+function whereis(state: MachineState, args: string[]): Result {
+  let out = "";
+  for (const name of args.filter((a) => !a.startsWith("-"))) {
+    const bits = [findProgram(state, name) ? `/usr/bin/${name}` : ""].filter(Boolean);
+    if (state.nodes[`/usr/share/man/man1/${name}.1.gz`]) bits.push(`/usr/share/man/man1/${name}.1.gz`);
+    out += `${name}:${bits.map((b) => ` ${b}`).join("")}\n`;
+  }
+  return ok(out);
+}
+
+// ---- find ----------------------------------------------------------------------------------
+
+function globToRegExp(pattern: string, insensitive: boolean) {
+  let source = "";
+  for (const ch of pattern) {
+    if (ch === "*") source += ".*";
+    else if (ch === "?") source += ".";
+    else source += ch.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp(`^${source}$`, insensitive ? "i" : "");
+}
+
+/** Runs `find` against the machine. Exported so project checks can replay what the learner searched for. */
+export function runFind(state: MachineState, args: string[]): Result {
+  const starts: string[] = [];
+  let index = 0;
+  while (index < args.length && !args[index].startsWith("-") && args[index] !== "!" && args[index] !== "(") starts.push(args[index++]);
+  if (!starts.length) starts.push(".");
+  const tests: ((path: string, node: FsNode, depth: number) => boolean)[] = [];
+  let maxDepth = Number.POSITIVE_INFINITY;
+  let minDepth = 0;
+  const needs = (name: string): string | null => (args[index + 1] === undefined ? `find: missing argument to \`${name}'\n` : null);
+  while (index < args.length) {
+    const arg = args[index];
+    const missing = needs(arg);
+    switch (arg) {
+      case "-name":
+      case "-iname": {
+        if (missing) return fail(missing);
+        const re = globToRegExp(args[index + 1], arg === "-iname");
+        tests.push((path) => re.test(baseName(path)));
+        index += 2;
+        break;
+      }
+      case "-type": {
+        if (missing) return fail(missing);
+        const kind = args[index + 1];
+        if (!["f", "d", "l"].includes(kind)) return fail(`find: Unknown argument to -type: ${kind}\n`);
+        tests.push((_path, node) => (kind === "f" ? node.type === "file" : kind === "d" ? node.type === "dir" : node.type === "link"));
+        index += 2;
+        break;
+      }
+      case "-xtype": {
+        if (missing) return fail(missing);
+        const kind = args[index + 1];
+        tests.push((path, node) => {
+          const found = node.type === "link" ? lookup(state, path) : { node };
+          if (kind === "l") return node.type === "link" && !found;
+          if (!found) return false;
+          return kind === "f" ? found.node.type === "file" : kind === "d" && found.node.type === "dir";
+        });
+        index += 2;
+        break;
+      }
+      case "-size": {
+        if (missing) return fail(missing);
+        const match = /^([+-]?)(\d+)([cwbkMG]?)$/.exec(args[index + 1]);
+        if (!match) return fail(`find: Invalid argument \`${args[index + 1]}' to -size\n`);
+        const unit = { c: 1, w: 2, b: 512, k: 1024, M: 1024 ** 2, G: 1024 ** 3, "": 512 }[match[3] as "c"];
+        const limit = Number(match[2]);
+        tests.push((_path, node) => {
+          const units = Math.ceil(size(node) / unit);
+          return match[1] === "+" ? units > limit : match[1] === "-" ? units < limit : units === limit;
+        });
+        index += 2;
+        break;
+      }
+      case "-mtime": {
+        if (missing) return fail(missing);
+        const match = /^([+-]?)(\d+)$/.exec(args[index + 1]);
+        if (!match) return fail(`find: invalid argument \`${args[index + 1]}' to \`-mtime'\n`);
+        const n = Number(match[2]);
+        tests.push((_path, node) => {
+          const days = Math.floor((CLOCK.getTime() - new Date(node.mtime).getTime()) / 86_400_000);
+          return match[1] === "+" ? days > n : match[1] === "-" ? days < n : days === n;
+        });
+        index += 2;
+        break;
+      }
+      case "-user": {
+        if (missing) return fail(missing);
+        const user = args[index + 1];
+        tests.push((_path, node) => node.owner === user);
+        index += 2;
+        break;
+      }
+      case "-maxdepth":
+      case "-mindepth": {
+        if (missing) return fail(missing);
+        const n = Number(args[index + 1]);
+        if (!Number.isInteger(n) || n < 0) return fail(`find: Expected a positive decimal integer argument to ${arg}, but got \`${args[index + 1]}'\n`);
+        if (arg === "-maxdepth") maxDepth = n;
+        else minDepth = n;
+        index += 2;
+        break;
+      }
+      case "-print":
+        index += 1;
+        break;
+      case "-exec":
+      case "-delete":
+      case "-ok":
+        return fail(`find: the ${arg} action is not available in this simulator\n`);
+      default:
+        return fail(arg.startsWith("-") ? `find: unknown predicate \`${arg}'\n` : `find: paths must precede expression: \`${arg}'\n`);
+    }
+  }
+  let out = "";
+  let err = "";
+  const walk = (display: string, path: string, depth: number) => {
+    const node = state.nodes[path];
+    if (!node) return;
+    if (depth >= minDepth && tests.every((test) => test(path, node, depth))) out += `${display}\n`;
+    if (node.type !== "dir" || depth >= maxDepth) return;
+    if (!canRead(state, node)) {
+      err += `find: ‘${display}’: Permission denied\n`;
+      return;
+    }
+    for (const child of children(state, path)) walk(display.endsWith("/") ? `${display}${baseName(child)}` : `${display}/${baseName(child)}`, child, depth + 1);
+  };
+  for (const start of starts) {
+    const path = resolve(state, start);
+    if (!state.nodes[path]) err += `find: ‘${start}’: No such file or directory\n`;
+    else walk(start, path, 0);
+  }
+  return { out, err, code: err ? 1 : 0 };
+}
+
+function tree(state: MachineState, args: string[]): Result {
+  const { flags, values, operands } = parse(args, "L");
+  const bad = badFlag("tree", flags, ["d", "a"]);
+  if (bad) return bad;
+  const levelText = values.L;
+  const depthLimit = levelText === undefined ? Number.POSITIVE_INFINITY : Number.parseInt(levelText, 10);
+  if (levelText !== undefined && (!Number.isInteger(depthLimit) || depthLimit < 1)) return fail("tree: Invalid level, must be greater than 0.\n", 1);
+  const showFiles = !flags.has("d");
+  const showHidden = flags.has("a");
+  let out = "";
+  let dirs = 0;
+  let files = 0;
+  let err = "";
+  for (const target of operands.length ? operands : ["."]) {
+    const path = resolve(state, target);
+    const found = lookup(state, path);
+    if (!found) {
+      err += `${target} [error opening dir]\n`;
+      continue;
+    }
+    out += `${target}\n`;
+    const walk = (dir: string, prefix: string, depth: number) => {
+      if (depth > depthLimit) return;
+      const node = state.nodes[dir];
+      if (node?.type !== "dir" || !canRead(state, node)) return;
+      const entries = children(state, dir).filter((p) => (showHidden || !baseName(p).startsWith(".")) && (showFiles || state.nodes[p].type === "dir"));
+      entries.forEach((entry, i) => {
+        const last = i === entries.length - 1;
+        const entryNode = state.nodes[entry];
+        const arrow = entryNode.type === "link" ? ` -> ${entryNode.target}` : "";
+        out += `${prefix}${last ? "└── " : "├── "}${baseName(entry)}${arrow}\n`;
+        if (entryNode.type === "dir") {
+          dirs += 1;
+          walk(entry, `${prefix}${last ? "    " : "│   "}`, depth + 1);
+        } else files += 1;
+      });
+    };
+    if (found.node.type === "dir") walk(found.path, "", 1);
+  }
+  const summary = showFiles ? `${dirs} director${dirs === 1 ? "y" : "ies"}, ${files} file${files === 1 ? "" : "s"}` : `${dirs} director${dirs === 1 ? "y" : "ies"}`;
+  return { out: `${out}\n${summary}\n`, err, code: err ? 2 : 0 };
 }
 
 export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Result | null {
@@ -384,7 +755,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "cat":
       return cat(state, args, stdin);
     case "ls":
-      return ls(state, args);
+      return ls(state, args, ctx.piped);
     case "head":
     case "tail":
       return headTail(state, name, args, stdin);
@@ -396,6 +767,20 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return grep(state, args, stdin);
     case "tr":
       return tr(args, stdin);
+    case "ln":
+      return ln(state, args);
+    case "rm":
+      return rm(state, args);
+    case "find":
+      return runFind(state, args);
+    case "tree":
+      return tree(state, args);
+    case "realpath":
+      return realpathCmd(state, args);
+    case "readlink":
+      return readlink(state, args);
+    case "whereis":
+      return whereis(state, args);
     case "mkdir":
     case "touch":
       return make(state, name, args);
@@ -415,8 +800,11 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       if (!found) return fail(`bash: cd: ${target}: No such file or directory\n`);
       if (found.node.type !== "dir") return fail(`bash: cd: ${target}: Not a directory\n`);
       state.vars.OLDPWD = { value: state.cwd, exported: true };
-      state.cwd = found.path;
-      state.vars.PWD = { value: found.path, exported: true };
+      // Like bash, keep the path the learner used (a symbolic link's name) as the working directory.
+      const logical = target === "-" ? path : normalize(target.startsWith("/") ? target : target === "~" || target.startsWith("~/") ? path : `${state.cwd}/${target}`);
+      const shown = state.nodes[logical] ? logical : found.path;
+      state.cwd = shown;
+      state.vars.PWD = { value: shown, exported: true };
       return ok();
     }
     case "export": {
