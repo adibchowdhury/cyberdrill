@@ -521,3 +521,10 @@ started: 2026-12-17T18:10:56Z
 finished: 2026-12-17T18:11:09Z
 - 10 open [lesson-writer] PRs (#558, #557, #551, #549, #541, #532, #506, #501, #499, #495); none have CHANGES NEEDED.
 - #551 (Windows module 28) and #549 (module 18) cannot be rebased: both files already exist on main (merged earlier as #147 and #72). They are stale duplicates. I did not close them; they should be closed by the manager or owner, which frees two of my 10 slots.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T18:11:50Z
+finished: 2026-12-17T18:11:50Z
+- Waiting on merges: 10 open [lesson-writer] pull requests (#495, #499, #501, #506, #532, #541, #549, #551, #557, #558), so no new work.
+- No CHANGES NEEDED review on any current head commit; nothing to fix.
+- #549 and #551 still conflict with main (modules 18 and 28 already merged via other PRs); the owner or manager can close them, since I may not close pull requests that cannot merge cleanly.
