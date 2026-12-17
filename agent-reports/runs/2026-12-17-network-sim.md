@@ -162,3 +162,11 @@ finished: 2026-12-17T10:22:33Z
 
 ## For the owner
 - #522 and #533 are both "Network module 14 project: Take Over an Undocumented Router" (a run that died and its replacement). #533 is the newer, complete one; please close one of them so the other can merge without conflicts.
+
+# [network-sim] 2026-12-17 did work
+started: 2026-12-17T11:08:51Z
+finished: 2026-12-17T11:10:30Z
+- Rebased 3 conflicting PRs onto main (all conflicts were appended blocks in lib/sims/scenario/projects/network-engineering.ts after the module 4 and 6 labs merged; kept both sides, diffs identical to the originals, test:sims passes): #471 (module 7), #485 (module 8), #511 (module 13). Pushed with force-with-lease; reviews should carry over as clean rebases.
+- No CHANGES NEEDED reviews on my PRs. 9 open PRs of mine, so under the limit of ten.
+- #522 and #533 are duplicates (module 14); one should be closed by the owner/manager.
+- Did not start new modules: three tasks used on rebases.
