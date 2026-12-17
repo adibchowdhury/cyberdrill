@@ -113,3 +113,8 @@ started: 2026-12-17T16:10:50Z
 finished: 2026-12-17T16:10:50Z
 - Curriculum merged; all 65 modules have lesson files; all phase 1 launch modules embed a diagram; path status is available.
 - No open linux-writer pull requests, no open requests (the pipeline-streams request is done), no [linux] ideas, no Linux visuals backlog items. Editing passes wait for Sunday.
+
+# [linux-writer] 2026-12-17 nothing to do
+started: 2026-12-17T17:10:51Z
+finished: 2026-12-17T17:10:51Z
+- Every module (1-65) has a lesson file; no open [linux-writer] pull requests; the one request to me (pipeline-streams 375px) is done (#332); no [linux] ideas; not Sunday, so no editing pass.
