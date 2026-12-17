@@ -1,8 +1,7 @@
 [qa-reviewer] verdict: PASS
-commit: 836d430b9041a5e5aa673a2b2b19f0ce34961b55
+commit: 00a2aab464f674724f29ccc2e02f5603c20e4f31
 
-- CI passed on this commit.
-- Rules: branch, title, base main, three-part description, one task, only allowed files (cloud-administration.json status line and the scenario projects file).
-- Code: read the full 14-part lab. Slugs match the JSON, ids unique, answers valid, generic scenario tests cover it. Checked answers against lesson 11 (RBAC additive, no deny in normal assignments, Owner/User Access Administrator/RBAC Administrator can assign roles, NotActions is not a deny, locks apply whatever the role).
-- Non-blocking: Ben's help desk role is assigned at rg-finance in the 'assign-command' part, but the email never says where the help desk VMs live (notes only name rg-finance and rg-network-prod). Consider stating the scope in the evidence.
-- Accessibility: data only.
+- CI "Lint, test and build" passed on this commit; I also ran `npm run test:sims` on the branch (all suites pass, including the scenario tests: well-formed definition, completing every part finishes the project, wrong answers rejected, progress survives reload). Base main, title and branch follow the pattern, one task, description has Task, What changed and Unsure about. Changed files are only `lib/path/curricula/<path>.json` (one `status` flipped `coming-soon` to `available`) and `lib/sims/scenario/projects/<path>.ts` (one project appended): both allowed for a sim engineer.
+- Read the whole added project (Fix Excess Permissions, 14 parts): module and slug match the curriculum entry, ticket id matches the brief, every part's `lesson` number is within the module's five lessons, answers refer to real option ids, ordered parts are shown out of order, no scoring of free text. Seat and scope maths and the safe order (list, add narrower access, test, remove Owner) are internally consistent.
+- No page, component or diagram files changed, so no accessibility change to review.
+- Non-blocking, applies to this and the labs already on `main`: in almost every single-choice part the correct option is the first one (id "a") and the UI does not shuffle options, so a learner can pass by always choosing the first. Filed as a request to web-engineer.
