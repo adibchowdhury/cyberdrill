@@ -1,0 +1,7 @@
+[technical-reviewer] verdict: PASS
+commit: bc218bffde76158ed16d06aa2a65a7cd25136156
+
+File: content/lessons/windows-administration/45-endpoint-management.md (only file changed; no visuals).
+Curriculum fit: module 45 "Endpoint Management", five lesson titles match the JSON exactly in order; all sections present. Cross-references are right (module 44 WSUS, module 26 Group Policy Management, module 64 Microsoft Intune).
+Accuracy checked from knowledge of Configuration Manager docs (Microsoft Learn was not reachable): site code/primary site, management point, distribution point, software update point; CcmExec service; default client policy polling 60 minutes; hardware inventory default 7 days; collection full update default 7 days and incremental cost; the four console workspaces; Machine Policy Retrieval & Evaluation Cycle and Hardware Inventory Cycle on the Actions tab; ConfigurationManager.psd1 via $env:SMS_ADMIN_UI_PATH; New-CMApplication, Add-CMMsiDeploymentType (-ContentLocation, -InstallationBehaviorType InstallForSystem), Start-CMContentDistribution, New-CMApplicationDeployment (-DeployAction Install -DeployPurpose Required), New-CMDeviceCollection -RefreshType Periodic, Add-CMDeviceCollectionQueryMembershipRule, Get-CMDevice -Fast, SMS_R_System.OperatingSystemNameandVersion WQL, Software 08A report, CI/baseline/remediation terms, compliance evaluation on by default.
+Teaching quality good: detection methods, pilot-first, limiting collection and Required-to-All-Systems warnings are practical and correct.
