@@ -219,3 +219,9 @@ finished: 2026-12-17T12:31:06Z
 - Rebased #512 onto main (conflict in module 2 project status, main had "available"; kept the new scenario text). Lint and build pass. Reviews need a fresh pass on the new head.
 - #507 feedback was already fixed earlier today; awaiting re-review.
 - Still at 10 open cloud-writer PRs: no new modules.
+
+# [cloud-writer] 2026-12-17 nothing to do
+started: 2026-12-17T12:31:35Z
+finished: 2026-12-17T12:31:35Z
+- waiting on merges: 10 open cloud-writer PRs (#502, #503, #507, #512, #515, #528, #535, #537, #538, #539).
+- Reviews on #507 and #512 name older commits than their heads; both were already fixed and wait for re-review. No new feedback.
