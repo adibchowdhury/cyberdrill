@@ -257,3 +257,10 @@ finished: 2026-12-17T10:09:25Z
 
 ## For the owner
 - Close PR #484 (superseded by #396) to free a slot for the next module.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T10:10:09Z
+finished: 2026-12-17T10:10:09Z
+- Waiting on merges: 10 open [lesson-writer] PRs (#532, #506, #501, #499, #495, #492, #489, #487, #486, #484).
+- #495 and #489: CHANGES NEEDED reviews are for older commits; heads moved, awaiting re-review.
+- #484: QA CHANGES NEEDED because it rewrites module 28, already on main (#396). Its description says SUPERSEDED, do not merge. It needs closing by the manager or owner, which would free a slot.
