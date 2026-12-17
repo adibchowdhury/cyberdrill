@@ -13,6 +13,8 @@ import { hardenAWindowsWorkstation } from "../harden/project";
 import type { HardenProject } from "../harden/types";
 import { secureANewLinuxServer } from "../linuxharden/project";
 import type { LinuxHardenProject } from "../linuxharden/types";
+import { reviewAFirewallRuleSet } from "../firewall-review/project";
+import type { FirewallProject } from "../firewall-review/types";
 import type { CyberProject } from "../types";
 
 const projects: CyberProject[] = [explainASuspiciousConnection];
@@ -23,6 +25,7 @@ const attackMapProjects: AttackMapProject[] = [mapAnAttackForTheBoard];
 const imageProjects: ImageProject[] = [reviewANewLaptopBuild];
 const hardenProjects: HardenProject[] = [hardenAWindowsWorkstation];
 const linuxHardenProjects: LinuxHardenProject[] = [secureANewLinuxServer];
+const firewallProjects: FirewallProject[] = [reviewAFirewallRuleSet];
 
 export function findCyberProject(path: string, phase: string, module: string, slug: string) {
   return projects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
@@ -56,7 +59,11 @@ export function findLinuxHardenProject(path: string, phase: string, module: stri
   return linuxHardenProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
 }
 
+export function findFirewallProject(path: string, phase: string, module: string, slug: string) {
+  return firewallProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
+}
+
 /** True when the Cybersecurity simulator has a working project for this module. */
 export function hasCyberProject(path: string, phase: string, module: string, slug: string) {
-  return findCyberProject(path, phase, module, slug) !== null || findDownloadProject(path, phase, module, slug) !== null || findAccessProject(path, phase, module, slug) !== null || findBriefingProject(path, phase, module, slug) !== null || findAttackMapProject(path, phase, module, slug) !== null || findImageProject(path, phase, module, slug) !== null || findHardenProject(path, phase, module, slug) !== null || findLinuxHardenProject(path, phase, module, slug) !== null;
+  return findCyberProject(path, phase, module, slug) !== null || findDownloadProject(path, phase, module, slug) !== null || findAccessProject(path, phase, module, slug) !== null || findBriefingProject(path, phase, module, slug) !== null || findAttackMapProject(path, phase, module, slug) !== null || findImageProject(path, phase, module, slug) !== null || findHardenProject(path, phase, module, slug) !== null || findLinuxHardenProject(path, phase, module, slug) !== null || findFirewallProject(path, phase, module, slug) !== null;
 }
