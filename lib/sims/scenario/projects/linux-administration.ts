@@ -176,7 +176,7 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
-{
+  {
     path: "linux-administration",
     module: "build-a-linux-lab",
     slug: "stand-up-a-training-lab-vm",
