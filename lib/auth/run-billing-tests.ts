@@ -1,6 +1,8 @@
 import { createHmac } from "node:crypto";
 import { checkoutBody, checkoutOpenFor, isStripeCheckoutUrl, isStripePortalUrl, parsePlan, portalBody, priceIdFor, sameOrigin } from "../billing/checkout";
 import { blockedBySubscription, confirmationMatches, deletionDecision } from "../account/delete";
+import { canOpen } from "../access-rules";
+import { planDetail } from "../billing/plan";
 import { isProStatus, shouldReplace, subscriptionIdFromEvent, subscriptionRow, verifyStripeSignature } from "../billing/webhook";
 
 let failed = 0;
@@ -100,6 +102,32 @@ check("a readable missing subscription proceeds", deletionDecision({ ok: true, s
 check("typed email matches ignoring case and spaces", confirmationMatches("  Ada@Example.com ", "ada@example.com"));
 check("a different email does not match", !confirmationMatches("bob@example.com", "ada@example.com"));
 check("empty or non-string confirmation does not match", !confirmationMatches("", "") && !confirmationMatches(42, "a@b.c") && !confirmationMatches("a@b.c", null));
+
+// Account states: what each kind of learner can open and what the plan card says.
+const acct = (status: string, extra: { cancelAtPeriodEnd?: boolean; currentPeriodEnd?: string | null } = {}) => ({
+  status,
+  pro: isProStatus(status),
+  cancelAtPeriodEnd: extra.cancelAtPeriodEnd ?? false,
+  currentPeriodEnd: extra.currentPeriodEnd === undefined ? "2027-01-15T12:00:00.000Z" : extra.currentPeriodEnd,
+});
+const viewerFor = (s: ReturnType<typeof acct> | null) => ({ signedIn: true, pro: s?.pro === true });
+const opensPro = (s: ReturnType<typeof acct> | null) => canOpen(viewerFor(s), "pro");
+check("free account: phase 1 only", !opensPro(null) && canOpen(viewerFor(null), "free"));
+check("active subscription opens Pro", opensPro(acct("active")));
+check("trialing subscription opens Pro", opensPro(acct("trialing")));
+check("past-due subscription keeps Pro while the card is retried", opensPro(acct("past_due")));
+check("cancelled but paid-up subscription keeps Pro until the period ends", opensPro(acct("active", { cancelAtPeriodEnd: true })));
+check("ended subscription returns to free", !opensPro(acct("canceled")) && canOpen(viewerFor(acct("canceled")), "free"));
+check("unpaid and incomplete subscriptions do not open Pro", !opensPro(acct("unpaid")) && !opensPro(acct("incomplete")));
+check("plan card: free", planDetail(false, null).startsWith("Phase 1 of every path is free"));
+check("plan card: renewal date", planDetail(true, acct("active")) === "Renews automatically on January 15, 2027.");
+check("plan card: renewal without a date", planDetail(true, acct("active", { currentPeriodEnd: null })) === "Renews automatically until you cancel.");
+check("plan card: cancelled shows the end date", planDetail(true, acct("active", { cancelAtPeriodEnd: true })).startsWith("Cancelled. Pro stays on until January 15, 2027"));
+check("plan card: cancelled without a date", planDetail(true, acct("active", { cancelAtPeriodEnd: true, currentPeriodEnd: null })).startsWith("Cancelled. Pro stays on until the end"));
+check("plan card: failed payment asks to update the card", planDetail(true, acct("past_due")).includes("Update your card"));
+check("plan card: ended subscription reads as free", planDetail(false, acct("canceled")).startsWith("Phase 1 of every path is free"));
+check("plan card: allow-listed account", planDetail(true, null) === "Pro access is turned on for this account.");
+check("plan card: bad date is ignored", planDetail(true, acct("active", { currentPeriodEnd: "nonsense" })) === "Renews automatically until you cancel.");
 
 if (failed) process.exit(1);
 console.log(`billing: ${count} cases passed`);
