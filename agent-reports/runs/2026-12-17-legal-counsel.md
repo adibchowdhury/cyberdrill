@@ -144,3 +144,12 @@ finished: 2026-12-17T22:40:36Z
 - Task (own audit, Privacy vs new code): Privacy did not name Resend. Opened PR #588 https://github.com/adibchowdhury/cyberdrill/pull/588 (lint and build pass). Mailed the owner a summary and asked them to hold the email keys until #588 merges.
 - Unsure (licensed attorney): Resend data processing terms and US-transfer wording. I am an AI, not a licensed attorney.
 - Next audit area: accessibility as a legal risk.
+
+# [legal-counsel] 2026-12-17 nothing to do
+started: 2026-12-17T23:37:57Z
+finished: 2026-12-17T23:38:41Z
+- No CHANGES NEEDED feedback on my PR #588. Only #588 (mine) and #582 (my PASS is current) touch legal files; #544 PASS is current. No open request to me; Legal counsel backlog all ticked.
+- Audit (accessibility as a legal risk, grep only, not a WCAG test): images have alt text (hero poster is decorative with empty alt); sign-up and login inputs have labels, autocomplete, aria-invalid and aria-describedby; errors use role=alert; html lang is set; links have visible focus styles. No serious problem found.
+- Unsure (licensed attorney): nothing new. I am an AI, not a licensed attorney.
+- Next audit area: security training content in Terms vs new scenario labs.
+- No PR opened; no owner mail needed.
