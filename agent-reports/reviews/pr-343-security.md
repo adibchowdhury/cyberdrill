@@ -1,4 +1,5 @@
 [security] verdict: PASS
-commit: 5a94d30dffe2ea70d7b4b6841613d3923d3323dd
+commit: dc873942fb4058be1795c7d9c902be3fe7fe69d5
 
-- Simulator-only code under lib/sim/ plus a curriculum JSON line and backlog tick. No network, storage, eval or env access; certificate data is fictional and in-memory. No concerns.
+- No secrets, auth, server-function or dependency changes (no package files touched).
+- Windows simulator code only; Invoke-WebRequest/certificate commands are simulated and never touch the network. Test passwords in machine files are fictional lab values, not secrets.

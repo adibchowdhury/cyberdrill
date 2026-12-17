@@ -1,4 +1,5 @@
 [security] verdict: PASS
-commit: 30fa604424a651c23ce3cb7930ae93a3217a192c
+commit: 434074a0f91302472eb528f9028e8bd8bf13bca5
 
-- Lesson markdown and diagrams only. No raw HTML, scripts, links or secrets. Security advice is given with context (for example, public access is warned against).
+- No secrets, auth, server-function or dependency changes (no package files touched).
+- Lesson markdown only. No raw HTML, scripts or untrusted links; no secrets (the key/SAS/secret mentions teach not storing them). No dangerous advice without a warning.
