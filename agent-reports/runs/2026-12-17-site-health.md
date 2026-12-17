@@ -38,3 +38,10 @@ health: amber - main status success, CI check still in progress (none failed); l
 
 ## For the owner
 1. Allow cyberdrill-five.vercel.app in this routine's environment network settings (repeat).
+
+## Run at 2026-12-17T05:55:32Z
+health: amber - main (2994152) CI and status green, lint, build and npm audit (0) pass, Dependabot open alerts 0; live site still unverified (proxy 403 on cyberdrill-five.vercel.app).
+- Build still shows one CSS optimisation warning (not new). No [site-health] pull request open; nothing small to fix.
+
+## For the owner
+1. Allow cyberdrill-five.vercel.app in this routine's environment network settings (repeat).
