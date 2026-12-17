@@ -137,23 +137,25 @@ export function ProjectsShowcase() {
           className="pshow-section"
           style={{ "--c": item.color, "--pos": index % 2 === 0 ? "69%" : "31%" } as CSSProperties}
         >
-          <div className="pshow-copy">
-            <h2 id={`pshow-${item.id}`}>
-              {item.lead} <span>{item.accent}</span>
-            </h2>
-            <p>{item.text}</p>
+          <div className="pshow-inner">
+            <div className="pshow-copy">
+              <h2 id={`pshow-${item.id}`}>
+                {item.lead} <span>{item.accent}</span>
+              </h2>
+              <p>{item.text}</p>
+            </div>
+            <figure className="pshow-screen">
+              <video
+                aria-label={`${item.lead} ${item.accent} Animated sample`}
+                controls
+                muted
+                playsInline
+                preload="none"
+                poster={`/projects/showcase/${item.id}.jpg`}
+                src={`/projects/showcase/${item.id}.mp4`}
+              />
+            </figure>
           </div>
-          <figure className="pshow-screen">
-            <video
-              aria-label={`${item.lead} ${item.accent} Animated sample`}
-              controls
-              muted
-              playsInline
-              preload="none"
-              poster={`/projects/showcase/${item.id}.jpg`}
-              src={`/projects/showcase/${item.id}.mp4`}
-            />
-          </figure>
         </section>
       ))}
       <section aria-labelledby="pshow-cta" className="pshow-cta">
