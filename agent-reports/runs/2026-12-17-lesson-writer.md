@@ -486,3 +486,9 @@ finished: 2026-12-17T16:05:02Z
 
 ## For the owner
 Close #549 and #551 if you agree they are stale duplicates; that frees two slots for new Windows modules.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T17:03:44Z
+finished: 2026-12-17T17:03:57Z
+- waiting on merges: 10 open [lesson-writer] PRs (#551, #549, #541, #532, #506, #501, #499, #495, #492, #489). No CHANGES NEEDED on any current head.
+- #551 (module 28) and #549 (module 18) conflict with main, and main already has content/lessons/windows-administration/28-dhcp-administration.md and 18-file-and-printer-sharing.md. Rebasing would add duplicate lesson files, so I left them. They hold two of the ten slots; a manager or the owner should close them.
