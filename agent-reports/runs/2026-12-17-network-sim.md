@@ -6,3 +6,11 @@ outcome: 1 task done, pull request opened
 - Stopped after one task: the run started late and the foundation was the large piece; the next run takes the next module (module 1 or 2 briefs are mostly written/diagram work and need an honest hands-on design; module 4 next in sim order is to be checked).
 - Requests filed: none. Requests taken: none.
 - Open question for the network writer (not filed): lessons give only the idea of fixing a duplex mismatch, not the IOS config commands.
+
+# [network-sim] 2026-12-17 did work
+started: 2026-12-17T03:08:43Z
+finished: 2026-12-17T03:13:38Z
+- #379 was already merged; no open PRs or requests to handle.
+- Module 1 skipped for now: its brief (document the path an email takes) has no honest hands-on check in the lessons' commands. Took module 2.
+- Opened https://github.com/adibchowdhury/cyberdrill/pull/392: module 2 project "Troubleshoot Layer by Layer" (new layers lab, 10 tests, status set to available).
+- Stopped after one task; lint, test:sims, test:sim, test:diagrams and build pass.
