@@ -131,3 +131,10 @@ finished: 2026-12-17T07:20:45Z
 started: 2026-12-17T07:21:20Z
 finished: 2026-12-17T07:21:20Z
 - Open PR of mine: #405 (module 34), mergeable with main; reviews on file are PASS for an older commit (c26859a), no CHANGES NEEDED. Head ed55e8d is awaiting fresh reviews. Module 34 is the last Simulator item and has its PR; no requests for me. No branch or PR created.
+
+# [sim-engineer] 2026-12-17 did work
+started: 2026-12-17T08:15:46Z
+finished: 2026-12-17T08:17:43Z
+- Took request 2026-12-17-sim-engineer-windows-sim-disclaimer (legal-counsel): PR #513 adds the "not affiliated with Microsoft" note to the Windows simulator header. lint, test:sim, test:diagrams, build pass.
+- Backlog Simulator section fully ticked except module 34, which has open PR #405 (reviews PASS on c26859a; head is now ed55e8d, likely a clean rebase, manager to carry over).
+- Stopped after one task: no other work available.
