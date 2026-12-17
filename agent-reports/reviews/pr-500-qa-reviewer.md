@@ -1,8 +1,8 @@
 [qa-reviewer] verdict: PASS
-commit: 809bfec33ec55db40857536200641c7c60f8eff3
+commit: 87c6ab288259bc8c47892975505e246bd507e20c
 
-- CI (Lint, test and build) green on this commit; test:sims also passed when run on the branch head.
-- Rules: branch, title, base main, description sections, one task; only lib/sims/linux and module 9 project.status changed.
-- Read in full: lib/sims/linux/accounts.ts and the diffs of commands.ts, fs.ts, projects/index.ts, the project file and the curriculum JSON. Project checks have no false-pass or false-fail path (locking lena does not count, deleting omar fails the lock check). sudo restores state.user in a finally block.
-- Not read line by line: the bodies of the 13 new tests in run-tests.ts (names and passing suite only).
-- Note (not blocking): useradd/usermod -s accept any shell string, as real tools do. No UI changes, so no accessibility review needed.
+- CI green on this commit; mergeable with main.
+- Read the whole diff: new `accounts.ts` (passwd/shadow/group database, useradd, usermod, userdel, groupadd, groupdel, gpasswd, passwd, chage, getent, groups, id, sudo helpers), the `commands.ts` wiring (`id` now reads /etc/passwd, `sudo` runs one command as root, `cat` refuses unreadable files), the `fs.ts` seed files, the project and its tests (11 new tests including mistakes that must not count and a reload).
+- Checked: existing `id` output for the default user is preserved (same groups in the same order); /etc/shadow is root-only; locking prefixes `!`; `passwd -e` and `chage -d 0` both set lastchg 0 which the project checks; the bystander's account is checked so locking everyone fails the task.
+- Nit (not blocking): `userdel` has the user name `student` hardcoded for the "used by process" refusal; use `state.user` if the default user can change.
+- No UI or component code changed, so no accessibility change.
