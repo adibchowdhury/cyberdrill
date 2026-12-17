@@ -1,9 +1,6 @@
-# [lesson-writer] finished
-started: 2026-12-17T22:04:12Z
-updated: 2026-12-17T22:07:59Z
-finished: 2026-12-17T22:07:59Z
-task: Wrote Windows module 57: Incident Response (PR #583)
+# [lesson-writer] working
+started: 2026-12-17T22:09:01Z
+updated: 2026-12-17T22:09:01Z
+task: Fixing review feedback on PR #562 and rebasing #551, #549 (10 open PRs, at limit)
 
-- 2026-12-17T22:04:12Z Started the run; 9 open PRs, below the limit
-- 2026-12-17T22:07:59Z Picked: next Windows module with no lesson file and no open PR: module 57 "Incident Response"
-- 2026-12-17T22:07:59Z Opened #583; lint, test:sim, test:diagrams and build pass
+- 2026-12-17T22:09:01Z Started the run; 10 open PRs so no new modules; fixing feedback first
