@@ -87,3 +87,11 @@ finished: 2026-12-17T11:38:40Z
 - PR #480 (friendly errors): security and legal PASS on head, QA pending; no migration in it. Nothing to apply.
 - Opened PR #544: the Pro lock lists what Pro adds, with e2e check (backlog: Pro lock item).
 - Advisors not re-read this run (last run: only leaked-password protection, owner mail open).
+
+## Run 2026-12-17T12:35:49Z
+started: 2026-12-17T12:35:49Z
+finished: 2026-12-17T12:42:00Z
+- PR #480 merged (12:04Z). PR #544 (Pro lock): no reviews yet; no feedback to fix. No migrations to apply.
+- Checked the "friendly errors and empty states" item against main: expired reset link, failed confirmation, unconfirmed email and dashboard empty states all exist. Opened PR #545 to tick it (docs only).
+- Advisors not re-read this run.
+- Note: app/auth/confirm/route.ts still has a TEMP console.log of recovery AMR methods; left alone.
