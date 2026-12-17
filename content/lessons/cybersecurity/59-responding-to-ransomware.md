@@ -51,7 +51,7 @@ Containment stops the spread. You act quickly, and you act in a way that keeps e
 - First priority: stop more files being encrypted. Isolate affected hosts from the network rather than switching them off if you can. A machine that is powered off loses memory contents, which can hold useful evidence. CISA's #StopRansomware guidance says that if you cannot disconnect a device from the network, power it down to stop the spread, so a running machine that cannot be isolated should be shut down.
 - Use the fastest isolation you have: **EDR network containment** (the host keeps contact with the console only), a switch port shutdown, then unplugging the cable or turning off Wi-Fi.
 - Cut the attacker's access, not only the infected machine: disable the compromised accounts, block the attacker's addresses at the firewall, and stop remote access paths such as VPN access for the affected account.
-- Protect what is not yet hit. Isolate backup servers and domain controllers' management paths, and take file shares offline if encryption is still going on them.
+- Protect what is not yet hit. Isolate backup servers and management access to domain controllers, and take file shares offline if encryption is still going on them.
 - Every action is a trade-off. Isolating a file server stops the spread but also stops the business working. That is why the decision-maker is named in advance (lesson 3).
 
 ### In practice
@@ -165,7 +165,7 @@ After the incident, you learn why it happened and make it harder to happen again
 - Hold a **lessons learned** meeting within a few weeks of closing the incident, as in module 55. Build a timeline from your log: first access, detection, containment, communication and recovery. Look for the gaps between them.
 - Identify the **root cause**: how did the attacker get in and why did the controls not stop them? Typical answers are an unpatched internet-facing system, no multi-factor authentication on remote access, a phishing email that was not filtered, or an over-privileged account.
 - Turn findings into owned actions with dates. A report no one acts on changes nothing.
-- The prevention controls that most reduce ransomware risk are covered across this path: patching internet-facing systems quickly (module 40), multi-factor authentication (module 6), least privilege and privileged access management (module 48), network segmentation (module 21), email filtering and phishing training, endpoint detection and response, application control, and tested offline or immutable backups (module 54).
+- The prevention controls that most reduce ransomware risk are covered across this path: patching internet-facing systems quickly (module 39), multi-factor authentication (module 6), least privilege and privileged access management (module 48), network segmentation (module 21), email filtering and phishing training, endpoint detection and response, application control, and tested offline or immutable backups (module 54).
 - Practise. A **tabletop exercise** that walks the team through a ransomware scenario shows gaps in the plan before a real attacker does.
 - Official guides worth reading are the CISA and partner **#StopRansomware Guide** and NIST SP 800-61 on incident handling.
 
