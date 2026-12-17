@@ -53,3 +53,10 @@ finished: 2026-12-17T04:27:52Z
 - waiting on merges: 10 open [linux-writer] PRs (#391, #412, #416, #431, #435, #438, #445, #447, #449, #451). Curriculum design is merged; modules 56 to 65 have open PRs, none left to write.
 - No CHANGES NEEDED on current heads (#391's technical review names an older commit and needs re-review).
 - Outcome: nothing to do.
+
+# [linux-writer] 2026-12-17 did work
+started: 2026-12-17T07:10:55Z
+finished: 2026-12-17T07:11:35Z
+- Fixed CHANGES NEEDED on #431 (sysstat retention per distro, Module 61 reference), #445 (Debian recovery-mode vs init=/bin/bash wording, RHEL 8 grub.cfg path), #451 (restic init, run as root).
+- Curriculum is merged; remaining modules 59, 62, 65 have open PRs, so no new module started (three tasks used).
+- Markdown-only edits; node_modules not installed in this sandbox so lint/build/test:diagrams not re-run locally, CI will check.
