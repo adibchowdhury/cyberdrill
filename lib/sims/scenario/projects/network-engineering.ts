@@ -1014,4 +1014,197 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "application-protocols",
+    slug: "diagnose-a-website-that-will-not-load",
+    ticket: {
+      id: "NET-13001",
+      title: "Diagnose a Website That Will Not Load",
+      priority: "High",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "The new staff portal (https://portal.corp.example) will not open for most of us. Ping works and the IT desk says the server is up, yet browsers show a certificate warning and curl gives an error. Hamid says it loads fine on his laptop. Please find the real cause with the evidence below, say what to fix, and while you are here, sort out the ports for the firewall request from the supplier and the phones.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the connection test, the curl and openssl output, and the firewall request.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: The portal will not open\n\nHi,\nSince the new portal went live this morning, I get a full-page warning that the connection is not private and I cannot continue without clicking through. The same happens on the kiosk in reception and on the guest tablet. Hamid in finance says the portal opens normally on his laptop, which is a few years old. The IT desk says the server answers ping.\nThanks, Marta",
+      },
+      {
+        id: "tnc",
+        title: "Connection test from Marta's PC",
+        kind: "log",
+        body:
+          "PS C:\\> Test-NetConnection portal.corp.example -Port 443\n\nComputerName     : portal.corp.example\nRemoteAddress    : 10.20.0.30\nRemotePort       : 443\nInterfaceAlias   : Ethernet\nSourceAddress    : 10.10.5.41\nTcpTestSucceeded : True",
+      },
+      {
+        id: "curl",
+        title: "curl -v from the kiosk",
+        kind: "log",
+        body:
+          "$ curl -v https://portal.corp.example\n* Host portal.corp.example:443 was resolved.\n* IPv4: 10.20.0.30\n*   Trying 10.20.0.30:443...\n* Connected to portal.corp.example (10.20.0.30) port 443\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n* TLSv1.3 (OUT), TLS alert, unknown CA (560):\n* SSL certificate problem: unable to get local issuer certificate\n* closing connection\ncurl: (60) SSL certificate problem: unable to get local issuer certificate",
+      },
+      {
+        id: "openssl",
+        title: "What the server presents",
+        kind: "log",
+        body:
+          "$ echo | openssl s_client -connect portal.corp.example:443 -servername portal.corp.example\nCONNECTED(00000003)\ndepth=0 CN = portal.corp.example\nverify error:num=20:unable to get local issuer certificate\n---\nCertificate chain\n 0 s:CN = portal.corp.example\n   i:CN = Corp Issuing CA 1\n---\nVerification error: unable to get local issuer certificate\n\n$ ... | openssl x509 -noout -subject -issuer -dates -ext subjectAltName\nsubject=CN = portal.corp.example\nissuer=CN = Corp Issuing CA 1\nnotBefore=Dec 10 08:00:00 2026 GMT\nnotAfter=Mar 10 08:00:00 2027 GMT\nX509v3 Subject Alternative Name:\n    DNS:portal.corp.example\n\nToday is Dec 17 2026 and the kiosk's clock is correct. Hamid's laptop already trusts \"Corp Issuing CA 1\" because he installed it for the old intranet site.",
+      },
+      {
+        id: "firewall",
+        title: "Firewall change request",
+        kind: "table",
+        body:
+          "Request | Who needs it\nPhones read mail kept on the mail server, protected with TLS | Staff, from anywhere\nPhones send mail, upgraded to TLS with STARTTLS | Staff, from anywhere\nSupplier uploads files over one encrypted connection | One supplier\nStaff open shared folders on FILE1 | Office PCs\nAdministrator manages the portal server from home | One administrator",
+      },
+    ],
+    parts: [
+      {
+        id: "conclusion",
+        kind: "single",
+        lesson: 1,
+        prompt: "TcpTestSucceeded is True, but the browser still fails. What does that tell you?",
+        options: [
+          { id: "a", label: "The name resolved and TCP connected to port 443, so the network path is fine; the fault is higher up, in the TLS handshake or the web service." },
+          { id: "b", label: "The web application is healthy, because TCP connected." },
+          { id: "c", label: "The fault must be DNS, because browsers use names." },
+          { id: "d", label: "The switch port is down, because the browser cannot connect." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: TcpTestSucceeded True means TCP connected, which proves name resolution, routing and the port are fine, but says nothing about whether the web application is healthy. The curl output shows it failing later, so the network is not the problem.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the steps of a request to https://portal.corp.example in the order they happen.",
+        items: [
+          { id: "tls", label: "The TLS handshake, where the server's certificate is checked" },
+          { id: "http", label: "The HTTP request and the server's response" },
+          { id: "dns", label: "Resolving the name to an IP address" },
+          { id: "tcp", label: "Opening a TCP connection to port 443" },
+        ],
+        answer: ["dns", "tcp", "tls", "http"],
+        explanation:
+          "Lesson 1: the client resolves the name, opens a TCP connection, and for HTTPS completes the TLS handshake before any HTTP request is sent. The curl output stops during the handshake, so the page was never requested.",
+      },
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which cause fits all of the evidence, including that it works on Hamid's laptop?",
+        options: [
+          { id: "a", label: "The server sends only its own certificate and not the intermediate that links it to the root, so clients that do not already hold the intermediate cannot build the chain." },
+          { id: "b", label: "The certificate has expired." },
+          { id: "c", label: "The name in the address does not appear in the certificate's SAN list." },
+          { id: "d", label: "The kiosk's clock is badly wrong." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the chain shows only the server's own certificate and the error is \"unable to get local issuer certificate\". The dates are valid (Dec 10 to Mar 10), the SAN list contains portal.corp.example and the clock is correct, which rules out the other causes. Hamid's laptop already trusts the issuing CA, which is why it copes.",
+      },
+      {
+        id: "fix",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which two actions fix it properly for every client?",
+        options: [
+          { id: "a", label: "Install the intermediate certificate on the web server alongside the server certificate, so the full chain is sent." },
+          { id: "b", label: "Reload the web server so it starts serving the new chain." },
+          { id: "c", label: "Tell staff to click through the warning." },
+          { id: "d", label: "Move the portal to plain HTTP on port 80." },
+          { id: "e", label: "Open UDP 443 on the firewall." },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 2: the fix is to send the intermediate with the server certificate, and the web server must be reloaded to serve it. Clicking through a warning means the client could not verify who it is talking to, plain HTTP is unencrypted (Lesson 1), and the connection already reaches the server, so no firewall port is involved.",
+      },
+      {
+        id: "codes",
+        kind: "table",
+        lesson: 1,
+        prompt: "Once the certificate is fixed, Marta will see HTTP status codes. Match each code to what it tells you.",
+        columns: ["Status", "What it means"],
+        rows: [
+          { id: "r301", label: "301", cells: [{ id: "r301", column: "What it means" }] },
+          { id: "r404", label: "404", cells: [{ id: "r404", column: "What it means" }] },
+          { id: "r503", label: "503", cells: [{ id: "r503", column: "What it means" }] },
+          { id: "r200", label: "200", cells: [{ id: "r200", column: "What it means" }] },
+        ],
+        options: [
+          { id: "ok", label: "Success: the page was delivered" },
+          { id: "redirect", label: "Redirect: ask for another address" },
+          { id: "missing", label: "The server answered, but that path does not exist" },
+          { id: "down", label: "The server answered, but the service behind it is unavailable" },
+        ],
+        answer: { r301: "redirect", r404: "missing", r503: "down", r200: "ok" },
+        explanation:
+          "Lesson 1: 2xx is success, 3xx a redirect, 4xx a client error such as a missing path, and 5xx a server error. A 404 or 503 means the network path worked and something answered, so the fault is in the web or application tier.",
+      },
+      {
+        id: "ports",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the port for each item in the firewall request.",
+        columns: ["Request", "Port"],
+        rows: [
+          { id: "imap", label: "Phones read mail kept on the mail server, protected with TLS", cells: [{ id: "imap", column: "Port" }] },
+          { id: "submit", label: "Phones send mail, upgraded to TLS with STARTTLS", cells: [{ id: "submit", column: "Port" }] },
+          { id: "sftp", label: "Supplier uploads files over one encrypted connection", cells: [{ id: "sftp", column: "Port" }] },
+          { id: "smb", label: "Staff open shared folders on FILE1", cells: [{ id: "smb", column: "Port" }] },
+        ],
+        options: [
+          { id: "p22", label: "TCP 22" },
+          { id: "p25", label: "TCP 25" },
+          { id: "p110", label: "TCP 110" },
+          { id: "p445", label: "TCP 445" },
+          { id: "p587", label: "TCP 587" },
+          { id: "p993", label: "TCP 993" },
+        ],
+        answer: { imap: "p993", submit: "p587", sftp: "p22", smb: "p445" },
+        explanation:
+          "Lessons 3 and 4: IMAP with TLS is 993 (110 is POP3 without TLS), mail submission with STARTTLS is 587 (25 is for server-to-server delivery), SFTP runs inside SSH on 22, and SMB is 445.",
+      },
+      {
+        id: "exposure",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which of the requested services must not be opened to the internet?",
+        options: [
+          { id: "smb", label: "Staff open shared folders on FILE1 (SMB, TCP 445)" },
+          { id: "rdp", label: "Administrator manages the portal server from home (RDP, TCP 3389)" },
+          { id: "imap", label: "Phones read mail (IMAP with TLS, TCP 993)" },
+          { id: "sftp", label: "Supplier uploads files (SFTP, TCP 22)" },
+        ],
+        answer: ["smb", "rdp"],
+        explanation:
+          "Lessons 4 and 5: SMB is meant for the local network and TCP 445 must never be exposed to the internet, and RDP on 3389 must not be exposed directly either. Mail over TLS and SFTP are designed for use across the internet, though each still needs strong authentication.",
+      },
+      {
+        id: "remote",
+        kind: "single",
+        lesson: 5,
+        prompt: "How should the administrator reach the portal server from home?",
+        options: [
+          { id: "a", label: "Connect through a VPN or a gateway, then use RDP or SSH to the server." },
+          { id: "b", label: "Forward TCP 3389 from the internet to the server and rely on a strong password." },
+          { id: "c", label: "Use Telnet, because it is the simplest." },
+          { id: "d", label: "Leave remote access disabled and log in only from the office." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: RDP should be reached through a VPN or a gateway and not exposed directly to the internet, where remote access ports are among the most attacked. Telnet sends everything in clear text, and a strong password alone does not make an exposed port safe.",
+      },
+    ],
+  },
 ];
