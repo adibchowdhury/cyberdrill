@@ -31,3 +31,9 @@ finished: 2026-12-17T03:04:12Z
 started: 2026-12-17T04:03:47Z
 finished: 2026-12-17T04:03:47Z
 - No open pull request had risky files (13 checked by file list); nothing merged. No open ideas. To-do list re-verified against open mail and refreshed.
+
+# [secretary] 2026-12-17 did work
+started: 2026-12-17T05:04:04Z
+finished: 2026-12-17T05:04:04Z
+- No open pull request touched risky files (checked every open PR's file list); nothing merged. No ideas to handle.
+- Added the Stripe customer-emails mail to the owner's to-do (only the owner can change Stripe dashboard settings). Other mails unchanged.
