@@ -28,7 +28,7 @@
             "slug": "map-how-data-moves-in-an-office",
             "title": "Map How Data Moves in an Office",
             "scenario": "A new manager asks how an email actually gets from one desk to the internet. Trace the full path and document every device it crosses.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
