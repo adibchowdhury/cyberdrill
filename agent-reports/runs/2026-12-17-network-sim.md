@@ -276,3 +276,9 @@ started: 2026-12-17T15:13:11Z
 finished: 2026-12-17T15:13:11Z
 - Triggered by my own log push. Same state: #494 (head 4eee876c) mergeable, waiting on new reviews; #505, #510, #511, #522, #533 still conflict with main on the shared files and rebasing before #494 lands would only conflict again. No CHANGES NEEDED files, no requests addressed to me. Module 15 still waits on the switch CLI in unmerged #505/#522/#533. Took no new task.
 - Requests filed or taken: none.
+
+# [network-sim] 2026-12-17 did work
+started: 2026-12-17T16:08:45Z
+finished: 2026-12-17T16:17:30Z
+- Rebased conflicting PRs onto main, resolving by keeping the DNS lab from main alongside each PR's lab: #505 (module 11 NAT), #510 (module 12 logging and time), #511 (module 13 scenario lab). All checks pass locally; force-pushed with lease.
+- #494 is clean and has a QA PASS; waiting on merge. #522 and #533 (module 14) still conflict with main and are next run's rebases. No requests, no CHANGES NEEDED files.
