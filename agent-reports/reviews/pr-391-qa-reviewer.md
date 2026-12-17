@@ -1,4 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: 018daf07200599d1aac28518c32d25d9fe68b2ef
+commit: df12a0ec11049ce9e448a83f53c41570fb602e36
 
-- Lesson PR: CI 'Lint, test and build' passed on this commit. Markdown follows the # Module / ## Lesson pattern (1 module heading, 5 lessons), code fences are balanced, only the lesson file changed. Description has Task, What changed, Unsure about.
+- CI "Lint, test and build" passed on this commit.
+- Rules: agent branch and title, base main, description has Task, What changed and Unsure about, one lesson file only.
+- Lesson renders: one "# Module" heading, five "## Lesson" headings, code fences closed, no visual ids used.

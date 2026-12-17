@@ -1,4 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: 80b674f34785db1f139887606b200cd94eb70109
+commit: 0385c7e2c5bd0d5c86ad15b204d8803dd1e0a983
 
-- Diagram PR: CI (including the diagram standard step) passed. Visual id driver-store-rollback is registered in components/visuals/registry.ts and used in lesson 15. No change to lib/visuals checks or e2e/diagrams.spec.ts. Description complete.
+- CI passed, including the Diagram standard step. Rules: branch, title, base, description, three files all allowed for the lesson-writer; no change to the diagram checks or e2e spec.
+- Diagram id driver-store-rollback is registered and used once in lesson 4; the component uses the shared NetworkMap with a title and a text description (reduced motion is handled by NetworkMap).
+- Nit, no change required: the description says a 16 s loop but the code uses loop=17.
