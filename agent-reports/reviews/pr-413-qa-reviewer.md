@@ -1,6 +1,5 @@
 [qa-reviewer] verdict: PASS
-commit: 691dcc929727bf7fdcb4a01123b116d043806ac8
+commit: 0603209f0ca88c8ce45fd0634f502a12b8084372
 
-- CI "Lint, test and build" passed on this commit.
-- Rules: agent branch and title, base main, description has Task, What changed and Unsure about, one lesson file only.
-- Lesson renders: one "# Module" heading, five "## Lesson" headings, code fences closed, no visual ids used.
+- CI passed on this commit (check run "Lint, test and build"); branch merges cleanly with main; base `main`, agent branch name, one task, one lesson file only.
+- Lesson file checked by script against `lib/path/curricula`: filename slug and `# Module N: Title` heading match the curriculum, the `## Lesson N: Title` headings match the curriculum lesson numbers and titles exactly, every lesson has Key ideas, In practice, Common mistakes and Key terms, code fences are closed, and the lesson uses no `{{visual:id}}` embeds, so no ids needed resolving. 5 lessons, 2631 words. I did not fact-check the technical content: that is the technical reviewer's job.
