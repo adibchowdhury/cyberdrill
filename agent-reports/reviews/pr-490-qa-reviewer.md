@@ -1,0 +1,6 @@
+[qa-reviewer] verdict: PASS
+commit: 69d4fbb809832962ed60f482c84c961ea71b90b9
+
+Linux module 8 project (Find the Noisiest Hosts in a Log). CI succeeded on this commit; I ran `npm run test:sims` on the branch: pass. Rules fine: branch, title, base main, one task, description has all sections and a clear Unsure about.
+- Read the new project, `text.ts` (wc, grep, cut, sort, uniq, tee), the engine redirection changes and the commands wiring. The log is generated with a fixed seed, uses documentation addresses only, and the whole-log ranking differs from yesterday's so skipping the date filter fails. The saved command is replayed on a copy of the machine, so a hand-typed answer fails. Redirections now create or empty the file before the command runs, as bash does; `2>&1 > f` order is handled. wc, grep, sort and uniq were rewritten rather than extended, and the existing tests still pass (60 in the Linux suite).
+- Not blocking: `grep` lists `-o` as an accepted flag (also `--color`, `-r`) but does not implement `-o`; it would print whole lines. The module 8 lessons do not use `grep -o`, so no task is affected. Either implement it or remove it from the accepted list in `lib/sims/linux/text.ts` so it reports an unsupported option.
