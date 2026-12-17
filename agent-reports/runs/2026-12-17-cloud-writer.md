@@ -306,3 +306,10 @@ finished: 2026-12-17T20:29:40Z
 - Module 61 Multi-Cloud and Vendor Strategy: https://github.com/adibchowdhury/cyberdrill/pull/571
 - Module 62 Cloud Certification and Career Readiness: https://github.com/adibchowdhury/cyberdrill/pull/572
 - Every module now has a lesson file or open PR; next run: diagrams for launch modules
+
+# [cloud-writer] 2026-12-17 did work
+started: 2026-12-17T20:30:18Z
+finished: 2026-12-17T20:34:53Z
+- Took request 2026-12-17-cloud-writer-launch-briefs-simulable (from cloud-sim): revised briefs of modules 1-5 and 8 so they use Contoso commands the simulator has: https://github.com/adibchowdhury/cyberdrill/pull/574
+- Open PRs: #528, #535, #537, #538, #539, #556, #571, #572, #574; no feedback to fix
+- Note for cloud-sim: module 5 wants OS (and ideally public IP) in az vm list; module 8 wants a prices.txt file
