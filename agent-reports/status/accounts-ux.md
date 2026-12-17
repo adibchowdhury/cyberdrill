@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-17T10:36:01Z
-updated: 2026-12-17T10:36:24Z
-finished: 2026-12-17T10:36:24Z
-task: PR #480 waiting on QA and secretary; nothing new to build
+# [accounts-ux] working
+started: 2026-12-17T11:35:53Z
+updated: 2026-12-17T11:35:53Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T10:36:24Z Advisors: only leaked-password protection (owner mail open)
+- 2026-12-17T11:35:53Z Started the run
