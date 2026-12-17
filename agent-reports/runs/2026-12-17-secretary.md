@@ -63,3 +63,12 @@ started: 2026-12-17T11:04:18Z
 finished: 2026-12-17T11:04:18Z
 - Only risky PR open: #480 (app/auth/actions.ts). Not merged: no qa-reviewer verdict on its head yet (security and legal PASS, CI green, clean). Next run re-checks.
 - No ideas files; no new requests needed. To-do refreshed (#452 no longer open; added #522 duplicate).
+
+## Run 2026-12-17T13:03:44Z
+# [secretary] 2026-12-17 did work
+started: 2026-12-17T13:03:44Z
+finished: 2026-12-17T13:09:00Z
+- Checked all 60 open agent PRs for risky files and agent-rule files: none, so nothing for me to merge (#326 still waits on legal-counsel's rebase, request already filed).
+- No ideas files exist. No new mail since last run.
+- Routed: nothing new; existing requests cover the open agent work.
+- Added to the owner's to-do: security agent cannot push review files (four failed runs; merging stalled).
