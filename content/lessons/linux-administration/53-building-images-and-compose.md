@@ -4,7 +4,7 @@ Running someone else's image is only the start. A real application needs its own
 
 ## Lesson 1: Building an image
 
-An image is built from a text recipe. Podman calls the file a `Containerfile`; Docker calls it a `Dockerfile`. The format is the same, and both tools read both names.
+An image is built from a text recipe. Podman calls the file a `Containerfile`; Docker calls it a `Dockerfile`. The format is the same. Podman builds from either name; Docker looks only for `Dockerfile` unless you point it at another file with `-f`.
 
 ### Key ideas
 - The recipe is a list of instructions. `FROM` picks the base image, `COPY` adds files from the build context, `RUN` executes a command during the build, `WORKDIR` sets the working directory, `EXPOSE` documents a port, and `USER` sets which user the container runs as.
@@ -113,7 +113,9 @@ A real service is rarely one container. Compose describes several containers, an
 ```yaml
 services:
   web:
-    build: .
+    build:
+      context: .
+      dockerfile: Containerfile
     ports:
       - "8000:8000"
     environment:
