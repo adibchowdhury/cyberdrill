@@ -274,6 +274,7 @@ export type WindowPayload =
   | SettingsPayload
   | RegistryPayload
   | FirmwarePayload
+  | SetupPayload
   | ControlPayload
   | MmcPayload;
 
@@ -476,6 +477,41 @@ export type DriverState = {
   // The learner checked the signing of the working driver, after it was restored.
   signingChecked: boolean;
 };
+
+export type SetupPayload = { app: "setup" };
+
+export type InstallBootMode = "UEFI" | "Legacy";
+export type InstallPartitionKind = "system" | "msr" | "primary" | "recovery";
+
+export type InstallPartition = { kind: InstallPartitionKind; label: string; sizeMb: number };
+
+// Windows Setup on a new PC with a blank drive: where the wizard is, what the learner chose, and the result.
+export type InstallState = {
+  step: "boot" | "edition" | "type" | "disk" | "oobe" | "done";
+  bootMode: InstallBootMode | null;
+  edition: string | null;
+  installType: "clean" | null;
+  diskSizeMb: number;
+  diskStyle: "none" | "GPT" | "MBR";
+  partitions: InstallPartition[];
+  installed: boolean;
+  installedEdition: string | null;
+  region: string | null;
+  timeZone: string | null;
+  adminName: string | null;
+  passwordSet: boolean;
+  installs: number;
+};
+
+export type InstallAction =
+  | { op: "boot"; device: "uefi-usb" | "legacy-usb" | "disk" | "network" }
+  | { op: "edition"; edition: string }
+  | { op: "type"; type: "clean" }
+  | { op: "new"; sizeMb: number }
+  | { op: "delete"; index: number }
+  | { op: "install" }
+  | { op: "oobe"; region: string; timeZone: string; adminName: string; password: string; deviceName: string }
+  | { op: "restart" };
 
 export type FirmwarePayload = { app: "firmware"; pc: string | null; tab: "main" | "boot" | "security" };
 
@@ -795,6 +831,8 @@ export type MachineState = {
   psVars?: Record<string, PsVariable>;
   storage?: StorageState;
   fleet?: FleetPc[];
+  // Present on a new PC where the learner installs Windows with Windows Setup.
+  install?: InstallState;
   tasks?: ScheduledTask[];
   // The "All Tasks History" switch: the Task Scheduler operational log is off by default.
   taskHistory?: boolean;
@@ -945,6 +983,7 @@ export type Action =
       exitCode?: number;
       bootStarted?: boolean;
     }
+  | { type: "install"; action: InstallAction }
   | { type: "pc.inspect"; id: string }
   | { type: "pc.firmware"; id: string; settings: FleetSettings }
   | { type: "proc.stop"; pid: number }

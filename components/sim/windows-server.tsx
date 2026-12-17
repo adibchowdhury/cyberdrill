@@ -39,6 +39,7 @@ import { AdminBody, RunDialog } from "./admin-windows";
 import { Dialog, dialogButton, dialogFooter, menuPanel, menuRow } from "./dialog";
 import { ExplorerWindow, RecycleWindow } from "./explorer-window";
 import { FirmwareWindow } from "./firmware-window";
+import { SetupWindow } from "./setup-window";
 import { NotepadWindow } from "./notepad-window";
 import { RegistryWindow } from "./registry-window";
 import { TaskManagerWindow } from "./task-manager-window";
@@ -393,6 +394,7 @@ function presetFor(state: MachineState, launch: Launch): { title: string; width:
     return notepadPreset(launch.path, node);
   }
   if (launch.kind === "registry") return { title: "Registry Editor", width: 880, height: 520, payload: { app: "registry", selected: "HKLM:" } };
+  if (launch.kind === "setup") return { title: "Windows Setup", width: 820, height: 560, payload: { app: "setup" } };
   if (launch.kind === "firmware") return { title: "Firmware Setup (PC console)", width: 860, height: 560, payload: { app: "firmware", pc: null, tab: "main" } };
   if (launch.kind === "task-manager") return { title: "Task Manager", width: 860, height: 520, payload: { app: "task-manager", sort: "cpu", selected: null } };
   if (launch.kind === "recycle") return { title: "Recycle Bin", width: 520, height: 360, payload: { app: "recycle" } };
@@ -442,6 +444,10 @@ function matchingWindow(state: MachineState, launch: Launch): { id: string; payl
   }
   if (launch.kind === "task-manager") {
     const found = windows.find((win) => win.payload.app === "task-manager");
+    return found ? { id: found.id } : null;
+  }
+  if (launch.kind === "setup") {
+    const found = windows.find((win) => win.payload.app === "setup");
     return found ? { id: found.id } : null;
   }
   if (launch.kind === "firmware") {
@@ -927,6 +933,7 @@ const START_APPS: Array<{ label: string; icon: LucideIcon; launch: Launch; soon?
 ];
 
 function startApps(state: MachineState) {
+  if (state.install) return [...START_APPS, { label: "Windows Setup", icon: Wrench, launch: { kind: "setup" } as Launch }];
   return state.fleet ? [...START_APPS, { label: "Firmware Setup", icon: Wrench, launch: { kind: "firmware" } as Launch }] : START_APPS;
 }
 
@@ -1014,6 +1021,7 @@ function launchFor(win: SimWindow): Launch {
   if (win.payload.app === "notepad") return { kind: "notepad" };
   if (win.payload.app === "recycle") return { kind: "recycle" };
   if (win.payload.app === "registry") return { kind: "registry" };
+  if (win.payload.app === "setup") return { kind: "setup" };
   if (win.payload.app === "firmware") return { kind: "firmware" };
   if (win.payload.app === "task-manager") return { kind: "task-manager" };
   if (win.payload.app === "explorer") return { kind: "explorer", path: "This PC" };
@@ -1035,6 +1043,7 @@ function iconFor(win: SimWindow): LucideIcon {
   if (win.payload.app === "notepad") return FileText;
   if (win.payload.app === "recycle") return Trash2;
   if (win.payload.app === "registry") return Wrench;
+  if (win.payload.app === "setup") return Wrench;
   if (win.payload.app === "firmware") return Wrench;
   if (win.payload.app === "task-manager") return Wrench;
   if (win.payload.app === "server-manager" || win.payload.app === "roles") return Server;
@@ -1257,6 +1266,7 @@ function WindowBody({ win }: { win: SimWindow }) {
   if (win.payload.app === "notepad") return <NotepadWindow win={win} />;
   if (win.payload.app === "recycle") return <RecycleWindow />;
   if (win.payload.app === "registry") return <RegistryWindow win={win} />;
+  if (win.payload.app === "setup") return <SetupWindow />;
   if (win.payload.app === "firmware") return <FirmwareWindow win={win} />;
   if (win.payload.app === "task-manager") return <TaskManagerWindow win={win} />;
   if (win.payload.app === "server-manager" || win.payload.app === "roles" || win.payload.app === "network" || win.payload.app === "adapter" || win.payload.app === "system" || win.payload.app === "settings" || win.payload.app === "control" || win.payload.app === "mmc") return <AdminBody win={win} />;

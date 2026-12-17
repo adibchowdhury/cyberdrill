@@ -26,6 +26,8 @@ import { createSlowServer } from "./machines/slow-server";
 import { createDepartmentDrive } from "./machines/department-drive";
 import { createStorageServer } from "./machines/storage-server";
 import { accountsOf, isMember } from "./accounts";
+import { createNewPc } from "./machines/new-pc";
+import { applyInstall, hasAllPartitions, diskProblem, unallocatedMb } from "./install";
 import { createItLaptop } from "./machines/it-laptop";
 import { reportOk } from "./projects/prepare-a-pc-for-windows-11";
 import { kernelModeOk } from "./projects/choose-the-right-windows-edition";
@@ -5217,6 +5219,113 @@ test("edition project: common mistakes are not accepted", () => {
   assert.equal(editionTasks(editionDoc(GOOD_EDITIONS.filter((_, i) => i !== 3))).kernel, false);
   assert.equal(editionTasks(editionDoc(["Drivers are in kernel mode"])).kernel, false);
   assert.equal(editionTasks(editionDoc(GOOD_EDITIONS.filter((_, i) => i !== 4))).compare, false);
+});
+
+
+function installTasks(state: MachineState) {
+  const project = findSimProject("windows-administration", "windows-foundations", "windows-installation", "install-windows-on-a-new-workstation");
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function inst(state: MachineState, ...actions: Parameters<typeof applyInstall>[1][]) {
+  return actions.reduce((current, action) => reduce(current, { type: "install", action }), state);
+}
+
+const OOBE = { op: "oobe", region: "English (United States)", timeZone: "(UTC-06:00) Central Time (US & Canada)", adminName: "lena.admin", password: "Harbor-2026!", deviceName: "" } as const;
+
+function goodInstall(start = createNewPc()) {
+  return inst(start, { op: "boot", device: "uefi-usb" }, { op: "edition", edition: "Windows 11 Pro" }, { op: "type", type: "clean" }, { op: "new", sizeMb: unallocatedMb(start.install!) }, { op: "install" });
+}
+
+test("install project starts on a blank PC with nothing done", () => {
+  const state = createNewPc();
+  assert.equal(state.hostname, "MINWINPC");
+  assert.equal(state.install?.step, "boot");
+  assert.equal(state.install?.partitions.length, 0);
+  assert.deepEqual(installTasks(state), { boot: false, partition: false, clean: false, oobe: false, name: false });
+  assert.equal(createWindowsServer2025().install, undefined);
+});
+
+test("learner completes the install project", () => {
+  let state = goodInstall();
+  assert.equal(state.install?.diskStyle, "GPT");
+  assert.deepEqual(state.install?.partitions.map((part) => part.kind), ["system", "msr", "primary", "recovery"]);
+  assert.equal(hasAllPartitions(state.install!), true);
+  assert.deepEqual(installTasks(state), { boot: true, partition: true, clean: true, oobe: false, name: false });
+  state = inst(state, OOBE);
+  assert.equal(installTasks(state).oobe, true);
+  assert.equal(state.hostname.startsWith("DESKTOP-"), true);
+  assert.equal(installTasks(state).name, false);
+  state = run(state, "ps", "Rename-Computer -NewName ACC-PC07").state;
+  assert.deepEqual(installTasks(state), { boot: true, partition: true, clean: true, oobe: true, name: true });
+});
+
+test("naming the device in the out-of-box setup also meets the naming standard", () => {
+  const state = inst(goodInstall(), { ...OOBE, deviceName: "acc-pc07" });
+  assert.equal(installTasks(state).name, true);
+  assert.equal(inst(goodInstall(), { ...OOBE, deviceName: "bad name!" }).install?.step, "oobe");
+});
+
+test("install project: only the installation media starts Setup", () => {
+  const base = createNewPc();
+  for (const device of ["disk", "network"] as const) assert.equal(inst(base, { op: "boot", device }).install?.step, "boot");
+  assert.equal(inst(base, { op: "boot", device: "legacy-usb" }).install?.bootMode, "Legacy");
+  assert.equal(installTasks(inst(base, { op: "boot", device: "legacy-usb" })).boot, false);
+});
+
+test("install project: booting in legacy mode makes an MBR disk and fails the project", () => {
+  const start = createNewPc();
+  const state = inst(start, { op: "boot", device: "legacy-usb" }, { op: "edition", edition: "Windows 11 Pro" }, { op: "type", type: "clean" }, { op: "new", sizeMb: unallocatedMb(start.install!) }, { op: "install" }, OOBE);
+  assert.equal(state.install?.diskStyle, "MBR");
+  assert.deepEqual(installTasks(state), { boot: false, partition: false, clean: true, oobe: true, name: false });
+});
+
+test("install project: a legacy install has to be wiped before a UEFI install can use the disk", () => {
+  const start = createNewPc();
+  let state = inst(start, { op: "boot", device: "legacy-usb" }, { op: "edition", edition: "Windows 11 Pro" }, { op: "type", type: "clean" }, { op: "new", sizeMb: 100000 });
+  state = inst(state, { op: "restart" }, { op: "boot", device: "uefi-usb" }, { op: "edition", edition: "Windows 11 Pro" }, { op: "type", type: "clean" });
+  assert.match(diskProblem(state.install!)!, /MBR partition table/);
+  assert.equal(inst(state, { op: "install" }).install?.step, "disk");
+  state = inst(state, { op: "delete", index: 1 }, { op: "delete", index: 0 });
+  assert.equal(state.install?.diskStyle, "none");
+  assert.equal(diskProblem(state.install!), null);
+  state = inst(state, { op: "new", sizeMb: unallocatedMb(state.install!) }, { op: "install" });
+  assert.equal(hasAllPartitions(state.install!), true);
+});
+
+test("install project: other mistakes are not accepted", () => {
+  const base = createNewPc();
+  // Home instead of Pro.
+  let state = inst(base, { op: "boot", device: "uefi-usb" }, { op: "edition", edition: "Windows 11 Home" }, { op: "type", type: "clean" }, { op: "new", sizeMb: unallocatedMb(base.install!) }, { op: "install" }, OOBE);
+  assert.deepEqual(installTasks(state), { boot: true, partition: true, clean: false, oobe: true, name: false });
+  // Install without creating a partition.
+  state = inst(base, { op: "boot", device: "uefi-usb" }, { op: "edition", edition: "Windows 11 Pro" }, { op: "type", type: "clean" }, { op: "install" });
+  assert.equal(state.install?.step, "disk");
+  assert.equal(state.install?.installed, false);
+  // Steps cannot be skipped.
+  assert.equal(inst(base, { op: "type", type: "clean" }).install?.step, "boot");
+  assert.equal(inst(base, { op: "install" }).install?.installed, false);
+  // Wrong region, time zone, and a blank password.
+  const wrong = inst(goodInstall(), { ...OOBE, region: "English (United Kingdom)" });
+  assert.equal(installTasks(wrong).oobe, false);
+  assert.equal(installTasks(inst(goodInstall(), { ...OOBE, timeZone: "(UTC-05:00) Eastern Time (US & Canada)" })).oobe, false);
+  assert.equal(inst(goodInstall(), { ...OOBE, password: "" }).install?.step, "oobe");
+  // Renaming before the install finishes does not count; the install gives the PC a new name.
+  const early = run(goodInstall(), "ps", "Rename-Computer -NewName ACC-PC07").state;
+  assert.equal(installTasks(early).name, false);
+  // A partition smaller than 1 GB is refused.
+  assert.equal(inst(inst(base, { op: "boot", device: "uefi-usb" }, { op: "edition", edition: "Windows 11 Pro" }, { op: "type", type: "clean" }), { op: "new", sizeMb: 100 }).install?.partitions.length, 0);
+});
+
+test("install project: restarting returns to the boot menu and keeps the disk", () => {
+  const done = inst(goodInstall(), OOBE);
+  const again = inst(done, { op: "restart" });
+  assert.equal(again.install?.step, "boot");
+  assert.equal(again.install?.installed, false);
+  assert.equal(again.hostname, "MINWINPC");
+  assert.equal(again.install?.partitions.length, 4);
+  assert.equal(installTasks(again).oobe, false);
 });
 
 void Promise.all(pending).then(() => {

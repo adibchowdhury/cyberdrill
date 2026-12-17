@@ -13,6 +13,7 @@ export type Launch =
   | { kind: "recycle" }
   | { kind: "registry" }
   | { kind: "firmware" }
+  | { kind: "setup" }
   | { kind: "task-manager" }
   | { kind: "server-manager" }
   | { kind: "roles" }

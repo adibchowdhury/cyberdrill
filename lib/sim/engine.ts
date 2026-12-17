@@ -2,6 +2,7 @@ import { applyFs } from "./fs";
 import { bootServices } from "./services";
 import { normalizeKey } from "./registry";
 import { applyFirmware } from "./fleet";
+import { applyInstall } from "./install";
 import type { Action, Feature, MachineState } from "./types";
 import { defaultWorkspace } from "./types";
 
@@ -90,6 +91,8 @@ export function reduce(state: MachineState, action: Action, now = "2026-12-05T12
       if (group) group.enabled = action.enabled;
       return next;
     }
+    case "install":
+      return applyInstall(next, action.action);
     case "pc.inspect": {
       const pc = next.fleet?.find((item) => item.id === action.id);
       if (pc) pc.inspected = true;
