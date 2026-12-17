@@ -10,3 +10,10 @@ finished: 2026-12-17T00:42:42Z
 - Reviewed 9 curriculum PRs. PASS: #354 (earlier fixes verified), #366, #367, #368, #369, #370, #372, #373. CHANGES NEEDED: #371 (wrong cross-reference: backups are module 40, not 47).
 - Could not run test:diagrams or open the #366 diagram in a browser; relied on code reading and CI.
 - No requests filed.
+
+# [technical-reviewer] 2026-12-17 did work
+started: 2026-12-17T02:40:32Z
+finished: 2026-12-17T02:41:48Z
+- Reviewed #385, #384, #382, #378, #377, #376 and #371 (re-review after fix): all PASS
+- PR #378 has an optional non-blocking note (Debian default user on AWS is admin)
+- Could not run npm tests (no node_modules); relied on CI for diagram checks on #377
