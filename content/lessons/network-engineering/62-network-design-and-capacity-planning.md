@@ -1,238 +1,197 @@
 # Module 62: Network Design and Capacity Planning
 
-A good network is designed before it is built. Design turns what the business needs into a structure that can grow, survive failures and carry its traffic, and records the reasons so others can follow them. This module covers requirements, hierarchical design, redundancy, capacity planning and the design document. Addresses and figures are invented examples from private ranges. Commands are Cisco IOS unless marked otherwise.
+Good network design starts before any device is ordered. A designer finds out what the business needs, chooses a structure that can grow, removes single points of failure, estimates how much capacity will be needed, and writes the reasoning down. This module follows that order. Addresses and device names are invented examples from private and documentation ranges. Commands shown are Cisco IOS unless marked otherwise.
 
 ## Lesson 1: Gather requirements
 
-Design starts with questions, not equipment. A network that is technically excellent but does not match what the business does is a failure.
+A design is only correct for a stated set of requirements. If nobody wrote the requirements down, nobody can say whether the design is right.
 
 ### Key ideas
-- **Separate business, technical and operational requirements.** Business: what the organisation must do, the budget, the deadline. Technical: users, applications, locations, bandwidth, security. Operational: who runs it, what skills they have, what support hours are needed.
-- **Ask for numbers.** "Fast" and "reliable" mean nothing. Ask how many users and devices, which applications, how much data, how long an outage the business can accept and how much work can be lost.
-- **Define availability as a target.** 99.9% allows about 8.8 hours of downtime a year, 99.99% about 53 minutes and 99.999% about 5 minutes. Each extra nine costs much more.
-- **Identify constraints.** Existing cabling, buildings, power, regulations (such as payment card or health data rules), budget and staff skills all limit the design.
-- **Rank the requirements.** Mark each as must have, should have or nice to have, so trade-offs are clear when money runs short.
-- **Record assumptions and get sign-off.** Write down what you assumed, and have the stakeholders agree to the requirements before design starts.
-- **Plan for change.** Ask about growth: new sites, new staff, cloud moves and new applications over the next three to five years.
+- **Start with the business, not the hardware.** Ask what the company does, how many people work at each site, which applications they depend on, and what an hour of downtime costs.
+- **Separate requirements from wishes.** A requirement can be tested ("the finance VLAN must be unreachable from guest Wi-Fi"). A wish cannot ("the network should be fast").
+- **Functional requirements** say what the network must do: connect three sites, give guests internet only, carry voice and video, reach cloud services.
+- **Non-functional requirements** say how well: availability targets, acceptable latency, security and compliance rules, budget, and the skills of the team who will run it.
+- **Record constraints.** Existing cabling, leased circuits with fixed terms, building rules, vendor standards and deadlines all limit the design.
+- **Count users, devices and growth.** Include phones, printers, cameras, badge readers and other IoT devices, and plan for the headcount in two to three years, not today.
+- **Get sign-off.** Have the business owner confirm the requirements in writing before design begins.
 
 ### In practice
-A requirements summary for a 120-person office moving to a new floor:
+A company will double in size across three sites. A requirements table might start like this:
 
-| Requirement | Detail |
-|---|---|
-| Users and devices | 120 staff, about 300 devices including phones and printers |
-| Applications | Cloud email and storage, video meetings, an on-premises file server, VoIP |
-| Availability | 99.9% in working hours; one hour to restore after a failure |
-| Security | Guest Wi-Fi separate from staff; staff network access controlled by role |
-| Growth | 30% more staff within three years |
-| Constraints | Cat6A cabling already installed; budget fixed; two part-time network staff |
+| Item | Today | In 3 years |
+|---|---|---|
+| Staff at head office | 120 | 250 |
+| Staff at each branch | 30 | 60 |
+| Wired and wireless devices per person | 3 | 4 |
+| Availability target (head office) | 99.9% | 99.95% |
+| Voice and video | Branch to head office | All sites |
 
-Ask follow-up questions of each owner. For video meetings: how many at once, and at what quality? For the file server: how large are the files and when are the peaks? The answers become numbers in the design.
+A 99.9% yearly target allows about 8.8 hours of downtime a year. 99.95% allows about 4.4 hours. Stating this makes the cost of redundancy a business decision rather than a technical preference.
 
 ### Common mistakes
-- Choosing products before the requirements are known.
-- Accepting vague goals such as "it must never go down".
-- Ignoring the people who will run the network.
-- Forgetting growth, so the design is full on the day it opens.
+- Designing from a list of products instead of a list of needs.
+- Accepting "make it highly available" without a number.
+- Forgetting devices that are not people, such as cameras and sensors.
+- Skipping security and compliance requirements until the end.
 
 ### Key terms
-- **Requirement**: a stated need the design must meet.
-- **Constraint**: a limit on the design, such as budget or space.
-- **Availability**: the share of time a service works as required.
-- **Stakeholder**: a person or group with an interest in the network.
+- **Requirement**: a testable statement of what the network must do or how well.
+- **Constraint**: a fixed limit such as budget, cabling or deadline.
+- **Availability**: the share of time a service works, often written as a percentage.
+- **Stakeholder**: anyone who depends on or pays for the network.
 
 ## Lesson 2: Hierarchical network design
 
-A hierarchical design splits a network into layers with clear jobs. Each layer is simple, so the whole network is easier to build, grow and fix.
+A hierarchy splits a network into layers with clear jobs. Each layer can then be sized, secured and fixed on its own.
 
 ### Key ideas
-- **Access layer.** Where end devices connect: switch ports, wireless access points, phones. It provides port security, VLAN membership and PoE (power over Ethernet).
-- **Distribution layer.** Joins access switches together, applies policy and sets the boundary of each switching domain. It often holds the default gateways, summarises routes and enforces ACLs.
-- **Core layer.** A fast backbone that moves traffic between distribution blocks. It should do little else, and it should not be slowed by policy work.
-- **Collapsed core.** A small or medium site can merge the core and distribution into one layer: a two-tier design. Use three tiers only when the size justifies them.
-- **Spine-leaf for data centres.** Every leaf switch connects to every spine switch. Traffic crosses at most one spine, so server-to-server paths are short and equal, and routing uses equal-cost multipath (ECMP).
-- **Modular blocks.** Repeat a standard access-distribution block per building or floor. Growth means adding another block, not redesigning.
-- **Summarise and use routing at the edges.** Keep layer 2 domains small, route between blocks, and summarise addresses at the distribution layer so a failure stays local.
+- **Three layers.** The **access** layer connects users and devices. The **distribution** layer aggregates access switches and applies policy such as inter-VLAN routing, filtering and summarisation. The **core** layer moves traffic between distribution blocks as fast and reliably as possible.
+- **Collapsed core.** A small or medium site often merges distribution and core into one pair of switches. The jobs still exist; only the boxes are shared.
+- **Spine-leaf** is the usual choice inside data centres. Every leaf switch connects to every spine switch, so any two servers are the same number of hops apart.
+- **Modules.** Build each site, building or floor as a repeatable block. When the company grows, add another block instead of redesigning.
+- **Keep Layer 2 domains small.** Large VLANs spread broadcasts and spanning tree problems. Routing at the distribution layer keeps faults local.
+- **Summarise.** Give each block a contiguous address range so the distribution layer can advertise one summary route. Smaller routing tables converge faster.
+- **Separate by function.** Put guests, users, servers, voice and management in different VLANs and subnets, and control traffic between them.
+- **Plan the WAN edge.** Each branch normally has an internet circuit and a link to the head office or cloud, such as a VPN or a private circuit.
 
 ### In practice
-A two-tier design for the office: two distribution/core switches, with an access switch per floor wired to both:
+For the growing company, a head office with a collapsed core and branches that each use one router and one access switch stack could use this plan:
 
 ```text
-                +---------+      +---------+
-                |  CORE-1 |======|  CORE-2 |
-                +----+----+      +----+----+
-                     |  \        /   |
-                     |   \      /    |
-                +----+----+  +--+-----+--+
-                | SW-F1   |  |  SW-F2    |
-                +---------+  +-----------+
+Head office   10.20.0.0/18   (core pair, access per floor)
+Branch 1      10.20.64.0/20
+Branch 2      10.20.80.0/20
+Reserved      10.20.96.0/19  (future sites)
 ```
 
-On an access switch, the two uplinks are bundled or run as separate routed links, and the access ports get a standard template:
+Each block is a clean binary boundary, so the head office can advertise one route to the branches and each branch one route back. Check the result on a router with:
 
 ```text
-interface range GigabitEthernet1/0/1 - 24
- switchport mode access
- switchport access vlan 20
- spanning-tree portfast
- spanning-tree bpduguard enable
+show ip route 10.20.0.0 255.255.192.0
+show ip protocols
 ```
-
-Giving each layer a standard configuration is what makes the network repeatable.
 
 ### Common mistakes
-- Plugging servers or the internet edge into access switches because there was a free port.
-- Putting policy work on the core.
-- Building one large layer 2 domain across the whole site.
-- Building three tiers for a network that needs two.
+- Connecting every access switch to every other switch instead of to the distribution layer.
+- Stretching one VLAN across the whole company.
+- Assigning address space site by site with no summary boundary.
+- Copying a data centre design for an office, or the reverse.
 
 ### Key terms
-- **Access, distribution and core layers**: the three roles in a hierarchical design.
-- **Collapsed core**: a design that merges core and distribution.
+- **Access, distribution, core**: the three layers of the classic hierarchy.
+- **Collapsed core**: distribution and core combined on one pair of devices.
 - **Spine-leaf**: a data centre design where every leaf connects to every spine.
-- **ECMP**: equal-cost multipath, sharing traffic across several routes of equal cost.
+- **Summarisation**: advertising one route that covers many smaller ones.
 
 ## Lesson 3: Redundancy and high availability
 
-Redundancy means having a second path or device ready, so one failure does not stop the service. It removes single points of failure, but only if it is designed, tested and monitored.
+Every part of a network eventually fails. Redundancy means the network keeps working when it does, and the design says which failures it survives.
 
 ### Key ideas
-- **Find the single points of failure.** For each device, link, power feed and provider, ask what happens if it fails. Fix the ones the availability target cannot accept.
-- **Redundant links.** Connect each access switch to two upstream switches. Bundle parallel links with LACP (IEEE 802.1AX) so they act as one logical link that survives one member failing.
-- **Loop prevention.** Redundant layer 2 paths create loops, so use Rapid Spanning Tree (802.1w), or avoid layer 2 loops by routing between switches.
-- **First-hop redundancy.** Hosts have one default gateway address. HSRP (Cisco), VRRP (RFC 5798) or GLBP share a virtual gateway address between two routers, so the host does not notice a failure.
-- **Redundant power and paths.** Two power supplies on separate circuits, and cable routes that do not share one conduit.
-- **Redundant internet and WAN.** Two providers, ideally over different physical routes, with routing or SD-WAN to switch between them.
-- **Fast failure detection.** Routing protocols can use BFD (bidirectional forwarding detection, RFC 5880) to notice a dead link in milliseconds instead of waiting for timers.
-- **Test failure on purpose.** An untested failover is a guess. Test in a maintenance window, then repeat after changes.
-- **Redundancy costs.** Each extra component adds cost and complexity. Match it to the availability requirement.
+- **Find single points of failure.** Walk the path from a user to the service and ask for each device, link, power feed and provider: what happens if this one fails?
+- **Dual connections at every layer.** Connect each access switch to two distribution switches, and each distribution switch to two core devices. Use separate line cards, separate power circuits, and where possible separate cable routes.
+- **Link aggregation.** IEEE 802.1AX (LACP) bundles links into one logical link that survives the loss of a member. Switch stacking or multi-chassis features let the two ends of a bundle sit on two different switches.
+- **First-hop redundancy.** Hosts have one default gateway address. HSRP, VRRP (RFC 5798) or GLBP let two routers share a virtual address so that one can take over.
+- **Dynamic routing finds another path.** OSPF or BGP reroute around a failed link on their own. Tune timers and use BFD (RFC 5880) when failure detection must be faster than routing protocol timers.
+- **Two internet providers.** Dual-homing a site protects against a provider outage, but only if the two circuits do not share a physical path or an upstream provider.
+- **Spanning tree still matters.** Redundant Layer 2 links create loops, so keep Rapid PVST+ or MST running, and protect edge ports with PortFast and BPDU guard.
+- **Test failures on purpose.** A redundant design that has never been failed over is a guess.
 
 ### In practice
-A basic VRRP setup on a distribution switch pair for VLAN 20 (IOS, address `10.20.20.0/24`):
+First-hop redundancy on a pair of distribution switches using HSRP:
 
 ```text
-! CORE-1
-interface Vlan20
- ip address 10.20.20.2 255.255.255.0
- vrrp 20 ip 10.20.20.1
- vrrp 20 priority 110
- vrrp 20 preempt
-
-! CORE-2
-interface Vlan20
- ip address 10.20.20.3 255.255.255.0
- vrrp 20 ip 10.20.20.1
- vrrp 20 priority 100
+interface Vlan10
+ ip address 10.20.10.2 255.255.255.0
+ standby version 2
+ standby 10 ip 10.20.10.1
+ standby 10 priority 110
+ standby 10 preempt
 ```
 
-Hosts use `10.20.20.1` as the gateway. CORE-1 answers for it while it is healthy, and CORE-2 takes over if it stops. Check with `show vrrp brief`. To check the bundle of two uplinks:
-
-```text
-show etherchannel summary
-show spanning-tree vlan 20
-```
-
-Then pull one cable and watch that traffic recovers within the time the requirements allow.
+Hosts use 10.20.10.1 as their gateway. Check which device is active with `show standby brief`. Then shut the active uplink during a maintenance window and watch the standby device take over.
 
 ### Common mistakes
-- Two links that share one switch, one power circuit or one cable path.
-- Redundancy that is never tested, so the first failure is also the first test.
-- Both gateway routers claiming the same role, or mismatched priorities that make the wrong router active.
-- Forgetting that the redundant path needs enough capacity to carry the whole load alone.
+- Buying two of everything but putting both on the same power feed or in the same rack.
+- Redundant internet circuits that enter the building through the same duct.
+- Assuming a failover works because the configuration looks right.
+- Ignoring capacity: if one link fails, the survivor must carry the full load.
 
 ### Key terms
-- **Single point of failure**: one component whose failure stops the service.
-- **LACP**: a standard protocol for bundling links into one logical link.
-- **First-hop redundancy**: sharing a gateway address between routers (HSRP, VRRP).
-- **Failover**: switching to the standby path or device after a failure.
+- **Single point of failure**: one component whose loss stops the service.
+- **HSRP, VRRP**: protocols that share a virtual gateway address between routers.
+- **LACP**: the IEEE 802.1AX protocol that negotiates link aggregation.
+- **BFD**: Bidirectional Forwarding Detection, fast failure detection between neighbours.
+- **Failover**: switching to the backup component when the primary fails.
 
 ## Lesson 4: Capacity planning
 
-Capacity planning makes sure the network has enough bandwidth and device capability, today and as it grows. It uses measurements and forecasts, not guesses.
+Capacity planning answers one question: will the network still be big enough when the company has grown? It uses measurements, not guesses.
 
 ### Key ideas
-- **Start from measurements.** Use the monitoring data from Module 54: interface utilisation, peaks as well as averages, over weeks. SNMP counters and flow data (NetFlow or IPFIX) show how much traffic and where.
-- **Plan for peak, not average.** A link at 20% average may be saturated for ten minutes each morning. Use a high percentile, such as the 95th, of busy-period samples.
-- **Keep headroom.** A common rule is to plan upgrades when sustained peak utilisation reaches about 70%, so bursts and failover traffic still fit. The exact threshold is a policy choice.
-- **Remember failover.** If two uplinks share the load and one fails, the other must carry everything. Size for the failure case when the service must survive it.
-- **Oversubscription.** Access ports add up to more bandwidth than the uplink. A ratio of 48 × 1 Gbps ports to a 2 × 10 Gbps uplink is 48:20, about 2.4:1. Choose ratios by how heavily users really transmit.
-- **Forecast growth.** Apply a growth rate from the requirements or from the trend, and check the result against the device limits: MAC and route table sizes, ACL entries, and CPU on firewalls with inspection enabled.
-- **Consider each resource.** Bandwidth, ports, PoE power budget, IP address space, wireless airtime, and licences each run out separately.
-- **Review regularly.** Repeat the plan each year, and after any big change in how people work.
+- **Measure the present.** Collect utilisation per link over weeks, using SNMP counters, NetFlow or IPFIX, and a monitoring system (see Module 54). Look at peaks and the 95th percentile, not only the average.
+- **Know what is limiting you.** Links are one limit. Others are firewall throughput, switch backplane, routing and MAC table sizes, wireless airtime, DHCP pool sizes and licensed bandwidth on WAN circuits.
+- **Forecast growth.** Take the measured trend and add known changes: new staff, new applications such as video, cloud migrations and backups. State your assumptions.
+- **Plan for the failure case.** Size links so that after one failure the remaining paths still stay under a safe level, often 70 to 80 percent.
+- **Allow for oversubscription.** Access switches normally have more downlink than uplink bandwidth. A common planned ratio is around 20:1 at access and lower toward the core, but the right ratio depends on the traffic.
+- **Set thresholds and review dates.** Decide the utilisation at which an upgrade is ordered, taking circuit lead times into account, and review the forecast every quarter.
+- **Account for addresses.** Subnets also have a capacity. A /24 holds 254 usable hosts, so 200 devices with growth need a larger block.
 
 ### In practice
-Sizing the office uplink. Measurements show a peak of 380 Mbps outbound to the internet, and growth of 30% over three years:
+Interface counters show the current load. On Cisco IOS:
 
 ```text
-peak now          = 380 Mbps
-after growth      = 380 x 1.3 = 494 Mbps
-planning target   = 494 / 0.70 = about 706 Mbps
+show interfaces GigabitEthernet0/1 | include rate
+show interfaces GigabitEthernet0/1 counters
 ```
 
-A 1 Gbps internet connection meets the target; 500 Mbps does not. Switch uplink utilisation can be read from the device:
-
-```text
-show interfaces TenGigabitEthernet1/1/1 | include rate
-show interfaces counters errors
-show power inline
-```
-
-`show power inline` shows the PoE budget used: 24 phones at 7 W and 6 access points at 15.4 W need about 260 W, so a switch with a 370 W budget has room, but not for much more. Record the figures and the date.
+Suppose a branch uplink has a 95th percentile of 400 Mbps on a 1 Gbps link, and the branch will double in size. Doubling gives 800 Mbps, which is 80 percent of the link on a normal day and nothing left if a second link fails. The plan: upgrade to 2 Gbps or add a second path, and order it while utilisation is still around 60 percent.
 
 ### Common mistakes
-- Planning from averages and missing the peak.
-- Sizing for normal operation, so a single failure causes an overload.
-- Ignoring non-bandwidth limits such as PoE budget or table sizes.
-- Planning once and never reviewing.
+- Planning from average utilisation, which hides busy hours.
+- Forgetting that one link must carry everything after a failure.
+- Ignoring non-link limits such as firewall throughput.
+- Producing a forecast once and never revisiting it.
 
 ### Key terms
 - **Utilisation**: the share of a link's capacity in use.
-- **Headroom**: spare capacity kept for bursts, growth and failures.
-- **Oversubscription**: more access bandwidth than uplink bandwidth.
-- **Baseline**: normal measured behaviour, used to spot change.
+- **95th percentile**: the value below which 95 percent of samples fall, a common billing and planning measure.
+- **Oversubscription**: the ratio of downstream to upstream bandwidth.
+- **NetFlow and IPFIX**: flow records that show who talks to whom and how much.
+- **Headroom**: spare capacity kept for growth and failures.
 
 ## Lesson 5: Write a network design document
 
-A design document records what was decided and why. It lets reviewers check the design, builders implement it and future staff understand it.
+A design that exists only in the designer's head cannot be reviewed, built or supported. The design document is the record of what you decided and why.
 
 ### Key ideas
-- **Start with a summary.** One page: the purpose, the scope, the main decisions and the cost. Many readers will read nothing else.
-- **State the requirements and assumptions.** Link each design decision to a requirement, so a reviewer can see why it was made.
-- **Describe the design in layers.** Topology (physical and logical diagrams, see Module 58), addressing and VLANs, routing, security, wireless, services such as DNS and DHCP, and management and monitoring.
-- **Give the reasons and the alternatives.** Say what else was considered and why it was rejected. This stops the same argument returning.
-- **Include capacity and redundancy.** Show the figures from lesson 4 and the failure scenarios from lesson 3, with the expected result of each.
-- **Add the implementation plan.** Order of work, the change windows, the tests, the rollback and the people involved, matching the change process in Module 59.
-- **List risks and open questions.** Be honest about what is uncertain and what could go wrong.
-- **Version and review it.** Put the document under version control as Module 61 describes, with an owner, a version number and a date, and have it reviewed before work starts.
+- **Audience first.** Executives want the summary, cost and risk. Engineers want addresses, devices and configurations. Write a short summary for the first group and detailed sections for the second.
+- **Typical structure.** Purpose and scope, requirements and constraints, current state, proposed design, addressing plan, redundancy and failure analysis, security, capacity forecast, implementation plan, risks, cost and open questions.
+- **Justify every choice.** For each major decision, note the options considered and the reason this one won. Reviewers can then challenge the reasoning rather than guess at it.
+- **Include diagrams.** Use both a physical and a logical diagram (Module 58), and an address plan table.
+- **State assumptions and risks.** Say what you assumed about growth or traffic, and what could make the design wrong.
+- **Tie back to requirements.** A traceability table that links each requirement to the part of the design that meets it shows nothing was missed.
+- **Plan the change.** Add a build order, a rollback plan and test steps, following your change management process (Module 59).
+- **Keep it alive.** Store it in version control or a document system with an owner, a version number and a review date.
 
 ### In practice
-A skeleton for the office design document:
+An excerpt of a justification entry:
 
-```text
-1. Summary
-2. Requirements and assumptions
-3. Design overview and diagrams
-4. Addressing and VLANs (10.20.0.0/16 plan)
-5. Switching, routing and redundancy
-6. Security and access control
-7. Wireless
-8. Capacity plan
-9. Monitoring and management
-10. Implementation, test and rollback plan
-11. Risks, open questions and decisions needed
-12. Document history (version, date, author, reviewer)
-```
+| Decision | Options | Choice and reason |
+|---|---|---|
+| Branch WAN | Private circuit; internet VPN | Internet VPN with two providers: lower cost, meets the 99.9% branch target, and allows an upgrade to SD-WAN later |
+| Head office core | Three-tier; collapsed core | Collapsed core: fewer than 300 users, and one pair of switches meets the capacity forecast |
 
-For each decision, a short record keeps the reasons: "Decision: two-tier design with a collapsed core. Reason: 300 devices on three floors, availability target 99.9%. Alternative rejected: three-tier, because of cost and no need for a separate core. Consequence: a larger site would need a core layer."
+Close the document with an approvals section where the business owner and the security lead sign.
 
 ### Common mistakes
-- Writing a document after the network is built, from memory.
-- Leaving out the reasons, so nobody can tell a decision from an accident.
-- Making it so long that nobody reads it. Use diagrams and tables.
-- Never updating it after changes, so it becomes untrue.
+- Listing what was chosen without saying why.
+- Writing for one reader when the document has several.
+- Leaving out risks, costs and the rollback plan.
+- Finishing the document at go-live and never updating it.
 
 ### Key terms
-- **Design document**: the record of requirements, design decisions and plans for a network.
-- **Assumption**: something taken to be true that has not been confirmed.
-- **Decision record**: a short note of what was decided, why, and what was rejected.
-- **Rollback plan**: the steps that restore the previous state if a change fails.
+- **Design document**: the written record of a network's requirements, design and reasoning.
+- **Traceability**: a link from each requirement to the design element that meets it.
+- **Assumption**: something taken as true without proof, which must be stated.
+- **Rollback plan**: the steps that return the network to its previous working state.
