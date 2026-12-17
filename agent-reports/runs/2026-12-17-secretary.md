@@ -113,3 +113,9 @@ outcome: did work
 - Closed mail privacy-contact and terms-draft (owner decided, merged in #569). Removed finished items from the owner's to-do (PR #567, webhook, Terms details, Stripe emails, leaked passwords, media licences).
 - Routed nothing new: security review backlog is Rosa's and Victor's to clear; open request accounts-ux-cancellation-email is already filed.
 - No ideas files exist.
+
+# [secretary] 2026-12-17 nothing to do
+started: 2026-12-17T23:04:23Z
+finished: 2026-12-17T23:04:23Z
+- 40 open PRs; only #582 is risky. CI green and legal PASS, but no security review on its head yet, so not merged.
+- No ideas folder; no new owner items. Removed the ticked site-health access item from the to-do.
