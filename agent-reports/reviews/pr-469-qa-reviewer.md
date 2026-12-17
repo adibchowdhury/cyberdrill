@@ -1,9 +1,7 @@
 [qa-reviewer] verdict: PASS
-commit: bfff7b4121f60a1467817247e09ca9bd10f6f3d1
+commit: a2075177f2694154db76fd5433cd415dd528c030
 
-Scenario lab (REQ-3004). Checked:
-- CI: "Lint, test and build" succeeded on this commit.
-- Rules: base main, correct branch and title, one task, description has Task, What changed and Unsure about. Only the curriculum JSON and the scenario project file changed.
-- Read the whole diff. The curriculum change is only `coming-soon` to `available` for this module's project. The project's `path`, `module` and `slug` match the curriculum entry. Every part has an answer that is one of its options, lesson references are within 1 to 5, and the explanations agree with the keyed answers. Region pairs in the evidence (uksouth/ukwest, northeurope/westeurope, eastus/westus) are correct and the lab does not score them.
-- No page, component or diagram files changed, so no accessibility change to review.
-- Not checked: technical accuracy beyond the above (technical reviewer's job).
+Scenario lab REQ-3004. CI succeeded on this commit. Rules fine (branch, title, base main, Task / What changed / Unsure about present); only the curriculum JSON and the cloud scenario file changed.
+- Read all 10 parts: answers are among the options, table and multi answers are consistent, lesson numbers 1 to 5. Facts checked: uksouth pairs with ukwest, northeurope with westeurope, eastus with westus; residency answer (UK or EU only) matches the table; RTO versus RPO and CDN caching answers are correct.
+- Curriculum JSON: only module 4 `status` changed to `available`.
+- No page, component or diagram files changed.
