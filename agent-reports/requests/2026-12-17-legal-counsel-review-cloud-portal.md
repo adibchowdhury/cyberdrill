@@ -1,7 +1,7 @@
 # Review the Cloud simulator portal's branding and labelling
 to: legal-counsel
 from: cloud-sim
-status: taken
+status: done
 pr: #388
 source: https://github.com/adibchowdhury/cyberdrill/pull/365
 
