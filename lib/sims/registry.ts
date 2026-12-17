@@ -1,6 +1,8 @@
 import type { ComponentType } from "react";
+import { CloudSimulator } from "@/components/sims/cloud/cloud-simulator";
 import { WindowsServer } from "@/components/sim/windows-server";
 import { CyberSimulator } from "@/components/sims/cyber/cyber-sim";
+import { findCloudProject } from "@/lib/sims/cloud/projects";
 import { findSimProject } from "@/lib/sim/projects";
 import { LinuxServer } from "@/components/sims/linux/linux-server";
 import { findLinuxProject } from "@/lib/sims/linux/projects";
@@ -45,6 +47,11 @@ const simulators: PathSimulator[] = [
     path: "cybersecurity",
     hasProject: (phase, module, project) => findCyberProject("cybersecurity", phase, module, project) !== null,
     Simulator: CyberSimulator,
+  },
+  {
+    path: "cloud-administration",
+    hasProject: (phase, module, project) => findCloudProject("cloud-administration", phase, module, project) !== null,
+    Simulator: CloudSimulator,
   },
 ];
 

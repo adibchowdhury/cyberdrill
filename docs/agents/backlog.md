@@ -245,7 +245,7 @@ After this, take the modules in order: the lowest-numbered module whose lessons 
 
 Cloud Administration projects, taken by Malik (`cloud-sim`). Follow `docs/agents/path-simulators.md`.
 
-- [ ] Build the Cloud Administration simulator (`lib/sims/cloud/`, `components/sims/cloud/`) together with its first working project: the lowest-numbered module with merged lessons whose project brief can be done hands-on. Add the path's entry in `lib/sims/registry.ts`.
+- [x] Build the Cloud Administration simulator (`lib/sims/cloud/`, `components/sims/cloud/`) together with its first working project: the lowest-numbered module with merged lessons whose project brief can be done hands-on. Add the path's entry in `lib/sims/registry.ts`.
 
 After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Phase 1 is in the launch. A module whose brief cannot be done honestly in the simulator stays Coming Soon; say why in the run log.
 
