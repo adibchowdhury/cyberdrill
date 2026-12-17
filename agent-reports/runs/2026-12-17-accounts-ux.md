@@ -20,3 +20,10 @@ finished: 2026-12-17T02:38:11Z
 - No open accounts-ux PRs, no open requests. Picked the launch item "tests for free, paid, cancelled and past-due accounts".
 - PR #387: plan card wording moved to lib/billing/plan.ts, 17 new account-state cases in test:auth. Lint, test:auth, build pass. No migration. Backlog item left unticked: needs a Stripe test-mode run.
 - Supabase advisors: performance clean; security shows only leaked password protection disabled (setting, owner mail already open, no new mail).
+
+# [accounts-ux] 2026-12-17 nothing to do
+started: 2026-12-17T03:35:41Z
+finished: 2026-12-17T03:36:00Z
+- No open accounts-ux PRs; #387 merged. Remaining launch items (Stripe emails, live test-mode run) need Stripe dashboard access.
+- Supabase advisors: performance clean; security has only leaked-password protection (a setting; owner already mailed 2026-12-16).
+- No journey walk this run.
