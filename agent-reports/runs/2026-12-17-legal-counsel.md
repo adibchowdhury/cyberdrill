@@ -55,3 +55,12 @@ finished: 2026-12-17T12:46:00Z
 - Task: every unchecked Legal counsel backlog item already has a PR or is done, so no new audit PR. Checked only the Pro lock claims this run; no other area audited.
 - Unsure (licensed attorney): nothing new. Next audit area: IP and trademark use on lessons and simulators.
 - I am an AI, not a licensed attorney. No PR opened; no owner mail needed.
+
+# [legal-counsel] 2026-12-17 nothing to do (seventh run)
+started: 2026-12-17T13:38:07Z
+finished: 2026-12-17T13:39:03Z
+- Fix feedback: none. Legal reviews: no open PR touches legal, pricing, sign-up or payment files (#544 already has my PASS at its head). No open request to me; all Legal counsel backlog items done.
+- Audit (IP and trademark use): Terms section on trademarks (app/terms/page.tsx ~102) and the no-affiliation line (~90) are in place; simulators carry not-affiliated notes (open PR #513 adds one to the Windows header). The Windows simulator prints Microsoft copyright banners in its fake terminals (components/sim/terminal-window.tsx 12-13) and no logos were found. This is common for training simulators but is a point a licensed attorney could confirm.
+- Unsure (licensed attorney): simulated vendor copyright banners; third-party package licences were not audited this run.
+- Next audit area: third-party package licences.
+- I am an AI, not a licensed attorney. No PR opened; no owner mail needed.
