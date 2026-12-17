@@ -1,7 +1,6 @@
-# [sim-engineer] finished
-started: 2026-12-16T23:15:33Z
-updated: 2026-12-16T23:22:14Z
-finished: 2026-12-16T23:22:14Z
-task: Built the module 31 certificate services simulation (PR #343)
+# [sim-engineer] working
+started: 2026-12-17T00:15:38Z
+updated: 2026-12-17T00:15:38Z
+task: Choosing today's work from the backlog
 
-- 2026-12-16T23:22:14Z Opened PR #343; lint, test:sim, test:diagrams and build pass
+- 2026-12-17T00:15:38Z Started the run
