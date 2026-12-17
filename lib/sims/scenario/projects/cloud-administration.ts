@@ -2556,4 +2556,166 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "deploying-windows-virtual-machines",
+    slug: "deploy-a-windows-file-server-vm",
+    ticket: {
+      id: "REQ-3019",
+      title: "Deploy a Windows Server VM",
+      priority: "Normal",
+      from: "Sofia Patel, Cloud Finance Lead",
+      request:
+        "We need a Windows server in the cloud for the finance application, reachable only by the finance team. The first draft of the deployment is below. Please review it and tell me what to change before anyone builds it.",
+      requirements: [
+        "Use the evidence on this page: Sofia's note, the draft deployment settings and the current network rules.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "The company is fictional and every address is a private or documentation address.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sofia's note",
+        kind: "email",
+        body:
+          "Subject: Finance server\n\nHi,\nThe finance team works from the office and from home. They must be able to open the server with Remote Desktop, but I do not want it on the internet. Please tag it so my cost centre is charged, and make sure we are not paying for a Windows licence we already own. The office has Windows Server licences with Software Assurance.\nThanks, Sofia",
+      },
+      {
+        id: "draft",
+        title: "Draft deployment settings (portal defaults)",
+        kind: "table",
+        body:
+          "Setting | Draft value\nName | vm-fin-prod-weu-001\nImage | Windows Server 2012 R2 Datacenter\nAdmin username | administrator\nPublic IP address | Yes (created by default)\nInbound rule | RDP 3389 from Any\nData | Stored on the D: temporary drive\nTags | None\nDNS servers | Azure default\nLicence | Pay-as-you-go",
+      },
+      {
+        id: "nsg",
+        title: "Inbound rules on the draft's network security group",
+        kind: "log",
+        body:
+          "PRIORITY  NAME             PORT  SOURCE          ACTION\n1000      allow-rdp        3389  Any             Allow\n65000     AllowVnetInBound Any   VirtualNetwork  Allow\n65500     DenyAllInBound   Any   Any             Deny",
+      },
+      {
+        id: "network",
+        title: "Network facts",
+        kind: "note",
+        body:
+          "The finance VM will sit in the virtual network vnet-fin-prod-weu (10.20.0.0/16). The office reaches that network over a site-to-site VPN. The domain controller dc01 is at 10.20.0.4 and the domain is corp.contoso.com. Remote workers connect to the office VPN first.",
+      },
+    ],
+    parts: [
+      {
+        id: "fixes",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which settings in the draft must be changed before the server is built?",
+        options: [
+          { id: "image", label: "The image: Windows Server 2012 R2 is no longer supported" },
+          { id: "user", label: "The admin username: administrator is not allowed and is an obvious choice" },
+          { id: "tags", label: "The tags: there are none, so the cost cannot be traced" },
+          { id: "region", label: "The region name, because it contains weu" },
+          { id: "rdp", label: "The public IP and the open RDP rule" },
+        ],
+        answer: ["image", "user", "tags", "rdp"],
+        explanation:
+          "Lesson 1: use a current supported Windows Server image, avoid an obvious or disallowed administrator name, add tags at creation, and avoid the default public IP and open RDP port. The name follows the naming convention, so it is fine.",
+      },
+      {
+        id: "image",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which image should replace the old one?",
+        options: [
+          { id: "a", label: "MicrosoftWindowsServer WindowsServer 2022-datacenter-azure-edition" },
+          { id: "b", label: "Windows Server 2008 R2, because the finance app is old" },
+          { id: "c", label: "An unnamed image from an unknown marketplace publisher" },
+          { id: "d", label: "Ubuntu Server, because it costs less" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the requirement is a current Windows Server from the MicrosoftWindowsServer publisher, such as 2022 or 2025 Azure Edition. An unsupported version or an image from an unknown publisher adds risk.",
+      },
+      {
+        id: "rdp-risk",
+        kind: "single",
+        lesson: 2,
+        prompt: "What is wrong with the rule allow-rdp: 3389 from Any?",
+        options: [
+          { id: "a", label: "It exposes RDP to the whole internet, where password guessing starts within hours" },
+          { id: "b", label: "Nothing, because the Windows password protects the server" },
+          { id: "c", label: "It blocks the finance team from connecting" },
+          { id: "d", label: "It stops Azure from patching the server" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: an RDP port open to Any is one of the most attacked things on the internet. The password is the only barrier, and it will be guessed at constantly.",
+      },
+      {
+        id: "access",
+        kind: "single",
+        lesson: 2,
+        prompt: "Staff reach the office VPN, which reaches the virtual network. What is the best access design for the finance team?",
+        options: [
+          { id: "a", label: "No public IP; remove the open rule and have staff connect to the private IP over the VPN, or use Bastion" },
+          { id: "b", label: "Keep the public IP but change RDP to port 3390" },
+          { id: "c", label: "Keep RDP open to Any but add a long local administrator password" },
+          { id: "d", label: "Give every finance user the shared local administrator password" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a private IP reached over a VPN gives office-style access with no inbound port from the internet, and Bastion is the managed alternative on port 443. Changing the port hides nothing, and a shared password means nobody is accountable.",
+      },
+      {
+        id: "storage",
+        kind: "single",
+        lesson: 3,
+        prompt: "The draft puts the finance data on the D: temporary drive. What should happen instead?",
+        options: [
+          { id: "a", label: "Attach a managed data disk, initialise and format it, and store the data there" },
+          { id: "b", label: "Keep it on D:, because it is the fastest drive" },
+          { id: "c", label: "Keep it on the C: OS disk, next to Windows" },
+          { id: "d", label: "Store it on a public IP address" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: the temporary disk is lost when the VM is moved or deallocated, and application data should not share the OS disk. A new data disk arrives raw, so it must be initialised, partitioned and formatted inside Windows.",
+      },
+      {
+        id: "domain-order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps of joining the server to the corp.contoso.com domain in a sensible order.",
+        items: [
+          { id: "gpo", label: "Check the computer account is in the right OU and Group Policy applied" },
+          { id: "test", label: "Test that the VM can resolve the domain and reach the domain controller" },
+          { id: "join", label: "Join the domain with a delegated account and restart" },
+          { id: "restart", label: "Restart the VM so it picks up the new DNS settings" },
+          { id: "dns", label: "Point the virtual network's DNS servers at the domain controller, 10.20.0.4" },
+        ],
+        answer: ["dns", "restart", "test", "join", "gpo"],
+        explanation:
+          "Lesson 4: DNS is the usual cause of failure, so point the network at the domain controller and restart the VM first, test name resolution, then join with a delegated account into the right OU, and finally confirm the computer account and Group Policy.",
+      },
+      {
+        id: "licence",
+        kind: "table",
+        lesson: 5,
+        prompt: "Sofia asked not to pay twice for Windows. For each statement about licensing, say whether it is true.",
+        columns: ["True or false"],
+        rows: [
+          { id: "ahb", label: "The Azure Hybrid Benefit can use eligible licences with Software Assurance, once the licence type is set on the VM", cells: [{ id: "ahb-tf", column: "True or false" }] },
+          { id: "auto", label: "The benefit applies by itself to any on-premises licence, with no setting needed", cells: [{ id: "auto-tf", column: "True or false" }] },
+          { id: "cal", label: "Client access licences for the users may still be needed, because the VM price does not include them", cells: [{ id: "cal-tf", column: "True or false" }] },
+        ],
+        options: [
+          { id: "true", label: "True" },
+          { id: "false", label: "False" },
+          { id: "aws", label: "True only on AWS" },
+        ],
+        answer: { "ahb-tf": "true", "auto-tf": "false", "cal-tf": "true" },
+        explanation:
+          "Lesson 5: Hybrid Benefit is a licensing right you must own and then set as the VM's licence type; it does not apply by itself. CALs and RDS CALs are not included in the Azure price. Keep a record of who confirmed the licences.",
+      },
+    ],
+  },
 ];

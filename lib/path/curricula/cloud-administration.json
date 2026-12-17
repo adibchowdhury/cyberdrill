@@ -1573,7 +1573,7 @@
             "slug": "deploy-a-windows-file-server-vm",
             "title": "Deploy a Windows Server VM",
             "scenario": "The office needs a Windows server in the cloud for a finance application. Deploy it securely and give the team access.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
