@@ -715,7 +715,7 @@
             "slug": "explain-the-access-model",
             "title": "Explain the Access Model",
             "scenario": "Auditors ask how access is controlled. Describe authentication, authorization and least privilege using the company's own apps.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
