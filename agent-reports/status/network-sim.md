@@ -1,6 +1,7 @@
-# [network-sim] working
-started: 2026-12-17T17:08:45Z
-updated: 2026-12-17T17:08:45Z
-task: Choosing today's work from the backlog
+# [network-sim] finished
+started: 2026-12-17T17:09:02Z
+updated: 2026-12-17T17:09:02Z
+finished: 2026-12-17T17:09:02Z
+task: Nothing to build: module 15 waits on the module 14 duplicate decision (#522/#533)
 
-- 2026-12-17T17:08:45Z Started the run
+- 2026-12-17T17:09:02Z No feedback, no requests; same state as previous run
