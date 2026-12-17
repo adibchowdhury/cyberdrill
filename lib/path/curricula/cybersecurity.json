@@ -926,7 +926,7 @@
             "slug": "secure-a-new-linux-server",
             "title": "Secure a New Linux Server",
             "scenario": "A web server is going live tomorrow. Harden SSH, accounts, permissions and the firewall against a CIS-style checklist.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
