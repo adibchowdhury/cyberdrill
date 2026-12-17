@@ -508,4 +508,139 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "physical-security",
+    slug: "review-office-physical-security",
+    ticket: {
+      id: "REQ-4010",
+      title: "Review Office Physical Security",
+      priority: "Normal",
+      from: "Marcus Webb, Office Manager",
+      request:
+        "An unbadged visitor followed staff into the building on Tuesday. Review our physical controls and recommend improvements.",
+      requirements: [
+        "Use the evidence on this page: the controls table, the front-desk incident note and the equipment list.",
+        "Complete all five parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "controls",
+        title: "Controls walk-through (Northwind Dental Group, 2nd floor office)",
+        kind: "table",
+        body:
+          "Control | In place? | Observation\nBadge reader, main door | Yes | Door held open with a wedge during deliveries\nVisitor sign-in | Paper book | No photo ID check, no escort rule, visitor badge looks like a staff badge\nRear fire door | Alarm fitted | Alarm silenced by staff, no camera\nServer cupboard | Key lock | Key kept in the reception drawer\nMeeting room 2 | Open | Network wall port is live\nCCTV | Front desk only | Footage kept 3 days",
+      },
+      {
+        id: "incident",
+        title: "Front-desk incident note",
+        kind: "note",
+        body:
+          "Tuesday 09:12. A man carrying two boxes followed Aisha (accounts) through the main door while it was held open for a courier. He walked to meeting room 2 and sat down. He was challenged by nobody; Marcus asked him who he was at 10:05 and he left. Staff said they \"assumed he was with the courier\". No one reported it until Marcus raised it on Wednesday.",
+      },
+      {
+        id: "equipment",
+        title: "Equipment due for disposal",
+        kind: "table",
+        body:
+          "Item | Holds | Notes\nOld reception PC | Staff documents, hard disk (rotational), not encrypted | Working\nAccounts laptop | Payroll files, SSD, BitLocker on | Retired, working\nBackup drive (external) | Patient billing data, unencrypted | Failed, will not power on\nPrinter/copier | Scanned documents on internal storage | Replaced by lease company",
+      },
+    ],
+    parts: [
+      {
+        id: "gaps",
+        kind: "table",
+        lesson: 2,
+        prompt: "For each gap in the controls table, pick the improvement that closes it.",
+        columns: ["Gap", "Improvement"],
+        rows: [
+          { id: "wedge", label: "Main door held open with a wedge", cells: [{ id: "wedge", column: "Improvement" }] },
+          { id: "visitor", label: "Visitor book with no ID check, no escort, staff-like badge", cells: [{ id: "visitor", column: "Improvement" }] },
+          { id: "key", label: "Server cupboard key kept in the reception drawer", cells: [{ id: "key", column: "Improvement" }] },
+          { id: "fire", label: "Rear fire door alarm silenced and no camera", cells: [{ id: "fire", column: "Improvement" }] },
+        ],
+        options: [
+          { id: "ajar", label: "Door-held-open alarm, and deliveries received at reception instead" },
+          { id: "visitormgmt", label: "Check photo ID, issue a clearly different visitor badge, escort at all times, record time in and out" },
+          { id: "keycontrol", label: "Badge or keyed access limited to named staff, keys signed out and a log reviewed" },
+          { id: "alarmcam", label: "Make the alarm unsilenceable by staff, alert on opening and add a camera" },
+          { id: "signs", label: "Put up a sign saying the area is monitored and change nothing else" },
+        ],
+        answer: { wedge: "ajar", visitor: "visitormgmt", key: "keycontrol", fire: "alarmcam" },
+        explanation:
+          "Lesson 2: a held-open door defeats the badge reader, so alarm it and remove the reason for the wedge. Visitors need ID checks, a distinct badge and an escort. Keys and codes must be controlled, with named access and a log someone reads. An alarm that staff can silence needs a detective control (alert and camera) behind it. A sign alone is only a deterrent.",
+      },
+      {
+        id: "tailgate",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which change would do most to stop a repeat of Tuesday's tailgating at the main door?",
+        options: [
+          { id: "a", label: "A rule that everyone badges in, door-held-open alerts, and staff who are told that politely challenging an unknown person is expected." },
+          { id: "b", label: "A rule that staff may let in anyone who is carrying boxes, to avoid being rude." },
+          { id: "c", label: "A longer retention time on the front-desk camera, and nothing else." },
+          { id: "d", label: "A new badge colour for all staff." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: tailgating works because holding the door feels polite. The defence is a clear rule that everyone badges in, alarms for a door held open, and leaders who back staff in saying \"Can I see your badge?\" or \"I'll take you to reception\". Longer footage only records the breach afterwards.",
+      },
+      {
+        id: "rogue",
+        kind: "multi",
+        lesson: 3,
+        prompt: "The visitor sat in meeting room 2, which has a live network port. Which controls reduce the risk of a rogue device there? Choose all that apply.",
+        options: [
+          { id: "disable", label: "Disable the port on the switch when it is not needed" },
+          { id: "dot1x", label: "Require 802.1X port authentication on wall ports" },
+          { id: "walk", label: "Walk the office regularly to look for unknown devices" },
+          { id: "sign", label: "Put a \"No devices\" sticker above the port" },
+          { id: "longer", label: "Keep the CCTV footage for longer" },
+        ],
+        answer: ["disable", "dot1x", "walk"],
+        explanation:
+          "Lesson 3: rogue devices are limited by disabling unused ports, 802.1X port authentication, and regular walkthroughs. A sticker does not stop anyone plugging in, and longer footage only helps after the event.",
+      },
+      {
+        id: "disposal",
+        kind: "table",
+        lesson: 4,
+        prompt:
+          "Pick the sanitisation level from NIST SP 800-88 for each item due for disposal, given what it holds and whether it can be reused.",
+        columns: ["Item", "Level"],
+        rows: [
+          { id: "pc", label: "Old reception PC, rotational disk, to be donated", cells: [{ id: "pc", column: "Level" }] },
+          { id: "laptop", label: "Accounts laptop, SSD with BitLocker on, to be resold", cells: [{ id: "laptop", column: "Level" }] },
+          { id: "drive", label: "Failed external drive with patient billing data", cells: [{ id: "drive", column: "Level" }] },
+        ],
+        options: [
+          { id: "clear", label: "Clear: overwrite with standard tools" },
+          { id: "purge", label: "Purge: cryptographic erase or firmware secure erase" },
+          { id: "destroy", label: "Destroy: physical destruction with a certificate" },
+          { id: "delete", label: "Delete the files and empty the recycle bin" },
+        ],
+        answer: { pc: "clear", laptop: "purge", drive: "destroy" },
+        explanation:
+          "Lesson 4: deleting files is not sanitisation. A rotational disk with ordinary documents can be Cleared by overwriting. An SSD should not rely on overwriting because of wear levelling, so use cryptographic erase (destroy the BitLocker key) or the drive's secure erase. A failed drive cannot be erased, and it holds sensitive patient data, so it is Destroyed, with a record of who did it.",
+      },
+      {
+        id: "serverroom",
+        kind: "order",
+        lesson: 5,
+        prompt:
+          "The server cupboard will be turned into a proper small server room. Put the work in a sensible order, starting with what protects it most for the least effort.",
+        items: [
+          { id: "test", label: "Run and record tests: UPS self-test, temperature alert and a restore" },
+          { id: "environment", label: "Add a UPS, temperature and leak sensors with alerts, and keep the room clear of storage boxes" },
+          { id: "lock", label: "Move the key out of reception and put the room on badge access with a log" },
+          { id: "rack", label: "Lock the rack and set up an escort rule for visitors and contractors" },
+          { id: "review", label: "Review the entry log and the monthly checklist on a schedule" },
+        ],
+        answer: ["lock", "rack", "environment", "test", "review"],
+        explanation:
+          "Lesson 5: first control who can enter (badge access and a log, then a locked rack and escort rule), then protect the equipment's power, cooling and leak risks and remove combustible storage. Then test the controls and record the results, and keep reviewing the logs and checklist on a schedule, because a control nobody checks drifts.",
+      },
+    ],
+  },
 ];
