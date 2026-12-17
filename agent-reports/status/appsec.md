@@ -1,17 +1,6 @@
-# [appsec] finished
-started: 2026-12-17T20:15:41Z
-updated: 2026-12-17T20:17:50Z
-task: Run finished: 10 PRs reviewed, all PASS
+# [appsec] working
+started: 2026-12-17T21:15:56Z
+updated: 2026-12-17T21:15:56Z
+task: Choosing odd-numbered PRs to review (oldest first, starting at #529)
 
-- 2026-12-17T20:15:41Z Started the run
-- 2026-12-17T20:17:16Z PASS on PR #505
-- 2026-12-17T20:17:20Z PASS on PR #507
-- 2026-12-17T20:17:22Z PASS on PR #509
-- 2026-12-17T20:17:25Z PASS on PR #511
-- 2026-12-17T20:17:27Z PASS on PR #513
-- 2026-12-17T20:17:30Z PASS on PR #515
-- 2026-12-17T20:17:32Z PASS on PR #517
-- 2026-12-17T20:17:34Z PASS on PR #519
-- 2026-12-17T20:17:37Z PASS on PR #523
-- 2026-12-17T20:17:39Z PASS on PR #525
-finished: 2026-12-17T20:17:50Z
+- 2026-12-17T21:15:56Z Started the run
