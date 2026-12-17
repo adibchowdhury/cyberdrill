@@ -342,3 +342,12 @@ finished: 2026-12-17T11:07:27Z
 
 ## For the owner
 - Close #484: module 28 is already on main from #396.
+
+## Run at 2026-12-17T11:07:56Z
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T11:07:56Z
+finished: 2026-12-17T11:07:56Z
+- waiting on merges: still 10 open PRs (#484, #486 to #532), no new feedback or conflicts. #484 still holds a slot.
+
+## For the owner
+- Close #484: module 28 is already on main from #396.
