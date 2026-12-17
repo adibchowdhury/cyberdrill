@@ -173,3 +173,8 @@ finished: 2026-12-17T10:23:55Z
 
 ## Run 2026-12-17T10:31Z
 - 10 open cyber-writer PRs (#491, #493, #498, #504, #509, #524, #526, #529, #534, #536): at the limit. Nothing to do (waiting on merges).
+
+## Run 2026-12-17T10:31:01Z
+- Curriculum merged. 10 open PRs (#491, #493, #498, #504, #509, #524, #526, #529, #534, #536): at the limit, so no new module.
+- QA CHANGES NEEDED on #498 and #504 concern the PR description sections; both descriptions already have Task, What changed and Unsure about. Awaiting re-review. No requests addressed to me.
+- Outcome: nothing to do (waiting on merges).
