@@ -129,3 +129,10 @@ finished: 2026-12-17T14:52:39Z
 - #472, #496 and #497 conflict with main in append-only scenario files; authors should rebase (clean rebase keeps the PASS).
 - CI was green on every head. Lesson-only PRs already had reviews at their current heads.
 - Left for next run (no review yet, oldest first): #513 #514 #517 #518 #519 #522 #523 #525 #530 #531 #533 #540 #542 #543 #544 #545 #546 #547.
+
+# [qa-reviewer] 2026-12-17 did work
+started: 2026-12-17T15:50:42Z
+finished: 2026-12-17T15:56:11Z
+- Reviewed 6 code PRs (#472, #494, #496, #497, #513, #514) and 5 lesson or backlog-only PRs (#536, #541, #545, #549, #551): all PASS. #549 and #551 had no CI, so I ran lint, test:diagrams, test:sim and build myself: all pass.
+- Notes: #549 and #551 conflict with main (author rebases; clean rebase keeps review). #497 has a non-blocking evidence nit.
+- Left for next run (over the 6-PR limit or CI running): #508 (CI still running), #517, #518, #519, #522, #523, #525, #530, #531, #533, #540, #542, #543, #544, #546, #547, #552, #553, #554.
