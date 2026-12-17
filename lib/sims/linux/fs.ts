@@ -199,7 +199,7 @@ export function createNodes(user: string, hostname: string): Record<string, FsNo
 }
 
 const USR_BIN = [
-  "apropos", "awk", "bash", "cat", "cp", "date", "dd", "df", "diff", "dirname", "du", "env", "find", "grep", "head", "hostname", "id", "less", "ln",
+  "apropos", "awk", "cut", "tee", "uniq", "bash", "cat", "cp", "date", "dd", "df", "diff", "dirname", "du", "env", "find", "grep", "head", "hostname", "id", "less", "ln",
   "ls", "man", "mkdir", "mv", "nproc", "printenv", "readlink", "realpath", "rm", "rmdir", "sed", "sh", "sort", "ssh", "tail", "touch", "tr",
   "tree", "tty", "uname", "uptime", "wc", "whatis", "whereis", "which", "who", "whoami",
 ];

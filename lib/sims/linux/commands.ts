@@ -1,5 +1,6 @@
 import { BOOT, CLOCK, baseName, canRead, canWriteDir, children, inodeOf, linkCount, lookup, modeString, normalize, parentOf, readFile, resolve, size } from "./fs";
 import { cp, diff, mv, rmdir } from "./files";
+import { cut, grep, sort, tee, uniq, wc } from "./text";
 import { runApropos, runMan, runWhatis } from "./manual";
 import type { FsNode, MachineState } from "./types";
 
@@ -16,7 +17,7 @@ const SEARCH_DIR = "/usr/bin";
 export const BUILTINS = ["cd", "pwd", "echo", "type", "export", "alias", "history", "command", "true", "false", "exit", "unalias", "source", "clear"];
 export const PROGRAMS = [
   "ls", "cat", "whoami", "id", "hostname", "hostnamectl", "date", "uname", "uptime", "who", "nproc", "which", "printenv", "env",
-  "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "whatis", "apropos", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis", "nano", "vim", "vi", "view",
+  "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "whatis", "apropos", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis", "nano", "vim", "vi", "view", "sort", "uniq", "cut", "tee",
 ];
 
 export function findProgram(state: MachineState, name: string) {
@@ -288,33 +289,6 @@ function headTail(state: MachineState, cmd: "head" | "tail", args: string[], std
   const rows = lines(text);
   const picked = cmd === "head" ? rows.slice(0, count) : rows.slice(Math.max(0, rows.length - count));
   return ok(picked.length ? `${picked.join("\n")}\n` : "");
-}
-
-function wc(state: MachineState, args: string[], stdin: string | null): Result {
-  const { flags, operands } = parse(args);
-  const text = operands.length ? readFile(state, resolve(state, operands[0])) : stdin ?? "";
-  if (text === null) return fail(`wc: ${operands[0]}: No such file or directory\n`);
-  const l = text.split("\n").length - 1;
-  const w = text.split(/\s+/).filter(Boolean).length;
-  const c = new TextEncoder().encode(text).length;
-  const parts = flags.has("l") ? [l] : flags.has("w") ? [w] : flags.has("c") ? [c] : [l, w, c];
-  return ok(`${parts.join(" ")}${operands.length ? ` ${operands[0]}` : ""}\n`);
-}
-
-function grep(state: MachineState, args: string[], stdin: string | null): Result {
-  const { flags, operands } = parse(args);
-  const [pattern, file] = operands;
-  if (pattern === undefined) return fail("Usage: grep [OPTION]... PATTERNS [FILE]...\nTry 'grep --help' for more information.\n", 2);
-  const text = file ? readFile(state, resolve(state, file)) : stdin ?? "";
-  if (text === null) return fail(`grep: ${file}: No such file or directory\n`, 2);
-  let regex: RegExp;
-  try {
-    regex = new RegExp(pattern, flags.has("i") ? "i" : "");
-  } catch {
-    return fail("grep: Invalid regular expression\n", 2);
-  }
-  const hits = lines(text).filter((line) => regex.test(line) !== flags.has("v"));
-  return { out: hits.length ? `${hits.join("\n")}\n` : "", err: "", code: hits.length ? 0 : 1 };
 }
 
 function tr(args: string[], stdin: string | null): Result {
@@ -813,7 +787,15 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "grep":
     case "egrep":
     case "fgrep":
-      return grep(state, args, stdin);
+      return grep(state, args, stdin, name);
+    case "cut":
+      return cut(state, args, stdin);
+    case "sort":
+      return sort(state, args, stdin);
+    case "uniq":
+      return uniq(state, args, stdin);
+    case "tee":
+      return tee(state, args, stdin);
     case "tr":
       return tr(args, stdin);
     case "ln":

@@ -944,6 +944,199 @@ test("config project mistakes do not count", () => {
   state = run(["cd orderdesk", "cp orderdesk.conf orderdesk.conf.bak", "cat orderdesk.conf", "vim orderdesk.conf"], confFresh()).state;
   state = keys(state, "3j:s/8800/8080/<CR>:x<CR>");
   assert.equal(confStatus(state)[3], false);
+
+
+// ---- module 8: pipes, redirection and text tools -------------------------------------------------
+
+const DATA = "b 2\na 10\nb 2\nc 1\na 10\na 10\n";
+function data(text = DATA) {
+  const state = createMachine();
+  state.nodes["/home/student/data.txt"] = { type: "file", owner: "student", group: "student", mode: 0o644, mtime: "2026-12-16T08:30:00.000Z", content: text };
+  return state;
+}
+
+test("sort orders lines, numerically with -n, reversed with -r and uniquely with -u", () => {
+  const state = data("10\n9\n100\n2\n");
+  assert.equal(out("sort data.txt", state), "10\n100\n2\n9\n", "text order puts 100 before 2");
+  assert.equal(out("sort -n data.txt", state), "2\n9\n10\n100\n");
+  assert.equal(out("sort -nr data.txt", state), "100\n10\n9\n2\n");
+  assert.equal(out("sort -rn < data.txt", state), "100\n10\n9\n2\n");
+  assert.equal(out("sort -u data.txt", data("b\na\nb\n")), "a\nb\n");
+  assert.equal(out("sort -k2 data.txt", data("x 3\ny 1\nz 2\n")), "y 1\nz 2\nx 3\n");
+  assert.equal(out("sort -k2,2n data.txt", data("x 10\ny 9\nz 2\n")), "z 2\ny 9\nx 10\n");
+  assert.equal(out("sort -t, -k2 -n data.txt", data("a,30\nb,4\nc,200\n")), "b,4\na,30\nc,200\n");
+  assert.equal(out("sort nope.txt", state), "sort: nope.txt: No such file or directory\n");
+});
+
+test("uniq collapses only adjacent lines and -c counts them", () => {
+  assert.equal(out("uniq data.txt", data()), "b 2\na 10\nb 2\nc 1\na 10\n", "unsorted input keeps its duplicates");
+  assert.equal(out("sort data.txt | uniq", data()), "a 10\nb 2\nc 1\n");
+  assert.equal(out("sort data.txt | uniq -c", data()), "      3 a 10\n      2 b 2\n      1 c 1\n");
+  assert.equal(out("sort data.txt | uniq -d", data()), "a 10\nb 2\n");
+  assert.equal(out("sort data.txt | uniq -u", data()), "c 1\n");
+  assert.equal(out("sort data.txt | uniq -c | sort -rn | head -n 1", data()), "      3 a 10\n");
+});
+
+test("cut takes fields and characters", () => {
+  assert.equal(out("cut -d: -f1 /etc/passwd"), "root\nsyslog\nstudent\n");
+  assert.equal(out("cut -d: -f1,7 /etc/passwd").split("\n")[0], "root:/bin/bash");
+  assert.equal(out("cut -d: -f7 /etc/passwd | sort | uniq -c | sort -rn | head -n 1"), "      2 /bin/bash\n");
+  assert.equal(out("cut -c1-3 data.txt", data("abcdef\nxyz123\n")), "abc\nxyz\n");
+  assert.equal(out("cut -d' ' -f2- data.txt", data("a b c\nd e f\n")), "b c\ne f\n");
+  assert.equal(out("cut -d: -f2 data.txt", data("no delimiter here\na:b\n")), "no delimiter here\nb\n", "a line without the delimiter is printed whole");
+  assert.equal(out("cut -s -d: -f2 data.txt", data("no delimiter here\na:b\n")), "b\n");
+  assert.equal(out("cut -d: /etc/passwd"), "cut: you must specify a list of bytes, characters, or fields\nTry 'cut --help' for more information.\n");
+  assert.equal(out("cut -d' ' -f1 data.txt", data("one  two\n")), "one\n", "every single space is a delimiter");
+  assert.equal(out("cut -d' ' -f2 data.txt", data("one  two\n")), "\n", "so the second field of a double space is empty");
+});
+
+test("grep options and exit status", () => {
+  const state = data("Apple pie\nbanana\napple tart\ncherry\n# comment\n");
+  assert.equal(out("grep apple data.txt", state), "apple tart\n");
+  assert.equal(out("grep -i apple data.txt", state), "Apple pie\napple tart\n");
+  assert.equal(out("grep -v '^#' data.txt", state), "Apple pie\nbanana\napple tart\ncherry\n");
+  assert.equal(out("grep -c a data.txt", state), "2\n");
+  assert.equal(out("grep -ci a data.txt", state), "3\n");
+  assert.equal(out("grep -n cherry data.txt", state), "4:cherry\n");
+  assert.equal(out("grep -E 'pie|tart' data.txt", state), "Apple pie\napple tart\n");
+  assert.equal(out("grep 'pie\\|tart' data.txt", state), "Apple pie\napple tart\n", "in a basic expression \\| is the alternation");
+  assert.equal(out("grep -w tart data.txt", state), "apple tart\n");
+  assert.equal(out("grep -w art data.txt", state), "");
+  assert.equal(run(["grep zzz data.txt"], state).code, 1, "no match is exit status 1");
+  assert.equal(run(["grep apple data.txt"], state).code, 0);
+  assert.equal(run(["grep apple nope.txt"], state).code, 2);
+  assert.equal(out("grep apple nope.txt", state), "grep: nope.txt: No such file or directory\n");
+  assert.equal(out("grep root /etc/passwd /etc/hostname"), "/etc/passwd:root:x:0:0:root:/root:/bin/bash\n", "several files get a file name prefix");
+  assert.equal(out("cat data.txt | grep -c ''", state), "5\n");
+});
+
+test("wc prints the numbers the way GNU wc does", () => {
+  const state = data("one two\nthree\n");
+  assert.equal(out("wc -l data.txt", state), "2 data.txt\n");
+  assert.equal(out("wc -l < data.txt", state), "2\n");
+  assert.equal(out("cat data.txt | wc -l", state), "2\n");
+  assert.equal(out("wc data.txt", state), " 2  3 14 data.txt\n");
+  assert.equal(out("cat data.txt | wc", state), "      2       3      14\n");
+  assert.equal(out("wc -w -l data.txt", state), " 2  3 data.txt\n", "-l and -w print in a fixed order, lines first");
+  assert.equal(out("wc -l data.txt data.txt", state), " 2 data.txt\n 2 data.txt\n 4 total\n");
+  assert.equal(out("wc -l nope.txt", state), "wc: nope.txt: No such file or directory\n");
+});
+
+test("tee copies its input to a file and passes it on", () => {
+  let state = data("a\nb\nc\n");
+  const result = runCommand(state, "cat data.txt | tee copy.txt | wc -l");
+  assert.equal(result.output, "3\n");
+  state = result.state;
+  assert.equal(out("cat copy.txt", state), "a\nb\nc\n");
+  state = run(["echo d | tee -a copy.txt"], state).state;
+  assert.equal(out("cat copy.txt", state), "a\nb\nc\nd\n");
+  assert.equal(out("echo hi | tee /etc/hostname", state), "hi\ntee: /etc/hostname: Permission denied\n");
+});
+
+test("input redirection, &> and |& work, and errors stay out of pipes unless asked", () => {
+  const state = data("x\ny\nz\n");
+  assert.equal(out("wc -l < data.txt", state), "3\n");
+  assert.equal(out("cat < data.txt", state), "x\ny\nz\n");
+  assert.equal(out("wc -l < nope.txt", state), "bash: nope.txt: No such file or directory\n");
+  assert.equal(run(["wc -l < nope.txt"], state).code, 1);
+  assert.deepEqual(out("cat /nope | wc -l", state).split("\n").sort(), ["", "0", "cat: /nope: No such file or directory"], "stderr does not travel through the pipe: wc counts 0 lines");
+  assert.equal(out("cat /nope 2>&1 | wc -l", state), "1\n");
+  assert.equal(out("cat /nope |& wc -l", state), "1\n");
+  assert.equal(out("ls /etc/hostname /nope &> all.txt; cat all.txt", state).split("\n").length, 3);
+  assert.equal(out("ls /etc/hostname /nope > all.txt 2>&1; wc -l < all.txt", state), "2\n");
+  assert.deepEqual(out("ls /etc/hostname /nope 2>&1 > all.txt; wc -l < all.txt", state).split("\n").sort(), ["", "1", "ls: cannot access '/nope': No such file or directory"], "2>&1 before > leaves the error on the terminal");
+  assert.equal(out("ls /nope 2> errors.txt; cat errors.txt", state), "ls: cannot access '/nope': No such file or directory\n");
+});
+
+test("the shell empties the target of > before the command runs", () => {
+  const state = data("b\na\n");
+  assert.equal(out("sort data.txt > data.txt; cat data.txt", state), "", "reading and writing the same file loses the data");
+  assert.equal(out("sort data.txt > sorted.txt; cat sorted.txt", state), "a\nb\n");
+  assert.equal(out("echo hello > new.txt; echo again >> new.txt; cat new.txt", state), "hello\nagain\n");
+  assert.equal(out("> empty.txt; ls empty.txt; cat data.txt > data.txt; wc -c < data.txt", state), "empty.txt\n0\n");
+  assert.equal(out("sort data.txt >> data.txt; cat data.txt", state), "b\na\na\nb\n", ">> keeps what was there");
+});
+
+// ---- the module 8 project ----------------------------------------------------------------------
+
+const logProject = () => {
+  const project = findLinuxProject("linux-administration", "pipes-redirection-and-text-tools", "find-the-noisiest-hosts-in-a-log");
+  assert.ok(project);
+  return project;
+};
+const logStatus = (state: MachineState) => logProject().tasks.map((task) => task.check(state));
+const LOG = "/var/log/nginx/access.log";
+const RANK = "cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10";
+
+test("the access log project starts with a log, and nothing done", () => {
+  const state = startingMachine(logProject());
+  assert.equal(logProject().ticket.id, "REQ-3008");
+  assert.deepEqual(logStatus(state), [false, false, false, false, false, false]);
+  assert.match(out(`head -n 1 ${LOG}`, state), /^\d+\.\d+\.\d+\.\d+ - - \[14\/Dec\/2026:/);
+  assert.equal(out("ls /var/log/nginx | cat", state), "access.log\nerror.log\n");
+  assert.equal(out(`grep -c 15/Dec/2026 ${LOG}`, state).trim().length > 0, true);
+  assert.equal(out("ls /var/log/nginx", createMachine()), "ls: cannot access '/var/log/nginx': No such file or directory\n", "other projects do not get this log");
+  // Every address in the log is a documentation address (RFC 5737).
+  const addresses = new Set(out(`cut -d' ' -f1 ${LOG} | sort -u`, state).trim().split("\n"));
+  for (const address of addresses) assert.match(address, /^(192\.0\.2|198\.51\.100|203\.0\.113)\.\d+$/);
+});
+
+test("yesterday's ranking differs from the whole log's, with no ties in the top ten", () => {
+  const state = startingMachine(logProject());
+  const yesterday = out(`grep '15/Dec/2026' ${LOG} | ${RANK}`, state);
+  const whole = out(`cut -d' ' -f1 ${LOG} | sort | uniq -c | sort -rn | head -n 10`, state);
+  assert.notEqual(yesterday, whole);
+  const counts = out(`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 11`, state).trim().split("\n").map((row) => Number(row.trim().split(" ")[0]));
+  for (let i = 1; i < counts.length; i += 1) assert.ok(counts[i] < counts[i - 1], "counts strictly fall");
+  const unsorted = out(`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | uniq -c | sort -rn | head -n 10`, state);
+  assert.notEqual(unsorted, yesterday, "skipping the first sort gives a wrong answer");
+});
+
+test("completing the access log project, step by step", () => {
+  let state = startingMachine(logProject());
+  const step = (line: string) => {
+    const result = runCommand(state, line);
+    state = result.state;
+    assert.equal(result.code, 0, `${line}: ${result.output}`);
+    return logStatus(state);
+  };
+  assert.deepEqual(step("date"), [false, false, false, false, false, false]);
+  assert.deepEqual(step(`head -n 3 ${LOG}`), [true, false, false, false, false, false]);
+  assert.deepEqual(step(`cut -d' ' -f1 ${LOG} | head -n 5`), [true, true, false, false, false, false]);
+  assert.deepEqual(step(`grep '15/Dec/2026' ${LOG} | wc -l`), [true, true, true, false, false, false]);
+  assert.deepEqual(step(`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10`), [true, true, true, true, false, false]);
+  assert.deepEqual(step(`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10 > top-ten.txt`), [true, true, true, true, true, false]);
+  assert.match(out("cat top-ten.txt", state), /^ +61 203\.0\.113\.45\n +54 198\.51\.100\.23\n/);
+  assert.equal(out("wc -l < top-ten.txt", state), "10\n");
+  const command = `echo "grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10 > top-ten.txt" > top-ten-command.txt`;
+  assert.deepEqual(step(command), [true, true, true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(logStatus(reloaded), [true, true, true, true, true, true], "progress survives a reload");
+});
+
+test("the access log project does not accept the common mistakes", () => {
+  const start = startingMachine(logProject());
+  const after = (lines: string[]) => logStatus(run(lines, start).state);
+  const wholeLog = [`cut -d' ' -f1 ${LOG} | sort | uniq -c | sort -rn | head -n 10 > top-ten.txt`];
+  assert.equal(after(wholeLog)[4], false, "the whole log, not just yesterday");
+  assert.equal(after([`grep '14/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10 > top-ten.txt`])[4], false, "the wrong day");
+  assert.equal(after([`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | uniq -c | sort -rn | head -n 10 > top-ten.txt`])[4], false, "uniq without sort");
+  assert.deepEqual(after([`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | uniq -c | sort -rn | head -n 10`]).slice(3, 4), [false], "uniq -c with no sort before it is not counted");
+  assert.equal(after([`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -n | head -n 10 > top-ten.txt`])[4], false, "ranked the wrong way round");
+  assert.equal(after([`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn > top-ten.txt`])[4], false, "every address, not ten");
+  const typed = run(["echo '61 203.0.113.45' > top-ten.txt"], start).state;
+  assert.equal(logStatus(typed)[4], false, "a hand-typed file is not the result");
+  // The saved command must really reproduce the list when run again.
+  const saved = (text: string) => logStatus(run([`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10 > top-ten.txt`, `echo "${text}" > top-ten-command.txt`], start).state)[5];
+  assert.equal(saved("cat top-ten.txt"), false, "cat of the answer is not the command");
+  assert.equal(saved("grep '14/Dec/2026' /var/log/nginx/access.log | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10"), false, "the saved command gives another answer");
+  assert.equal(saved("cut -d' ' -f1 /var/log/nginx/access.log | sort | uniq -c | sort -rn | head -n 10"), false);
+  assert.equal(saved("grep '15/Dec/2026' /var/log/nginx/access.log | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10"), true, "printing the list is enough");
+  const failed = run(["head -n 3 /var/log/nginx/nope.log", "cut -d' ' -f1 /var/log/nginx/nope.log", "grep '15/Dec/2026' /var/log/nginx/nope.log"], start).state;
+  assert.deepEqual(logStatus(failed), [false, false, false, false, false, false], "failed commands count for nothing");
+  const savedWithTee = run([`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10 | tee top-ten.txt`], start).state;
+  assert.equal(logStatus(savedWithTee)[4], true, "tee saves the list too");
 });
 
 console.log(`linux simulator: ${passed} tests passed`);
