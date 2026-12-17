@@ -313,7 +313,7 @@
             "slug": "plan-ipv6-for-a-branch-office",
             "title": "Plan IPv6 for a Branch Office",
             "scenario": "Leadership wants the new branch ready for IPv6. Plan its addressing and how it will coexist with IPv4.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
