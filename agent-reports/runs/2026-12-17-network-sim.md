@@ -96,3 +96,12 @@ finished: 2026-12-17T07:26:24Z
 - Stopped at two tasks: each is a new lab with its own command set. Module 11 (NAT and PAT) is next run.
 - Both PRs touch the same shared lines (types.ts, engine.ts, persistence.ts, network-lab.tsx, projects/index.ts), so the second to merge will need a rebase; I will do it next run.
 - Nothing for the owner.
+
+# [network-sim] 2026-12-17 did work
+started: 2026-12-17T07:26:51Z
+finished: 2026-12-17T07:34:49Z
+- Checked my open PRs (#462, #466, #471, #485, #488, #494): no CHANGES NEEDED reviews and no conflicts with main, so nothing to fix or rebase.
+- Module 11 NAT and PAT: simulation "Publish an Internal Server Safely" (IOS-style GW1 with inside/outside, ACL, PAT, static and port NAT, PowerShell clients, REMOTE-PC on the internet). PR https://github.com/adibchowdhury/cyberdrill/pull/505
+- lint, test:sims, test:sim, test:diagrams and build pass locally. Stopped after one task: the NAT router CLI was a large new command set. Module 12 is next run.
+- #505 touches the same shared lines as #488 and #494, so the later one to merge will need a rebase; I will do it next run.
+- Requests filed: none. Requests taken: none. Nothing for the owner.
