@@ -121,7 +121,7 @@
             "slug": "explain-a-slow-flat-network",
             "title": "Explain a Slow, Flat Network",
             "scenario": "A growing office is complaining about slowness on one big network. Find out what is flooding it and explain how switching and broadcasts affect it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

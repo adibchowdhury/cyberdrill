@@ -1,0 +1,33 @@
+/** Plain, serializable state of the simulated office network. Changed only through `engine.ts`. */
+export const NETWORK_STATE_VERSION = 1;
+
+export type DeviceId = "pc-a" | "sw1";
+
+export type DuplexSetting = "auto" | "full" | "half";
+export type SpeedSetting = "auto" | "10" | "100";
+
+/** What the learner can change on one switch port. Everything else about the lab is fixed. */
+export type PortConfig = { duplex: DuplexSetting; speed: SpeedSetting };
+
+export type CliMode = "user" | "privileged" | "config" | "config-if";
+
+export type SwitchSession = { mode: CliMode; iface: string | null };
+
+export type CommandRecord = { device: DeviceId; line: string; code: number };
+
+export type Ticket = { collapsed: boolean; completedAt?: string };
+
+export type MachineState = {
+  version: number;
+  /** The switch's command-line mode. */
+  switchSession: SwitchSession;
+  /** Port name (for example `FastEthernet0/5`) to its configured duplex and speed. */
+  ports: Record<string, PortConfig>;
+  /** Hosts whose address PC-A has resolved (its ARP cache), by lab host id. */
+  arpCache: string[];
+  /** Every command the learner ran, as the simulator recognised it (abbreviations expanded). */
+  log: CommandRecord[];
+  /** Lines entered per device, newest last, for the up-arrow key. */
+  history: Record<DeviceId, string[]>;
+  ticket: Ticket;
+};

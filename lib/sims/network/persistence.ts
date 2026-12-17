@@ -1,0 +1,45 @@
+import { NETWORK_STATE_VERSION } from "./types";
+import type { MachineState } from "./types";
+
+/** Key under which a learner's lab is saved. The path is in the key so paths never share state. */
+export function networkStorageKey(owner: string, project: string) {
+  return `cyberdrill:sims:network-engineering:${owner}:${project}:v${NETWORK_STATE_VERSION}`;
+}
+
+export function acceptSavedNetwork(value: unknown): MachineState | null {
+  if (!value || typeof value !== "object") return null;
+  const state = value as MachineState;
+  if (state.version !== NETWORK_STATE_VERSION) return null;
+  if (!state.switchSession || typeof state.switchSession.mode !== "string") return null;
+  if (!state.ports || typeof state.ports !== "object" || !Array.isArray(state.log) || !Array.isArray(state.arpCache)) return null;
+  if (!state.history || !Array.isArray(state.history["pc-a"]) || !Array.isArray(state.history.sw1) || !state.ticket) return null;
+  return state;
+}
+
+export function serializeNetwork(state: MachineState) {
+  return JSON.stringify(state);
+}
+
+export function parseNetwork(raw: string | null) {
+  if (!raw) return null;
+  try {
+    return acceptSavedNetwork(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+/** The signed-in learner's id, read from the Supabase session in the browser, or "guest". */
+export function networkOwnerId() {
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index) ?? "";
+      if (!/^sb-.+-auth-token$/.test(key)) continue;
+      const parsed = JSON.parse(localStorage.getItem(key) || "null") as { user?: { id?: string } };
+      if (typeof parsed?.user?.id === "string" && parsed.user.id) return parsed.user.id;
+    }
+  } catch {
+    return "guest";
+  }
+  return "guest";
+}

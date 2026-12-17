@@ -221,7 +221,7 @@ All of these are in the launch. If a project cannot be done honestly in the simu
 
 Network Engineering projects, taken by Ravi (`network-sim`). Follow `docs/agents/path-simulators.md`.
 
-- [ ] Build the Network Engineering simulator (`lib/sims/network/`, `components/sims/network/`) together with its first working project: the lowest-numbered module with merged lessons whose project brief can be done hands-on. Add the path's entry in `lib/sims/registry.ts`.
+- [x] Build the Network Engineering simulator (`lib/sims/network/`, `components/sims/network/`) together with its first working project: the lowest-numbered module with merged lessons whose project brief can be done hands-on. Add the path's entry in `lib/sims/registry.ts`.
 
 After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Network phases 1 and 2 (modules 1 to 14) are in the launch. A module whose brief cannot be done honestly in the simulator stays Coming Soon; say why in the run log.
 
