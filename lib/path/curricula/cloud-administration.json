@@ -969,7 +969,7 @@
             "slug": "lock-down-the-aws-root-account",
             "title": "Lock Down the AWS Account",
             "scenario": "A new AWS account is used with the root login. Secure the root user and replace daily use with least-privilege access.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
