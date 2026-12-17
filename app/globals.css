@@ -310,6 +310,23 @@ html {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .path-intro {
+    display: none;
+  }
+}
+
+.path-boot-line {
+  animation: path-boot-line 260ms ease-out both;
+}
+
+@keyframes path-boot-line {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
 .path-card-frame {
   background: var(--color-line);
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.22);

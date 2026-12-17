@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { getViewer } from "@/lib/access";
 import { PathLanding } from "@/components/path/path-landing";
+import { PATH_INTRO_COOKIE } from "@/lib/path/intro";
 import { pageMeta } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -20,6 +22,6 @@ export default function PathPage() {
 }
 
 async function PathGate() {
-  const viewer = await getViewer();
-  return <PathLanding signedIn={viewer.signedIn} pro={viewer.pro} />;
+  const [viewer, jar] = await Promise.all([getViewer(), cookies()]);
+  return <PathLanding signedIn={viewer.signedIn} pro={viewer.pro} intro={!jar.has(PATH_INTRO_COOKIE)} />;
 }

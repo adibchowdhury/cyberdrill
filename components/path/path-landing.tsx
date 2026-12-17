@@ -6,6 +6,7 @@ import { SectionHeading } from "@/components/marketing/section-heading";
 import { SectionBand } from "@/components/home/section";
 import { PathCard } from "@/components/path/path-card";
 import { PathExplorer, type ExplorerPath } from "@/components/path/path-explorer";
+import { PathIntro } from "@/components/path/path-intro";
 import { getCurriculum, pathHref } from "@/lib/path/data";
 import { learningPaths } from "@/lib/path/paths";
 import { curriculumStats } from "@/lib/path/stats";
@@ -81,9 +82,10 @@ function explorerPaths(): ExplorerPath[] {
   });
 }
 
-export function PathLanding({ signedIn, pro }: { signedIn: boolean; pro: boolean }) {
+export function PathLanding({ signedIn, pro, intro = false }: { signedIn: boolean; pro: boolean; intro?: boolean }) {
   return (
     <div className="-mx-5 -my-8 min-[760px]:-mx-8">
+      {intro ? <PathIntro /> : null}
       <MarketingHero
         titleId="path-hero-title"
         eyebrow="Learning paths"
