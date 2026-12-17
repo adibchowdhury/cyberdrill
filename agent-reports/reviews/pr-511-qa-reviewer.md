@@ -1,6 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: a42a5e7ec5bda5e45720bd35320e5e9330f4eeb4
+commit: e6172996efcf4092c8f62c8d5ac45dc0fa855ebf
 
-- CI green on this commit. Rules OK: branch, title, base main, description sections, one task; only lib/sims/scenario/projects/network-engineering.ts and module 13 project.status changed.
-- Read the full diff and lib/sims/scenario/types.ts. The new lab uses the existing part kinds (single, multi, order, table) correctly; lesson numbers 1 to 5 match the module 13 lessons. Answer keys are technically correct (missing intermediate certificate, fix by installing it; 993/587/22/445; SMB and RDP not internet-facing; VPN for remote admin) and the evidence supports them.
-- No findings. Scenario labs have no new UI, so no accessibility change.
+- CI green on this commit. Rules OK: branch, title, base main, description sections, one task; only lib/sims/scenario/projects/network-engineering.ts and the module 13 `project.status`. Mergeable (clean).
+- Read the full diff. The lab uses existing part kinds (single, multi, order, table) correctly; lesson numbers 1 to 5 exist for module 13. Answer keys are consistent with the evidence (chain shows only the leaf, error is unable to get local issuer certificate, dates and SAN valid, clock correct, so a missing intermediate; 993/587/22/445; SMB and RDP not exposed; VPN for remote admin). Documentation addresses only.
+- Not checked: exact byte-level curl 8 / OpenSSL 3 wording (author flags this too); it is plausible and does not affect the answers.
