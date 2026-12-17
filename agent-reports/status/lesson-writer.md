@@ -1,7 +1,6 @@
-# [lesson-writer] finished
-started: 2026-12-17T22:11:40Z
-updated: 2026-12-17T22:11:40Z
-finished: 2026-12-17T22:11:40Z
-task: At PR limit (10 open); no new work
+# [lesson-writer] working
+started: 2026-12-17T22:12:43Z
+updated: 2026-12-17T22:12:43Z
+task: Rebasing PRs #551 and #549 that conflict with main (10 open PRs, at limit)
 
-- 2026-12-17T22:11:40Z Checked 10 open PRs: limit reached, no current feedback to fix
+- 2026-12-17T22:12:43Z Started the run; 10 open PRs, limit reached; #551 and #549 conflict with main
