@@ -642,6 +642,250 @@ export const scenarioProjects: ScenarioProject[] = [
           "Lesson 5: first control who can enter (badge access and a log, then a locked rack and escort rule), then protect the equipment's power, cooling and leak risks and remove combustible storage. Then test the controls and record the results, and keep reviewing the logs and checklist on a schedule, because a control nobody checks drifts.",
       },
     ],
+  },  {
+    path: "cybersecurity",
+    module: "ids-and-ips-for-defenders",
+    slug: "place-and-tune-an-ids",
+    ticket: {
+      id: "REQ-4020",
+      title: "Place and Tune an IDS",
+      priority: "Normal",
+      from: "Ben Alvarez, Security Team Lead",
+      request:
+        "Management wants an intrusion detection system. Plan where sensors go and how we keep the alerts useful.",
+      requirements: [
+        "Use the evidence on this page: Ben's note, the network zones, the rule he found and the alert summary from a one-day trial.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Ben's note",
+        kind: "email",
+        body:
+          "Subject: IDS plan for Northwind\n\nHi,\nThe board wants an intrusion detection system on the main network. We have a perimeter firewall and nothing looking inside what it allows. I borrowed a Suricata box for a day and mirrored the staff VLAN to it; the results are below.\n\nI do not want to block anything we do not understand, and the web shop on the DMZ must not go down. I also found a rule a contractor wrote and I am not sure it is any good.\n\nCan you plan the sensors and the tuning?\nBen",
+      },
+      {
+        id: "zones",
+        title: "Network zones",
+        kind: "table",
+        body:
+          "Zone | Subnet | Notes\nInternet edge | n/a | One firewall; one 1 Gbps link to the internet provider\nDMZ | 10.20.10.0/24 | Public web shop (nginx and PHP); no other web software\nStaff VLAN | 10.20.20.0/24 | 60 workstations, a printer and phones\nServer VLAN | 10.20.30.0/24 | File server, SSH-managed jump host 10.20.30.10, database server 10.20.30.20\nSecurity VLAN | 10.20.40.0/24 | Vulnerability scanner 10.20.40.50 (weekly scans), management network for the sensors\nAll internal VLANs meet at one core switch behind the firewall.",
+      },
+      {
+        id: "rule",
+        title: "The contractor's rule",
+        kind: "log",
+        body:
+          "alert tcp any any -> any any (msg:\"LOCAL password seen\"; content:\"password\"; sid:1000009; rev:1;)\n\nSuricata variable $HOME_NET is set to 10.20.0.0/16 in suricata.yaml.",
+      },
+      {
+        id: "alerts",
+        title: "Alert summary from the one-day trial (sample output)",
+        kind: "log",
+        body:
+          "$ jq -r 'select(.event_type==\"alert\") | .alert.signature' eve.json | sort | uniq -c | sort -rn | head -10\n   3980 SCAN Port scan from 10.20.40.50 (vulnerability scanner)\n   1420 WEB-APP Apache Tomcat manager login attempt to 10.20.10.5\n    610 SSH Repeated failed logins to 10.20.30.10 from one external address\n      3 SERVER Database 10.20.30.20 port 5432 reached from a host that is not an app server\n\n$ grep -E \"capture.kernel_(packets|drops)\" stats.log | tail -2\ncapture.kernel_packets   | Total | 88412907\ncapture.kernel_drops     | Total | 21640318",
+      },
+    ],
+    parts: [
+      {
+        id: "start-mode",
+        kind: "single",
+        lesson: 1,
+        prompt: "Ben does not want to block anything he does not understand. How should the new system start?",
+        options: [
+          { id: "a", label: "As an IDS on a copy of the traffic, watching alerts for weeks, then switching only well-understood, high-confidence rules to blocking." },
+          { id: "b", label: "As an inline IPS on the internet link with every rule set to drop, to stop attacks from day one." },
+          { id: "c", label: "As an IPS in the staff VLAN only, because staff cannot be blocked by mistake." },
+          { id: "d", label: "As an IDS forever, because blocking is never a good idea." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: many teams start in detection mode, watch the alerts for weeks and only move well-understood, high-confidence rules to blocking. Turning on blocking for every rule on day one is a common way to block a business application, and an inline device in a critical path needs a failure plan.",
+      },
+      {
+        id: "truths",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which statements about the new sensors are true? Choose all that apply.",
+        options: [
+          { id: "inline", label: "An inline IPS that fails or is overloaded can block legitimate traffic, so fail open or fail closed must be chosen deliberately." },
+          { id: "copy", label: "An IDS watches a copy of the traffic, so it cannot stop an attack or break traffic if it fails." },
+          { id: "quiet", label: "A quiet sensor may simply be seeing nothing useful, so \"no alerts\" does not mean \"no attacks\"." },
+          { id: "tls", label: "A network sensor can read the content of any HTTPS request without extra work." },
+          { id: "replace", label: "Once the IDS is running, the firewall rules are no longer needed." },
+        ],
+        answer: ["inline", "copy", "quiet"],
+        explanation:
+          "Lesson 1: an IDS works on a copy and cannot block; an IPS sits inline and so carries failure risk; silence can mean the sensor sees nothing. Encrypted traffic hides content from a network sensor unless it is decrypted at a proxy or gateway, and the IDS complements the firewall rather than replacing it.",
+      },
+      {
+        id: "methods",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the detection approach that best fits each example Ben listed.",
+        columns: ["Example", "Approach"],
+        rows: [
+          { id: "exploit", label: "A known exploit string appears in a request to the web shop", cells: [{ id: "exploit", column: "Approach" }] },
+          { id: "printer", label: "The printer, which never sends data out, suddenly sends gigabytes to an unknown host", cells: [{ id: "printer", column: "Approach" }] },
+          { id: "smb", label: "One workstation tries 200 internal SMB connections in two minutes", cells: [{ id: "smb", column: "Approach" }] },
+        ],
+        options: [
+          { id: "signature", label: "Signature: match a pattern of a known attack" },
+          { id: "anomaly", label: "Anomaly: depart from a learned normal" },
+          { id: "behaviour", label: "Behavioural: a pattern of activity over several events" },
+          { id: "reputation", label: "Reputation feed only: a list of bad addresses" },
+        ],
+        answer: { exploit: "signature", printer: "anomaly", smb: "behaviour" },
+        explanation:
+          "Lesson 2: a signature fits a known exploit string; an anomaly check fits a device that has never sent data out and now does; a behavioural check fits one host contacting many internal hosts quickly, a pattern that often goes with malware spreading. Layering the approaches covers more than any one alone.",
+      },
+      {
+        id: "rule-flaws",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Read the contractor's rule. Which problems will make it unreliable? Choose all that apply.",
+        options: [
+          { id: "broad", label: "The content match \"password\" is a single common word, so it will fire constantly." },
+          { id: "raw", label: "It matches raw packets instead of a protocol field such as the HTTP request body, so it is less precise." },
+          { id: "any", label: "It uses any and any for both addresses instead of $HOME_NET and $EXTERNAL_NET, so it ignores which direction matters." },
+          { id: "sid", label: "The sid 1000009 is too high; local rules must use values below 1000000." },
+          { id: "arrow", label: "The -> direction is wrong; it should be <> for a rule that reads traffic." },
+        ],
+        answer: ["broad", "raw", "any"],
+        explanation:
+          "Lesson 3: very broad content matches fire constantly, matching a protocol field is more precise than matching raw packets, and address variables such as $HOME_NET and $EXTERNAL_NET keep a rule about the right traffic. Local rules should use SIDs of 1000000 or higher, so 1000009 is fine, and -> (source to destination) is correct for a rule about one direction.",
+      },
+      {
+        id: "header",
+        kind: "table",
+        lesson: 3,
+        prompt:
+          "Ben's team wants a rule that alerts when a host in the home network makes a DNS request for the test name canary.example.test. Complete the rule by picking what goes in each part.",
+        columns: ["Part of the rule", "Value"],
+        rows: [
+          { id: "action", label: "Action (alert only, no blocking yet)", cells: [{ id: "action", column: "Value" }] },
+          { id: "proto", label: "Protocol", cells: [{ id: "proto", column: "Value" }] },
+          { id: "source", label: "Source address", cells: [{ id: "source", column: "Value" }] },
+          { id: "field", label: "Where to look for the name", cells: [{ id: "field", column: "Value" }] },
+        ],
+        options: [
+          { id: "alert", label: "alert" },
+          { id: "drop", label: "drop" },
+          { id: "dns", label: "dns" },
+          { id: "tcp", label: "tcp" },
+          { id: "homenet", label: "$HOME_NET" },
+          { id: "external", label: "$EXTERNAL_NET" },
+          { id: "dnsquery", label: "dns.query; content:\"canary.example.test\"" },
+          { id: "anycontent", label: "content:\"canary\" in any packet" },
+        ],
+        answer: { action: "alert", proto: "dns", source: "homenet", field: "dnsquery" },
+        explanation:
+          "Lesson 3: the header is action, protocol, source, port, direction, destination, port. Use alert while you are only watching, the dns protocol, $HOME_NET for the internal source, and a protocol field modifier such as dns.query with a specific content value, which is faster and gives fewer false positives than a broad match on raw packets.",
+      },
+      {
+        id: "placement",
+        kind: "label",
+        lesson: 4,
+        prompt:
+          "Mark where the first sensors should go. Pick the right label for each numbered spot on the network picture.",
+        diagram: {
+          title: "Northwind network",
+          nodes: [
+            { id: "internet", label: "Internet", x: 8, y: 50 },
+            { id: "firewall", label: "Firewall", x: 28, y: 50 },
+            { id: "core", label: "Core switch", x: 52, y: 50 },
+            { id: "dmz", label: "DMZ web shop", x: 28, y: 14 },
+            { id: "servers", label: "Server VLAN", x: 78, y: 18 },
+            { id: "staff", label: "Staff VLAN", x: 78, y: 50 },
+            { id: "security", label: "Security VLAN", x: 78, y: 84 },
+          ],
+          links: [
+            ["internet", "firewall"],
+            ["firewall", "dmz"],
+            ["firewall", "core"],
+            ["core", "servers"],
+            ["core", "staff"],
+            ["core", "security"],
+          ],
+          spots: [
+            { id: "s1", x: 40, y: 44 },
+            { id: "s2", x: 66, y: 28 },
+            { id: "s3", x: 66, y: 52 },
+            { id: "s4", x: 66, y: 76 },
+          ],
+        },
+        options: [
+          { id: "behind", label: "Tap or mirror behind the firewall, to see what got past it" },
+          { id: "serversspan", label: "Mirror of the server VLAN, to see east-west traffic to the file and database servers" },
+          { id: "staffspan", label: "Mirror of the staff VLAN, to see workstations reaching out and sideways" },
+          { id: "mgmt", label: "Sensor management traffic, on its own protected network" },
+          { id: "outside", label: "Only a sensor on the internet side of the firewall" },
+        ],
+        answer: { s1: "behind", s2: "serversspan", s3: "staffspan", s4: "mgmt" },
+        explanation:
+          "Lesson 4: place sensors behind the perimeter firewall, in front of the server VLAN and at key internal boundaries, because most intrusions are visible in east-west traffic after the first foothold. Sensor management traffic belongs on a separate, protected network because a sensor holds a copy of everything it sees. A sensor only on the internet side does not cover the network.",
+      },
+      {
+        id: "drops",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "The trial's stats.log shows capture.kernel_drops at 21,640,318 against 88,412,907 packets. What does that tell Ben, and what should he do?",
+        options: [
+          { id: "a", label: "The sensor is dropping about a quarter of the traffic it is shown, so it is overloaded or fed too much; mirror less or give it more capacity before trusting it." },
+          { id: "b", label: "Nothing; drops are normal and only matter on an inline IPS." },
+          { id: "c", label: "The rules are too precise; add more broad content matches." },
+          { id: "d", label: "The switch is blocking attacks, so the network is safe." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a steadily rising drop count means the sensor is overloaded or badly tuned, and a sensor that drops packets misses attacks. Mirroring too many VLANs onto one monitoring port is a common cause. About a quarter lost (21.6 of 88.4 million) is too many to trust the sensor.",
+      },
+      {
+        id: "tune",
+        kind: "table",
+        lesson: 5,
+        prompt:
+          "For each of the trial's alerts, pick the narrowest sensible tuning action.",
+        columns: ["Alert", "Action"],
+        rows: [
+          { id: "scan", label: "3,980 port scan alerts, all from the vulnerability scanner 10.20.40.50", cells: [{ id: "scan", column: "Action" }] },
+          { id: "tomcat", label: "1,420 Tomcat manager login attempts; the DMZ runs nginx and PHP and no Tomcat", cells: [{ id: "tomcat", column: "Action" }] },
+          { id: "ssh", label: "610 repeated failed SSH logins in bursts from one external address", cells: [{ id: "ssh", column: "Action" }] },
+          { id: "db", label: "3 alerts for database 10.20.30.20 reached from a host that is not an app server", cells: [{ id: "db", column: "Action" }] },
+        ],
+        options: [
+          { id: "suppress", label: "Suppress that rule for source 10.20.40.50 only" },
+          { id: "disable", label: "Disable the rule: it is for software that is not run here" },
+          { id: "threshold", label: "Threshold: one alert per source every 60 seconds" },
+          { id: "raise", label: "Keep it and raise its priority" },
+          { id: "range", label: "Suppress the rule for all of 10.20.0.0/16" },
+          { id: "all", label: "Disable the whole rule set until the alerts are quieter" },
+        ],
+        answer: { scan: "suppress", tomcat: "disable", ssh: "threshold", db: "raise" },
+        explanation:
+          "Lesson 5: prefer narrow changes. Suppress the known scanner address for that rule only; disable a rule for software you do not run; threshold a rule so a burst gives one alert; and keep, and raise the priority of, the alerts about something you care about, such as unexpected access to a database server. Suppressing a whole range, or turning rules off wholesale, can hide a real attack.",
+      },
+      {
+        id: "tuning-steps",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the tuning work for each noisy rule in a sensible order.",
+        items: [
+          { id: "record", label: "Write the change in a tuning record: what, why, who approved and when" },
+          { id: "choose", label: "Choose the narrowest change that fixes the noise, such as a suppression for one source" },
+          { id: "rank", label: "Find which rules fire most, with a count of alerts per rule" },
+          { id: "replay", label: "Replay a saved capture through the sensor in a lab and compare alerts before and after" },
+          { id: "check", label: "Ask whether the traffic is really harmless, expected here, or the rule badly written" },
+          { id: "revisit", label: "Put a date in the calendar to review the tuning and look for silent rules" },
+        ],
+        answer: ["rank", "check", "choose", "replay", "record", "revisit"],
+        explanation:
+          "Lesson 5: start by finding the rules that fire most, then ask whether each is harmless, expected or badly written. Choose the narrowest change, test its effect on a saved capture, then record it so the work can be reviewed. Finally, put the tuning on a schedule, because networks and rule sets change and old suppressions can hide new attacks.",
+      },
+    ],
   },
   {
     path: "cybersecurity",

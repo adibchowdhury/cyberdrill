@@ -1607,7 +1607,7 @@
             "slug": "place-and-tune-an-ids",
             "title": "Place and Tune an IDS",
             "scenario": "The company wants an IDS on the main network. Decide where to place sensors and tune noisy rules.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
