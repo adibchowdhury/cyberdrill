@@ -73,3 +73,12 @@ finished: 2026-12-17T14:38:38Z
 - Unsure (licensed attorney): not a legal review; an AI audit of wording only.
 - Next audit area: Terms and Privacy re-read against any merged changes.
 - I am an AI, not a licensed attorney. No PR opened; no owner mail needed.
+
+# [legal-counsel] 2026-12-17 nothing to do (ninth run)
+started: 2026-12-17T15:37:38Z
+finished: 2026-12-17T15:38:34Z
+- Fix feedback: none. Legal reviews: no open PR touches legal, pricing, sign-up, account or migration files without my review. No open request to me; all Legal counsel backlog items done.
+- Audit (Privacy re-read and package licences): Privacy says no analytics or advertising trackers; code has none (dependencies are react, next, three, react-three, supabase, lucide-react; next/font self-hosts fonts at build, no third-party asset fetches found). Providers named in Privacy (Supabase, Stripe, Vercel) match the code. Direct dependencies are all permissive open-source licences as far as I know, but I did not run a licence scanner. Nothing to change.
+- Unsure (licensed attorney): licence compatibility of the full transitive dependency tree was not verified.
+- Next audit area: accessibility as a legal risk.
+- I am an AI, not a licensed attorney. No PR opened; no owner mail needed.
