@@ -4,3 +4,8 @@ finished: 2026-12-17T00:13:25Z
 - Rebased #321 (module 52) onto green main (clean rebase, no content change), so its qa review can re-run.
 - Module 53 Building Images and Compose: https://github.com/adibchowdhury/cyberdrill/pull/354 (lint, diagram tests, build pass).
 - Stopped at two tasks; next is module 54.
+
+## Run 2026-12-17T01:15:53Z
+- Fixed CHANGES NEEDED on #354 (module 53): Podman vs Docker Containerfile naming, and compose build file.
+- Module 54 Virtualisation with KVM: https://github.com/adibchowdhury/cyberdrill/pull/368 (lint, diagram tests, build pass).
+- Stopped at two tasks; next is module 55.
