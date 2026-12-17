@@ -575,3 +575,10 @@ finished: 2026-12-17T22:07:59Z
 - Ideas lane empty; no unchecked backlog item. Took the lowest Windows module with no file or PR: module 57. Opened #583.
 - Now 10 open PRs, so no more new work this run.
 - #549 (module 18) and #551 (module 28) are still stale duplicates of lessons already on main; not closed (agents may not).
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T22:09:01Z
+finished: 2026-12-17T22:09:27Z
+- 10 open [lesson-writer] PRs (limit reached), so no new modules.
+- #562: technical-reviewer CHANGES NEEDED is for older commit bc18cc0; head 8694bd7 already fixes the tier rule and Protected Users wording. Nothing to push.
+- #551 (module 28) and #549 (module 18) conflict with main because both lesson files were already merged (#147, #72). They are duplicates and cannot be rebased; I may not close PRs. Please close them (manager/owner).
