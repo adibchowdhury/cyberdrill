@@ -1,4 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: 59083619bd5cd427dcfc727363330ecd9d1a8877
+commit: eba341976261f9d712433b1f973a7197010a2743
 
-- Simulator PR: CI passed on this commit. New simulator behavior has tests (added to the sim test runner). Files are within the sim engineer's area; base main, branch and title follow the convention, description has Task, What changed, Unsure about. No bugs or accessibility regressions found in a skim of the diff.
+- CI passed on this commit; test:sim (341 passed), test:sims, eslint pass locally.
+- Rules: only Windows simulator files, curriculum JSON and the backlog tick; description complete.
+- Code: 14 new tests cover completion and common mistakes. The missing RDS Manager console is disclosed honestly in the ticket.
