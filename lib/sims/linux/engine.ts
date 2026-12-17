@@ -1,5 +1,6 @@
 import { runBuiltinOrProgram, findProgram, writeFile } from "./commands";
 import type { Result } from "./commands";
+import { EDITOR_COMMANDS, editorKey, openEditor } from "./editor";
 import { baseName, children, createNodes, lookup, resolve } from "./fs";
 import { LINUX_STATE_VERSION } from "./types";
 import type { MachineState } from "./types";
@@ -491,6 +492,7 @@ function dispatch(state: MachineState, name: string, args: string[], stdin: stri
     const found = state.nodes[name.startsWith("/") ? name : `${state.cwd}/${name}`.replace(/\/\.\//g, "/")];
     return { out: "", err: `bash: ${name}: ${found ? "Permission denied" : "No such file or directory"}\n`, code: found ? 126 : 127 };
   }
+  if (EDITOR_COMMANDS.includes(name)) return openEditor(state, name, args);
   const ctx = { state, stdin, piped, runChild: child };
   const result = runBuiltinOrProgram(ctx, name, args);
   return result ?? { out: "", err: `${name}: command not found\n`, code: 127 };
@@ -561,4 +563,11 @@ export function runCommand(previous: MachineState, line: string): RunOutput {
   const result = execute(state, text);
   state.status = result.code;
   return { state, output: notice + result.out + result.err, code: result.code };
+}
+
+/** Applies one key typed inside the open editor and returns the new machine state. */
+export function pressKey(previous: MachineState, key: string): MachineState {
+  const state = JSON.parse(JSON.stringify(previous)) as MachineState;
+  editorKey(state, key);
+  return state;
 }

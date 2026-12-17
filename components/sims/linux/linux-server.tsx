@@ -4,12 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, ChevronUp, RotateCcw } from "lucide-react";
-import { prompt, runCommand } from "@/lib/sims/linux/engine";
+import { pressKey, prompt, runCommand } from "@/lib/sims/linux/engine";
 import { linuxOwnerId, linuxStorageKey, parseLinux, serializeLinux } from "@/lib/sims/linux/persistence";
 import { findLinuxProject, startingMachine } from "@/lib/sims/linux/projects";
 import type { MachineState } from "@/lib/sims/linux/types";
 import { lessonHref } from "@/lib/path/data";
 import type { SimulatorProps } from "@/lib/sims/registry";
+import { EditorScreen } from "./editor-screen";
 
 type Line = { prompt: string; command: string; output: string };
 
@@ -118,36 +119,40 @@ export function LinuxServer({ path, module, project: projectSlug, title, eyebrow
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <section aria-label="Terminal for server lab01" className="flex min-h-0 flex-1 flex-col" onClick={() => field.current?.focus()}>
-          <div ref={scroller} role="log" aria-live="polite" aria-label="Terminal output" className="min-h-0 flex-1 overflow-auto p-4 font-mono text-sm leading-relaxed">
-            <pre className="whitespace-pre-wrap break-words text-[#b4bac6]">{BANNER}</pre>
-            {lines.map((line, index) => (
-              <div key={index} className="mt-1">
-                <pre className="whitespace-pre-wrap break-words">
-                  <span className="text-[#7ee787]">{line.prompt}</span> {line.command}
-                </pre>
-                {line.output ? <pre className="whitespace-pre-wrap break-words">{line.output.replace(/\n$/, "")}</pre> : null}
+          {state.editor ? (
+            <EditorScreen editor={state.editor} onKey={(key) => setState((current) => pressKey(current, key))} />
+          ) : (
+            <div ref={scroller} role="log" aria-live="polite" aria-label="Terminal output" className="min-h-0 flex-1 overflow-auto p-4 font-mono text-sm leading-relaxed">
+              <pre className="whitespace-pre-wrap break-words text-[#b4bac6]">{BANNER}</pre>
+              {lines.map((line, index) => (
+                <div key={index} className="mt-1">
+                  <pre className="whitespace-pre-wrap break-words">
+                    <span className="text-[#7ee787]">{line.prompt}</span> {line.command}
+                  </pre>
+                  {line.output ? <pre className="whitespace-pre-wrap break-words">{line.output.replace(/\n$/, "")}</pre> : null}
+                </div>
+              ))}
+              <div className="mt-1 flex items-center gap-2">
+                <label htmlFor="linux-input" className="shrink-0 text-[#7ee787]">
+                  <span className="sr-only">Command prompt: </span>
+                  {prompt(state)}
+                </label>
+                <input
+                  id="linux-input"
+                  ref={field}
+                  value={input}
+                  autoFocus
+                  autoCapitalize="off"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  onChange={(event) => setInput(event.target.value)}
+                  onKeyDown={onKeyDown}
+                  className="min-w-0 flex-1 bg-transparent font-mono text-sm text-[#e6e6e6] caret-[#e6e6e6] outline-none"
+                />
               </div>
-            ))}
-            <div className="mt-1 flex items-center gap-2">
-              <label htmlFor="linux-input" className="shrink-0 text-[#7ee787]">
-                <span className="sr-only">Command prompt: </span>
-                {prompt(state)}
-              </label>
-              <input
-                id="linux-input"
-                ref={field}
-                value={input}
-                autoFocus
-                autoCapitalize="off"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(event) => setInput(event.target.value)}
-                onKeyDown={onKeyDown}
-                className="min-w-0 flex-1 bg-transparent font-mono text-sm text-[#e6e6e6] caret-[#e6e6e6] outline-none"
-              />
             </div>
-          </div>
+          )}
         </section>
         <aside aria-label="Ticket" className="max-h-[45vh] shrink-0 overflow-auto border-t border-white/15 bg-[#fff] p-0 text-[#1b1b1b] md:max-h-none md:w-80 md:border-l md:border-t-0">
           <div className="flex items-center gap-2 border-b border-[#e5e5e5] px-3 py-2">

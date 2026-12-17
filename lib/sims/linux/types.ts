@@ -12,6 +12,39 @@ export type CommandRecord = { line: string; code: number };
 
 export type Ticket = { collapsed: boolean; completedAt?: string };
 
+export type EditorSession = {
+  kind: "nano" | "vim";
+  /** Absolute path of the file, or "" for a buffer with no name yet. */
+  path: string;
+  /** The name as the learner typed it. */
+  shown: string;
+  lines: string[];
+  /** The file text as last read or written, to tell whether the buffer is modified. */
+  saved: string;
+  row: number;
+  col: number;
+  /** The column up and down moves try to keep. */
+  want: number;
+  dirty: boolean;
+  isNew: boolean;
+  readOnly: boolean;
+  mode: "edit" | "writeout" | "find" | "exitask" | "normal" | "insert" | "command" | "search" | "confirm";
+  /** What the learner is typing on the prompt or command line. */
+  input: string;
+  /** Keys of an unfinished vim command, such as the `d` of `dd`. */
+  pending: string;
+  message: string;
+  clip: { text: string; line: boolean };
+  undo: { lines: string[]; row: number; col: number }[];
+  redo: { lines: string[]; row: number; col: number }[];
+  numbers: boolean;
+  ignoreCase: boolean;
+  search: string;
+  backward: boolean;
+  exitAfter?: boolean;
+  sub?: { pattern: string; replace: string; global: boolean; last: number; row: number; col: number; done: number; rows: number; lastRow: number; length?: number };
+};
+
 export type MachineState = {
   version: number;
   hostname: string;
@@ -28,4 +61,6 @@ export type MachineState = {
   /** Exit status of the last command ($?). */
   status: number;
   ticket: Ticket;
+  /** The editor the learner is inside, when one is open. */
+  editor?: EditorSession;
 };

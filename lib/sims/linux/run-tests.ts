@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { createMachine, prompt, runCommand } from "./engine";
+import { createMachine, pressKey, prompt, runCommand } from "./engine";
+import { renderEditor } from "./editor";
 import { parseLinux, serializeLinux } from "./persistence";
 import { findLinuxProject, linuxProjects, startingMachine } from "./projects";
 import type { MachineState } from "./types";
@@ -680,6 +681,269 @@ test("help project mistakes do not count", () => {
   const wrongPage = run(["man -k tar", "man ls"]).state;
   assert.equal(helpStatus(wrongPage)[0], false, "man -k is a search, not opening the page");
   assert.equal(helpStatus(wrongPage)[1], true, "man -k counts as the apropos search");
+});
+
+// ---- editors and the "fix a broken configuration file" project ---------------------------------
+
+const confProject = findLinuxProject("linux-administration", "editing-text-on-the-command-line", "fix-a-broken-configuration-file");
+const confFresh = () => startingMachine(confProject);
+const confStatus = (state: MachineState) => (confProject ? confProject.tasks.map((task) => task.check(state)) : []);
+
+/** Types keys into the open editor. Plain text is sent one character at a time; names in <> are single keys. */
+function keys(state: MachineState, text: string) {
+  let current = state;
+  const parts = text.match(/<[A-Za-z-]+>|[\s\S]/g) ?? [];
+  for (const part of parts) {
+    const key = part.startsWith("<") && part.length > 1 ? part.slice(1, -1) : part;
+    const names: Record<string, string> = { Esc: "Escape", CR: "Enter", BS: "Backspace", Up: "ArrowUp", Down: "ArrowDown", Left: "ArrowLeft", Right: "ArrowRight" };
+    current = pressKey(current, names[key] ?? key);
+  }
+  return current;
+}
+const fileText = (state: MachineState, path: string) => {
+  const node = state.nodes[path];
+  return node && node.type === "file" ? node.content : null;
+};
+const CONF = "/home/student/orderdesk/orderdesk.conf";
+const ORIGINAL_CONF = `# OrderDesk application settings
+name = orderdesk
+listen_address = 0.0.0.0
+port = 8800
+metrics_port = 8800
+workers = 4
+log_level = info
+`;
+
+
+test("editors open from the command line and are found by which", () => {
+  assert.equal(out("which nano vim vi"), "/usr/bin/nano\n/usr/bin/vim\n/usr/bin/vi\n");
+  const state = run(["cd orderdesk", "nano orderdesk.conf"], confFresh()).state;
+  assert.equal(state.editor?.kind, "nano");
+  assert.equal(state.editor?.lines.length, 7);
+  assert.equal(run(["nano -z x"]).code, 1);
+  assert.equal(run(["nano -z x"]).out, "nano: invalid option -- 'z'\nTry 'nano --help' for more information.\n");
+  assert.equal(run(["vim /home"]).out, '"/home" is a directory\n');
+});
+
+test("nano: type, write out with Ctrl+O, exit with Ctrl+X", () => {
+  let state = run(["nano notes.txt"]).state;
+  assert.equal(renderEditor(state.editor!).status, "[ New File ]");
+  state = keys(state, "hello<CR>world");
+  assert.equal(state.editor?.dirty, true);
+  assert.equal(fileText(state, "/home/student/notes.txt"), null, "nothing is written until you save");
+  state = keys(state, "<C-o>");
+  assert.equal(renderEditor(state.editor!).status, "File Name to Write: notes.txt");
+  state = keys(state, "<CR>");
+  assert.equal(renderEditor(state.editor!).status, "[ Wrote 2 lines ]");
+  assert.equal(fileText(state, "/home/student/notes.txt"), "hello\nworld\n");
+  state = keys(state, "<C-x>");
+  assert.equal(state.editor, undefined);
+});
+
+test("nano: leaving with unsaved changes asks, and N throws them away", () => {
+  let state = run(["nano notes.txt"]).state;
+  state = keys(state, "oops<C-x>");
+  assert.equal(renderEditor(state.editor!).status, "Save modified buffer?");
+  state = keys(state, "<C-c>");
+  assert.ok(state.editor, "Ctrl+C cancels and keeps you in the editor");
+  state = keys(state, "<C-x>n");
+  assert.equal(state.editor, undefined);
+  assert.equal(fileText(state, "/home/student/notes.txt"), null);
+  state = run(["nano notes.txt"]).state;
+  state = keys(state, "keep<C-x>y");
+  assert.equal(state.editor?.mode, "writeout");
+  state = keys(state, "<CR>");
+  assert.equal(state.editor, undefined);
+  assert.equal(fileText(state, "/home/student/notes.txt"), "keep\n");
+});
+
+test("nano: search, cut, paste, line numbers and a read-only file", () => {
+  const base = run(["nano -l orderdesk/orderdesk.conf"], confFresh()).state;
+  assert.match(renderEditor(base.editor!).body[3], /^4 port = 8800$/);
+  let state = keys(base, "<C-w>workers<CR>");
+  assert.equal(state.editor?.row, 5);
+  state = keys(state, "<C-w>nothing-here<CR>");
+  assert.equal(state.editor?.message, '"nothing-here" not found');
+  state = keys(state, "<C-k>");
+  assert.equal(state.editor?.lines.length, 6);
+  state = keys(state, "<C-u><C-u>");
+  assert.equal(state.editor?.lines.filter((line) => line === "workers = 4").length, 2);
+  const locked = run(["nano /etc/hostname"]).state;
+  const typed = keys(locked, "x<C-o><CR>");
+  assert.equal(renderEditor(typed.editor!).status, "[ Error writing /etc/hostname: Permission denied ]");
+  assert.equal(fileText(typed, "/etc/hostname"), fileText(createMachine(), "/etc/hostname"));
+});
+
+test("nano +N starts on that line", () => {
+  const state = run(["nano +4 orderdesk/orderdesk.conf"], confFresh()).state;
+  assert.equal(state.editor?.row, 3);
+});
+
+test("vim: modes, insert, and saving with :wq", () => {
+  let state = run(["vim notes.txt"]).state;
+  assert.equal(renderEditor(state.editor!).status.slice(0, 22), '"notes.txt" [New]     ');
+  state = keys(state, "ihello<Esc>");
+  assert.equal(state.editor?.mode, "normal");
+  state = keys(state, "oworld<Esc>");
+  assert.deepEqual(state.editor?.lines, ["hello", "world"]);
+  state = keys(state, ":q<CR>");
+  assert.equal(state.editor?.message, "E37: No write since last change (add ! to override)");
+  state = keys(state, ":wq<CR>");
+  assert.equal(state.editor, undefined);
+  assert.equal(fileText(state, "/home/student/notes.txt"), "hello\nworld\n");
+});
+
+test("vim: typing in normal mode runs commands, and :q! discards", () => {
+  let state = run(["vim orderdesk/orderdesk.conf"], confFresh()).state;
+  state = keys(state, "jjx");
+  assert.equal(state.editor?.lines[2], "isten_address = 0.0.0.0", "x deleted a character");
+  state = keys(state, "dd");
+  assert.equal(state.editor?.lines.length, 6);
+  state = keys(state, "u");
+  assert.equal(state.editor?.lines.length, 7);
+  state = keys(state, ":q!<CR>");
+  assert.equal(state.editor, undefined);
+  assert.equal(fileText(state, CONF), ORIGINAL_CONF);
+});
+
+test("vim: typing :wq while still in insert mode puts the text in the file", () => {
+  let state = run(["vim notes.txt"]).state;
+  state = keys(state, "i:wq<CR>");
+  assert.ok(state.editor, "still editing");
+  assert.deepEqual(state.editor?.lines, [":wq", ""]);
+});
+
+test("vim: movement, counts, yank and paste", () => {
+  let state = run(["vim orderdesk/orderdesk.conf"], confFresh()).state;
+  state = keys(state, "G");
+  assert.equal(state.editor?.row, 6);
+  state = keys(state, "gg3j$");
+  assert.equal(state.editor?.row, 3);
+  assert.equal(state.editor?.col, "port = 8800".length - 1);
+  state = keys(state, "0wwx");
+  assert.equal(state.editor?.lines[3], "port = 800");
+  state = keys(state, "yyjp");
+  assert.equal(state.editor?.lines[5], "port = 800");
+  state = keys(state, "2dd");
+  assert.equal(state.editor?.lines.length, 6);
+  state = keys(state, ":2<CR>");
+  assert.equal(state.editor?.row, 1);
+});
+
+test("vim: search with / and n, :set number, :e!", () => {
+  let state = run(["vim orderdesk/orderdesk.conf"], confFresh()).state;
+  state = keys(state, "/port<CR>");
+  assert.equal(state.editor?.row, 3);
+  state = keys(state, "n");
+  assert.equal(state.editor?.row, 4, "metrics_port");
+  state = keys(state, "n");
+  assert.equal(state.editor?.row, 3, "wraps");
+  state = keys(state, "N");
+  assert.equal(state.editor?.row, 4);
+  state = keys(state, "/zzz<CR>");
+  assert.equal(state.editor?.message, "E486: Pattern not found: zzz");
+  state = keys(state, ":set number<CR>");
+  assert.match(renderEditor(state.editor!).body[0], /^  1 # OrderDesk/);
+  state = keys(state, "ddddu:e!<CR>");
+  assert.equal(state.editor?.lines.length, 7);
+  assert.equal(state.editor?.dirty, false);
+});
+
+test("vim: substitute changes one line, the whole file, or asks first", () => {
+  const open = () => run(["vim orderdesk/orderdesk.conf"], confFresh()).state;
+  let state = keys(open(), "3j:s/8800/8080/<CR>");
+  assert.equal(state.editor?.lines[3], "port = 8080");
+  assert.equal(state.editor?.lines[4], "metrics_port = 8800");
+  state = keys(open(), ":%s/8800/8080/g<CR>");
+  assert.equal(state.editor?.lines[4], "metrics_port = 8080", "a global replace also changes metrics_port");
+  state = keys(open(), ":%s/8800/8080/gc<CR>");
+  assert.equal(renderEditor(state.editor!).status, "replace with 8080 (y/n/a/q/l/^E/^Y)?");
+  state = keys(state, "yn");
+  assert.equal(state.editor?.mode, "normal");
+  assert.equal(state.editor?.lines[3], "port = 8080");
+  assert.equal(state.editor?.lines[4], "metrics_port = 8800");
+  state = keys(open(), ":%s#/var/log#/srv/log#g<CR>");
+  assert.equal(state.editor?.message, "E486: Pattern not found: /var/log");
+  state = keys(open(), ":%s/o/0/g<CR>");
+  assert.match(state.editor?.message ?? "", /^\d+ substitutions on \d+ lines$/);
+  state = keys(state, "u");
+  assert.equal(state.editor?.lines.join("\n") + "\n", ORIGINAL_CONF);
+});
+
+test("vim: view cannot write, and a missing command is reported", () => {
+  let state = run(["view orderdesk/orderdesk.conf"], confFresh()).state;
+  state = keys(state, "x:w<CR>");
+  assert.equal(state.editor?.message, "E45: 'readonly' option is set (add ! to override)");
+  state = keys(state, ":bogus<CR>");
+  assert.equal(state.editor?.message, "E492: Not an editor command: bogus");
+  state = keys(state, ":q!<CR>");
+  assert.equal(state.editor, undefined);
+});
+
+test("an open editor survives a reload", () => {
+  let state = run(["vim notes.txt"]).state;
+  state = keys(state, "ihello");
+  const again = parseLinux(serializeLinux(state));
+  assert.ok(again?.editor);
+  assert.equal(again?.editor?.mode, "insert");
+  assert.deepEqual(keys(again!, "<Esc>:wq<CR>").editor, undefined);
+});
+
+test("the config project starts with the wrong port and nothing done", () => {
+  assert.ok(confProject);
+  assert.equal(confProject.ticket.id, "INC-3007");
+  assert.deepEqual(confStatus(confFresh()), [false, false, false, false]);
+  assert.equal(fileText(confFresh(), CONF), ORIGINAL_CONF);
+  assert.equal(fileText(createMachine(), CONF), null, "other projects do not get these files");
+});
+
+test("completing the config project with nano", () => {
+  let state = run(["cd orderdesk", "cp orderdesk.conf orderdesk.conf.bak", "nano -l orderdesk.conf"], confFresh()).state;
+  assert.deepEqual(confStatus(state), [true, true, false, false]);
+  state = keys(state, "<C-w>port =<CR>");
+  assert.equal(state.editor?.row, 3);
+  state = keys(state, "<C-e><BS><BS><BS><BS>8080<C-o><CR><C-x>");
+  assert.equal(state.editor, undefined);
+  assert.equal(fileText(state, CONF), ORIGINAL_CONF.replace("port = 8800", "port = 8080"));
+  assert.deepEqual(confStatus(state), [true, true, true, false]);
+  state = run(["grep ^port orderdesk.conf"], state).state;
+  assert.deepEqual(confStatus(state), [true, true, true, true]);
+  assert.equal(fileText(state, "/home/student/orderdesk/orderdesk.conf.bak"), ORIGINAL_CONF);
+});
+
+test("completing the config project with vim", () => {
+  let state = run(["cp orderdesk/orderdesk.conf orderdesk/orderdesk.conf.2026-12-16", "vi orderdesk/orderdesk.conf"], confFresh()).state;
+  state = keys(state, "/^port<CR>");
+  state = keys(state, "A<BS><BS><BS><BS>8080<Esc>:wq<CR>");
+  assert.equal(state.editor, undefined);
+  state = run(["cat orderdesk/orderdesk.conf"], state).state;
+  assert.deepEqual(confStatus(state), [true, true, true, true]);
+});
+
+test("config project mistakes do not count", () => {
+  // Editing before copying: the copy then holds the new text, not the original.
+  let state = run(["cd orderdesk", "vim orderdesk.conf"], confFresh()).state;
+  state = keys(state, ":%s/8800/8080/g<CR>:wq<CR>");
+  state = run(["cp orderdesk.conf orderdesk.conf.bak", "cat orderdesk.conf"], state).state;
+  assert.equal(confStatus(state)[1], false, "a copy made after editing is not a backup");
+  assert.equal(confStatus(state)[2], false, "metrics_port was changed too");
+  // Quitting without saving leaves the file wrong.
+  state = run(["cd orderdesk", "cp orderdesk.conf orderdesk.conf.bak", "vim orderdesk.conf"], confFresh()).state;
+  state = keys(state, ":s/8800/8080/<CR>");
+  state = keys(state, "3j:s/8800/8080/<CR>:q!<CR>");
+  assert.equal(confStatus(state)[2], false, "changes thrown away");
+  // Fixing the file but never checking it.
+  state = run(["cd orderdesk", "cp orderdesk.conf orderdesk.conf.bak", "vim orderdesk.conf"], confFresh()).state;
+  state = keys(state, "3j:s/8800/8080/<CR>:x<CR>");
+  assert.deepEqual(confStatus(state), [true, true, true, false]);
+  // Checking while still inside the editor does not count.
+  state = run(["cd orderdesk", "cp orderdesk.conf orderdesk.conf.bak", "vim orderdesk.conf"], confFresh()).state;
+  state = keys(state, "3j:s/8800/8080/<CR>:w<CR>");
+  assert.equal(confStatus(state)[3], false);
+  // Checking before the last edit does not count either.
+  state = run(["cd orderdesk", "cp orderdesk.conf orderdesk.conf.bak", "cat orderdesk.conf", "vim orderdesk.conf"], confFresh()).state;
+  state = keys(state, "3j:s/8800/8080/<CR>:x<CR>");
+  assert.equal(confStatus(state)[3], false);
 });
 
 console.log(`linux simulator: ${passed} tests passed`);
