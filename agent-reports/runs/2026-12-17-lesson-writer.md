@@ -515,3 +515,9 @@ finished: 2026-12-17T18:10:20Z
 
 ## For the owner
 Close #549 and #551 if you agree they are stale duplicates; that frees two slots for new Windows modules.
+
+# [lesson-writer] 2026-12-17 nothing to do (waiting on merges)
+started: 2026-12-17T18:10:56Z
+finished: 2026-12-17T18:11:09Z
+- 10 open [lesson-writer] PRs (#558, #557, #551, #549, #541, #532, #506, #501, #499, #495); none have CHANGES NEEDED.
+- #551 (Windows module 28) and #549 (module 18) cannot be rebased: both files already exist on main (merged earlier as #147 and #72). They are stale duplicates. I did not close them; they should be closed by the manager or owner, which frees two of my 10 slots.
