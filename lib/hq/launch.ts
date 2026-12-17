@@ -3,9 +3,10 @@ import { getJson, getText, parseBacklog } from "@/lib/hq/data";
 
 /**
  * How far the first paid version is from done, measured from the repository itself:
- * - each learning path: its launch modules (marked `"launch": true` in its curriculum JSON), each counted twice:
- *   once when its lesson file is on main and once when that file embeds a diagram;
- * - simulations, website work and security: ticked items in their backlog sections;
+ * - each learning path: its launch modules (marked `"launch": true` in its curriculum JSON), each counted three times:
+ *   once when its lesson file is on main, once when that file embeds a diagram, and once when its project
+ *   simulation is built (the project's `"status"` is `"available"`);
+ * - website work and security: ticked items in their backlog sections;
  * - the owner's launch work (decisions, payments, accounts, legal): ticked items in the backlog's "Owner launch work" section.
  * A new curriculum file, a new launch flag or a new backlog section shows up here on the next load.
  */
@@ -23,15 +24,26 @@ const PATH_WRITERS: Record<string, AgentId> = {
   "cloud-administration": "cloud-writer",
 };
 
+/** Who builds each path's project simulations. */
+const PATH_SIMS: Record<string, AgentId> = {
+  "windows-administration": "sim-engineer",
+  "network-engineering": "network-sim",
+  "linux-administration": "linux-sim",
+  cybersecurity: "cyber-sim",
+  "cloud-administration": "cloud-sim",
+};
+
 /** Backlog sections that are not website work: they are counted elsewhere or are ongoing upkeep, not launch work. */
 const NOT_WEBSITE = new Set(["Launch", "Owner launch work", "Ideas", "Simulator", "Security", "Visuals", "Content editing", "Site health", "Maintenance"]);
 const OWNER_SECTION = "Owner launch work";
+/** Backlog sections for simulators ("Simulator", "Network simulator", ...): counted in each path, from the curriculum. */
+const isSimulatorSection = (name: string) => /simulator$/i.test(name);
 
 export type Milestone = { at: number; text: string };
 
 export type LaunchArea = {
   key: string;
-  group: "Learning paths" | "Simulations" | "Website and features" | "Security" | "Your launch work";
+  group: "Learning paths" | "Website and features" | "Security" | "Your launch work";
   title: string;
   done: number;
   total: number;
@@ -173,12 +185,15 @@ export function forecastLaunch(groups: OwnerGroup[], releaseAt: number | null, n
   return { at, basis: "pace", done, total, perDay, late: false };
 }
 
-type Module = { number: number; title: string; launch?: boolean };
+type Module = { number: number; title: string; launch?: boolean; project?: { status?: string } };
 type Curriculum = { domain?: { slug?: string; title?: string }; phases?: { number: number; title: string; modules?: Module[] }[] };
 type Tree = { tree: { path: string; type: string }[] };
 type Pull = { title: string; merged_at?: string | null };
 
 type Merge = { author: AgentId; title: string; at: number };
+
+/** A sim engineer's pull request for a project simulation (not upkeep such as rebases or docs). */
+const isSimWork = (title: string) => /\bmodule \d+|project|simulat/i.test(title);
 
 /** A curriculum developer's pull request for a module's lesson or its diagram (not the curriculum design). */
 const isPathWork = (title: string) => /\bmodule \d+/i.test(title) && !/curriculum|design/i.test(title);
@@ -238,6 +253,8 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
 
   const writerPaces = Object.values(PATH_WRITERS).map((agent) => paceOf(agent, isPathWork));
   const averageWriterPace = writerPaces.length ? writerPaces.reduce((sum, pace) => sum + pace, 0) / writerPaces.length : 0;
+  const simPaces = Object.values(PATH_SIMS).map((agent) => paceOf(agent, isSimWork));
+  const averageSimPace = simPaces.length ? simPaces.reduce((sum, pace) => sum + pace, 0) / simPaces.length : 0;
 
   const designed = curricula.map((curriculum, index) => ({ curriculum, path: curriculumPaths[index] }));
   const phaseOneSizes = designed.map(({ curriculum }) => curriculum?.phases?.[0]?.modules?.length ?? 0).filter((size) => size > 0);
@@ -248,12 +265,18 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
     const title = curriculum?.domain?.title ?? slug;
     const modules = (curriculum?.phases ?? []).flatMap((phase) => phase.modules ?? []);
     const writer = PATH_WRITERS[slug] ?? null;
-    const pace = writer ? paceOf(writer, isPathWork) : averageWriterPace || null;
+    const simEngineer = PATH_SIMS[slug] ?? null;
+    // Lessons and simulations are built side by side, so the path's pace is both agents' together.
+    const writerPace = writer ? paceOf(writer, isPathWork) : averageWriterPace;
+    const simPace = simEngineer ? paceOf(simEngineer, isSimWork) : averageSimPace;
+    const pace = writerPace + simPace || null;
+    const builders = [writer, simEngineer].filter((agent): agent is AgentId => agent !== null).map((agent) => `${agentInfo(agent).first} (${agentInfo(agent).name.toLowerCase()})`);
+    const who = builders.length ? ` Built by ${builders.join(" and ")}.` : "";
     const base = { key: `path-${slug}`, group: "Learning paths" as const, title, unit: "tasks", owner: writer, deadline: freeze, paceAssumed: !writer };
     if (!modules.length) {
-      // Not designed yet: assume a phase 1 the size of the other paths' (each module written and illustrated), plus the design itself.
-      const total = typicalPhaseOne * 2 + 1;
-      return { ...base, done: 0, total, pace, eta: etaOf(total, pace), estimated: true, note: `Curriculum not designed yet; size guessed from the other paths: the design, then a phase 1 of about ${typicalPhaseOne} modules, each written and given a diagram.` };
+      // Not designed yet: assume a phase 1 the size of the other paths' (each module written, illustrated and simulated), plus the design itself.
+      const total = typicalPhaseOne * 3 + 1;
+      return { ...base, done: 0, total, pace, eta: etaOf(total, pace), estimated: true, note: `Curriculum not designed yet; size guessed from the other paths: the design, then a phase 1 of about ${typicalPhaseOne} modules, each written, given a diagram and a project simulation.` };
     }
     const marked = modules.some((module) => typeof module.launch === "boolean");
     const scope = marked ? modules.filter((module) => module.launch === true) : (curriculum?.phases?.[0]?.modules ?? []);
@@ -261,11 +284,12 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
     const texts = await Promise.all(files.map((file) => (file ? getText(`${RAW}/${file}`) : Promise.resolve(null))));
     const written = files.filter(Boolean).length;
     const illustrated = texts.filter((text) => text && /\{\{visual:[a-z0-9-]+\}\}/.test(text)).length;
+    const simulated = scope.filter((module) => module.project?.status === "available").length;
     const missing = scope.filter((_, index) => files[index] && !(texts[index] && /\{\{visual:/.test(texts[index]!))).map((module) => module.number);
     const numbers = scope.map((module) => module.number);
     const range = numbers.length ? `modules ${Math.min(...numbers)} to ${Math.max(...numbers)}` : "no modules";
-    const done = written + illustrated;
-    const total = scope.length * 2;
+    const done = written + illustrated + simulated;
+    const total = scope.length * 3;
     return {
       ...base,
       done,
@@ -274,11 +298,13 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
       eta: etaOf(total - done, pace),
       note:
         (marked ? `Launch scope: ${range} (marked in the curriculum).` : `Launch scope: phase 1, ${range} (no modules marked for launch yet).`) +
-        " Each module counts twice: its lessons written, and at least one diagram in them." +
-        (missing.length ? ` Written but no diagram yet: module${missing.length === 1 ? "" : "s"} ${missing.join(", ")}.` : ""),
+        " Each module counts three times: its lessons written, at least one diagram in them, and its project simulation built." +
+        (missing.length ? ` Written but no diagram yet: module${missing.length === 1 ? "" : "s"} ${missing.join(", ")}.` : "") +
+        who,
       parts: [
         { title: "Lessons written", done: written, total: scope.length },
         { title: "Diagrams (one or more per module)", done: illustrated, total: scope.length },
+        { title: "Project simulations", done: simulated, total: scope.length },
       ],
     };
   }));
@@ -286,13 +312,11 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
   const section = (name: string) => backlog[name] ?? [];
   const count = (items: { done: boolean }[]) => ({ done: items.filter((item) => item.done).length, total: items.length });
 
-  const simulator = count(section("Simulator"));
-  const simPace = paceOf("sim-engineer", (title) => /project/i.test(title));
   const security = count(section("Security"));
   const securityPace = paceOf("security");
 
   const websiteParts = Object.entries(backlog)
-    .filter(([name, items]) => items.length && !NOT_WEBSITE.has(name) && !/writer$/i.test(name))
+    .filter(([name, items]) => items.length && !NOT_WEBSITE.has(name) && !isSimulatorSection(name) && !/writer$/i.test(name))
     .map(([name, items]) => ({ title: name === "Web engineer" ? "Features" : name, ...count(items) }));
   const website = websiteParts.reduce((sum, part) => ({ done: sum.done + part.done, total: sum.total + part.total }), { done: 0, total: 0 });
   const webPace = paceOf("web-engineer");
@@ -338,7 +362,6 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
 
   const allAreas: LaunchArea[] = [
     ...pathAreas,
-    { key: "simulations", group: "Simulations", title: "Windows simulations", unit: "simulations", owner: "sim-engineer", deadline: freeze, ...simulator, pace: simPace, eta: etaOf(simulator.total - simulator.done, simPace) },
     { key: "website", group: "Website and features", title: "Website and features", unit: "tasks", owner: "web-engineer", deadline: finalChecks, ...website, pace: webPace, eta: etaOf(website.total - website.done, webPace), parts: websiteParts },
     { key: "security", group: "Security", title: "Security reviews and fixes", unit: "tasks", owner: "security", deadline: finalChecks, ...security, pace: securityPace, eta: etaOf(security.total - security.done, securityPace) },
     ...agentAreas,
