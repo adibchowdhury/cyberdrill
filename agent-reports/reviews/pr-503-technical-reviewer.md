@@ -1,8 +1,7 @@
-[technical-reviewer] verdict: CHANGES NEEDED
-commit: c5fd6b671f746aebc81cca7bfada5ad86e67520d
+[technical-reviewer] verdict: PASS
+commit: b41dc7981540ecb40579b40337bb7417a7872f84
 
-File: content/lessons/cloud-administration/52-key-vault-and-secrets-management.md (only file changed).
-Curriculum fit is fine: module 52 title matches, five lesson titles match the JSON exactly and in order, all sections present, no visuals; module cross-references (11, 12, 14, 15, 33, 42, 43, 44) are right.
-Changes needed:
-1. Lesson 4 (In practice): `aws kms enable-key-rotation --key-id alias/payroll-data`. EnableKeyRotation takes a key ID or key ARN, not an alias name, so a learner pasting this gets an error. Use a key ID (for example `--key-id 1234abcd-12ab-34cd-56ef-1234567890ab`) or the key ARN, and say so. Confidence fairly high; AWS docs were not reachable from this session, so please confirm against the EnableKeyRotation API reference.
-Verified OK: secret size limit 25 KB; Standard (software) vs Premium (HSM) vs Managed HSM; certificate creates a linked key and secret; vault name rules; soft delete 7-90 days, always on; purge protection irreversible; RBAC vs access policies and the data-plane vs management-plane split; Key Vault Administrator, Secrets User, Crypto User and Certificates Officer roles; az keyvault create/update/network-rule flags; Key Vault reference syntax; az webapp identity assign/show; --expires; the key rotation policy JSON and az keyvault key rotation-policy update --value @file; SecretNearExpiry Event Grid event; Secrets Manager rotate-secret --rotation-rules AutomaticallyAfterDays; AuditEvent category, az monitor diagnostic-settings create, the AzureDiagnostics KQL columns; CloudTrail lookup-events for GetSecretValue.
+Re-review of content/lessons/cloud-administration/52-key-vault-and-secrets-management.md. The only change since the last review (c5fd6b6) is the fix I asked for in lesson 4.
+- `aws kms enable-key-rotation` now uses a key ID, with a note that it takes a key ID or ARN, not an alias, and that `aws kms describe-key --key-id alias/...` (which does accept an alias) finds the ID. Correct.
+- Everything else was checked in the previous review and is unchanged (titles, section structure, module cross-references, Key Vault and Secrets Manager commands, limits and roles).
+Sources: AWS KMS EnableKeyRotation / DescribeKey API behaviour from my own knowledge; I could not open the AWS docs from this session.
