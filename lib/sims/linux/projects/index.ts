@@ -8,9 +8,10 @@ import { organiseASharedProjectFolder } from "./organise-a-shared-project-folder
 import { learnAnUnfamiliarToolFromItsDocumentation } from "./learn-an-unfamiliar-tool-from-its-documentation";
 import { onboardAndOffboardStaffAccounts } from "./onboard-and-offboard-staff-accounts";
 import { secureASharedTeamDirectory } from "./secure-a-shared-team-directory";
+import { installAndMaintainTheWebStack } from "./install-and-maintain-the-web-stack";
 import type { LinuxProject } from "./types";
 
-export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory];
+export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack];
 
 export function findLinuxProject(path: string, module: string, project: string) {
   if (path !== "linux-administration") return null;

@@ -1051,7 +1051,7 @@
             "slug": "install-and-maintain-the-web-stack",
             "title": "Install and Maintain the Web Stack",
             "scenario": "A new web server needs its packages installed and kept current.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
