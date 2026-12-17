@@ -645,4 +645,188 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "ipv6-addressing",
+    slug: "plan-ipv6-for-a-branch-office",
+    ticket: {
+      id: "NET-1007",
+      title: "Plan IPv6 for a Branch Office",
+      priority: "Normal",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "Leadership wants the new branch ready for IPv6 before it opens. The provider has given us a prefix. Please check the plan, tell me what each kind of address is for, work out why the pilot laptop has no IPv6 connectivity, and make sure we do not open any security gaps while IPv4 and IPv6 run together.",
+      requirements: [
+        "Use the evidence on this page: the provider's note, the branch plan and the pilot laptop's output.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Provider's note",
+        kind: "email",
+        body:
+          "Subject: Your IPv6 prefix\n\nYour branch has been assigned 2001:db8:4a00::/48 (shown here with the documentation prefix). Staff, voice and guest VLANs are yours to carve up. Router Advertisements are not sent on any VLAN until you enable them on your gateway.",
+      },
+      {
+        id: "plan",
+        title: "Draft branch plan",
+        kind: "table",
+        body:
+          "VLAN | Purpose | Draft IPv6 subnet | Hosts\n10 | Staff | 2001:db8:4a10::/64 | about 40\n20 | Voice | 2001:db8:4a20::/64 | about 40\n30 | Guest Wi-Fi | 2001:db8:4a30::/120 | about 10",
+      },
+      {
+        id: "laptop",
+        title: "Pilot laptop on the staff VLAN",
+        kind: "log",
+        body:
+          "C:\\> ipconfig\n\nEthernet adapter Ethernet:\n\n   Connection-specific DNS Suffix  . :\n   Link-local IPv6 Address . . . . . : fe80::a1b2:c3d4:e5f6:1234%12\n   IPv4 Address. . . . . . . . . . . : 10.40.10.57\n   Subnet Mask . . . . . . . . . . . : 255.255.255.0\n   Default Gateway . . . . . . . . . : 10.40.10.1",
+      },
+      {
+        id: "addresses",
+        title: "Addresses seen in the branch's logs",
+        kind: "table",
+        body:
+          "Address\nfe80::a1b2:c3d4:e5f6:1234\n2001:db8:4a10::25\nfd12:3456:789a:1::10\nff02::2\n::1",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "Leadership asks why the branch will not need NAT on IPv6 to cope with a shortage of addresses. What is the right answer?",
+        options: [
+          { id: "a", label: "IPv6 addresses are 128 bits, so every device can have a globally unique address; protection comes from firewalls, not from hiding addresses." },
+          { id: "b", label: "IPv6 addresses are 32 bits, so there are more than enough for a branch." },
+          { id: "c", label: "IPv6 hides every device automatically, so no firewall is needed." },
+          { id: "d", label: "IPv6 uses broadcast instead, which shares addresses between devices." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: IPv6 addresses are 128 bits, giving about 3.4 × 10³⁸ addresses, so NAT is not needed to stretch a shortage. Security comes from firewalls, and IPv6 has no broadcast at all (it uses multicast).",
+      },
+      {
+        id: "shorten",
+        kind: "multi",
+        lesson: 2,
+        prompt: "The router interface for VLAN 10 is 2001:0db8:4a10:0000:0000:0000:0000:0001. Which of these are correct ways to write it? Choose all that apply.",
+        options: [
+          { id: "a", label: "2001:db8:4a10::1" },
+          { id: "b", label: "2001:db8:4a10:0:0:0:0:1" },
+          { id: "c", label: "2001:db8:4a1::1" },
+          { id: "d", label: "2001:db8::4a10::1" },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 2: drop leading zeros in each group, and replace one run of all-zero groups with ::. Both correct forms expand back to the original. The third drops a trailing zero from 4a10, which changes the value, and the fourth uses :: twice, which is ambiguous.",
+      },
+      {
+        id: "size",
+        kind: "single",
+        lesson: 2,
+        prompt: "The draft gives the guest VLAN a /120 because it has only about 10 hosts. What should the plan say?",
+        options: [
+          { id: "a", label: "Use a /64 for the guest VLAN like every other LAN; smaller subnets break automatic addressing." },
+          { id: "b", label: "Keep the /120 to save addresses; IPv6 addresses are scarce." },
+          { id: "c", label: "Use a /128 so each guest gets its own network." },
+          { id: "d", label: "Use a /8, because a bigger prefix length means a bigger network." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: almost all LAN subnets are /64, with the first 64 bits for the network and the last 64 for the interface. Subnetting a LAN smaller than /64 breaks automatic addressing, and there is no address shortage to save.",
+      },
+      {
+        id: "types",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each address from the logs to its type.",
+        columns: ["Type"],
+        rows: [
+          { id: "ll", label: "fe80::a1b2:c3d4:e5f6:1234", cells: [{ id: "ll", column: "Type" }] },
+          { id: "gl", label: "2001:db8:4a10::25", cells: [{ id: "gl", column: "Type" }] },
+          { id: "ul", label: "fd12:3456:789a:1::10", cells: [{ id: "ul", column: "Type" }] },
+          { id: "mc", label: "ff02::2", cells: [{ id: "mc", column: "Type" }] },
+          { id: "lo", label: "::1", cells: [{ id: "lo", column: "Type" }] },
+        ],
+        options: [
+          { id: "link", label: "Link-local: created automatically, valid only on the local link" },
+          { id: "global", label: "Global unicast: publicly routable" },
+          { id: "unique", label: "Unique local: private internal address" },
+          { id: "multi", label: "Multicast: here, all routers on the link" },
+          { id: "loop", label: "Loopback: this host itself" },
+        ],
+        answer: { ll: "link", gl: "global", ul: "unique", mc: "multi", lo: "loop" },
+        explanation:
+          "Lesson 3: fe80::/10 is link-local, 2000::/3 (addresses starting with 2 or 3) is global unicast, fc00::/7 (in practice fd00::/8) is unique local, ff00::/8 is multicast (ff02::2 is all routers), and ::1 is loopback. The 2001:db8 prefix is the documentation range, used here as a stand-in for a real global prefix.",
+      },
+      {
+        id: "laptop",
+        kind: "single",
+        lesson: 4,
+        prompt: "The pilot laptop shows only a link-local IPv6 address. What does that tell you, and where do you look first?",
+        options: [
+          { id: "a", label: "It is not receiving Router Advertisements, so it has no global IPv6 address; check the router's IPv6 configuration on the staff VLAN." },
+          { id: "b", label: "IPv6 is working end to end, because every fe80 address is routable." },
+          { id: "c", label: "The DHCPv6 server has run out of addresses, so reserve more." },
+          { id: "d", label: "The laptop's network adapter is faulty and must be replaced." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 3 and 4: a link-local address is normal on every adapter and is only valid on one link. If it is the only IPv6 address, the host has no global connectivity. Here the provider's note says no Router Advertisements are sent until the gateway is configured, so the router's IPv6 configuration on that VLAN is the first place to look.",
+      },
+      {
+        id: "slaac",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps in the order a staff laptop configures its address once the gateway sends Router Advertisements.",
+        items: [
+          { id: "combine", label: "The laptop combines the advertised /64 prefix with its own interface identifier" },
+          { id: "linklocal", label: "The laptop creates its link-local address on the interface" },
+          { id: "use", label: "The laptop uses the new global address, with the gateway from the advertisement" },
+          { id: "ra", label: "The router advertises the prefix, the default gateway and the configuration flags" },
+        ],
+        answer: ["linklocal", "ra", "combine", "use"],
+        explanation:
+          "Lesson 4: every interface makes its own link-local address first. The router's Router Advertisement carries the prefix, the gateway and the flags. With SLAAC the host builds its own address from that /64 prefix and its own identifier, and then uses it, with the gateway taken from the advertisement.",
+      },
+      {
+        id: "sources",
+        kind: "table",
+        lesson: 4,
+        prompt: "The branch will use SLAAC with stateless DHCPv6. Match each setting to where the laptop gets it.",
+        columns: ["Comes from"],
+        rows: [
+          { id: "addr", label: "Its global IPv6 address", cells: [{ id: "addr", column: "Comes from" }] },
+          { id: "gw", label: "Its default gateway", cells: [{ id: "gw", column: "Comes from" }] },
+          { id: "dns", label: "The DNS server addresses", cells: [{ id: "dns", column: "Comes from" }] },
+        ],
+        options: [
+          { id: "slaac", label: "SLAAC: the advertised prefix plus the host's own identifier" },
+          { id: "ra", label: "The Router Advertisement" },
+          { id: "dhcp", label: "The DHCPv6 server" },
+        ],
+        answer: { addr: "slaac", gw: "ra", dns: "dhcp" },
+        explanation:
+          "Lesson 4: with stateless DHCPv6 the address comes from SLAAC and extra information such as DNS servers comes from DHCPv6. The default gateway always comes from Router Advertisements, never from DHCPv6.",
+      },
+      {
+        id: "rollout",
+        kind: "multi",
+        lesson: 5,
+        prompt: "The branch will run IPv4 and IPv6 side by side. Which actions belong in a sound rollout? Choose all that apply.",
+        options: [
+          { id: "a", label: "Run dual stack on the branch VLANs" },
+          { id: "b", label: "Write IPv6 firewall rules, monitoring and logging to match the IPv4 ones" },
+          { id: "c", label: "Publish AAAA records only for services that really work over IPv6" },
+          { id: "d", label: "Disable IPv6 on the Windows laptops to avoid problems" },
+          { id: "e", label: "Leave the firewall as it is, since it already protects IPv4" },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: dual stack is the most common and simplest approach, and every IPv6 rollout needs equivalent firewall rules, monitoring and logging. A AAAA record for a service that does not work over IPv6 slows users down while clients fall back. Disabling IPv6 on Windows is not recommended, and an IPv4-only firewall policy leaves IPv6 unprotected.",
+      },
+    ],
+  },
 ];
