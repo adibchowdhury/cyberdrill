@@ -64,3 +64,11 @@ started: 2026-12-17T08:35:53Z
 finished: 2026-12-17T08:38:00Z
 - PR #480 still open: security and legal PASS on the current head; QA review not yet posted. No CHANGES NEEDED. No migrations to apply.
 - No new requests. Remaining launch items need provider setup. Backlog "empty states" item overlaps #480, so not started until it merges.
+
+## Run 2026-12-17T09:35:47Z
+started: 2026-12-17T09:35:47Z
+finished: 2026-12-17T09:36:10Z
+- PR #480 (plain-language auth errors): security and legal PASS on current head; QA verdict still missing; no feedback to fix.
+- Supabase advisors: performance clean; security shows only leaked password protection (owner setting, mail 2026-12-16 still open).
+- Pro lock (components/access/pro-locked.tsx) already has pricing and a way back; no change made.
+- Outcome: nothing to do.
