@@ -114,3 +114,9 @@ finished: 2026-12-17T12:55:13Z
 - Ran test:sims on the six code branches and test:diagrams on the lesson branches; all passed.
 - Notes (not blocking): #490 grep accepts -o but does not implement it; #506 AMRunningMode value wording for the technical reviewer; #488 and #494 share lines and need a rebase when one merges.
 - Left for next run (CI green, over the 6-a-run limit): #513 #514 #517 #518 #519 #522 #523 #525 #530 #531 #533 #540 #542 #543 #544 #545 #500 #505 #508 #510 #511 #512.
+
+# [qa-reviewer] 2026-12-17 did work
+started: 2026-12-17T13:50:39Z
+finished: 2026-12-17T13:54:04Z
+- Reviewed #500, #505, #510, #511, #512: PASS. #508: PASS, with a should-fix (rescue does not bump state.changes) and accessibility nits. CI was green on all six.
+- Left for the next run (oldest first): #513, #514, #517, #518, #519, #522, #523, #525, #530, #531, #533, #540, #542, #543, #544, #545. Note #522 and #533 are both "Network module 14 project: Take Over an Undocumented Router" (possible duplicate).
