@@ -1,7 +1,6 @@
-# [cloud-sim] finished
-started: 2026-12-17T08:23:39Z
-updated: 2026-12-17T08:27:53Z
-finished: 2026-12-17T08:27:53Z
-task: Cloud module 9 scenario lab, PR #514
+# [cloud-sim] working
+started: 2026-12-17T08:28:24Z
+updated: 2026-12-17T08:28:24Z
+task: Cloud module 10 project (Entra ID tenants, users and groups)
 
-- 2026-12-17T08:27:53Z Opened PR #514; run logged
+- 2026-12-17T08:28:24Z Started the run; 7 open PRs, none need fixes
