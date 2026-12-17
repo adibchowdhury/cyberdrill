@@ -1,7 +1,7 @@
-[qa-reviewer] verdict: CHANGES NEEDED
-commit: 13b705c5e4119fc55cd0f596e95afc324bd021c1
+[qa-reviewer] verdict: PASS
+commit: 25bdbb442b20e272cf76959d4a32d76700b12f6b
 
-Scenario lab INC-3005. CI succeeded and the code is fine; one rule problem.
-- Pull request description: it has no "Task", "What changed" or "Unsure about" sections. It is free-form prose with an inline "Unsure about:" sentence. Rewrite it with the three headings as in the conventions (Task: Cloud module 5 scenario lab as the next module in order; What changed: the 10 parts, module 5 status set to available, why a scenario lab; Unsure about: the illustrative `UbuntuServer` offer name).
-- Checked and fine: only the curriculum JSON and `lib/sims/scenario/projects/cloud-administration.ts` changed; the status change is `coming-soon` to `available` only; `path`, `module` and `slug` match the curriculum; all 10 parts have keyed answers that are among their options; lesson references are 1 to 5; answers and explanations agree (private 10.0.0.0/8 versus public address, SSH on port 22 for the Ubuntu image, a /32 rule, A record).
+Scenario lab INC-3005. CI succeeded. The earlier CHANGES NEEDED (description sections) is fixed: the description now has Task, What changed and Unsure about.
+- Read all 10 parts: answers are among the options, order answer lists each step once, lesson numbers 1 to 5. Facts: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 private; SSH 22 vs RDP 3389; a /32 is one address; A record maps name to IPv4.
+- Curriculum JSON: only module 5 `status` changed to `available`.
 - No page, component or diagram files changed.
