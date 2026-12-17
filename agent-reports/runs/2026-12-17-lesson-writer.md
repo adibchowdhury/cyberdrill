@@ -366,3 +366,9 @@ started: 2026-12-17T11:09:16Z
 finished: 2026-12-17T11:09:16Z
 - 10 open [lesson-writer] PRs (#532, #506, #501, #499, #495, #492, #489, #487, #486, #484): at the limit, waiting on merges. All merge cleanly with main.
 - Only feedback: QA on #484 (Windows module 28 rewrites a lesson already on main from #396; description does not say so). Left for the owner to decide: drop it, or keep it and update the description.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T11:09:48Z
+finished: 2026-12-17T11:09:48Z
+- At the 10 open PR limit (#484, #486, #487, #489, #492, #495, #499, #501, #506, #532): waiting on merges.
+- #484 is superseded by merged #396 and its description says so; it needs closing by the owner or manager.
