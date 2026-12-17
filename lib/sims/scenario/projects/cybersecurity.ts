@@ -643,4 +643,146 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "malware-and-ransomware-defence",
+    slug: "brief-the-team-on-ransomware",
+    ticket: {
+      id: "REQ-4013",
+      title: "Brief the Team on Ransomware",
+      priority: "Normal",
+      from: "Aisha Rahman, Operations Director",
+      request:
+        "After the hospital ransomware story, brief the team on how it spreads and what we already do to limit it. Use the incident timeline and our control review to build the briefing.",
+      requirements: [
+        "Use the evidence on this page: the news summary, the incident timeline and our control review.",
+        "Complete all five parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "news",
+        title: "News summary: the hospital incident",
+        kind: "note",
+        body:
+          "A regional hospital (not a customer of ours) lost access to patient records and scheduling for nine days.\nHow it began: a staff member opened a fake invoice attached to an email.\nWhat followed: the attackers used remote desktop to move between servers, copied patient data to an outside server, then switched off the antivirus on the file servers.\nThe night before the outage: the backup server, which sat in the hospital's main domain, was wiped.\nThe outcome: files on 300 machines were encrypted at 02:00, and the attackers threatened to publish the stolen data unless a ransom was paid.",
+      },
+      {
+        id: "timeline",
+        title: "Hospital incident timeline (from the public report)",
+        kind: "table",
+        body:
+          "Day | Event\nDay 1 | Fake invoice opened; a small program (a loader) runs and fetches more software\nDay 2 | New scheduled task created on the staff PC so the loader survives a reboot\nDay 4 | New administrator account created; logons at 03:10\nDay 6 | Large transfer of files to an outside server\nDay 7 | Security tools stopped; shadow copies deleted; backup server wiped; encryption starts at 02:00",
+      },
+      {
+        id: "controls",
+        title: "Our control review (Northgate Supplies)",
+        kind: "table",
+        body:
+          "Control | Risk removed | Effort | Current state\nOffline backups | High | Medium | Copies on a server in our domain; never restored\nMFA on remote access | High | Low | Missing on the VPN\nPatch internet-facing systems | High | Medium | Monthly\nApplication allowlisting | High | High | None\nAwareness training | Medium | Low | Yearly",
+      },
+    ],
+    parts: [
+      {
+        id: "types",
+        kind: "table",
+        lesson: 1,
+        prompt:
+          "The incident report names four pieces of malware or behaviour. For each one, pick the family that fits best.",
+        columns: ["Behaviour in the report", "Family"],
+        rows: [
+          { id: "invoice", label: "A file that pretends to be a real invoice and runs only because the user opens it", cells: [{ id: "invoice", column: "Family" }] },
+          { id: "loader", label: "A small program that only fetches the next piece of software", cells: [{ id: "loader", column: "Family" }] },
+          { id: "encrypt", label: "Software that locks files and demands payment", cells: [{ id: "encrypt", column: "Family" }] },
+          { id: "copy", label: "Software that collects stored passwords and session cookies", cells: [{ id: "copy", column: "Family" }] },
+        ],
+        options: [
+          { id: "trojan", label: "Trojan" },
+          { id: "dropper", label: "Loader or dropper" },
+          { id: "ransomware", label: "Ransomware" },
+          { id: "infostealer", label: "Infostealer" },
+          { id: "worm", label: "Worm" },
+          { id: "rootkit", label: "Rootkit" },
+        ],
+        answer: { invoice: "trojan", loader: "dropper", encrypt: "ransomware", copy: "infostealer" },
+        explanation:
+          "Lesson 1: a trojan pretends to be something useful and needs the user to run it. A loader or dropper only delivers a second stage. Ransomware encrypts data for payment, and an infostealer collects saved passwords and cookies. A worm would spread by itself, and a rootkit hides itself, and neither is described in the report.",
+      },
+      {
+        id: "paths",
+        kind: "multi",
+        lesson: 2,
+        prompt:
+          "Which infection paths does our own control review suggest we are exposed to? Choose all that apply.",
+        options: [
+          { id: "phishing", label: "Phishing: staff open attachments, and training happens only once a year" },
+          { id: "remote", label: "An exposed remote service: the VPN has no multi-factor authentication" },
+          { id: "patch", label: "Unpatched vulnerabilities: internet-facing systems are patched only monthly" },
+          { id: "usb", label: "Removable media: a USB drive found in the car park" },
+          { id: "supply", label: "A supply chain compromise: a tampered vendor update" },
+        ],
+        answer: ["phishing", "remote", "patch"],
+        explanation:
+          "Lesson 2: phishing, exposed remote access and unpatched flaws are the paths our control table shows weaknesses against. The review mentions neither found USB drives nor vendor updates, so those are not supported by this evidence. Always tie a path to a control that should have caught it, not only to the person who clicked.",
+      },
+      {
+        id: "persistence",
+        kind: "multi",
+        lesson: 3,
+        prompt:
+          "On Day 2 the attackers made sure the loader would survive a reboot. Which places should a defender check for this kind of persistence on a Windows PC? Choose all that apply.",
+        options: [
+          { id: "tasks", label: "Scheduled tasks (event ID 4698 records a new one)" },
+          { id: "runkeys", label: "The Run and RunOnce registry keys, and the Startup folder" },
+          { id: "services", label: "Services (event ID 7045 records a new one)" },
+          { id: "fonts", label: "The list of installed fonts" },
+          { id: "wallpaper", label: "The desktop wallpaper setting" },
+        ],
+        answer: ["tasks", "runkeys", "services"],
+        explanation:
+          "Lesson 3: Windows persistence usually lives in the Run keys, the Startup folder, scheduled tasks, services and WMI subscriptions. Deleting the malware file but leaving the scheduled task is a common mistake, because the task restores it. Fonts and wallpaper are not auto-start locations.",
+      },
+      {
+        id: "warnings",
+        kind: "order",
+        lesson: 4,
+        prompt:
+          "Put the hospital events in the order a ransomware intrusion normally unfolds, from first foothold to the ransom note. This shows how many days of warning there were.",
+        items: [
+          { id: "encrypt", label: "Files on 300 machines are encrypted and a ransom note appears" },
+          { id: "loader", label: "A fake invoice is opened and a loader runs" },
+          { id: "defences", label: "Security tools are stopped, shadow copies are deleted and the backup server is wiped" },
+          { id: "admin", label: "A new administrator account is created and used at 03:10" },
+          { id: "theft", label: "A large transfer of patient data goes to an outside server" },
+        ],
+        answer: ["loader", "admin", "theft", "defences", "encrypt"],
+        explanation:
+          "Lesson 4: a typical intrusion goes from initial access, to privilege escalation and lateral movement, to data theft for double extortion, to disabling defences and removing recovery, and last of all to encryption. Encryption came six days after the first foothold, and every earlier stage was a chance to detect the attack.",
+      },
+      {
+        id: "rank",
+        kind: "table",
+        lesson: 5,
+        prompt:
+          "Aisha wants to know what to do first. For each control, pick the recommendation that follows from the control review: do it first as a quick win, plan it as larger work, or keep it as it is.",
+        columns: ["Control", "Recommendation"],
+        rows: [
+          { id: "mfa", label: "MFA on remote access (high value, low effort, missing on the VPN)", cells: [{ id: "mfa", column: "Recommendation" }] },
+          { id: "backups", label: "Offline backups (high value, but copies sit in our domain and were never restored)", cells: [{ id: "backups", column: "Recommendation" }] },
+          { id: "allow", label: "Application allowlisting (high value, high effort, none today)", cells: [{ id: "allow", column: "Recommendation" }] },
+          { id: "training", label: "Awareness training (medium value, low effort, yearly)", cells: [{ id: "training", column: "Recommendation" }] },
+        ],
+        options: [
+          { id: "now", label: "Quick win: do it first" },
+          { id: "restore", label: "Do it now: move a copy offline or immutable and test a restore" },
+          { id: "plan", label: "Plan it as larger work" },
+          { id: "more", label: "Keep it and add an easy way to report suspicious email, without blame" },
+          { id: "drop", label: "Drop it: it cannot help" },
+        ],
+        answer: { mfa: "now", backups: "restore", allow: "plan", training: "more" },
+        explanation:
+          "Lesson 5: do the high-value, low-effort fix first, which is MFA on remote access. Backups in the same domain can be deleted along with everything else, so keep one copy offline or immutable and test a restore, as the hospital's wiped backup server shows. Allowlisting is strong but takes effort, so plan it. Training stays, with easy no-blame reporting, because awareness alone is never the only control.",
+      },
+    ],
+  },
 ];
