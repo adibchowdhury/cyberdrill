@@ -76,6 +76,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "user-kernel-mode": load(() => import("./user-kernel-mode").then((mod) => mod.UserKernelMode)),
   "file-in-use-handle": load(() => import("./file-in-use-handle").then((mod) => mod.FileInUseHandle)),
   "service-dependencies-recovery": load(() => import("./service-dependencies-recovery").then((mod) => mod.ServiceDependenciesRecovery)),
+  "driver-store-rollback": load(() => import("./driver-store-rollback").then((mod) => mod.DriverStoreRollback)),
   "absolute-relative-paths": load(() => import("./absolute-relative-paths").then((mod) => mod.AbsoluteRelativePaths)),
   "boot-chain": load(() => import("./boot-chain").then((mod) => mod.BootChain)),
   "install-partitions": load(() => import("./install-partitions").then((mod) => mod.InstallPartitions)),
