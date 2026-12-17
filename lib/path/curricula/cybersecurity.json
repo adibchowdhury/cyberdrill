@@ -1690,7 +1690,7 @@
             "slug": "segment-a-flat-network",
             "title": "Segment a Flat Network",
             "scenario": "Every device sits on one flat network. Design segments so one infected laptop cannot reach the servers.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
