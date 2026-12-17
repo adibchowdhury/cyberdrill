@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { checkoutBody, checkoutOpenFor, isStripeCheckoutUrl, isStripePortalUrl, parsePlan, portalBody, priceIdFor, sameOrigin } from "../billing/checkout";
-import { blockedBySubscription, confirmationMatches } from "../account/delete";
+import { blockedBySubscription, confirmationMatches, deletionDecision } from "../account/delete";
 import { isProStatus, shouldReplace, subscriptionIdFromEvent, subscriptionRow, verifyStripeSignature } from "../billing/webhook";
 
 let failed = 0;
@@ -94,6 +94,9 @@ check("no subscription does not block deleting", !blockedBySubscription(null));
 check("a renewing subscription blocks deleting", blockedBySubscription({ pro: true, cancelAtPeriodEnd: false }));
 check("a cancelled-at-period-end subscription does not block", !blockedBySubscription({ pro: true, cancelAtPeriodEnd: true }));
 check("an ended subscription does not block", !blockedBySubscription({ pro: false, cancelAtPeriodEnd: false }));
+check("an unreadable subscription stops deleting (fails closed)", deletionDecision({ ok: false }) === "unavailable");
+check("a readable renewing subscription blocks", deletionDecision({ ok: true, subscription: { pro: true, cancelAtPeriodEnd: false } }) === "subscription");
+check("a readable missing subscription proceeds", deletionDecision({ ok: true, subscription: null }) === "proceed");
 check("typed email matches ignoring case and spaces", confirmationMatches("  Ada@Example.com ", "ada@example.com"));
 check("a different email does not match", !confirmationMatches("bob@example.com", "ada@example.com"));
 check("empty or non-string confirmation does not match", !confirmationMatches("", "") && !confirmationMatches(42, "a@b.c") && !confirmationMatches("a@b.c", null));

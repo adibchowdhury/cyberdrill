@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { sameOrigin } from "@/lib/billing/checkout";
-import { blockedBySubscription, confirmationMatches } from "@/lib/account/delete";
-import { getOwnSubscription } from "@/lib/billing/subscription";
+import { confirmationMatches, deletionDecision } from "@/lib/account/delete";
+import { readOwnSubscription } from "@/lib/billing/subscription";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -38,7 +38,9 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { confirm?: unknown } | null;
   if (!confirmationMatches(body?.confirm, email)) return reply({ error: "confirm" }, 400);
 
-  if (blockedBySubscription(await getOwnSubscription(userId))) return reply({ error: "subscription" }, 409);
+  const decision = deletionDecision(await readOwnSubscription(userId));
+  if (decision === "unavailable") return reply({ error: "unavailable" }, 503);
+  if (decision === "subscription") return reply({ error: "subscription" }, 409);
 
   try {
     const { error } = await createAdminClient().auth.admin.deleteUser(userId);
