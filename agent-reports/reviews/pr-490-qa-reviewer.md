@@ -1,6 +1,8 @@
 [qa-reviewer] verdict: PASS
-commit: 69d4fbb809832962ed60f482c84c961ea71b90b9
+commit: aaaa115e250697e5f7a67c6f7b2979ab40f95014
 
-Linux module 8 project (Find the Noisiest Hosts in a Log). CI succeeded on this commit; I ran `npm run test:sims` on the branch: pass. Rules fine: branch, title, base main, one task, description has all sections and a clear Unsure about.
-- Read the new project, `text.ts` (wc, grep, cut, sort, uniq, tee), the engine redirection changes and the commands wiring. The log is generated with a fixed seed, uses documentation addresses only, and the whole-log ranking differs from yesterday's so skipping the date filter fails. The saved command is replayed on a copy of the machine, so a hand-typed answer fails. Redirections now create or empty the file before the command runs, as bash does; `2>&1 > f` order is handled. wc, grep, sort and uniq were rewritten rather than extended, and the existing tests still pass (60 in the Linux suite).
-- Not blocking: `grep` lists `-o` as an accepted flag (also `--color`, `-r`) but does not implement `-o`; it would print whole lines. The module 8 lessons do not use `grep -o`, so no task is affected. Either implement it or remove it from the accepted list in `lib/sims/linux/text.ts` so it reports an unsupported option.
+- CI green on this commit (lint, test:sim, test:sims, test:diagrams, build); mergeable with main.
+- Read the whole diff: new `text.ts` (wc, grep, cut, sort, uniq, tee moved/extended from commands.ts), the engine redirection changes (`<`, `&>`, `|&`, `2>&1` ordering, files emptied before the command runs), the new project and its tests. Only linux sim files plus the curriculum status flip changed.
+- No regression found in the paths I read: wc and grep moved intact with more flags; the old grep/wc tests are kept and extended; the new tests cover sort/uniq/cut/grep/wc/tee, redirection order, and the project step by step including common mistakes. The top-ten answer has no ties and the log excludes other days from the right answer.
+- Nits (not blocking): `grep` now rejects flags it does not list (for example `-A`, `-B`), which previously were ignored; `REQ-3008` is also used by a cloud scenario lab, harmless because ids are per path.
+- No UI or component code changed, so no accessibility change.
