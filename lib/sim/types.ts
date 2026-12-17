@@ -708,6 +708,36 @@ export type DhcpState = {
   failovers: DhcpFailover[];
 };
 
+export type PkiTemplate = { name: string; displayName: string };
+
+export type PkiCertificate = {
+  serial: string;
+  thumbprint: string;
+  subject: string;
+  dns: string[];
+  template: string;
+  notAfter: string;
+  issuer: string;
+};
+
+// Active Directory Certificate Services on one server: the certification authority once it is configured, the
+// templates that exist in the forest, the ones this CA issues, the certificates it has issued to this computer,
+// and whether a CRL has been published since the CA was installed.
+export type PkiState = {
+  ca: null | {
+    name: string;
+    type: "EnterpriseRootCa" | "EnterpriseSubordinateCa" | "StandaloneRootCa" | "StandaloneSubordinateCa";
+    keyLength: number;
+    hash: string;
+    years: number;
+    thumbprint: string;
+  };
+  templates: PkiTemplate[];
+  published: string[];
+  issued: PkiCertificate[];
+  crlPublished: boolean;
+};
+
 export type FsrmThreshold = { percentage: number; actions: string[] };
 
 export type FsrmTemplate = { name: string; size: number; softLimit: boolean; thresholds: FsrmThreshold[]; description: string };
@@ -791,6 +821,7 @@ export type MachineState = {
   dns?: DnsState;
   dhcp?: DhcpState;
   fileServices?: FileServicesState;
+  pki?: PkiState;
 };
 
 export type FsCreate = {

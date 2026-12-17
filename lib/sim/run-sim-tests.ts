@@ -16,6 +16,7 @@ import { createDnsFaultServer } from "./machines/dns-fault-server";
 import { createWorkstationPolicyServer } from "./machines/workstation-policy-server";
 import { createPrintFileServer } from "./machines/print-file-server";
 import { createPrintServer } from "./machines/print-server";
+import { createCertificateServer } from "./machines/certificate-server";
 import { createTimeDriftDc } from "./machines/time-drift-dc";
 import { effectiveAccess } from "./sharing";
 import { createInventoryServer } from "./machines/inventory-server";
@@ -5019,6 +5020,145 @@ test("roles project common mistakes do not pass", () => {
   // The report has to list the management console, not just the roles.
   const roles = psRun(noTools, "Get-WindowsFeature | Where-Object Installed | Out-File C:\\IT\\installed-features.txt").state;
   assert.equal(rolesStates(project, roles).report, false);
+});
+
+const CS_PROJECT = ["windows-administration", "windows-server-infrastructure", "certificate-services", "issue-certificates-for-internal-services"] as const;
+
+function csTasks(state: MachineState) {
+  return taskStates(findSimProject(...CS_PROJECT)!, state);
+}
+
+const CS_ROLE = "Install-WindowsFeature -Name ADCS-Cert-Authority -IncludeManagementTools";
+const CS_CA = 'Install-AdcsCertificationAuthority -CAType EnterpriseRootCa -CACommonName "Harborline Root CA" -KeyLength 2048 -HashAlgorithmName SHA256 -ValidityPeriod Years -ValidityPeriodUnits 10 -Force';
+const CS_TEMPLATE = "Add-CATemplate -Name HarborlineWeb -Force";
+const CS_CERT = "Get-Certificate -Template HarborlineWeb -DnsName intranet.harborline.local -CertStoreLocation Cert:\\LocalMachine\\My";
+const CS_GPO = [
+  "New-GPO -Name 'Certificate Auto-Enrollment'",
+  "Set-GPRegistryValue -Name 'Certificate Auto-Enrollment' -Key 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Cryptography\\AutoEnrollment' -ValueName AEPolicy -Type DWord -Value 7",
+  "New-GPLink -Name 'Certificate Auto-Enrollment' -Target 'DC=harborline,DC=local'",
+];
+
+test("certificate project starts with nothing done on HQ-CA01", () => {
+  const state = createCertificateServer();
+  assert.equal(state.hostname, "HQ-CA01");
+  assert.deepEqual(csTasks(state), { ca: false, template: false, certificate: false, autoenroll: false, crl: false });
+  assert.equal(findSimProject(...CS_PROJECT)?.machine.id, "certificate-server");
+});
+
+test("the CA cmdlets do not exist until the role service is installed", () => {
+  const state = createCertificateServer();
+  assert.match(run(state, "ps", CS_CA).text, /not recognized as the name of a cmdlet/);
+  const installed = runLines(state, [CS_ROLE]);
+  assert.match(run(installed, "ps", "Install-AdcsCertificationAuthority").text, /Missing an argument for parameter 'CAType'/);
+  assert.match(run(installed, "ps", "Install-AdcsCertificationAuthority -CAType Bogus -Force").text, /does not belong to the set/);
+  assert.match(run(installed, "ps", "Install-AdcsCertificationAuthority -CAType EnterpriseRootCa -Force").text, /CACommonName/);
+});
+
+test("Install-AdcsCertificationAuthority configures the CA, asks for confirmation without -Force, and refuses a second CA", () => {
+  const installed = runLines(createCertificateServer(), [CS_ROLE]);
+  const asked = run(installed, "ps", 'Install-AdcsCertificationAuthority -CAType EnterpriseRootCa -CACommonName "Harborline Root CA"');
+  assert.match(asked.text, /Are you sure you want to perform this action/);
+  assert.equal(asked.state.pki!.ca, null);
+  const done = run(installed, "ps", CS_CA);
+  assert.match(done.text, /ErrorId ErrorString/);
+  assert.equal(done.state.pki!.ca!.name, "Harborline Root CA");
+  assert.equal(done.state.pki!.ca!.years, 10);
+  assert.match(run(done.state, "ps", CS_CA).text, /already installed/);
+  assert.deepEqual(csTasks(done.state), { ca: true, template: false, certificate: false, autoenroll: false, crl: false });
+});
+
+test("a Standalone CA or a wrong name does not finish the CA task, and a Standalone CA cannot issue templates", () => {
+  const installed = runLines(createCertificateServer(), [CS_ROLE]);
+  const standalone = runLines(installed, [CS_CA.replace("EnterpriseRootCa", "StandaloneRootCa")]);
+  assert.equal(csTasks(standalone).ca, false);
+  assert.match(run(standalone, "ps", CS_TEMPLATE).text, /Standalone CA/);
+  const renamed = runLines(installed, [CS_CA.replace("Harborline Root CA", "Root CA")]);
+  assert.equal(csTasks(renamed).ca, false);
+  assert.match(run(installed, "ps", CS_TEMPLATE).text, /certification authority is not installed/);
+});
+
+test("Add-CATemplate needs the template name, publishes it once and Remove-CATemplate takes it back", () => {
+  const ca = runLines(createCertificateServer(), [CS_ROLE, CS_CA]);
+  assert.match(run(ca, "ps", "Add-CATemplate -Name 'Harborline Web' -Force").text, /was not found/);
+  assert.match(run(ca, "ps", "Add-CATemplate -Name Nonsense -Force").text, /was not found/);
+  assert.match(run(ca, "ps", "Add-CATemplate -Name HarborlineWeb").text, /Are you sure you want to perform this action/);
+  const published = run(ca, "ps", CS_TEMPLATE).state;
+  assert.equal(csTasks(published).template, true);
+  assert.match(run(published, "ps", CS_TEMPLATE).text, /already issued/);
+  assert.match(run(published, "ps", "Get-CATemplate").text, /Name\s+: HarborlineWeb/);
+  assert.match(run(published, "cmd", "certutil -CATemplates").text, /HarborlineWeb: Harborline Web/);
+  const removed = run(published, "ps", "Remove-CATemplate -Name HarborlineWeb -Force").state;
+  assert.equal(csTasks(removed).template, false);
+});
+
+test("Get-Certificate fails until the template is issued, then puts the certificate in the store", () => {
+  const ca = runLines(createCertificateServer(), [CS_ROLE, CS_CA]);
+  assert.match(run(ca, "ps", CS_CERT).text, /does not issue the template "HarborlineWeb"/);
+  assert.match(run(createCertificateServer(), "ps", CS_CERT).text, /no Enterprise certification authority/);
+  const ready = runLines(ca, [CS_TEMPLATE]);
+  assert.match(run(ready, "ps", "Get-Certificate -Template HarborlineWeb -CertStoreLocation Cert:\\LocalMachine\\My").text, /request has no name/);
+  assert.match(run(ready, "ps", "Get-Certificate -Template HarborlineWeb -DnsName intranet.harborline.local").text, /Missing an argument for parameter 'CertStoreLocation'/);
+  assert.match(run(ready, "ps", "Get-Certificate -Template Missing -DnsName a.harborline.local -CertStoreLocation Cert:\\LocalMachine\\My").text, /does not exist in Active Directory/);
+  const issued = run(ready, "ps", CS_CERT);
+  assert.match(issued.text, /Status\s+Certificate/);
+  assert.match(issued.text, /Issued\s+[0-9A-F]{40}/);
+  assert.equal(csTasks(issued.state).certificate, true);
+  const store = run(issued.state, "ps", "Get-ChildItem Cert:\\LocalMachine\\My").text;
+  assert.match(store, /Thumbprint\s+Subject/);
+  assert.match(store, /CN=intranet\.harborline\.local/);
+  assert.match(run(issued.state, "ps", "Get-ChildItem Cert:\\LocalMachine\\My | Format-Table Subject, NotAfter, Thumbprint").text, /Subject\s+NotAfter\s+Thumbprint/);
+  assert.match(run(issued.state, "ps", "Get-ChildItem Cert:\\LocalMachine\\Root").text, /CN=Harborline Root CA, DC=harborline, DC=local/);
+  assert.equal(run(createCertificateServer(), "ps", "Get-ChildItem Cert:\\LocalMachine\\My").text, "");
+});
+
+test("a certificate for the wrong name or from the wrong template does not finish the certificate task", () => {
+  const ready = runLines(createCertificateServer(), [CS_ROLE, CS_CA, CS_TEMPLATE]);
+  const wrongName = runLines(ready, [CS_CERT.replace("intranet.harborline.local", "intranet.harborline.com")]);
+  assert.equal(csTasks(wrongName).certificate, false);
+  const machine = run(ready, "ps", "Get-Certificate -Template Machine -CertStoreLocation Cert:\\LocalMachine\\My");
+  assert.match(machine.text, /Issued/);
+  assert.match(textOf(ps(machine.state, "C:\\", "Get-ChildItem Cert:\\LocalMachine\\My").lines), /CN=hq-ca01\.harborline\.local/);
+  assert.equal(csTasks(machine.state).certificate, false);
+});
+
+test("auto-enrollment needs AEPolicy 7 in a GPO linked to the domain", () => {
+  const base = createCertificateServer();
+  const done = runLines(base, CS_GPO);
+  assert.equal(csTasks(done).autoenroll, true);
+  assert.equal(csTasks(runLines(base, CS_GPO.slice(0, 2))).autoenroll, false);
+  assert.equal(csTasks(runLines(base, [CS_GPO[0], CS_GPO[1].replace("-Value 7", "-Value 1"), CS_GPO[2]])).autoenroll, false);
+  assert.equal(csTasks(runLines(base, [CS_GPO[0], CS_GPO[1].replace("-Value 7", "-Value 32775"), CS_GPO[2]])).autoenroll, false);
+  assert.equal(csTasks(runLines(base, [CS_GPO[0], CS_GPO[1].replace("AEPolicy", "AEPolicyX"), CS_GPO[2]])).autoenroll, false);
+  assert.equal(csTasks(runLines(base, [CS_GPO[0], CS_GPO[1], CS_GPO[2].replace("DC=harborline,DC=local", "OU=Harborline,DC=harborline,DC=local")])).autoenroll, false);
+});
+
+test("certutil -ping and -CRL need a CA, and -CRL publishes the list", () => {
+  const empty = createCertificateServer();
+  assert.match(run(empty, "cmd", "certutil -ping").text, /FAILED/);
+  assert.match(run(empty, "cmd", "certutil -crl").text, /FAILED/);
+  assert.equal(csTasks(run(empty, "cmd", "certutil -crl").state).crl, false);
+  const ca = runLines(empty, [CS_ROLE, CS_CA]);
+  assert.match(run(ca, "cmd", "certutil -ping").text, /Server "Harborline Root CA" ICertRequest2 interface is alive/);
+  assert.match(run(ca, "ps", "certutil -ping").text, /command completed successfully/);
+  assert.equal(csTasks(ca).crl, false);
+  const published = run(ca, "cmd", "CertUtil -CRL");
+  assert.match(published.text, /-CRL command completed successfully/);
+  assert.equal(csTasks(published.state).crl, true);
+  assert.match(run(ca, "cmd", "certutil -dump x.cer").text, /not part of the simulation/);
+  assert.match(run(ca, "cmd", "certreq -new a.inf a.req").text, /certreq is not part of this simulation/);
+});
+
+test("a learner completes the certificate project", () => {
+  const state = runLines(createCertificateServer(), [CS_ROLE, CS_CA, CS_TEMPLATE, CS_CERT, ...CS_GPO]);
+  const published = run(state, "cmd", "certutil -crl").state;
+  assert.deepEqual(csTasks(published), { ca: true, template: true, certificate: true, autoenroll: true, crl: true });
+});
+
+test("the certificate server's state survives a page reload", () => {
+  const state = runLines(createCertificateServer(), [CS_ROLE, CS_CA, CS_TEMPLATE, CS_CERT]);
+  const restored = JSON.parse(JSON.stringify(state)) as MachineState;
+  assert.equal(csTasks(restored).certificate, true);
+  assert.equal(csTasks(restored).ca, true);
 });
 
 void Promise.all(pending).then(() => {
