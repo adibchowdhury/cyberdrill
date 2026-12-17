@@ -203,4 +203,165 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "security-lab-and-toolkit",
+    slug: "build-a-safe-practice-lab",
+    ticket: {
+      id: "REQ-4008",
+      title: "Build a Safe Practice Lab",
+      priority: "Normal",
+      from: "Ben Alvarez, Security Team Lead",
+      request:
+        "The new analyst needs a safe, isolated lab. Plan it, list the tools and write the rules for staying within the law and policy.",
+      requirements: [
+        "Use the evidence on this page: Ben's note, the analyst's laptop and the lab plan draft.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Ben's note",
+        kind: "email",
+        body:
+          "Subject: Lab for Priya\n\nHi,\nPriya joins the team on Monday and I want her practising on her own lab, not on anything we run. She will be reading logs, capturing some traffic and trying out hardening changes. She will also need to open a few suspicious files we have been sent, but only safely. Please plan the lab, the tools and the ground rules, and keep it cheap. Priya wants to start with the network on her work laptop.\nThanks, Ben",
+      },
+      {
+        id: "laptop",
+        title: "Priya's laptop",
+        kind: "table",
+        body:
+          "Item | Detail\nModel | Work laptop, 16 GB RAM, SSD\nHost OS | Windows 11 Pro\nOffice network | 192.168.1.0/24 (production)\nHypervisor | VirtualBox installed, no virtual machines yet\nPlanned VMs | Windows client, Ubuntu, analyst machine",
+      },
+      {
+        id: "draft",
+        title: "First draft of the lab plan",
+        kind: "note",
+        body:
+          "1. Put every VM on a bridged adapter so they get internet.\n2. Open the suspicious files in the Windows VM, with shared folders on so Priya can get them in.\n3. Skip snapshots; they take disk space.\n4. Use my usual password on the lab machines so I do not forget it.\n5. Try nmap on the office network to practise.",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "Priya asks why she should build a lab at all. Which answer is best?",
+        options: [
+          { id: "a", label: "It is a private environment she controls, so she can cause an event, find its evidence and make mistakes at no cost to production." },
+          { id: "b", label: "It lets her run attack tools on any network she can reach." },
+          { id: "c", label: "It replaces the need to read logs at work." },
+          { id: "d", label: "It needs a large budget in hardware before it is useful." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a lab is a controlled environment where nothing is production, so mistakes cost nothing, and you learn by causing a controlled event and finding the evidence. It does not need expensive hardware, and it is never an excuse to target networks you do not own.",
+      },
+      {
+        id: "network",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which network setting should the risky lab VMs use?",
+        options: [
+          { id: "bridged", label: "Bridged, so they sit on the office network and get internet access." },
+          { id: "internal", label: "An internal or host-only network with no internet, in the private range 192.168.56.0/24, plus a separate NAT network used only for updates." },
+          { id: "nat", label: "NAT for everything, because it hides the VMs from the office." },
+          { id: "none", label: "No network at all, so the VMs cannot talk to each other." },
+        ],
+        answer: "internal",
+        explanation:
+          "Lesson 2: bridged puts a VM directly on the real network, which is usually wrong for risky work. Use an internal or host-only network with no internet for the exercises, and keep a separate NAT network for downloading updates and tools.",
+      },
+      {
+        id: "draft-review",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which lines of Ben's first draft are mistakes the lessons warn about? Choose all that apply.",
+        options: [
+          { id: "bridged", label: "Line 1: every VM on a bridged adapter" },
+          { id: "shared", label: "Line 2: opening suspicious files with shared folders turned on" },
+          { id: "snapshots", label: "Line 3: skipping snapshots" },
+          { id: "password", label: "Line 4: reusing his usual password on the lab machines" },
+          { id: "nmap-office", label: "Line 5: running nmap against the office network" },
+          { id: "vms", label: "Using virtual machines at all" },
+        ],
+        answer: ["bridged", "shared", "snapshots", "password", "nmap-office"],
+        explanation:
+          "Lessons 2 and 5: bridged adapters expose the lab to the real network, shared folders and the clipboard must be off for suspicious files, snapshots let you undo a mistake, the lab needs its own unique password, and tools may only be pointed at systems you own or may test in writing. Virtual machines are exactly the right tool.",
+      },
+      {
+        id: "tools",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each job to the tool an analyst would use for it.",
+        columns: ["Job", "Tool"],
+        rows: [
+          { id: "count-ips", label: "Count how often each source address appears in an authentication log on Linux", cells: [{ id: "count-ips", column: "Tool" }] },
+          { id: "listening", label: "Show listening ports and the program that owns them on Linux", cells: [{ id: "listening", column: "Tool" }] },
+          { id: "integrity", label: "Check that a downloaded file matches its expected value", cells: [{ id: "integrity", column: "Tool" }] },
+          { id: "own-host", label: "Find open ports and service versions on your own lab machine", cells: [{ id: "own-host", column: "Tool" }] },
+        ],
+        options: [
+          { id: "pipe", label: "grep, awk, sort and uniq chained with pipes" },
+          { id: "ss", label: "ss -tulpn" },
+          { id: "hash", label: "sha256sum" },
+          { id: "nmap", label: "nmap -sV" },
+          { id: "ping", label: "ping" },
+        ],
+        answer: { "count-ips": "pipe", listening: "ss", integrity: "hash", "own-host": "nmap" },
+        explanation:
+          "Lesson 3: chain grep, awk, sort and uniq to answer \"which addresses appear most\", use ss to see listening ports and their programs, hash a file with sha256sum to check integrity, and use nmap only on a machine you own to find open ports and service versions. ping only tests reachability.",
+      },
+      {
+        id: "capture",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps of a short, permitted packet-capture exercise in order.",
+        items: [
+          { id: "analyse", label: "Filter the saved capture and find the DNS query, the TCP handshake and the HTTP or TLS packets" },
+          { id: "permission", label: "Confirm the traffic belongs to the lab and you are allowed to capture it" },
+          { id: "protect", label: "Store the capture privately, because it can hold sensitive data" },
+          { id: "capture", label: "Capture a limited number of packets on the right interface and save them to a file" },
+          { id: "generate", label: "Generate traffic you understand, such as browsing one page" },
+        ],
+        answer: ["permission", "generate", "capture", "analyse", "protect"],
+        explanation:
+          "Lesson 4: only capture traffic you are allowed to, generate traffic you understand, capture on the right interface (for example with tcpdump -c and -w), then read it with display filters, and treat the file as confidential afterwards.",
+      },
+      {
+        id: "filters",
+        kind: "single",
+        lesson: 4,
+        prompt: "Priya has a saved capture and wants to see only DNS traffic. What should she use?",
+        options: [
+          { id: "display", label: "A display filter such as dns, applied after the capture." },
+          { id: "capture-filter", label: "A capture filter, because it is applied while viewing a saved file." },
+          { id: "span", label: "A SPAN port on the lab switch." },
+          { id: "stream", label: "Follow TCP Stream, which lists every DNS query." },
+        ],
+        answer: "display",
+        explanation:
+          "Lesson 4: a capture filter limits what is recorded and is set before you start; a display filter limits what you see afterwards. Capture filters and display filters use different syntax, so do not mix them up.",
+      },
+      {
+        id: "rules",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which rules belong in Priya's written lab rules? Choose all that apply.",
+        options: [
+          { id: "isolated", label: "The lab network is isolated from the office and home networks." },
+          { id: "targets", label: "Only lab machines are ever targeted." },
+          { id: "snapshot", label: "Take a snapshot before every risky exercise." },
+          { id: "malware", label: "Suspicious files are opened only in an isolated VM with no shared folders." },
+          { id: "creds", label: "No real credentials or personal data in the lab, and a unique lab password." },
+          { id: "ask", label: "If unsure, stop and ask." },
+          { id: "office", label: "Quick scans of the office network are fine if nothing is changed." },
+        ],
+        answer: ["isolated", "targets", "snapshot", "malware", "creds", "ask"],
+        explanation:
+          "Lesson 5: authorisation must be explicit and anything not in scope is out of scope, so the office network is never a practice target. The other six are the rules the lesson suggests for keeping a lab separate from real systems and people.",
+      },
+    ],
+  },
 ];

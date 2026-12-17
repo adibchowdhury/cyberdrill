@@ -593,7 +593,7 @@
             "slug": "build-a-safe-practice-lab",
             "title": "Build a Safe Practice Lab",
             "scenario": "You need a safe place to practise. Plan an isolated lab, list the tools to install and write the rules for using it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
