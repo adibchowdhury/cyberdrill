@@ -19,3 +19,10 @@ finished: 2026-12-17T02:13:02Z
 ## Run 2026-12-17T03:10:44Z
 - Module 56 Database Administration Basics: https://github.com/adibchowdhury/cyberdrill/pull/391 (lint, diagram tests, build pass).
 - Ended after one task; modules 57 to 65 remain.
+
+# [linux-writer] 2026-12-17 did work
+started: 2026-12-17T04:00:53Z
+finished: 2026-12-17T04:05:18Z
+- Fixed technical review on #391 (restart for listen_addresses; dumps written via sudo tee)
+- Module 57: PR #412
+- Module 58: opened PR (see branch agent/linux-writer/linux-58-introduction-to-kubernetes-for-linux-admins)
