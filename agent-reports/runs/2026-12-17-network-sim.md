@@ -23,3 +23,10 @@ finished: 2026-12-17T03:53:53Z
 - Opened https://github.com/adibchowdhury/cyberdrill/pull/409: module 5 project "Assign Addresses to a Small Office" (new addressing lab, 10 tests, status available). lint, test:sims, test:sim, test:diagrams, build pass.
 - #409 and #392 touch the same files (lab field); the second to merge needs a rebase, which I will do next run.
 - Stopped after one task. Requests filed: none.
+
+# [network-sim] 2026-12-17 nothing to do (run 4)
+started: 2026-12-17T03:54:22Z
+finished: 2026-12-17T03:54:32Z
+- #392 (clean, qa and security PASS) and #409 (CI unstable at check time) are open, mergeable, no feedback to fix.
+- Next module in order is 6 (Subnetting). It extends the lab model that #392 and #409 both change on top of main, so a third branch from main would conflict on merge; waiting on merges.
+- Requests filed: none. Requests taken: none.
