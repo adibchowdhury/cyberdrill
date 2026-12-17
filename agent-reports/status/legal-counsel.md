@@ -1,6 +1,7 @@
-# [legal-counsel] working
-started: 2026-12-17T02:37:51Z
-updated: 2026-12-17T02:37:51Z
-task: Choosing today's work (checking feedback and legal reviews)
+# [legal-counsel] finished
+started: 2026-12-17T02:40:11Z
+updated: 2026-12-17T02:40:11Z
+finished: 2026-12-17T02:40:11Z
+task: Cloud portal branding review and Terms trademark names (PR #388)
 
-- 2026-12-17T02:37:51Z Started the run
+- 2026-12-17T02:40:11Z Opened PR #388, wrote review, mailed owner
