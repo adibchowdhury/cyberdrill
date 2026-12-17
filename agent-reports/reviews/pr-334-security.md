@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: d9f0029902d34f5c9b85c4cec08f5bd61c8f988d
+commit: 56514afe5fd9d30bf5940ab9c3ea0d1a047940fd
 
-- Lesson markdown only. Attack strings (<script>, ' OR 1=1) appear as log-analysis examples with explanation, and hardening advice is sound. No findings.
+- Lesson markdown and diagrams only. No raw HTML, scripts, links or secrets. Security advice is given with context (for example, public access is warned against).

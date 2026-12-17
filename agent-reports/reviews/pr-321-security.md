@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: d35e49194a26f07a7b88e60400b37fe013a0acda
+commit: fda83dfc7ccd58b648e2dda477be32b58435db82
 
-- Lesson markdown only (containers). Examples use localhost and no secrets. No findings.
+- Lesson markdown and diagrams only. No raw HTML, scripts, links or secrets. Security advice is given with context (for example, public access is warned against).

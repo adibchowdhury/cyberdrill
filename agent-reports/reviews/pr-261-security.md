@@ -1,4 +1,4 @@
 [security] verdict: PASS
-commit: 848ee4d1d51a433e7623896a88b0ea9c041aa4bf
+commit: 15a3e1a8461e5f26abf68ee0e269016afe9c38fa
 
-- Simulator code only; runs in the browser on fake state. The Administrator password is the simulation's fictional value. No network calls, raw HTML or injection paths. No findings.
+- Simulator code is client-side only: no network calls, storage writes, raw HTML or secrets in the diff.
