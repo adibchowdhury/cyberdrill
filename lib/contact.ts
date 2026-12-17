@@ -9,8 +9,8 @@ export const OPERATOR = {
   state: "Texas",
 } as const;
 
-/** Public inbox for support, privacy requests and legal notices. */
-export const SUPPORT_EMAIL = "SUPPORT_EMAIL_PENDING";
+/** Public inbox for support, privacy requests and legal notices. Swap here when the business email exists. */
+export const SUPPORT_EMAIL = "itlabs.support@gmail.com";
 
 export const supportMailto = (subject?: string) =>
   `mailto:${SUPPORT_EMAIL}${subject ? `?subject=${encodeURIComponent(subject)}` : ""}`;
