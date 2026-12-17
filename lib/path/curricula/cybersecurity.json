@@ -1175,7 +1175,7 @@
             "slug": "stop-configuration-drift",
             "title": "Stop Configuration Drift",
             "scenario": "Servers built from the same image now differ. Define a secure baseline and a process to detect and correct drift.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

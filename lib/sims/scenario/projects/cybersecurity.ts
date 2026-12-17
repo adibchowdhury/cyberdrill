@@ -928,4 +928,182 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "secure-configuration-management",
+    slug: "stop-configuration-drift",
+    ticket: {
+      id: "CHG-4015",
+      title: "Stop Configuration Drift",
+      priority: "Normal",
+      from: "Ines Duarte, Infrastructure Manager",
+      request:
+        "Servers built from one image have drifted apart. Define the baseline and a way to spot and fix drift.",
+      requirements: [
+        "Use the evidence on this page: Ines's note, the drift scan report and the exception request.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Ines's note",
+        kind: "email",
+        body:
+          "Subject: Three web servers, three different servers\n\nHi,\nWe built WEB-01, WEB-02 and WEB-03 from the same image last spring. A scan this week shows they no longer match, and WEB-02 is the worst. Nobody can tell me who changed what. I want one written baseline, a way to build servers so they start right, a way to catch drift, and a clear route for the odd system that cannot follow the rules.\nThanks, Ines",
+      },
+      {
+        id: "scan",
+        title: "Weekly drift scan (Ubuntu Server benchmark checks)",
+        kind: "table",
+        body:
+          "Server | Checks | Passed | Failed | Top finding\nWEB-01 | 120 | 118 | 2 | SSH password login enabled\nWEB-02 | 120 | 97 | 23 | Audit logging off; new local admin 'tmpfix'\nWEB-03 | 120 | 119 | 1 | Telnet client installed\nNote | Servers built since the spring image are not in the scan scope",
+      },
+      {
+        id: "exception",
+        title: "Exception request from the sales team",
+        kind: "email",
+        body:
+          "Subject: Please leave port 8080 open on WEB-03\n\nOur vendor's quoting tool only works on TCP 8080 and the baseline blocks it. We need it open from the sales subnet, 192.0.2.0/24. We do not know how long the vendor will take to fix it.\nThanks, Sales Operations",
+      },
+    ],
+    parts: [
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 1,
+        prompt: "Three servers from one image now differ. What is the most likely root cause, and what does it call for?",
+        options: [
+          { id: "a", label: "Drift: manual changes with no defined standard or record. It calls for a written baseline and a process, not blame on one administrator." },
+          { id: "b", label: "A new software vulnerability in the image. It calls for waiting for a vendor patch." },
+          { id: "c", label: "Normal behaviour; identical builds always diverge and nothing can be done." },
+          { id: "d", label: "A mistake by one person, who should be removed from the team." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: systems drift through quick fixes and installs nobody records, and misconfiguration is usually a process problem, not a person problem. Without a defined standard every admin builds a slightly different server.",
+      },
+      {
+        id: "benchmark",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which is the best starting point for the web servers' baseline?",
+        options: [
+          { id: "a", label: "Write a baseline from scratch, since published guides are not trusted." },
+          { id: "b", label: "The CIS Benchmark for Ubuntu Linux that matches the installed release, Level 1 first, tailored and tested." },
+          { id: "c", label: "The CIS Benchmark for Microsoft Windows Server, because it is the most popular." },
+          { id: "d", label: "Apply every Level 2 recommendation to production at once." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: start from a published standard that matches the operating system and version, begin with Level 1, then tailor and test. Level 2 can reduce functionality, and a benchmark for the wrong operating system is a common mistake.",
+      },
+      {
+        id: "baseline",
+        kind: "table",
+        lesson: 2,
+        prompt: "Complete the baseline decisions for the web servers. Pick the setting for each control.",
+        columns: ["Control", "Setting"],
+        rows: [
+          { id: "ssh", label: "SSH root login", cells: [{ id: "ssh", column: "Setting" }] },
+          { id: "telnet", label: "Telnet client package", cells: [{ id: "telnet", column: "Setting" }] },
+          { id: "audit", label: "Audit logging", cells: [{ id: "audit", column: "Setting" }] },
+        ],
+        options: [
+          { id: "no", label: "Not permitted" },
+          { id: "absent", label: "Removed" },
+          { id: "on", label: "Enabled" },
+          { id: "default", label: "Leave at vendor default" },
+        ],
+        answer: { ssh: "no", telnet: "absent", audit: "on" },
+        explanation:
+          "Lesson 2 and Lesson 3: the baseline records a decision for each control. Root login over SSH is set to no, the telnet package is removed (the same two examples the Ansible tasks enforce), and audit logging stays on. Vendor defaults are for ease of setup, not for your risk.",
+      },
+      {
+        id: "image",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which practices belong in the golden-image build? Choose all that apply.",
+        options: [
+          { id: "baseline", label: "Apply the baseline, patch and test the image before use" },
+          { id: "version", label: "Version the image and keep the build files in version control" },
+          { id: "rebuild", label: "Rebuild the image regularly, for example monthly or after significant patches" },
+          { id: "access", label: "Limit who can change the image library and hash or sign images" },
+          { id: "keys", label: "Bake in the admin password and an SSH private key so new servers are ready" },
+          { id: "hand", label: "Hand-build a server \"just this once\" when the image is slow" },
+        ],
+        answer: ["baseline", "version", "rebuild", "access"],
+        explanation:
+          "Lesson 3: a golden image is hardened, patched and tested, versioned, rebuilt regularly and protected from tampering. Secrets must never be baked into an image because every copy carries them, and hand-built servers create the very differences you are trying to avoid.",
+      },
+      {
+        id: "method",
+        kind: "table",
+        lesson: 4,
+        prompt: "Match each drift problem to the best detective method.",
+        columns: ["Need", "Method"],
+        rows: [
+          { id: "pass", label: "A pass or fail list of settings against the benchmark", cells: [{ id: "pass", column: "Method" }] },
+          { id: "files", label: "An alert when /etc/passwd or a critical file changes", cells: [{ id: "files", column: "Method" }] },
+          { id: "check", label: "A report of what the build tooling would change, without changing it", cells: [{ id: "check", column: "Method" }] },
+        ],
+        options: [
+          { id: "scan", label: "Compliance scan (for example OpenSCAP or CIS-CAT)" },
+          { id: "fim", label: "File integrity monitoring (for example AIDE)" },
+          { id: "dry", label: "Configuration management run in check mode" },
+          { id: "pen", label: "Wait for a user to report a problem" },
+        ],
+        answer: { pass: "scan", files: "fim", check: "dry" },
+        explanation:
+          "Lesson 4: compliance scans produce a pass or fail list, file integrity monitoring alerts when critical files change, and a configuration management run in check mode (for example ansible-playbook --check --diff) reports what it would change.",
+      },
+      {
+        id: "triage",
+        kind: "single",
+        lesson: 4,
+        prompt: "Using the scan report, what should happen first?",
+        options: [
+          { id: "a", label: "Investigate WEB-02 first: find out who changed what and when, and send the new local admin 'tmpfix' and the logging change to the security team." },
+          { id: "b", label: "Auto-remediate all three servers at once in production, since the failures are only drift." },
+          { id: "c", label: "Ignore the report; scanners are always red." },
+          { id: "d", label: "Rebuild WEB-01 first because it failed the fewest checks." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: treat the server that differs the most as an investigation first. Logging switched off and an unexplained new local administrator can also be signs of compromise, so they go to the security team. Auto-remediating untested on production can break a service, and ignoring a noisy scanner hides real problems.",
+      },
+      {
+        id: "schedule",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which should be part of the drift-check plan? Choose all that apply.",
+        options: [
+          { id: "risk", label: "Scan frequency set by risk: critical systems daily, others weekly or monthly" },
+          { id: "after", label: "An extra scan after significant changes" },
+          { id: "scope", label: "Check coverage, so servers built since the spring image are brought into scope" },
+          { id: "auto", label: "Automatic remediation only for low-risk settings that have been tested" },
+          { id: "once", label: "Run one scan now and treat the problem as closed" },
+          { id: "all", label: "Automatically reapply every setting to production without testing" },
+        ],
+        answer: ["risk", "after", "scope", "auto"],
+        explanation:
+          "Lesson 4: set the schedule by risk and scan again after significant changes, check coverage because unmanaged or new systems may never be scanned, and choose automatic remediation only for low-risk settings you have tested. A single scan, or untested auto-remediation, are listed common mistakes.",
+      },
+      {
+        id: "exceptionrecord",
+        kind: "single",
+        lesson: 5,
+        prompt: "How should Sales' request to open TCP 8080 on WEB-03 be handled?",
+        options: [
+          { id: "a", label: "Record an exception with the business reason, the risk, a compensating control (a firewall rule allowing only 192.0.2.0/24), an approver and a review date, and add it to the exception register." },
+          { id: "b", label: "Open the port for everyone now and fix the paperwork later." },
+          { id: "c", label: "Refuse and make no record, so the request goes away." },
+          { id: "d", label: "Approve it with no end date, since the vendor has no timeline." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: an exception states the business reason, risk, compensating control, approver and an expiry or review date, and goes in a register so the drift report can show which differences are approved. An exception without an end date becomes permanent, and quick fixes with no record are a common mistake.",
+      },
+    ],
+  },
 ];
