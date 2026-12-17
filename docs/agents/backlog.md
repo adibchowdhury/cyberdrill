@@ -70,7 +70,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 
 **Accounts (by Fri Jan 15)**
 - [ ] [accounts-ux] Save learner progress to the account in Supabase, and bring over existing browser progress at the first sign-in, so it follows the learner to every device.
-- [ ] [accounts-ux] Dashboard shows the learner's plan and their progress from the account.
+- [x] [accounts-ux] Dashboard shows the learner's plan and their progress from the account.
 - [ ] [accounts-ux] Delete the account and its data from the account page.
 
 **Legal (by Fri Jan 15)**
