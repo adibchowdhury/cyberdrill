@@ -29,7 +29,7 @@ export default function PrivacyPage() {
         title="Privacy Policy"
         description="What CyberDrill collects, why, who it is shared with, and the choices you have. We keep it short and we collect as little as we can."
       />
-      <p className="text-sm text-muted">Last updated December 16, 2026.</p>
+      <p className="text-sm text-muted">Last updated December 17, 2026.</p>
 
       <Section id="summary" title="1. In short">
         <ul className="list-disc space-y-2 pl-5">
@@ -145,13 +145,23 @@ export default function PrivacyPage() {
           request.
         </p>
         <ul className="list-disc space-y-2 pl-5">
-          <li>You can reset your password and manage your subscription yourself once those features are live.</li>
+          <li>You can reset your password and manage your subscription yourself.</li>
           <li>
-            To delete your account or use any other right, send us a request through the{" "}
+            You can delete your account yourself on the{" "}
+            <Link href="/account" className={link}>
+              Account page
+            </Link>{" "}
+            after signing in. This permanently deletes your sign-in, the progress saved to your account and your subscription record, and cannot be undone. If you
+            have a renewing Pro subscription, cancel it first from Manage billing on your dashboard. Deleting your account does not delete Stripe&rsquo;s own
+            payment records, which Stripe and we keep as described in section 6, and progress saved only in your browser stays on your device until you clear
+            your browser data.
+          </li>
+          <li>
+            To use any other right, or if you cannot use the Account page, send us a request through the{" "}
             <Link href="/contact" className={link}>
               contact page
             </Link>
-            . Account deletion inside the dashboard is planned.
+            .
           </li>
           <li>We do not sell personal information and do not use it for automated decisions with legal effects.</li>
         </ul>
