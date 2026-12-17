@@ -6,12 +6,13 @@ import { Check, Circle, Flag, RotateCcw } from "lucide-react";
 import { lessonHref } from "@/lib/path/data";
 import { applyAction } from "@/lib/sims/cyber/engine";
 import { createBrowserStore } from "@/lib/sims/cyber/persistence";
-import { findAccessProject, findAttackMapProject, findBriefingProject, findCyberProject, findDownloadProject, findImageProject } from "@/lib/sims/cyber/projects";
+import { findAccessProject, findAttackMapProject, findBriefingProject, findCyberProject, findDownloadProject, findHardenProject, findImageProject } from "@/lib/sims/cyber/projects";
 import { AccessWorkbench } from "./access-sim";
 import { BriefingWorkbench } from "./briefing-sim";
 import { AttackMapWorkbench } from "./attack-map-sim";
 import { ImageWorkbench } from "./image-sim";
 import { DownloadWorkbench } from "./download-sim";
+import { HardenWorkbench } from "./harden-sim";
 import type { CyberAction, CyberProject, CyberState, ToolId } from "@/lib/sims/cyber/types";
 import type { SimulatorProps } from "@/lib/sims/registry";
 
@@ -41,6 +42,8 @@ export function CyberSimulator({ path, phase, module, project, title, eyebrow, b
   if (attackMap) return <AttackMapWorkbench definition={attackMap} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const image = findImageProject(path, phase, module, project);
   if (image) return <ImageWorkbench definition={image} title={title} eyebrow={eyebrow} backHref={backHref} />;
+  const harden = findHardenProject(path, phase, module, project);
+  if (harden) return <HardenWorkbench definition={harden} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const definition = findCyberProject(path, phase, module, project);
   if (!definition) return null;
   return <Workbench definition={definition} title={title} eyebrow={eyebrow} backHref={backHref} />;

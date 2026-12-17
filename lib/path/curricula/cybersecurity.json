@@ -843,7 +843,7 @@
             "slug": "harden-a-windows-workstation",
             "title": "Harden a Windows Workstation",
             "scenario": "Finance workstations fail an audit. Apply a hardening baseline and document each setting and why it matters.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
