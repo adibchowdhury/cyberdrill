@@ -534,7 +534,7 @@
             "slug": "fix-a-broken-configuration-file",
             "title": "Fix a Broken Configuration File",
             "scenario": "A service config has a typo. Edit it safely and leave a backup.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
