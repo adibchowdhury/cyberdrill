@@ -1,6 +1,7 @@
-# [cyber-sim] working
+# [cyber-sim] finished
 started: 2026-12-17T09:18:48Z
-updated: 2026-12-17T09:18:48Z
-task: Choosing today's work from the backlog
+updated: 2026-12-17T09:23:18Z
+finished: 2026-12-17T09:23:18Z
+task: Module 14 scenario lab and rebases
 
-- 2026-12-17T09:18:48Z Started the run; previous run's status was stale (working since 07:43Z), took over
+- 2026-12-17T09:23:18Z Rebased 4 PRs, opened #523 for module 14
