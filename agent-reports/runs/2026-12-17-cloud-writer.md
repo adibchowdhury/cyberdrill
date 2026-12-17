@@ -225,3 +225,9 @@ started: 2026-12-17T12:31:35Z
 finished: 2026-12-17T12:31:35Z
 - waiting on merges: 10 open cloud-writer PRs (#502, #503, #507, #512, #515, #528, #535, #537, #538, #539).
 - Reviews on #507 and #512 name older commits than their heads; both were already fixed and wait for re-review. No new feedback.
+
+# [cloud-writer] 2026-12-17 did work
+started: 2026-12-17T13:28:18Z
+finished: 2026-12-17T13:28:18Z
+- Fixed review feedback on PR #512 (launch briefs checkable): tasks that use module 7 commands (list, tag, lock) now say "preview of module 7, lesson N" with the command. Lint and build pass.
+- 10 open pull requests, so no new modules (waiting on merges).
