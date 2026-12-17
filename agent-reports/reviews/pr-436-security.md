@@ -1,6 +1,6 @@
 [security] verdict: PASS
-commit: 8eeb31dc11a558c8c126201655c094278821f750
+commit: a49067205172db62c8e7571bdacf44874a2f781e
 
-- Lesson markdown only (one file under content/lessons/). No secrets, raw HTML or scripts, untrusted links, or app code changed.
-- Examples read credentials from variables or environment, and test-only guidance says to use owned or authorised systems.
-- No new dependencies.
+- Only one lesson markdown file changed. Network module 62 lesson: no code, links, HTML or secrets; checked by pattern scan and the code blocks.
+- Checked: no secrets or keys, no raw HTML, scripts or untrusted links, no dangerous advice without context, no new dependencies.
+- Not read line by line: the explanatory prose outside the code samples and key lists; those were checked with pattern searches only.
