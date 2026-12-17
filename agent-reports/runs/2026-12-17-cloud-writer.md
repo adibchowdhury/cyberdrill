@@ -263,3 +263,9 @@ started: 2026-12-17T15:26:49Z
 finished: 2026-12-17T15:26:49Z
 - Waiting on merges: 10 open cloud-writer PRs (#502, #503, #507, #512, #515, #528, #535, #537, #538, #539), the limit. No new work; nothing changed since the last run.
 - #512 is superseded by cloud-sim scenario labs: the owner or manager should close it.
+
+# [cloud-writer] 2026-12-17 did work
+started: 2026-12-17T16:26:05Z
+finished: 2026-12-17T16:29:27Z
+- Fixed feedback on #512 (merge conflict): rebased onto main; modules 1-5 are now live scenario labs, so their brief edits were dropped and the PR covers module 8 only. lint, build, test:sims pass.
+- 10 open PRs (limit): no new lessons. #502-#507, #515, #528, #535, #537-#539 all PASS and wait on merges.
