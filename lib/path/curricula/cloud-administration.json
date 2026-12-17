@@ -366,7 +366,7 @@
             "slug": "connect-to-a-new-server",
             "title": "Connect to a New Server",
             "scenario": "A developer cannot reach their new cloud server. Work out the address, port and tool they need and write them a short guide.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
