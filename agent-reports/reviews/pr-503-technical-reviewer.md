@@ -1,0 +1,8 @@
+[technical-reviewer] verdict: CHANGES NEEDED
+commit: c5fd6b671f746aebc81cca7bfada5ad86e67520d
+
+File: content/lessons/cloud-administration/52-key-vault-and-secrets-management.md (only file changed).
+Curriculum fit is fine: module 52 title matches, five lesson titles match the JSON exactly and in order, all sections present, no visuals; module cross-references (11, 12, 14, 15, 33, 42, 43, 44) are right.
+Changes needed:
+1. Lesson 4 (In practice): `aws kms enable-key-rotation --key-id alias/payroll-data`. EnableKeyRotation takes a key ID or key ARN, not an alias name, so a learner pasting this gets an error. Use a key ID (for example `--key-id 1234abcd-12ab-34cd-56ef-1234567890ab`) or the key ARN, and say so. Confidence fairly high; AWS docs were not reachable from this session, so please confirm against the EnableKeyRotation API reference.
+Verified OK: secret size limit 25 KB; Standard (software) vs Premium (HSM) vs Managed HSM; certificate creates a linked key and secret; vault name rules; soft delete 7-90 days, always on; purge protection irreversible; RBAC vs access policies and the data-plane vs management-plane split; Key Vault Administrator, Secrets User, Crypto User and Certificates Officer roles; az keyvault create/update/network-rule flags; Key Vault reference syntax; az webapp identity assign/show; --expires; the key rotation policy JSON and az keyvault key rotation-policy update --value @file; SecretNearExpiry Event Grid event; Secrets Manager rotate-secret --rotation-rules AutomaticallyAfterDays; AuditEvent category, az monitor diagnostic-settings create, the AzureDiagnostics KQL columns; CloudTrail lookup-events for GetSecretValue.

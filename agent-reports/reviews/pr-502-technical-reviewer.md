@@ -1,0 +1,8 @@
+[technical-reviewer] verdict: PASS
+commit: 790a110646e8135a688aae2270eb466e5d2c6f11
+
+File: content/lessons/cloud-administration/51-cloud-security-posture-management.md (only file changed).
+Curriculum fit: module 51 title matches, five lesson titles match the JSON exactly and in order, all sections present, no visuals. Cross-references to modules 8, 13, 15, 42, 44, 49, 50 and 52 point at the right modules.
+Accuracy checked: foundational CSPM (free) vs Defender CSPM (paid: attack path analysis, governance rules); Microsoft cloud security benchmark; az security pricing show --name CloudPosture; Security Hub enable-security-hub --enable-default-standards, its dependence on AWS Config, severity labels, compliance and workflow statuses, get-findings filter JSON, batch-update-findings --workflow Status=SUPPRESSED --note; az security secure-scores list; the Resource Graph query on securityresources; az storage account update --allow-blob-public-access/--https-only/--min-tls-version; NSG rule list/delete; az keyvault update --enable-purge-protection (irreversible); S3 put-public-access-block flags; cloudtrail create-trail --is-multi-region-trail and start-logging; continuous export to Log Analytics or Event Hub.
+Minor, non-blocking: the lesson 2 query uses `resourceDetails.Id` (capital I). I believe the property in az security assessment list output is lower-case `id`, and JMESPath is case-sensitive, so that column may come back empty. Worth checking in a real subscription.
+Sources: Microsoft Defender for Cloud docs, AWS Security Hub and CLI reference, from knowledge (docs were not reachable from this session).

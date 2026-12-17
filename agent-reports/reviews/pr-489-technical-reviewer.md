@@ -1,9 +1,6 @@
-[technical-reviewer] verdict: CHANGES NEEDED
-commit: de97e83c7b1f0c9889b49d6e01dedcde8ac08d19
+[technical-reviewer] verdict: PASS
+commit: 4d3b1e073730908d5bf86f20a354410c7d1b1af4
 
-File: content/lessons/windows-administration/44-enterprise-patch-management.md
-Re-review after the fix commit. Both earlier findings are addressed: the WSUS server-side step (Options > Computers > Use Group Policy or registry settings on computers, groups created first, exact name match) is now in lessons 2 and 4, and the Get-WsusComputer example now passes -UpdateServer $wsus and uses FailedOrNeeded.
-Curriculum fit is fine (module 44, five exact lesson titles, all sections, no visuals, only this file changed).
-Changes needed:
-1. Lesson 5 (In practice): `Get-WsusComputer ... -IncludeRelatedComputers` uses a parameter I do not believe exists. The cmdlet's switches are -IncludeSubgroups and -IncludeDownstreamComputerTargets. A learner pasting this gets "parameter cannot be found". Remove it (or use -IncludeSubgroups if you mean subgroups of a target group). Confidence: fairly high from memory of the cmdlet's parameter list; Microsoft Learn was not reachable from this session, so please confirm against the Get-WsusComputer reference page.
-Everything else previously verified still stands (Patch Tuesday, ports 8530/8531, wsusutil, Invoke-WsusServerCleanup, CreateComputerTargetGroup, Approve-WsusUpdate, ConfigMgr SUP/ADR/maintenance windows).
+Re-review after the fix commit. File: content/lessons/windows-administration/44-enterprise-patch-management.md (the only file changed).
+The one earlier finding is fixed: the unsupported `-IncludeRelatedComputers` switch is gone from the Get-WsusComputer example, which now reads `Get-WsusComputer -UpdateServer $wsus -ComputerUpdateStatus FailedOrNeeded`. Everything else I verified in the previous rounds is unchanged in this commit (I diffed against the last reviewed commit: a one-line change).
+Source: cmdlet parameter list from my knowledge of the UpdateServices module; Microsoft Learn was not reachable from this session.

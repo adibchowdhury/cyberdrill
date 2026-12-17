@@ -1,0 +1,8 @@
+[technical-reviewer] verdict: PASS
+commit: 327d86057c9f23ace583d43697d7c895bbb15bf8
+
+File: content/lessons/windows-administration/47-account-security.md (only file changed).
+Curriculum fit: module 47 title matches, five lesson titles match the JSON exactly and in order, all five sections in every lesson, no visuals.
+Accuracy checked: domain password policy in the Default Domain Policy and OU-linked policy affecting only local accounts; Set-/Get-ADDefaultDomainPasswordPolicy parameters (-MinPasswordLength, -ComplexityEnabled, -PasswordHistoryCount, -MinPasswordAge, -LockoutThreshold/-Duration/-ObservationWindow); lockout threshold default 0, duration 0 = until admin unlocks, counter reset <= duration; event 4740 and the PDC emulator; Search-ADAccount -LockedOut and Unlock-ADAccount; Protected Users behaviour; Windows LAPS; KDS root key (10-hour wait, back-dated lab command), 30-day gMSA rotation, New-ADServiceAccount -PrincipalsAllowedToRetrieveManagedPassword, Install-/Test-ADServiceAccount, CORP\name$ form, restart after group change; PSOs (users and global groups only, lowest precedence wins, direct beats group, DFL 2008, New-ADFineGrainedPasswordPolicy parameters, Add-ADFineGrainedPasswordPolicySubject, Get-ADUserResultantPasswordPolicy).
+Minor, non-blocking: lesson 4 says the gMSA password is "240 characters". Microsoft's figure is, as far as I recall, 240 bytes (120 UTF-16 characters); consider "a 240-byte (120-character) random password" or just "a long random password". I could not confirm against Microsoft Learn (not reachable from this session), which is why this is not a blocker.
+Sources: Microsoft Learn behaviour from knowledge; ADDS PowerShell cmdlet reference.

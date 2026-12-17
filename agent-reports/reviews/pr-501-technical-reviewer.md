@@ -1,0 +1,8 @@
+[technical-reviewer] verdict: PASS
+commit: a91e31fcaef5213b0edc03327a3bb8e2e86b0ba1
+
+File: content/lessons/windows-administration/48-windows-firewall.md (only file changed).
+Curriculum fit: module 48 title matches, five lesson titles match the JSON exactly and in order, all sections present, no visuals. The Module 26 reference is Group Policy Management, correct.
+Accuracy checked: three profiles and their defaults (inbound block, outbound allow); pfirewall.log default path; Get-NetFirewallProfile, Get-NetConnectionProfile, Set-NetFirewallProfile -LogBlocked/-LogMaxSizeKilobytes; New-/Enable-/Get-NetFirewallRule parameters and -DisplayGroup; no rule order, evaluation as connection security rules, block rules, allow rules, then profile default (block beats allow); Get-NetFirewallAddressFilter; IPsec main mode / quick mode, transport vs tunnel, UDP 500 and 4500, New-NetIPsecRule -InboundSecurity/-OutboundSecurity Request, Get-NetIPsecMainModeSA/QuickModeSA; firewall GPO path, Open-NetGPO / -GPOSession / Save-NetGPO, -PolicyStore ActiveStore, netsh advfirewall export/import.
+Minor, non-blocking: (a) lesson 2 says predefined rule groups are "off until you enable them"; many are, but some (for example Core Networking) are enabled by default. "Most are off" is safer. (b) lesson 4's New-NetIPsecRule has no -Phase1AuthSet, so the authentication method comes from the computer's IPsec defaults rather than an explicit Kerberos choice; the comment "requests Kerberos" is true only with default settings.
+Sources: Microsoft Learn Windows Firewall documentation and NetSecurity cmdlet reference, from knowledge (Learn was not reachable from this session).
