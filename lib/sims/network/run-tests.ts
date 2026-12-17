@@ -726,6 +726,8 @@ test("the DNS project is registered and its tasks point at real lessons", () => 
   assert.equal(new Set(dnsProject.tasks.map((task) => task.id)).size, dnsProject.tasks.length);
   for (const task of dnsProject.tasks) assert.ok(task.lesson >= 1 && task.lesson <= 5, task.id);
   assert.equal(findNetworkProject("network-engineering", "ipv4-addressing", "fix-name-resolution-for-an-office"), null);
+});
+
 // ---------------------------------------------------------------- module 10: DHCP lab
 
 const dhcpProject = findNetworkProject("network-engineering", "dhcp", "get-a-new-floor-its-addresses")!;
