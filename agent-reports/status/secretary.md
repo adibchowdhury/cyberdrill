@@ -1,7 +1,6 @@
-# [secretary] finished
-started: 2026-12-17T10:04:25Z
-updated: 2026-12-17T10:04:25Z
-finished: 2026-12-17T10:04:25Z
-task: No risky PR ready to merge; to-do refreshed
+# [secretary] working
+started: 2026-12-17T11:03:32Z
+updated: 2026-12-17T11:03:32Z
+task: Checking risky PRs and triaging the owner's to-do
 
-- 2026-12-17T10:04:25Z Run complete
+- 2026-12-17T11:03:32Z Started the run
