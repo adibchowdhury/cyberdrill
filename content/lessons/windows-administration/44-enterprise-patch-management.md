@@ -200,7 +200,7 @@ Patching is only finished when you can show it. **Compliance** is the share of m
 
 ```powershell
 $wsus = Get-WsusServer -Name HQ-UPD01 -PortNumber 8530
-Get-WsusComputer -UpdateServer $wsus -ComputerUpdateStatus FailedOrNeeded -IncludeRelatedComputers |
+Get-WsusComputer -UpdateServer $wsus -ComputerUpdateStatus FailedOrNeeded |
   Select-Object FullDomainName, LastReportedStatusTime |
   Sort-Object LastReportedStatusTime
 ```
