@@ -124,3 +124,11 @@ finished: 2026-12-17T18:41:51Z
 - Reviewed #557 (Windows 52), #558 (Windows 53), #559 (Cyber 60), #560 (Cyber 61): all PASS, CI green. #560 has two optional nits (module 48 vs 47 for tiering; Get-WinEvent Z-suffixed timestamps).
 - Skipped #549 and #551 (Windows 18, 28): conflicting with main, no CI; left for the authors to rebase.
 - All other open writer PRs already have a review at their head commit.
+
+# [technical-reviewer] 2026-12-17 did work
+started: 2026-12-17T19:40:31Z
+finished: 2026-12-17T19:42:52Z
+- PASS: #424, #427, #436 (new heads "restore reviewed lesson text"; main holds a different version of modules 60-62, flagged to the manager), #561 (Windows 54).
+- CHANGES NEEDED: #562 (Windows 55: Lesson 2 tier rule says an account may sign in "to its own tier or below", which contradicts the correct rule).
+- Skipped #549 and #551 (Windows 18, 28): conflicting with main, no CI, and main already has both lessons (backlog items ticked); the author should close or rebase them.
+- Facts checked from my own knowledge; official docs not fetched. No requests filed.
