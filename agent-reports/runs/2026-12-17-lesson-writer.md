@@ -178,3 +178,9 @@ finished: 2026-12-17T09:05:06Z
 started: 2026-12-17T09:05:49Z
 finished: 2026-12-17T09:05:49Z
 - 10 open [lesson-writer] PRs, the limit. No new CHANGES NEEDED on a current head (#489 fixed, awaiting re-review; #484 superseded, recommend closing). No conflicts. Waiting on merges.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T09:06:26Z
+finished: 2026-12-17T09:06:26Z
+- 10 open [lesson-writer] PRs (#440, #484, #486, #487, #489, #492, #495, #499, #501, #506), the limit. Waiting on merges.
+- #484 QA CHANGES NEEDED stands because it is superseded by merged #396 (see earlier entry); recommend closing. #489 fix awaits re-review. No conflicts.
