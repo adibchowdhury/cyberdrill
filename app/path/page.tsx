@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
-import { academySignedIn } from "@/lib/academy/access";
+import { getViewer } from "@/lib/access";
 import { PathLanding } from "@/components/path/path-landing";
+import { PATH_INTRO_COOKIE } from "@/lib/path/intro";
 import { pageMeta } from "@/lib/site";
-import { PathOverview } from "@/components/path/path-overview";
 
 export const metadata: Metadata = {
   ...pageMeta("Learning paths", "Choose your direction. Build the skills. Advance your career."),
@@ -21,6 +22,6 @@ export default function PathPage() {
 }
 
 async function PathGate() {
-  if (await academySignedIn()) return <PathOverview />;
-  return <PathLanding />;
+  const [viewer, jar] = await Promise.all([getViewer(), cookies()]);
+  return <PathLanding signedIn={viewer.signedIn} pro={viewer.pro} intro={!jar.has(PATH_INTRO_COOKIE)} />;
 }

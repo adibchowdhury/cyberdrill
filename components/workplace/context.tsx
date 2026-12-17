@@ -199,6 +199,48 @@ export function WorkplaceProvider({ children }: { children: ReactNode }) {
   return <WorkplaceContext.Provider value={value}>{children}</WorkplaceContext.Provider>;
 }
 
+const noop = () => {};
+
+/**
+ * A fixed, non-interactive view of the workplace for scripted scenes (the /path intro):
+ * the data center is the active room and only the open rack can change.
+ */
+export function WorkplaceStageProvider({ openRackId, quality, children }: { openRackId: string | null; quality: "high" | "low"; children: ReactNode }) {
+  const env = resolveEnvironment(null);
+  const room = env.config.rooms.find((item) => item.id === "datacenter") ?? null;
+  const value: WorkplaceState = {
+    env,
+    level: "room",
+    room,
+    device: null,
+    openRackId,
+    hover: null,
+    highlightedLinkId: null,
+    coverOn: false,
+    facing: "front",
+    topology: false,
+    quality,
+    reduced: false,
+    command: null,
+    commandId: 0,
+    setHover: noop,
+    setQuality: noop,
+    toggleTopology: noop,
+    toggleCover: noop,
+    toggleFacing: noop,
+    highlightPort: noop,
+    enterWorkplace: noop,
+    enterRoom: noop,
+    enterDevice: noop,
+    activateDevice: noop,
+    activateRack: noop,
+    closeRack: noop,
+    goBack: noop,
+    issue: noop,
+  };
+  return <WorkplaceContext.Provider value={value}>{children}</WorkplaceContext.Provider>;
+}
+
 export function useWorkplace() {
   const value = useContext(WorkplaceContext);
   if (!value) throw new Error("Workplace controls are unavailable.");

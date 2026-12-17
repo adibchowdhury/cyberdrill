@@ -310,40 +310,21 @@ html {
   }
 }
 
-.path-hero {
-  position: relative;
-  overflow: hidden;
+@media (prefers-reduced-motion: reduce) {
+  .path-intro {
+    display: none;
+  }
 }
 
-.path-hero .hero-glow-primary {
-  top: -45%;
-  left: -8%;
-  width: 24rem;
-  height: 24rem;
-  opacity: 0.42;
+.path-boot-line {
+  animation: path-boot-line 260ms ease-out both;
 }
 
-.path-hero .hero-glow-secondary {
-  top: -60%;
-  right: 0;
-  width: 22rem;
-  height: 22rem;
-  opacity: 0.34;
-}
-
-.path-hero .hero-noise {
-  opacity: 0.12;
-}
-
-.path-hero-grid {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, rgb(244 244 245 / 0.16) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(244 244 245 / 0.16) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse at 28% 40%, #000 8%, transparent 72%);
+@keyframes path-boot-line {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 .path-card-frame {
