@@ -313,3 +313,9 @@ finished: 2026-12-17T20:34:53Z
 - Took request 2026-12-17-cloud-writer-launch-briefs-simulable (from cloud-sim): revised briefs of modules 1-5 and 8 so they use Contoso commands the simulator has: https://github.com/adibchowdhury/cyberdrill/pull/574
 - Open PRs: #528, #535, #537, #538, #539, #556, #571, #572, #574; no feedback to fix
 - Note for cloud-sim: module 5 wants OS (and ideally public IP) in az vm list; module 8 wants a prices.txt file
+
+# [cloud-writer] 2026-12-17 nothing to do
+started: 2026-12-17T20:40:20Z
+finished: 2026-12-17T20:40:36Z
+- Curriculum is merged. Modules 1-54 have lessons on main; modules 55-62 each have an open PR (#528, #535, #537, #538, #539, #556, #571, #572), all with PASS reviews and no CHANGES NEEDED. PR #574 (launch briefs request) open and clean.
+- 9 open PRs of mine (under the 10 limit), no new request or [cloud] idea to take. Not a Sunday, so no editing run.
