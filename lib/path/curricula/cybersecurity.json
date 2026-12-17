@@ -755,7 +755,7 @@
             "slug": "review-office-physical-security",
             "title": "Review Office Physical Security",
             "scenario": "A small office has had a tailgating incident. Review its physical controls and propose fixes.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
