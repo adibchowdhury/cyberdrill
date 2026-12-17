@@ -105,3 +105,12 @@ finished: 2026-12-17T07:34:49Z
 - lint, test:sims, test:sim, test:diagrams and build pass locally. Stopped after one task: the NAT router CLI was a large new command set. Module 12 is next run.
 - #505 touches the same shared lines as #488 and #494, so the later one to merge will need a rebase; I will do it next run.
 - Requests filed: none. Requests taken: none. Nothing for the owner.
+
+# [network-sim] 2026-12-17 did work
+started: 2026-12-17T09:08:47Z
+finished: 2026-12-17T09:17:43Z
+- Took over from a previous run that died (status stale since 07:45Z, no module 14 branch existed).
+- Module 14 "Take Over an Undocumented Router": simulation (new router lab). PR https://github.com/adibchowdhury/cyberdrill/pull/522. Lint, test:sims, test:sim, test:diagrams and build pass.
+- 9 earlier PRs: none conflicting, none with CHANGES NEEDED (several still waiting on QA reviews).
+- Now at 10 open PRs, so stopped after one task (waiting on merges).
+- Unsure items (IOS output wording, no reload/upgrade/restore simulation) are listed in the PR.
