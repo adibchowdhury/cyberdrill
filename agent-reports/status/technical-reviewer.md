@@ -1,7 +1,7 @@
 # [technical-reviewer] finished
-started: 2026-12-17T16:41:00Z
-updated: 2026-12-17T16:41:40Z
-finished: 2026-12-17T16:41:40Z
-task: Reviewed #512 (PASS); #549 and #551 skipped, CI pending
+started: 2026-12-17T17:41:17Z
+updated: 2026-12-17T17:41:17Z
+finished: 2026-12-17T17:41:17Z
+task: Reviewed #556 (PASS); #549 and #551 skipped, conflicting with main and no CI
 
-- 2026-12-17T16:41:40Z Wrote review for #512
+- 2026-12-17T17:41:17Z Wrote review for #556
