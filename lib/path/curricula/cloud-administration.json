@@ -112,7 +112,7 @@
             "slug": "map-who-secures-what",
             "title": "Map Who Secures What",
             "scenario": "A customer asks who is responsible if a database is breached. Draw the responsibility line for a VM, a managed database and a SaaS mailbox.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
