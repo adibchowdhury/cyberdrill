@@ -1,7 +1,6 @@
-# [lesson-writer] finished
-started: 2026-12-17T07:43:23Z
-updated: 2026-12-17T07:43:23Z
-finished: 2026-12-17T07:43:23Z
-task: Waiting on merges (10 open PRs)
+# [lesson-writer] working
+started: 2026-12-17T09:04:02Z
+updated: 2026-12-17T09:04:02Z
+task: Fixing review feedback on PR #489 (Module 44) and PR #484 (Module 28)
 
-- 2026-12-17T07:43:23Z 10 open lesson-writer PRs (limit); no current CHANGES NEEDED. Nothing to do.
+- 2026-12-17T09:04:02Z Started the run; 10 open PRs, two with CHANGES NEEDED
