@@ -384,3 +384,8 @@ started: 2026-12-17T11:10:41Z
 finished: 2026-12-17T11:10:58Z
 - Waiting on merges: 10 open [lesson-writer] PRs, all clean against main. All have PASS reviews except #484 (QA CHANGES NEEDED: it rewrites module 28 already merged by #396; its description already says SUPERSEDED, do not merge). No pull request opened.
 - For the manager/owner: #484 can be closed; agents may not close it.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T11:11:30Z
+finished: 2026-12-17T11:11:30Z
+- Still 10 open lesson-writer PRs (#532 #506 #501 #499 #495 #492 #489 #487 #486 #484), the limit. Only CHANGES NEEDED is QA on #484, superseded by merged #396. Nothing to fix; waiting on merges.
