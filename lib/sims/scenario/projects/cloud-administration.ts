@@ -328,4 +328,157 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "cloud-accounts-tenants-and-subscriptions",
+    slug: "set-up-the-first-subscriptions",
+    ticket: {
+      id: "REQ-3003",
+      title: "Set Up the First Subscriptions",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "We are starting in the cloud. How many subscriptions should we have, and how do we stop one person owning everything? Please settle the layout and the first-day security steps so I can approve them before anyone builds anything.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the proposed layout and the role assignment listing.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Starting in the cloud\n\nHi,\nWe already use Microsoft 365 for email. Next month we want to run the company website and a stock-control app on Azure, and developers will build a new version of both. I want production kept safe from developer mistakes, rules like approved regions applied once rather than by hand, and the first administrator account protected. Our finance team wants to see what each environment costs.\nThanks, Marcus",
+      },
+      {
+        id: "layout",
+        title: "Proposed layout from the first draft",
+        kind: "table",
+        body:
+          "Item | Detail\nTenant | The company's existing Microsoft Entra tenant (from Microsoft 365)\nSubscriptions | sub-everything (production and development together)\nDeveloper access | Contributor on sub-everything\nPolicy | Applied by hand on each resource",
+      },
+      {
+        id: "roles",
+        title: "Role assignments on the subscription",
+        kind: "log",
+        body:
+          "$ az role assignment list --scope \"/subscriptions/<subscription-id>\" --output table\n\nPrincipal              Role           Scope\n---------------------  -------------  -------------------------\nowner@example.com      Owner          /subscriptions/<id>\ndev-team               Contributor    /subscriptions/<id>\nex-contractor          Contributor    /subscriptions/<id>",
+      },
+    ],
+    parts: [
+      {
+        id: "tenant",
+        kind: "single",
+        lesson: 1,
+        prompt: "The company already uses Microsoft 365. What should the new Azure subscription do about the tenant?",
+        options: [
+          { id: "a", label: "Attach to the existing tenant, so staff sign in with the accounts they already have." },
+          { id: "b", label: "Create a new tenant for the Azure project, so it is kept separate." },
+          { id: "c", label: "Skip the tenant: a subscription does not need one." },
+          { id: "d", label: "Use one tenant per developer." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a company that already uses Microsoft 365 already has a tenant, and its Azure subscription attaches to that same tenant. Creating a new tenant per project splits identities and adds admin work.",
+      },
+      {
+        id: "terms",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match each thing to where it lives in Azure.",
+        columns: ["Thing", "Lives in"],
+        rows: [
+          { id: "users", label: "The company's user accounts and groups", cells: [{ id: "users", column: "Lives in" }] },
+          { id: "vms", label: "A virtual machine and its bill", cells: [{ id: "vms", column: "Lives in" }] },
+          { id: "policy", label: "A rule applied to many subscriptions at once", cells: [{ id: "policy", column: "Lives in" }] },
+        ],
+        options: [
+          { id: "tenant", label: "The tenant (Microsoft Entra ID)" },
+          { id: "sub", label: "A subscription" },
+          { id: "mg", label: "A management group" },
+        ],
+        answer: { users: "tenant", vms: "sub", policy: "mg" },
+        explanation:
+          "Lessons 1 and 2: the tenant holds identities, a subscription holds resources and is the billing unit, and a management group sits above subscriptions so policy and role assignments flow down to all of them.",
+      },
+      {
+        id: "split",
+        kind: "single",
+        lesson: 4,
+        prompt: "Look at the proposed layout. What is the main problem with one subscription for production and development together?",
+        options: [
+          { id: "a", label: "A developer mistake or a compromised developer credential can reach production, and the cost of each environment cannot be separated." },
+          { id: "b", label: "Azure allows only one resource per subscription." },
+          { id: "c", label: "A subscription cannot be billed." },
+          { id: "d", label: "There is no problem: more subscriptions only add cost." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: separate subscriptions limit the blast radius, let developers have broad rights in development and read-only rights in production, and give each environment its own bill.",
+      },
+      {
+        id: "reasons",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which reasons does Marcus's note give for splitting environments into separate subscriptions? Choose all that apply.",
+        options: [
+          { id: "blast", label: "Keep production safe from developer mistakes (blast radius and access control)" },
+          { id: "cost", label: "See what each environment costs (cost tracking)" },
+          { id: "tenants", label: "Give every environment its own tenant" },
+          { id: "faster", label: "Make virtual machines run faster" },
+        ],
+        answer: ["blast", "cost"],
+        explanation:
+          "Lesson 4: the benefits of separate subscriptions are blast radius, access control, cost tracking, service limits and compliance. They do not need extra tenants and do not change how fast resources run.",
+      },
+      {
+        id: "hierarchy",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the Azure hierarchy in order, from the top down.",
+        items: [
+          { id: "resources", label: "Resources" },
+          { id: "mg", label: "Management groups" },
+          { id: "rg", label: "Resource groups" },
+          { id: "sub", label: "Subscriptions" },
+        ],
+        answer: ["mg", "sub", "rg", "resources"],
+        explanation:
+          "Lesson 2: management groups contain subscriptions, which contain resource groups, which contain resources. Settings are inherited downwards.",
+      },
+      {
+        id: "mg",
+        kind: "single",
+        lesson: 2,
+        prompt: "Marcus wants the approved-regions rule applied once, to production. What is the best design?",
+        options: [
+          { id: "a", label: "Put the production subscriptions in a management group such as mg-prod and assign the Azure Policy there, so every subscription below inherits it." },
+          { id: "b", label: "Assign the policy by hand on every resource." },
+          { id: "c", label: "Assign broad roles at the root management group so everyone can fix it." },
+          { id: "d", label: "Build a deep hierarchy of six levels to be safe." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a policy assigned to a management group flows down to every subscription beneath it. Keep the hierarchy as flat as the organisation allows, and avoid broad roles at the root.",
+      },
+      {
+        id: "secure",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Looking at the role listing and Marcus's request, which first-day steps are right? Choose all that apply.",
+        options: [
+          { id: "mfa", label: "Require MFA for every administrator, including the first one" },
+          { id: "breakglass", label: "Create at least two cloud-only emergency access accounts, protect them and monitor their use" },
+          { id: "contractor", label: "Remove the former contractor's Contributor role, since it should not still be assigned" },
+          { id: "daily", label: "Use the Global Administrator account for daily work, because it is the most convenient" },
+          { id: "personal", label: "Register the account to one person's personal email so there is a single owner" },
+        ],
+        answer: ["mfa", "breakglass", "contractor"],
+        explanation:
+          "Lesson 5: require MFA for every administrator, keep at least two emergency access accounts, and give day-to-day admins the narrowest role that fits. Using Global Administrator daily or registering the account to one personal email are the mistakes the lesson warns about, and the role assignment list is how you spot leftover access.",
+      },
+    ],
+  },
 ];

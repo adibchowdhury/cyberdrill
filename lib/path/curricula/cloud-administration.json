@@ -196,7 +196,7 @@
             "slug": "set-up-the-first-subscriptions",
             "title": "Set Up the First Subscriptions",
             "scenario": "A new company needs separate production and development environments. Design the account hierarchy and protect the root identity.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
