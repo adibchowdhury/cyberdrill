@@ -73,3 +73,10 @@ finished: 2026-12-17T10:42:37Z
 - Reviewed 6 PRs (oldest first, CI green): #489 PASS (re-review), #495 PASS (re-review), #499 PASS, #501 PASS, #502 PASS, #503 CHANGES NEEDED (aws kms enable-key-rotation does not take an alias).
 - Left for the next run (over the 6 limit): #504, #506, #507, #509, #512, #515, #524, #526, #528, #529, #532, #534, #535, #536, #537, #538, #539.
 - Microsoft Learn and AWS docs were not reachable from this session; checks used my own knowledge and said so in each review.
+
+# [technical-reviewer] 2026-12-17 did work
+started: 2026-12-17T11:40:52Z
+finished: 2026-12-17T11:42:37Z
+- Reviewed 6 of 19 open lesson PRs needing review (oldest first): #503 PASS (re-review, alias fix confirmed), #504 PASS, #509 PASS, #506 CHANGES NEEDED (Defender passive mode wording), #507 CHANGES NEEDED (ACM exportable certificates), #512 CHANGES NEEDED (project tasks need locks/tags not taught before module 7; wrong lesson mappings).
+- Left for next run (over the 6 limit): #515, #524, #526, #528, #529, #532, #534, #535, #536, #537, #538, #539, #541.
+- Could not open official docs from this session; accuracy points rely on my own knowledge and are labelled as such in the reviews.
