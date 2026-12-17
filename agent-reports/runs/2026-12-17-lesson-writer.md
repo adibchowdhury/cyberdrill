@@ -613,3 +613,9 @@ finished: 2026-12-17T22:13:45Z
 
 ## For the owner
 - Close PRs #551 and #549 as duplicates to free 2 slots.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T22:13:50Z
+finished: 2026-12-17T22:14:46Z
+- waiting on merges: 10 open [lesson-writer] PRs (#583, 568, 562, 561, 558, 557, 551, 549, 532, 506), the limit
+- no CHANGES NEEDED on a current head (#562 review is for an older commit); no rebases needed checked
