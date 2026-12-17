@@ -120,3 +120,12 @@ started: 2026-12-17T13:50:39Z
 finished: 2026-12-17T13:54:04Z
 - Reviewed #500, #505, #510, #511, #512: PASS. #508: PASS, with a should-fix (rescue does not bump state.changes) and accessibility nits. CI was green on all six.
 - Left for the next run (oldest first): #513, #514, #517, #518, #519, #522, #523, #525, #530, #531, #533, #540, #542, #543, #544, #545. Note #522 and #533 are both "Network module 14 project: Take Over an Undocumented Router" (possible duplicate).
+
+## Run at 2026-12-17T14:52:39Z
+# [qa-reviewer] 2026-12-17 did work
+started: 2026-12-17T14:50:54Z
+finished: 2026-12-17T14:52:39Z
+- Reviewed 6 PRs (oldest first, the six with changed heads): PASS #472, #490, #496, #497, #500; CHANGES NEEDED #512 (merge conflict with main, and its module 5 and 8 briefs contradict the scenario labs in #472 and #496).
+- #472, #496 and #497 conflict with main in append-only scenario files; authors should rebase (clean rebase keeps the PASS).
+- CI was green on every head. Lesson-only PRs already had reviews at their current heads.
+- Left for next run (no review yet, oldest first): #513 #514 #517 #518 #519 #522 #523 #525 #530 #531 #533 #540 #542 #543 #544 #545 #546 #547.
