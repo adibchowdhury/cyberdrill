@@ -281,7 +281,7 @@
             "slug": "choose-a-region-for-a-new-app",
             "title": "Choose a Region for a New App",
             "scenario": "A UK retailer is launching a web app. Choose a region and zone layout that meets latency, cost and data-residency needs.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
