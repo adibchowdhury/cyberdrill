@@ -1,1 +1,0 @@
-(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,44140,e=>{"use strict";var i=e.i(43476),t=e.i(18566),s=e.i(69298);e.s(["PathFrame",0,function({children:e}){let n=(0,t.usePathname)();return(0,s.W)(n)?(0,i.jsx)("div",{className:"fixed inset-0 z-50 overflow-hidden bg-[#071018]",children:e}):e}])}]);

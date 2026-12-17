@@ -1,3 +1,0 @@
-module.exports=[69454,a=>{"use strict";var b=a.i(7997),c=a.i(82977);a.s(["default",0,function({children:a}){return(0,b.jsx)(c.PathFrame,{children:a})}])},77899,function(a){a.n(a.i(69454))},3100,a=>{"use strict";let b=(0,a.i(11857).registerClientReference)(function(){throw Error("Attempted to call PathFrame() from the server but PathFrame is on the client. It's not possible to invoke a client function from the server, it can only be rendered as a Component or passed to props of a Client Component.")},"[project]/components/path/path-frame.tsx","PathFrame");a.s(["PathFrame",0,b])},82977,a=>{"use strict";var b=a.i(3100);a.n(b)}];
-
-//# sourceMappingURL=_0fihd6-eyj2nh._.js.map

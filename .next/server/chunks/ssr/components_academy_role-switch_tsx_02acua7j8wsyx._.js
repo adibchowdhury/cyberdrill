@@ -1,3 +1,0 @@
-module.exports=[2837,a=>{"use strict";let b=(0,a.i(11857).registerClientReference)(function(){throw Error("Attempted to call RoleSwitch() from the server but RoleSwitch is on the client. It's not possible to invoke a client function from the server, it can only be rendered as a Component or passed to props of a Client Component.")},"[project]/components/academy/role-switch.tsx","RoleSwitch");a.s(["RoleSwitch",0,b])},27806,a=>{"use strict";var b=a.i(2837);a.n(b)}];
-
-//# sourceMappingURL=components_academy_role-switch_tsx_02acua7j8wsyx._.js.map

@@ -1,0 +1,5 @@
+# Only report files belong on this branch. Build output and packages must never be committed here.
+/*
+!/.gitignore
+!/agent-reports/
+!/vercel.json

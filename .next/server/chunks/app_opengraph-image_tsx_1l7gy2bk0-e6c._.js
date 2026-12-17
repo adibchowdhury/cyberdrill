@@ -1,3 +1,0 @@
-module.exports=[59141,e=>{"use strict";let t="Master IT and cybersecurity through interactive lessons, hands-on simulations, and real-world projects.";var r=e.i(26331);let n=r.z,i=r.Q;e.s(["alt",0,"CyberDrill: learn IT and cybersecurity","contentType",0,i,"default",0,function(){return(0,r.G)({eyebrow:"IT and cybersecurity training",title:"Learn IT and cybersecurity by doing the work",subtitle:t.length>110?void 0:t})},"size",0,n],59141)}];
-
-//# sourceMappingURL=app_opengraph-image_tsx_1l7gy2bk0-e6c._.js.map
