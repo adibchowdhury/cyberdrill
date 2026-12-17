@@ -1,7 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-17T23:28:34Z
-updated: 2026-12-17T23:32:58Z
-finished: 2026-12-17T23:32:58Z
-task: Rebased #585; opened #593 (module 26)
+# [cyber-sim] working
+started: 2026-12-17T23:33:18Z
+updated: 2026-12-17T23:33:18Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T23:32:58Z Rebased #585, opened #593
+- 2026-12-17T23:33:18Z Started the run
