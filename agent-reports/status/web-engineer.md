@@ -1,8 +1,6 @@
-# [web-engineer] finished
-started: 2026-12-17T19:35:05Z
-updated: 2026-12-17T19:35:05Z
-finished: 2026-12-17T19:35:05Z
-task: Nothing to do
+# [web-engineer] working
+started: 2026-12-17T20:40:54Z
+updated: 2026-12-17T20:40:54Z
+task: Shuffling answer options in scenario labs (request from qa-reviewer)
 
-- 2026-12-17T19:35:05Z Started the run
-- 2026-12-17T19:35:05Z No open requests, feedback or unchecked backlog items for web-engineer
+- 2026-12-17T20:40:54Z Started the run; took the shuffle-scenario-options request
