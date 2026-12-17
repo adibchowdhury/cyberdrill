@@ -682,4 +682,205 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "networking-and-linux-essentials-for-cloud",
+    slug: "connect-to-a-new-server",
+    ticket: {
+      id: "INC-3005",
+      title: "Connect to a New Server",
+      priority: "Normal",
+      from: "Jamal Okafor, Developer",
+      request:
+        "I created a server in the cloud but I cannot get on it. I have an IP address and nothing else. What do I do? Please work out the address, port and tool I need, and tell me how to connect.",
+      requirements: [
+        "Explain public and private addresses.",
+        "Pick SSH or RDP correctly.",
+        "Name the port the firewall must allow.",
+        "Give a working connection example.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Jamal's message",
+        kind: "email",
+        body:
+          "Subject: Cannot get on my new server\n\nHi,\nI built vm-web-1 in the portal this morning from the Ubuntu image. The portal shows me an address, 10.0.1.4, so I tried to connect to that from my home laptop and it just times out. I also tried remote desktop and it would not open. I am working from home, so I am not on the office network.\nThanks, Jamal",
+      },
+      {
+        id: "show",
+        title: "Output of az vm show for vm-web-1",
+        kind: "log",
+        body:
+          '{\n  "name": "vm-web-1",\n  "location": "uksouth",\n  "osProfile": { "adminUsername": "azureuser", "linuxConfiguration": { "disablePasswordAuthentication": true } },\n  "storageProfile": { "imageReference": { "offer": "UbuntuServer" } },\n  "privateIps": "10.0.1.4",\n  "publicIps": "203.0.113.25"\n}',
+      },
+      {
+        id: "nsg",
+        title: "Network security group rules for vm-web-1",
+        kind: "table",
+        body:
+          "Priority | Name | Port | Source | Action\n100 | allow-https | 443 | Any | Allow\n65000 | AllowVnetInBound | Any | Virtual network | Allow\n65500 | DenyAllInBound | Any | Any | Deny",
+      },
+      {
+        id: "office",
+        title: "Jamal's home address",
+        kind: "note",
+        body: "Jamal's home connection has the fixed public address 198.51.100.7. (A documentation address, used here as an example.)",
+      },
+    ],
+    parts: [
+      {
+        id: "address",
+        kind: "single",
+        lesson: 1,
+        prompt: "Jamal tried 10.0.1.4 from his laptop at home. Why does it time out, and which address should he use?",
+        options: [
+          { id: "a", label: "10.0.1.4 is a private address that only works inside the virtual network. From home he needs the public address, 203.0.113.25." },
+          { id: "b", label: "10.0.1.4 is a public address, but the server is switched off." },
+          { id: "c", label: "10.0.1.4 is correct; he only needs a faster internet connection." },
+          { id: "d", label: "He should use 0.0.0.0, which reaches any server." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: 10.0.0.0/8 is a private range, so 10.0.1.4 is only reachable from inside the network. A public address, or a managed route such as Azure Bastion, is needed from outside.",
+      },
+      {
+        id: "private-ranges",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which of these addresses are private? Choose all that apply.",
+        options: [
+          { id: "ten", label: "10.0.1.4" },
+          { id: "oneseven", label: "172.16.5.20" },
+          { id: "onenine", label: "192.168.1.10" },
+          { id: "pub", label: "203.0.113.25" },
+        ],
+        answer: ["ten", "oneseven", "onenine"],
+        explanation:
+          "Lesson 1: the private ranges are 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16. The server's public address is the one outside all three.",
+      },
+      {
+        id: "tool",
+        kind: "single",
+        lesson: 3,
+        prompt: "The server was built from the Ubuntu image. Which tool should Jamal use to log on?",
+        options: [
+          { id: "ssh", label: "SSH, for an encrypted command-line session on a Linux server" },
+          { id: "rdp", label: "RDP, for a graphical desktop" },
+          { id: "dns", label: "DNS, which logs you on by name" },
+          { id: "either", label: "Either one, they are the same on any server" },
+        ],
+        answer: "ssh",
+        explanation:
+          "Lesson 3: a Linux server is reached with SSH and a Windows server with RDP. Using RDP is why his second attempt would not open.",
+      },
+      {
+        id: "port",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which TCP port must the cloud firewall allow for that tool?",
+        options: [
+          { id: "22", label: "22" },
+          { id: "3389", label: "3389" },
+          { id: "443", label: "443" },
+          { id: "53", label: "53" },
+        ],
+        answer: "22",
+        explanation:
+          "Lesson 3: SSH uses TCP port 22 and RDP uses 3389. Port 443 (HTTPS) is already allowed in the rules, which is why the website might work while SSH does not.",
+      },
+      {
+        id: "rule",
+        kind: "single",
+        lesson: 1,
+        prompt: "Jamal's rules have no allow for port 22, so the default deny blocks it. Which new rule is best?",
+        options: [
+          { id: "a", label: "Allow TCP 22 from 198.51.100.7/32, his address only" },
+          { id: "b", label: "Allow TCP 22 from 0.0.0.0/0, the whole internet" },
+          { id: "c", label: "Allow all ports from Any, to be safe" },
+          { id: "d", label: "Allow TCP 3389 from 198.51.100.7/32" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1 and lesson 3: open the port that is needed, to the one address that needs it. Opening 22 to 0.0.0.0/0 invites constant automated attacks, and 3389 is the wrong port for SSH. A /32 is exactly one address.",
+      },
+      {
+        id: "dns",
+        kind: "single",
+        lesson: 2,
+        prompt: "Later the team adds an A record, www.example.com, pointing at 203.0.113.25. What does that record do?",
+        options: [
+          { id: "a", label: "It maps the name to that IPv4 address, so people can use the name instead of the number." },
+          { id: "b", label: "It makes the name an alias of another name." },
+          { id: "c", label: "It says where email for the domain goes." },
+          { id: "d", label: "It opens port 22 on the server." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: an A record maps a name to an IPv4 address. A CNAME is the alias and an MX record is for mail. A DNS record never changes firewall rules.",
+      },
+      {
+        id: "json",
+        kind: "single",
+        lesson: 5,
+        prompt: "In the az vm show output, which value is the user name Jamal logs on as?",
+        options: [
+          { id: "a", label: "azureuser, the adminUsername inside osProfile" },
+          { id: "b", label: "vm-web-1, the name of the server" },
+          { id: "c", label: "uksouth, the location" },
+          { id: "d", label: "UbuntuServer, the offer" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: values sit inside objects, so you read osProfile and then adminUsername. Lesson 3 adds that the user name depends on the image, and the wrong one is a common cause of a refused login.",
+      },
+      {
+        id: "command",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which command is the correct connection example to put in the guide? Jamal has a key at ~/.ssh/cloud-lab.",
+        options: [
+          { id: "a", label: "ssh -i ~/.ssh/cloud-lab azureuser@203.0.113.25" },
+          { id: "b", label: "ssh -i ~/.ssh/cloud-lab azureuser@10.0.1.4" },
+          { id: "c", label: "mstsc /v:203.0.113.25" },
+          { id: "d", label: "ssh azureuser@198.51.100.7" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: the private key stays with Jamal, the user name comes from the image, and the address must be the public one. The private address and RDP's mstsc do not fit, and 198.51.100.7 is Jamal's own address, not the server's.",
+      },
+      {
+        id: "test",
+        kind: "single",
+        lesson: 3,
+        prompt: "After the new rule, Jamal runs Test-NetConnection -ComputerName 203.0.113.25 -Port 22 and sees TcpTestSucceeded: False. What should he check next?",
+        options: [
+          { id: "a", label: "The firewall rule, the server's public address and whether the server is running" },
+          { id: "b", label: "His SSH key and user name" },
+          { id: "c", label: "The JSON formatting of the output" },
+          { id: "d", label: "Nothing; False means the connection worked" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: False means the port does not answer at all, so look at the firewall (in the cloud group and on the server), the address and whether the server is running. Only when it is True do the user name and key come into play.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps of the connection guide in a sensible order.",
+        items: [
+          { id: "login", label: "Connect with ssh -i, the key, the user name and the public address" },
+          { id: "os", label: "Check the operating system to choose SSH or RDP" },
+          { id: "port", label: "Test that the port answers" },
+          { id: "addr", label: "Find the server's public address" },
+          { id: "rule", label: "Allow the port in the cloud firewall from his address only" },
+        ],
+        answer: ["os", "addr", "rule", "port", "login"],
+        explanation:
+          "Lesson 3: the first thing to check is the operating system, which gives the tool and the port. Then find the address, open that port narrowly, test it, and only then log on.",
+      },
+    ],
+  },
 ];
