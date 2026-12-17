@@ -1,7 +1,6 @@
-# [linux-writer] finished
-started: 2026-12-17T04:39:14Z
-updated: 2026-12-17T04:39:14Z
-finished: 2026-12-17T04:39:14Z
-task: Waiting on merges (10 open PRs)
+# [linux-writer] working
+started: 2026-12-17T07:10:55Z
+updated: 2026-12-17T07:10:55Z
+task: Fixing technical review feedback on PRs #431, #445, #451
 
-- 2026-12-17T04:39:14Z 10 open linux-writer PRs, no CHANGES NEEDED on current heads; nothing to do
+- 2026-12-17T07:10:55Z Started the run
