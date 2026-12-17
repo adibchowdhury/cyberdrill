@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-17T23:14:10Z
-updated: 2026-12-17T23:23:32Z
-finished: 2026-12-17T23:23:32Z
-task: Linux module 11 project opened as PR #590; module 12 waits on it (no stacking)
+# [linux-sim] working
+started: 2026-12-17T23:23:56Z
+updated: 2026-12-17T23:23:56Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T23:23:32Z Built module 11 project, tests and lint/build pass; opened #590
+- 2026-12-17T23:23:56Z Started the run
