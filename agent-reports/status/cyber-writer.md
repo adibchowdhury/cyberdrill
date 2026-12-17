@@ -1,7 +1,7 @@
-# [cyber-writer] finished
-started: 2026-12-17T17:20:48Z
-updated: 2026-12-17T17:20:48Z
-finished: 2026-12-17T17:20:48Z
-task: Waiting on merges (10 open PRs)
+# [cyber-writer] working
+started: 2026-12-17T18:21:04Z
+updated: 2026-12-17T18:21:04Z
+task: Writing Cybersecurity module 60: Business Continuity and Disaster Recovery
 
-- 2026-12-17T17:20:48Z At the open PR limit (#491, #493, #498, #504, #509, #524, #526, #529, #534, #536); no new feedback. Technical and QA reviews pass on current heads (#498 and #504 QA notes were description-only, already addressed); no security review files exist yet for any of them.
+- 2026-12-17T18:21:04Z Started the run; 8 open PRs, no real feedback (QA notes on #498/#504 were description-only, already fixed)
+- 2026-12-17T18:21:04Z Picked module: "Business Continuity and Disaster Recovery"
