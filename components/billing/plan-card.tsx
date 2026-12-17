@@ -1,31 +1,14 @@
 import Link from "next/link";
 import { ManageBillingButton } from "@/components/billing/manage-billing-button";
+import { planDetail } from "@/lib/billing/plan";
 import type { AccountSubscription } from "@/lib/billing/subscription";
 
 const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
-function dateLabel(iso: string | null) {
-  if (!iso) return null;
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
-}
-
 /** The learner's plan on the dashboard, with the way to manage or start a subscription. */
 export function PlanCard({ pro, subscription }: { pro: boolean; subscription: AccountSubscription | null }) {
-  const until = dateLabel(subscription?.currentPeriodEnd ?? null);
-  let detail: string;
-  if (subscription?.pro && subscription.status === "past_due") {
-    detail = "Your last payment did not go through. Update your card in billing to keep Pro.";
-  } else if (subscription?.pro && subscription.cancelAtPeriodEnd) {
-    detail = until ? `Cancelled. Pro stays on until ${until}, then your account returns to the free plan.` : "Cancelled. Pro stays on until the end of the period you paid for.";
-  } else if (subscription?.pro) {
-    detail = until ? `Renews automatically on ${until}.` : "Renews automatically until you cancel.";
-  } else if (pro) {
-    detail = "Pro access is turned on for this account.";
-  } else {
-    detail = "Phase 1 of every path is free. Pro unlocks every phase and the Interview Academy.";
-  }
+  const detail = planDetail(pro, subscription);
 
   return (
     <section aria-label="Your plan" className="mt-8 flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
