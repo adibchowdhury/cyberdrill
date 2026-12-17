@@ -176,4 +176,148 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "build-a-linux-lab",
+    slug: "stand-up-a-training-lab-vm",
+    ticket: {
+      id: "REQ-3002",
+      title: "Stand Up a Training Lab VM",
+      priority: "Normal",
+      from: "Tom Reyes, Service Desk Lead",
+      request:
+        "New hires need a disposable Linux machine to practise on. Build a training VM with Ubuntu Server, fully updated, with a named admin account and a clean snapshot. Your colleague Sam started the build; please check the notes and finish it properly.",
+      requirements: [
+        "Use the evidence on this page: Tom's request, Sam's build log and the download folder listing.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "request",
+        title: "Tom's request",
+        kind: "email",
+        body:
+          "Subject: Training VM for new hires\n\nHi,\nEach new starter gets one lab VM on their own laptop. It should be Ubuntu Server LTS, 2 CPUs, 2 GB memory and 25 GB disk, patched, with a named administrator account (not a shared one) and a snapshot called clean-install they can return to. Laptops sit on the office Wi-Fi, where we may not add extra devices to the network.\nThanks, Tom",
+      },
+      {
+        id: "download",
+        title: "Sam's download folder",
+        kind: "log",
+        body:
+          "$ ls\nSHA256SUMS  SHA256SUMS.gpg  ubuntu-24.04.x-live-server-amd64.iso\n\n$ sha256sum -c SHA256SUMS --ignore-missing\nubuntu-24.04.x-live-server-amd64.iso: FAILED\nsha256sum: WARNING: 1 computed checksum did NOT match",
+      },
+      {
+        id: "buildlog",
+        title: "Sam's build log after first boot",
+        kind: "log",
+        body:
+          "$ whoami\nroot\n\n$ apt upgrade\nReading package lists... Done\n0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\n\n$ ls /var/run/reboot-required\n/var/run/reboot-required\n\n$ systemctl status ssh\nUnit ssh.service could not be found.",
+      },
+    ],
+    parts: [
+      {
+        id: "network",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "The laptops sit on the office Wi-Fi where extra devices may not be added to the network, and the VM only needs to reach the internet. Which virtual network mode should the lab VM use?",
+        options: [
+          { id: "a", label: "NAT. The VM can reach the internet but is hidden from the office network." },
+          { id: "b", label: "Bridged. The VM gets its own address on the office network." },
+          { id: "c", label: "Host-only. The VM can reach the laptop and nothing else, so it cannot download updates." },
+          { id: "d", label: "No networking at all." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: NAT lets the VM reach the internet while hiding it from your network, and bridged on a network where you may not add devices is a listed mistake. Host-only would block the updates the VM needs.",
+      },
+      {
+        id: "image",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Sam's check printed FAILED for the ISO. What should happen next?",
+        options: [
+          { id: "a", label: "Do not install from it. Download the ISO again from the official Ubuntu site over HTTPS and check it again." },
+          { id: "b", label: "Install anyway, because a failed check usually does not matter." },
+          { id: "c", label: "Compare only the first few characters of the hash and carry on if they match." },
+          { id: "d", label: "Take the checksum from the page of a mirror you found on a forum instead." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a different checksum means the file is corrupted or altered, and a bad ISO often fails halfway through the install. Download again from the official site and let sha256sum -c compare the whole value. A checksum must come from the vendor, not an untrusted page.",
+      },
+      {
+        id: "install",
+        kind: "table",
+        lesson: 3,
+        prompt:
+          "Match each installer setting to the value Tom's request and the lesson call for.",
+        columns: ["Value"],
+        rows: [
+          { id: "cpu", label: "Virtual CPUs", cells: [{ id: "cpu-v", column: "Value" }] },
+          { id: "mem", label: "Memory", cells: [{ id: "mem-v", column: "Value" }] },
+          { id: "disk", label: "Virtual disk", cells: [{ id: "disk-v", column: "Value" }] },
+          { id: "ssh", label: "OpenSSH server option", cells: [{ id: "ssh-v", column: "Value" }] },
+        ],
+        options: [
+          { id: "two", label: "2" },
+          { id: "twogb", label: "2 GB" },
+          { id: "twentyfive", label: "25 GB" },
+          { id: "ticked", label: "Ticked (install it)" },
+        ],
+        answer: { "cpu-v": "two", "mem-v": "twogb", "disk-v": "twentyfive", "ssh-v": "ticked" },
+        explanation:
+          "Lesson 3: a lab server gets 2 CPUs, 2 GB of memory and a 25 GB thin-provisioned disk, and you tick Install OpenSSH server so you can log in remotely, as real servers are managed.",
+      },
+      {
+        id: "problems",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Read Sam's build log. Select every problem you must fix.",
+        options: [
+          { id: "a", label: "Sam is working as root instead of a named administrator account using sudo." },
+          { id: "b", label: "apt upgrade ran without apt update first, so the package list was stale." },
+          { id: "c", label: "/var/run/reboot-required exists, so the server needs a reboot." },
+          { id: "d", label: "The SSH service is not installed, so it cannot be managed remotely." },
+          { id: "e", label: "The hostname is too short." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 4: work as a normal user with sudo, run apt update before upgrading, reboot when /var/run/reboot-required exists, and make sure the ssh service is present and running. Nothing in the log is wrong with the hostname.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps to patch the server in the right order.",
+        items: [
+          { id: "reboot", label: "sudo reboot" },
+          { id: "full", label: "sudo apt full-upgrade" },
+          { id: "update", label: "sudo apt update" },
+          { id: "check", label: "ls /var/run/reboot-required" },
+        ],
+        answer: ["update", "full", "check", "reboot"],
+        explanation:
+          "Lesson 4: apt update refreshes the package list, apt full-upgrade installs the updates, the reboot-required file says whether a new kernel or library needs a restart, and the reboot applies it.",
+      },
+      {
+        id: "snapshot",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "Tom wants each new starter to be able to return to a clean machine. Select every statement that is true about the clean-install snapshot.",
+        options: [
+          { id: "a", label: "Take it after the install, updates and SSH setup are finished and the VM is shut down, not before." },
+          { id: "b", label: "Reverting to it undoes everything done since it was taken." },
+          { id: "c", label: "It is a backup, so it protects the lab if the disk file is lost." },
+          { id: "d", label: "A clone made from the VM keeps the same hostname and SSH host keys until they are changed." },
+        ],
+        answer: ["a", "b", "d"],
+        explanation:
+          "Lesson 5: snapshot the finished, patched machine and name it clean-install; reverting undoes later changes. A snapshot is not a backup because it depends on the same disk file. A clone starts as an exact duplicate, so change its hostname and regenerate SSH host keys.",
+      },
+    ],
+  },
 ];
