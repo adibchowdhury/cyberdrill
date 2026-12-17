@@ -31,6 +31,23 @@ export function acceptSavedNetwork(value: unknown): MachineState | null {
     if (!Array.isArray(state.history["pc-a"]) || !Array.isArray(state.history["dns1"])) return null;
     return { ...state, lab: "dns", findings: {}, layersArp: [], addresses: {} };
   }
+  if (state.lab === "dhcp") {
+    const dhcp = state.dhcp;
+    if (!dhcp || typeof dhcp.authorized !== "boolean" || !Array.isArray(dhcp.scopes) || !Array.isArray(dhcp.leases)) return null;
+    if (!dhcp.helpers || typeof dhcp.helpers !== "object" || !Object.values(dhcp.helpers).every((list) => Array.isArray(list) && list.every((item) => typeof item === "string"))) return null;
+    if (!dhcp.session || !["user", "privileged", "config", "config-subif"].includes(dhcp.session.mode)) return null;
+    const options = dhcp.serverOptions;
+    if (!options || !Array.isArray(options.router) || !Array.isArray(options.dns) || typeof options.domain !== "string") return null;
+    for (const scope of dhcp.scopes) {
+      const text = [scope?.id, scope?.name, scope?.start, scope?.end, scope?.mask];
+      if (!scope || !text.every((item) => typeof item === "string") || typeof scope.leaseSeconds !== "number") return null;
+      if (!Array.isArray(scope.exclusions) || !Array.isArray(scope.reservations) || !scope.options || !Array.isArray(scope.options.router) || !Array.isArray(scope.options.dns) || typeof scope.options.domain !== "string") return null;
+    }
+    if (!dhcp.leases.every((item) => item && typeof item.ip === "string" && typeof item.scopeId === "string" && typeof item.mac === "string")) return null;
+    if (dhcp.client !== null && (!dhcp.client || typeof dhcp.client.ip !== "string" || !Array.isArray(dhcp.client.dns))) return null;
+    if (!["pc-f3", "dhcp1", "r1"].every((id) => Array.isArray(state.history[id]))) return null;
+    return { ...state, lab: "dhcp", findings: {}, layersArp: [], addresses: {} };
+  }
   if (!Array.isArray(state.history.sw1)) return null;
   const lab = state.lab === "layers" ? "layers" : "slow-flat";
   return { ...state, lab, addresses: {}, findings: state.findings && typeof state.findings === "object" ? state.findings : {}, layersArp: Array.isArray(state.layersArp) ? state.layersArp : [] };
