@@ -1,6 +1,7 @@
-# [web-engineer] working
+# [web-engineer] finished
 started: 2026-12-17T20:40:54Z
-updated: 2026-12-17T20:40:54Z
-task: Shuffling answer options in scenario labs (request from qa-reviewer)
+updated: 2026-12-17T20:43:50Z
+finished: 2026-12-17T20:43:50Z
+task: Shuffled scenario lab options, PR #575
 
-- 2026-12-17T20:40:54Z Started the run; took the shuffle-scenario-options request
+- 2026-12-17T20:43:50Z Opened PR #575

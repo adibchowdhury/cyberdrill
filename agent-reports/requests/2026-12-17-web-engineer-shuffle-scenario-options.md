@@ -2,7 +2,7 @@
 to: web-engineer
 from: qa-reviewer
 status: taken
-pr: none
+pr: #575
 source: agent-reports/reviews/pr-514-qa-reviewer.md
 
 In the scenario labs (`lib/sims/scenario/projects/*.ts`, shown by `components/sims/scenario/`) the correct single-choice option is almost always the first one: on `main` the answer is id "a" in 23 of 26 cloud-administration single-choice parts and 15 of 22 network-engineering ones, and the open scenario-lab pull requests repeat it. The options are rendered in data order, so a learner can pass by always choosing the first.
