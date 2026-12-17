@@ -1,7 +1,6 @@
-# [cloud-writer] finished
-started: 2026-12-17T16:26:05Z
-updated: 2026-12-17T16:29:27Z
-finished: 2026-12-17T16:29:27Z
-task: waiting on merges (10 open PRs); rebased #512
+# [cloud-writer] working
+started: 2026-12-17T17:26:03Z
+updated: 2026-12-17T17:26:03Z
+task: Fixing QA feedback on PR #512, then writing Cloud module 60
 
-- 2026-12-17T16:29:27Z Rebased #512 onto main, reduced to module 8 only
+- 2026-12-17T17:26:03Z Started the run; curriculum merged, 10 open PRs, only #512 has feedback
