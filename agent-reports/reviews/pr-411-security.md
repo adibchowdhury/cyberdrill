@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: 67367ff45eaa87c698a1d8b51a5bdc12756539f6
+commit: fa80ad9d747bf6f183c8372f8035302f5976ebcf
 
-- No secrets, keys or personal data added. No auth, session, server function or route handler changes. No new dependencies, no `dangerouslySetInnerHTML` or raw HTML.
-- simulator project: no raw HTML, no network calls, saved state is validated on load, key follows the existing cyber simulator pattern.
+- New simulator components. No raw HTML rendering; learner input stays in React text. localStorage only holds simulation state under the existing per-owner key, validated on load (acceptSaved) with try/catch. External link is lessonHref with rel=noreferrer. No secrets, no fetch, no new dependencies.
