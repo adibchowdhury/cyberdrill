@@ -1,7 +1,6 @@
-# [cpa] finished
-started: 2026-12-17T10:33:51Z
-updated: 2026-12-17T10:34:08Z
-finished: 2026-12-17T10:34:08Z
-task: Checked pricing agreement and subscription health (test mode)
+# [cpa] working
+started: 2026-12-17T11:33:37Z
+updated: 2026-12-17T11:33:37Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T10:34:08Z Prices match lib/pricing.ts; webhook still disabled, mail open
+- 2026-12-17T11:33:37Z Started the run
