@@ -118,3 +118,12 @@ finished: 2026-12-17T19:38:20Z
 - Unsure (licensed attorney): nothing new. I am an AI, not a licensed attorney.
 - Next audit area: third-party package licences.
 - No PR opened; no owner mail needed.
+
+# [legal-counsel] 2026-12-17 nothing to do
+started: 2026-12-17T20:38:00Z
+finished: 2026-12-17T20:38:33Z
+- No CHANGES NEEDED feedback; none of the 49 open agent PRs changes terms, privacy, pricing, sign-up, account, home-content, payment or migration files, so no legal review needed. No open request to me; all Legal counsel backlog items ticked.
+- Audit (third-party package licences, from package-lock.json, not a scanner run): nearly all packages are MIT, Apache-2.0, ISC, BSD, 0BSD, BlueOak or similar permissive. Copyleft-ish: LGPL-3.0 libvips binaries inside optional sharp platform packages (used by next/image; shipped as separate prebuilt libraries, which is the usual arrangement) and MPL-2.0 lightningcss and axe-core (dev-only, not shipped). CC-BY-4.0 caniuse-lite is data used at build time. One package, webgl-constants (pulled in by the 3D stack), declares no licence in the lockfile; I could not check its repository from here. Nothing to change in the repo.
+- Unsure (licensed attorney): whether LGPL libvips on the deployment platform needs any notice, and the licence of webgl-constants. Low risk, low priority.
+- Next audit area: Privacy and Terms re-read against any new account or data features.
+- I am an AI, not a licensed attorney. No PR opened; no owner mail needed.
