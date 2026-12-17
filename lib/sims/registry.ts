@@ -6,7 +6,7 @@ import { findCloudProject } from "@/lib/sims/cloud/projects";
 import { findSimProject } from "@/lib/sim/projects";
 import { LinuxServer } from "@/components/sims/linux/linux-server";
 import { findLinuxProject } from "@/lib/sims/linux/projects";
-import { findCyberProject } from "@/lib/sims/cyber/projects";
+import { hasCyberProject } from "@/lib/sims/cyber/projects";
 
 /** What the project page passes to a path's simulator. */
 export type SimulatorProps = {
@@ -45,7 +45,7 @@ const simulators: PathSimulator[] = [
   },
   {
     path: "cybersecurity",
-    hasProject: (phase, module, project) => findCyberProject("cybersecurity", phase, module, project) !== null,
+    hasProject: (phase, module, project) => hasCyberProject("cybersecurity", phase, module, project),
     Simulator: CyberSimulator,
   },
   {

@@ -348,7 +348,7 @@
             "slug": "check-a-file-download-is-genuine",
             "title": "Check a File Download Is Genuine",
             "scenario": "Staff download an installer from a vendor. Verify its hash and signature and explain how certificates make the download trustworthy.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

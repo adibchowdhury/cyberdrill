@@ -41,7 +41,7 @@ export function createMemoryStore(): CyberStore {
   };
 }
 
-function ownerId() {
+export function ownerId() {
   try {
     for (let index = 0; index < localStorage.length; index += 1) {
       const key = localStorage.key(index) ?? "";
