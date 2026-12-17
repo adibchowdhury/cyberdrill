@@ -1,7 +1,7 @@
-# [security] working
+# [security] finished
 started: 2026-12-17T22:47:07Z
-updated: 2026-12-17T22:47:54Z
-task: Reviewed 10 PRs (#504-#530); choosing next work
+updated: 2026-12-17T22:48:24Z
+finished: 2026-12-17T22:48:24Z
+task: Reviewed 10 PRs and the five post-merge checks
 
-- 2026-12-17T22:47:07Z Started the run; previous run's status was stale (working since 21:47Z), took over
-- 2026-12-17T22:47:54Z Wrote PASS reviews for #504 #506 #508 #510 #514 #518 #524 #526 #528 #530
+- 2026-12-17T22:48:24Z Reviews written for #504-#530 (all PASS); post-merge review of #405 #411 #451 #457 #459 done
