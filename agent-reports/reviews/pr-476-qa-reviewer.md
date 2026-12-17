@@ -1,5 +1,4 @@
-[qa-reviewer] verdict: CHANGES NEEDED
-commit: 9f0ca3e80950e3d48083c3021b381fbe3e5927a2
+[qa-reviewer] verdict: PASS
+commit: 670bccc6b73c08b98d2fae8f2f98a14a5147c5a0
 
-- `docs/agents/backlog.md`: the Privacy audit line is still `- [ ]` with `(done 2026-12-17)` appended. Change it to `- [x]` like the other done items, so the backlog shows it as finished.
-- CI passed on this commit; only `docs/agents/backlog.md` changed (backlog tick, no site code). Title, base `main`, branch name and description sections (Task, What changed, Unsure about) are in order. Branch merges cleanly.
+Backlog tick only (one line in `docs/agents/backlog.md`, box ticked with the date). The earlier problem (line said done but box unticked) is fixed. Rules fine: branch, title, base main, description with Task, What changed and Unsure about. CI succeeded. No code, page or diagram files changed. I did not check the Privacy audit claims themselves: that is for legal counsel and security.
