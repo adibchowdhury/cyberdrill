@@ -1,6 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: 712112d24270df7f14e0e3778466ff3be5240b71
+commit: 3f91d121c777368c066c5af78c506c62d7866fa3
 
-- CI green on this commit. Rules OK: only the cybersecurity curriculum JSON (status flip) and `lib/sims/scenario/projects/cybersecurity.ts` changed.
-- Read the whole new scenario lab (module `malware-and-ransomware-defence`, slug `brief-the-team-on-ransomware`; both exist). Five parts, answers consistent with the evidence and the lessons cited; the "found USB" and "vendor update" distractors are correctly unsupported by the control review. REQ-4013 does not clash in this file. No UI code touched.
-- Merge conflict with main in `lib/sims/scenario/projects/cybersecurity.ts` (append conflict). Author: rebase and keep both entries; a clean rebase keeps this verdict.
+Checked: CI passed on this commit. Rules: title, base main, description sections present, one task, only the cybersecurity scenario file and one `project.status` flip.
+Code review: read the whole REQ-4013 lab (3 evidence items, 5 parts). Answer ids exist in their options, the table answer keys match the cell ids, the order answer is a permutation. Event IDs 4698 (scheduled task) and 7045 (service installed) are correct, and "six days from first foothold to encryption" matches the timeline.
+Non-blocking nit (`lib/sims/scenario/projects/cybersecurity.ts`, part `types`): the prompt says the incident report names four pieces of malware or behaviour, but the news summary and timeline never mention password or cookie theft, so the "infostealer" row is not drawn from the evidence. Consider rewording the row or adding it to the evidence.
