@@ -1,5 +1,5 @@
 # The owner's to-do
-updated: 2026-12-17T16:04:26Z
+updated: 2026-12-17T17:04:15Z
 
 ## Your to-do
 - [ ] Let the security agent write its review files — Recommended: about 60 agent pull requests are stuck because the security agent's hourly run is blocked from pushing its PASS files to the agent-reports branch, so nothing can merge. In the security routine's settings, allow it to run git push to the agent-reports branch (or use a permission mode that does not stop on it); the same block stops merged agent/* branches being deleted (agent-reports/runs/2026-12-17-security.md)

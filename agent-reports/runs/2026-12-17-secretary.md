@@ -85,3 +85,10 @@ finished: 2026-12-17T16:04:26Z
 - Checked all open PRs: none touches risky files or agent rules, so nothing to merge.
 - Security review step is blocked by a permission check (agent-reports push); added to the owner's to-do. Post-merge review of #472 already covered by the open security request.
 - No ideas to process; to-do list refreshed.
+
+## Run 2026-12-17T17:03:00Z
+# [secretary] 2026-12-17 nothing to do
+started: 2026-12-17T17:03:00Z
+finished: 2026-12-17T17:04:15Z
+- Checked 62 open agent PRs for risky files, agent-rule files and payments code: none, so nothing to merge.
+- No ideas or new requests to route. Security review blockage (~50 PRs without a security PASS) is unchanged and stays first on the owner's to-do; to-do refreshed.
