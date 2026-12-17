@@ -413,4 +413,236 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "physical-layer-and-cabling",
+    slug: "wire-a-new-office-floor",
+    ticket: {
+      id: "NET-1004",
+      title: "Wire a New Office Floor",
+      priority: "Normal",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "We are fitting out the second floor. It needs desks, IP phones, Wi-Fi access points and a few cameras, and a link back to the building next door. The installer has sent me measurements and a power list, and I cannot tell whether the plan is right. Please check the cabling, the fiber, the patching and the power before we sign it off.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the cable runs, the device power list and the fault report.",
+        "Complete all eleven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: Second floor cabling\n\nHi,\nThe installer's plan is below. New desks will need gigabit now, and we want the new Wi-Fi access points to be ready for 10 Gbps later. The floor's wiring room (IDF-2) has its own switch, SW-F2-1. Building B, 2 km away across the car park, needs a link back to our main room. Desk 21 was patched last week and feels slow.\nThanks, Marta",
+      },
+      {
+        id: "runs",
+        title: "Installer's measured runs (including patch cords)",
+        kind: "table",
+        body:
+          "Run | Goes to | Measured length\nR1 | Desk 3 | 48 m\nR2 | Desk 9 | 97 m\nR3 | Desk 17 | 108 m\nR4 | Access point AP-F2-2 | 86 m",
+      },
+      {
+        id: "power",
+        title: "Powered devices and SW-F2-1",
+        kind: "table",
+        body:
+          "Device | Count | Power it needs at the device\nIP phone | 12 | 5 W\nAccess point (AP-F2-1 to AP-F2-8) | 8 | 24 W\nPan-tilt camera | 4 | 45 W\n\nSW-F2-1 total PoE budget: 370 W",
+      },
+      {
+        id: "fault",
+        title: "Fault report for Desk 21",
+        kind: "log",
+        body:
+          "Port: SW-F2-1 port 21 (to Desk 21 through patch panel port 21)\nLink: up, negotiated 100 Mbps (the port and the PC both support 1 Gbps)\nCRC errors: rising every minute\nSwitch and PC: both replaced on Tuesday, no change\nOutlet label: \"F2-21\" on the wall plate only; the patch panel port and patch cord are not labeled",
+      },
+    ],
+    parts: [
+      {
+        id: "length",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which of the measured runs breaks the limit for twisted-pair Ethernet?",
+        options: [
+          { id: "r1", label: "R1, 48 m to Desk 3" },
+          { id: "r2", label: "R2, 97 m to Desk 9" },
+          { id: "r3", label: "R3, 108 m to Desk 17" },
+          { id: "r4", label: "R4, 86 m to AP-F2-2" },
+        ],
+        answer: "r3",
+        explanation:
+          "Lesson 1: twisted-pair Ethernet is limited to 100 meters per run (90 m permanent link plus patch cords). R3 is 108 m, so the link may come up but drop or slow down; it needs a shorter route or a closer wiring room. R2 is close but within the limit.",
+      },
+      {
+        id: "category",
+        kind: "single",
+        lesson: 1,
+        prompt: "The access points should be ready for 10 Gbps over runs up to 100 m. Which cable do you specify?",
+        options: [
+          { id: "cat5e", label: "Cat5e" },
+          { id: "cat6", label: "Cat6" },
+          { id: "cat6a", label: "Cat6a" },
+          { id: "cat8", label: "Cat8" },
+        ],
+        answer: "cat6a",
+        explanation:
+          "Lesson 1: Cat6a carries 10 Gbps at 100 m and is a good choice for new installations with access points. Cat5e tops out at 1 Gbps, Cat6 reaches 10 Gbps only to about 55 m, and Cat8 is limited to about 30 m and is meant for data centers.",
+      },
+      {
+        id: "ratings",
+        kind: "table",
+        lesson: 1,
+        prompt: "Choose the fire rating the cable needs in each place.",
+        columns: ["Where the cable runs", "Rating"],
+        rows: [
+          { id: "ceiling", label: "Above the ceiling tiles, in the air-handling space", cells: [{ id: "ceiling", column: "Rating" }] },
+          { id: "shaft", label: "Vertically between floors, up the riser shaft", cells: [{ id: "shaft", column: "Rating" }] },
+        ],
+        options: [
+          { id: "plenum", label: "Plenum-rated" },
+          { id: "riser", label: "Riser-rated" },
+          { id: "shielded", label: "Shielded (STP/FTP) only" },
+        ],
+        answer: { ceiling: "plenum", shaft: "riser" },
+        explanation:
+          "Lesson 1: cable through air-handling spaces must be plenum-rated for fire safety, and vertical runs between floors use riser-rated cable. Shielding protects against interference; it is not a fire rating.",
+      },
+      {
+        id: "backbone",
+        kind: "single",
+        lesson: 2,
+        prompt: "Building B is 2 km away. Which link do you plan?",
+        options: [
+          { id: "smf", label: "Single-mode fiber with single-mode transceivers at both ends" },
+          { id: "mmf", label: "Multimode fiber (OM4) with multimode transceivers at both ends" },
+          { id: "cat6a", label: "Cat6a copper, with a switch in the middle" },
+          { id: "mixed", label: "Single-mode fiber with a single-mode transceiver at one end and a multimode one at the other" },
+        ],
+        answer: "smf",
+        explanation:
+          "Lesson 2: single-mode fiber reaches many kilometers, while multimode is limited to a few hundred meters and copper to 100 m. Both ends need matching transceivers: the same type, wavelength and speed.",
+      },
+      {
+        id: "fiberchecks",
+        kind: "multi",
+        lesson: 2,
+        prompt: "After the installer connects the fiber, the link does not come up. Which checks does the lesson name? Choose all that apply.",
+        options: [
+          { id: "match", label: "The transceivers at both ends match in type, wavelength and speed" },
+          { id: "fibertype", label: "The fiber type matches the optics (single-mode with single-mode)" },
+          { id: "strands", label: "The strands are not swapped, so transmit connects to receive" },
+          { id: "cat", label: "The fiber is replaced with a higher category of copper" },
+          { id: "look", label: "Look into the transceiver to see whether a light is on" },
+        ],
+        answer: ["match", "fibertype", "strands"],
+        explanation:
+          "Lesson 2: check that the transceiver types match, that the fiber type matches the optics, and that the strands are not swapped. Copper categories do not apply to fiber, and you must never look into a fiber or transceiver end, because some optics use invisible laser light that can damage your eyes.",
+      },
+      {
+        id: "path",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put these in the order Desk 21's data crosses them, from the PC to the switch.",
+        items: [
+          { id: "switch", label: "SW-F2-1, the switch in IDF-2" },
+          { id: "cord", label: "Patch cord in the wiring room" },
+          { id: "outlet", label: "Wall outlet at the desk" },
+          { id: "panel", label: "Patch panel in IDF-2" },
+          { id: "perm", label: "Permanent cable in the walls" },
+        ],
+        answer: ["outlet", "perm", "panel", "cord", "switch"],
+        explanation:
+          "Lesson 3: structured cabling runs wall outlet, permanent cable in the walls, patch panel in the telecommunications room (IDF), patch cord, then the switch. That is why moving a user to another port usually means moving a patch cord rather than the cabling in the walls.",
+      },
+      {
+        id: "t568",
+        kind: "single",
+        lesson: 3,
+        prompt: "The installer terminated the Desk 21 outlet to T568A and the patch panel end to T568B. What is the problem and the fix?",
+        options: [
+          { id: "a", label: "The two ends use different standards, which makes an accidental crossover; terminate both ends to the same standard." },
+          { id: "b", label: "Nothing: T568A and T568B are interchangeable on one run." },
+          { id: "c", label: "The run is too long; replace it with fiber." },
+          { id: "d", label: "The connector must be changed from RJ45 to LC." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: use the same standard at both ends of a run (B is common in the US). Mixing T568A and T568B creates a crossover by accident. LC connectors are for fiber, not copper.",
+      },
+      {
+        id: "standards",
+        kind: "table",
+        lesson: 4,
+        prompt: "Choose the lowest PoE standard whose port power covers each device in the power list.",
+        columns: ["Device", "Standard"],
+        rows: [
+          { id: "phone", label: "IP phone (5 W)", cells: [{ id: "phone", column: "Standard" }] },
+          { id: "ap", label: "Access point (24 W)", cells: [{ id: "ap", column: "Standard" }] },
+          { id: "camera", label: "Pan-tilt camera (45 W)", cells: [{ id: "camera", column: "Standard" }] },
+        ],
+        options: [
+          { id: "af", label: "802.3af (PoE), up to 15.4 W" },
+          { id: "at", label: "802.3at (PoE+), up to 30 W" },
+          { id: "bt", label: "802.3bt (PoE++), up to 60 W or 90 W" },
+        ],
+        answer: { phone: "af", ap: "at", camera: "bt" },
+        explanation:
+          "Lesson 4: 802.3af supplies up to 15.4 W, 802.3at up to 30 W and 802.3bt up to 60 W (Type 3) or 90 W (Type 4). A high-power device plugged into a port of a lower standard may boot with reduced features or not at all.",
+      },
+      {
+        id: "budget",
+        kind: "single",
+        lesson: 4,
+        prompt: "SW-F2-1 has a 370 W PoE budget. If every access point and camera port supplies its standard's maximum for its device (30 W for each access point, 60 W for each camera), what is the risk?",
+        options: [
+          { id: "a", label: "The 8 access points and 4 cameras could need 480 W together, so some devices may not power up even though ports are free." },
+          { id: "b", label: "None: each port supports its device, so the switch total does not matter." },
+          { id: "c", label: "None: the budget is per port, not per switch." },
+          { id: "d", label: "The cameras will draw power from the access points." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a switch's PoE budget is shared across all its ports. 8 x 30 W plus 4 x 60 W is 480 W, more than 370 W, so devices may fail to power up with ports free. Compare each device's power class with the port's capability and the switch's remaining budget, and check usage with show power inline.",
+      },
+      {
+        id: "firststep",
+        kind: "single",
+        lesson: 5,
+        prompt: "Desk 21 negotiated 100 Mbps with rising CRC errors, and the switch and PC were already replaced. What do you do next?",
+        options: [
+          { id: "a", label: "Test the cable run with a certification tester, and replace it if it fails." },
+          { id: "b", label: "Replace the switch again, with a newer model." },
+          { id: "c", label: "Reinstall the PC's operating system." },
+          { id: "d", label: "Ask the provider for more bandwidth." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a link that negotiates 100 Mbps instead of 1 Gbps, or shows growing CRC errors, is a candidate for testing or replacement of the cable. Replacing switches and computers before testing the cable is a common mistake.",
+      },
+      {
+        id: "tools",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each job to the tool for it.",
+        columns: ["Job", "Tool"],
+        rows: [
+          { id: "trace", label: "Find which wall outlet the unlabeled patch cord in IDF-2 leads to", cells: [{ id: "trace", column: "Tool" }] },
+          { id: "cert", label: "Prove to Marta that the new run meets its Cat6a rating", cells: [{ id: "cert", column: "Tool" }] },
+          { id: "otdr", label: "Find where along the fiber to Building B the loss occurs", cells: [{ id: "otdr", column: "Tool" }] },
+          { id: "cont", label: "Check that every wire in a new patch cord is connected in the right order", cells: [{ id: "cont", column: "Tool" }] },
+        ],
+        options: [
+          { id: "toner", label: "Toner and probe" },
+          { id: "certifier", label: "Certification tester" },
+          { id: "otdrtool", label: "OTDR" },
+          { id: "continuity", label: "Continuity tester" },
+        ],
+        answer: { trace: "toner", cert: "certifier", otdr: "otdrtool", cont: "continuity" },
+        explanation:
+          "Lesson 5: toner and probe kits trace unlabeled cables, certification testers prove a run meets its category, an OTDR shows where loss occurs along a fiber, and continuity testers check wires are connected in the right order. Label both ends of every cable and every patch panel port so nobody needs to trace one again.",
+      },
+    ],
+  },
 ];
