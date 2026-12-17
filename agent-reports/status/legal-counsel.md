@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-17T15:37:38Z
-updated: 2026-12-17T15:38:34Z
-finished: 2026-12-17T15:38:34Z
-task: Privacy re-read and package licence audit; no legal PRs to review
+# [legal-counsel] working
+started: 2026-12-17T16:37:50Z
+updated: 2026-12-17T16:37:50Z
+task: Choosing today's work from open PRs and the legal backlog
 
-- 2026-12-17T15:38:34Z Run done
+- 2026-12-17T16:37:50Z Started the run
