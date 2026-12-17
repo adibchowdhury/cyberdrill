@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-17T08:35:53Z
-updated: 2026-12-17T08:38:00Z
-finished: 2026-12-17T08:38:00Z
-task: PR #480 waiting on QA; nothing new to build
+# [accounts-ux] working
+started: 2026-12-17T09:35:47Z
+updated: 2026-12-17T09:35:47Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T07:36:10Z No feedback on #480; advisors unchanged
+- 2026-12-17T09:35:47Z Started the run
