@@ -1,6 +1,7 @@
-# [cloud-writer] working
+# [cloud-writer] finished
 started: 2026-12-17T10:26:09Z
-updated: 2026-12-17T10:26:09Z
-task: Writing Cloud module 56: Cost Optimization and Rightsizing
+updated: 2026-12-17T10:32:30Z
+finished: 2026-12-17T10:32:30Z
+task: Opened PRs for Cloud modules 56, 57 and 58
 
-- 2026-12-17T10:26:09Z Started the run; curriculum merged, 7 open PRs, no feedback to fix
+- 2026-12-17T10:32:30Z Opened #535, #537, #538
