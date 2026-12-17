@@ -333,3 +333,12 @@ finished: 2026-12-17T11:06:51Z
 
 ## For the owner
 - Close #484 (or tell me to) to free a slot; module 28 is already on main from #396.
+
+## Run at 2026-12-17T11:07:27Z
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T11:07:27Z
+finished: 2026-12-17T11:07:27Z
+- waiting on merges: 10 open PRs (#486 to #532 plus #484), none conflicting, no new feedback. #484 still holds a slot.
+
+## For the owner
+- Close #484: module 28 is already on main from #396.
