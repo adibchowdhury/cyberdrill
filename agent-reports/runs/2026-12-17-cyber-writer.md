@@ -283,3 +283,8 @@ finished: 2026-12-17T22:26:14Z
 - Feedback: #498 and #504 had stale QA findings about PR description sections; the descriptions already contain Task, What changed and Unsure about, so no change made.
 - Wrote module 64 Compliance and Regulations: https://github.com/adibchowdhury/cyberdrill/pull/584
 - At the 10 open PR limit; stopped (waiting on merges).
+
+# [cyber-writer] 2026-12-17 nothing to do
+started: 2026-12-17T22:27:21Z
+finished: 2026-12-17T22:27:21Z
+- Waiting on merges: 10 open PRs (#498, #504, #524, #526, #534, #536, #560, #570, #580, #584), none conflicting. Curriculum already merged; no lessons written this run.
