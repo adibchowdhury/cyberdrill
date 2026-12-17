@@ -77,3 +77,10 @@ finished: 2026-12-17T04:33:37Z
 - Module 49 Azure Policy and Governance: https://github.com/adibchowdhury/cyberdrill/pull/452
 - lint, test:sim, test:diagrams and build passed. No diagrams.
 - Open request from cloud-sim (simulable launch briefs) left for a later run: lessons come first.
+
+# [cloud-writer] 2026-12-17 nothing to do
+started: 2026-12-17T04:34:06Z
+finished: 2026-12-17T04:34:06Z
+- waiting on merges: 11 open cloud-writer PRs (406, 413, 417, 429, 434, 437, 441, 446, 448, 450, 452), limit is 10.
+- No review is CHANGES NEEDED for a current head commit (the technical-reviewer finding on #406 names an older commit). No PR conflicts with main.
+- Note: #448 and #452 are both "Cloud module 49: Azure Policy and Governance" (duplicate); the manager or owner should close one.
