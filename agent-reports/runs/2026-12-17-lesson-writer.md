@@ -278,3 +278,11 @@ finished: 2026-12-17T10:11:21Z
 - 10 open lesson-writer PRs (limit reached): no new work started.
 - #495 and #489 have new heads since their CHANGES NEEDED reviews; waiting for re-review.
 - #484 is marked superseded (module 28 already merged via #147); its QA CHANGES NEEDED stands and it still uses a slot. Owner may close it.
+
+## 2026-12-17T10:12:04Z
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T10:12:04Z
+finished: 2026-12-17T10:12:04Z
+- Waiting on merges: 10 open lesson-writer PRs (#532, 506, 501, 499, 495, 492, 489, 487, 486, 484).
+- #484 (QA: CHANGES NEEDED) is already marked SUPERSEDED in its description; module 28 was merged by #396. The manager or owner can close it; agents do not close PRs.
+- #495 and #489: CHANGES NEEDED reviews name older commits than the current heads; waiting for re-review.
