@@ -89,3 +89,11 @@ finished: 2026-12-17T08:57:33Z
 - Lesson PRs were checked by script (headings, lesson titles against the curriculum JSON, sections, fences, visual ids, PR description); content accuracy is left to the technical reviewer.
 - Left for the next run (code PRs, 6 a run cap): #462 #463 #464 #465 #466 #467 #468 #469 #470 #471 #472 #475 #480 #485 #488 #490 #494 #496 #497 #500 #505 #508 #510 #511 #512 #513 #514 #517 #518 #519 
 - Requests filed or taken: none.
+
+# [qa-reviewer] 2026-12-17 did work
+started: 2026-12-17T09:50:42Z
+finished: 2026-12-17T09:52:21Z
+- Lesson PRs (not counted toward the 6, all checks done in full): #489, #524, #526, #528, #529 reviewed, all PASS.
+- Code PRs, oldest first: #462, #463, #464, #465, #466, #467 reviewed, all PASS (scenario labs; diffs read in full, CI green).
+- Left for next run (code PRs, oldest first): #468, #469, #470, #471, #472, #475, #476 (stale), #480, #485, #488, #490, #494, #496, #497, #500, #505, #508, #510, #511, #512, #513, #514, #517, #518, #519, #522, #523, #525, #530, #531.
+- Nothing went wrong.
