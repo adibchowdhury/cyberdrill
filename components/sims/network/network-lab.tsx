@@ -6,26 +6,48 @@ import Link from "next/link";
 import { Check, ChevronDown, ChevronUp, RotateCcw } from "lucide-react";
 import { createMachine, prompt, runCommand } from "@/lib/sims/network/engine";
 import { HOSTS } from "@/lib/sims/network/lab";
+import { LAYERS_USERS, setFinding } from "@/lib/sims/network/layers";
 import { networkOwnerId, networkStorageKey, parseNetwork, serializeNetwork } from "@/lib/sims/network/persistence";
 import { findNetworkProject } from "@/lib/sims/network/projects";
-import type { DeviceId, MachineState } from "@/lib/sims/network/types";
+import type { DeviceId, LabId, MachineState } from "@/lib/sims/network/types";
 import { lessonHref } from "@/lib/path/data";
 import type { SimulatorProps } from "@/lib/sims/registry";
 
 type Line = { prompt: string; command: string; output: string };
 
-const DEVICES: { id: DeviceId; label: string; detail: string; banner: string }[] = [
-  { id: "pc-a", label: "PC-A", detail: "Windows PC, 10.0.10.57", banner: "Microsoft Windows [Version 10.0.26100]\nThis is a CyberDrill simulation of a command prompt, not a real PC." },
-  { id: "sw1", label: "SW1", detail: "Switch, 8 FastEthernet ports", banner: "SW1 console. This is a CyberDrill simulation of a switch command line, not a real device.\nUser Access Verification: no password is set in this lab." },
-];
+type DeviceTab = { id: DeviceId; label: string; detail: string; banner: string };
 
-const EMPTY_LINES: Record<DeviceId, Line[]> = { "pc-a": [], sw1: [] };
+const SWITCH_BANNER = "SW1 console. This is a CyberDrill simulation of a switch command line, not a real device.\nUser Access Verification: no password is set in this lab.";
+
+const DEVICES_BY_LAB: Record<LabId, DeviceTab[]> = {
+  "slow-flat": [
+    { id: "pc-a", label: "PC-A", detail: "Windows PC, 10.0.10.57", banner: "Microsoft Windows [Version 10.0.26100]\nThis is a CyberDrill simulation of a command prompt, not a real PC." },
+    { id: "sw1", label: "SW1", detail: "Switch, 8 FastEthernet ports", banner: SWITCH_BANNER },
+  ],
+  layers: [
+    ...LAYERS_USERS.map((user) => ({
+      id: user.id as DeviceId,
+      label: user.name,
+      detail: `${user.person}'s Windows PC`,
+      banner: `Microsoft Windows [Version 10.0.26100]\nThis is a CyberDrill simulation of a command prompt, not a real PC. ${user.person} reported: ${user.complaint}`,
+    })),
+    { id: "sw1" as DeviceId, label: "SW1", detail: "Switch, 8 FastEthernet ports", banner: SWITCH_BANNER },
+  ],
+};
+
+const LAYER_NAMES = ["Physical", "Data link", "Network", "Transport", "Session", "Presentation", "Application"];
+
+function emptyLines(lab: LabId): Record<string, Line[]> {
+  return Object.fromEntries(DEVICES_BY_LAB[lab].map((item) => [item.id, [] as Line[]]));
+}
 
 export function NetworkLab({ path, module, project: projectSlug, title, eyebrow, backHref }: SimulatorProps) {
   const project = useMemo(() => findNetworkProject(path, module, projectSlug), [path, module, projectSlug]);
-  const [state, setState] = useState<MachineState>(() => createMachine());
-  const [device, setDevice] = useState<DeviceId>("pc-a");
-  const [lines, setLines] = useState<Record<DeviceId, Line[]>>(EMPTY_LINES);
+  const lab: LabId = project?.lab ?? "slow-flat";
+  const devices = DEVICES_BY_LAB[lab];
+  const [state, setState] = useState<MachineState>(() => createMachine(lab));
+  const [device, setDevice] = useState<DeviceId>(devices[0].id);
+  const [lines, setLines] = useState<Record<string, Line[]>>(() => emptyLines(lab));
   const [input, setInput] = useState("");
   const [recall, setRecall] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
@@ -44,9 +66,9 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
       saved = null;
     }
     // Loading the saved lab happens once, after the page is in the browser.
-    if (saved) setState(saved);
+    if (saved && saved.lab === lab) setState(saved);
     setReady(true);
-  }, [projectSlug]);
+  }, [projectSlug, lab]);
 
   useEffect(() => {
     if (!ready) return;
@@ -100,15 +122,15 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
 
   function reset() {
     if (!window.confirm("Reset the network to its starting state? Your work in this project will be lost.")) return;
-    setState(createMachine());
-    setLines(EMPTY_LINES);
+    setState(createMachine(lab));
+    setLines(emptyLines(lab));
     setSubmitted(false);
   }
 
   if (!project) return null;
   const done = project.tasks.filter((task) => task.check(state)).length;
   const complete = done === project.tasks.length;
-  const current = DEVICES.find((item) => item.id === device)!;
+  const current = devices.find((item) => item.id === device) ?? devices[0];
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-[#0f1115] text-[#e6e6e6]">
@@ -129,7 +151,7 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <section aria-label={`Command line of ${current.label}`} className="flex min-h-0 flex-1 flex-col" onClick={() => field.current?.focus()}>
           <div role="tablist" aria-label="Devices" className="flex gap-1 border-b border-white/15 bg-[#13161c] px-3 pt-2">
-            {DEVICES.map((item) => (
+            {devices.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -200,6 +222,42 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
                   <li key={line}>{line}</li>
                 ))}
               </ul>
+              {lab === "layers" ? (
+              <>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">THE NETWORK</h3>
+              <p className="mt-1 text-xs text-[#3f3f46]">One office network, 10.0.10.0/24, on switch SW1, with a router GW1 and a DNS server DNS1. You can open the three PCs and SW1.</p>
+              <ul className="mt-1 space-y-0.5 text-xs">
+                {LAYERS_USERS.map((user) => (
+                  <li key={user.id}>
+                    <span className="font-semibold">{user.name}</span> · {user.person} · port {user.port.replace("FastEthernet", "Fa")} · {user.complaint}
+                  </li>
+                ))}
+              </ul>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">FINDINGS</h3>
+              <p className="mt-1 text-xs text-[#3f3f46]">Which layer does each problem live at? Counts only once your commands prove it.</p>
+              <div className="mt-1 space-y-1">
+                {LAYERS_USERS.map((user) => (
+                  <div key={user.id} className="flex items-center gap-2 text-xs">
+                    <label htmlFor={`finding-${user.id}`} className="w-24 shrink-0 font-semibold">{user.person.split(" ")[0]}</label>
+                    <select
+                      id={`finding-${user.id}`}
+                      value={state.findings[user.id] ?? ""}
+                      onChange={(event) => setState((previous) => setFinding(previous, user.id, event.target.value ? Number(event.target.value) : null))}
+                      className="h-8 min-w-0 flex-1 rounded border border-[#8a8a8a] bg-white px-1 text-xs text-[#1b1b1b] outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0]"
+                    >
+                      <option value="">Not decided</option>
+                      {LAYER_NAMES.map((name, index) => (
+                        <option key={name} value={index + 1}>
+                          Layer {index + 1}: {name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+              </>
+              ) : (
+              <>
               <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">THE NETWORK</h3>
               <p className="mt-1 text-xs text-[#3f3f46]">One flat office network, 10.0.10.0/24, all on switch SW1. You can open PC-A and SW1; the other devices are only cabled in.</p>
               <ul className="mt-1 space-y-0.5 text-xs">
@@ -209,6 +267,8 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
                   </li>
                 ))}
               </ul>
+              </>
+              )}
               <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">TASKS</h3>
               <ul className="mt-1 space-y-2">
                 {project.tasks.map((task) => {

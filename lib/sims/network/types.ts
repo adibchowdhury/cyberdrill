@@ -1,7 +1,10 @@
 /** Plain, serializable state of the simulated office network. Changed only through `engine.ts`. */
 export const NETWORK_STATE_VERSION = 1;
 
-export type DeviceId = "pc-a" | "sw1";
+export type DeviceId = "pc-a" | "sw1" | "pc-lena" | "pc-omar" | "pc-priya";
+
+/** Which lab a saved machine belongs to: module 3's flat office or module 2's three-users lab. */
+export type LabId = "slow-flat" | "layers";
 
 export type DuplexSetting = "auto" | "full" | "half";
 export type SpeedSetting = "auto" | "10" | "100";
@@ -19,6 +22,7 @@ export type Ticket = { collapsed: boolean; completedAt?: string };
 
 export type MachineState = {
   version: number;
+  lab: LabId;
   /** The switch's command-line mode. */
   switchSession: SwitchSession;
   /** Port name (for example `FastEthernet0/5`) to its configured duplex and speed. */
@@ -28,6 +32,10 @@ export type MachineState = {
   /** Every command the learner ran, as the simulator recognised it (abbreviations expanded). */
   log: CommandRecord[];
   /** Lines entered per device, newest last, for the up-arrow key. */
-  history: Record<DeviceId, string[]>;
+  history: Record<string, string[]>;
+  /** Layers lab only: layer (1 to 7) the learner has recorded for each user's problem. */
+  findings: Record<string, number>;
+  /** Layers lab only: ARP entries each PC has learned, as `<device>:<ip>`. */
+  layersArp: string[];
   ticket: Ticket;
 };

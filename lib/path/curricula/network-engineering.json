@@ -74,7 +74,7 @@
             "slug": "troubleshoot-layer-by-layer",
             "title": "Troubleshoot Layer by Layer",
             "scenario": "Three users report three different problems. Identify which layer each problem lives at and how you proved it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
