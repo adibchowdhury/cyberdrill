@@ -1,5 +1,6 @@
 import { NETWORK_STATE_VERSION } from "./types";
 import type { MachineState } from "./types";
+import type { RouterState } from "./router";
 
 /** Key under which a learner's lab is saved. The path is in the key so paths never share state. */
 export function networkStorageKey(owner: string, project: string) {
@@ -14,6 +15,13 @@ export function acceptSavedNetwork(value: unknown): MachineState | null {
   if (!state.ports || typeof state.ports !== "object" || !Array.isArray(state.log) || !Array.isArray(state.arpCache)) return null;
   if (!state.history || typeof state.history !== "object" || !state.ticket) return null;
   // Saves from before the labs existed have no lab field: they are the flat office.
+  if (state.lab === "router") {
+    const router = state.router as RouterState | undefined;
+    if (!router || typeof router !== "object" || !router.running || !Array.isArray(router.backups) || !router.record) return null;
+    if (typeof router.mode !== "string" || typeof router.rsaKey !== "boolean" || !Array.isArray(router.running.users)) return null;
+    if (!Array.isArray(state.history.r1)) return null;
+    return { ...state, findings: {}, layersArp: [], addresses: {} };
+  }
   if (state.lab === "addressing") {
     const addresses = state.addresses;
     if (!addresses || typeof addresses !== "object" || !Array.isArray(state.history["pc-a"])) return null;

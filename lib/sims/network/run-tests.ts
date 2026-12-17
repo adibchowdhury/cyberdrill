@@ -728,4 +728,220 @@ test("the DNS project is registered and its tasks point at real lessons", () => 
   assert.equal(findNetworkProject("network-engineering", "ipv4-addressing", "fix-name-resolution-for-an-office"), null);
 });
 
+// ---------------------------------------------------------------- module 14: the inherited router
+
+import { FLASH_FREE, IOS_VERSION, MODEL, configText, initialRunning, setRecord } from "./router";
+
+const routerProject = networkProjects.find((item) => item.slug === "take-over-an-undocumented-router")!;
+const r1 = (lines: string[], start: MachineState = createMachine("router")) => run("r1", lines, start);
+const routerDone = (state: MachineState) => routerProject.tasks.filter((task) => task.check(state)).map((task) => task.id);
+const ALL = routerProject.tasks.map((task) => task.id);
+const BACKUP = "copy running-config scp://backup@192.0.2.10/r1-confg.txt";
+const BASELINE = [
+  "configure terminal",
+  "hostname R1",
+  "enable secret Use-A-Strong-Secret-1",
+  "no enable password",
+  "username admin secret Use-A-Strong-Secret-2",
+  "ip domain-name lab.example",
+  "crypto key generate rsa modulus 2048",
+  "ip ssh version 2",
+  "line console 0",
+  "login local",
+  "exit",
+  "line vty 0 4",
+  "login local",
+  "transport input ssh",
+  "exit",
+  "banner motd #Authorized access only#",
+  "end",
+];
+const READ = ["enable", "show version", "show ip interface brief", "show running-config", "show startup-config", "dir flash:"];
+const withRecord = (state: MachineState) => {
+  let router = state.router!;
+  router = setRecord(router, "model", MODEL);
+  router = setRecord(router, "version", IOS_VERSION);
+  router = setRecord(router, "flashFree", FLASH_FREE.toLocaleString("en-US"));
+  return { ...state, router };
+};
+
+test("the router lab starts in user mode with the previous administrator's mess", () => {
+  const state = createMachine("router");
+  assert.equal(state.lab, "router");
+  assert.equal(prompt(state, "r1"), "Router>");
+  assert.deepEqual(routerDone(state), []);
+  assert.ok(state.router!.startup, "the router has a saved configuration");
+  assert.notEqual(configText(state.router!.startup!), configText(state.router!.running), "something was changed and never saved");
+});
+
+test("router modes follow the IOS prompts", () => {
+  assert.equal(prompt(r1(["enable"]).state, "r1"), "Router#");
+  assert.equal(prompt(r1(["enable", "configure terminal"]).state, "r1"), "Router(config)#");
+  assert.equal(prompt(r1(["enable", "conf t", "interface gi0/0"]).state, "r1"), "Router(config-if)#");
+  assert.equal(prompt(r1(["enable", "conf t", "line vty 0 4"]).state, "r1"), "Router(config-line)#");
+  assert.equal(prompt(r1(["enable", "conf t", "line vty 0 4", "exit"]).state, "r1"), "Router(config)#");
+  assert.equal(prompt(r1(["enable", "conf t", "line vty 0 4", "end"]).state, "r1"), "Router#");
+  assert.equal(prompt(r1(["enable", "conf t", "hostname R9"]).state, "r1"), "R9(config)#", "the prompt takes the new hostname");
+  assert.equal(prompt(r1(["enable", "conf t", "interface gi0/0", "hostname R9"]).state, "r1"), "R9(config)#", "a global command from a sub-mode returns to global configuration");
+  assert.equal(prompt(r1(["enable", "disable"]).state, "r1"), "Router>");
+});
+
+test("commands are checked against the mode", () => {
+  assert.match(r1(["show running-config"]).out, /Invalid input detected/, "user mode cannot show the configuration");
+  assert.match(r1(["configure terminal"]).out, /Invalid input detected/, "configure needs enable");
+  assert.match(r1(["enable", "hostname R1"]).out, /Invalid input detected/, "hostname is a configuration command");
+  assert.match(r1(["enable", "conf t", "show version"]).out, /Invalid input detected/, "show is not a configuration command here");
+  assert.match(r1(["enable", "conf t", "login"]).out, /Invalid input detected/, "login belongs to line mode");
+  assert.equal(r1(["enable", "show"]).out, "% Incomplete command.\n");
+  assert.match(r1(["enable", "show flarp"]).out, /\^\n% Invalid input detected/);
+  assert.match(r1(["enable", "conf t", "interface gi0/5"]).out, /Invalid input detected/);
+});
+
+test("abbreviations work and are logged in full", () => {
+  const result = r1(["en", "sh ver", "sh ip int br", "sh run", "sh start"]);
+  assert.equal(result.code, 0);
+  assert.deepEqual(
+    result.state.log.map((entry) => entry.line),
+    ["enable", "show version", "show ip interface brief", "show running-config", "show startup-config"],
+  );
+  assert.equal(r1(["enable", "copy run start"]).state.log.at(-1)?.line, "copy running-config startup-config");
+});
+
+test("show commands report the device", () => {
+  assert.match(r1(["show version"]).out, new RegExp(`Version ${IOS_VERSION.replace(/[()]/g, "\\$&")}`));
+  assert.match(r1(["show version"]).out, /Configuration register is 0x2102/);
+  assert.match(r1(["show ip interface brief"]).out, /GigabitEthernet0\/0\s+10\.20\.0\.2\s+YES NVRAM\s+up\s+up/);
+  const running = r1(["enable", "show running-config"]).out;
+  assert.match(running, /hostname Router/);
+  assert.match(running, /description LAN uplink/, "the unsaved change is in the running configuration");
+  assert.match(running, /enable password cisco/);
+  assert.ok(!/description LAN uplink/.test(r1(["enable", "show startup-config"]).out), "and not in the saved one");
+  assert.match(r1(["enable", "dir flash:"]).out, new RegExp(`${FLASH_FREE} bytes free`));
+});
+
+test("section filters show only the matching block", () => {
+  const out = r1(["enable", "show running-config | section line vty"]).out;
+  assert.match(out, /^line vty 0 4/);
+  assert.match(out, /password cisco/);
+  assert.ok(!/hostname/.test(out) && !/line con 0/.test(out));
+  assert.match(r1(["enable", "show running-config | include hostname"]).out, /^hostname Router\n$/);
+});
+
+test("a configuration change is live at once but only the save keeps it", () => {
+  let state = r1(["enable", "conf t", "hostname R1", "end"]).state;
+  assert.match(r1(["show running-config"], state).out, /hostname R1/);
+  assert.match(r1(["show startup-config"], state).out, /hostname Router/, "not saved yet");
+  const saved = r1(["copy running-config startup-config"], state);
+  assert.match(saved.out, /Building configuration\.\.\.\n\[OK\]/);
+  assert.match(r1(["show startup-config"], saved.state).out, /hostname R1/);
+  state = r1(["enable", "conf t", "hostname R2", "end", "write memory"]).state;
+  assert.match(r1(["show startup-config"], state).out, /hostname R2/);
+});
+
+test("RSA keys need a hostname and a domain name, and SSH version 2 needs keys", () => {
+  const start = r1(["enable", "conf t"]).state;
+  assert.match(r1(["crypto key generate rsa modulus 2048"], start).out, /define a hostname other than Router/);
+  const named = r1(["hostname R1", "crypto key generate rsa modulus 2048"], start);
+  assert.match(named.out, /define a domain-name first/);
+  assert.equal(named.code, 1);
+  assert.match(r1(["ip domain-name lab.example", "ip ssh version 2"], named.state).out, /create RSA keys/);
+  const keyed = r1(["ip domain-name lab.example", "crypto key generate rsa modulus 2048"], named.state);
+  assert.match(keyed.out, /The name for the keys will be: R1\.lab\.example/);
+  assert.equal(keyed.code, 0);
+  assert.equal(r1(["ip ssh version 2"], keyed.state).code, 0);
+  const ssh = r1(["end", "show ip ssh"], r1(["ip ssh version 2"], keyed.state).state);
+  assert.match(ssh.out, /SSH Enabled - version 2\.0/);
+  assert.match(r1(["enable", "show ip ssh"]).out, /SSH Disabled/);
+});
+
+test("secrets are stored hashed and never shown", () => {
+  const state = r1(["enable", "conf t", "enable secret Hunter2-Placeholder", "username admin secret Another-Placeholder", "end"]).state;
+  const shown = r1(["show running-config"], state).out;
+  assert.ok(!/Hunter2-Placeholder|Another-Placeholder/.test(shown));
+  assert.match(shown, /enable secret 9 /);
+  assert.match(shown, /username admin secret 9 /);
+  assert.ok(!JSON.stringify(state).includes("Hunter2-Placeholder"), "the clear text is not kept");
+  assert.ok(!state.log.some((entry) => /Hunter2|Another/.test(entry.line)), "or logged");
+});
+
+test("backups copy the configuration to the backup server only", () => {
+  const good = r1(["enable", BACKUP]);
+  assert.equal(good.code, 0);
+  assert.match(good.out, /bytes copied/);
+  assert.equal(good.state.router!.backups.length, 1);
+  assert.equal(good.state.router!.backups[0].protocol, "scp");
+  const wrongHost = r1(["enable", "copy running-config scp://backup@198.51.100.7/r1.txt"]);
+  assert.equal(wrongHost.code, 1);
+  assert.match(wrongHost.out, /Timed out/);
+  assert.equal(wrongHost.state.router!.backups.length, 0);
+  assert.match(r1(["copy running-config scp://backup@192.0.2.10/r1-confg.txt"]).out, /Invalid input/, "copy needs privileged mode");
+  assert.equal(r1(["enable", "copy running-config tftp://192.0.2.10/r1-confg.txt"]).state.router!.backups[0].protocol, "tftp");
+});
+
+test("a learner completing the project", () => {
+  let state = r1(["enable", "show version", "show ip interface brief", "show running-config", "show startup-config", BACKUP, ...BASELINE]).state;
+  assert.deepEqual(routerDone(state), ["read", "compare", "backup", "secret", "hostname", "ssh", "login", "banner"]);
+  state = r1(["enable", "copy running-config startup-config", "dir flash:"], state).state;
+  assert.ok(!routerDone(state).includes("firmware"), "the device record is still empty");
+  state = withRecord(state);
+  assert.deepEqual(routerDone(state), ALL);
+  assert.equal(prompt(state, "r1"), "R1#");
+});
+
+test("the common mistakes do not count", () => {
+  const read = ["enable", "show version", "show ip interface brief", "show running-config", "show startup-config"];
+  // Backing up after the changes is a backup of the wrong thing.
+  const late = r1([...read, ...BASELINE, BACKUP]).state;
+  assert.ok(!routerDone(late).includes("backup"));
+  // Backing up with TFTP is not an encrypted method.
+  assert.ok(!routerDone(r1([...read, "copy running-config tftp://192.0.2.10/r1-confg.txt"]).state).includes("backup"));
+  // Backing up to a server that is not there.
+  assert.ok(!routerDone(r1([...read, "copy running-config scp://backup@198.51.100.7/r1-confg.txt"]).state).includes("backup"));
+  // Leaving the weak enable password.
+  assert.ok(!routerDone(r1(["enable", "conf t", "enable secret Placeholder-1"]).state).includes("secret"));
+  // `login local` on the VTY lines with no user created would lock everyone out.
+  const lockout = r1(["enable", "conf t", "line console 0", "login local", "exit", "line vty 0 4", "login local", "transport input ssh", "end"]).state;
+  assert.ok(!routerDone(lockout).includes("login"));
+  // Telnet still allowed on the VTY lines.
+  const telnet = r1(["enable", "conf t", "username admin secret Placeholder-2", "line console 0", "login local", "exit", "line vty 0 4", "login local", "end"]).state;
+  assert.ok(!routerDone(telnet).includes("login"));
+  // Changing the router and never saving it.
+  const unsaved = r1([...read, BACKUP, ...BASELINE]).state;
+  assert.ok(!routerDone(unsaved).includes("save"));
+  // Saving a half-finished configuration is not the baseline.
+  const partial = r1(["enable", "conf t", "hostname R1", "end", "copy running-config startup-config"]).state;
+  assert.ok(!routerDone(partial).includes("save"));
+  // Saving, then changing again, leaves the two configurations different.
+  const drift = r1(["copy running-config startup-config", "conf t", "banner motd #changed again#", "end"], r1([...read, BACKUP, ...BASELINE]).state).state;
+  assert.ok(!routerDone(drift).includes("save"));
+  // The record has to match what the router says.
+  const wrong = setRecord(setRecord(r1(["enable", "show version", "dir flash:"]).state.router!, "model", "ISR4331"), "version", IOS_VERSION);
+  assert.ok(!routerDone({ ...r1(["enable", "show version", "dir flash:"]).state, router: wrong }).includes("firmware"));
+  // The record is not enough without having read the router.
+  assert.ok(!routerDone(withRecord(createMachine("router"))).includes("firmware"));
+  void READ;
+});
+
+test("the router lab survives a reload", () => {
+  let state = r1(["enable", "show version", BACKUP, ...BASELINE, "copy running-config startup-config"]).state;
+  state = withRecord(state);
+  const restored = parseNetwork(serializeNetwork(state));
+  assert.ok(restored);
+  assert.deepEqual(restored, state);
+  assert.equal(restored!.lab, "router");
+  assert.deepEqual(routerDone(restored!), routerDone(state));
+  assert.equal(parseNetwork(JSON.stringify({ ...state, router: undefined })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, router: { ...state.router, backups: null } })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, history: { sw1: [] } })), null);
+});
+
+test("the router project is registered and its tasks point at real lessons", () => {
+  assert.equal(routerProject.lab, "router");
+  for (const task of routerProject.tasks) assert.ok(task.lesson >= 1 && task.lesson <= 5, task.id);
+  assert.equal(new Set(routerProject.tasks.map((task) => task.id)).size, routerProject.tasks.length);
+  assert.ok(findNetworkProject("network-engineering", "network-device-fundamentals", "take-over-an-undocumented-router"));
+  assert.equal(findNetworkProject("network-engineering", "switch-configuration", "take-over-an-undocumented-router"), null);
+  assert.ok(configText(initialRunning()).length > 100);
+});
+
 console.log(`Network simulator: ${passed} tests passed.`);

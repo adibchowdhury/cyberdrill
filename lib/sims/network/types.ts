@@ -1,13 +1,14 @@
 import type { AddressConfig } from "./addressing";
 import type { DnsState } from "./dns";
+import type { RouterState } from "./router";
 
 /** Plain, serializable state of the simulated office network. Changed only through `engine.ts`. */
 export const NETWORK_STATE_VERSION = 1;
 
-export type DeviceId = "pc-a" | "sw1" | "pc-b" | "pc-lena" | "pc-omar" | "pc-priya" | "dns1";
+export type DeviceId = "pc-a" | "sw1" | "pc-b" | "pc-lena" | "pc-omar" | "pc-priya" | "dns1" | "r1";
 
-/** Which lab a saved machine belongs to: module 3's flat office, module 2's three-users lab or module 5's unaddressed small office. */
-export type LabId = "slow-flat" | "layers" | "addressing" | "dns";
+/** Which lab a saved machine belongs to: module 3's flat office, module 2's three-users lab, module 5's unaddressed small office, module 9's DNS office or module 14's inherited router. */
+export type LabId = "slow-flat" | "layers" | "addressing" | "dns" | "router";
 
 export type DuplexSetting = "auto" | "full" | "half";
 export type SpeedSetting = "auto" | "10" | "100";
@@ -44,5 +45,7 @@ export type MachineState = {
   addresses: Record<string, AddressConfig>;
   /** DNS lab only: the forwarders, records and caches of the office name service. */
   dns?: DnsState;
+  /** Router lab only: the inherited router, its saved configuration and the backups taken. */
+  router?: RouterState;
   ticket: Ticket;
 };

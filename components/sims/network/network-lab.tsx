@@ -10,6 +10,8 @@ import { HOSTS } from "@/lib/sims/network/lab";
 import { LAYERS_USERS, setFinding } from "@/lib/sims/network/layers";
 import { networkOwnerId, networkStorageKey, parseNetwork, serializeNetwork } from "@/lib/sims/network/persistence";
 import { findNetworkProject } from "@/lib/sims/network/projects";
+import { BACKUP_HOST, setRecord } from "@/lib/sims/network/router";
+import type { DeviceRecord } from "@/lib/sims/network/router";
 import type { DeviceId, LabId, MachineState } from "@/lib/sims/network/types";
 import { lessonHref } from "@/lib/path/data";
 import type { SimulatorProps } from "@/lib/sims/registry";
@@ -34,6 +36,14 @@ const DEVICES_BY_LAB: Record<LabId, DeviceTab[]> = {
       banner: `Microsoft Windows [Version 10.0.26100]\nThis is a CyberDrill simulation of a command prompt, not a real PC. ${user.person} reported: ${user.complaint}`,
     })),
     { id: "sw1" as DeviceId, label: "SW1", detail: "Switch, 8 FastEthernet ports", banner: SWITCH_BANNER },
+  ],
+  router: [
+    {
+      id: "r1",
+      label: "R1",
+      detail: "Inherited router, console",
+      banner: "Console connection to the inherited router. This is a CyberDrill simulation of a router command line, not a real device.\nUser Access Verification: no console password is set.",
+    },
   ],
   addressing: [
     { id: "pc-a", label: "PC-A", detail: "Reception Windows PC", banner: PC_BANNER },
@@ -275,6 +285,28 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
                 <li><span className="font-semibold">DNS1</span> · DNS server · 10.0.10.5</li>
                 <li><span className="font-semibold">GW1</span> · Router · 10.0.10.1</li>
               </ul>
+              </>
+              ) : lab === "router" ? (
+              <>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">THE NETWORK</h3>
+              <p className="mt-1 text-xs text-[#3f3f46]">One router, R1, reached at its console. A backup server at {BACKUP_HOST} accepts copies over SCP, TFTP and FTP; you cannot open it.</p>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">DEVICE RECORD</h3>
+              <p className="mt-1 text-xs text-[#3f3f46]">Write down what the router tells you.</p>
+              <div className="mt-2 space-y-1">
+                {([["model", "Model"], ["version", "Software version"], ["flashFree", "Free flash (bytes)"]] as [keyof DeviceRecord, string][]).map(([field, label]) => (
+                  <div key={field} className="flex items-center gap-2 text-xs">
+                    <label htmlFor={`record-${field}`} className="w-24 shrink-0">{label}</label>
+                    <input
+                      id={`record-${field}`}
+                      value={state.router?.record[field] ?? ""}
+                      onChange={(event) => setState((previous) => (previous.router ? { ...previous, router: setRecord(previous.router, field, event.target.value) } : previous))}
+                      autoComplete="off"
+                      spellCheck={false}
+                      className="h-8 min-w-0 flex-1 rounded border border-[#8a8a8a] bg-white px-2 font-mono text-xs text-[#1b1b1b] outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0]"
+                    />
+                  </div>
+                ))}
+              </div>
               </>
               ) : lab === "addressing" ? (
               <>

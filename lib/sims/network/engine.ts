@@ -13,6 +13,7 @@ import {
 import { addressingPrompt, emptyAddresses, runAddressing } from "./addressing";
 import { createDns, dnsPrompt, runDns } from "./dns";
 import { layersPrompt, runLayers } from "./layers";
+import { createRouter, routerPrompt, runRouter } from "./router";
 import { NETWORK_STATE_VERSION } from "./types";
 import type { CliMode, DeviceId, DuplexSetting, LabId, MachineState, PortConfig, SpeedSetting } from "./types";
 
@@ -34,6 +35,22 @@ export function createMachine(lab: LabId = "slow-flat"): MachineState {
       layersArp: [],
       addresses: {},
       dns: createDns(),
+      ticket: { collapsed: false },
+    };
+  }
+  if (lab === "router") {
+    return {
+      version: NETWORK_STATE_VERSION,
+      lab,
+      switchSession: { mode: "user", iface: null },
+      ports: {},
+      arpCache: [],
+      log: [],
+      history: { r1: [] },
+      findings: {},
+      layersArp: [],
+      addresses: {},
+      router: createRouter(),
       ticket: { collapsed: false },
     };
   }
@@ -71,6 +88,7 @@ export type CommandResult = { state: MachineState; output: string; code: number 
 
 /** What the learner sees before typing: the prompt of one device. */
 export function prompt(state: MachineState, device: DeviceId) {
+  if (state.lab === "router" && state.router) return routerPrompt(state.router);
   if (state.lab === "layers") return layersPrompt(state, device);
   if (state.lab === "addressing") return addressingPrompt(device);
   if (state.lab === "dns") return dnsPrompt(device);
@@ -95,6 +113,18 @@ export function runCommand(state: MachineState, device: DeviceId, rawLine: strin
   let next: MachineState = { ...state, history };
   if (!line) return { state: next, output: "", code: 0 };
 
+  if (next.lab === "router" && next.router) {
+    const routed = runRouter(next.router, line);
+    next = { ...next, router: routed.state };
+    // A password typed at the prompt is not kept in the saved command history.
+    if (routed.canonical?.includes("<secret>")) {
+      const kept = [...(history[device] ?? [])];
+      kept[kept.length - 1] = rawLine.replace(/\S+\s*$/, "********");
+      next = { ...next, history: { ...history, [device]: kept } };
+    }
+    if (routed.canonical) next = { ...next, log: [...next.log, { device, line: routed.canonical, code: routed.code }] };
+    return { state: next, output: routed.output, code: routed.code };
+  }
   const result =
     next.lab === "layers" ? runLayers(next, device, line) : next.lab === "addressing" ? runAddressing(next, device, line) : next.lab === "dns" ? runDns(next, device, line) : device === "pc-a" ? runHost(next, line) : runSwitch(next, line, prompt(next, "sw1"));
   next = result.state;
