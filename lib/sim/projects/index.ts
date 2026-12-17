@@ -19,6 +19,7 @@ import { manageServersWithoutLeavingYourDesk } from "./manage-servers-without-le
 import { organizeADepartmentDrive } from "./organize-a-department-drive";
 import { prepareAPcForWindows11 } from "./prepare-a-pc-for-windows-11";
 import { restoreConnectivityForADepartment } from "./restore-connectivity-for-a-department";
+import { prepareAServerForItsNewRoles } from "./prepare-a-server-for-its-new-roles";
 import { recoverFromABadDriverUpdate } from "./recover-from-a-bad-driver-update";
 import { setUpSharedFilesAndPrinting } from "./set-up-shared-files-and-printing";
 import { rollOutABusinessApplication } from "./roll-out-a-business-application";
@@ -57,6 +58,7 @@ const projects: SimProject[] = [
   setUpDhcpForANewFloor,
   fixTimeDriftBreakingLogons,
   manageServersWithoutLeavingYourDesk,
+  prepareAServerForItsNewRoles,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {
