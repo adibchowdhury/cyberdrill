@@ -50,6 +50,8 @@ test.describe("free account", () => {
       await page.goto(url);
       await expect(page.getByText(PRO_NOTICE)).toBeVisible();
       await expect(page.getByRole("link", { name: "See Pro pricing" })).toHaveAttribute("href", "/pricing");
+      await expect(page.getByText("What Pro adds")).toBeVisible();
+      await expect(page.getByText("The Interview Academy.", { exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Key ideas" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Mark as complete" })).toHaveCount(0);
     });
