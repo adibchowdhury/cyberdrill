@@ -1,6 +1,7 @@
 [qa-reviewer] verdict: PASS
-commit: faee7885056e4345f570cbba7fae52f49b1aadaa
+commit: bbb650e73e4ffeea42932cb26fbb755fe7985f64
 
-Cloud module 8 scenario lab (Estimate the Monthly Cost). CI succeeded on this commit; I ran `npm run test:sims` on the branch: pass (scenario 50 tests). Rules fine: branch, title, base main, one task, description has What, Why, Notes, Unsure about (Task is covered by the opening line; fine). Changes: module 8 status and the scenario project only.
-- Read the whole lab: 8 parts with answer keys that match their explanations (730 hours, pay-as-you-go for a project that may be cancelled, billing units, cost risks, grouping a bill by service then tag, build order). No real prices; the bill uses shares and is labelled as example figures. Module and project slugs and 5 lessons match the curriculum JSON.
-- Shares a file with the other cloud lab PRs, so later merges may need a trivial rebase.
+- CI green on this commit. Rules OK: only the cloud curriculum JSON (status flip) and `lib/sims/scenario/projects/cloud-administration.ts` changed.
+- Read the whole new scenario lab (module `cloud-pricing-and-billing-basics`, slug `estimate-the-monthly-cost`, both exist in the curriculum). Ticket id REQ-3008 is unique within the cloud file. Answers match the options; the facts (730 hours a month, pay-as-you-go for an uncertain project, data in is generally free, deallocate stops compute charge) are sound. No UI code touched.
+- Merge conflict with main in `lib/sims/scenario/projects/cloud-administration.ts` (append conflict). Author: rebase and keep both entries; a clean rebase keeps this verdict.
+- Same overlap with #512 as #472 (module 8 brief rewritten for the CLI simulator while the scenario lab takes precedence).
