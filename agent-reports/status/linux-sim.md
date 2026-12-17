@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-17T22:15:24Z
-updated: 2026-12-17T22:15:24Z
-finished: 2026-12-17T22:15:24Z
-task: Nothing to do; module 11 still waits on #563 (module 10)
+# [linux-sim] working
+started: 2026-12-17T23:14:10Z
+updated: 2026-12-17T23:14:10Z
+task: Building the Linux module 11 project (special permissions, umask and ACLs)
 
-- 2026-12-17T22:15:24Z #563 still open, mergeable clean, no review or feedback, no requests for linux-sim. No stacking.
+- 2026-12-17T23:14:10Z Started the run; #563 merged, module 11 is next
