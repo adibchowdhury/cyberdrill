@@ -713,7 +713,7 @@
             "slug": "onboard-and-offboard-staff-accounts",
             "title": "Onboard and Offboard Staff Accounts",
             "scenario": "HR sends a joiner and a leaver. Create and disable the right accounts.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
