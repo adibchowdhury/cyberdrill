@@ -133,15 +133,17 @@ Separate cloud networks often need to talk to each other: a shared services netw
 - **Security rules still apply.** A peering does not skip security groups or NSGs. Allow the other network's range explicitly.
 
 ### In practice
-Peer two Azure VNets. Peering in Azure is created from each side:
+Peer two Azure VNets. Peering in Azure is created from each side. Because the VNets sit in different resource groups, each command passes the remote VNet as a full resource ID (a bare name is looked up in the local resource group):
 
 ```bash
 az network vnet peering create --name app-to-shared \
   --resource-group rg-app --vnet-name app-prod \
-  --remote-vnet shared-services --allow-vnet-access
+  --remote-vnet /subscriptions/<sub-id>/resourceGroups/rg-shared/providers/Microsoft.Network/virtualNetworks/shared-services \
+  --allow-vnet-access
 az network vnet peering create --name shared-to-app \
   --resource-group rg-shared --vnet-name shared-services \
-  --remote-vnet app-prod --allow-vnet-access
+  --remote-vnet /subscriptions/<sub-id>/resourceGroups/rg-app/providers/Microsoft.Network/virtualNetworks/app-prod \
+  --allow-vnet-access
 ```
 
 In AWS, one side requests with `aws ec2 create-vpc-peering-connection --vpc-id vpc-0aaa --peer-vpc-id vpc-0bbb`, the other accepts with `aws ec2 accept-vpc-peering-connection`, and then both route tables need a route to the other range. Use peering for a few networks and a transit hub when the count grows or you need central inspection.
