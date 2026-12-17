@@ -1311,4 +1311,193 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "mobile-and-removable-device-security",
+    slug: "write-a-byod-and-usb-policy",
+    ticket: {
+      id: "REQ-4016",
+      title: "Write a BYOD and USB Policy",
+      priority: "Normal",
+      from: "Chidi Eze, Head of Sales",
+      request:
+        "Our sales team uses personal phones and USB sticks. Give us a simple policy and the controls that back it up.",
+      requirements: [
+        "Use the evidence on this page: Chidi's note, the device survey and the lost-phone report.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Chidi's note",
+        kind: "email",
+        body:
+          "Subject: Phones and USB sticks\n\nHi,\nMy team of 12 reads work email and uses the CRM on their own phones, and they carry customer price lists on USB sticks to client visits. Last month Ayo left his phone in a taxi and told nobody for two days. I do not want to ban everything, because they would just work around it. Can you give us a simple policy and the controls that back it up?\nThanks, Chidi",
+      },
+      {
+        id: "survey",
+        title: "Sales team device survey",
+        kind: "table",
+        body:
+          "Item | Finding\nPhones | 12 personal phones, no passcode rule, no enrolment\nOldest phone | Android 9, no vendor updates for over two years\nRooted or jailbroken | 1 phone, rooted by its owner\nMFA | SMS codes only\nUSB sticks | 9 personal sticks, none encrypted, used on client PCs\nLaptops | 12 company laptops, BitLocker on, recovery keys stored in the directory",
+      },
+      {
+        id: "loss",
+        title: "Lost-phone report, Ayo Bello",
+        kind: "note",
+        body:
+          "Phone left in a taxi on Tuesday 09:10. Reported to Chidi on Thursday 11:00. The phone had a 4-digit PIN, was signed in to work email and the CRM, and was not enrolled in anything. The service desk could not lock it, locate it or wipe it.",
+      },
+    ],
+    parts: [
+      {
+        id: "risks",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which findings in the device survey and the loss report are real risks to company data? Choose all that apply.",
+        options: [
+          { id: "unsupported", label: "A phone that no longer receives security updates" },
+          { id: "rooted", label: "A rooted phone with work email on it" },
+          { id: "delay", label: "A lost phone reported two days late with a 4-digit PIN" },
+          { id: "sms", label: "SMS codes as the only multi-factor method" },
+          { id: "sticks", label: "Unencrypted personal USB sticks holding customer price lists" },
+          { id: "colour", label: "The phones come in different colours" },
+        ],
+        answer: ["unsupported", "rooted", "delay", "sms", "sticks"],
+        explanation:
+          "Lesson 1: loss, unpatched operating systems, jailbroken or rooted devices and SMS codes (exposed to SIM swapping) are all mobile risks, and lesson 4 covers unencrypted removable drives. Colour is not a risk.",
+      },
+      {
+        id: "model",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match each situation to the device model that fits it best.",
+        columns: ["Situation", "Model"],
+        rows: [
+          { id: "field", label: "Field engineers whose phones are the company's tools and hold sensitive data", cells: [{ id: "field", column: "Model" }] },
+          { id: "sales", label: "Sales staff who want to use their own phones and keep their photos and messages private", cells: [{ id: "sales", column: "Model" }] },
+          { id: "managers", label: "Managers given a company phone that they may also use personally", cells: [{ id: "managers", column: "Model" }] },
+          { id: "list", label: "Staff choose a phone from an approved list that the company buys", cells: [{ id: "list", column: "Model" }] },
+        ],
+        options: [
+          { id: "company", label: "Company-owned" },
+          { id: "cope", label: "COPE" },
+          { id: "byod", label: "BYOD" },
+          { id: "cyod", label: "CYOD" },
+        ],
+        answer: { field: "company", sales: "byod", managers: "cope", list: "cyod" },
+        explanation:
+          "Lesson 1: company-owned gives full control, COPE is company-owned and personally enabled, BYOD is a personal device with limited control and high privacy for the user, and CYOD lets staff choose from an approved list.",
+      },
+      {
+        id: "mdm",
+        kind: "single",
+        lesson: 2,
+        prompt: "Sales will use their own phones. Which approach protects company data without managing the whole personal phone?",
+        options: [
+          { id: "a", label: "Full device management with the same strict policy used for company phones" },
+          { id: "b", label: "Mobile application management or a work profile, so only work apps and data are managed and can be wiped separately" },
+          { id: "c", label: "No management; ask staff to promise to be careful" },
+          { id: "d", label: "Ban all phones from the sales team" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: MAM and work profiles (Android) or user enrolment (Apple) protect the company's apps and data and can wipe only work data, which suits BYOD. One strict policy for personal and company devices makes staff avoid enrolment.",
+      },
+      {
+        id: "compliance",
+        kind: "table",
+        lesson: 2,
+        prompt: "Set the baseline for each finding on the survey. Pick the action the MDM compliance rules and conditional access should take.",
+        columns: ["Device state", "Action"],
+        rows: [
+          { id: "ok", label: "Enrolled, encrypted, current OS, 6-digit passcode, MFA", cells: [{ id: "ok", column: "Action" }] },
+          { id: "rooted", label: "Rooted phone", cells: [{ id: "rooted", column: "Action" }] },
+          { id: "old", label: "Phone with an OS below the minimum version", cells: [{ id: "old", column: "Action" }] },
+          { id: "unenrolled", label: "A phone that is not enrolled", cells: [{ id: "unenrolled", column: "Action" }] },
+        ],
+        options: [
+          { id: "block", label: "Mark non-compliant and block email and CRM until fixed" },
+          { id: "allow", label: "Mark compliant and allow work apps" },
+          { id: "ignore", label: "Take no action" },
+          { id: "wipe", label: "Wipe the whole phone straight away" },
+        ],
+        answer: { ok: "allow", rooted: "block", old: "block", unenrolled: "block" },
+        explanation:
+          "Lesson 2: compliance rules check device state, and conditional access allows email and company apps only to enrolled, compliant devices with MFA. Enrolling without enforcing means the rules are only advice.",
+      },
+      {
+        id: "encryption",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which settings does the policy require on every phone that holds work data? Choose all that apply.",
+        options: [
+          { id: "encrypt", label: "Device encryption on" },
+          { id: "passcode", label: "A passcode of at least six digits" },
+          { id: "timeout", label: "A short screen-lock timeout" },
+          { id: "attempts", label: "A limit on failed passcode attempts" },
+          { id: "none", label: "No passcode, to make signing in quick" },
+          { id: "share", label: "Share the passcode with the team so anyone can cover" },
+        ],
+        answer: ["encrypt", "passcode", "timeout", "attempts"],
+        explanation:
+          "Lesson 3: encryption, a strong passcode (at least six digits, since short PINs are weak), a short inactivity lock and limits on failed attempts protect a lost device. A strong passcode is what protects the encryption key.",
+      },
+      {
+        id: "lost",
+        kind: "order",
+        lesson: 3,
+        prompt: "Ayo's phone is lost again. Put the lost-device procedure in order, for a BYOD phone.",
+        items: [
+          { id: "wipe", label: "Selectively wipe the work data" },
+          { id: "report", label: "The user reports the loss to the service desk" },
+          { id: "record", label: "Record the time, the data at risk and whether the phone was encrypted" },
+          { id: "revoke", label: "Revoke the user's sessions and reset the password if needed" },
+          { id: "lock", label: "Mark the device Lost in the MDM and lock it" },
+          { id: "notify", label: "Decide with the data protection lead whether a breach notification is needed" },
+        ],
+        answer: ["report", "lock", "revoke", "wipe", "record", "notify"],
+        explanation:
+          "Lesson 3: report, mark Lost and lock, revoke sessions, wipe (selective for BYOD, full for company-owned), record the incident details including whether it was encrypted, then decide on breach notification. The faster the report, the more likely the wipe reaches a device that is switched on.",
+      },
+      {
+        id: "usb",
+        kind: "single",
+        lesson: 4,
+        prompt: "Sales need to carry price lists to client visits. Which USB approach fits lesson 4?",
+        options: [
+          { id: "a", label: "Block USB storage by policy, and offer approved cloud storage plus IT-issued encrypted drives for exceptions" },
+          { id: "b", label: "Ban all USB and offer no alternative" },
+          { id: "c", label: "Allow any personal drive and ask staff to delete files afterwards" },
+          { id: "d", label: "Allow found drives if they look new" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: restrict USB storage with device control or Group Policy, allow only approved encrypted drives, and offer a better option such as cloud storage. Banning with no alternative leads to workarounds, and unknown or unencrypted drives are a malware and data-loss risk.",
+      },
+      {
+        id: "policy",
+        kind: "table",
+        lesson: 5,
+        prompt: "Link each rule in the draft policy to the technical control that enforces it.",
+        columns: ["Policy rule", "Enforced by"],
+        rows: [
+          { id: "enrol", label: "Only enrolled, compliant phones may read work email", cells: [{ id: "enrol", column: "Enforced by" }] },
+          { id: "stick", label: "Personal USB drives may not hold company files", cells: [{ id: "stick", column: "Enforced by" }] },
+          { id: "lock", label: "Phones use a passcode of at least six digits", cells: [{ id: "lock", column: "Enforced by" }] },
+          { id: "lostrule", label: "Work data is removed from a lost phone within the hour", cells: [{ id: "lostrule", column: "Enforced by" }] },
+        ],
+        options: [
+          { id: "ca", label: "Conditional access" },
+          { id: "dc", label: "USB device control" },
+          { id: "mdmpol", label: "MDM compliance policy" },
+          { id: "wipe", label: "MDM remote wipe" },
+        ],
+        answer: { enrol: "ca", stick: "dc", lock: "mdmpol", lostrule: "wipe" },
+        explanation:
+          "Lesson 5: a policy is more than advice when each rule links to a control: conditional access for who gets in, device control for USB, MDM compliance for settings such as passcode length, and remote wipe for lost devices.",
+      },
+    ],
+  },
 ];

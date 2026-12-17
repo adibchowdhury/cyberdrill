@@ -1258,7 +1258,7 @@
             "slug": "write-a-byod-and-usb-policy",
             "title": "Write a BYOD and USB Policy",
             "scenario": "Staff use personal phones and USB sticks for work. Write a short policy with the technical controls that enforce it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
