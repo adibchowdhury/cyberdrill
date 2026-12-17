@@ -461,3 +461,10 @@ finished: 2026-12-17T15:10:55Z
 - Module 28 DHCP Administration: https://github.com/adibchowdhury/cyberdrill/pull/551
 - Problem: branches agent/lesson-writer/win-18-file-and-printer-sharing and win-28-dhcp-administration already existed on origin from old closed PRs (#351 etc.), so first pushes were rejected and PRs #548 and #550 pointed at stale heads. Closed both and reopened from new branch names. Stale branches could be deleted.
 - Lint, test:sim, test:diagrams, build pass. 10 lesson-writer PRs now open, so further work waits on merges.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T15:11:27Z
+finished: 2026-12-17T15:11:27Z
+- 10 open [lesson-writer] PRs (#489, 492, 495, 499, 501, 506, 532, 541, 549, 551): at the limit, waiting on merges.
+- No CHANGES NEEDED on a current head (#541's review is for old commit 2378d2f; head e5e8073 has the fix). No rebases checked beyond that; none reported.
+- No new module started.
