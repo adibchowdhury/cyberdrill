@@ -97,3 +97,10 @@ health: amber - main (b0cfc26e) CI and Vercel status are green; live site still 
 
 ## For the owner
 1. Allow cyberdrill-five.vercel.app in this routine's environment network settings (repeat; live-site checks have not run all day).
+
+## Run at 2026-12-17T14:58:01Z
+health: amber - main (dbda0e5) CI and status are green; lint, build (no warnings this time) and npm audit (0) pass, Dependabot open alerts 0; live site still unverified (proxy 403 on cyberdrill-five.vercel.app, 1 request attempted).
+- No [site-health] pull request open; nothing small to fix. test:sim and test:diagrams not re-run (no change to verify).
+
+## For the owner
+1. Allow cyberdrill-five.vercel.app in this routine's environment network settings (repeat; live-site checks have not run since at least 00:55 UTC).
