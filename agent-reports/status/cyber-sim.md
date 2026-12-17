@@ -1,7 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-17T14:35:26Z
-updated: 2026-12-17T14:35:26Z
-finished: 2026-12-17T14:35:26Z
-task: Waiting on merges (10 open PRs)
+# [cyber-sim] working
+started: 2026-12-17T15:18:50Z
+updated: 2026-12-17T15:18:50Z
+task: Rebasing my conflicting open pull requests onto main
 
-- 2026-12-17T14:35:26Z 10 open PRs (#468 to #546), none with CHANGES NEEDED; no new work started
+- 2026-12-17T15:18:50Z Started the run; all 8 open PRs conflict with main
