@@ -301,3 +301,8 @@ finished: 2026-12-17T11:04:11Z
 - Waiting on merges: 10 open pull requests, so no new work.
 - #484 (module 28) has QA CHANGES NEEDED because it rewrites a lesson already on main. Its description already says SUPERSEDED, do not merge. It should be closed by the manager or owner; it uses one of my 10 slots.
 - All other open PRs have PASS reviews on their head commits and no conflicts.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T11:04:45Z
+finished: 2026-12-17T11:04:45Z
+- waiting on merges: 10 open PRs, no feedback to fix, all clean. No new work started.
