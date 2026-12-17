@@ -1742,4 +1742,182 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "multi-factor-authentication-and-conditional-access",
+    slug: "require-mfa-for-admins",
+    ticket: {
+      id: "CHG-3013",
+      title: "Require MFA for Administrators",
+      priority: "High",
+      from: "Hannah Brooks, Operations Director",
+      request:
+        "After the phishing attempt last week, I want every admin on MFA by Friday. What is the safest way to do that? Please design the policy, the emergency access plan and the rollout, and tell me what could go wrong.",
+      requirements: [
+        "Target administrator roles first.",
+        "Exclude two emergency accounts.",
+        "Test in report-only mode before enforcing.",
+        "Communicate the change before it happens.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Hannah's note",
+        kind: "email",
+        body:
+          "Subject: Last week's phishing email\n\nHi,\nOne of our admins typed her password into a fake Microsoft sign-in page. We caught it because she reported it, but the password worked from anywhere. I want MFA for all admins by Friday. I do not want us locked out of our own tenant on Friday afternoon, though, and the help desk is two people.\nThanks, Hannah",
+      },
+      {
+        id: "admins",
+        title: "Who needs protecting",
+        kind: "table",
+        body:
+          "Account | Role | Sign-in today\nana.silva | Global Administrator | Password only\nkofi.mensah | User Administrator | Password only\nleila.haddad | Helpdesk Administrator | Password only\nsvc-backup | Service account for nightly backup | Password in a script\nbreakglass1, breakglass2 | Not created yet | n/a",
+      },
+      {
+        id: "logs",
+        title: "Sign-in log excerpt (last 7 days)",
+        kind: "log",
+        body:
+          "Time (UTC)        User            Client app            Result\n02-12 03:14       ana.silva       Browser               Success\n02-12 03:21       ana.silva       Browser (unusual IP)  Success\n02-12 09:02       kofi.mensah     IMAP                  Success\n02-13 11:40       printer-scan    SMTP (legacy)         Success\n02-13 14:15       leila.haddad    Browser               Success\n\nTwo sign-ins used legacy protocols; one sign-in came from an address the company does not use.",
+      },
+    ],
+    parts: [
+      {
+        id: "why-mfa",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why did the fake sign-in page give the attacker a working sign-in?",
+        options: [
+          { id: "a", label: "A password alone is the only proof, and it works from anywhere in the world unless a second factor is checked" },
+          { id: "b", label: "The company's password was too short to be accepted" },
+          { id: "c", label: "Administrators cannot use MFA" },
+          { id: "d", label: "The sign-in page was not on the internet" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a phished password works from anywhere. MFA means the attacker also needs a second kind of proof, which is why administrators come first.",
+      },
+      {
+        id: "methods-order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Order the methods from strongest to weakest for the administrators.",
+        items: [
+          { id: "sms", label: "SMS text message code" },
+          { id: "fido", label: "FIDO2 security key" },
+          { id: "oath", label: "Time-based code from an OATH token" },
+          { id: "auth", label: "Authenticator app push with number matching" },
+        ],
+        answer: ["fido", "auth", "oath", "sms"],
+        explanation:
+          "Lesson 2: phishing-resistant methods such as FIDO2 keys are strongest, then Authenticator with number matching, then OATH codes that can still be phished, and SMS is weakest because of SIM swapping.",
+      },
+      {
+        id: "admin-method",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which choice best fits Hannah's three admins, given that the attack was phishing?",
+        options: [
+          { id: "a", label: "FIDO2 security keys, with a second registered method as a backup" },
+          { id: "b", label: "SMS codes only, because everyone has a phone" },
+          { id: "c", label: "One registered method per admin, to keep it simple" },
+          { id: "d", label: "No second factor for admins, with a longer password" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: administrators should move toward phishing-resistant methods, and users should register more than one method so a lost device does not lock them out.",
+      },
+      {
+        id: "policy-design",
+        kind: "table",
+        lesson: 3,
+        prompt: "Fill in the Conditional Access policy for administrators.",
+        columns: ["Setting"],
+        rows: [
+          { id: "r1", label: "Users (assignment)", cells: [{ id: "r1-c", column: "Setting" }] },
+          { id: "r2", label: "Exclude", cells: [{ id: "r2-c", column: "Setting" }] },
+          { id: "r3", label: "Grant control", cells: [{ id: "r3-c", column: "Setting" }] },
+          { id: "r4", label: "Policy state at first", cells: [{ id: "r4-c", column: "Setting" }] },
+        ],
+        options: [
+          { id: "roles", label: "The administrator directory roles" },
+          { id: "all", label: "All users, with no exclusions" },
+          { id: "bg", label: "The two emergency access accounts" },
+          { id: "mfa", label: "Require multifactor authentication" },
+          { id: "block", label: "Block access" },
+          { id: "report", label: "Report-only" },
+          { id: "on", label: "On" },
+        ],
+        answer: { "r1-c": "roles", "r2-c": "bg", "r3-c": "mfa", "r4-c": "report" },
+        explanation:
+          "Lesson 3: a policy has assignments and access controls. Target the roles, exclude the emergency accounts, require MFA, and start in report-only mode so you see the effect before enforcing.",
+      },
+      {
+        id: "legacy",
+        kind: "single",
+        lesson: 3,
+        prompt: "The log shows IMAP and SMTP sign-ins. What does that mean for the policy?",
+        options: [
+          { id: "a", label: "Legacy authentication cannot do MFA, so attackers use it to dodge MFA; check what depends on it, then block it with a policy" },
+          { id: "b", label: "MFA will work on IMAP once the policy is on" },
+          { id: "c", label: "Nothing, legacy sign-ins are always safe" },
+          { id: "d", label: "Delete the printer account immediately without checking" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: legacy protocols cannot answer an MFA prompt. Blocking them is valuable, but check the sign-in logs first so you do not break something the company relies on, such as the scanner.",
+      },
+      {
+        id: "emergency",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which are right for the two emergency access accounts?",
+        options: [
+          { id: "cloud", label: "Cloud-only accounts that are not tied to any person" },
+          { id: "excluded", label: "Excluded from the Conditional Access policies" },
+          { id: "long", label: "Long random passwords kept securely offline" },
+          { id: "alert", label: "Monitored, with an alert on any sign-in they make" },
+          { id: "daily", label: "Used by the admins for their daily work" },
+          { id: "synced", label: "Synced from the on-premises directory so staff know the password" },
+        ],
+        answer: ["cloud", "excluded", "long", "alert"],
+        explanation:
+          "Lesson 5: emergency accounts are the way back in if a policy goes wrong. They stay outside Conditional Access, are protected and watched, and are tested every few months, never used day to day.",
+      },
+      {
+        id: "service-account",
+        kind: "single",
+        lesson: 5,
+        prompt: "svc-backup runs a script and cannot answer an MFA prompt. What should the plan say?",
+        options: [
+          { id: "a", label: "Identify it before enforcement, because service accounts and automation that cannot answer a prompt will break if forgotten" },
+          { id: "b", label: "Ignore it; it will adapt" },
+          { id: "c", label: "Make it a Global Administrator so the policy covers it" },
+          { id: "d", label: "Turn off the policy for all administrators" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: forgetting service accounts and automation is a common cause of an outage. Find them during report-only mode and plan how each will be handled.",
+      },
+      {
+        id: "rollout",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the rollout steps in a safe order.",
+        items: [
+          { id: "enforce", label: "Enforce the policy for administrators who have registered their methods" },
+          { id: "announce", label: "Tell the admins what changes, when, why and who to ask for help" },
+          { id: "create-bg", label: "Create and test the two emergency accounts, and exclude them" },
+          { id: "report", label: "Create the policy in report-only mode and review the sign-in logs" },
+          { id: "register", label: "Run a registration campaign so each admin registers two methods" },
+        ],
+        answer: ["create-bg", "report", "announce", "register", "enforce"],
+        explanation:
+          "Lesson 5: secure a way back in first, test in report-only mode, communicate, get methods registered, and only then enforce, on a day when the help desk can cover it, with a rollback ready.",
+      },
+    ],
+  },
 ];
