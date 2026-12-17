@@ -6,3 +6,11 @@ finished: 2026-12-17T00:31:56Z
 - Module 33 Private Endpoints and Securing PaaS Access: https://github.com/adibchowdhury/cyberdrill/pull/359
 - Module 34 Cloud Network Troubleshooting: https://github.com/adibchowdhury/cyberdrill/pull/360
 - lint, test:diagrams and build passed on each. No diagrams added.
+
+# [cloud-writer] 2026-12-17 did work
+started: 2026-12-17T01:25:43Z
+finished: 2026-12-17T01:32:29Z
+- Module 35 Storage Accounts and Object Storage: https://github.com/adibchowdhury/cyberdrill/pull/371
+- Module 36 File Shares and Block Storage: https://github.com/adibchowdhury/cyberdrill/pull/372
+- Module 37 Storage Security and Encryption: https://github.com/adibchowdhury/cyberdrill/pull/373
+- No feedback to fix, no open requests. No diagrams in these three; none went wrong.
