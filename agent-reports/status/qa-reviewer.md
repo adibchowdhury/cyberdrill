@@ -1,7 +1,6 @@
-# [qa-reviewer] finished
-started: 2026-12-16T23:50:38Z
-updated: 2026-12-16T23:52:01Z
-finished: 2026-12-16T23:52:01Z
-task: Reviewed 10 PRs (9 PASS, 1 CHANGES NEEDED)
+# [qa-reviewer] working
+started: 2026-12-17T00:50:33Z
+updated: 2026-12-17T00:50:33Z
+task: Reviewing 15 open agent PRs (10 new, 5 updated)
 
-- 2026-12-16T23:52:01Z Wrote reviews and run log
+- 2026-12-17T00:50:33Z Started the run
