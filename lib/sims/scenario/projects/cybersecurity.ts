@@ -1927,4 +1927,231 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "vpns-and-remote-access",
+    slug: "secure-remote-access-for-staff",
+    ticket: {
+      id: "CHG-4022",
+      title: "Secure Remote Access for Staff",
+      priority: "Normal",
+      from: "Helen Cho, Managing Director",
+      request:
+        "Our VPN uses shared passwords. Propose a safer remote access design that staff can still use easily.",
+      requirements: [
+        "Use the evidence on this page: Helen's note, the review of the current VPN, the gateway sign-in log and the staff profile.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Helen's note",
+        kind: "email",
+        body:
+          "Subject: Working from home\n\nHi,\nAbout 30 of our 50 staff work from home two or three days a week. Everyone logs in to the VPN with the same user name and password, which was last changed when the VPN was installed. Someone told me that is a problem and that we should \"just move to WireGuard\". I would like a recommendation I can take to the board: which technology, how people prove who they are, and whether staff should send all their traffic through us. Please keep it easy for staff.\nThanks, Helen",
+      },
+      {
+        id: "review",
+        title: "Review of the current VPN gateway",
+        kind: "table",
+        body:
+          "Setting | Current value\nGateway address | 203.0.113.10 (internet-facing)\nFirmware | Three years old, not updated since install\nVPN type | IPsec with IKEv1 aggressive mode and one pre-shared key for all staff\nFallback | PPTP still enabled for \"old laptops\"\nSign-in | One shared user name and password; no multi-factor authentication\nWhat a connected user can reach | The whole office network, 192.0.2.0/24\nManagement page | On the same public address, open to the internet\nLogs | Kept on the gateway for 3 days; nobody reads them",
+      },
+      {
+        id: "log",
+        title: "Gateway sign-in log, Tuesday 03:00 to 03:13 UTC",
+        kind: "log",
+        body:
+          "03:04:11 VPN auth FAIL user=akhan src=198.51.100.23\n03:04:14 VPN auth FAIL user=bpatel src=198.51.100.23\n03:04:17 VPN auth FAIL user=cnguyen src=198.51.100.23\n03:04:20 VPN auth FAIL user=dwilliams src=198.51.100.23\n03:04:23 VPN auth FAIL user=elopez src=198.51.100.23\n03:04:26 VPN auth FAIL user=fmurphy src=198.51.100.23\n03:09:40 VPN auth FAIL user=dwilliams src=198.51.100.23\n03:12:02 VPN auth OK   user=dwilliams src=198.51.100.23 assigned=10.30.0.57\n03:12:40 VPN session user=dwilliams bytes_out=88112 reached=192.0.2.0/24",
+      },
+      {
+        id: "staff",
+        title: "Staff and network profile",
+        kind: "note",
+        body:
+          "Laptops: all 50 are company-managed with disk encryption, an endpoint agent and DNS filtering.\nOffice internet: 100 Mbps, shared by all staff.\nBusiness applications: the finance application (192.0.2.10, TCP 443) and a file server (192.0.2.20) in the office; email, chat and video calls are cloud services.\nStaff on the road often use hotel and café Wi-Fi.\nBudget: modest; the IT contractor works two days a week.",
+      },
+    ],
+    parts: [
+      {
+        id: "limits",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "Helen asks: \"If we have a VPN, is a staff laptop that connects to it now safe?\" What is the accurate answer?",
+        options: [
+          { id: "a", label: "Yes. The tunnel makes the laptop and everything it touches trusted." },
+          { id: "b", label: "Yes, as long as the tunnel uses strong encryption." },
+          { id: "c", label: "No. A VPN protects the traffic between the laptop and the gateway, but not the laptop itself. A user on an infected laptop gives the malware a path into the network." },
+          { id: "d", label: "No. A VPN hides the user from the company, so nothing can be logged." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 1: a VPN gives confidentiality, integrity and authentication for traffic in transit between the two ends. It does not protect the endpoint, and a connected device is not a trusted device. This is why the design also needs strong sign-in, device checks and limits on what a connected user can reach.",
+      },
+      {
+        id: "retire",
+        kind: "table",
+        lesson: 2,
+        prompt:
+          "For each setting in the gateway review, pick what the new design should do with it.",
+        columns: ["Setting", "Action"],
+        rows: [
+          { id: "pptp", label: "PPTP fallback for old laptops", cells: [{ id: "pptp", column: "Action" }] },
+          { id: "mgmt", label: "Management page on the public address", cells: [{ id: "mgmt", column: "Action" }] },
+          { id: "ikev1", label: "IKEv1 aggressive mode with one pre-shared key for all staff", cells: [{ id: "ikev1", column: "Action" }] },
+          { id: "ikev2", label: "An IKEv2 or TLS 1.2+ VPN with AES-GCM and per-user credentials", cells: [{ id: "ikev2", column: "Action" }] },
+        ],
+        options: [
+          { id: "retire", label: "Retire it" },
+          { id: "restrict", label: "Keep it but restrict it to a management network" },
+          { id: "adopt", label: "Adopt it" },
+          { id: "keep", label: "Leave it as it is" },
+        ],
+        answer: { pptp: "retire", mgmt: "restrict", ikev1: "retire", ikev2: "adopt" },
+        explanation:
+          "Lesson 2: PPTP is broken, and IKEv1 aggressive mode with a pre-shared key shared by many users is weak and should be retired. The management interface must not sit on the same public address as the VPN service. Both IPsec and TLS VPNs are sound when configured with modern versions, strong ciphers such as AES-GCM and a credential for each user.",
+      },
+      {
+        id: "family",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Staff on hotel and café Wi-Fi often cannot connect because the network blocks the ports IPsec needs. Which fact about VPN families helps most here?",
+        options: [
+          { id: "a", label: "A TLS VPN normally uses TCP 443, which is almost always open, so it works from networks that block other ports." },
+          { id: "b", label: "IPsec uses TCP 443 and passes every network." },
+          { id: "c", label: "A TLS VPN always needs UDP 4500 open to get through NAT." },
+          { id: "d", label: "No VPN can be made to work on hotel networks." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a TLS VPN uses the same protocol as HTTPS, normally on TCP 443, so it passes networks that block other ports. IPsec uses UDP 500, and UDP 4500 through NAT, with ESP (IP protocol 50). WireGuard also uses a single UDP port, so on networks that allow only web traffic it can still be blocked.",
+      },
+      {
+        id: "wgfacts",
+        kind: "table",
+        lesson: 3,
+        prompt:
+          "Helen was told to \"just move to WireGuard\". For each item, say whether WireGuard itself provides it or a product around it must add it.",
+        columns: ["Item", "Where it comes from"],
+        rows: [
+          { id: "ciphers", label: "Fixed modern cryptography with no cipher negotiation, so no downgrade to a weak option", cells: [{ id: "ciphers", column: "Where it comes from" }] },
+          { id: "login", label: "Per-user sign-in with MFA", cells: [{ id: "login", column: "Where it comes from" }] },
+          { id: "posture", label: "Checks that the laptop is encrypted and patched", cells: [{ id: "posture", column: "Where it comes from" }] },
+          { id: "peers", label: "Identifying a device by its public key", cells: [{ id: "peers", column: "Where it comes from" }] },
+        ],
+        options: [
+          { id: "builtin", label: "Built into WireGuard" },
+          { id: "added", label: "Must be added by a product or process around it" },
+          { id: "firewall", label: "Provided by the gateway's firewall rules" },
+          { id: "unneeded", label: "Not needed for remote access" },
+        ],
+        answer: { ciphers: "builtin", login: "added", posture: "added", peers: "builtin" },
+        explanation:
+          "Lesson 3: WireGuard has fixed cryptography and identifies a peer by its public key. User login, MFA, group policy and device checks are not part of WireGuard: commercial and open-source products add them. Treating bare WireGuard as a complete remote access solution is a common mistake, because key distribution, revocation, MFA and logging all need a plan.",
+      },
+      {
+        id: "allowed",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "If the firm uses WireGuard, Helen's laptop is given the tunnel address 10.20.0.11. Which AllowedIPs value for her peer entry on the gateway is correct?",
+        options: [
+          { id: "a", label: "AllowedIPs = 0.0.0.0/0" },
+          { id: "b", label: "AllowedIPs = 10.20.0.0/24" },
+          { id: "c", label: "AllowedIPs = 192.0.2.0/24" },
+          { id: "d", label: "AllowedIPs = 10.20.0.11/32" },
+        ],
+        answer: "d",
+        explanation:
+          "Lesson 3: on the gateway, AllowedIPs is a filter for the source addresses a peer may use as well as a routing entry. A /32 limits this peer to its own tunnel address. 0.0.0.0/0 would let the peer claim any source address, and a whole subnet would let it claim another user's address. Pair the tunnel with firewall rules so a remote peer reaches only the intended server.",
+      },
+      {
+        id: "controls",
+        kind: "multi",
+        lesson: 4,
+        prompt:
+          "Which controls belong in the new sign-in design? Choose all that apply.",
+        options: [
+          { id: "ids", label: "A personal account for each person, tied to the central identity system" },
+          { id: "mfa", label: "MFA for every remote user, preferring phishing-resistant methods and number matching for push prompts" },
+          { id: "posture", label: "A device check at connection: managed, encrypted, patched and running endpoint protection" },
+          { id: "admin", label: "MFA for administrators only, because they hold the most access" },
+          { id: "local", label: "A built-in local gateway account kept outside the MFA policy as a backup" },
+          { id: "shared", label: "One shared account kept for contractors" },
+        ],
+        answer: ["ids", "mfa", "posture"],
+        explanation:
+          "Lesson 4: remote access needs an individual identity so logs show who connected and one person's access can be removed, MFA for every remote login, and a device posture check. Turning on MFA for administrators only, leaving local gateway accounts outside the policy and keeping shared accounts are all listed as common mistakes.",
+      },
+      {
+        id: "logread",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "What does the sign-in log show, and what does it mean?",
+        options: [
+          { id: "a", label: "Several users failed once each from one outside address, then one account succeeded from the same address at 03:12. That looks like password guessing across many accounts that ended in a successful login, so treat the account as compromised." },
+          { id: "b", label: "One user mistyped a password a few times and then signed in. This is normal." },
+          { id: "c", label: "The VPN is rejecting all users, so the gateway is down." },
+          { id: "d", label: "A user connected from two distant places within minutes, which proves the user travels often." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: many users failing from one address is the pattern of password spraying, and a success from that same address straight after is a sign of stolen or guessed credentials. With a shared password and no MFA, nothing stops it. Rate limiting, lockout and MFA on the gateway slow this down, and per-user accounts show who was affected.",
+      },
+      {
+        id: "tunnel",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Helen asks whether staff should send all their traffic through the office. Using the staff profile, which recommendation fits best?",
+        options: [
+          { id: "a", label: "Full tunnel for everything, so every video call goes through the office connection." },
+          { id: "b", label: "Split tunnel with controls: send the office ranges through the tunnel, let trusted cloud services go direct, and rely on the endpoint agent, DNS filtering and host firewall on the managed laptops. Decide DNS on purpose." },
+          { id: "c", label: "Split tunnel with no other controls, because it is the fastest." },
+          { id: "d", label: "No tunnel at all: publish the finance application and file server directly on the internet." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: a full tunnel would put every video call and cloud service on a shared 100 Mbps connection. Split tunnelling saves that bandwidth but leaves the direct traffic uninspected, so it needs other controls on the device. Here all 50 laptops are managed and run an endpoint agent and DNS filtering, so a split tunnel with controls is reasonable. DNS needs its own decision, so internal names resolve and DNS filtering is not bypassed.",
+      },
+      {
+        id: "logfields",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "Which items should the gateway record for each connection and send to the central log platform? Choose all that apply.",
+        options: [
+          { id: "user", label: "The user and the device" },
+          { id: "src", label: "The source public address and the assigned VPN address" },
+          { id: "times", label: "Start and end time, and bytes transferred" },
+          { id: "result", label: "The result of authentication and device checks" },
+          { id: "passwords", label: "The password each user typed" },
+          { id: "browsing", label: "A copy of each page the user views on personal sites" },
+        ],
+        answer: ["user", "src", "times", "result"],
+        explanation:
+          "Lesson 5: record the user, device, source public address, assigned VPN address, start and end time, bytes transferred and the result of authentication and posture checks, send them to the SIEM and alert on suspicious patterns, such as a login from a country with no staff. Never log passwords. Logs also need an owner, because logs nobody reads do not help.",
+      },
+      {
+        id: "leaver",
+        kind: "order",
+        lesson: 5,
+        prompt:
+          "A staff member leaves today. Put the steps in the order that removes their remote access and proves it worked.",
+        items: [
+          { id: "test", label: "Test that the old account cannot reconnect" },
+          { id: "remove", label: "Remove the laptop's certificate or WireGuard public key from the gateway" },
+          { id: "session", label: "End any active VPN session for the user" },
+          { id: "disable", label: "Disable the user's identity in the central directory" },
+        ],
+        answer: ["disable", "session", "remove", "test"],
+        explanation:
+          "Lesson 5: disabling the identity is the first step, because it stops new sign-ins. Disabling an account does not always end an active session, so end that next, then remove the device credential so a stored key or certificate cannot be reused, and finally test it. Not testing revocation leaves a gap.",
+      },
+    ],
+  },
 ];
