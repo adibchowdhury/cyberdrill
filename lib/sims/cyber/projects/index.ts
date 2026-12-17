@@ -43,6 +43,8 @@ export function findAttackMapProject(path: string, phase: string, module: string
 
 export function findImageProject(path: string, phase: string, module: string, slug: string) {
   return imageProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
+}
+
 export function findHardenProject(path: string, phase: string, module: string, slug: string) {
   return hardenProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
 }
