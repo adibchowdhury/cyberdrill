@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-17T01:37:29Z
-updated: 2026-12-17T01:39:51Z
-finished: 2026-12-17T01:39:51Z
-task: Privacy page account-deletion wording (PR #375)
+# [legal-counsel] working
+started: 2026-12-17T02:37:51Z
+updated: 2026-12-17T02:37:51Z
+task: Choosing today's work (checking feedback and legal reviews)
 
-- 2026-12-17T01:39:51Z Opened PR #375 and mailed owner
+- 2026-12-17T02:37:51Z Started the run
