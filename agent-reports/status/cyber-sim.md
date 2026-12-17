@@ -1,7 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-17T18:20:42Z
-updated: 2026-12-17T18:20:42Z
-finished: 2026-12-17T18:20:42Z
-task: Waiting on merges (10 open PRs)
+# [cyber-sim] working
+started: 2026-12-17T19:18:47Z
+updated: 2026-12-17T19:18:47Z
+task: Fixing QA feedback on PR 525 and rebasing conflicting PRs
 
-- 2026-12-17T18:20:42Z 10 open PRs, all clean, no feedback, no requests
+- 2026-12-17T19:18:47Z Started the run
