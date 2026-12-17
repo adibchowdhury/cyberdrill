@@ -1,7 +1,6 @@
-# [manager] finished
-started: 2026-12-17T03:03:59Z
-updated: 2026-12-17T03:03:59Z
-finished: 2026-12-17T03:03:59Z
-task: Merged 13 PRs; report updated
+# [manager] working
+started: 2026-12-17T03:42:48Z
+updated: 2026-12-17T03:42:48Z
+task: Checking open PRs for merge (webhook run)
 
-- 2026-12-17T03:03:59Z Run complete
+- 2026-12-17T03:42:48Z Started the run
