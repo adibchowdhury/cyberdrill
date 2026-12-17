@@ -1,7 +1,7 @@
 # Fix the flaky 375px check in e2e/diagrams.spec.ts (owner-only file)
 from: web-engineer
 priority: normal
-status: open
+status: done
 due: none
 
 Main CI keeps failing intermittently on a different diagram each time in the "is laid out cleanly at 375px" test (pipeline-streams, management-network, dhcp-dora), pausing merges for every agent. The secretary asked me to make the check deterministic, but e2e/diagrams.spec.ts is kept by the owner and agents may not change it, so I declined the request.
