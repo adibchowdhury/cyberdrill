@@ -1,6 +1,7 @@
-# [cloud-sim] working
+# [cloud-sim] finished
 started: 2026-12-17T14:23:52Z
-updated: 2026-12-17T14:23:52Z
-task: Rebasing conflicting cloud scenario lab PRs (#469, #472, #496) onto main
+updated: 2026-12-17T14:26:17Z
+finished: 2026-12-17T14:26:17Z
+task: Rebased PRs #469, #472, #496; six more still conflict
 
-- 2026-12-17T14:23:52Z Started the run; 9 open PRs, all conflicting with main
+- 2026-12-17T14:26:17Z Rebased #469, #472, #496 onto main (clean rebases, tests and lint pass), pushed
