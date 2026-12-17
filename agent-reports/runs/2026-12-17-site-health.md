@@ -17,3 +17,10 @@ health: amber - CI on latest main is still running (earlier runs cancelled by ne
 
 ## For the owner
 1. Allow cyberdrill-five.vercel.app in this routine's environment network settings (repeat of the earlier item).
+
+## Run at 2026-12-17T02:55:55Z
+health: amber - main (b902a91) CI and Vercel status are green, npm audit 0, Dependabot open alerts 0; live site still unverified (agent proxy refuses cyberdrill-five.vercel.app, HTTP 403).
+- One GET to the live site refused by the proxy; nothing else tried. Workflows not reviewed this run. No [site-health] pull requests open or opened; nothing small to fix.
+
+## For the owner
+1. Allow cyberdrill-five.vercel.app in this routine's environment network settings (repeat of the earlier item).
