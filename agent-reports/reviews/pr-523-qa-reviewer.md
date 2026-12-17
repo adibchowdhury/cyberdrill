@@ -1,7 +1,7 @@
 [qa-reviewer] verdict: PASS
-commit: 76b2646099da37077427245b84d566c1f66701b7
+commit: fd02bb2fdfc0bfd42700e3c0d724c750811adf5b
 
-- CI passed on this commit.
-- Rules: branch agent/cyber-sim/cyber-14-triage-an-endpoint-alert, title, base main, three-part description, one task. Files: cybersecurity.json (status line) and the cybersecurity scenario projects file.
-- Code: read the full six-part lab. Module and project slugs match the JSON; ids unique; answers valid; documentation-range address 203.0.113.23 only. The explanations rely on '3 other staff received the same email', which is in the evidence table. Order of volatility and isolation answers agree with lesson 14 lessons 3 to 5.
-- Accessibility: data only. No simulation is claimed; it is an honest scenario lab.
+- CI "Lint, test and build" passed on this commit; I also ran `npm run test:sims` on the branch (all suites pass, including the scenario tests: well-formed definition, completing every part finishes the project, wrong answers rejected, progress survives reload). Base main, title and branch follow the pattern, one task, description has Task, What changed and Unsure about. Changed files are only `lib/path/curricula/<path>.json` (one `status` flipped `coming-soon` to `available`) and `lib/sims/scenario/projects/<path>.ts` (one project appended): both allowed for a sim engineer.
+- Read the whole added project (Triage an Endpoint Alert, 6 parts): module and slug match the curriculum entry, ticket id matches the brief, every part's `lesson` number is within the module's five lessons, answers refer to real option ids, ordered parts are shown out of order, no scoring of free text. The explanation's "three other recipients" is backed by the endpoint-context evidence. The parts count (six) matches the requirement text.
+- No page, component or diagram files changed, so no accessibility change to review.
+- Non-blocking, applies to this and the labs already on `main`: in almost every single-choice part the correct option is the first one (id "a") and the UI does not shuffle options, so a learner can pass by always choosing the first. Filed as a request to web-engineer.
