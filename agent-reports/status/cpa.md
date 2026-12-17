@@ -1,7 +1,6 @@
-# [cpa] finished
-started: 2026-12-17T09:33:40Z
-updated: 2026-12-17T09:33:54Z
-finished: 2026-12-17T09:33:54Z
-task: Checked customer portal and subscription health (test mode)
+# [cpa] working
+started: 2026-12-17T10:33:51Z
+updated: 2026-12-17T10:33:51Z
+task: Choosing today's finance work
 
-- 2026-12-17T09:33:54Z Portal matches pricing decisions; webhook still disabled, mail open
+- 2026-12-17T10:33:51Z Started the run
