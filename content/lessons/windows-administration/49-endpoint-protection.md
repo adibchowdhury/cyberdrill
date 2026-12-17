@@ -10,7 +10,7 @@ Module 48 controlled which network traffic reaches a machine. This module protec
 - **Real-time protection** checks files and processes as they are used. It is the setting that matters most. Without it, malware is found only when a scan runs.
 - **Cloud-delivered protection** sends metadata about suspicious files to Microsoft so a verdict can come back in seconds. It catches new threats that signatures do not cover yet.
 - **Signatures** are updated several times a day. A machine with old signatures is a machine with a weak defense.
-- If another antivirus product is installed and registered with Windows, Defender Antivirus switches to **passive mode** on a client. It stops active protection and leaves the other product in charge. Two real-time scanners fighting over the same files slow a machine down.
+- Two real-time antivirus scanners on one machine fight over the same files and slow it down, so Defender Antivirus steps aside when another product is registered, but how depends on the machine. On a Windows client that is onboarded to Microsoft Defender for Endpoint, it goes to **passive mode**. On a client that is not onboarded, it turns itself off (disabled mode). On Windows Server it does not switch on its own at all: you set passive mode yourself, for example with the `ForceDefenderPassiveMode` registry value.
 - **Windows Security** is the app users see. The PowerShell `Defender` module and Group Policy are what administrators use to manage many machines.
 - Defender Antivirus does not replace patching, backup or a firewall. It is one layer.
 
@@ -41,11 +41,11 @@ Set-MpPreference -DisableRealtimeMonitoring $false
 
 - To manage settings centrally, edit a Group Policy Object under **Computer Configuration > Administrative Templates > Windows Components > Microsoft Defender Antivirus**.
 
-`AMRunningMode` shows `Normal` when Defender is the active antivirus and a passive value when another product has taken over. Check it before you assume a machine is protected.
+`AMRunningMode` shows `Normal` when Defender is the active antivirus. Other values are `Passive`, `EDR Block Mode` and `SxS Passive Mode`. A Defender that has turned itself off is simply not running, so check the service and the other product before you assume a machine is protected.
 
 ### Common mistakes
 - Assuming the green tick in Windows Security means everything is fine. Read `RealTimeProtectionEnabled` and the signature date.
-- Installing a second antivirus without understanding that Defender will go passive, or removing the second one and never checking Defender came back.
+- Installing a second antivirus without checking what Defender does next. It may go passive, turn itself off, or (on a server) keep running beside the other product. After removing the second one, never forget to check Defender is running again.
 - Turning real-time protection off "to fix a slow app" and forgetting to turn it back on.
 - Ignoring a machine whose signatures are days old because it "has been offline".
 
@@ -53,7 +53,7 @@ Set-MpPreference -DisableRealtimeMonitoring $false
 - **Endpoint:** a device that runs user work, such as a laptop or server.
 - **Real-time protection:** scanning of files and processes as they are used.
 - **Signatures (security intelligence):** the detection data Defender downloads.
-- **Passive mode:** Defender Antivirus not actively protecting because another product is.
+- **Passive mode:** Defender Antivirus stays installed but does not actively protect because another product does.
 - **Cloud-delivered protection:** fast verdicts from Microsoft's cloud for suspicious files.
 
 ## Lesson 2: Scans and exclusions
