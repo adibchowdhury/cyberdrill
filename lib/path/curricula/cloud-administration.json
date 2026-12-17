@@ -665,11 +665,11 @@
               ],
               "tasks": [
                 {
-                  "title": "List the resources in rg-web",
+                  "title": "List the resources in rg-web (preview of module 7, lesson 1: `az resource list`)",
                   "lesson": 1
                 },
                 {
-                  "title": "Tag rg-web with its cost centre (tag skill from module 7)",
+                  "title": "Tag rg-web with its cost centre (preview of module 7, lesson 3: `az tag update`)",
                   "lesson": 3
                 },
                 {
