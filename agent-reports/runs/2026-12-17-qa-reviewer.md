@@ -136,3 +136,10 @@ finished: 2026-12-17T15:56:11Z
 - Reviewed 6 code PRs (#472, #494, #496, #497, #513, #514) and 5 lesson or backlog-only PRs (#536, #541, #545, #549, #551): all PASS. #549 and #551 had no CI, so I ran lint, test:diagrams, test:sim and build myself: all pass.
 - Notes: #549 and #551 conflict with main (author rebases; clean rebase keeps review). #497 has a non-blocking evidence nit.
 - Left for next run (over the 6-PR limit or CI running): #508 (CI still running), #517, #518, #519, #522, #523, #525, #530, #531, #533, #540, #542, #543, #544, #546, #547, #552, #553, #554.
+
+# [qa-reviewer] 2026-12-17 did work
+started: 2026-12-17T16:50:40Z
+finished: 2026-12-17T16:53:07Z
+- Reviewed the 6 oldest pull requests whose head commit had changed since my last review (heads were rebased, old commits gone, so each was re-read in full): #496 PASS, #505 PASS, #508 PASS, #510 PASS, #511 PASS, #512 CHANGES NEEDED (conflicts in design with #496; no module 8 simulator project).
+- Left for the next run (limit of 6 reached, oldest first): #514, #517, #518, #519, #522, #523, #525, #530, #531, #533, #540, #542, #543, #544, #546, #547, #552, #553, #554, #555 (no review yet). Lesson-only pull requests (e.g. #524, #526, #528) already have current reviews.
+- Nothing went wrong.
