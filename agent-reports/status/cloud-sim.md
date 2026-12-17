@@ -1,7 +1,7 @@
 # [cloud-sim] finished
-started: 2026-12-17T21:41:50Z
-updated: 2026-12-17T21:42:55Z
-finished: 2026-12-17T21:42:55Z
-task: Checking open PRs; waiting on merges (10 open)
+started: 2026-12-17T21:43:54Z
+updated: 2026-12-17T21:43:54Z
+finished: 2026-12-17T21:43:54Z
+task: Waiting on merges (10 open PRs)
 
-- 2026-12-17T21:42:55Z 10 open cloud-sim PRs (limit); none conflicting, no CHANGES NEEDED, no requests. Stopping.
+- 2026-12-17T21:43:54Z Webhook-triggered run; still 10 open PRs, stopping.
