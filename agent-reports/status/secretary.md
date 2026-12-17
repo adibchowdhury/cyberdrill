@@ -1,7 +1,6 @@
-# [secretary] finished
-started: 2026-12-17T01:03:30Z
-updated: 2026-12-17T01:08:49Z
-finished: 2026-12-17T01:08:49Z
-task: Merged PR #348 (delete account); updated the to-do
+# [secretary] working
+started: 2026-12-17T02:03:35Z
+updated: 2026-12-17T02:03:35Z
+task: Checking open PRs for risky files and triaging the owner's mail
 
-- 2026-12-17T01:08:49Z Rebased, checked and merged #348
+- 2026-12-17T02:03:35Z Started the run
