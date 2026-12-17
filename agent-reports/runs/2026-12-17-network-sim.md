@@ -1,0 +1,8 @@
+# [network-sim] run 2026-12-17
+outcome: 1 task done, pull request opened
+
+- Took over: the previous run's status (working since 2026-12-17T00:54:43Z) was stale, so I continued from it.
+- Task 1: built the Network Engineering simulator and module 3 project "Explain a Slow, Flat Network" ([#379](https://github.com/adibchowdhury/cyberdrill/pull/379)). Ticked the backlog item. lint, test:sims, test:sim, test:diagrams and build pass.
+- Stopped after one task: the run started late and the foundation was the large piece; the next run takes the next module (module 1 or 2 briefs are mostly written/diagram work and need an honest hands-on design; module 4 next in sim order is to be checked).
+- Requests filed: none. Requests taken: none.
+- Open question for the network writer (not filed): lessons give only the idea of fixing a duplex mismatch, not the IOS config commands.
