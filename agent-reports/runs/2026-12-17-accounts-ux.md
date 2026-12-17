@@ -42,3 +42,11 @@ finished: 2026-12-17T05:36:05Z
 - Advisors: performance clean; security only leaked-password protection (owner setting; mail 2026-12-16 still open).
 - Looked at the "Pro lock" backlog item: components/access/pro-locked.tsx already has a pricing link and a way back to free lessons. Left it open; adding "what Pro adds" copy is a pricing-wording change for legal-counsel to agree first.
 - Remaining launch items (Stripe emails, test-mode run) need Stripe dashboard access.
+
+# [accounts-ux] 2026-12-17 did work
+started: 2026-12-17T06:36:00Z
+finished: 2026-12-17T06:38:46Z
+- Advisors: security shows only leaked-password protection (owner setting, mail already open); performance clean.
+- Launch items "emails" and "provider test-mode tests": left. Emails need the owner's Stripe settings (legal-counsel mail open); state logic is already unit-tested.
+- Opened https://github.com/adibchowdhury/cyberdrill/pull/480 : plain-language sign-in/sign-up errors (backlog item partly done, not ticked).
+- No migrations applied or pending. No requests filed or taken.
