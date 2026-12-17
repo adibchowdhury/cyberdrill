@@ -1,7 +1,7 @@
-# [linux-sim] working
+# [linux-sim] finished
 started: 2026-12-17T23:36:20Z
-updated: 2026-12-17T23:38:41Z
-task: Building Linux module 13 project (Install and Maintain the Web Stack): apt and dpkg in the simulator
+updated: 2026-12-17T23:44:00Z
+finished: 2026-12-17T23:44:00Z
+task: Opened PR #597: Linux module 13 project (Install and Maintain the Web Stack)
 
-- 2026-12-17T23:36:20Z Started the run
-- 2026-12-17T23:38:41Z Picked module 13 (no open PR; 11 and 12 already have PRs); reading engine
+- 2026-12-17T23:44:00Z Opened #597 (lint, sims, sim, diagrams, build pass)
