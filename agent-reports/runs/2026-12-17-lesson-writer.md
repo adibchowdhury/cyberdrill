@@ -360,3 +360,9 @@ finished: 2026-12-17T11:08:32Z
 
 ## For the owner
 - Close #484: module 28 is already on main from #396.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T11:09:16Z
+finished: 2026-12-17T11:09:16Z
+- 10 open [lesson-writer] PRs (#532, #506, #501, #499, #495, #492, #489, #487, #486, #484): at the limit, waiting on merges. All merge cleanly with main.
+- Only feedback: QA on #484 (Windows module 28 rewrites a lesson already on main from #396; description does not say so). Left for the owner to decide: drop it, or keep it and update the description.
