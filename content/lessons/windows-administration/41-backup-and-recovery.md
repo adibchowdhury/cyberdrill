@@ -202,7 +202,7 @@ A restore is the reason for the whole exercise. The right restore depends on wha
 - **File and folder recovery** is the most common restore. In Windows Server Backup, choose **Recover**, pick the server, the date and time, the type (Files and folders) and the items. On the options page, choose whether to restore to the original location or another, and whether to restore the **access control list (ACL) permissions** with the files. Keep the permissions on, so users keep the access they had.
 - A **volume** or **application** recovery brings back a whole volume or an application's data, such as a SQL database.
 - **System state recovery** restores the registry, boot files and, on a domain controller, Active Directory. Restoring Active Directory needs **Directory Services Restore Mode** and care: a normal restore is **non-authoritative**, so the domain controller catches up from its partners, while an **authoritative restore** marks the restored objects as the ones to keep and spread. Plan this with the Active Directory modules.
-- **Bare metal recovery** rebuilds a whole server. Boot from the Windows Server installation media or recovery environment, choose **Repair your computer**, then **System Image Recovery**, and point it at the backup.
+- **Bare metal recovery** rebuilds a whole server. Boot from the Windows Server installation media or recovery environment, choose **Repair your computer**, then **Troubleshoot**, then **System Image Recovery**, and point it at the backup.
 - Before a restore, check the free space, the backup version you pick, who is affected, and whether users should stop writing to the data meanwhile.
 - After a restore, check the result, the permissions and that users can reach the data. Then record what you did.
 
@@ -216,15 +216,16 @@ wbadmin get versions
 - Restore a deleted folder to an alternate location, including subfolders:
 
 ```powershell
-wbadmin start recovery -version:12/16/2026-21:00 -itemType:File -items:D:\Finance\Budgets -recoveryTarget:D:\Restore -recursive -quiet
+wbadmin start recovery -version:12/16/2026-21:00 -itemType:File -items:D:\Finance\Budgets -recoveryTarget:D:\Restore -recursive -restoreAllPermissions -quiet
 ```
 
+- `-restoreAllPermissions` (`-RestoreAllPermissions` in PowerShell) restores the original permissions (ACLs) along with the files. Without it, restored files take the permissions of the folder they are restored into, and users may not be able to open them.
 - Use `-overwrite:CreateCopy` to keep both copies when a file with the same name exists, or `-overwrite:Skip` to leave existing files alone.
 - Restore from PowerShell by listing the backup sets and starting a file recovery:
 
 ```powershell
 $set = Get-WBBackupSet | Sort-Object BackupTime | Select-Object -Last 1
-Start-WBFileRecovery -BackupSet $set -SourcePath "D:\Finance\Budgets" -TargetPath "D:\Restore" -Recursive -Option CreateCopyIfExists
+Start-WBFileRecovery -BackupSet $set -SourcePath "D:\Finance\Budgets" -TargetPath "D:\Restore" -Recursive -RestoreAllPermissions -Option CreateCopyIfExists
 ```
 
 - Restore into a different place, check the result, then copy it to the original location or tell the owner where to find it.
