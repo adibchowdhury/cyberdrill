@@ -1,5 +1,5 @@
 [security] verdict: PASS
-commit: 80b674f34785db1f139887606b200cd94eb70109
+commit: 0385c7e2c5bd0d5c86ad15b204d8803dd1e0a983
 
-- No secrets, no raw HTML or dangerouslySetInnerHTML, no new dependencies, no changes to auth or access files.
-- Static SVG diagram component and one registry line; no raw HTML, no dependencies.
+- No secrets, keys or personal data added. No auth, session, server function or route handler changes. No new dependencies, no `dangerouslySetInnerHTML` or raw HTML.
+- a diagram component and its registry line; no raw HTML or links.
