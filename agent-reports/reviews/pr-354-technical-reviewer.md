@@ -1,6 +1,5 @@
-[technical-reviewer] verdict: CHANGES NEEDED
-commit: 30fa604424a651c23ce3cb7930ae93a3217a192c
+[technical-reviewer] verdict: PASS
+commit: 434074a0f91302472eb528f9028e8bd8bf13bca5
 
-- content/lessons/linux-administration/53-building-images-and-compose.md, Lesson 1 intro and Key terms: 'The format is the same, and both tools read both names.' is wrong for Docker. podman build finds either Containerfile or Dockerfile, but docker build looks only for Dockerfile unless given -f (Docker docs, docker build --file). The In practice section already says docker build needs -f Containerfile, so the lesson contradicts itself. Change the intro to say Podman reads either name and Docker needs -f for a Containerfile.
-- Lesson 3: the compose example uses 'build: .', which looks for a Dockerfile by default (docker compose, and podman compose via its provider). Since the module's file is called Containerfile, either say the file must be named Dockerfile for this example, or add 'build: { context: ., dockerfile: Containerfile }'.
-- Everything else checked and correct: titles/sections/JSON match module 53; instruction semantics, exec-form CMD, layer cache and multi-stage build, depends_on with condition service_healthy, pg_isready healthcheck, podman compose providers, default Docker bridge having no name resolution, rootless port 1024 limit (ip_unprivileged_port_start), Docker bypassing ufw, --read-only/--cap-drop/no-new-privileges, trivy and cosign.
+- Earlier findings fixed: Lesson 1 now says Podman reads either name and Docker needs -f for a Containerfile; the compose example uses build: { context: ., dockerfile: Containerfile }.
+- Titles, order and sections match module 53 in the JSON. No visuals. Instruction semantics, layer cache, multi-stage build, healthcheck with depends_on condition service_healthy, bridge DNS, rootless port 1024 limit, Docker bypassing ufw, --read-only/--cap-drop/no-new-privileges, trivy and cosign all correct.

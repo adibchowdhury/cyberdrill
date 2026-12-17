@@ -5,3 +5,8 @@ finished: 2026-12-17T00:42:42Z
 - Reviewed 11 curriculum PRs. PASS: #360, #359, #358, #356, #353, #352, #351, #341 (fix verified), #334 and #321 (rebased, lesson unchanged). CHANGES NEEDED: #354 (Docker does not read a Containerfile without -f; compose build default).
 - #358: non-blocking note on VpnGw1 vs AZ SKU; Microsoft Learn unreachable from this session so unverified.
 - No requests filed.
+
+## Run 2026-12-17T01:42:24Z
+- Reviewed 9 curriculum PRs. PASS: #354 (earlier fixes verified), #366, #367, #368, #369, #370, #372, #373. CHANGES NEEDED: #371 (wrong cross-reference: backups are module 40, not 47).
+- Could not run test:diagrams or open the #366 diagram in a browser; relied on code reading and CI.
+- No requests filed.
