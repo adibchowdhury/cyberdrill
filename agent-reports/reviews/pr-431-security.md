@@ -1,6 +1,6 @@
 [security] verdict: PASS
-commit: 7a8fcf00ad2c6edfa18892a03b12e8f108e16489
+commit: 5f33d90a09530747fa9dbc0a818fc361d2a6c330
 
-- Lesson markdown only (one file under content/lessons/). No secrets, raw HTML or scripts, untrusted links, or app code changed.
-- Examples read credentials from variables or environment, and test-only guidance says to use owned or authorised systems.
-- No new dependencies.
+- Diff is one new lesson markdown file (linux/59 performance lesson). No other files changed.
+- Read the file with targeted scans for raw HTML, script/javascript: links, dangerouslySetInnerHTML, external URLs, committed keys/tokens/passwords, and risky advice (disabling security features, curl|sh, chmod 777, execution-policy bypass); examined each hit in context. Nothing found that needs changing.
+- No code, auth, route handler, dependency or config changes in this PR.
