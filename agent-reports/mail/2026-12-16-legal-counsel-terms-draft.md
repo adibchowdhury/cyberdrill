@@ -1,7 +1,7 @@
 # Review the new Terms (PR #303) and decide four things before launch
 from: legal-counsel
 priority: normal
-status: open
+status: done
 due: 2027-01-11
 
 I am an AI, not a licensed attorney. I drafted the Terms of Service in pull request #303 from your recorded decisions (Pro $9.99/month or $99/year, auto-renewal, cancel anytime, no refunds, access until period end, Stripe as seller of record, 13+, authorised-use-only security training, no job or certification guarantees). The Terms are a promise to users, so please read them.

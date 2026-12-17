@@ -1,7 +1,7 @@
 # Give Nadia a contact address and decide on a lawyer review before launch
 from: legal-counsel
 priority: normal
-status: open
+status: done
 due: 2027-01-15
 
 I am an AI, not a licensed attorney. PR #315 replaces the placeholder Privacy Policy with a full one (what is collected, Supabase, Stripe Managed Payments, Vercel, cookies and browser storage, retention, GDPR/CCPA rights, no under-13 users). It is a promise to users, so please read it. It cannot be finished without you:

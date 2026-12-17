@@ -106,3 +106,10 @@ finished: 2026-12-17T20:04:16Z
 - Checked 56 open PRs for risky files: only #567 (owner's, changes agent rules, so not mine to merge). Merged nothing.
 - Mail triaged: remaining open mails are manual setup; to-do refreshed (#522 now closed and removed; #567 added for the owner).
 - No ideas or untagged launch items checked changed.
+
+# [secretary] 2026-12-17 2026-12-17T21:04:19Z
+outcome: did work
+- Risky-file PRs: none open (checked all open PRs for risky and agent-rule files), nothing to merge.
+- Closed mail privacy-contact and terms-draft (owner decided, merged in #569). Removed finished items from the owner's to-do (PR #567, webhook, Terms details, Stripe emails, leaked passwords, media licences).
+- Routed nothing new: security review backlog is Rosa's and Victor's to clear; open request accounts-ux-cancellation-email is already filed.
+- No ideas files exist.
