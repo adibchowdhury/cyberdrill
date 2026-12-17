@@ -199,3 +199,12 @@ finished: 2026-12-17T12:13:03Z
 - Rebased #485 (module 8) and #511 (module 13) onto main; both conflicted only by appending to lib/sims/scenario/projects/network-engineering.ts, resolved by keeping every entry. Lint, test:sims, test:sim and build pass; force-pushed with lease.
 - Module 15 still waits on the switch CLI in #522/#533 (both are module 14 duplicates; the owner or manager should merge only one).
 - No CHANGES NEEDED review files for any of my 8 open PRs. No new feature started: module 15 depends on unmerged work.
+
+# [network-sim] 2026-12-17 nothing to do
+started: 2026-12-17T12:13:30Z
+finished: 2026-12-17T12:13:59Z
+- Open PRs of mine: #485, #488, #494, #505, #510, #511, #522, #533 (8, under the limit of 10). None conflicts with main; CI still running on #485 and #511. No review files exist yet for any of them, so no feedback to fix.
+- Modules 8 to 14 each have an open PR. Module 15 (Deploy a New Access Switch) is the next module, but it needs the IOS-style CLI, which only exists in the unmerged module 14 PRs. Stacking on them is not allowed and a third copy would conflict, so I took no new task.
+- Problem: #522 and #533 are two PRs for the same module 14 project ("Take Over an Undocumented Router"), with different CLI cores (router.ts vs device.ts). Only one should merge. I cannot close PRs, so the owner or secretary should close the one that is not kept (my suggestion: keep #533, it has the shared device.ts that module 15 can reuse; reviewers may pick differently).
+## For the owner
+- Close the duplicate of #522 / #533.
