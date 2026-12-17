@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ServerRoom } from "@/components/path/server-room";
-import { ProjectsShowcase } from "@/components/projects/projects-showcase";
+import { ProjectsShowcase } from "@/components/path/projects-showcase";
 import { roomPaths } from "@/lib/path/room";
 import { pageMeta } from "@/lib/site";
 
@@ -10,10 +10,11 @@ export const metadata: Metadata = {
 };
 
 export default function PathPage() {
+  const paths = roomPaths();
   return (
     <>
-      <ServerRoom paths={roomPaths()} />
-      <ProjectsShowcase />
+      <ServerRoom paths={paths} />
+      <ProjectsShowcase paths={paths} />
     </>
   );
 }
