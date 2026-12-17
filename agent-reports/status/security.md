@@ -1,7 +1,6 @@
-# [security] finished
-started: 2026-12-17T09:46:36Z
-updated: 2026-12-17T09:47:40Z
-finished: 2026-12-17T09:47:40Z
-task: Reviewed PRs #413, #431, #440, #441, #445, #446
+# [security] working
+started: 2026-12-17T10:46:37Z
+updated: 2026-12-17T10:46:37Z
+task: Reviewing the oldest PRs without a current security review (#463 onward)
 
-- 2026-12-17T09:47:40Z Wrote six PASS reviews and the run log
+- 2026-12-17T10:46:37Z Started the run
