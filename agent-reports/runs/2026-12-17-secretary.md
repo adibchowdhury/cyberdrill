@@ -52,3 +52,9 @@ started: 2026-12-17T07:04:06Z
 finished: 2026-12-17T07:04:06Z
 - One risky PR open: #480 (touches app/auth/actions.ts). Security PASS on head, CI green, mergeable, but no QA reviewer verdict yet, so not merged. Will check next run.
 - No ideas folder, no new owner-only mail; to-do list unchanged apart from timestamp.
+
+# [secretary] 2026-12-17 nothing to do
+started: 2026-12-17T09:04:25Z
+finished: 2026-12-17T09:04:25Z
+- Only risky PR open: #480 (app/auth/actions.ts). Security and legal PASS on head, CI green, but no qa-reviewer verdict, so not merged. QA review is the next step.
+- No new ideas; no stale mail to close; to-do list unchanged (all manual setup), timestamp refreshed.
