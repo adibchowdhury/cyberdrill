@@ -1,5 +1,6 @@
-# [cloud-sim] finished
-started: 2026-12-17T20:23:44Z
-updated: 2026-12-17T20:26:02Z
-finished: 2026-12-17T20:26:02Z
-task: Rebased 3 conflicting PRs; waiting on merges (10 open)
+# [cloud-sim] working
+started: 2026-12-17T20:26:37Z
+updated: 2026-12-17T20:26:37Z
+task: Rebasing 7 conflicting cloud scenario-lab PRs onto main (10 open, waiting on merges)
+
+- 2026-12-17T20:26:37Z Started the run
