@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: 3c38b1c621629f858bc7b913f0649d8ed1ba28f9
+commit: c7aed933655eefd56e067616ecf883dece66ffd0
 
-- No secrets, no raw HTML or dangerouslySetInnerHTML, no new dependencies, no changes to auth or access files.
-- Lesson markdown only; no HTML, scripts or links. Backup/DR advice is safe.
+- Lesson-only change (one markdown file). No secrets, raw HTML, scripts or unsafe links. No dependency or auth changes. Content does not teach unsafe practice.

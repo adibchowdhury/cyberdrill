@@ -1,5 +1,4 @@
 [security] verdict: PASS
-commit: 018daf07200599d1aac28518c32d25d9fe68b2ef
+commit: df12a0ec11049ce9e448a83f53c41570fb602e36
 
-- No secrets, no raw HTML or dangerouslySetInnerHTML, no new dependencies, no changes to auth or access files.
-- Lesson markdown only; warns about command-line passwords.
+- Lesson-only change (one markdown file). No secrets, raw HTML, scripts or unsafe links. Example passwords are placeholders and the lesson warns against passwords in scripts and shell history. No dependency or auth changes.
