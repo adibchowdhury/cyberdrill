@@ -80,3 +80,10 @@ finished: 2026-12-17T10:36:24Z
 - PR #480 (plain-language sign-in errors): security and legal PASS on head 18a91cf, CI green; waiting on QA review, then the secretary merges. No migration.
 - Remaining launch items: payment emails (provider setting, owner side) and subscription-state tests (already covered by 'npm run test:auth' billing cases); nothing safe to build.
 - Advisors: security only leaked-password protection (owner mail open); performance clean.
+
+# [accounts-ux] 2026-12-17 did work
+started: 2026-12-17T11:35:53Z
+finished: 2026-12-17T11:38:40Z
+- PR #480 (friendly errors): security and legal PASS on head, QA pending; no migration in it. Nothing to apply.
+- Opened PR #544: the Pro lock lists what Pro adds, with e2e check (backlog: Pro lock item).
+- Advisors not re-read this run (last run: only leaked-password protection, owner mail open).
