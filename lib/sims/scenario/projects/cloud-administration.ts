@@ -2556,4 +2556,158 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "deploying-linux-virtual-machines",
+    slug: "launch-a-linux-vm-with-ssh-keys",
+    ticket: {
+      id: "REQ-3020",
+      title: "Launch a Linux VM with SSH Keys",
+      priority: "Normal",
+      from: "Jamal Okafor, Developer",
+      request:
+        "I need an Ubuntu server for testing, and I want to log in with my key rather than a password. The first draft of the deployment is below. Please review it and tell me what to change before anyone builds it.",
+      requirements: [
+        "Use the evidence on this page: Jamal's note, the draft deployment settings and the cloud-init file.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "The company is fictional and every address is a private or documentation address.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Jamal's note",
+        kind: "email",
+        body:
+          "Subject: Test server\n\nHi,\nI need a small Ubuntu server for a week of testing. I will log in from my Windows laptop. I want key-based login only, no passwords, and it should have nginx installed so I can test a page. Please tag it to my cost centre, DEV-210, so finance can charge it. I also use the test server for a database password, which I will put in the setup file so it starts ready.\nThanks, Jamal",
+      },
+      {
+        id: "draft",
+        title: "Draft deployment settings",
+        kind: "table",
+        body:
+          "Setting | Draft value\nName | vm-dev-test-weu-001\nImage | Ubuntu 18.04 LTS from an unknown marketplace publisher\nAdmin username | root\nAuthentication | Password\nPublic IP address | Yes (created by default)\nInbound rule | SSH 22 from Any\nCustom data | cloud-init.yaml (below)\nTags | None",
+      },
+      {
+        id: "cloudinit",
+        title: "Draft cloud-init.yaml",
+        kind: "log",
+        body:
+          "package_update: true\npackages:\n  - nginx\nwrite_files:\n  - path: /var/www/html/index.html\n    content: |\n      Dev test server.\n  - path: /etc/app/db.conf\n    content: |\n      password=Winter2026!",
+      },
+    ],
+    parts: [
+      {
+        id: "fixes",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which settings in the draft must be changed before the server is built?",
+        options: [
+          { id: "image", label: "The image: it is old and comes from an unknown publisher" },
+          { id: "user", label: "The admin username: root is not allowed as the Azure administrator name" },
+          { id: "tags", label: "The tags: there are none, so nobody is charged for the cost" },
+          { id: "name", label: "The name, because it contains weu" },
+          { id: "ssh", label: "The public IP and the SSH rule open to Any" },
+        ],
+        answer: ["image", "user", "tags", "ssh"],
+        explanation:
+          "Lesson 1: use a supported LTS image from a trusted publisher such as Canonical, pick an allowed administrator name, add tags at creation and avoid an SSH port open to the world. The name follows the naming convention, so it is fine.",
+      },
+      {
+        id: "image",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which image should replace the old one?",
+        options: [
+          { id: "a", label: "Canonical:ubuntu-24_04-lts:server:latest" },
+          { id: "b", label: "Ubuntu 14.04, because it is the smallest" },
+          { id: "c", label: "An image from the first unknown publisher in the search results" },
+          { id: "d", label: "Windows Server, because the laptop runs Windows" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: an image is identified by publisher, offer, SKU and version. Canonical publishes the Ubuntu LTS offer, and latest picks the newest build of that SKU when the VM is created.",
+      },
+      {
+        id: "auth",
+        kind: "single",
+        lesson: 2,
+        prompt: "Jamal wants key-based login only. What should the authentication type be, and why?",
+        options: [
+          { id: "a", label: "SSH public key: the private key stays on his laptop and the server refuses password logins" },
+          { id: "b", label: "Password, with a long password, because keys are harder to use" },
+          { id: "c", label: "SSH key, but send the private key to the server so it can check it" },
+          { id: "d", label: "Password, then switch to a key after the test" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the public key goes on the server and the private key never crosses the network. Choosing SSH key authentication in Azure turns password login off for SSH.",
+      },
+      {
+        id: "key-steps",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps of setting up Jamal's key in a sensible order.",
+        items: [
+          { id: "connect", label: "Connect with ssh -i using the private key and check the host key fingerprint" },
+          { id: "create", label: "Create the VM with --ssh-key-values pointing at the public key file" },
+          { id: "gen", label: "On his laptop, create a key pair with ssh-keygen and a passphrase" },
+          { id: "verify", label: "On the server, check that sshd reports PasswordAuthentication no" },
+        ],
+        answer: ["gen", "create", "connect", "verify"],
+        explanation:
+          "Lesson 2: generate the pair and keep the private key, give Azure only the .pub file, connect and accept the host key once, then confirm on the server that passwords are refused.",
+      },
+      {
+        id: "secret",
+        kind: "single",
+        lesson: 3,
+        prompt: "The draft cloud-init.yaml has two problems. Which answer names them both?",
+        options: [
+          { id: "a", label: "The first line #cloud-config is missing, and a password is written into custom data" },
+          { id: "b", label: "It installs nginx, and it writes a web page" },
+          { id: "c", label: "It uses YAML, and it runs only on first boot" },
+          { id: "d", label: "It updates the package list, and it is stored as text" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a cloud-config file must start with the exact line #cloud-config or it is ignored, and custom data is not a safe place for secrets. Keep the password in a key vault and give the VM a managed identity.",
+      },
+      {
+        id: "patch",
+        kind: "table",
+        lesson: 4,
+        prompt: "For each statement about users and updates on the server, say whether it is true.",
+        columns: ["True or false"],
+        rows: [
+          { id: "upd", label: "apt update refreshes the package list and apt upgrade installs the updates", cells: [{ id: "upd-tf", column: "True or false" }] },
+          { id: "shared", label: "A shared account for the team is fine because it saves time", cells: [{ id: "shared-tf", column: "True or false" }] },
+          { id: "reboot", label: "If /var/run/reboot-required exists, an update is waiting for a restart", cells: [{ id: "reboot-tf", column: "True or false" }] },
+        ],
+        options: [
+          { id: "true", label: "True" },
+          { id: "false", label: "False" },
+          { id: "root", label: "True only for the root account" },
+        ],
+        answer: { "upd-tf": "true", "shared-tf": "false", "reboot-tf": "true" },
+        explanation:
+          "Lesson 4: update refreshes the list and upgrade installs it. Give each person their own account so sudo logs show who did what, and check for the reboot-required file after kernel updates.",
+      },
+      {
+        id: "connect",
+        kind: "single",
+        lesson: 5,
+        prompt: "Jamal reports: \"ssh times out.\" What do you check first from his Windows laptop?",
+        options: [
+          { id: "a", label: "Test-NetConnection to the server on port 22, then the NSG rule for his address" },
+          { id: "b", label: "Turn password login back on so he can try again" },
+          { id: "c", label: "Open port 22 to Any so nothing can block him" },
+          { id: "d", label: "Send his private key to you so you can test it" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: test that port 22 is reachable before blaming the key. A timeout points to the route or the NSG, not the key; allow 22 from his address only, or use Bastion or a VPN.",
+      },
+    ],
+  },
 ];
