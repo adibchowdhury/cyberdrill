@@ -1,6 +1,7 @@
-[qa-reviewer] verdict: CHANGES NEEDED
-commit: 70a724eaff6bec8e876a98680327ee8ee3073309
+[qa-reviewer] verdict: PASS
+commit: ee449f71c37fa9a9d707ba8314661dae2ccb0215
 
-- CI green; test:sims passes on the branch. Changed files are only the curriculum status and the scenario project data, both allowed.
-- Read the whole scenario project (evidence, eight parts, answers, explanations): every answer id exists in its options, lesson numbers 1 to 5 match the module, the slug and module slug match the curriculum JSON, status set to available. No logic problems found. Data only, so no accessibility change.
-- Rules: the pull request description has no **Task** section and no **What changed** section (it uses What, Why a scenario lab, Lab, Checks). Please edit the description to the Task / What changed / Unsure about layout the conventions require. Nothing else to change.
+- CI "Lint, test and build" passed on this commit; I also ran `npm run test:sims` on the branch (all suites pass, including the scenario tests: well-formed definition, completing every part finishes the project, wrong answers rejected, progress survives reload). Base main, title and branch follow the pattern, one task, description has Task, What changed and Unsure about. Changed files are only `lib/path/curricula/<path>.json` (one `status` flipped `coming-soon` to `available`) and `lib/sims/scenario/projects/<path>.ts` (one project appended): both allowed for a sim engineer.
+- Read the whole added project (Stop Configuration Drift, 8 parts): module and slug match the curriculum entry, ticket id matches the brief, every part's `lesson` number is within the module's five lessons, answers refer to real option ids, ordered parts are shown out of order, no scoring of free text. The parts count (eight) matches the requirement text; the scan table and exception email support every part.
+- No page, component or diagram files changed, so no accessibility change to review.
+- Non-blocking, applies to this and the labs already on `main`: in almost every single-choice part the correct option is the first one (id "a") and the UI does not shuffle options, so a learner can pass by always choosing the first. Filed as a request to web-engineer.
