@@ -1,0 +1,10 @@
+var R=require("../../../../../../../../chunks/[turbopack]_runtime.js")("server/app/path/[path]/[phase]/[module]/lessons/[lesson]/twitter-image/route.js")
+R.c("server/chunks/[root-of-the-server]__0we7efoge42yo._.js")
+R.c("server/chunks/_1bw2qdz327aym._.js")
+R.c("server/chunks/_09gubgj9bpyxi._.js")
+R.c("server/chunks/[root-of-the-server]__15bjnu5yieigz._.js")
+R.c("server/chunks/lib_path_1kyoatb_s_qw9._.js")
+R.c("server/chunks/node_modules_next_0g8xe7c6fvfgl._.js")
+R.c("server/chunks/1oje_[phase]_[module]_lessons_[lesson]_twitter-image_route_actions_00il0hrmq7d4j.js")
+R.m(40744)
+module.exports=R.m(40744).exports

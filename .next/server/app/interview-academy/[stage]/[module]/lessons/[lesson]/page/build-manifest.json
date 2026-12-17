@@ -1,0 +1,24 @@
+{
+  "devFiles": [],
+  "ampDevFiles": [],
+  "polyfillFiles": [
+    "static/chunks/0cz1d0mv5g_q7.js"
+  ],
+  "lowPriorityFiles": [],
+  "rootMainFiles": [
+    "static/chunks/3be5ypa669k_3.js",
+    "static/chunks/13mjpk9a18491.js",
+    "static/chunks/3xsmz6ow95ymx.js",
+    "static/chunks/3r-okv0vpv6lc.js",
+    "static/chunks/3j3or0atlcb-y.js",
+    "static/chunks/3x3nxd8-sa2-1.js",
+    "static/chunks/turbopack-077hmtqrhcoji.js"
+  ],
+  "pages": {},
+  "ampFirstPages": [],
+  "rootMainFilesTree": {},
+  "pagesChunkGroupBootstrapParams": {
+    "/interview-academy/[stage]/[module]/lessons/[lesson]/page": {"otherChunks":["static/chunks/3be5ypa669k_3.js","static/chunks/13mjpk9a18491.js","static/chunks/3xsmz6ow95ymx.js","static/chunks/3r-okv0vpv6lc.js","static/chunks/3j3or0atlcb-y.js","static/chunks/3x3nxd8-sa2-1.js"],"runtimeModuleIds":[94553]}
+  },
+  "chunkLoadingGlobal": "TURBOPACK"
+}

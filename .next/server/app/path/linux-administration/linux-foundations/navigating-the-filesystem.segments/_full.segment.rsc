@@ -1,0 +1,67 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/2q4_03eor-9q4.js"
+3:"/_next/static/chunks/337ro47vn6c19.js"
+4:"/_next/static/chunks/3ptw_w6wzaer9.js"
+5:I[52004,["$2","$3","$4"],"SiteChrome"]
+6:"$Sreact.suspense"
+7:"/_next/static/chunks/2yr68szcrps5m.js"
+8:"/_next/static/chunks/0pe__4tq0dkkq.js"
+9:I[22016,["$2","$3","$4","$7","$8"],""]
+a:I[5014,["$2","$3","$4","$7","$8"],"default"]
+22:I[68027,["$2","$3","$4"],"default",1]
+:HL["/_next/static/chunks/2ig0f94-7b3_5.css","style"]
+:HL["/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/707978d2a38e183d-s.p.1w_qz2ahumqmz.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+12:X
+15:X
+18:X
+1f:X
+1d:[["children",{"s":"__PAGE__","h":514,"d":{"r":"$L1e","p":true,"v":"$1f"}}]]
+1b:[["children",{"s":{"n":"module","t":"d","k":"navigating-the-filesystem","s":[]},"h":514,"d":{"r":"$L1c","p":true,"v":"$18"},"c":"$Q1d"}]]
+19:[["children",{"s":{"n":"phase","t":"d","k":"linux-foundations","s":[]},"h":514,"d":{"r":"$L1a","p":true,"v":"$18"},"c":"$Q1b"}]]
+16:[["children",{"s":{"n":"path","t":"d","k":"linux-administration","s":[]},"h":514,"d":{"r":"$L17","p":true,"v":"$18"},"c":"$Q19"}]]
+13:[["children",{"s":"path","h":514,"d":{"r":"$L14","p":true,"v":"$15"},"c":"$Q16"}]]
+21:X
+24:X
+25:X
+0:{"P":null,"c":["","path","linux-administration","linux-foundations","navigating-the-filesystem"],"q":"","i":false,"t":{"t":{"s":"","h":530,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/2ig0f94-7b3_5.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/_next/static/chunks/2q4_03eor-9q4.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/_next/static/chunks/337ro47vn6c19.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/_next/static/chunks/3ptw_w6wzaer9.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","className":"T19VSG_variable _8Li5zG_variable jHlCya_variable h-full overflow-x-clip scheme-dark antialiased","children":["$","body",null,{"className":"flex min-h-full flex-col overflow-x-clip bg-background font-sans text-foreground","children":["$","$L5",null,{"header":["$","header",null,{"className":"sticky top-0 z-40 border-b border-line bg-surface","children":[["$","a",null,{"href":"#main","className":"sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2","children":"Skip to content"}],["$","$6",null,{"fallback":["$","div",null,{"className":"mx-auto w-full max-w-[1600px] px-6 md:px-10 min-[1440px]:px-14 flex h-16 items-center gap-3","children":[["$","$L9",null,{"href":"/","className":"inline-flex shrink-0 items-center gap-2 text-base font-semibold tracking-tight text-foreground outline-none focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors","children":[["$","$La",null,{"ref":"$undefined","icon":{"name":"shield-check","size":24,"node":[["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z","key":"oel41y"}],["path",{"d":"m9 12 2 2 4-4","key":"dzmm74"}]]},"className":"h-5 w-5 text-accent","strokeWidth":1.75,"aria-hidden":"true"}],"CyberDrill"]}],["$","div",null,{"className":"ml-auto hidden h-9 w-[443px] lg:block","aria-hidden":"true"}],["$","div",null,{"className":"ml-auto h-10 w-[86px] rounded-lg lg:hidden","aria-hidden":"true"}]]}],"children":"$Lb"}]]}],"footer":["$","footer",null,{"className":"border-t border-line bg-background","children":["$","div",null,{"className":"mx-auto w-full max-w-[1600px] px-6 md:px-10 min-[1440px]:px-14 py-12","children":[["$","div",null,{"className":"grid gap-8 sm:grid-cols-2","children":[["$","nav","Platform",{"aria-label":"Platform","children":[["$","p",null,{"className":"text-sm font-semibold text-foreground","children":"Platform"}],["$","ul",null,{"className":"mt-3 space-y-2","children":[["$","li","/path",{"children":["$","$L9",null,{"href":"/path","className":"text-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors","children":"Learning paths"}]}],["$","li","/projects",{"children":["$","$L9",null,{"href":"/projects","className":"text-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors","children":"Projects"}]}],["$","li","/interview-academy",{"children":["$","$L9",null,{"href":"/interview-academy","className":"text-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors","children":"Interview Academy"}]}],["$","li","/pricing",{"children":["$","$L9",null,{"href":"/pricing","className":"text-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors","children":"Pricing"}]}]]}]]}],["$","nav","Company",{"aria-label":"Company","children":[["$","p",null,{"className":"text-sm font-semibold text-foreground","children":"Company"}],["$","ul",null,{"className":"mt-3 space-y-2","children":[["$","li","/about",{"children":["$","$L9",null,{"href":"/about","className":"text-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors","children":"About"}]}],["$","li","/contact",{"children":"$Lc"}],"$Ld","$Le"]}]]}]]}],"$Lf"]}]}],"children":["$L10","$L11"]}]}]}]]}],"p":true,"v":"$12"},"c":"$Q13"},"h":{"r":"$L20","p":true,"v":"$21"}},"m":"$undefined","G":["$22",["$L23"]],"S":true,"r":"$24","s":"$25","a":"$@26","l":"$undefined","p":"$undefined","d":"$undefined","b":"FfxD9MwatYn43Y5tG3WNM","u":"$@27"}
+28:"/_next/static/chunks/0wj0noag-9_fs.js"
+29:I[39756,["$28"],"default"]
+2a:"/_next/static/chunks/1x_zmb12-j7qg.js"
+2b:I[8821,["$2","$3","$4","$2a"],"default"]
+2c:I[37457,["$28"],"default"]
+2d:I[28591,["$2","$3","$4"],"ProgressSync"]
+2e:I[44140,["$2","$3","$4","$7"],"PathFrame"]
+30:I[97367,["$28"],"OutletBoundary"]
+32:"ViewportBoundary"
+33:I[97367,["$28"],"$32"]
+35:"MetadataBoundary"
+36:I[97367,["$28"],"$35"]
+c:["$","$L9",null,{"href":"/contact","className":"text-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors","children":"Contact"}]
+d:["$","li","/privacy",{"children":["$","$L9",null,{"href":"/privacy","className":"text-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors","children":"Privacy"}]}]
+e:["$","li","/terms",{"children":["$","$L9",null,{"href":"/terms","className":"text-sm text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent motion-safe:transition-colors","children":"Terms"}]}]
+f:["$","div",null,{"className":"mt-10 flex flex-col gap-2 border-t border-line pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between","children":[["$","p",null,{"children":"© 2026 CyberDrill"}],["$","p",null,{"children":"Build skills. Prove skills."}]]}]
+10:["$","$L29",null,{"parallelRouterKey":"children","error":"$2b","errorStyles":[],"errorScripts":[["$","script","script-0",{"src":"/_next/static/chunks/1x_zmb12-j7qg.js","async":true,"nonce":"$undefined"}]],"template":["$","$L2c",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","div",null,{"className":"max-w-lg py-16","children":[["$","p",null,{"className":"font-mono text-[11px] tracking-[0.16em] text-cyan-text uppercase","children":"404"}],["$","h1",null,{"className":"mt-2 text-3xl font-semibold tracking-tight","children":"Page not found"}],["$","p",null,{"className":"mt-3 text-sm leading-6 text-muted","children":"That page is not part of CyberDrill."}],["$","$L9",null,{"href":"/","className":"mt-6 inline-flex text-sm font-medium text-accent outline-none hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-accent","children":"Back to home"}]]}],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]
+11:["$","$L2d",null,{}]
+14:["$","$1","c",{"children":[[["$","script","script-0",{"src":"/_next/static/chunks/2yr68szcrps5m.js","async":true,"nonce":"$undefined"}]],["$","$L2e",null,{"children":["$","$L29",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L2c",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]}]]}]
+17:["$","$1","c",{"children":[null,["$","$L29",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L2c",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}]
+1a:["$","$1","c",{"children":[null,["$","$L29",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L2c",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}]
+1c:["$","$1","c",{"children":[null,["$","$L29",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L2c",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}]
+1e:["$","$1","c",{"children":[["$","$6",null,{"fallback":["$","p",null,{"className":"text-sm text-muted","children":"Loading module…"}],"children":"$L2f"}],[["$","script","script-0",{"src":"/_next/static/chunks/0pe__4tq0dkkq.js","async":true,"nonce":"$undefined"}]],["$","$L30",null,{"children":["$","$6",null,{"name":"Next.MetadataOutlet","children":"$@31"}]}]]}]
+20:["$","$1","h",{"children":[null,["$","$L33",null,{"children":"$L34"}],["$","$L36",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$6",null,{"name":"Next.Metadata","children":"$L37"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}]
+23:["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/2ig0f94-7b3_5.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]
+18:C
+25:300
+34:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+1f:T4,path21:T4,path1f:T5,phase1f:T6,module21:T5,phase21:T6,module38:I[27201,["$28"],"IconMark"]
+31:null
+37:[["$","title","0",{"children":"Module 4. Navigating the Filesystem · CyberDrill"}],["$","meta","1",{"name":"description","content":"Module 4 of the Linux Administration path: 5 lessons and a project."}],["$","link","2",{"rel":"canonical","href":"http://localhost:3000/path/linux-administration/linux-foundations/navigating-the-filesystem"}],["$","meta","3",{"property":"og:title","content":"Module 4. Navigating the Filesystem | CyberDrill"}],["$","meta","4",{"property":"og:description","content":"Module 4 of the Linux Administration path: 5 lessons and a project."}],["$","meta","5",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","6",{"name":"twitter:title","content":"Module 4. Navigating the Filesystem | CyberDrill"}],["$","meta","7",{"name":"twitter:description","content":"Module 4 of the Linux Administration path: 5 lessons and a project."}],["$","link","8",{"rel":"icon","href":"/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L38","9",{}]]
+25:C
+21:C
+24:C
+1f:C
+15:C
+12:C
+27:false
+26:10744

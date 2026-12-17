@@ -1,0 +1,15 @@
+{
+  "node": {
+    "00ee4f4f61841c38962bce0e16f676db9dfc575b80": {
+      "workers": {
+        "app/page": {
+          "moduleId": 66897,
+          "async": false
+        }
+      },
+      "exportedName": "signOut",
+      "filename": "app/auth/actions.ts"
+    }
+  },
+  "edge": {}
+}

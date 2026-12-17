@@ -1,0 +1,25 @@
+{
+  "node": {
+    "00ee4f4f61841c38962bce0e16f676db9dfc575b80": {
+      "workers": {
+        "app/forgot-password/page": {
+          "moduleId": 90634,
+          "async": false
+        }
+      },
+      "exportedName": "signOut",
+      "filename": "app/auth/actions.ts"
+    },
+    "6099ea9e8ee5490ddc4488882dbeb7bfc4f21b11ac": {
+      "workers": {
+        "app/forgot-password/page": {
+          "moduleId": 90634,
+          "async": false
+        }
+      },
+      "exportedName": "requestPasswordReset",
+      "filename": "app/auth/actions.ts"
+    }
+  },
+  "edge": {}
+}
