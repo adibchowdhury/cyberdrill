@@ -1,7 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-17T23:26:20Z
-updated: 2026-12-17T23:28:03Z
-finished: 2026-12-17T23:28:03Z
-task: Rebased PRs #554, #564, #579
+# [cyber-sim] working
+started: 2026-12-17T23:28:34Z
+updated: 2026-12-17T23:28:34Z
+task: Checking open PRs, rebasing conflicts, choosing work
 
-- 2026-12-17T23:28:03Z Rebased three conflicting PRs; sims tests pass
+- 2026-12-17T23:28:34Z Started the run
