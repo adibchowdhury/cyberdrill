@@ -13,3 +13,10 @@ finished: 2026-12-17T01:36:09Z
 - No open accounts-ux PRs or requests. Advisors: performance clean; security has only leaked password protection (an auth setting; owner mail already open).
 - Progress sync already shipped in #302 and its migration is applied; opened https://github.com/adibchowdhury/cyberdrill/pull/374 to tick the backlog item.
 - Remaining launch items (subscription emails, subscription tests) need provider setup / a larger task; not started this run.
+
+# [accounts-ux] 2026-12-17 did work
+started: 2026-12-17T02:35:55Z
+finished: 2026-12-17T02:38:11Z
+- No open accounts-ux PRs, no open requests. Picked the launch item "tests for free, paid, cancelled and past-due accounts".
+- PR #387: plan card wording moved to lib/billing/plan.ts, 17 new account-state cases in test:auth. Lint, test:auth, build pass. No migration. Backlog item left unticked: needs a Stripe test-mode run.
+- Supabase advisors: performance clean; security shows only leaked password protection disabled (setting, owner mail already open, no new mail).
