@@ -47,11 +47,18 @@ The previous Linux product lives in git tag `legacy-linux-v1`.
 - Each lesson uses the sections in the existing files: intro, Key ideas, In practice, Common mistakes, Key terms.
 - Interactive diagrams are embedded with `{{visual:<id>}}`. Ids are registered in `components/visuals/registry.ts`.
 
-**Windows Server simulator** (`components/sim/`, `lib/sim/`)
+**Simulators**
+
+Windows Server simulator (`components/sim/`, `lib/sim/`)
 - A browser-based Windows Server 2025 desktop: NTFS-style file system, PowerShell and cmd, Explorer, Notepad, Server Manager and settings windows.
 - `lib/sim/engine.ts` applies actions to machine state. Projects check the learner's work through the ticket panel.
 - Tests live in `lib/sim/run-sim-tests.ts`. Add tests for every new command or behavior.
-- Only "Build a Windows Server" (Windows module 21) has a working simulation.
+- Many Windows Administration projects have a working simulation: those whose `project.status` is `"available"` in `lib/path/curricula/windows-administration.json`.
+
+Path simulators (`components/sims/<name>/`, `lib/sims/<name>/`, where the name is `network`, `linux`, `cyber` or `cloud`)
+- The Network, Linux, Cybersecurity and Cloud paths each get their own simulator, built by their own sim engineer from that path's lessons (`docs/agents/path-simulators.md`).
+- The project page finds a path's simulator through `lib/sims/registry.ts`. Tests live in `lib/sims/<name>/run-tests.ts` and run with `npm run test:sims`.
+- A project is live only when its `project.status` is `"available"`; everything else shows its brief as a planned task.
 
 **Interview Academy** (`/interview-academy`, `components/academy/`, `lib/academy/`)
 - Interview stages, modules and lessons are in `lib/path/curricula/interview-academy.json`. Some pages require sign-in (`lib/academy/access.ts`).
@@ -79,5 +86,5 @@ Old routes (`/careers`, `/jobs`, `/assessment`, `/training`, `/demonstrate`, `/h
 - Agent rules (`.github/`, `.claude/`, `scripts/agents/`, `AGENTS.md`, `docs/agents/conventions.md`) change only in the owner's sessions with Claude. The secretary merges pull requests with risky files (settings, packages, sign-in, payments, migrations); nothing waits for the owner to merge.
 - Never change Supabase settings, data or policies. The one exception is the accounts and UX agent (`.claude/agents/accounts-ux.md`), which applies reviewed migrations with the Supabase connector as its definition describes.
 - The repository is public. Never put financial figures, personal data or secrets in it, on the `agent-reports` branch or in mail to the owner.
-- Before opening a pull request, `npm run lint` and `npm run build` must pass, plus `npm run test:diagrams` for any lesson or diagram change.
+- Before opening a pull request, `npm run lint` and `npm run build` must pass, plus `npm run test:diagrams` for any lesson or diagram change, and `npm run test:sim` and `npm run test:sims` for any simulator change.
 - Keep content technically accurate. If unsure about a command or fact, say so in the pull request instead of guessing.

@@ -5,11 +5,10 @@ import { requireAccess } from "@/lib/access";
 import { Suspense } from "react";
 import { ProjectBrief } from "@/components/path/project-brief";
 import { RecordVisit } from "@/components/path/record-visit";
-import { WindowsServer } from "@/components/sim/windows-server";
 import { pageMeta } from "@/lib/site";
 import { findModuleProject, getCurriculum, phasePath, projectPath } from "@/lib/path/data";
 import { learningPaths } from "@/lib/path/paths";
-import { findSimProject } from "@/lib/sim/projects";
+import { findPathSimulator } from "@/lib/sims/registry";
 
 type Params = { path: string; phase: string; module: string; project: string };
 
@@ -54,7 +53,7 @@ async function ProjectDetails({ params }: { params: Promise<Params> }) {
   if (!found) notFound();
 
   const { phase, module: pathModule, project } = found;
-  const sim = findSimProject(pathSlug, phase.slug, pathModule.slug, project.slug);
+  const sim = findPathSimulator(pathSlug, phase.slug, pathModule.slug, project.slug);
   const href = projectPath(pathSlug, phase.slug, pathModule.slug, project.slug);
   const { allowed } = await requireAccess(pathModule.tier, href);
   if (!allowed) {
@@ -73,11 +72,11 @@ async function ProjectDetails({ params }: { params: Promise<Params> }) {
     return (
       <>
         <RecordVisit href={href} label={`Project: ${project.title}`} projectSlug={project.slug} />
-        <WindowsServer
-          path={sim.path}
-          phase={sim.phase}
-          module={sim.module}
-          project={sim.slug}
+        <sim.Simulator
+          path={pathSlug}
+          phase={phase.slug}
+          module={pathModule.slug}
+          project={project.slug}
           title={project.title}
           eyebrow={`${phase.title} · Project`}
           backHref={phasePath(pathSlug, phase.slug)}
