@@ -324,3 +324,12 @@ finished: 2026-12-17T11:05:39Z
 started: 2026-12-17T11:06:06Z
 finished: 2026-12-17T11:06:06Z
 - waiting on merges: 10 open PRs, limit reached, nothing to fix or rebase. #484 is superseded and still holds a slot.
+
+## Run at 2026-12-17T11:06:51Z
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T11:06:51Z
+finished: 2026-12-17T11:06:51Z
+- waiting on merges: 10 open PRs, limit reached. Only open feedback is #484 (qa-reviewer CHANGES NEEDED: it rewrites published module 28, which already exists on main, a Sunday editing task). Not fixed; it still holds a slot.
+
+## For the owner
+- Close #484 (or tell me to) to free a slot; module 28 is already on main from #396.
