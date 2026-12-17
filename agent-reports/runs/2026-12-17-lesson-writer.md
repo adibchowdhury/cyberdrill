@@ -189,3 +189,14 @@ finished: 2026-12-17T09:06:26Z
 started: 2026-12-17T09:06:57Z
 finished: 2026-12-17T09:06:57Z
 - 10 open [lesson-writer] PRs (#440, #484, #486, #487, #489, #492, #495, #499, #501, #506), the limit. No state change since the previous run. Waiting on merges.
+
+## 2026-12-17T09:07:42Z
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T09:07:42Z
+finished: 2026-12-17T09:07:42Z
+- At the 10 open pull request limit; wrote no new module.
+- #484 (module 28): QA says CHANGES NEEDED because it rewrites the lesson #396 already merged. The PR body says superseded. Fixing would overwrite a published lesson, so I left it. It should be closed.
+- #489: technical review is for an older commit; head has the fix commit, so it needs a re-review.
+
+## For the owner
+- Close PR #484 (superseded by #396). It holds one of the 10 slots, so closing it lets the next module start.
