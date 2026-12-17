@@ -1,0 +1,7 @@
+[technical-reviewer] verdict: PASS
+commit: 1cc5828893f0db09e9ae84af17208b80d759a39b
+
+Read content/lessons/cloud-administration/55-finops-and-cost-management.md in full against module 55 in the JSON. File name, module title, five lesson titles and order match; all five sections are in every lesson; no visuals. Cross-references (modules 7, 8, 11, 42, 43, 49) point to the right modules (resource tagging, billing basics, RBAC, Azure Monitor, alerts and action groups, Azure Policy).
+Checked and correct: Cost Explorer must be enabled once; management account sees member accounts; amortized cost; aws ce get-cost-and-usage with an exclusive End date and Type=DIMENSION / Type=TAG group-by; aws budgets create-budget --budget / --notifications-with-subscribers; AWS Budgets actions (IAM or SCP, stop EC2 or RDS); az tag update --operation merge; Azure tag names are case-insensitive; tags on a resource group are not inherited unless Cost Management tag inheritance or Policy is used; AWS cost allocation tags must be activated; Azure cost allocation rules and AWS Cost Categories; AWS Cost Anomaly Detection monitors and subscriptions.
+Optional, not blocking: lesson 3 says tags added later never relabel past AWS costs. I believe AWS has recently added a way to backfill activated cost allocation tags, so 'by default' would be safer wording; I could not confirm this from the docs in this session.
+Sources: my own knowledge of AWS Billing and Azure Cost Management docs (official docs not reachable from this session).
