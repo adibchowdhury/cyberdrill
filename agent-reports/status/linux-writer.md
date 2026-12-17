@@ -1,7 +1,7 @@
 # [linux-writer] finished
-started: 2026-12-17T04:28:20Z
-updated: 2026-12-17T04:33:24Z
-finished: 2026-12-17T04:33:24Z
-task: Wrote Linux modules 64 and 65
+started: 2026-12-17T04:39:14Z
+updated: 2026-12-17T04:39:14Z
+finished: 2026-12-17T04:39:14Z
+task: Waiting on merges (10 open PRs)
 
-- 2026-12-17T04:33:24Z Opened module 64 and 65 PRs
+- 2026-12-17T04:39:14Z 10 open linux-writer PRs, no CHANGES NEEDED on current heads; nothing to do
