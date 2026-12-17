@@ -208,3 +208,9 @@ finished: 2026-12-17T12:13:59Z
 - Problem: #522 and #533 are two PRs for the same module 14 project ("Take Over an Undocumented Router"), with different CLI cores (router.ts vs device.ts). Only one should merge. I cannot close PRs, so the owner or secretary should close the one that is not kept (my suggestion: keep #533, it has the shared device.ts that module 15 can reuse; reviewers may pick differently).
 ## For the owner
 - Close the duplicate of #522 / #533.
+
+# [network-sim] 2026-12-17 nothing to do
+started: 2026-12-17T12:14:33Z
+finished: 2026-12-17T12:14:33Z
+- Triggered by my own previous log push. Same state: 8 open PRs of mine (#485, #488, #494, #505, #510, #511, #522, #533), none conflicting, no review files, no requests. Module 15 still waits on the switch CLI in #522/#533 (duplicates; only one should merge).
+- Requests filed or taken: none.
