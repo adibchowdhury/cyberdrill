@@ -1,6 +1,7 @@
 import { BOOT, CLOCK, baseName, canRead, canWriteDir, children, inodeOf, linkCount, lookup, modeString, normalize, parentOf, readFile, resolve, size } from "./fs";
 import { cp, diff, mv, rmdir } from "./files";
 import { cut, grep, sort, tee, uniq, wc } from "./text";
+import { maySudo, runChage, runGetent, runGpasswd, runGroupadd, runGroupdel, runGroups, runId, runPasswd, runUseradd, runUserdel, runUsermod, unreadable } from "./accounts";
 import { runApropos, runMan, runWhatis } from "./manual";
 import type { FsNode, MachineState } from "./types";
 
@@ -18,11 +19,15 @@ export const BUILTINS = ["cd", "pwd", "echo", "type", "export", "alias", "histor
 export const PROGRAMS = [
   "ls", "cat", "whoami", "id", "hostname", "hostnamectl", "date", "uname", "uptime", "who", "nproc", "which", "printenv", "env",
   "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "whatis", "apropos", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis", "nano", "vim", "vi", "view", "sort", "uniq", "cut", "tee",
+  "sudo", "groups", "getent", "passwd", "chage", "gpasswd",
 ];
+/** Administration commands that live in /usr/sbin. */
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel"];
 
 export function findProgram(state: MachineState, name: string) {
-  if (!PROGRAMS.includes(name)) return null;
   const dirs = (state.vars.PATH?.value ?? "").split(":");
+  if (SBIN_PROGRAMS.includes(name)) return dirs.includes("/usr/sbin") ? `/usr/sbin/${name}` : null;
+  if (!PROGRAMS.includes(name)) return null;
   for (const dir of dirs) {
     if (dir === SEARCH_DIR) return `${SEARCH_DIR}/${name}`;
     if (dir === "/bin") return `/bin/${name}`;
@@ -142,15 +147,22 @@ function hostnamectl(state: MachineState): Result {
   return ok(rows.map(([k, v]) => `${k}: ${v}`).join("\n") + "\n");
 }
 
-function id(state: MachineState, args: string[]): Result {
-  const { flags, operands } = parse(args);
-  const bad = badFlag("id", flags, ["u", "g", "G", "n", "un"]);
-  if (bad) return bad;
-  const name = operands[0] ?? state.user;
-  if (name !== state.user && name !== "root") return fail(`id: '${name}': no such user\n`);
-  if (name === "root") return ok("uid=0(root) gid=0(root) groups=0(root)\n");
-  if (flags.has("u")) return ok(flags.has("n") ? `${name}\n` : "1000\n");
-  return ok(`uid=1000(${name}) gid=1000(${name}) groups=1000(${name}),4(adm),27(sudo),100(users)\n`);
+/** sudo COMMAND: runs one command as root for members of the sudo group. The password prompt is not simulated. */
+function sudo(ctx: Ctx, args: string[]): Result {
+  const { state } = ctx;
+  if (!args.length) return fail("usage: sudo [-h | -K | -k | -V]\nusage: sudo COMMAND [ARG ...]\n", 1);
+  if (args[0].startsWith("-")) return fail(`sudo: unsupported option '${args[0]}' in this simulator\n`, 1);
+  if (!maySudo(state)) return fail(`${state.user} is not in the sudoers file.\n`, 1);
+  const [cmd, ...rest] = args;
+  if (!findProgram(state, cmd) && !["echo", "pwd", "true", "false"].includes(cmd)) return fail(`sudo: ${cmd}: command not found\n`, 1);
+  const quote = (word: string) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`);
+  const before = state.user;
+  state.user = "root";
+  try {
+    return ctx.runChild(state, [cmd, ...rest].map(quote).join(" "));
+  } finally {
+    state.user = before;
+  }
 }
 
 function humanSize(bytes: number) {
@@ -269,6 +281,9 @@ function cat(state: MachineState, args: string[], stdin: string | null): Result 
       code = 1;
     } else if (found.node.type === "dir") {
       err += `cat: ${name}: Is a directory\n`;
+      code = 1;
+    } else if (found.node.type === "file" && unreadable(state, found.path)) {
+      err += `cat: ${name}: Permission denied\n`;
       code = 1;
     } else if (found.node.type === "file") out += found.node.content;
   }
@@ -753,7 +768,29 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "whoami":
       return ok(`${state.user}\n`);
     case "id":
-      return id(state, args);
+      return runId(state, args);
+    case "groups":
+      return runGroups(state, args);
+    case "getent":
+      return runGetent(state, args);
+    case "useradd":
+      return runUseradd(state, args);
+    case "usermod":
+      return runUsermod(state, args);
+    case "userdel":
+      return runUserdel(state, args);
+    case "groupadd":
+      return runGroupadd(state, args);
+    case "groupdel":
+      return runGroupdel(state, args);
+    case "gpasswd":
+      return runGpasswd(state, args);
+    case "passwd":
+      return runPasswd(state, args);
+    case "chage":
+      return runChage(state, args);
+    case "sudo":
+      return sudo(ctx, args);
     case "hostname":
       return ok(`${state.hostname}\n`);
     case "hostnamectl":

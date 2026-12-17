@@ -140,7 +140,7 @@ const project = findLinuxProject("linux-administration", "the-shell-and-command-
 
 test("project is registered", () => {
   assert.ok(project);
-  assert.equal(linuxProjects.length, 6);
+  assert.equal(linuxProjects.length, 7);
   assert.equal(findLinuxProject("linux-administration", "x", "y"), null);
   assert.equal(findLinuxProject("network-engineering", "the-shell-and-command-line", "gather-a-system-fact-sheet"), null);
 });
@@ -279,7 +279,7 @@ test("find walks the live tree with name, type, size and depth tests", () => {
   assert.equal(out("find /var /srv -type d -name html"), "/var/www/html\n");
   assert.equal(out('find /etc/ssh -name "*.conf"'), "");
   assert.equal(out('find /etc/apache2 -name "*.conf" -type f'), "/etc/apache2/apache2.conf\n/etc/apache2/sites-available/000-default.conf\n");
-  assert.equal(out("find /etc -maxdepth 1 -type d"), "/etc\n/etc/apache2\n/etc/ssh\n");
+  assert.equal(out("find /etc -maxdepth 1 -type d"), "/etc\n/etc/apache2\n/etc/default\n/etc/skel\n/etc/ssh\n");
   assert.equal(out("find /etc -size +1M"), "");
   assert.equal(out("find . -maxdepth 1 -name .profile"), "./.profile\n");
   assert.equal(out("find /nope"), "find: ‘/nope’: No such file or directory\n");
@@ -979,9 +979,9 @@ test("uniq collapses only adjacent lines and -c counts them", () => {
 });
 
 test("cut takes fields and characters", () => {
-  assert.equal(out("cut -d: -f1 /etc/passwd"), "root\nsyslog\nstudent\n");
+  assert.equal(out("cut -d: -f1 /etc/passwd"), "root\ndaemon\nwww-data\nsyslog\nsshd\nstudent\n");
   assert.equal(out("cut -d: -f1,7 /etc/passwd").split("\n")[0], "root:/bin/bash");
-  assert.equal(out("cut -d: -f7 /etc/passwd | sort | uniq -c | sort -rn | head -n 1"), "      2 /bin/bash\n");
+  assert.equal(out("cut -d: -f7 /etc/passwd | sort | uniq -c | sort -rn | head -n 1"), "      4 /usr/sbin/nologin\n");
   assert.equal(out("cut -c1-3 data.txt", data("abcdef\nxyz123\n")), "abc\nxyz\n");
   assert.equal(out("cut -d' ' -f2- data.txt", data("a b c\nd e f\n")), "b c\ne f\n");
   assert.equal(out("cut -d: -f2 data.txt", data("no delimiter here\na:b\n")), "no delimiter here\nb\n", "a line without the delimiter is printed whole");
@@ -1138,6 +1138,167 @@ test("the access log project does not accept the common mistakes", () => {
   assert.deepEqual(logStatus(failed), [false, false, false, false, false, false], "failed commands count for nothing");
   const savedWithTee = run([`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10 | tee top-ten.txt`], start).state;
   assert.equal(logStatus(savedWithTee)[4], true, "tee saves the list too");
+});
+
+// ---- users and groups ------------------------------------------------------------------------
+
+const accountsProject = findLinuxProject("linux-administration", "users-and-groups", "onboard-and-offboard-staff-accounts");
+const accountsStart = () => startingMachine(accountsProject);
+const accountsStatus = (state: MachineState) => accountsProject!.tasks.map((task) => task.check(state));
+
+test("accounts: id, groups and getent read the account files", () => {
+  assert.equal(out("id"), "uid=1000(student) gid=1000(student) groups=1000(student),4(adm),27(sudo),100(users)\n");
+  assert.equal(out("id -un"), "student\n");
+  assert.equal(out("id -G"), "1000 4 27 100\n");
+  assert.equal(out("id nobody"), "id: 'nobody': no such user\n");
+  assert.equal(out("groups"), "student adm sudo users\n");
+  assert.equal(out("groups student"), "student : student adm sudo users\n");
+  assert.equal(out("getent passwd student"), "student:x:1000:1000:student:/home/student:/bin/bash\n");
+  assert.equal(out("getent group 27"), "sudo:x:27:student\n");
+  assert.equal(run(["getent passwd nobody"]).code, 2);
+  assert.match(out("grep -E '^(UID_MIN|UID_MAX)' /etc/login.defs"), /UID_MIN\s+1000\nUID_MAX\s+60000\n/);
+});
+
+test("accounts: the shadow file is not readable without root", () => {
+  assert.equal(out("cat /etc/shadow"), "cat: /etc/shadow: Permission denied\n");
+  assert.match(out("sudo cat /etc/shadow"), /^root:\*:/);
+  assert.match(out("ls -l /etc/shadow"), /^-rw-r----- 1 root\s+shadow\s+\d+ Dec 16 08:30 \/etc\/shadow\n$/);
+});
+
+test("accounts: useradd needs root and creates the entries the lessons describe", () => {
+  assert.equal(out("useradd tom"), "useradd: Permission denied.\nuseradd: cannot lock /etc/passwd; try again later.\n");
+  const plain = run(["sudo useradd -G support2 tom"]);
+  assert.equal(plain.out, "useradd: group 'support2' does not exist\n");
+  assert.equal(plain.code, 6);
+  const state = run(["sudo groupadd -g 2001 support", "sudo useradd -m -s /bin/bash -c 'Tom Reed' -G support tom"]).state;
+  assert.equal(out("getent passwd tom", state), "tom:x:1001:1001:Tom Reed:/home/tom:/bin/bash\n");
+  assert.equal(out("getent group support", state), "support:x:2001:tom\n");
+  assert.equal(out("id tom", state), "uid=1001(tom) gid=1001(tom) groups=1001(tom),2001(support)\n");
+  assert.equal(out("sudo ls -a /home/tom", state), ".  ..  .bash_logout  .bashrc  .profile\n");
+  assert.equal(out("sudo grep '^tom:' /etc/shadow", state), "tom:!:20803:0:99999:7:::\n");
+  assert.equal(out("sudo useradd tom", state), "useradd: user 'tom' already exists\n");
+  assert.equal(out("sudo groupadd support", state), "groupadd: group 'support' already exists\n");
+});
+
+test("accounts: useradd without -m leaves no home and the default shell is sh", () => {
+  const state = run(["sudo useradd bob"]).state;
+  assert.equal(out("getent passwd bob", state), "bob:x:1001:1001::/home/bob:/bin/sh\n");
+  assert.equal(out("ls /home", state), "student\n");
+});
+
+test("accounts: usermod -G without -a replaces every supplementary group", () => {
+  let state = run(["sudo groupadd support", "sudo usermod -aG support student"]).state;
+  assert.equal(out("id -Gn", state), "student adm sudo users support\n");
+  state = run(["sudo usermod -G support student"], state).state;
+  assert.equal(out("id -Gn", state), "student support\n");
+  assert.equal(out("sudo usermod -a student"), "usermod: -a flag is only allowed with the -G flag\n");
+  // The student lost sudo in that step, as the lesson warns.
+  assert.equal(out("sudo id", state), "student is not in the sudoers file.\n");
+});
+
+test("accounts: gpasswd adds and removes members", () => {
+  let state = run(["sudo groupadd support", "sudo useradd -m sam"]).state;
+  assert.equal(out("sudo gpasswd -a sam support", state), "Adding user sam to group support\n");
+  state = run(["sudo gpasswd -a sam support"], state).state;
+  assert.equal(out("getent group support", state), "support:x:1001:sam\n");
+  assert.equal(out("sudo gpasswd -a sam support", state), "gpasswd: user 'sam' is already a member of 'support'\n");
+  const removed = run(["sudo gpasswd -d sam support"], state);
+  assert.equal(removed.out, "Removing user sam from group support\n");
+  assert.equal(out("getent group support", removed.state), "support:x:1001:\n");
+  assert.equal(out("gpasswd -a sam support", state), "gpasswd: Permission denied.\n");
+});
+
+test("accounts: groupdel refuses a primary group", () => {
+  const state = run(["sudo useradd sam"]).state;
+  assert.equal(out("sudo groupdel sam", state), "groupdel: cannot remove the primary group of user 'sam'\n");
+  assert.equal(run(["sudo groupdel nothing"]).code, 6);
+});
+
+test("accounts: passwd -S, -l, -u, -e and chage -l", () => {
+  const state = run(["sudo useradd -m sam"]).state;
+  assert.equal(out("sudo passwd -S sam", state), "sam L 12/16/2026 0 99999 7 -1\n");
+  assert.equal(out("passwd -S sam", state), "passwd: You may not view or modify password information for sam.\n");
+  const withPassword = accountsStart();
+  assert.match(out("sudo passwd -S omar", withPassword), /^omar P 12\/16\/2026 0 99999 7 -1\n$/);
+  const locked = run(["sudo passwd -l omar"], withPassword);
+  assert.equal(locked.out, "passwd: password expiry information changed.\n");
+  assert.match(out("sudo passwd -S omar", locked.state), /^omar L /);
+  assert.match(out("sudo grep '^omar:' /etc/shadow", locked.state), /^omar:!\$y\$/);
+  assert.match(out("sudo passwd -S omar", run(["sudo passwd -l omar", "sudo passwd -u omar"], withPassword).state), /^omar P /);
+  const expired = run(["sudo chage -d 0 sam"], state).state;
+  assert.equal(
+    out("sudo chage -l sam", expired),
+    "Last password change\t\t\t\t\t: password must be changed\nPassword expires\t\t\t\t\t: password must be changed\nPassword inactive\t\t\t\t\t: password must be changed\nAccount expires\t\t\t\t\t\t: never\nMinimum number of days between password change\t\t: 0\nMaximum number of days between password change\t\t: 99999\nNumber of days of warning before password expires\t: 7\n",
+  );
+  assert.match(out("sudo chage -l sam", run(["sudo chage -E 2026-12-31 sam"], state).state), /Account expires\t\t\t\t\t\t: Dec 31, 2026\n/);
+  assert.equal(out("chage -l sam", state), "chage: Permission denied.\n");
+  assert.equal(out("sudo passwd sam", state), "passwd: this simulator cannot show the hidden password prompt. Use -S, -l, -u or -e here.\n");
+  assert.equal(out("sudo usermod -U sam", state).slice(0, 52), "usermod: unlocking the user's password would result ".slice(0, 52));
+});
+
+test("accounts: userdel keeps the home directory unless -r is given", () => {
+  const kept = run(["sudo userdel omar"], accountsStart()).state;
+  assert.equal(out("getent passwd omar", kept), "");
+  assert.equal(out("getent group omar", kept), "");
+  assert.equal(out("ls /home", kept), "lena  omar  student\n");
+  const removed = run(["sudo userdel -r omar"], accountsStart());
+  assert.equal(removed.out, "userdel: omar mail spool (/var/mail/omar) not found\n");
+  assert.equal(out("ls /home", removed.state), "lena  student\n");
+  assert.equal(out("sudo userdel ghost"), "userdel: user 'ghost' does not exist\n");
+  assert.match(out("sudo userdel student"), /currently used by process/);
+});
+
+test("accounts: sudo rules", () => {
+  assert.equal(out("sudo"), "usage: sudo [-h | -K | -k | -V]\nusage: sudo COMMAND [ARG ...]\n");
+  assert.equal(out("sudo frobnicate"), "sudo: frobnicate: command not found\n");
+  assert.equal(out("sudo whoami"), "root\n");
+  assert.equal(out("whoami", run(["sudo whoami"]).state), "student\n");
+});
+
+test("onboarding project: starts with the leaver and a colleague, nothing done", () => {
+  assert.ok(accountsProject);
+  const state = accountsStart();
+  assert.equal(accountsProject.ticket.id, "REQ-3009");
+  assert.deepEqual(accountsStatus(state), [false, false, false, false]);
+  assert.equal(out("getent group support", state), "support:x:2001:omar,lena\n");
+  assert.equal(out("id omar", state), "uid=1001(omar) gid=1001(omar) groups=1001(omar),2001(support)\n");
+});
+
+test("onboarding project: a learner completing it passes every task and it survives a reload", () => {
+  let state = run(
+    [
+      "sudo useradd -m -s /bin/bash -c 'Sam Lee' -G support sam",
+      "sudo useradd -m -s /bin/bash -c 'Nina Alvarez' -G support nina",
+    ],
+    accountsStart(),
+  ).state;
+  assert.deepEqual(accountsStatus(state), [true, true, false, false]);
+  state = run(["sudo passwd -e sam", "sudo chage -d 0 nina"], state).state;
+  assert.deepEqual(accountsStatus(state), [true, true, true, false]);
+  state = run(["sudo usermod -L omar", "sudo chage -E 0 omar"], state).state;
+  assert.deepEqual(accountsStatus(state), [true, true, true, true]);
+  assert.equal(out("id nina", state), "uid=1004(nina) gid=1004(nina) groups=1004(nina),2001(support)\n");
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(accountsStatus(reloaded), [true, true, true, true]);
+});
+
+test("onboarding project: the common mistakes do not count", () => {
+  const start = accountsStart();
+  // No -m: the account exists but has no home directory.
+  assert.equal(accountsStatus(run(["sudo useradd sam", "sudo useradd nina"], start).state)[0], false);
+  // -G without -a is not the mistake here, but a user left out of support is not done.
+  const noGroup = run(["sudo useradd -m sam", "sudo useradd -m nina"], start).state;
+  assert.deepEqual(accountsStatus(noGroup).slice(0, 2), [true, false]);
+  // A new account is not marked for a password change just because it exists.
+  assert.equal(accountsStatus(run(["sudo useradd -m -G support sam", "sudo useradd -m -G support nina"], start).state)[2], false);
+  // Deleting the leaver, locking the wrong person, or only forcing a password change do not lock the leaver.
+  assert.equal(accountsStatus(run(["sudo userdel -r omar"], start).state)[3], false);
+  assert.equal(accountsStatus(run(["sudo usermod -L lena"], start).state)[3], false);
+  assert.equal(accountsStatus(run(["sudo passwd -e omar"], start).state)[3], false);
+  // Without sudo nothing changes.
+  const denied = run(["useradd -m sam", "usermod -L omar"], start).state;
+  assert.deepEqual(accountsStatus(denied), [false, false, false, false]);
 });
 
 console.log(`linux simulator: ${passed} tests passed`);
