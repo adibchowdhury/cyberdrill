@@ -441,3 +441,9 @@ finished: 2026-12-17T12:08:24Z
 - 10 open [lesson-writer] PRs (#486, 487, 489, 492, 495, 499, 501, 506, 532, 541): at the limit, so no new module started.
 - No CHANGES NEEDED review on a current head (#506 review is for old commit 714ee33; head 4c28682 has the fix). No rebases needed.
 - Waiting on merges.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T13:03:56Z
+finished: 2026-12-17T13:03:56Z
+- 10 open lesson-writer PRs (limit reached): waiting on merges. No CHANGES NEEDED on any current head, none conflicting, so no feedback to fix.
+- No new module started.
