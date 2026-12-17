@@ -42,3 +42,10 @@ finished: 2026-12-17T06:50:00Z
 - Reviewed 4 lesson PRs. PASS: #442 (earlier fixes verified), #473, #461. CHANGES NEEDED: #457 (domain is not the AD security boundary; wrong cross-references to modules 7 and 35).
 - Facts checked from reviewer knowledge; official docs not fetched this run.
 - No requests filed.
+
+# [technical-reviewer] 2026-12-17 did work
+started: 2026-12-17T07:40:41Z
+finished: 2026-12-17T07:42:03Z
+- Re-reviewed after fixes, all PASS: #413, #431, #440, #441, #445, #446
+- Not reviewed this run (6 a run limit), left for next run: new PRs #484 #486 #487 #489 #491 #492 #493 #495 #498 #499 #501 #502 #503 #504 #506 #507 #509, and changed heads #457 #452 #451 #446-done; #450 unchanged
+- CI still unreported for #452 head
