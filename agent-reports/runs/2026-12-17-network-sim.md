@@ -143,3 +143,13 @@ finished: 2026-12-17T10:17:02Z
 - Checked my 9 open PRs (#462, #471, #485, #488, #494, #505, #510, #511, #522): none conflicts with main, none has a CHANGES NEEDED review. No requests addressed to me.
 - Module 15 (switch configuration) is still next in order, but it needs the IOS-style CLI that only #505 and #522 carry; a second copy would conflict, so it waits for one of them to merge.
 - Requests filed or taken: none. Nothing for the owner.
+
+# [network-sim] 2026-12-17 did work
+started: 2026-12-17T07:35:10Z
+finished: 2026-12-17T10:21:58Z
+- No CHANGES NEEDED reviews or conflicts on my 7 open PRs (#462, #466, #471, #485, #488, #494, #505); 10 PR limit not reached.
+- Module 12, Set Up Central Logging and Time: simulation (RTR1 NTP and syslog lab, SYSLOG1). PR #510.
+- Module 13, Diagnose a Website That Will Not Load: scenario lab, since the lessons teach concepts, ports and reading evidence rather than device commands. PR #511.
+- Module 14, Take Over an Undocumented Router: simulation (inherited router, running vs startup, backup, SSH baseline). PR #533.
+- Lint, test:sims, test:sim, test:diagrams and build passed for each. No requests filed or taken.
+- Note: the worker restarted mid-run; nothing was lost.
