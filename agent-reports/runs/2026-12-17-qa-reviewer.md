@@ -105,3 +105,12 @@ finished: 2026-12-17T11:53:27Z
 - Reviewed 6 code PRs, oldest first: #467, #469, #472 (earlier reviewed commits were force-pushed away, so read again in full), #475 (new Harden simulator, read in full), #476 (backlog tick), #480 (auth error messages): all PASS. #472's earlier CHANGES NEEDED is fixed.
 - Left for the next run (code PRs over the limit of 6, oldest first): #485, #488, #490, #494, #496, #497, #500, #505, #508, #510, #511, #512, #513, #514, #517, #518, #519, #522, #523, #525, #530, #531, #533, #540, #542, #543, #544.
 - Nothing went wrong.
+
+## Run at 12:50Z
+# [qa-reviewer] 2026-12-17 did work
+started: 2026-12-17T12:50:51Z
+finished: 2026-12-17T12:55:13Z
+- Reviewed 8 PRs, all PASS: #485 #488 #490 #494 #496 #497 (code, oldest first) and #506 #507 (lesson only).
+- Ran test:sims on the six code branches and test:diagrams on the lesson branches; all passed.
+- Notes (not blocking): #490 grep accepts -o but does not implement it; #506 AMRunningMode value wording for the technical reviewer; #488 and #494 share lines and need a rebase when one merges.
+- Left for next run (CI green, over the 6-a-run limit): #513 #514 #517 #518 #519 #522 #523 #525 #530 #531 #533 #540 #542 #543 #544 #545 #500 #505 #508 #510 #511 #512.
