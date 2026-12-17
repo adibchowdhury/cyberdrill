@@ -178,7 +178,7 @@ A dashboard answers one question for one audience at a glance. A wall of forty g
 - A dashboard is a saved arrangement of **tiles**: charts, single numbers, tables and log query results.
 - In Azure, you can use **portal dashboards** (simple tiles pinned from Metrics Explorer and other pages), **Azure Workbooks** (richer, interactive reports with parameters such as a subscription picker) and **Azure Managed Grafana** for teams that already use Grafana.
 - In AWS, **CloudWatch dashboards** hold widgets for metrics, logs and alarms. A dashboard can show several regions at once.
-- Sharing is permissions. An Azure dashboard is a resource, so you publish it to a resource group and give people an RBAC role there (module 6). A CloudWatch dashboard is shared through IAM permissions or by sharing it with named people or a link, depending on your settings.
+- Sharing is permissions. An Azure dashboard is a resource, so you publish it to a resource group and give people an RBAC role there (module 11). A CloudWatch dashboard is shared through IAM permissions or by sharing it with named people or a link, depending on your settings.
 - Good design rules: put the most important signal at the top left, use the same time range on every chart, label units, mark thresholds with a line, and show **current status** (a simple healthy or unhealthy tile) next to the trends.
 - Define dashboards as code (an ARM or Bicep template, or the JSON that CloudWatch accepts) so they can be rebuilt and kept in source control with everything else.
 
