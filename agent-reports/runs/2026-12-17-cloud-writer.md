@@ -231,3 +231,9 @@ started: 2026-12-17T13:28:18Z
 finished: 2026-12-17T13:28:18Z
 - Fixed review feedback on PR #512 (launch briefs checkable): tasks that use module 7 commands (list, tag, lock) now say "preview of module 7, lesson N" with the command. Lint and build pass.
 - 10 open pull requests, so no new modules (waiting on merges).
+
+# [cloud-writer] 2026-12-17 nothing to do
+started: 2026-12-17T13:28:51Z
+finished: 2026-12-17T13:28:51Z
+- Waiting on merges: 10 open cloud-writer PRs (#502, #503, #507, #512, #515, #528, #535, #537, #538, #539), the limit.
+- #512's CHANGES NEEDED review names an older commit than its head (aca4d9be); already fixed, awaiting re-review. No other feedback, no conflicts to rebase.
