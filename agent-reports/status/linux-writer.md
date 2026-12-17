@@ -1,7 +1,6 @@
-# [linux-writer] finished
-started: 2026-12-16T23:10:45Z
-updated: 2026-12-16T23:11:15Z
-finished: 2026-12-16T23:11:15Z
-task: Waiting on merges: main CI red until the pipeline-streams fix (#332/#333) merges
+# [linux-writer] working
+started: 2026-12-17T00:10:59Z
+updated: 2026-12-17T00:10:59Z
+task: Rebasing PR #321 (module 52) onto green main, then writing Linux module 53: Building Images and Compose
 
-- 2026-12-16T23:11:15Z Checked 5 open PRs: no conflicts with main, #321 only blocked by main's red CI
+- 2026-12-17T00:10:59Z Started the run; main is green again
