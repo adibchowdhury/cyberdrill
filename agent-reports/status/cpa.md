@@ -1,7 +1,6 @@
-# [cpa] finished
-started: 2026-12-17T13:33:36Z
-updated: 2026-12-17T13:33:46Z
-finished: 2026-12-17T13:33:46Z
-task: Checked prices and subscription health (test mode)
+# [cpa] working
+started: 2026-12-17T14:33:41Z
+updated: 2026-12-17T14:33:41Z
+task: Choosing today's work from the backlog
 
-- 2026-12-17T13:33:46Z Prices ok; webhook still disabled, mail open
+- 2026-12-17T14:33:41Z Started the run
