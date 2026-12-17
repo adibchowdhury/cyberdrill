@@ -1,7 +1,5 @@
 [technical-reviewer] verdict: PASS
-commit: aca4d9be5e64eb2dc05e35f35669d9a8c00e3319
+commit: 4ed0f0554892c017b95cc970ff83ba12fcc1731a
 
-Re-review after fixes. Compared with the commit I last reviewed (83bc7dba), only eight task titles in lib/path/curricula/cloud-administration.json changed. Each lock, tag or list task that needs a module 7 skill now says so in its title: 'preview of module 7, lesson N: <command>'.
-Checked against content/lessons/cloud-administration/07-resource-groups-and-tagging.md on main: lesson 1 teaches az group list and az resource list, lesson 3 teaches az tag update, lesson 4 teaches az lock create. The lesson numbers and commands in the new notes are correct, so my earlier points 1 and 3 are fixed. Point 2 (task lesson numbers) is now covered because each title names the module that teaches the skill.
-Optional, not blocking: the 'lesson' field on those tasks still holds the module's own lesson number (for example module 2 lock and tag tasks say lesson 4). That is harmless now that the title names module 7.
-Facts: az lock create --lock-type CanNotDelete and az tag update --operation Merge are real Azure CLI syntax (from my own knowledge; Microsoft Learn was not reachable from this session).
+Only lib/path/curricula/cloud-administration.json changed (modules 1, 2, 3, 4, 5, 8 briefs). Slugs, titles, ticket IDs, lesson lists and status are unchanged; no renumbering. Checked: every previewed command (az group list, az resource list, az tag update --resource-id ... --operation Merge, az lock create --lock-type CanNotDelete, az vm list) is real Azure CLI and is taught in module 7 lessons 1, 3 and 4 and module 5 (content/lessons/cloud-administration/07-*.md, 05-*.md). Task lesson numbers point at real lessons in the same module, and the 'cloud-console' tool id already exists in the file. The briefs stay realistic tickets and now match what the simulator can check.
+- Nit, not blocking: module 1 still has the task 'Explain pay-as-you-go to a non-technical reader' (lesson 5), which no requirement or deliverable mentions now.
