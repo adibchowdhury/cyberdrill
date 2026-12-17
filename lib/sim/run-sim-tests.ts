@@ -5326,6 +5326,259 @@ test("install project: installing to a small partition, or without Pro, does not
   assert.equal(installTasks(s).partition, false);
 });
 
+// ---------------------------------------------------------------- IIS (module 32)
+
+const IIS_PROJECT = ["windows-administration", "windows-server-infrastructure", "iis-administration", "host-the-company-intranet"] as const;
+
+function iisProject() {
+  const project = findSimProject(...IIS_PROJECT)!;
+  return { project, state: project.machine.create() };
+}
+
+function iisRun(state: MachineState, lines: string[]) {
+  let current = state;
+  let last = "";
+  for (const line of lines) {
+    const result = ps(current, "C:\\Users\\Administrator", line);
+    current = result.state;
+    last = textOf(result.lines);
+  }
+  return { state: current, text: last };
+}
+
+const IIS_INSTALL = ["Install-WindowsFeature Web-Server -IncludeManagementTools", "Install-WindowsFeature Web-Http-Redirect"];
+const IIS_SITE = [
+  "New-Item -ItemType Directory -Path C:\\inetpub\\intranet -Force",
+  'Set-Content -Path C:\\inetpub\\intranet\\index.html -Value "<h1>Harborline Intranet</h1>"',
+  'New-Website -Name "Intranet" -PhysicalPath "C:\\inetpub\\intranet" -Port 80 -HostHeader "intranet.harborline.local"',
+];
+const IIS_POOL = ['New-WebAppPool -Name "IntranetPool"', "Set-ItemProperty -Path IIS:\\AppPools\\IntranetPool -Name managedRuntimeVersion -Value ''", 'Set-ItemProperty -Path IIS:\\Sites\\Intranet -Name applicationPool -Value "IntranetPool"'];
+const IIS_HTTPS = [
+  '$cert = Get-ChildItem Cert:\\LocalMachine\\My | Where-Object Subject -like "*intranet*" | Sort-Object NotAfter | Select-Object -Last 1',
+  'New-WebBinding -Name "Intranet" -Protocol https -Port 443 -HostHeader "intranet.harborline.local" -SslFlags 1',
+  '(Get-WebBinding -Name "Intranet" -Protocol https).AddSslCertificate($cert.Thumbprint, "My")',
+];
+const IIS_REDIRECT = [
+  'Remove-WebBinding -Name "Intranet" -Protocol http -Port 80 -HostHeader "intranet.harborline.local"',
+  "New-Item -ItemType Directory -Path C:\\inetpub\\redirect -Force",
+  'New-Website -Name "Intranet-Redirect" -PhysicalPath "C:\\inetpub\\redirect" -Port 80 -HostHeader "intranet.harborline.local" -ApplicationPool DefaultAppPool',
+  'Set-WebConfigurationProperty -Filter system.webServer/httpRedirect -PSPath "IIS:\\Sites\\Intranet-Redirect" -Name enabled -Value $true',
+  'Set-WebConfigurationProperty -Filter system.webServer/httpRedirect -PSPath "IIS:\\Sites\\Intranet-Redirect" -Name destination -Value "https://intranet.harborline.local"',
+];
+const IIS_LOGS = ["New-Item -ItemType Directory -Path D:\\IISLogs -Force", 'Set-ItemProperty -Path IIS:\\Sites\\Intranet -Name logFile.directory -Value "D:\\IISLogs"'];
+const IIS_ALL = [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, ...IIS_HTTPS, ...IIS_REDIRECT, ...IIS_LOGS];
+const IIS_ATTACH = (thumbprint: string) => `(Get-WebBinding -Name Intranet -Protocol https).AddSslCertificate("${thumbprint}", "My")`;
+const IIS_REDIRECT_SELF = [
+  'Set-WebConfigurationProperty -Filter system.webServer/httpRedirect -PSPath "IIS:\\Sites\\Intranet" -Name enabled -Value $true',
+  'Set-WebConfigurationProperty -Filter system.webServer/httpRedirect -PSPath "IIS:\\Sites\\Intranet" -Name destination -Value "https://intranet.harborline.local"',
+];
+
+test("the intranet server starts with IIS not installed and every task open", () => {
+  const { project, state } = iisProject();
+  assert.equal(state.hostname, "HQ-APP01");
+  assert.deepEqual(softwareStates(project, state), { install: false, site: false, pool: false, https: false, redirect: false, logs: false });
+  assert.match(psRun(state, "New-Website -Name x -PhysicalPath C:\\x").text, /New-Website : The term 'New-Website' is not recognized/);
+  assert.match(psRun(state, "Get-Website").text, /The term 'Get-Website' is not recognized/);
+  assert.match(psRun(state, "Import-Module WebAdministration").text, /was not loaded/);
+});
+
+test("IIS cmdlets do nothing special on other machines", () => {
+  const state = createWindowsServer2025();
+  assert.match(psRun(state, "Get-Website").text, /not recognized/);
+  assert.match(psRun(state, "New-WebAppPool -Name x").text, /not recognized/);
+});
+
+test("after the install, Get-Website lists the Default Web Site", () => {
+  const { state } = iisProject();
+  const done = iisRun(state, [...IIS_INSTALL, "Import-Module WebAdministration"]);
+  assert.equal(done.text, "");
+  const listed = iisRun(done.state, ["Get-Website"]).text;
+  assert.match(listed, /Default Web Site\s+1\s+Started\s+%SystemDrive%\\inetpub\\wwwroot\s+http \*:80:/);
+  assert.match(iisRun(done.state, ["Get-Website | Select-Object Name, State"]).text, /Default Web Site\s+Started/);
+});
+
+test("New-Website creates a started site with its binding, and names are case-insensitive", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE]);
+  assert.match(made.text, /Intranet\s+2\s+Started\s+C:\\inetpub\\intranet\s+http \*:80:intranet\.harborline\.local/);
+  const bindings = iisRun(made.state, ["Get-WebBinding -Name intranet"]).text;
+  assert.match(bindings, /http\s+\*:80:intranet\.harborline\.local/);
+  const again = iisRun(made.state, ['New-Website -Name "INTRANET" -PhysicalPath C:\\inetpub\\intranet -Port 8080']);
+  assert.match(again.text, /Cannot add duplicate collection entry of type 'site'/);
+});
+
+test("a second site with the same binding cannot start", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE]);
+  const clash = iisRun(made.state, ['New-Website -Name "Clash" -PhysicalPath C:\\inetpub\\intranet -Port 80 -HostHeader "intranet.harborline.local"']);
+  assert.match(clash.text, /being used by another process/);
+  assert.match(iisRun(clash.state, ["Get-Website -Name Clash"]).text, /Clash\s+3\s+Stopped/);
+  assert.match(iisRun(clash.state, ["Start-Website -Name Clash"]).text, /being used by another process/);
+  const freed = iisRun(clash.state, ["Stop-Website -Name Intranet", "Start-Website -Name Clash", "Get-Website -Name Clash"]);
+  assert.match(freed.text, /Clash\s+3\s+Started/);
+  // A site with no host name on port 80 clashes with the Default Web Site's own binding.
+  const open = iisRun(made.state, ['New-Website -Name "Open" -PhysicalPath C:\\inetpub\\intranet -Port 80']);
+  assert.match(open.text, /being used by another process/);
+});
+
+test("New-WebBinding and Remove-WebBinding add and remove bindings, with errors for duplicates and missing ones", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE]);
+  const add = 'New-WebBinding -Name Intranet -Protocol http -Port 8080 -HostHeader "intranet.harborline.local"';
+  const added = iisRun(made.state, [add, "Get-WebBinding -Name Intranet"]);
+  assert.match(added.text, /\*:8080:intranet\.harborline\.local/);
+  assert.match(iisRun(added.state, [add]).text, /duplicate collection entry of type 'binding'/);
+  const removed = iisRun(added.state, ['Remove-WebBinding -Name Intranet -Protocol http -Port 8080 -HostHeader "intranet.harborline.local"', "Get-WebBinding -Name Intranet"]);
+  assert.doesNotMatch(removed.text, /8080/);
+  assert.match(iisRun(removed.state, ["Remove-WebBinding -Name Intranet -Protocol http -Port 9999"]).text, /Cannot find the binding/);
+  assert.match(iisRun(made.state, ["New-WebBinding -Name Nope -Protocol http -Port 81"]).text, /Cannot find the site 'Nope'/);
+});
+
+test("application pools: create, set the runtime, assign, list and control", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL]);
+  const iis = made.state.iis!;
+  assert.equal(iis.pools.find((pool) => pool.name === "IntranetPool")?.runtime, "");
+  assert.equal(iis.sites.find((site) => site.name === "Intranet")?.appPool, "IntranetPool");
+  assert.match(iisRun(made.state, ["Get-ChildItem IIS:\\AppPools"]).text, /IntranetPool\s+Started\s+Intranet/);
+  assert.match(iisRun(made.state, ["Get-WebAppPoolState -Name IntranetPool"]).text, /Value\s+-----\s+Started/);
+  const stopped = iisRun(made.state, ["Stop-WebAppPool -Name IntranetPool", "Get-WebAppPoolState -Name IntranetPool"]);
+  assert.match(stopped.text, /Stopped/);
+  assert.match(iisRun(stopped.state, ["Start-WebAppPool -Name IntranetPool", "Restart-WebAppPool -Name IntranetPool", "Get-WebAppPoolState -Name IntranetPool"]).text, /Started/);
+  assert.match(iisRun(made.state, ["New-WebAppPool -Name intranetpool"]).text, /duplicate collection entry/);
+  assert.match(iisRun(made.state, ["Get-WebAppPoolState -Name Nope"]).text, /Cannot find path 'IIS:\\AppPools\\Nope'/);
+  assert.match(iisRun(made.state, ["Set-ItemProperty -Path IIS:\\AppPools\\IntranetPool -Name managedRuntimeVersion -Value v9"]).text, /not valid/);
+});
+
+test("certificates in the personal store are listed and can be used in a pipeline", () => {
+  const { state } = iisProject();
+  const listed = iisRun(state, ["Get-ChildItem Cert:\\LocalMachine\\My"]).text;
+  assert.match(listed, /Thumbprint\s+Subject/);
+  assert.match(listed, /3F9A2C71B84D05E6A1C7D2F4098B3E6A5D1C8F70\s+CN=intranet\.harborline\.local/);
+  const newest = iisRun(state, ['Get-ChildItem Cert:\\LocalMachine\\My | Where-Object Subject -like "*intranet*" | Sort-Object NotAfter | Select-Object -Last 1']).text;
+  assert.match(newest, /3F9A2C71B84D05E6A1C7D2F4098B3E6A5D1C8F70/);
+  assert.doesNotMatch(newest, /7C41E0B5D93A28F6140BC7A9E52D8F3160B4A9C2/);
+  // The lesson's script block form, with the certificate's DNS name list.
+  const block = iisRun(state, ['$cert = Get-ChildItem Cert:\\LocalMachine\\My | Where-Object { $_.DnsNameList.Unicode -contains "intranet.harborline.local" } | Sort-Object NotAfter | Select-Object -Last 1', "$cert.Thumbprint"]);
+  assert.equal(block.text, "3F9A2C71B84D05E6A1C7D2F4098B3E6A5D1C8F70");
+});
+
+test("a site's ID is read with (Get-Website).Id", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE]);
+  assert.equal(iisRun(made.state, ['(Get-Website -Name "Intranet").Id']).text, "2");
+  assert.equal(iisRun(made.state, ['(Get-Website -Name "Intranet").State']).text, "Started");
+});
+
+test("AddSslCertificate attaches a certificate by variable or by thumbprint, and rejects an unknown one", () => {
+  const { state } = iisProject();
+  const base = iisRun(state, [...IIS_INSTALL, ...IIS_SITE, IIS_HTTPS[1]]);
+  const attached = iisRun(base.state, [IIS_HTTPS[0], IIS_HTTPS[2]]);
+  assert.equal(attached.text, "");
+  assert.equal(attached.state.iis!.sites[1].bindings.find((binding) => binding.protocol === "https")?.thumbprint, "3F9A2C71B84D05E6A1C7D2F4098B3E6A5D1C8F70");
+  const literal = iisRun(base.state, [IIS_ATTACH("b20d6f8a41c97e35d0a8b6c1f47293e5a80d1b64")]);
+  assert.equal(literal.state.iis!.sites[1].bindings.find((binding) => binding.protocol === "https")?.thumbprint, "B20D6F8A41C97E35D0A8B6C1F47293E5A80D1B64");
+  assert.match(iisRun(base.state, [IIS_ATTACH("00FF")]).text, /was not found in the computer's Personal store/);
+});
+
+test("Invoke-WebRequest reaches a site by name, and reports the failures a browser would see", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL]);
+  const ok = iisRun(made.state, ["Invoke-WebRequest -Uri http://intranet.harborline.local -UseBasicParsing | Select-Object StatusCode"]);
+  assert.match(ok.text, /200/);
+  assert.match(iisRun(made.state, ["Invoke-WebRequest -Uri http://nowhere.harborline.local -UseBasicParsing"]).text, /remote name could not be resolved/);
+  assert.match(iisRun(made.state, ["Invoke-WebRequest -Uri https://intranet.harborline.local -UseBasicParsing"]).text, /Unable to connect to the remote server/);
+  const stopped = iisRun(made.state, ["Stop-WebAppPool -Name IntranetPool", "Invoke-WebRequest -Uri http://intranet.harborline.local -UseBasicParsing"]);
+  assert.match(stopped.text, /\(503\) Server Unavailable/);
+  const empty = iisRun(made.state, ["Remove-Item C:\\inetpub\\intranet\\index.html", "Invoke-WebRequest -Uri http://intranet.harborline.local -UseBasicParsing"]);
+  assert.match(empty.text, /\(403\) Forbidden/);
+  const header = iisRun(made.state, ['Invoke-WebRequest -Uri http://10.20.30.50 -Headers @{ Host = "intranet.harborline.local" } -UseBasicParsing | Select-Object StatusCode']);
+  assert.match(header.text, /200/);
+});
+
+test("HTTPS only works with a certificate that names the host and has not expired", () => {
+  const { state } = iisProject();
+  const base = iisRun(state, [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, IIS_HTTPS[1]]);
+  const request = "Invoke-WebRequest -Uri https://intranet.harborline.local -UseBasicParsing | Select-Object StatusCode";
+  assert.match(iisRun(base.state, [request]).text, /Could not establish trust relationship/);
+  assert.match(iisRun(base.state, [IIS_HTTPS[0], IIS_HTTPS[2], request]).text, /200/);
+  assert.match(iisRun(base.state, [IIS_ATTACH("B20D6F8A41C97E35D0A8B6C1F47293E5A80D1B64"), request]).text, /Could not establish trust relationship/);
+  assert.match(iisRun(base.state, [IIS_ATTACH("7C41E0B5D93A28F6140BC7A9E52D8F3160B4A9C2"), request]).text, /Could not establish trust relationship/);
+});
+
+test("the HTTP redirect needs its role service, applies to a whole site, and loops on a site that has both bindings", () => {
+  const { state } = iisProject();
+  const noRedirect = iisRun(state, ["Install-WindowsFeature Web-Server", ...IIS_SITE, IIS_REDIRECT_SELF[0]]);
+  assert.match(noRedirect.text, /missing a section declaration/);
+  const withBoth = iisRun(state, [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, ...IIS_HTTPS, ...IIS_REDIRECT_SELF]);
+  assert.match(iisRun(withBoth.state, ["Invoke-WebRequest -Uri http://intranet.harborline.local -UseBasicParsing"]).text, /maximum redirection count has been exceeded/);
+  const read = iisRun(withBoth.state, ['Get-WebConfigurationProperty -Filter system.webServer/httpRedirect -PSPath "IIS:\\Sites\\Intranet" -Name destination']);
+  assert.equal(read.text, "https://intranet.harborline.local");
+});
+
+test("log settings are read and written on the site, and a bad period is refused", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE, ...IIS_LOGS, 'Set-ItemProperty -Path IIS:\\Sites\\Intranet -Name logFile.period -Value "hourly"']);
+  assert.equal(made.state.iis!.sites[1].logDirectory, "D:\\IISLogs");
+  assert.equal(made.state.iis!.sites[1].logPeriod, "Hourly");
+  assert.equal(iisRun(made.state, ["Get-ItemProperty IIS:\\Sites\\Intranet -Name logFile.directory"]).text, "D:\\IISLogs");
+  assert.match(iisRun(made.state, ['Set-ItemProperty -Path IIS:\\Sites\\Intranet -Name logFile.period -Value "Yearly"']).text, /does not fall within the expected range/);
+  assert.match(iisRun(made.state, ["Set-ItemProperty -Path IIS:\\Sites\\Nope -Name logFile.period -Value Daily"]).text, /Cannot find path/);
+});
+
+test("Remove-Website and iisreset", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE]);
+  assert.doesNotMatch(iisRun(made.state, ["Remove-Website -Name Intranet", "Get-Website"]).text, /Intranet/);
+  assert.match(iisRun(made.state, ["iisreset"]).text, /Internet services successfully restarted/);
+  assert.match(iisRun(state, ["iisreset"]).text, /not recognized/);
+});
+
+test("a learner completes the intranet project", () => {
+  const { project, state } = iisProject();
+  const done = iisRun(state, IIS_ALL);
+  assert.deepEqual(softwareStates(project, done.state), { install: true, site: true, pool: true, https: true, redirect: true, logs: true });
+  assert.match(iisRun(done.state, ["Invoke-WebRequest -Uri http://intranet.harborline.local -UseBasicParsing | Select-Object StatusCode"]).text, /200/);
+  assert.match(iisRun(done.state, ["Invoke-WebRequest -Uri https://intranet.harborline.local -UseBasicParsing | Select-Object StatusCode"]).text, /200/);
+});
+
+test("intranet project common mistakes do not pass", () => {
+  const { project, state } = iisProject();
+  const checks = (lines: string[]) => softwareStates(project, iisRun(state, lines).state);
+  const upToHttps = [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, ...IIS_HTTPS];
+  // A redirect turned on for the Intranet site itself loops, so the redirect and HTTPS tasks fail.
+  const loop = checks([...upToHttps, ...IIS_REDIRECT_SELF]);
+  assert.equal(loop.redirect, false);
+  assert.equal(loop.https, false);
+  // Leaving the HTTP binding on Intranet and creating the redirect site gives a binding conflict: the redirect site never starts.
+  assert.equal(checks([...upToHttps, ...IIS_REDIRECT.slice(1)]).redirect, false);
+  // HTTPS with the expired certificate, the computer's own certificate, or no certificate does not pass.
+  const bare = [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, IIS_HTTPS[1]];
+  assert.equal(checks([...bare, IIS_ATTACH("7C41E0B5D93A28F6140BC7A9E52D8F3160B4A9C2")]).https, false);
+  assert.equal(checks([...bare, IIS_ATTACH("B20D6F8A41C97E35D0A8B6C1F47293E5A80D1B64")]).https, false);
+  assert.equal(checks(bare).https, false);
+  // Reusing the default pool, sharing IntranetPool, or leaving the pool stopped fails the pool task.
+  assert.equal(checks([...IIS_INSTALL, ...IIS_SITE]).pool, false);
+  assert.equal(checks([...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, "New-Website -Name Other -PhysicalPath C:\\inetpub\\intranet -Port 8081 -ApplicationPool IntranetPool"]).pool, false);
+  assert.equal(checks([...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, "Stop-WebAppPool -Name IntranetPool"]).pool, false);
+  // Logs: the setting without the folder, or the folder without the setting.
+  assert.equal(checks([...IIS_INSTALL, ...IIS_SITE, IIS_LOGS[1]]).logs, false);
+  assert.equal(checks([...IIS_INSTALL, ...IIS_SITE, IIS_LOGS[0]]).logs, false);
+  // A stopped site, or a site at the wrong folder, fails the site task.
+  assert.equal(checks([...IIS_INSTALL, ...IIS_SITE, "Stop-Website -Name Intranet"]).site, false);
+  const wrong = checks([...IIS_INSTALL, "New-Item -ItemType Directory -Path C:\\inetpub\\wrong -Force", "New-Website -Name Intranet -PhysicalPath C:\\inetpub\\wrong -Port 80 -HostHeader intranet.harborline.local"]);
+  assert.equal(wrong.site, false);
+  // Installing IIS alone finishes only the install task.
+  assert.deepEqual(checks(IIS_INSTALL), { install: true, site: false, pool: false, https: false, redirect: false, logs: false });
+});
+
+test("the IIS state survives a save and load", () => {
+  const { project, state } = iisProject();
+  const done = iisRun(state, IIS_ALL);
+  const reloaded = JSON.parse(JSON.stringify(done.state)) as MachineState;
+  assert.deepEqual(softwareStates(project, reloaded), { install: true, site: true, pool: true, https: true, redirect: true, logs: true });
+});
+
 void Promise.all(pending).then(() => {
   if (process.exitCode) process.exit(process.exitCode);
   console.log(`${passed} tests passed`);

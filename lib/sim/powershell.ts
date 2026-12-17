@@ -1,5 +1,6 @@
 import { topologyStatement } from "./adtopology";
 import { clockOffset, restartTimeService, timeStatement } from "./timesync";
+import { iisStatement, isIisSource } from "./iis";
 import { dhcpStatement } from "./dhcp";
 import { pkiStatement } from "./pki";
 import { rdsStatement } from "./rds";
@@ -271,6 +272,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
     const issued = pkiStatement(state, statement, ctx.now.toISOString());
     if (issued) return { state: issued.state, cwd: ctx.cwd, lines: issued.lines, actions: [], confirm: issued.confirm };
   }
+  if (state.iis) {
+    const served = iisStatement(state, statement, ctx.now.toISOString());
+    if (served) return { state: served.state, cwd: ctx.cwd, lines: served.lines, actions: [] };
+  }
   if (state.dhcp) {
     const leased = dhcpStatement(state, statement);
     if (leased) return { state: leased.state, cwd: ctx.cwd, lines: leased.lines, actions: [], confirm: leased.confirm };
@@ -330,7 +335,7 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (storage) return { state: storage.state, cwd: ctx.cwd, lines: storage.lines, actions: [], confirm: storage.confirm };
   const remote = state.remoting ? remotingStep(state, statement) : null;
   if (remote) return { state: remote.state, cwd: ctx.cwd, lines: remote.lines, actions: [], confirm: remote.confirm };
-  if (isPipelineStatement(statement)) {
+  if (isPipelineStatement(statement) || isIisSource(state, statement)) {
     const piped = runPipeline(state, ctx, statement);
     return { state: piped.state, cwd: ctx.cwd, lines: piped.lines, actions: [] };
   }

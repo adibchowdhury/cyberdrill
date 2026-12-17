@@ -771,6 +771,27 @@ export type PkiState = {
   issued: PkiCertificate[];
   crlPublished: boolean;
 };
+export type IisBinding = { protocol: "http" | "https"; address: string; port: number; hostHeader: string; sslFlags: number; thumbprint: string | null };
+
+export type IisSite = {
+  id: number;
+  name: string;
+  physicalPath: string;
+  state: "Started" | "Stopped";
+  appPool: string;
+  bindings: IisBinding[];
+  logDirectory: string;
+  logPeriod: string;
+  redirect: null | { enabled: boolean; destination: string };
+};
+
+export type IisPool = { name: string; state: "Started" | "Stopped"; runtime: "" | "v4.0" | "v2.0" };
+
+export type IisCertificate = { thumbprint: string; subject: string; dns: string[]; issuer: string; notAfter: string; expired: boolean };
+
+// Internet Information Services on one server: the sites, the application pools, the certificates in the computer's
+// Personal store, and the host names that resolve to this server (so Invoke-WebRequest can reach them).
+export type IisState = { sites: IisSite[]; pools: IisPool[]; certificates: IisCertificate[]; dnsNames: string[] };
 
 export type FsrmThreshold = { percentage: number; actions: string[] };
 
@@ -858,6 +879,7 @@ export type MachineState = {
   fileServices?: FileServicesState;
   pki?: PkiState;
   rds?: RdsState;
+  iis?: IisState;
 };
 
 export type FsCreate = {

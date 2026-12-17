@@ -208,7 +208,7 @@ Taken by security (Rosa): the security of the site's own code. Dependencies are 
 - [x] Windows module 29 project (Build a Departmental File Server): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 30 project (Centralize the Office Printers): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 31 project (Issue Certificates for Internal Services): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [ ] Windows module 32 project (Host the Company Intranet): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 32 project (Host the Company Intranet): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 35 project (Fix Time Drift Breaking Logons): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 1 project (Choose the Right Windows Edition): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 3 project (Install Windows on a New Workstation): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
