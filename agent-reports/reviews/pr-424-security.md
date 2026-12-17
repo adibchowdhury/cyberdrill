@@ -1,6 +1,6 @@
 [security] verdict: PASS
-commit: 30ec5ae03e6f3ccaa83d0888237e16b3d481d15f
+commit: d0e64eec068e51acdd2d4abf588c580f2bc130ff
 
-- network module 60: markdown lesson only; no code, scripts, raw HTML, or links to untrusted hosts. Only documentation IP addresses (192.0.2.x) appear.
-- No secrets committed; the lesson teaches keeping credentials out of scripts and version control.
-- No new dependencies. Nothing dangerous taught without context.
+- Only one lesson markdown file changed. Network module 60 lesson: the Python example reads the password from an environment variable or getpass, and the sample SSH config uses a placeholder.
+- Checked: no secrets or keys, no raw HTML, scripts or untrusted links, no dangerous advice without context, no new dependencies.
+- Not read line by line: the explanatory prose outside the code samples and key lists; those were checked with pattern searches only.
