@@ -1336,4 +1336,410 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "aws-iam-users-roles-and-policies",
+    slug: "lock-down-the-aws-root-account",
+    ticket: {
+      id: "INC-3012",
+      title: "Lock Down the AWS Account",
+      priority: "High",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "Developers are using the root login on our AWS account. Work through the evidence and settle how to secure root and replace daily use with least-privilege access.",
+      requirements: [
+        "Enable MFA on root.",
+        "Stop using root for daily work.",
+        "Create a role for developers.",
+        "Explain the policy you wrote.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Nina's message",
+        kind: "email",
+        body:
+          "Subject: Root login in use\n\nThe sign-in log shows the root user signing in most days, and a root access key was created last year. Developers need to look at storage and servers in the example account (111122223333) but must not change or delete anything. Production access is wanted for a contractor from another account (999988887777) for a few hours at a time. Please fix it today and write down how staff should sign in.\nThanks, Nina",
+      },
+      {
+        id: "summary",
+        title: "Account findings (example data)",
+        kind: "table",
+        body:
+          "Check | Result\nRoot MFA enabled | No\nRoot access keys | 1 active\nRoot sign-ins last 30 days | 22\nIAM users | ana.silva, ben.okoye (policies attached to each user)\nGroups | none",
+      },
+      {
+        id: "draft-policy",
+        title: "Draft developer policy (example)",
+        kind: "log",
+        body:
+          "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"s3:Get*\", \"s3:List*\", \"ec2:Describe*\"],\n      \"Resource\": \"*\"\n    }\n  ]\n}",
+      },
+      {
+        id: "note",
+        title: "Your own notes",
+        kind: "note",
+        body:
+          "Group to create: Developers.\nRole for the contractor: ContractorReadOnlyRole.\nAccount IDs are examples only.\nNo secrets or keys go in the procedure.",
+      },
+    ],
+    parts: [
+      {
+        id: "root-facts",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which statements about the root user are correct?",
+        options: [
+          { id: "all", label: "It has complete access to the account, and IAM policies cannot limit it" },
+          { id: "few", label: "It should be used only for the few tasks that need it, such as changing account settings" },
+          { id: "mfa", label: "It should have a strong unique password and multi-factor authentication" },
+          { id: "keys", label: "It should be given access keys so scripts can run as root" },
+          { id: "policy", label: "A deny policy attached to a group can stop it" },
+        ],
+        answer: ["all", "few", "mfa"],
+        explanation:
+          "Lesson 1: root is unrestricted, so keep it for rare tasks and protect it with MFA. Do not create access keys for it.",
+      },
+      {
+        id: "root-order",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the steps for securing the root user in the safest order.",
+        items: [
+          { id: "stop", label: "Tell developers to stop signing in as root" },
+          { id: "keys", label: "Delete the root access key" },
+          { id: "mfa", label: "Sign in as root once and turn on MFA" },
+          { id: "check", label: "Check the account summary shows root MFA enabled" },
+        ],
+        answer: ["mfa", "check", "keys", "stop"],
+        explanation:
+          "Lesson 1: protect root with MFA first and confirm it, remove its access keys, then move everyone to everyday identities.",
+      },
+      {
+        id: "check-mfa",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which command checks whether root has MFA enabled?",
+        options: [
+          { id: "a", label: "aws iam get-account-summary --query \"SummaryMap.AccountMFAEnabled\"" },
+          { id: "b", label: "aws sts get-caller-identity" },
+          { id: "c", label: "aws iam list-users" },
+          { id: "d", label: "aws iam create-user --user-name root" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the account summary reports AccountMFAEnabled. get-caller-identity only says who you are signed in as.",
+      },
+      {
+        id: "root-email",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which email address should be the root sign-in address?",
+        options: [
+          { id: "a", label: "A shared mailbox the company controls" },
+          { id: "b", label: "The personal email of the developer who opened the account" },
+          { id: "c", label: "Any address, since MFA protects it" },
+          { id: "d", label: "No address is needed for root" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: use a shared mailbox you control so a leaver does not take the account with them.",
+      },
+      {
+        id: "group-not-user",
+        kind: "single",
+        lesson: 1,
+        prompt: "Policies are attached to each IAM user. What is the better arrangement?",
+        options: [
+          { id: "a", label: "Put the users in a Developers group and attach the policy to the group" },
+          { id: "b", label: "Share one IAM user between all developers" },
+          { id: "c", label: "Put the Developers group inside an Admins group" },
+          { id: "d", label: "Attach AdministratorAccess to every user" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: attach permissions to groups. A group cannot contain another group, and a shared user means no action can be traced to a person.",
+      },
+      {
+        id: "policy-elements",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each part of the draft policy to the element that holds it.",
+        columns: ["Element"],
+        rows: [
+          { id: "r1", label: "Allow", cells: [{ id: "r1-c", column: "Element" }] },
+          { id: "r2", label: "s3:Get*, s3:List*, ec2:Describe*", cells: [{ id: "r2-c", column: "Element" }] },
+          { id: "r3", label: "2012-10-17", cells: [{ id: "r3-c", column: "Element" }] },
+        ],
+        options: [
+          { id: "effect", label: "Effect" },
+          { id: "action", label: "Action" },
+          { id: "version", label: "Version" },
+          { id: "resource", label: "Resource" },
+          { id: "principal", label: "Principal" },
+        ],
+        answer: { "r1-c": "effect", "r2-c": "action", "r3-c": "version" },
+        explanation:
+          "Lesson 2: Effect is Allow or Deny, Action lists the API operations, and Version is the policy language version.",
+      },
+      {
+        id: "draft-does",
+        kind: "multi",
+        lesson: 2,
+        prompt: "What does the draft developer policy let a member do, once attached to a group?",
+        options: [
+          { id: "get", label: "Read objects and list buckets in S3" },
+          { id: "desc", label: "Describe EC2 instances" },
+          { id: "del", label: "Delete objects in S3" },
+          { id: "stop", label: "Stop or terminate EC2 instances" },
+        ],
+        answer: ["get", "desc"],
+        explanation:
+          "Lesson 2: everything is denied by default, so only the wildcard Get, List and Describe actions are allowed. Nothing changes or deletes.",
+      },
+      {
+        id: "bad-policy",
+        kind: "single",
+        lesson: 2,
+        prompt: "A colleague suggests \"Action\": \"*\" and \"Resource\": \"*\" so it works first time. What is wrong with that?",
+        options: [
+          { id: "a", label: "It is full administrator access, far beyond what developers need" },
+          { id: "b", label: "It is not valid JSON" },
+          { id: "c", label: "It only works for the root user" },
+          { id: "d", label: "It cannot be attached to a group" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: that combination grants everything. Write the narrowest actions that do the job.",
+      },
+      {
+        id: "policy-kind",
+        kind: "single",
+        lesson: 2,
+        prompt: "The draft will be written once and attached to the Developers group, and reused later. Which kind of policy is it?",
+        options: [
+          { id: "a", label: "A customer managed policy" },
+          { id: "b", label: "An AWS managed policy" },
+          { id: "c", label: "An inline policy on one user" },
+          { id: "d", label: "A resource-based policy" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a policy you write and reuse is customer managed. AWS managed policies are written by AWS, and inline ones live inside one identity.",
+      },
+      {
+        id: "create-attach",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which pair of commands creates the policy from the file and attaches it to the group?",
+        options: [
+          { id: "a", label: "aws iam create-policy --policy-name DeveloperReadOnly --policy-document file://developer-readonly.json, then aws iam attach-group-policy --group-name Developers --policy-arn <policy-arn>" },
+          { id: "b", label: "aws iam create-group --group-name DeveloperReadOnly, then aws iam attach-user-policy" },
+          { id: "c", label: "aws sts assume-role --role-arn <arn>, then aws iam create-policy" },
+          { id: "d", label: "aws iam create-user --user-name Developers, then aws iam delete-policy" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: create-policy makes the document, and attach-group-policy gives it to every member of the group.",
+      },
+      {
+        id: "role-policies",
+        kind: "table",
+        lesson: 3,
+        prompt: "For the contractor's role, say which policy answers each question.",
+        columns: ["Policy"],
+        rows: [
+          { id: "q1", label: "Who may assume the role (the contractor's account)", cells: [{ id: "q1-c", column: "Policy" }] },
+          { id: "q2", label: "What the role can do once assumed", cells: [{ id: "q2-c", column: "Policy" }] },
+        ],
+        options: [
+          { id: "trust", label: "Trust policy" },
+          { id: "perm", label: "Permission policy" },
+          { id: "boundary", label: "Permission boundary" },
+          { id: "session", label: "Session policy" },
+        ],
+        answer: { "q1-c": "trust", "q2-c": "perm" },
+        explanation:
+          "Lesson 3: the trust policy says who may assume the role. The permission policies say what it can do.",
+      },
+      {
+        id: "role-why",
+        kind: "single",
+        lesson: 3,
+        prompt: "Why give the contractor a role instead of an IAM user with access keys?",
+        options: [
+          { id: "a", label: "Assuming a role gives temporary credentials that expire, so a leaked set stops working" },
+          { id: "b", label: "Roles have a permanent password that is easier to remember" },
+          { id: "c", label: "Roles cannot be limited in what they do" },
+          { id: "d", label: "Roles remove the need for a trust policy" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: STS issues short-lived credentials, which is safer than long-term keys.",
+      },
+      {
+        id: "assume-order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps for setting up and using the contractor role in order.",
+        items: [
+          { id: "assume", label: "The contractor assumes the role with aws sts assume-role" },
+          { id: "attach", label: "Attach the ReadOnlyAccess permission policy to the role" },
+          { id: "create", label: "Create the role with a trust policy for the contractor's account" },
+          { id: "who", label: "Confirm the identity with aws sts get-caller-identity" },
+        ],
+        answer: ["create", "attach", "assume", "who"],
+        explanation:
+          "Lesson 3: create the role with its trust policy, give it permissions, then assume it and check who you are.",
+      },
+      {
+        id: "trust-mistake",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which trust policy is the dangerous mistake for the contractor role?",
+        options: [
+          { id: "a", label: "A Principal of \"*\", so any account can assume the role" },
+          { id: "b", label: "A Principal naming only the contractor's account with sts:AssumeRole" },
+          { id: "c", label: "A role with a one-hour session" },
+          { id: "d", label: "A role with a permission policy attached" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a trust policy that lets any account assume the role is a common mistake. Name only who should be trusted.",
+      },
+      {
+        id: "deny-wins",
+        kind: "single",
+        lesson: 4,
+        prompt: "A developer's group policy allows s3:DeleteObject, but a security policy has an explicit deny on it. What happens when they try?",
+        options: [
+          { id: "a", label: "The request is refused, because an explicit deny always wins over any allow" },
+          { id: "b", label: "It succeeds, because the allow was written first" },
+          { id: "c", label: "It succeeds, because the group is more specific" },
+          { id: "d", label: "It succeeds if they add another allow" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: an explicit deny in any policy overrides every allow, so more allows will not fix it.",
+      },
+      {
+        id: "boundary",
+        kind: "single",
+        lesson: 4,
+        prompt: "A user has a policy allowing s3:* but a permission boundary allowing only s3:Get* and s3:List*. Which is true?",
+        options: [
+          { id: "a", label: "They can read and list but not delete, because only what both allow applies" },
+          { id: "b", label: "The boundary gives them extra permissions" },
+          { id: "c", label: "They can do everything in S3" },
+          { id: "d", label: "They can do nothing at all" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a boundary grants nothing. The identity gets only the permissions that both its policies and its boundary allow.",
+      },
+      {
+        id: "evaluation-order",
+        kind: "table",
+        lesson: 4,
+        prompt: "Say what outcome each situation gives.",
+        columns: ["Outcome"],
+        rows: [
+          { id: "s1", label: "No policy mentions the action", cells: [{ id: "s1-c", column: "Outcome" }] },
+          { id: "s2", label: "One policy allows it and another explicitly denies it", cells: [{ id: "s2-c", column: "Outcome" }] },
+          { id: "s3", label: "An identity policy allows it and nothing denies it", cells: [{ id: "s3-c", column: "Outcome" }] },
+        ],
+        options: [
+          { id: "implicit", label: "Refused (implicit deny)" },
+          { id: "explicit", label: "Refused (explicit deny)" },
+          { id: "allowed", label: "Allowed" },
+          { id: "partial", label: "Allowed only for the first hour" },
+        ],
+        answer: { "s1-c": "implicit", "s2-c": "explicit", "s3-c": "allowed" },
+        explanation:
+          "Lesson 4: every request starts as an implicit deny, an allow can override that, and an explicit deny beats every allow.",
+      },
+      {
+        id: "simulate",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which command tests whether ana.silva could delete an object, without changing anything?",
+        options: [
+          { id: "a", label: "aws iam simulate-principal-policy --policy-source-arn <user-arn> --action-names s3:DeleteObject --resource-arns <bucket-arn>/*" },
+          { id: "b", label: "aws s3 rm s3://example-bucket --recursive" },
+          { id: "c", label: "aws iam delete-user --user-name ana.silva" },
+          { id: "d", label: "aws iam attach-user-policy --user-name ana.silva --policy-arn <arn>" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: simulate-principal-policy tests a policy without risking real changes.",
+      },
+      {
+        id: "identity-center",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Why sign staff in through IAM Identity Center rather than creating an IAM user in every account?",
+        options: [
+          { id: "one", label: "One place manages access across all the accounts in the organization" },
+          { id: "temp", label: "People get temporary credentials through a role created for their permission set" },
+          { id: "leave", label: "Removing someone from the group removes their access everywhere" },
+          { id: "perm", label: "It gives every person permanent access keys" },
+          { id: "noadmin", label: "It means nobody needs a permission set" },
+        ],
+        answer: ["one", "temp", "leave"],
+        explanation:
+          "Lesson 5: Identity Center works with AWS Organizations, issues temporary credentials and makes leavers easy to close out.",
+      },
+      {
+        id: "permission-sets",
+        kind: "table",
+        lesson: 5,
+        prompt: "Choose the permission set to assign for each case.",
+        columns: ["Permission set"],
+        rows: [
+          { id: "p1", label: "Developers in the production account (look only)", cells: [{ id: "p1-c", column: "Permission set" }] },
+          { id: "p2", label: "Developers in the development account (build and test)", cells: [{ id: "p2-c", column: "Permission set" }] },
+        ],
+        options: [
+          { id: "ro", label: "Read-only" },
+          { id: "pu", label: "Power user" },
+          { id: "admin", label: "Administrator for everyone" },
+          { id: "none", label: "No permission set, use a shared IAM user" },
+        ],
+        answer: { "p1-c": "ro", "p2-c": "pu" },
+        explanation:
+          "Lesson 5: assign a user or group to an account with a permission set, matching the access to the account. Do not give everyone an administrator set.",
+      },
+      {
+        id: "sign-in-cli",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps a developer follows to use the command line through single sign-on in order.",
+        items: [
+          { id: "check", label: "Run aws sts get-caller-identity --profile dev-readonly" },
+          { id: "login", label: "Run aws sso login --profile dev-readonly" },
+          { id: "config", label: "Run aws configure sso" },
+        ],
+        answer: ["config", "login", "check"],
+        explanation:
+          "Lesson 5: set up the profile once, sign in, then confirm who you are.",
+      },
+      {
+        id: "procedure",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which lines belong in the short sign-in procedure Nina asked for?",
+        options: [
+          { id: "where", label: "Where to sign in: the AWS access portal" },
+          { id: "mfa", label: "Which MFA to use and who to ask when locked out" },
+          { id: "groups", label: "Who is in each group and why" },
+          { id: "breakglass", label: "How the break-glass sign-in is kept safe for when the identity provider is down" },
+          { id: "pw", label: "The root password and access keys" },
+        ],
+        answer: ["where", "mfa", "groups", "breakglass"],
+        explanation:
+          "Lesson 5: record where, how and who. Passwords and keys never belong in a procedure.",
+      },
+    ],
+  },
 ];
