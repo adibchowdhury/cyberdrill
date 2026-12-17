@@ -134,3 +134,11 @@ finished: 2026-12-17T17:36:36Z
 - Supabase advisors: security has one warning (leaked password protection disabled, a setting; owner mail 2026-12-16 already open). Performance has none.
 - Backlog: the subscription-state tests (free, paid, cancelled, past due) are already in lib/auth/run-billing-tests.ts and pass (npm run test:auth). Only the live Stripe test-mode check is left, which needs the owner's keys. The email item depends on Stripe/Supabase settings. The journey walk is covered by e2e/auth-forms.spec.ts; no new problem found.
 - No pull request opened this run.
+
+## Run 2026-12-17T18:35:48Z
+started: 2026-12-17T18:35:48Z
+finished: 2026-12-17T18:36:02Z
+- PR #544 (legal PASS) and #545 (QA PASS) still lack a security review on their heads; both clean, no CHANGES NEEDED, no migration to apply.
+- Advisors: security has the one known warning (leaked password protection, owner mail 2026-12-16 still open); performance none.
+- No open requests to me; remaining backlog items need owner settings or are covered. No pull request opened.
+- Outcome: nothing to do.
