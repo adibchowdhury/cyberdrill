@@ -7,6 +7,8 @@ import { explainSecurityToANewHire } from "../briefing/project";
 import type { BriefingProject } from "../briefing/types";
 import { mapAnAttackForTheBoard } from "../attack-map/project";
 import type { AttackMapProject } from "../attack-map/types";
+import { reviewANewLaptopBuild } from "../image/project";
+import type { ImageProject } from "../image/types";
 import type { CyberProject } from "../types";
 
 const projects: CyberProject[] = [explainASuspiciousConnection];
@@ -14,6 +16,7 @@ const downloadProjects: DownloadProject[] = [checkAFileDownloadIsGenuine];
 const accessProjects: AccessProject[] = [fixWeakSignInPractices];
 const briefingProjects: BriefingProject[] = [explainSecurityToANewHire];
 const attackMapProjects: AttackMapProject[] = [mapAnAttackForTheBoard];
+const imageProjects: ImageProject[] = [reviewANewLaptopBuild];
 
 export function findCyberProject(path: string, phase: string, module: string, slug: string) {
   return projects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
@@ -35,7 +38,11 @@ export function findAttackMapProject(path: string, phase: string, module: string
   return attackMapProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
 }
 
+export function findImageProject(path: string, phase: string, module: string, slug: string) {
+  return imageProjects.find((project) => project.path === path && project.phase === phase && project.module === module && project.slug === slug) ?? null;
+}
+
 /** True when the Cybersecurity simulator has a working project for this module. */
 export function hasCyberProject(path: string, phase: string, module: string, slug: string) {
-  return findCyberProject(path, phase, module, slug) !== null || findDownloadProject(path, phase, module, slug) !== null || findAccessProject(path, phase, module, slug) !== null || findBriefingProject(path, phase, module, slug) !== null || findAttackMapProject(path, phase, module, slug) !== null;
+  return findCyberProject(path, phase, module, slug) !== null || findDownloadProject(path, phase, module, slug) !== null || findAccessProject(path, phase, module, slug) !== null || findBriefingProject(path, phase, module, slug) !== null || findAttackMapProject(path, phase, module, slug) !== null || findImageProject(path, phase, module, slug) !== null;
 }

@@ -10,6 +10,10 @@ import { findAccessProject, findAttackMapProject, findBriefingProject, findCyber
 import { AccessWorkbench } from "./access-sim";
 import { BriefingWorkbench } from "./briefing-sim";
 import { AttackMapWorkbench } from "./attack-map-sim";
+import { findAccessProject, findBriefingProject, findCyberProject, findDownloadProject, findImageProject } from "@/lib/sims/cyber/projects";
+import { AccessWorkbench } from "./access-sim";
+import { BriefingWorkbench } from "./briefing-sim";
+import { ImageWorkbench } from "./image-sim";
 import { DownloadWorkbench } from "./download-sim";
 import type { CyberAction, CyberProject, CyberState, ToolId } from "@/lib/sims/cyber/types";
 import type { SimulatorProps } from "@/lib/sims/registry";
@@ -38,6 +42,8 @@ export function CyberSimulator({ path, phase, module, project, title, eyebrow, b
   if (briefing) return <BriefingWorkbench definition={briefing} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const attackMap = findAttackMapProject(path, phase, module, project);
   if (attackMap) return <AttackMapWorkbench definition={attackMap} title={title} eyebrow={eyebrow} backHref={backHref} />;
+  const image = findImageProject(path, phase, module, project);
+  if (image) return <ImageWorkbench definition={image} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const definition = findCyberProject(path, phase, module, project);
   if (!definition) return null;
   return <Workbench definition={definition} title={title} eyebrow={eyebrow} backHref={backHref} />;
