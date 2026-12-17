@@ -1,5 +1,5 @@
 # The owner's to-do
-updated: 2026-12-17T10:04:25Z
+updated: 2026-12-17T11:04:18Z
 
 ## Your to-do
 - [ ] Re-enable the disabled Stripe webhook endpoint (test mode) — Recommended: while it is disabled the site is not told about new or cancelled subscriptions, so a paying learner would not get Pro. In Stripe (Test mode) open Developers, Webhooks, the endpoint ending /api/stripe/webhook, check its recent delivery errors, then click Enable and confirm STRIPE_WEBHOOK_SECRET in Vercel still matches; if deliveries fail, tell Claude the error (agent-reports/mail/2026-12-17-cpa-webhook-disabled.md)
@@ -9,5 +9,5 @@ updated: 2026-12-17T10:04:25Z
 - [ ] Turn on leaked password protection in Supabase Auth — Recommended: stops breached passwords at sign-up. In the Supabase dashboard open Authentication, Sign In / Providers (Email) or Attack Protection, switch on "Prevent use of leaked passwords" and save (may need the Pro plan; if not, say so on the mail) (agent-reports/mail/2026-12-16-accounts-ux-leaked-password-protection.md)
 - [ ] Say where the homepage video, posters, interviewer portraits and sounds came from — Recommended: legal counsel cannot tell if you have the right to use them commercially. Note the source and licence of each file, check any real person pictured agreed, and reply by mail (agent-reports/mail/2026-12-16-legal-counsel-media-licences.md, due 2027-01-15)
 - [ ] Check that every subdomain of the site serves HTTPS — Recommended: the Strict-Transport-Security header now includes subdomains, so any subdomain without HTTPS would stop loading in browsers. Review your DNS records for subdomains.
-- [ ] Close duplicate pull requests #452 and #484 — Recommended: they are copies of merged work (#448 and #396) and each holds one of an author's ten open-PR slots, which blocks new modules. Agents may not close pull requests, so open each on GitHub and click Close pull request (agent-reports/runs/2026-12-17-cloud-writer.md, agent-reports/runs/2026-12-17-lesson-writer.md)
+- [ ] Close duplicate pull requests #484 and #522 — Recommended: #484 is a copy of merged work (#396) and #522 is a dead-run duplicate of #533 (the complete one); each holds an author's open-PR slot or conflicts with its twin. Agents may not close pull requests, so open each on GitHub and click Close pull request (agent-reports/runs/2026-12-17-lesson-writer.md, agent-reports/runs/2026-12-17-network-sim.md)
 - [ ] Let the site health agent reach the live site — Recommended: its live-site checks (certificate, headers, uptime) have not run since about 00:55 UTC because the agent proxy refuses the site's domain. In the routine's cloud environment, open network settings and allow cyberdrill-five.vercel.app (agent-reports/runs/2026-12-17-site-health.md)
