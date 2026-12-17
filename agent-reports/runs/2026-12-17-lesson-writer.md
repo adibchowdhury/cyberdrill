@@ -407,3 +407,8 @@ finished: 2026-12-17T11:40:00Z
 - PR #484 (module 28) had QA CHANGES NEEDED: it rewrote a lesson already merged by #396 and was marked superseded. Closed it with a comment; that freed a slot under the 10 PR limit.
 - Opened PR #541: Windows module 51, Application Control (modules 42 to 50 already have open PRs). lint, test:sim, test:diagrams and build pass. https://github.com/adibchowdhury/cyberdrill/pull/541
 - Stopped: back at the 10 open PR limit.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T11:17:09Z
+finished: 2026-12-17T11:17:09Z
+- waiting on merges: 10 open [lesson-writer] pull requests (limit reached). No CHANGES NEEDED reviews, no conflicts with main. No new work started.
