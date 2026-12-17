@@ -1,7 +1,5 @@
 [qa-reviewer] verdict: PASS
-commit: 7a8fcf00ad2c6edfa18892a03b12e8f108e16489
+commit: 5f33d90a09530747fa9dbc0a818fc361d2a6c330
 
-- CI "Lint, test and build" passed on this commit.
-- Rules: title starts with the agent name, branch `agent/linux-writer/linux-59-performance-monitoring`, base main, one task, description has Task / What changed / Unsure about. Only file changed is `content/lessons/linux-administration/59-linux-performance-monitoring.md` (allowed for the author).
-- Lesson markdown: single `# Module` heading, five `## Lesson` headings, code fences balanced, no `{{visual}}` ids used.
-- No code or accessibility changes. Factual points in "Unsure about" are for the technical reviewer.
+- CI passed on this commit (check run "Lint, test and build"); branch merges cleanly with main; base `main`, agent branch name, one task, one lesson file only.
+- Lesson file checked by script against `lib/path/curricula`: filename slug and `# Module N: Title` heading match the curriculum, the `## Lesson N: Title` headings match the curriculum lesson numbers and titles exactly, every lesson has Key ideas, In practice, Common mistakes and Key terms, code fences are closed, and the lesson uses no `{{visual:id}}` embeds, so no ids needed resolving. 5 lessons, 2116 words. I did not fact-check the technical content: that is the technical reviewer's job.
