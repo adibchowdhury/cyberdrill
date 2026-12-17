@@ -241,3 +241,9 @@ finished: 2026-12-17T10:08:17Z
 
 ## For the owner
 - Close PR #484 (superseded by #396) to free a slot for the next module.
+
+# [lesson-writer] 2026-12-17 nothing to do
+started: 2026-12-17T10:08:37Z
+finished: 2026-12-17T10:08:58Z
+- 10 open lesson-writer PRs (#532, #506, #501, #499, #495, #492, #489, #487, #486, #484): waiting on merges.
+- No new CHANGES NEEDED on a current head: #495 and #489 already have newer commits awaiting re-review; #484 (QA: rewrites published module 28) is already marked SUPERSEDED in its description. The manager can close it.
