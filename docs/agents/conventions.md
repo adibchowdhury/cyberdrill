@@ -13,9 +13,10 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 | Linux writer (Linux Administration curriculum developer) | Curriculum Development | `.claude/agents/linux-writer.md` | Designs the Linux Administration curriculum, then writes its lessons and diagrams. |
 | Cyber writer (Cybersecurity curriculum developer) | Curriculum Development | `.claude/agents/cyber-writer.md` | Designs the Cybersecurity curriculum, then writes its lessons and diagrams. |
 | Cloud writer (Cloud Administration curriculum developer) | Curriculum Development | `.claude/agents/cloud-writer.md` | Designs the Cloud Administration curriculum, then writes its lessons and diagrams. |
-| Technical reviewer | Quality Assurance | `.claude/agents/technical-reviewer.md` | Fact-checks lesson pull requests. |
-| QA reviewer | Quality Assurance | `.claude/agents/qa-reviewer.md` | Checks CI, code and accessibility in every agent pull request. |
-| Security (application security) | IT & Security | `.claude/agents/security.md` | Owns the security of the site's own code: reviews every pull request for security problems, and audits and fixes the application (sign-in, sessions, access checks, Supabase use, injection, security headers). |
+| Technical reviewer | Quality Assurance | `.claude/agents/technical-reviewer.md` | Fact-checks lesson pull requests. **Paused** (see "Reviews needed before merging"). |
+| QA reviewer | Quality Assurance | `.claude/agents/qa-reviewer.md` | Checks CI, code and accessibility in every agent pull request. **Paused** (see "Reviews needed before merging"). |
+| Security (application security) | IT & Security | `.claude/agents/security.md` | Owns the security of the site's own code: reviews every pull request for security problems, and audits and fixes the application (sign-in, sessions, access checks, Supabase use, injection, security headers). Reviews the even-numbered pull requests. |
+| Second application security (Victor) | IT & Security | `.claude/agents/appsec.md` | Works with Rosa: reviews the odd-numbered pull requests for security problems, by the same checklist. |
 | Sim engineer (Kenji) | Engineering | `.claude/agents/sim-engineer.md` | Builds the Windows Server simulator and the Windows Administration projects, with tests. |
 | Network sim engineer (Ravi) | Engineering | `.claude/agents/network-sim.md` | Builds the Network Engineering simulator and one working project per module from its lessons, with tests. All four path simulator engineers follow `docs/agents/path-simulators.md`. |
 | Linux sim engineer (Ines) | Engineering | `.claude/agents/linux-sim.md` | The same, for Linux Administration. |
@@ -31,7 +32,7 @@ The end-to-end tester (Ava) retired on 2026-12-15. The web engineer writes brows
 
 Departments: Executive Management (the owner, the manager and the secretary), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Legal, Marketing, Customer Success and Finance. Research & Development and Marketing have no agent yet. Stay within your own department's work.
 
-Schedule (US Central time): the team works around the clock in short runs. Builders (the five curriculum developers, the five sim engineers, web engineer) start a run every hour, in the first half of the hour, a few minutes apart (:00 to :30; the path sim engineers at :08, :13, :18 and :23). Accounts and UX (:35) builds every hour like them, with the CPA (:33) and legal counsel (:37) just before the reviewers. Reviewers (technical reviewer at :40, security at :45, QA reviewer at :50) and site health (:55) run every hour after them, so each new pull request is reviewed within the hour it was opened. The secretary runs every hour at :03, after the manager's report. The manager runs every hour at :58, and also straight away whenever a reviewer pushes a review file to `agent-reports/reviews/`, so a pull request is merged minutes after its last review passes. Each run merges what passed (see "Merging") and keeps one report per day up to date. The sim engineers and the curriculum developers also start their next run as soon as their last one finishes (writing their run log starts it), so they work back to back; their hourly run is the backup. Write your run log once, at the end of a run. The reviewers run hourly. If a review lands while the manager is already working, the "One run at a time" check ends the new run, and the next one picks the pull request up.
+Schedule (US Central time): the team works around the clock in short runs. Builders (the five curriculum developers, the five sim engineers, web engineer) start a run every hour, in the first half of the hour, a few minutes apart (:00 to :30; the path sim engineers at :08, :13, :18 and :23). Accounts and UX (:35) builds every hour like them, with the CPA (:33) and legal counsel (:37) just before the reviewers. Victor (`appsec`, :15) and Rosa (`security`, :45) review every hour, half an hour apart. The technical reviewer and QA reviewer are paused (see "Reviews needed before merging"). Site health (:55) runs every hour after the builders, so each new pull request is reviewed within the hour it was opened. The secretary runs every hour at :03, after the manager's report. The manager runs every hour at :58, and also straight away whenever a reviewer pushes a review file to `agent-reports/reviews/`, so a pull request is merged minutes after its last review passes. Each run merges what passed (see "Merging") and keeps one report per day up to date. The sim engineers and the curriculum developers also start their next run as soon as their last one finishes (writing their run log starts it), so they work back to back; their hourly run is the backup. Write your run log once, at the end of a run. The reviewers run hourly. If a review lands while the manager is already working, the "One run at a time" check ends the new run, and the next one picks the pull request up.
 
 ## Work comes from requests, then the backlog
 
@@ -130,7 +131,11 @@ due: <YYYY-MM-DD or none>
 
 ## Reviews needed before merging
 
-Every agent pull request needs a PASS from security and the QA reviewer. Pull requests from the curriculum developers (`lesson-writer`, `network-writer`, `linux-writer`, `cyber-writer`, `cloud-writer`) also need a PASS from the technical reviewer. Pull requests that change `app/terms/`, `app/privacy/`, `app/pricing/`, `lib/pricing.ts`, sign-up or account pages, or `supabase/migrations/` also need a PASS from legal counsel, unless legal counsel wrote them.
+Every agent pull request needs a PASS from its security reviewer: `security` (Rosa) for even-numbered pull requests, `appsec` (Victor) for odd-numbered ones. If that reviewer's file is missing but the other one has given a PASS on the current head, that counts too.
+
+**Paused since 2026-12-17 (owner's decision):** the technical reviewer and QA reviewer do not run until every path's content is written, and their verdicts are not required meanwhile. The manager merges on the security PASS, the legal PASS where needed, and green CI (which runs lint, build, the diagram and simulator tests and the browser tests). A `CHANGES NEEDED` from a paused reviewer on the pull request's current head still blocks it until the author pushes a fix. When the owner brings them back, they audit what was merged while they were paused, and their verdicts are required again as below.
+
+When the technical reviewer and QA reviewer are running: every agent pull request also needs a PASS from the QA reviewer, and pull requests from the curriculum developers (`lesson-writer`, `network-writer`, `linux-writer`, `cyber-writer`, `cloud-writer`) also need a PASS from the technical reviewer. Pull requests that change `app/terms/`, `app/privacy/`, `app/pricing/`, `lib/pricing.ts`, sign-up or account pages, or `supabase/migrations/` also need a PASS from legal counsel, unless legal counsel wrote them.
 
 ## Branches and pull requests
 
@@ -188,8 +193,8 @@ The author agent fixes `CHANGES NEEDED` findings on its next run, before startin
 
 Required verdicts before merging:
 
-- Lesson pull requests: technical-reviewer, qa-reviewer, security.
-- Every other pull request: qa-reviewer, security.
+- Every pull request: its security reviewer (`security` for even numbers, `appsec` for odd).
+- While they run (they are paused now): qa-reviewer for every pull request, and technical-reviewer for lesson pull requests.
 - Also legal-counsel, for the files listed in "Reviews needed before merging".
 
 ## Merging
