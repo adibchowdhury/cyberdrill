@@ -1009,7 +1009,7 @@
             "slug": "brief-the-team-on-ransomware",
             "title": "Brief the Team on Ransomware",
             "scenario": "After a news story about a hospital hit by ransomware, write a defender's briefing on how it spreads and the controls that limit it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
