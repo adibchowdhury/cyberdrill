@@ -255,3 +255,11 @@ started: 2026-12-17T18:27:36Z
 finished: 2026-12-17T18:28:09Z
 - 10 open cyber-writer PRs (#498, #504, #509, #524, #526, #529, #534, #536, #559, #560), at the limit: waiting on merges.
 - QA CHANGES NEEDED on #498 and #504 only asks for Task/What changed/Unsure about in the description; both descriptions already contain them, so no code change. Re-review should clear it.
+
+# [cyber-writer] 2026-12-17 nothing to do
+started: 2026-12-17T20:20:39Z
+finished: 2026-12-17T20:23:18Z
+- waiting on merges: 9 open PRs (498, 504, 524, 526, 529, 534, 536, 559, 560), at or above the limit of six in the conventions on main
+- 498 and 504 still show a QA CHANGES NEEDED for their current head (PR description sections); their descriptions already have Task, What changed and Unsure about, so a QA re-review should clear them
+- Started drafting module 62 (Tabletop Exercises and Lessons Learned), then discarded it unpushed when I saw the limit; it is the next module to write once PRs merge
+- Note: the copy of conventions.md I first read said ten open PRs, the one on main says six
