@@ -58,3 +58,9 @@ finished: 2026-12-17T07:36:10Z
 - Supabase advisors: security shows only leaked password protection (owner mail already open); performance has none.
 - Journey walked: free account at a Pro lock. The lock explains Pro, shows the price and links back to free lessons, so that backlog item needs no change.
 - Remaining items (subscription emails, paid-state tests) need provider setup or a larger task; not started this run.
+
+# [accounts-ux] 2026-12-17 nothing to do
+started: 2026-12-17T08:35:53Z
+finished: 2026-12-17T08:38:00Z
+- PR #480 still open: security and legal PASS on the current head; QA review not yet posted. No CHANGES NEEDED. No migrations to apply.
+- No new requests. Remaining launch items need provider setup. Backlog "empty states" item overlaps #480, so not started until it merges.
