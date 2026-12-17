@@ -1,8 +1,7 @@
 # The owner's to-do
-updated: 2026-12-17T13:08:00Z
+updated: 2026-12-17T14:04:30Z
 
 ## Your to-do
-- [ ] Let the security agent push its review files — Recommended: its last four runs were stopped at the step that pushes review files to the agent-reports branch, so no pull request has a security PASS and about 60 are stuck unmerged. In the security routine's settings, allow git pushes to the agent-reports branch (or its permission mode), then re-run it (agent-reports/runs/2026-12-17-security.md)
 - [ ] Re-enable the disabled Stripe webhook endpoint (test mode) — Recommended: while it is disabled the site is not told about new or cancelled subscriptions, so a paying learner would not get Pro. In Stripe (Test mode) open Developers, Webhooks, the endpoint ending /api/stripe/webhook, check its recent delivery errors, then click Enable and confirm STRIPE_WEBHOOK_SECRET in Vercel still matches; if deliveries fail, tell Claude the error (agent-reports/mail/2026-12-17-cpa-webhook-disabled.md)
 - [ ] Decide the Terms and Privacy details legal counsel left open — Recommended: the policies can't be finalised without them. Pick the governing-law US state and whether disputes go to arbitration, give the business name (or say you are a sole proprietor) and a public contact email, and tell Claude in your next session. Full steps in the linked mails (agent-reports/mail/2026-12-16-legal-counsel-terms-draft.md, due 2027-01-11; agent-reports/mail/2026-12-16-legal-counsel-privacy-contact.md, due 2027-01-15)
 - [ ] Book a licensed attorney to review the Terms and Privacy Policy before launch — Recommended: both are AI drafts, not legal advice; ask about refund wording, auto-renewal rules, the liability cap and whether CCPA or GDPR apply (same two mails)
