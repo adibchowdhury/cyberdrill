@@ -280,7 +280,7 @@
             "slug": "map-the-server-directory-layout",
             "title": "Map the Server Directory Layout",
             "scenario": "A new admin needs a guide to where things live on the server. Walk the filesystem and document it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

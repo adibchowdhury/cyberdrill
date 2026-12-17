@@ -108,9 +108,11 @@ function split(line: string): Piece[] | string {
 type Word = { raw: string };
 
 /** Splits one simple command into words and redirections, respecting quotes. */
-function words(text: string): { words: string[]; redirects: { append: boolean; target: string }[] } | string {
+function words(text: string): { words: string[]; redirects: { append: boolean; target: string; fd: 1 | 2 }[]; mergeErr: boolean } | string {
   const raw: string[] = [];
-  const redirects: { append: boolean; target: string }[] = [];
+  const redirects: { append: boolean; target: string; fd: 1 | 2 }[] = [];
+  let mergeErr = false;
+  let pendingFd: 1 | 2 = 1;
   let current = "";
   let has = false;
   let quote: string | null = null;
@@ -119,7 +121,8 @@ function words(text: string): { words: string[]; redirects: { append: boolean; t
   const push = () => {
     if (!has) return;
     if (pendingRedirect !== null) {
-      redirects.push({ append: pendingRedirect, target: current });
+      redirects.push({ append: pendingRedirect, target: current, fd: pendingFd });
+      pendingFd = 1;
       pendingRedirect = null;
     } else raw.push(current);
     current = "";
@@ -149,8 +152,19 @@ function words(text: string): { words: string[]; redirects: { append: boolean; t
       depth -= 1;
       current += ch;
     } else if (depth === 0 && /\s/.test(ch)) push();
-    else if (depth === 0 && ch === ">") {
+    else if (depth === 0 && ch === ">" && current === "2" && has && text[i + 1] === "&" && text[i + 2] === "1") {
+      mergeErr = true;
+      current = "";
+      has = false;
+      i += 2;
+    } else if (depth === 0 && ch === ">") {
+      const toStderr = current === "2" && has;
+      if (toStderr) {
+        current = "";
+        has = false;
+      }
       push();
+      if (toStderr) pendingFd = 2;
       const append = text[i + 1] === ">";
       if (append) i += 1;
       pendingRedirect = append;
@@ -162,7 +176,7 @@ function words(text: string): { words: string[]; redirects: { append: boolean; t
   push();
   if (pendingRedirect !== null) return "syntax error near unexpected token `newline'";
   void ({} as Word);
-  return { words: raw, redirects };
+  return { words: raw, redirects, mergeErr };
 }
 
 /** Expands quotes, $VAR, ${VAR}, $?, $0, $(...) and ~ in one raw word. Unquoted results are split on whitespace. */
@@ -263,7 +277,7 @@ function expand(state: MachineState, rawWord: string, run: (line: string) => str
 
 // ---- execution -----------------------------------------------------------------------------
 
-function simple(state: MachineState, text: string, stdin: string | null): Result {
+function simple(state: MachineState, text: string, stdin: string | null, piped = false): Result {
   const parsed = words(text);
   if (typeof parsed === "string") return { out: "", err: `bash: ${parsed}\n`, code: 2 };
   const runSub = (line: string) => {
@@ -275,6 +289,7 @@ function simple(state: MachineState, text: string, stdin: string | null): Result
   };
   const argv = parsed.words.flatMap((w) => expand(state, w, runSub));
   const targets = parsed.redirects.flatMap((r) => expand(state, r.target, runSub).map((target) => ({ ...r, target })));
+  const mergeErr = parsed.mergeErr;
 
   // Plain assignments: NAME=value with no command.
   let rest = argv;
@@ -297,14 +312,19 @@ function simple(state: MachineState, text: string, stdin: string | null): Result
       name = aliasWords[0] ?? name;
       args = [...aliasWords.slice(1), ...args];
     }
-    result = dispatch(state, name, args, stdin);
+    result = dispatch(state, name, args, stdin, piped || parsed.redirects.some((r) => r.fd === 1));
     state.log.push({ line: [name, ...args].join(" "), code: result.code });
   }
   let out = result.out;
   let err = result.err;
+  if (mergeErr) {
+    out += err;
+    err = "";
+  }
   for (const target of targets) {
-    const problem = writeFile(state, target.target, out, target.append);
-    out = "";
+    const problem = writeFile(state, target.target, target.fd === 2 ? err : out, target.append);
+    if (target.fd === 2) err = "";
+    else out = "";
     if (problem) {
       err += problem;
       result = { ...result, code: 1 };
@@ -315,7 +335,7 @@ function simple(state: MachineState, text: string, stdin: string | null): Result
 
 const BUILTIN_ONLY = new Set(["cd", "export", "alias", "unalias", "history", "type", "command", "true", "false", "exit", "source", "clear", "echo", "pwd"]);
 
-function dispatch(state: MachineState, name: string, args: string[], stdin: string | null): Result {
+function dispatch(state: MachineState, name: string, args: string[], stdin: string | null, piped: boolean): Result {
   const child = (target: MachineState, line: string) => runLine(target, line);
   const isBuiltin = BUILTIN_ONLY.has(name);
   if (!isBuiltin && !name.includes("/") && !findProgram(state, name)) {
@@ -325,7 +345,7 @@ function dispatch(state: MachineState, name: string, args: string[], stdin: stri
     const found = state.nodes[name.startsWith("/") ? name : `${state.cwd}/${name}`.replace(/\/\.\//g, "/")];
     return { out: "", err: `bash: ${name}: ${found ? "Permission denied" : "No such file or directory"}\n`, code: found ? 126 : 127 };
   }
-  const ctx = { state, stdin, runChild: child };
+  const ctx = { state, stdin, piped, runChild: child };
   const result = runBuiltinOrProgram(ctx, name, args);
   return result ?? { out: "", err: `${name}: command not found\n`, code: 127 };
 }
@@ -357,7 +377,7 @@ function execute(state: MachineState, line: string): Result {
           return { out, err: err + "bash: syntax error near unexpected token `|'\n", code: 2 };
         }
       } else {
-        const result = simple(state, piece.text, pipeIn);
+        const result = simple(state, piece.text, pipeIn, nextOp === "|");
         err += result.err;
         code = result.code;
         state.status = code;

@@ -3,7 +3,7 @@ export const LINUX_STATE_VERSION = 1;
 
 export type FsNode =
   | { type: "dir"; owner: string; group: string; mode: number; mtime: string }
-  | { type: "file"; owner: string; group: string; mode: number; mtime: string; content: string }
+  | { type: "file"; owner: string; group: string; mode: number; mtime: string; content: string; /** Shared by hard links to the same file. */ inode?: number }
   | { type: "link"; owner: string; group: string; mode: number; mtime: string; target: string };
 
 export type Variable = { value: string; exported: boolean };
