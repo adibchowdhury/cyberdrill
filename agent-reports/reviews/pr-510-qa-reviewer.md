@@ -1,8 +1,6 @@
 [qa-reviewer] verdict: PASS
-commit: 73ed57cc8b56e304e38a0eff1f5d4b0f0da85a7a
+commit: cd79b26e25c95de82ea45f18e3217adfc9241fb7
 
-- CI green on this commit (not re-run locally). Rules OK: branch, title, base main, description sections, one task; only network-sim files plus the module 12 status. Mergeable (clean). The head was rebased since my last review, so I re-read the current diff in full.
-- Read in full: mgmt.ts (simulated clock, NTP sync after 5 minutes, associations, log stamps, trap level, syslog server, SYSLOG1 shell, router parser with | include/exclude/begin), the project file, the engine.ts/persistence.ts/types.ts/index diffs, network-lab.tsx diff, and all 17 new tests. Tasks check configuration plus recorded evidence, and tests show early or mis-configured proof does not complete the project (debugging level, no msec, no source interface, one NTP server, wrong zone, reading the log before NTP is synced). Reload and bad saved state are tested.
-- Nit (simulation accuracy, not blocking): log timestamps are always UTC; a real router stamps with its configured clock timezone, so setting a non-UTC zone would not change them here. The 'utc' task is checked separately.
-- Accessibility: new tabs/panel reuse existing labelled components; no new controls.
-- Heads-up: #505 also edits engine.ts, types.ts and persistence.ts; the second to merge needs a trivial rebase.
+- CI (Lint, test and build) green on this commit; also ran npm run test:sims on the branch: passes. Base main, one task, description has Task, What changed and Unsure about.
+- Re-review after the head changed. Compared the pull request's own diff against the diff I reviewed earlier: the only differences are shared-file lines merged from main (the project lists, the lab switch in engine.ts, the DeviceId and LabId types, tests). The new project, engine and UI code is unchanged from my earlier review, which still stands. Note: this branch and other sim pull requests edit the same shared lines, so expect conflicts to be resolved at merge time as the conventions describe.
+- No new accessibility change beyond what was reviewed before.
