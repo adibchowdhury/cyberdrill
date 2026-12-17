@@ -1,4 +1,5 @@
 [qa-reviewer] verdict: PASS
 commit: 5a94d30dffe2ea70d7b4b6841613d3923d3323dd
 
-CI passed. Allowed files for the sim engineer (lib/sim/**, curriculum status, backlog tick). Wiring checked: pki is only dispatched when state.pki exists, in both cmd and PowerShell, so other machines are unaffected; the project is registered; the curriculum status changes to available. run-sim-tests.ts adds about 140 lines covering every new cmdlet and certutil path, including wrong-name, wrong-template, standalone-CA, bad-AEPolicy and reload cases. No bugs found.
+CI passed on this commit. Rules fine. Code: new lib/sim/pki.ts, certificate-server machine and project with checks of the real state (Enterprise Root CA, template published, certificate issued for the site, auto-enrollment GPO linked to the domain with AEPolicy bits, CRL published). 140 new test lines in run-sim-tests.ts. Ticket is honest about what is not simulated.
+- GitHub reports this PR as conflicting with main (probably backlog.md / projects index). Rebase when convenient; a clean rebase keeps this review.
