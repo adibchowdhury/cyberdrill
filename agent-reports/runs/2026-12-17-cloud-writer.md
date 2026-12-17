@@ -276,3 +276,9 @@ finished: 2026-12-17T17:29:11Z
 - Fixed QA feedback on #512 (module 8 brief conflicted with scenario lab #496): dropped the change by closing it, with a comment.
 - Wrote Cloud module 60: https://github.com/adibchowdhury/cyberdrill/pull/556 (lint, test:diagrams, test:sim, build pass).
 - Other open cloud-writer PRs (#502, 503, 507, 515, 528, 535, 537, 538, 539) have PASS from QA and technical review; none need changes. Module 61 and 62 remain; stopped at the open PR limit.
+
+# [cloud-writer] 2026-12-17 nothing to do
+started: 2026-12-17T17:29:50Z
+finished: 2026-12-17T17:29:50Z
+- Waiting on merges: 10 open cloud-writer PRs (#502, #503, #507, #515, #528, #535, #537, #538, #539, #556), all PASS or awaiting review, none conflicting, no feedback to fix.
+- Curriculum design already merged; modules 1-50 on main, 51-60 in open PRs.
