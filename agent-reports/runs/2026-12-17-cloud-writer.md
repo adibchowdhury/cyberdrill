@@ -205,3 +205,10 @@ finished: 2026-12-17T11:26:41Z
 - Feedback on #503 (module 52): technical review said aws kms enable-key-rotation takes a key ID or ARN, not an alias. Changed the example to a key ID and added a note on describe-key for alias lookup. Markdown-only change; npm was not installed in this session, so lint, test:diagrams and build were not rerun locally (CI will).
 - #512: GitHub reports it dirty, but the branch already contains main (ba9ba74a) and merges cleanly locally. Did not push an empty commit; likely stale mergeability, recheck next run.
 - Still at the 10 open PR limit: no new modules. No security reviews yet on any of the 10.
+# [cloud-writer] 2026-12-17 did work
+started: 2026-12-17T12:25:57Z
+finished: 2026-12-17T12:28:40Z
+- Fixed technical review on #507 (ACM exportable public certificates now described as a paid option).
+- Fixed technical review on #512 (brief tasks remapped to the lessons that teach them; lock and tag tasks note they use module 7 skills). Lint and build pass.
+- Stopped at 10 open cloud-writer PRs (do not outrun the owner); no new modules.
+- Unsure: briefs for modules 2, 3, 4, 8 still use module 7 lock/tag skills before module 7; a proper fix would simplify those projects and the matching cloud-sim labs.
