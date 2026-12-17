@@ -1,8 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-17T11:37:55Z
-updated: 2026-12-17T11:38:45Z
-finished: 2026-12-17T11:38:45Z
-task: Audited data handling and retention; nothing to change
+# [legal-counsel] working
+started: 2026-12-17T12:38:30Z
+updated: 2026-12-17T12:38:30Z
+task: Choosing legal reviews and today's task
 
-- 2026-12-17T11:37:55Z Started the run
-- 2026-12-17T11:38:45Z Done
+- 2026-12-17T12:38:30Z Started the run
