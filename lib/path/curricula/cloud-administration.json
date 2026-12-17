@@ -621,7 +621,7 @@
             "slug": "estimate-the-monthly-cost",
             "title": "Estimate the Monthly Cost",
             "scenario": "A team wants to host a small web app. Estimate its monthly cost with the pricing calculator and explain what drives it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
