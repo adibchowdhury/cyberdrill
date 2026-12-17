@@ -1,0 +1,7 @@
+[technical-reviewer] verdict: PASS
+commit: a6460b522ae1034cf756d22862368762ee6a5b72
+
+Read content/lessons/cybersecurity/56-containment-eradication-and-recovery.md in full against module 56. File name, title, five lesson titles and order match the JSON; all sections present; no visuals; cross-references (31, 34, 33, 46, 48, 52, 54, 55, 57, 59) are right. The project (contain a compromised account, check persistence, restore safely) fits the lessons, and the content is defensive only.
+Checked and correct: Disable-ADAccount; Update-MgUser -AccountEnabled and Revoke-MgUserSignInSession; usermod -L, chage -E 0, loginctl terminate-user; nft rule syntax (needs the table and chain to exist); RFC 3227 order of volatility; ps, ss, who and sha256sum; Get-FileHash; the persistence checks (scheduled tasks, auto services, Run key, cron, authorized_keys, systemctl); Get-InboxRule properties; ATT&CK Persistence tactic.
+Optional notes (not blocking): (1) the AD example is titled 'Disable and sign out' but Disable-ADAccount only disables; existing Kerberos tickets last until they expire, which the Common mistakes line hints at. (2) The Linux volatile-capture snippet writes to the current directory although the comment says to use removable or remote storage; add an output path.
+Sources: RFC 3227, NIST SP 800-61, Microsoft Learn (Graph PowerShell, ActiveDirectory module), MITRE ATT&CK, from my own knowledge.
