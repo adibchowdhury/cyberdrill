@@ -364,4 +364,148 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "social-engineering-and-insider-threats",
+    slug: "spot-the-social-engineering-attempt",
+    ticket: {
+      id: "INC-4009",
+      title: "Spot the Social Engineering Attempt",
+      priority: "Normal",
+      from: "Priya Nair, Help Desk Lead",
+      request:
+        "Help desk logged a call asking for an urgent password reset for a director. Review the notes and say which verification steps were skipped.",
+      requirements: [
+        "Use the evidence on this page: the call notes, the verification checklist and the directory entry.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "call",
+        title: "Help desk call notes",
+        kind: "note",
+        body:
+          "Reported by: Tom Reyes, help desk agent\nContact: Phone, 10:42, caller ID shown as internal extension 4100\nClaimed identity: Maria Alvarez, Finance Director\nRequest: Urgent password reset and MFA re-registration on a new phone, \"locked out before a board meeting at 11:00\"\nWhat the caller knew: Maria's job title, her manager's name and her start date\nWhat Tom did: Answered security questions with the caller (date of birth, manager's name), reset the password, registered a new MFA device, and read the temporary password aloud\nTom's comment: \"She sounded stressed and said the CFO would be furious if I made her wait.\"",
+      },
+      {
+        id: "checklist",
+        title: "Reset request checklist (team template)",
+        kind: "table",
+        body:
+          "Step | Done on this call?\nCaller ID not used as proof | No\nCalled back on directory number | No\nManager approval (high-risk accounts) | No\nMFA re-registration required | Yes, on the caller's own new device\nAccount owner notified | No\nVerifier name and time recorded | Partly: name only",
+      },
+      {
+        id: "directory",
+        title: "Staff directory entry",
+        kind: "table",
+        body:
+          "Field | Value\nName | Maria Alvarez\nRole | Finance Director (high-risk account: can approve payments)\nDesk phone | Ext 4102, on record\nManager | Peter Lindqvist, CFO\nCompany website | Lists Maria's title and Peter as her manager on the leadership page\nCalendar | Maria is on annual leave today, per the shared calendar",
+      },
+    ],
+    parts: [
+      {
+        id: "techniques",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which social engineering techniques appear in the call notes? Choose all that apply.",
+        options: [
+          { id: "pretexting", label: "Pretexting: an invented story (locked out before a board meeting)" },
+          { id: "vishing", label: "Vishing: the attempt was made by voice call" },
+          { id: "smishing", label: "Smishing: the attempt used a text message" },
+          { id: "baiting", label: "Baiting: a tempting item such as a USB drive was left behind" },
+          { id: "bec", label: "Business email compromise: a payment change was requested by email" },
+          { id: "fatigue", label: "MFA fatigue: repeated approval prompts were sent to the user" },
+        ],
+        answer: ["pretexting", "vishing"],
+        explanation:
+          "Lesson 2: a made-up scenario to gain trust is a pretext, and the same idea by phone is vishing. There was no text message, no left-behind device, no email about payments and no stream of approval prompts.",
+      },
+      {
+        id: "pressures",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which pressures did the caller use to push Tom past the normal process? Choose all that apply.",
+        options: [
+          { id: "authority", label: "Authority: a director, with the CFO named as getting angry" },
+          { id: "urgency", label: "Urgency: a meeting at 11:00" },
+          { id: "familiarity", label: "Familiarity: inside knowledge such as the manager's name" },
+          { id: "fear", label: "Fear of the account being closed for a security breach" },
+          { id: "reward", label: "A prize offered for helping quickly" },
+        ],
+        answer: ["authority", "urgency", "familiarity"],
+        explanation:
+          "Lesson 1: attackers lean on authority, urgency, helpfulness, fear and familiarity. Here they used a senior name, a deadline and facts that are public on the company website. Knowing internal names does not prove identity, because that knowledge can be gathered.",
+      },
+      {
+        id: "skipped",
+        kind: "table",
+        lesson: 4,
+        prompt: "Four things went wrong on the call. For each one, pick what the verification procedure says should have happened.",
+        columns: ["What Tom did", "What should have happened"],
+        rows: [
+          { id: "callerid", label: "Treated the internal-looking caller ID as proof", cells: [{ id: "callerid", column: "What should have happened" }] },
+          { id: "knowledge", label: "Asked for date of birth and manager's name", cells: [{ id: "knowledge", column: "What should have happened" }] },
+          { id: "approval", label: "Reset a Finance Director's account on the caller's word alone", cells: [{ id: "approval", column: "What should have happened" }] },
+          { id: "notify", label: "Told no one else about the reset", cells: [{ id: "notify", column: "What should have happened" }] },
+        ],
+        options: [
+          { id: "callback", label: "Hang up and call back on the number on record" },
+          { id: "unfindable", label: "Use information only the real user could provide, or a self-service reset with MFA" },
+          { id: "manager", label: "Get approval from the person's manager (high-risk account)" },
+          { id: "notifyowner", label: "Send a notice to the account owner's registered contact" },
+          { id: "faster", label: "Skip checks for urgent requests from senior staff" },
+        ],
+        answer: { callerid: "callback", knowledge: "unfindable", approval: "manager", notify: "notifyowner" },
+        explanation:
+          "Lesson 4: caller ID can be spoofed, so hang up and call back on the number on record. Date of birth and a manager's name can be found online, so use information only the real user has. High-risk accounts need manager approval, and the account owner must be told when a reset happens. A fast lane for senior staff is the gap an attacker targets.",
+      },
+      {
+        id: "stopper",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which single step, if followed, would most directly have stopped this attack?",
+        options: [
+          { id: "a", label: "Hang up and call Maria back on her desk number on record (ext 4102), and get her manager's approval because Finance Director is a high-risk account." },
+          { id: "b", label: "Ask the caller a harder question about the company's history." },
+          { id: "c", label: "Call the number the caller gives as a callback, because it is more likely to reach her." },
+          { id: "d", label: "Make an exception for senior staff so urgent requests are quick." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: verify through a channel the attacker does not control, such as a call-back to the number on record, and for high-risk accounts also get manager approval. A number the caller supplies is attacker-controlled, and an exception for senior staff is the gap an attacker targets. The directory shows Maria is on leave, which makes the request even more doubtful.",
+      },
+      {
+        id: "insider",
+        kind: "single",
+        lesson: 3,
+        prompt: "If the attacker's reset had worked and they signed in as Maria, which kind of insider threat would that account now represent?",
+        options: [
+          { id: "a", label: "A compromised insider: a legitimate account controlled by an outside attacker." },
+          { id: "b", label: "A malicious insider: Maria acting deliberately for gain." },
+          { id: "c", label: "A negligent insider: Maria carelessly emailing a file to the wrong person." },
+          { id: "d", label: "No insider threat: the sign-in would use a new MFA device." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a compromised insider is a real account or device that an outside attacker controls. The logins look normal because they use a real account, which is why least privilege, logging and MFA matter. Maria did nothing wrong here.",
+      },
+      {
+        id: "reporting",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put these in the order the help desk should follow now that Tom has realised something is wrong.",
+        items: [
+          { id: "write", label: "Write the incident note: who, how, when, what was asked and what was done, and keep the facts for the security team" },
+          { id: "report", label: "Report it at once through the single reporting route, and tell the team lead" },
+          { id: "reverse", label: "Lock the account, reset it through the verified procedure and remove the new MFA device" },
+          { id: "thank", label: "Thank Tom, and tell him the outcome without blaming him" },
+          { id: "alert", label: "Send a staff alert about the call and check whether others got the same call" },
+        ],
+        answer: ["report", "reverse", "write", "alert", "thank"],
+        explanation:
+          "Lesson 5: speed matters, so report first, then contain by locking the account and removing the attacker's MFA device. Record what happened, warn other staff and search for other victims, then close the loop with the reporter. People who report a mistake must be thanked, not blamed, or the next person hides it.",
+      },
+    ],
+  },
 ];
