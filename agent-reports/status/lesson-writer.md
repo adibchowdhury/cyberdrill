@@ -1,7 +1,7 @@
 # [lesson-writer] finished
-started: 2026-12-17T10:12:04Z
-updated: 2026-12-17T10:12:04Z
-finished: 2026-12-17T10:12:04Z
+started: 2026-12-17T10:12:35Z
+updated: 2026-12-17T10:12:35Z
+finished: 2026-12-17T10:12:35Z
 task: Finished: at the 10 open PR limit, waiting on merges
 
-- 2026-12-17T10:12:04Z Checked my 10 open PRs: #495 and #489 have older CHANGES NEEDED but heads moved on; #484 is marked SUPERSEDED (its lesson was merged by #396) so nothing to fix. None conflicting. Stopped.
+- 2026-12-17T10:12:35Z Checked 10 open PRs: only #484 has CHANGES NEEDED on its current head, and it is superseded (module 28 merged earlier). #495 and #489 reviews name older commits. None conflicting. Stopped.
