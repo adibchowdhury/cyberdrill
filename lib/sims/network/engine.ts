@@ -11,6 +11,7 @@ import {
   shortPort,
 } from "./lab";
 import { addressingPrompt, emptyAddresses, runAddressing } from "./addressing";
+import { createDns, dnsPrompt, runDns } from "./dns";
 import { layersPrompt, runLayers } from "./layers";
 import { NETWORK_STATE_VERSION } from "./types";
 import type { CliMode, DeviceId, DuplexSetting, LabId, MachineState, PortConfig, SpeedSetting } from "./types";
@@ -20,6 +21,22 @@ export const PC_NAME = "PC-A";
 const PC_HOST = HOSTS.find((host) => host.id === "pc-a")!;
 
 export function createMachine(lab: LabId = "slow-flat"): MachineState {
+  if (lab === "dns") {
+    return {
+      version: NETWORK_STATE_VERSION,
+      lab,
+      switchSession: { mode: "user", iface: null },
+      ports: {},
+      arpCache: [],
+      log: [],
+      history: { "pc-a": [], dns1: [] },
+      findings: {},
+      layersArp: [],
+      addresses: {},
+      dns: createDns(),
+      ticket: { collapsed: false },
+    };
+  }
   if (lab === "layers" || lab === "addressing") {
     return {
       version: NETWORK_STATE_VERSION,
@@ -56,6 +73,7 @@ export type CommandResult = { state: MachineState; output: string; code: number 
 export function prompt(state: MachineState, device: DeviceId) {
   if (state.lab === "layers") return layersPrompt(state, device);
   if (state.lab === "addressing") return addressingPrompt(device);
+  if (state.lab === "dns") return dnsPrompt(device);
   if (device === "pc-a") return "C:\\Users\\ana>";
   const { mode, iface } = state.switchSession;
   switch (mode) {
@@ -78,7 +96,7 @@ export function runCommand(state: MachineState, device: DeviceId, rawLine: strin
   if (!line) return { state: next, output: "", code: 0 };
 
   const result =
-    next.lab === "layers" ? runLayers(next, device, line) : next.lab === "addressing" ? runAddressing(next, device, line) : device === "pc-a" ? runHost(next, line) : runSwitch(next, line, prompt(next, "sw1"));
+    next.lab === "layers" ? runLayers(next, device, line) : next.lab === "addressing" ? runAddressing(next, device, line) : next.lab === "dns" ? runDns(next, device, line) : device === "pc-a" ? runHost(next, line) : runSwitch(next, line, prompt(next, "sw1"));
   next = result.state;
   if (result.canonical) next = { ...next, log: [...next.log, { device, line: result.canonical, code: result.code }] };
   return { state: next, output: result.output, code: result.code };
