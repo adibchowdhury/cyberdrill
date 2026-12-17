@@ -2556,4 +2556,167 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "hybrid-identity-and-directory-sync",
+    slug: "fix-a-user-who-cannot-sign-in",
+    ticket: {
+      id: "INC-3016",
+      title: "Fix a User Who Cannot Sign In to the Cloud",
+      priority: "Normal",
+      from: "Grace Liu, HR Coordinator",
+      request:
+        "Chris moved to Finance yesterday but still cannot reach the Finance apps in the cloud. HR has already updated the staff record. Can you find where the change did not arrive, fix it without making Chris a new account, and tell us what happened?",
+      requirements: [
+        "Use the evidence on this page: Grace's note, the on-premises check, the sync scheduler, the cloud account and the sign-in method.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Grace's note",
+        kind: "email",
+        body:
+          "Subject: Chris cannot open the Finance apps\n\nHi,\nChris Okoye moved from Sales to Finance yesterday. He can sign in to the portal with his usual password, but the Finance apps say he does not have access, and his profile in the cloud still shows Sales. HR changed his job in the staff system. Please do not make him a new account, he has a year of mailbox and files.\nThanks, Grace",
+      },
+      {
+        id: "onprem",
+        title: "On-premises check",
+        kind: "log",
+        body:
+          "PS> Get-ADUser chris -Properties Department,MemberOf,DistinguishedName | Select-Object Department,DistinguishedName\n\nDepartment DistinguishedName\n---------- -----------------\nSales      CN=Chris Okoye,OU=Sales,OU=Staff,DC=contoso,DC=com\n\nPS> Get-ADPrincipalGroupMembership chris | Select-Object Name\n\nName\n----\nDomain Users\nSales-Apps\n\nSync scope (Connect Sync): OU=Sales,OU=Staff; OU=Finance,OU=Staff; OU=IT,OU=Staff",
+      },
+      {
+        id: "scheduler",
+        title: "Sync server scheduler",
+        kind: "log",
+        body:
+          "PS> Get-ADSyncScheduler\n\nAllowedSyncCycleInterval         : 00:30:00\nCurrentlyEffectiveSyncCycleInterval : 00:30:00\nSyncCycleEnabled                 : True\nMaintenanceEnabled               : True\nStagingModeEnabled               : False\nNextSyncCyclePolicyType          : Delta\nNextSyncCycleStartTimeInUTC      : 09:42:00",
+      },
+      {
+        id: "cloud",
+        title: "The cloud account",
+        kind: "log",
+        body:
+          "PS> Get-MgUser -UserId chris@contoso.com -Property DisplayName,Department,OnPremisesSyncEnabled,OnPremisesLastSyncDateTime | Select-Object DisplayName,Department,OnPremisesSyncEnabled,OnPremisesLastSyncDateTime\n\nDisplayName  Department OnPremisesSyncEnabled OnPremisesLastSyncDateTime\n-----------  ---------- --------------------- --------------------------\nChris Okoye  Sales      True                  2026-12-17T09:12:08Z\n\nPS> Get-MgDomain | Select-Object Id,AuthenticationType\n\nId           AuthenticationType\n--           ------------------\ncontoso.com  Managed",
+      },
+    ],
+    parts: [
+      {
+        id: "source",
+        kind: "single",
+        lesson: 5,
+        prompt: "Working from the source outwards, where did Chris's change fail to arrive?",
+        options: [
+          { id: "a", label: "It was never made in Active Directory: his on-premises account still says Sales, so there was nothing new to sync." },
+          { id: "b", label: "The sync server is switched off, so no change reaches the cloud." },
+          { id: "c", label: "The cloud account is cloud-only and has to be edited in the Entra admin center." },
+          { id: "d", label: "Chris's account was moved to an OU that is outside the sync scope." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: start at the source. The on-premises account still shows the Sales department and the Sales OU, and the cloud copy matches it. The sync is copying exactly what Active Directory says, so the fix belongs in Active Directory.",
+      },
+      {
+        id: "healthy",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which facts in the evidence show the sync itself is healthy? Choose all that apply.",
+        options: [
+          { id: "enabled", label: "The scheduler is enabled and the server is not in staging mode" },
+          { id: "recent", label: "The last sync (09:12) and the next cycle (09:42) are 30 minutes apart, so cycles are running on schedule" },
+          { id: "synced", label: "The cloud account has OnPremisesSyncEnabled set to True, so it is managed from on-premises" },
+          { id: "scope", label: "Chris's current OU, OU=Sales,OU=Staff, is inside the sync scope" },
+          { id: "differ", label: "The department in the cloud differs from the one in Active Directory" },
+        ],
+        answer: ["enabled", "recent", "synced", "scope"],
+        explanation:
+          "Lessons 1, 2 and 5: an enabled scheduler outside staging mode exports, a recent last-sync time shows cycles are running, OnPremisesSyncEnabled True means the account is synced, and an OU inside the scope means the object is sent. The two departments do not differ: both say Sales, which is why the sync is not the problem.",
+      },
+      {
+        id: "cycle",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the right description for each sync behaviour, so you can explain the cycle to Grace.",
+        columns: ["Behaviour", "What it is"],
+        rows: [
+          { id: "delta", label: "Entra Connect Sync default schedule", cells: [{ id: "delta", column: "What it is" }] },
+          { id: "cloudsync", label: "Entra Cloud Sync cycle", cells: [{ id: "cloudsync", column: "What it is" }] },
+          { id: "full", label: "A full sync", cells: [{ id: "full", column: "What it is" }] },
+        ],
+        options: [
+          { id: "thirty", label: "A delta sync of changes only, every 30 minutes" },
+          { id: "two", label: "A short cycle of about two minutes" },
+          { id: "all", label: "Re-evaluates every object, used after changing sync rules" },
+          { id: "never", label: "Never runs unless a person starts it" },
+        ],
+        answer: { delta: "thirty", cloudsync: "two", full: "all" },
+        explanation:
+          "Lesson 2: Connect Sync runs a delta sync every 30 minutes by default, Cloud Sync cycles about every two minutes, and a full sync re-checks the whole directory, which is why it is saved for rule changes and not for one user.",
+      },
+      {
+        id: "signin",
+        kind: "single",
+        lesson: 3,
+        prompt: "Chris can sign in with his password but the Finance apps refuse him. What does the contoso.com domain showing Managed tell you?",
+        options: [
+          { id: "a", label: "Sign-in is checked by Entra ID or a pass-through agent, not by federation, and it works, so the problem is what he is allowed to open, not how he signs in." },
+          { id: "b", label: "Password hash sync has failed and his password needs to be reset." },
+          { id: "c", label: "AD FS is down and has to be restarted." },
+          { id: "d", label: "Seamless SSO is broken and the AZUREADSSOACC account was deleted." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 3 and 4: Managed means the cloud validates the password (password hash sync) or hands it to pass-through agents, and Chris's sign-in works. The refusal comes from his access, which depends on his department and the groups that grant the apps, and those are still the Sales ones.",
+      },
+      {
+        id: "actions",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which actions are right for this ticket? Choose all that apply.",
+        options: [
+          { id: "ad", label: "Change Chris's department and group membership in Active Directory, in the Finance OU" },
+          { id: "delta", label: "Start a delta sync on the active sync server instead of waiting for the 30-minute cycle" },
+          { id: "check", label: "Confirm in the cloud that the department and last sync time updated, then that Chris can open the Finance apps" },
+          { id: "recreate", label: "Delete Chris's cloud account and create a new one with the right department" },
+          { id: "cloudedit", label: "Change his department in the Entra admin center, since that is quicker" },
+          { id: "fullsync", label: "Run a full sync in business hours to be sure" },
+        ],
+        answer: ["ad", "delta", "check"],
+        explanation:
+          "Lesson 5: fix the source, force a delta sync, and check the result. Deleting and recreating the account gives it a new anchor and loses his mailbox and files, a cloud edit on a synced user is refused or overwritten at the next sync, and a full sync is heavy and not needed for one change.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the fix in a sensible order.",
+        items: [
+          { id: "confirm", label: "Check Chris's department and last sync time in the cloud, and that he can open a Finance app" },
+          { id: "note", label: "Tell Grace and Chris, and write the resolution note with the cause" },
+          { id: "delta", label: "Run Start-ADSyncSyncCycle -PolicyType Delta on the sync server" },
+          { id: "fix", label: "Set the department to Finance and move him to the Finance OU and the Finance-Apps group in Active Directory" },
+        ],
+        answer: ["fix", "delta", "confirm", "note"],
+        explanation:
+          "Lesson 5: correct the source first, then force the sync, then check the result in the cloud, and only then tell the user and close the ticket. Closing before checking that he can open the app is one of the lesson's common mistakes.",
+      },
+      {
+        id: "resolution",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which resolution note is best?",
+        options: [
+          { id: "a", label: "Cause: Chris's on-premises account was never updated, so the cloud copy still showed Sales. Fix: changed his department, OU and group in Active Directory and ran a delta sync. Confirmed the cloud shows Finance and Chris opened the Finance app at 09:50. Group access can take a few minutes to catch up, so ask him to sign out and in again." },
+          { id: "b", label: "Fixed. Please close the ticket." },
+          { id: "c", label: "Deleted his account and created a new one. He should have access now." },
+          { id: "d", label: "The cloud is slow. Wait a day and try again." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a good note names the cause, the fix, when it took effect and the confirmation that the user can work, and says how long to wait. It also gives the team the real cause so the next HR move starts in Active Directory.",
+      },
+    ],
+  },
 ];
