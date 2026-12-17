@@ -1139,7 +1139,7 @@
             "slug": "remove-a-password-from-a-script",
             "title": "Remove a Password from a Script",
             "scenario": "A script stores a database password in plain text. Replace it with a managed identity.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

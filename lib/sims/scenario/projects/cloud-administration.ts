@@ -1920,4 +1920,148 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "service-principals-and-managed-identities",
+    slug: "remove-a-password-from-a-script",
+    ticket: {
+      id: "INC-3014",
+      title: "Remove a Password from a Script",
+      priority: "High",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "I found a password inside a deployment script on a shared drive. How do we stop doing this? Work out what is wrong, how the script should sign in instead, and what has to happen to the password that was exposed.",
+      requirements: [
+        "Use the evidence on this page: Nina's note, the script excerpt, the identity settings and the role list.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Nina's note",
+        kind: "email",
+        body:
+          "Subject: Password in deploy-nightly.ps1\n\nHi,\nWhile checking a shared drive I found deploy-nightly.ps1. It signs in to the storage account that holds the nightly exports with a password written in the file. The script runs on the virtual machine vm-export01 in Azure, and around 40 people can read that drive. The account is a normal service account used by two other jobs as well.\nNina",
+      },
+      {
+        id: "script",
+        title: "deploy-nightly.ps1 (excerpt)",
+        kind: "log",
+        body:
+          "$user = \"svc-exports@contoso.example\"\n$password = \"Winter2026!Exports\"\n$secure = ConvertTo-SecureString $password -AsPlainText -Force\n$cred = New-Object PSCredential($user, $secure)\nConnect-AzAccount -Credential $cred\n\n$ctx = New-AzStorageContext -StorageAccountName \"stexports01\" -UseConnectedAccount\nGet-AzStorageBlob -Container \"nightly\" -Context $ctx",
+      },
+      {
+        id: "identity",
+        title: "vm-export01 identity settings today",
+        kind: "table",
+        body:
+          "Setting | Value\nSystem-assigned managed identity | Off\nUser-assigned managed identities | None\nWhat the script does with storage | Reads blobs from container \"nightly\" in stexports01",
+      },
+      {
+        id: "roles",
+        title: "Roles the team could assign",
+        kind: "table",
+        body:
+          "Role | What it allows\nOwner | Everything, including assigning roles\nContributor | Create and manage all resources, but not assign roles\nStorage Blob Data Reader | Read and list blobs\nStorage Blob Data Contributor | Read, write and delete blobs",
+      },
+    ],
+    parts: [
+      {
+        id: "problem",
+        kind: "single",
+        lesson: 1,
+        prompt: "What is the main problem with the script, beyond it being untidy?",
+        options: [
+          { id: "a", label: "A hard-coded credential: anyone who could read the file has the password, so it must be treated as exposed." },
+          { id: "b", label: "PowerShell is the wrong language for storage jobs." },
+          { id: "c", label: "The script reads from storage instead of writing to it." },
+          { id: "d", label: "The password is too short, and a longer one would make the file safe." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a password written into a script is copied into backups, repositories and chat, and anyone who could read the file has it. A hard-coded password is a security incident, and a longer password in the same file changes nothing.",
+      },
+      {
+        id: "approaches",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the ways a workload can sign in in order of preference, best first.",
+        items: [
+          { id: "secret", label: "A secret stored in a vault and rotated" },
+          { id: "hardcoded", label: "A password written into the script" },
+          { id: "managed", label: "An identity the platform manages for it (a managed identity)" },
+          { id: "cert", label: "A certificate" },
+        ],
+        answer: ["managed", "cert", "secret", "hardcoded"],
+        explanation:
+          "Lesson 1: prefer an identity the platform manages, then a certificate, then a vaulted and rotated secret. A hard-coded credential is the weakest.",
+      },
+      {
+        id: "identitytype",
+        kind: "single",
+        lesson: 3,
+        prompt: "Only vm-export01 needs this access, and Azure should create, store and rotate the credentials. Which identity fits best?",
+        options: [
+          { id: "a", label: "A system-assigned managed identity on vm-export01." },
+          { id: "b", label: "A new client secret on the existing svc-exports account." },
+          { id: "c", label: "An app registration with a secret that never expires." },
+          { id: "d", label: "A shared user-assigned identity reused by every VM in the subscription." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a system-assigned managed identity is tied to one resource, is created and deleted with it, and has no password for anyone to find. A shared identity would give every VM the same wide access, and a secret that never expires is the problem again.",
+      },
+      {
+        id: "role",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the role to give the identity for each need. Grant only what the job requires.",
+        columns: ["Need", "Role"],
+        rows: [
+          { id: "read", label: "The script only reads blobs in stexports01", cells: [{ id: "read", column: "Role" }] },
+          { id: "write", label: "A different job must also upload and delete blobs in stexports01", cells: [{ id: "write", column: "Role" }] },
+        ],
+        options: [
+          { id: "owner", label: "Owner" },
+          { id: "contrib", label: "Contributor" },
+          { id: "reader", label: "Storage Blob Data Reader" },
+          { id: "blobcontrib", label: "Storage Blob Data Contributor" },
+        ],
+        answer: { read: "reader", write: "blobcontrib" },
+        explanation:
+          "Lesson 3: a managed identity has no access until you assign a role, and the role should be the narrowest that works. Reading blobs needs Storage Blob Data Reader; uploading and deleting needs Storage Blob Data Contributor. Owner and Contributor are far wider than either job needs.",
+      },
+      {
+        id: "afterchange",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Once the identity is enabled and the role is assigned, which changes make the script safe? Choose all that apply.",
+        options: [
+          { id: "remove", label: "Delete the password and credential lines, and sign in with Connect-AzAccount -Identity" },
+          { id: "scope", label: "Assign the role at the storage account, not the whole subscription" },
+          { id: "keep", label: "Leave the old password in a comment in case it is needed later" },
+          { id: "owner", label: "Make the identity an Owner so it never hits an authorization error" },
+        ],
+        answer: ["remove", "scope"],
+        explanation:
+          "Lesson 3: the script no longer needs a password, so remove it and sign in with the identity. Assign the role at the smallest scope that works. Role assignments can take a few minutes to apply, and a password left in a comment is still exposed.",
+      },
+      {
+        id: "rotate",
+        kind: "single",
+        lesson: 4,
+        prompt: "The old password for svc-exports is still valid and two other jobs use that account. What should happen to it?",
+        options: [
+          { id: "a", label: "Treat it as exposed: rotate it now, update the two other jobs to read the new value from a vault, and plan to move them to managed identities too." },
+          { id: "b", label: "Leave it, because the script no longer uses it." },
+          { id: "c", label: "Delete the old password's copy on the shared drive only." },
+          { id: "d", label: "Wait until the next scheduled rotation, since nobody has misused it yet." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: rotation happens on a schedule and immediately after any suspected exposure. Fixing the script is not enough while the old password still works. Update the dependent jobs so the rotation does not break them, and keep the new value in a vault, not in code.",
+      },
+    ],
+  },
 ];
