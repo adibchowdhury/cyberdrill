@@ -137,11 +137,11 @@ ss -s
 ### Key ideas
 - `sar` (System Activity Reporter) is part of the sysstat package. It reads data that a collector saves at regular intervals, normally every 10 minutes.
 - Collection must be enabled. On Debian and Ubuntu, set `ENABLED="true"` in `/etc/default/sysstat` and enable the service. On RHEL-family systems, collection is run by the `sysstat-collect.timer` unit once the package is installed and enabled. Check your distribution's documentation for the exact unit names.
-- Data files are kept for about a month by default: `/var/log/sysstat/` on Debian and Ubuntu, `/var/log/sa/` on RHEL-family systems. Each file is named for a day of the month, such as `sa17`.
+- Data files are kept for a limited time: 7 days by default on Debian and Ubuntu (`/var/log/sysstat/`), about 28 days on RHEL-family systems (`/var/log/sa/`). Change `HISTORY` in the sysstat configuration to keep more. Each file is named for a day of the month, such as `sa17`.
 - Useful reports: `sar -u` (CPU), `sar -r` (memory), `sar -q` (load and run queue), `sar -b` (disk I/O totals), `sar -d` (per-device disk) and `sar -n DEV` (network interfaces).
 - `-s` and `-e` choose a start and end time, and `-f` reads a file from an earlier day.
 - `sar` data begins only when collection starts. It cannot show a problem from before that.
-- Monitoring systems (next module) keep longer history and graphs, but `sar` is often the only history present on a server you are asked to fix.
+- Monitoring systems (Module 61) keep longer history and graphs, but `sar` is often the only history present on a server you are asked to fix.
 
 ### In practice
 - Look at today's CPU between 13:00 and 17:00:
