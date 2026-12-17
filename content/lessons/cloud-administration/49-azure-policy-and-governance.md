@@ -47,7 +47,7 @@ Azure Policy checks resources against rules and decides what happens when a reso
   - `Append` and `Modify`: add or change properties, such as adding a tag, when the resource is created or updated.
   - `DeployIfNotExists` and `AuditIfNotExists`: look for a related resource (for example a diagnostic setting) and deploy it or report it missing.
   - `Disabled`: switch the rule off without deleting it.
-- An **initiative** (also called a policy set) groups many definitions so you assign them together. Built-in initiatives include regulatory standards such as the Azure Security Benchmark.
+- An **initiative** (also called a policy set) groups many definitions so you assign them together. Built-in initiatives include regulatory standards such as the Microsoft cloud security benchmark (formerly the Azure Security Benchmark).
 - **Parameters** make a definition reusable: the same "Allowed locations" rule can take a different list for each assignment.
 - Built-in definitions you will use at once: **Require a tag and its value on resources**, **Allowed locations**, **Inherit a tag from the resource group if missing** (a `Modify` policy), and **Allowed virtual machine size SKUs**.
 - Policy evaluates resource properties in Azure Resource Manager. It does not look inside a VM or read data in a storage account.
@@ -120,7 +120,7 @@ az policy assignment create --name allowed-regions \
 ```
 
 - `DoNotEnforce` evaluates and reports but does not block anything, so it is a safe first step.
-- Add a tag from the resource group automatically with a `Modify` policy, then fix existing resources:
+- Add a tag from the resource group automatically with a `Modify` policy, then fix existing resources. This assumes you have already assigned a built-in `Modify` policy such as "Inherit a tag from the resource group if missing" with the assignment name `inherit-owner-tag` (use `az policy assignment create` as above, with `--mi-system-assigned` and `--location`):
 
 ```bash
 az policy remediation create --name fix-owner-tags \
@@ -132,7 +132,7 @@ az policy remediation create --name fix-owner-tags \
 
 ```bash
 az policy exemption create --name legacy-app-region \
-  --policy-assignment allowed-regions \
+  --policy-assignment "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/allowed-regions" \
   --exemption-category Waiver \
   --scope "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-legacy"
 ```
@@ -221,7 +221,7 @@ A rule you cannot measure is a wish. Compliance reporting shows whether the rule
 - The **Policy** page in the Azure portal shows compliance by assignment and by resource. **Azure Resource Graph** queries the same data across subscriptions, and **Microsoft Defender for Cloud** shows regulatory compliance based on initiatives.
 - In AWS, the Config dashboard shows compliance by rule. **Config aggregators** collect results from many accounts and regions into one view.
 - Review non-compliance by cause. A resource may be wrong because the rule is too broad, so fix the rule, not only the resource.
-- **Blueprints and landing zones.** A **landing zone** is a pre-built, governed environment: management groups, policies, networking and identity set up before teams arrive. Azure Blueprints was Microsoft's packaged way to deploy these, but it is being retired. Use Azure landing zone templates, Bicep or Terraform (modules 45 and 46) and policy assignments in code instead. AWS offers **Control Tower** to set up a governed multi-account environment.
+- **Blueprints and landing zones.** A **landing zone** is a pre-built, governed environment: management groups, policies, networking and identity set up before teams arrive. Azure Blueprints was Microsoft's packaged way to deploy these, but it was retired in July 2026. Its replacements are template specs, Azure landing zone templates, Bicep or Terraform (modules 45 and 46) and policy assignments in code. AWS offers **Control Tower** to set up a governed multi-account environment.
 
 ### In practice
 - Start an on-demand scan and read the summary:
