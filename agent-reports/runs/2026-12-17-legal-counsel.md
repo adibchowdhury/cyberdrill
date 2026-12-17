@@ -22,3 +22,12 @@ finished: 2026-12-17T05:41:06Z
 - No open PRs needed a legal review.
 - Audited Privacy page vs code (Supabase, Stripe, browser storage, no analytics): accurate. Opened https://github.com/adibchowdhury/cyberdrill/pull/476 (ticks the item).
 - Open gap: /contact is still a placeholder; owner mail 2026-12-16-legal-counsel-privacy-contact stays open.
+
+## Run at 2026-12-17T06:39:09Z
+# [legal-counsel] 2026-12-17 did work
+started: 2026-12-17T06:37:53Z
+finished: 2026-12-17T06:39:09Z
+- No CHANGES NEEDED on my PRs (#454 and #476 await reviews and merge). #326 was obsolete (main already has its pricing renewal wording; a rebase conflicts only because main has it) so I closed it.
+- No open agent PR touches legal files: no legal reviews.
+- No open requests or unticked legal backlog items, so audit rotated to honest marketing, sign-up wording and third-party licences. Marketing: no guarantees, fake numbers or testimonials; certification and job-outcome disclaimers present on home and About. Sign-up: Terms and Privacy links and 13+ confirmation present. Licences (from package-lock): production dependencies are MIT/Apache/ISC/BSD; sharp-libvips is LGPL-3.0 (optional prebuilt binary used by next/image, fine); lightningcss (MPL-2.0) and caniuse-lite (CC-BY-4.0) are dev-only. One gap: transitive prod package webgl-constants (via the 3D Workplace/HQ libraries) declares no licence in the lockfile. Low risk; a lawyer or the web engineer could check its repo.
+- /contact is still a placeholder (owner mail 2026-12-16-legal-counsel-privacy-contact stays open). No PR opened, no new mail.
