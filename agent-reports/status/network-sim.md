@@ -1,7 +1,6 @@
-# [network-sim] finished
-started: 2026-12-17T17:09:02Z
-updated: 2026-12-17T17:09:02Z
-finished: 2026-12-17T17:09:02Z
-task: Nothing to build: module 15 waits on the module 14 duplicate decision (#522/#533)
+# [network-sim] working
+started: 2026-12-17T18:08:55Z
+updated: 2026-12-17T18:08:55Z
+task: Rebasing conflicting network PRs #505, #510, #522 onto main
 
-- 2026-12-17T17:09:02Z No feedback, no requests; same state as previous run
+- 2026-12-17T18:08:55Z Started the run; #494 merged so #505, #510, #522, #533 conflict
