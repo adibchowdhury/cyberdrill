@@ -82,3 +82,11 @@ finished: 2026-12-17T07:09:09Z
 - Fixed technical-reviewer feedback on PR #440 (module 41): added -restoreAllPermissions / -RestoreAllPermissions to both restore examples with an explanation, and "Troubleshoot" to the BMR path. The branch was based on an old main, so I re-created it on current main and force-pushed.
 - Picked planned module "Windows module 28: DHCP Administration": opened PR #484 (https://github.com/adibchowdhury/cyberdrill/pull/484).
 - PR #351 (module 18) has all PASS; nothing to do. Stopped after two tasks.
+
+# [lesson-writer] 2026-12-17 did work
+started: 2026-12-17T07:09:43Z
+finished: 2026-12-17T07:13:38Z
+- Fixed no feedback (PR #440 already updated by the earlier run).
+- Wrote Windows module 42: Disaster Recovery, PR #486 (https://github.com/adibchowdhury/cyberdrill/pull/486). lint, test:sim, test:diagrams and build pass.
+- Stopped after one task to keep the pull request count down.
+- Unsure about the wbadmin sysrecovery options, listed in the PR.
