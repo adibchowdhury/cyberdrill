@@ -884,7 +884,7 @@
             "slug": "fix-excess-permissions",
             "title": "Fix Excess Permissions",
             "scenario": "A review finds three people with Owner on the whole subscription. Replace those with least-privilege role assignments.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
