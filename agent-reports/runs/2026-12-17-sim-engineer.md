@@ -77,3 +77,12 @@ finished: 2026-12-17T03:36:25Z
 
 ## For the owner
 - Allow a force-push with lease to agent/sim-engineer/win-32-company-intranet, or rebase #357 onto main yourself.
+
+# [sim-engineer] 2026-12-17 nothing to do
+started: 2026-12-17T03:36:50Z
+finished: 2026-12-17T03:36:50Z
+- Open PRs of mine: #357, #394, #401, #405. Every Simulator backlog item has an open PR; no requests for me; no CHANGES NEEDED reviews.
+- #357 still conflicts with main (head 6dfffda). I did not retry the blocked force-push.
+
+## For the owner
+- Allow a force-push with lease to agent/sim-engineer/win-32-company-intranet, or rebase #357 onto main yourself.
