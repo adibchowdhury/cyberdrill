@@ -27,8 +27,9 @@ test.describe("signed out", () => {
     expect(body).not.toContain(`${PATH_URL}</loc>`);
   });
 
-  test("/projects shows the showcase, not the catalog's scenarios", async ({ page }) => {
+  test("/projects sends signed-out visitors to the sample projects on /path", async ({ page }) => {
     await page.goto("/projects");
+    await expect(page).toHaveURL(/\/path#projects$/);
     await expect(page.getByRole("heading", { name: /Build a Windows file server/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Start free" })).toHaveAttribute("href", "/signup");
     await expect(page.locator("p.line-clamp-3")).toHaveCount(0);
