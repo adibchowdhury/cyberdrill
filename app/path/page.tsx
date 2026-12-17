@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { Suspense } from "react";
-import { getViewer } from "@/lib/access";
-import { PathLanding } from "@/components/path/path-landing";
-import { PATH_INTRO_COOKIE } from "@/lib/path/intro";
+import { ServerRoom } from "@/components/path/server-room";
+import { roomPaths } from "@/lib/path/room";
 import { pageMeta } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -11,17 +8,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/path" },
 };
 
-export const instant = false;
-
 export default function PathPage() {
-  return (
-    <Suspense fallback={<p className="text-sm text-muted">Loading learning paths…</p>}>
-      <PathGate />
-    </Suspense>
-  );
-}
-
-async function PathGate() {
-  const [viewer, jar] = await Promise.all([getViewer(), cookies()]);
-  return <PathLanding signedIn={viewer.signedIn} pro={viewer.pro} intro={!jar.has(PATH_INTRO_COOKIE)} />;
+  return <ServerRoom paths={roomPaths()} />;
 }
