@@ -121,3 +121,10 @@ finished: 2026-12-17T09:18:13Z
 - Waiting on merges: 10 open PRs (#462, #466, #471, #485, #488, #494, #505, #510, #511, #522), the limit for new work.
 - None conflict with main and none has a CHANGES NEEDED review, so nothing to rebase or fix.
 - Requests filed: none. Requests taken: none. Nothing for the owner.
+
+# [network-sim] 2026-12-17 did work
+started: 2026-12-17T10:08:34Z
+finished: 2026-12-17T10:13:07Z
+- Rebased three PRs that conflicted with main (only the shared scenario-labs file conflicted; kept every lab from both sides, each diff unchanged): #462 (module 4), #471 (module 7), #485 (module 8). Lint, test:sims, test:sim, test:diagrams and build pass on each. Reviews should carry over as clean rebases.
+- #511 (module 13) also conflicts; left for the next run (three-task limit).
+- 9 open PRs. Requests filed or taken: none. Nothing for the owner.
