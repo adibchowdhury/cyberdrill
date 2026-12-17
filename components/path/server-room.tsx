@@ -8,7 +8,6 @@ import type { RoomPath } from "@/lib/path/room";
 
 const ATLAS = "/path/racks.webp";
 const ENTRANCE_MS = 2300;
-const COMPACT = "(max-width: 950px), (max-height: 620px)";
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
 function useMedia(query: string) {
@@ -29,22 +28,29 @@ function rackCode(index: number) {
 
 /**
  * The /path page: a server room where each rack is a learning path. Select a rack to open its details.
- * Phones, small windows and devices without WebGL get the List view.
+ * Devices that cannot draw WebGL get a plain list of the same racks instead.
  */
 export function ServerRoom({ paths }: { paths: RoomPath[] }) {
-  const compact = useMedia(COMPACT);
   const reduced = useMedia(REDUCED);
-  const [manual, setManual] = useState<"room" | "list" | null>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(-1);
-  const flat = failed || (manual ?? (compact ? "list" : "room")) === "list";
+  // The room is the page; the plain list only appears when the device cannot draw 3D.
+  const flat = failed;
 
   const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const tagRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const view = useRef({ flat, reduced, selected: -1, hover: -1, focus: 0, index: 2, started: 0 });
+  const view = useRef({
+    flat,
+    reduced,
+    selected: -1,
+    hover: -1,
+    focus: 0,
+    index: 2,
+    started: 0,
+  });
   const wakeRef = useRef<() => void>(() => {});
 
   // The render loop and the WebGL scene live for as long as the page is open.
@@ -76,8 +82,7 @@ export function ServerRoom({ paths }: { paths: RoomPath[] }) {
       const span = Math.max(6.05, 3.86 * aspect);
       const f = 7.3 / span;
       const z = (3.65 + (1 - u) * 3.05) * (1 - 0.54 * state.focus);
-      const panel = Math.min(460, width * 0.94);
-      const x = (state.index - 2 + ((span * 0.46 * panel) / width) * 0.51) * state.focus + 0.32 * Math.sin(u * Math.PI);
+      const x = (state.index - 2) * state.focus + 0.32 * Math.sin(u * Math.PI);
       const y = 1.29 - 0.04 * state.focus + 0.19 * (1 - u);
       const rack = state.selected >= 0 ? state.selected : state.hover;
       graphics.draw(x, y, z, f, state.reduced ? 0 : now / 1000, rack - 2);
@@ -180,10 +185,6 @@ export function ServerRoom({ paths }: { paths: RoomPath[] }) {
     wakeRef.current();
   }
 
-  function choose(mode: "room" | "list") {
-    setManual(mode);
-  }
-
   const selected = open >= 0 ? paths[open] : null;
   const hideRoomUi = !flat && open >= 0;
 
@@ -196,17 +197,7 @@ export function ServerRoom({ paths }: { paths: RoomPath[] }) {
         <h1 id="paths-title" className="text-[clamp(28px,5.4vh,56px)] leading-none font-bold tracking-[-0.05em]">
           Learning paths
         </h1>
-        <p className="text-[clamp(13px,1.9vh,17px)] text-[#b1c2d9]">
-          {failed ? "3D is unavailable on this device. Choose a path below." : flat ? "Choose a path to see its phases, tools and projects." : "Select a rack to explore a path."}
-        </p>
-        <div className="sroom-controls" role="group" aria-label="View">
-          <button type="button" aria-pressed={!flat} disabled={failed} onClick={() => choose("room")}>
-            3D view
-          </button>
-          <button type="button" aria-pressed={flat} onClick={() => choose("list")}>
-            List view
-          </button>
-        </div>
+        <p className="text-[clamp(13px,1.9vh,17px)] text-[#b1c2d9]">{failed ? "3D is unavailable on this device. Choose a path below." : "Select a rack to explore a path."}</p>
       </div>
 
       <div className={`sroom-racks ${hideRoomUi ? "sroom-hidden" : ""}`} role="list" aria-label="Learning paths">
@@ -232,6 +223,9 @@ export function ServerRoom({ paths }: { paths: RoomPath[] }) {
                   <span aria-hidden="true">↗</span>
                 </span>
                 <span className="sroom-name">{path.title}</span>
+                <span className="sroom-short" aria-hidden="true">
+                  {path.shortTitle}
+                </span>
                 <span className="sroom-info">{path.description}</span>
                 <span className="sroom-meta">
                   {path.phases.length} phases · {path.modules} modules
@@ -287,82 +281,86 @@ function PathPanel({ path, index, onClose }: { path: RoomPath; index: number; on
       </h2>
       <p className="mt-2 text-[15px] leading-relaxed text-[#b1c2d9]">{path.description}</p>
 
-      <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
-        {[
-          [path.phases.length, "Phases"],
-          [path.modules, "Modules"],
-          [path.projectsLive, "Live projects"],
-        ].map(([value, label]) => (
-          <div key={label} className="flex flex-col rounded-xl border border-[#24364d] bg-[#081323] px-2 py-3">
-            <dt className="order-last text-[11px] text-[#93a7bf]">{label}</dt>
-            <dd className="text-xl font-bold">{value}</dd>
+      <div className="mt-6 grid gap-x-10 gap-y-6 md:grid-cols-2">
+        <div>
+          <dl className="grid grid-cols-3 gap-2 text-center">
+            {[
+              [path.phases.length, "Phases"],
+              [path.modules, "Modules"],
+              [path.projectsLive, "Live projects"],
+            ].map(([value, label]) => (
+              <div key={label} className="flex flex-col rounded-xl border border-[#24364d] bg-[#081323] px-2 py-3">
+                <dt className="order-last text-[11px] text-[#93a7bf]">{label}</dt>
+                <dd className="text-xl font-bold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-3">
+            <div className="flex justify-between text-xs text-[#93a7bf]">
+              <span>Lessons published</span>
+              <span>
+                {path.published} of {path.lessons}
+              </span>
+            </div>
+            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-[#233044]">
+              <div className="h-full rounded-full bg-(--c)" style={{ width: `${published}%` }} />
+            </div>
           </div>
-        ))}
-      </dl>
-      <div className="mt-3">
-        <div className="flex justify-between text-xs text-[#93a7bf]">
-          <span>Lessons published</span>
-          <span>
-            {path.published} of {path.lessons}
-          </span>
+
+          <h3 className="mt-6 text-sm font-semibold text-(--c)">Phases</h3>
+          <ol className="mt-2 space-y-1.5">
+            {path.phases.map((phase) => (
+              <li key={phase.number} className="flex items-center gap-3 text-sm">
+                <span className="w-4 shrink-0 font-mono text-xs text-[#93a7bf]">{phase.number}</span>
+                <span className="min-w-0 flex-1 truncate">{phase.title}</span>
+                {phase.free ? (
+                  <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 uppercase">Free</span>
+                ) : (
+                  <span className="flex items-center gap-1 text-[10px] font-semibold text-[#93a7bf] uppercase">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    Pro
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
         </div>
-        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-[#233044]">
-          <div className="h-full rounded-full bg-(--c)" style={{ width: `${published}%` }} />
+
+        <div>
+          <h3 className="text-sm font-semibold text-(--c)">Tools and skills</h3>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {path.tools.map((tool) => (
+              <li key={tool} className="rounded-md border border-[#24364d] bg-[#081323] px-2 py-1 text-xs text-[#cbd8e8]">
+                {tool}
+              </li>
+            ))}
+          </ul>
+
+          {path.firstProject ? (
+            <>
+              <h3 className="mt-6 text-sm font-semibold text-(--c)">Your first project</h3>
+              <p className="mt-1 text-[15px] font-semibold">{path.firstProject.title}</p>
+              <p className="mt-1 text-sm leading-relaxed text-[#b1c2d9]">{path.firstProject.scenario}</p>
+              <p className="mt-1 text-xs text-[#93a7bf]">Module 1: {path.firstProject.moduleTitle} · Free with an account</p>
+            </>
+          ) : null}
+
+          {path.careers.length > 0 ? (
+            <>
+              <h3 className="mt-6 text-sm font-semibold text-(--c)">Career focus</h3>
+              <p className="mt-1 text-sm text-[#cbd8e8]">{path.careers.join(" · ")}</p>
+            </>
+          ) : null}
+
+          <Link
+            href={path.href}
+            className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-(--c) px-4 py-3.5 text-sm font-bold text-[#061424] transition hover:bg-white"
+          >
+            Open {path.title}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
       </div>
-
-      <h3 className="mt-6 text-sm font-semibold text-(--c)">Phases</h3>
-      <ol className="mt-2 space-y-1.5">
-        {path.phases.map((phase) => (
-          <li key={phase.number} className="flex items-center gap-3 text-sm">
-            <span className="w-4 shrink-0 font-mono text-xs text-[#93a7bf]">{phase.number}</span>
-            <span className="min-w-0 flex-1 truncate">{phase.title}</span>
-            {phase.free ? (
-              <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 uppercase">Free</span>
-            ) : (
-              <span className="flex items-center gap-1 text-[10px] font-semibold text-[#93a7bf] uppercase">
-                <Lock className="h-3 w-3" aria-hidden="true" />
-                Pro
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-
-      <h3 className="mt-6 text-sm font-semibold text-(--c)">Tools and skills</h3>
-      <ul className="mt-2 flex flex-wrap gap-1.5">
-        {path.tools.map((tool) => (
-          <li key={tool} className="rounded-md border border-[#24364d] bg-[#081323] px-2 py-1 text-xs text-[#cbd8e8]">
-            {tool}
-          </li>
-        ))}
-      </ul>
-
-      {path.firstProject ? (
-        <>
-          <h3 className="mt-6 text-sm font-semibold text-(--c)">Your first project</h3>
-          <p className="mt-1 text-[15px] font-semibold">{path.firstProject.title}</p>
-          <p className="mt-1 text-sm leading-relaxed text-[#b1c2d9]">{path.firstProject.scenario}</p>
-          <p className="mt-1 text-xs text-[#93a7bf]">
-            Module 1: {path.firstProject.moduleTitle} · Free with an account
-          </p>
-        </>
-      ) : null}
-
-      {path.careers.length > 0 ? (
-        <>
-          <h3 className="mt-6 text-sm font-semibold text-(--c)">Career focus</h3>
-          <p className="mt-1 text-sm text-[#cbd8e8]">{path.careers.join(" · ")}</p>
-        </>
-      ) : null}
-
-      <Link
-        href={path.href}
-        className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-(--c) px-4 py-3.5 text-sm font-bold text-[#061424] transition hover:bg-white"
-      >
-        Open {path.title}
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </Link>
     </article>
   );
 }

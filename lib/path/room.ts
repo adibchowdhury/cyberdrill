@@ -6,6 +6,8 @@ import { curriculumStats } from "@/lib/path/stats";
 export type RoomPath = {
   slug: string;
   title: string;
+  /** One word for the small rack labels on phones. */
+  shortTitle: string;
   description: string;
   color: string;
   href: string;
@@ -18,6 +20,15 @@ export type RoomPath = {
   firstProject: { title: string; scenario: string; moduleTitle: string } | null;
   tools: string[];
   careers: string[];
+};
+
+/** One-word rack labels for phones. */
+const shortTitles: Record<string, string> = {
+  "windows-administration": "Windows",
+  "linux-administration": "Linux",
+  "network-engineering": "Network",
+  cybersecurity: "Security",
+  "cloud-administration": "Cloud",
 };
 
 /**
@@ -59,6 +70,7 @@ export function roomPaths(): RoomPath[] {
       {
         slug: path.slug,
         title: path.title,
+        shortTitle: shortTitles[path.slug] ?? path.title.split(" ")[0],
         description: path.description,
         color: path.color,
         href: pathHref(path.slug),

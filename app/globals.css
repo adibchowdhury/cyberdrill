@@ -418,37 +418,6 @@ html {
   pointer-events: auto;
 }
 
-.sroom-controls {
-  display: inline-flex;
-  margin-top: 12px;
-  border: 1px solid #24364d;
-  border-radius: 13px;
-  background: #081323;
-  padding: 4px;
-}
-
-.sroom-controls button {
-  border-radius: 9px;
-  padding: 8px 14px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #cbd8e8;
-}
-
-.sroom-controls button:hover:not(:disabled) {
-  background: #172b43;
-}
-
-.sroom-controls button[aria-pressed="true"] {
-  background: #233e5c;
-  color: #fff;
-}
-
-.sroom-controls button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 .sroom-racks {
   position: relative;
   z-index: 1;
@@ -521,6 +490,13 @@ html {
   letter-spacing: -0.03em;
 }
 
+.sroom-short {
+  display: none;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
 .sroom-info {
   display: none;
   margin-bottom: 10px;
@@ -589,9 +565,9 @@ html {
 }
 
 .sroom-dialog {
-  width: min(460px, 94vw);
-  max-height: 90svh;
-  margin: auto 3vw auto auto;
+  width: min(960px, 94vw);
+  max-height: 88svh;
+  margin: auto;
   border: 1px solid #344860;
   border-radius: 22px;
   background: #091525f7;
@@ -600,7 +576,8 @@ html {
 }
 
 .sroom-dialog::backdrop {
-  background: linear-gradient(90deg, #01071722, #010817a6);
+  background: #010817a6;
+  backdrop-filter: blur(3px);
 }
 
 @media (max-width: 950px), (max-height: 620px) {
@@ -614,6 +591,17 @@ html {
     overflow-wrap: anywhere;
     font-size: clamp(9px, 1.55vw, 14px);
   }
+}
+
+@media (max-width: 640px) {
+  .sroom-room .sroom-name {
+    display: none;
+  }
+
+  .sroom-room .sroom-short {
+    display: block;
+    font-size: clamp(9px, 2.6vw, 12px);
+  }
 
   .sroom-room :is(.sroom-info, .sroom-meta, .sroom-code) {
     display: none;
@@ -622,7 +610,6 @@ html {
 
 @media (max-width: 640px) {
   .sroom-dialog {
-    margin: auto;
     padding: 22px;
   }
 }
