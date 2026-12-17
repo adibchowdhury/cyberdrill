@@ -217,3 +217,8 @@ finished: 2026-12-17T15:21:17Z
 - #536 (module 59): technical reviewer CHANGES NEEDED. Changed the prevention reference from module 40 to module 39 and reworded the domain controller line. Pushed d2699c9.
 - #504 and #498: QA CHANGES NEEDED about the PR description. Both descriptions already contain Task, What changed and Unsure about, so nothing to change; the QA reviewer should re-check them.
 - Security reviews not yet present on any of the 10 PRs.
+
+# [cyber-writer] 2026-12-17 nothing to do
+started: 2026-12-17T15:21:43Z
+finished: 2026-12-17T15:21:43Z
+- Waiting on merges: 10 open PRs (#491, #493, #498, #504, #509, #524, #526, #529, #534, #536). #536 fix (d2699c9) already pushed and awaits re-review; #498 and #504 QA findings are description-only, descriptions already complete. No new feedback, no new work.
