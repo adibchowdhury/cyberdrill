@@ -55,6 +55,10 @@ export const POD_SEATS: Partial<Record<AgentId, [number, number, -1 | 1]>> = {
   "accounts-ux": [2, 0, -1],
   "legal-counsel": [2, 0, 1],
   cpa: [0, 1, -1],
+  "network-sim": [0, 1, 1],
+  "linux-sim": [1, 1, -1],
+  "cyber-sim": [1, 1, 1],
+  "cloud-sim": [2, 1, -1],
 };
 export function podSeat([column, row, side]: [number, number, -1 | 1]): Point {
   return [POD_X[column] + side * 0.85, POD_Z[row] - 1.4];

@@ -16,6 +16,10 @@ export type AgentId =
   | "linux-writer"
   | "cyber-writer"
   | "cloud-writer"
+  | "network-sim"
+  | "linux-sim"
+  | "cyber-sim"
+  | "cloud-sim"
   | "accounts-ux"
   | "legal-counsel"
   | "cpa"
@@ -73,6 +77,8 @@ const AROUND_THE_CLOCK = Date.UTC(2026, 11, 15, 8, 0, 0);
 const PATH_WRITERS = Date.UTC(2026, 11, 15, 9, 30, 0);
 /** Accounts and UX, legal counsel and the CPA joined. */
 const BUSINESS_TEAM = Date.UTC(2026, 11, 17, 6, 0, 0);
+/** One simulator engineer per path joined (Linux, Network, Cybersecurity, Cloud). */
+const PATH_SIMS = Date.UTC(2026, 11, 17, 12, 0, 0);
 /** The secretary joined. */
 const SECRETARY_STARTS = Date.UTC(2026, 11, 17, 6, 0, 0);
 
@@ -90,6 +96,10 @@ export const AGENTS: AgentInfo[] = [
   { id: "linux-writer", first: "Priya", name: "Linux curriculum developer", lane: "Linux writer", department: "curriculum", role: "Linux Administration expert: designs the path's curriculum, then writes its lessons and diagrams. Up to three tasks a run, every hour.", color: "#fb923c", hour: 0, minute: 10, every: 1, since: PATH_WRITERS },
   { id: "cyber-writer", first: "Omar", name: "Cybersecurity curriculum developer", lane: "Cyber writer", department: "curriculum", role: "Cybersecurity expert: designs the path's curriculum, then writes its lessons and diagrams. Up to three tasks a run, every hour.", color: "#a78bfa", hour: 0, minute: 20, every: 1, since: PATH_WRITERS },
   { id: "cloud-writer", first: "Lena", name: "Cloud curriculum developer", lane: "Cloud writer", department: "curriculum", role: "Cloud Administration expert: designs the path's curriculum, then writes its lessons and diagrams. Up to three tasks a run, every hour.", color: "#7dd3fc", hour: 0, minute: 25, every: 1, since: PATH_WRITERS },
+  { id: "network-sim", first: "Ravi", name: "Network sim engineer", lane: "Network simulator", department: "engineering", role: "Builds the Network Engineering simulator and one working project per module from its lessons, with tests. Up to three tasks a run, every hour.", color: "#14b8a6", hour: 0, minute: 8, every: 1, since: PATH_SIMS },
+  { id: "linux-sim", first: "Ines", name: "Linux sim engineer", lane: "Linux simulator", department: "engineering", role: "Builds the Linux Administration simulator and one working project per module from its lessons, with tests. Up to three tasks a run, every hour.", color: "#f97316", hour: 0, minute: 13, every: 1, since: PATH_SIMS },
+  { id: "cyber-sim", first: "Sofia", name: "Cybersecurity sim engineer", lane: "Cyber simulator", department: "engineering", role: "Builds the Cybersecurity simulations, each fitted to its module's lessons, with tests. Up to three tasks a run, every hour.", color: "#8b5cf6", hour: 0, minute: 18, every: 1, since: PATH_SIMS },
+  { id: "cloud-sim", first: "Malik", name: "Cloud sim engineer", lane: "Cloud simulator", department: "engineering", role: "Builds the Cloud Administration simulator (an Azure-style portal and cloud shell) and one working project per module from its lessons, with tests. Up to three tasks a run, every hour.", color: "#38bdf8", hour: 0, minute: 23, every: 1, since: PATH_SIMS },
   { id: "accounts-ux", first: "Jordan", name: "Accounts and UX engineer", lane: "Accounts and UX", department: "customer-success", role: "Owns sign-up, sign-in, the dashboard, saved progress and the Supabase database behind them, and makes the whole site easy for learners. Up to three tasks a run, every hour.", color: "#f472b6", hour: 0, minute: 35, every: 1, since: BUSINESS_TEAM },
   { id: "legal-counsel", first: "Nadia", name: "Legal counsel", lane: "Legal counsel", department: "legal", role: "Keeps the Terms, privacy policy, pricing and marketing lawful, and reviews pull requests that touch them, every hour. Not a licensed attorney.", color: "#94a3b8", hour: 0, minute: 37, every: 1, since: BUSINESS_TEAM },
   { id: "cpa", first: "Felix", name: "CPA", lane: "Finance", department: "finance", role: "Owns the money side: the Stripe setup, subscription health, costs, tax dates and records, and mails you what only you can do, every hour. Not a licensed CPA.", color: "#facc15", hour: 0, minute: 33, every: 1, since: BUSINESS_TEAM },

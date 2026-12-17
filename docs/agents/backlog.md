@@ -19,7 +19,8 @@ The target for the first paid version of CyberDrill, set by the owner on 2026-12
 - All five paths, each with its own curriculum developer:
   - Windows Administration phases 1 to 3 (modules 1 to 35) and Network Engineering phases 1 and 2 (modules 1 to 14): every lesson written, with its diagrams, fact-checked.
   - Linux Administration, Cybersecurity and Cloud Administration: the curriculum designed and approved by the owner, then at least phase 1 written in full. Each developer keeps going into phase 2 if the pace allows.
-- A working simulation for every Windows project in modules 1 to 35 that can honestly be done in the simulated Windows Server (listed in the Simulator section). Projects that cannot (choosing an edition, installing Windows, imaging laptops, Remote Desktop Services) and the projects of the other four paths stay as planned tasks with honest copy: there is no network, Linux or cloud simulator yet.
+- A working simulation for every Windows project in modules 1 to 35 that can honestly be done in the simulated Windows Server (listed in the Simulator section).
+- Working projects for the launch modules of the other four paths, built by their simulator engineers (the Network, Linux, Cyber and Cloud simulator sections), as many as are ready by the content freeze. Any project that is not ready, or cannot honestly be simulated, stays a planned task with honest copy.
 - Everything after those phases, and the other paths, stays Coming Soon.
 - The launch modules are marked `"launch": true` in each curriculum JSON; the owner's Launch Progress app counts those (a path with none marked counts its phase 1). Keep the marks in step with this list.
 - Accessibility, page titles, sitemap and security reviews of sign-in done.
@@ -209,8 +210,44 @@ Taken by security (Rosa): the security of the site's own code. Dependencies are 
 - [ ] Windows module 31 project (Issue Certificates for Internal Services): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [ ] Windows module 32 project (Host the Company Intranet): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 35 project (Fix Time Drift Breaking Logons): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 1 project (Choose the Right Windows Edition): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 3 project (Install Windows on a New Workstation): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 33 project (Give Remote Staff a Desktop): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [ ] Windows module 34 project (Image Twenty New Laptops): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 
 All of these are in the launch. If a project cannot be done honestly in the simulator, say so in your run log and skip it; never fake a check.
+
+## Network simulator
+
+Network Engineering projects, taken by Ravi (`network-sim`). Follow `docs/agents/path-simulators.md`.
+
+- [ ] Build the Network Engineering simulator (`lib/sims/network/`, `components/sims/network/`) together with its first working project: the lowest-numbered module with merged lessons whose project brief can be done hands-on. Add the path's entry in `lib/sims/registry.ts`.
+
+After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Network phases 1 and 2 (modules 1 to 14) are in the launch. A module whose brief cannot be done honestly in the simulator stays Coming Soon; say why in the run log.
+
+## Linux simulator
+
+Linux Administration projects, taken by Ines (`linux-sim`). Follow `docs/agents/path-simulators.md`.
+
+- [ ] Build the Linux Administration simulator (`lib/sims/linux/`, `components/sims/linux/`) together with its first working project: the lowest-numbered module with merged lessons whose project brief can be done hands-on. Add the path's entry in `lib/sims/registry.ts`.
+
+After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Phase 1 is in the launch. A module whose brief cannot be done honestly in the simulator stays Coming Soon; say why in the run log.
+
+## Cyber simulator
+
+Cybersecurity projects, taken by Sofia (`cyber-sim`). Follow `docs/agents/path-simulators.md`.
+
+- [ ] Build the Cybersecurity simulator (`lib/sims/cyber/`, `components/sims/cyber/`) together with its first working project: the lowest-numbered module with merged lessons whose project brief can be done hands-on. Add the path's entry in `lib/sims/registry.ts`.
+
+After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Phase 1 is in the launch. A module whose brief cannot be done honestly in the simulator stays Coming Soon; say why in the run log.
+
+## Cloud simulator
+
+Cloud Administration projects, taken by Malik (`cloud-sim`). Follow `docs/agents/path-simulators.md`.
+
+- [ ] Build the Cloud Administration simulator (`lib/sims/cloud/`, `components/sims/cloud/`) together with its first working project: the lowest-numbered module with merged lessons whose project brief can be done hands-on. Add the path's entry in `lib/sims/registry.ts`.
+
+After this, take the modules in order: the lowest-numbered module whose lessons are merged and whose project is not yet available. Phase 1 is in the launch. A module whose brief cannot be done honestly in the simulator stays Coming Soon; say why in the run log.
 
 ## Web engineer
 
