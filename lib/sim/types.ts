@@ -754,6 +754,38 @@ export type RdsState = {
   gatewayTested: boolean;
 };
 
+// Windows deployment on one server: Windows Deployment Services (image store, PXE answer policy, boot and install
+// images), the WIM files DISM can read, images mounted for servicing, the reference computer's disk and the test laptop.
+export type WimImage = {
+  index: number;
+  name: string;
+  // True when the image was captured from a computer that had been generalized with Sysprep (or came from Microsoft media).
+  generalized: boolean;
+  // The computer the image was captured from, or "Media" for Microsoft's own install.wim.
+  source: string;
+  apps: string[];
+  updates: string[];
+  drivers: string[];
+};
+export type DeployState = {
+  wds: {
+    initialized: boolean;
+    remInst: string;
+    answerClients: "None" | "Known" | "All";
+    bootImages: Array<{ name: string; file: string; architecture: string }>;
+    installImages: Array<{ name: string; group: string; file: string; image: WimImage }>;
+    groups: string[];
+  };
+  // Every WIM file the simulator knows, keyed by lower-case path. kind "boot" files are Windows PE, "install" files are Windows.
+  wims: Record<string, { path: string; kind: "boot" | "install"; images: WimImage[] }>;
+  // Images mounted with DISM or Mount-WindowsImage. `pending` holds changes made since the mount.
+  mounts: Array<{ wim: string; index: number; dir: string; pending: { updates: string[]; drivers: string[]; features: string[] } }>;
+  // The reference computer HQ-REF01, whose system disk is attached to this server as R:.
+  reference: { name: string; generalized: boolean; bootedSinceSysprep: boolean; apps: string[]; updates: string[] };
+  // The test laptop: null until it has been started over the network.
+  laptop: null | { name: string; deployed: null | { image: string; source: string; generalized: boolean; updates: string[]; apps: string[] }; lastError: string | null };
+};
+
 // Active Directory Certificate Services on one server: the certification authority once it is configured, the
 // templates that exist in the forest, the ones this CA issues, the certificates it has issued to this computer,
 // and whether a CRL has been published since the CA was installed.
@@ -880,6 +912,8 @@ export type MachineState = {
   pki?: PkiState;
   rds?: RdsState;
   iis?: IisState;
+
+  deploy?: DeployState;
 };
 
 export type FsCreate = {

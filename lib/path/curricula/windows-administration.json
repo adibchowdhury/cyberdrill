@@ -3144,7 +3144,7 @@
             "slug": "image-twenty-new-laptops",
             "title": "Image Twenty New Laptops",
             "scenario": "Twenty laptops arrive tomorrow. Build a standard image and deploy it over the network.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

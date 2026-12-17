@@ -4,6 +4,7 @@ import { iisStatement, isIisSource } from "./iis";
 import { dhcpStatement } from "./dhcp";
 import { pkiStatement } from "./pki";
 import { rdsStatement } from "./rds";
+import { deployStatement } from "./deploy";
 import { fileServicesStatement } from "./fileservices";
 import { dnsStatement } from "./dns";
 import { groupPolicyStatement } from "./grouppolicy";
@@ -267,6 +268,10 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (state.rds) {
     const remote = rdsStatement(state, statement);
     if (remote) return { state: remote.state, cwd: ctx.cwd, lines: remote.lines, actions: [] };
+  }
+  if (state.deploy) {
+    const imaged = deployStatement(state, statement);
+    if (imaged) return { state: imaged.state, cwd: ctx.cwd, lines: imaged.lines, actions: [] };
   }
   if (state.pki) {
     const issued = pkiStatement(state, statement, ctx.now.toISOString());
