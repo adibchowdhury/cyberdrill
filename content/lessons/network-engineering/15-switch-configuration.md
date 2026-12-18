@@ -181,3 +181,48 @@ Work through a checklist before you hand the switch over: hostname, secrets and 
 - **Running configuration**: the active configuration stored in RAM.
 - **Startup configuration**: the saved configuration the device loads at boot.
 - **Verification**: testing that the device behaves as intended after a change.
+
+## Lesson 6: Switch stacking and chassis redundancy
+
+One switch is one point of failure, and a wiring closet with six access switches means six things to configure and manage. **Stacking** joins several fixed switches so they act as one device, and **chassis redundancy** protects a modular switch by doubling its critical parts.
+
+### Key ideas
+- A **stack** is a group of identical-family switches joined by dedicated stack cables, usually in a ring. The whole stack has **one management IP address, one configuration file and one control plane**. You configure it once, not once per switch.
+- One member is the **active** switch (the older "stack master"). It runs the control plane and holds the configuration. Another member is the **standby** and takes over if the active switch fails. The rest are **members**. The active switch is chosen by **priority** (a higher number wins; the usual range is 1 to 15), with tie-breakers such as the lowest MAC address.
+- Each member has a **switch number**. It appears in interface names: `GigabitEthernet2/0/5` is port 5 of the second switch in the stack, where a single switch would be `GigabitEthernet1/0/5`.
+- The ring keeps working if one cable or one member fails: traffic goes the other way round, at reduced stack bandwidth. A member that loses its stack cables on both sides splits the stack.
+- Members normally need compatible software versions. A switch with a different version can sit in a "version mismatch" state until it is updated.
+- **Chassis redundancy** is the modular-switch version. A chassis can hold two **supervisor** modules and two power supplies. With **stateful switchover (SSO)**, the standby supervisor keeps a copy of the state and takes over quickly. Some designs join two whole chassis into one logical switch (Cisco calls these VSS or StackWise Virtual, depending on the platform).
+- Redundancy inside one device does not replace redundancy between devices. Both switches in a stack share one power circuit, room and software bug unless you design otherwise. Uplinks from different members (one cable per switch) keep a link up if a single member fails.
+
+### In practice
+Commands and limits depend on the platform, so check the vendor documentation for the exact model. On Cisco Catalyst stacks the common ones are:
+```text
+SW2-FL2-01# show switch
+Switch/Stack Mac Address : 0000.5e00.5301
+                                           H/W   Current
+Switch#  Role     Mac Address     Priority Version  State
+---------------------------------------------------------
+*1       Active   0000.5e00.5301     15     V01     Ready
+ 2       Standby  0000.5e00.5302     14     V01     Ready
+ 3       Member   0000.5e00.5303      1     V01     Ready
+
+SW2-FL2-01# show switch stack-ports
+SW2-FL2-01(config)# switch 1 priority 15
+SW2-FL2-01(config)# switch 3 renumber 2
+```
+The output above is illustrative; exact columns vary by software version. On a modular chassis, `show module` lists the line cards and supervisors, and `show redundancy` reports the supervisor state. Give the switch you want as active the highest priority and set it before you boot the stack, since a changed priority takes effect at the next election. Renumbering a member changes its interface names, so interface configuration that referred to the old number no longer matches.
+
+### Common mistakes
+- Stacking switches of different families or with incompatible software and expecting them to join.
+- Leaving priorities at the default, so a different switch becomes active after every reboot.
+- Plugging every uplink into one member. If that member fails, the whole closet is cut off.
+- Forgetting that adding or renumbering a member changes interface names in the configuration and in monitoring tools.
+- Treating a stack as a backup of the switch's configuration. It is one device: save the configuration and keep a copy off the device (Lesson 5).
+
+### Key terms
+- **Stack**: several switches joined by stack cables to work as one logical switch.
+- **Active / standby / member**: the stack roles: runs the control plane / ready to take over / forwards traffic.
+- **Switch priority**: the value that decides which member becomes active.
+- **Supervisor module**: the control-plane card of a modular chassis.
+- **SSO (stateful switchover)**: a standby supervisor takes over while keeping the active one's state.
