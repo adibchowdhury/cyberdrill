@@ -420,7 +420,7 @@ export async function loadHqData(): Promise<HqData> {
 
   const drafts = openPrs.map((pull) => {
     const author = agentFromTitle(pull.title);
-    const required = requiredReviewers(pull.number, author);
+    const required = requiredReviewers(author);
     const prReviews = reviews
       .filter((review) => review.pr === pull.number)
       .map((review) => ({
@@ -584,11 +584,16 @@ export function agentStatus(agent: AgentId, runs: RunLog[], now: number, live?: 
   const cycleDate = new Date(scheduled).toISOString().slice(0, 10);
   const thisCycle = mine.filter((run) => run.date >= cycleDate).at(-1) ?? null;
 
+  // Kept apart from `live`, which isLive narrows away below.
+  const ended: LiveStatus | undefined = live;
   let state: AgentState;
   if (isLive(live, now)) {
     state = "working";
   } else if (thisCycle) {
     state = thisCycle.outcome === "failed" ? "failed" : thisCycle.outcome === "did work" ? "done" : "idle";
+  } else if (ended && ended.state !== "working" && (ended.finished ?? ended.updated ?? 0) >= scheduled) {
+    // A run that did no work writes no run log, only its status file.
+    state = ended.state === "failed" ? "failed" : "idle";
   } else if (now - scheduled < RUN_WINDOW_MS && scheduled >= since) {
     state = "working";
   } else if (scheduled < since) {
