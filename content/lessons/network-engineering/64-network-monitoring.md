@@ -171,3 +171,51 @@ A 30-person company with 12 switches and two firewalls picks LibreNMS: it discov
 - **Time-series database**: storage designed for values recorded over time.
 - **Exporter**: a small program that exposes a system's metrics to a monitoring tool.
 - **NMS**: network management system, a tool for monitoring and managing network devices.
+
+## Lesson 6: Baselining and capacity trending
+
+Lesson 4 introduced baselines and trends. This lesson turns them into numbers you can act on: how to summarise a link's usage, how fast it is growing, and when it will run out of room.
+
+### Key ideas
+- **Peaks matter more than averages.** A daily average of 30 percent can hide a busy hour at 90 percent. Capacity is judged on the busy period, not the whole day.
+- **95th percentile.** Sort the measurements for a period (often five-minute samples over a month), discard the top 5 percent and read the highest value left. It ignores brief spikes while still reflecting regular busy periods. Many providers bill transit by this method, and it is a common planning figure.
+- **Keep the maximum too.** The 95th percentile can hide a short burst that drops packets. Track both the percentile and the peak, and use interface discards and queue drops to confirm whether bursts hurt.
+- **Growth rate.** Compare the same measure month over month. If the monthly 95th percentile rose from 40 to 46 percent, growth is about 6 percentage points a month. Seasonal businesses need a year of history before any rate is trusted.
+- **Headroom and lead time.** Set a planning limit below the physical limit, often 70 to 80 percent of the busy period, to leave room for failover and growth. Then subtract the lead time for an upgrade (circuit orders can take weeks or months) to find the date you must start.
+- **Plan for failure.** On a redundant pair, each link must be able to carry both links' traffic. Two links at 60 percent each are already over the limit if either one fails.
+- **Resources besides bandwidth.** Trend firewall sessions, NAT table use, DHCP lease pools, wireless clients per access point and device CPU and memory in the same way.
+- **Explain the steps.** A sudden jump is a change (a new site, a cloud migration, a backup job), not organic growth. Mark changes on the graph and do not fit a growth line through them.
+
+### In practice
+A branch WAN link is 100 Mbps. Its 95th percentile outbound usage over the last four months was 42, 47, 51 and 56 Mbps, so it grows by about 5 Mbps a month. The team's planning limit is 70 Mbps, and a circuit upgrade takes about 10 weeks to deliver.
+
+- Room left before the limit: 70 - 56 = 14 Mbps.
+- Time to reach it: 14 / 5, about 3 months.
+- Order the upgrade at least 10 weeks (about 2.5 months) before that date, so the order goes in within a few weeks.
+
+Monitoring tools can draw the same projection. In Prometheus, `predict_linear` fits a straight line to recent samples and extends it:
+
+```yaml
+- alert: WanLinkFillingUp
+  expr: predict_linear(wan_p95_outbound_mbps[30d], 90 * 86400) > 70
+  for: 1d
+  labels:
+    severity: ticket
+  annotations:
+    summary: "WAN link forecast to pass 70 Mbps within 90 days"
+```
+
+Here `wan_p95_outbound_mbps` is a recording rule that stores a daily 95th percentile of outbound usage in Mbps, and 86400 is the number of seconds in a day. Because it fires a ticket and not a page, someone plans the upgrade during working hours. A straight line is only an estimate, so check the result against known projects such as a new office opening.
+
+### Common mistakes
+- Planning on averages, then finding the link saturated every afternoon.
+- Forecasting from too little history, or from a period that includes a one-off change.
+- Ignoring failover: the link looks fine until its partner fails.
+- Starting an upgrade when the alert fires, with no allowance for delivery time.
+- Looking only at bandwidth and missing the firewall session table or DHCP pool that fills first.
+
+### Key terms
+- **95th percentile**: the value that 95 percent of samples in a period are at or below.
+- **Headroom**: unused capacity kept in reserve below the physical limit.
+- **Lead time**: how long it takes to get more capacity once it is ordered.
+- **Capacity planning**: forecasting demand so resources are added before they run out.
