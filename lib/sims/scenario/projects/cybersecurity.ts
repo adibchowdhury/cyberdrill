@@ -1744,4 +1744,187 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "iot-ot-and-embedded-device-security",
+    slug: "secure-the-office-iot-devices",
+    ticket: {
+      id: "CHG-4027",
+      title: "Secure the Office IoT Devices",
+      priority: "Normal",
+      from: "Hannah Cole, Facilities Manager",
+      request:
+        "Facilities installed cameras, smart displays and a badge reader on the main LAN. Inventory them and propose how to isolate and maintain them.",
+      requirements: [
+        "Use the evidence on this page: Hannah's note, the walk-round results and the firewall log.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Hannah's note",
+        kind: "email",
+        body:
+          "Subject: New devices on the office network\n\nHi,\nOver the summer we put in two IP cameras, a lobby display, a badge reader and a new printer. The installers plugged them into the same network as everyone's laptops and left. The cameras record to the server in the comms room. The building controller that runs the heating and cooling is also on that network; its vendor looks after it and we can only stop it twice a year. Could you scan everything quickly, including the controller, so we know what we have? Then tell us how to keep these devices safe.\nThanks, Hannah",
+      },
+      {
+        id: "walk",
+        title: "Walk-round and scan results (authorised, 192.168.1.0/24)",
+        kind: "table",
+        body:
+          "Device | IP | Open management services | Notes\nCamera, lobby | 192.168.1.41 | 23 Telnet, 80 HTTP, 554 RTSP | Login still admin/admin, firmware from 2019\nCamera, car park | 192.168.1.42 | 23 Telnet, 80 HTTP, 554 RTSP | Login still admin/admin, firmware from 2019\nPrinter, 2nd floor | 192.168.1.55 | 21 FTP, 80 HTTP, SNMP community public | Owner: IT\nLobby display | 192.168.1.60 | 22 SSH, 80 HTTP | Vendor ended support in 2022\nBadge reader | 192.168.1.70 | 443 HTTPS | Vendor-managed; shared installer password\nBuilding controller | 192.168.1.90 | 502 Modbus/TCP | Not scanned; vendor-managed; owner: Facilities",
+      },
+      {
+        id: "log",
+        title: "Firewall log after the cameras were moved to VLAN 50 (192.168.50.0/24)",
+        kind: "log",
+        body:
+          "09:00:02 ALLOW SRC=192.168.50.11 DST=192.168.10.20 PROTO=TCP DPT=443\n09:00:03 ALLOW SRC=192.168.50.12 DST=192.168.10.20 PROTO=TCP DPT=443\n09:00:15 ALLOW SRC=192.168.50.11 DST=192.168.10.53 PROTO=UDP DPT=53\n09:01:30 DENY  SRC=192.168.50.12 DST=192.168.10.5 PROTO=TCP DPT=445\n09:02:10 ALLOW SRC=192.168.50.11 DST=203.0.113.50 PROTO=TCP DPT=8443\n09:02:41 ALLOW SRC=192.168.50.12 DST=192.168.10.20 PROTO=TCP DPT=443",
+      },
+    ],
+    parts: [
+      {
+        id: "classify",
+        kind: "table",
+        lesson: 1,
+        prompt: "Classify each device for the inventory.",
+        columns: ["Device", "Group"],
+        rows: [
+          { id: "camera", label: "IP camera in the lobby", cells: [{ id: "camera", column: "Group" }] },
+          { id: "controller", label: "Building controller running heating and cooling", cells: [{ id: "controller", column: "Group" }] },
+          { id: "operator", label: "The screen an engineer uses to watch and adjust that controller", cells: [{ id: "operator", column: "Group" }] },
+          { id: "supervisory", label: "Software that supervises controllers across many sites", cells: [{ id: "supervisory", column: "Group" }] },
+        ],
+        options: [
+          { id: "iot", label: "IoT device" },
+          { id: "plc", label: "PLC or controller (OT)" },
+          { id: "hmi", label: "HMI" },
+          { id: "scada", label: "SCADA" },
+        ],
+        answer: { camera: "iot", controller: "plc", operator: "hmi", supervisory: "scada" },
+        explanation:
+          "Lesson 1: cameras are IoT devices. In industrial control systems the PLC runs the process, the HMI is the operator's screen and SCADA supervises many sites. Because the controller is OT, it needs extra care (lesson 5).",
+      },
+      {
+        id: "fields",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which details should the inventory record for every device? Choose all that apply.",
+        options: [
+          { id: "owner", label: "Owner and purpose" },
+          { id: "firmware", label: "Make, model and firmware version" },
+          { id: "addr", label: "IP address, MAC address and location" },
+          { id: "managed", label: "How the device is managed and updated" },
+          { id: "colour", label: "The colour of the case" },
+          { id: "invoice", label: "The installer's lunch order" },
+        ],
+        answer: ["owner", "firmware", "addr", "managed"],
+        explanation:
+          "Lesson 3: an asset inventory records what the device is, make, model and firmware, location, IP and MAC address, owner, purpose and how it is managed. Lesson 1's four questions (owner, what it talks to, credentials, updates) show why the owner and management details matter.",
+      },
+      {
+        id: "weaknesses",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which findings in the walk-round results are weaknesses to fix? Choose all that apply.",
+        options: [
+          { id: "telnet", label: "Telnet (port 23) open on both cameras" },
+          { id: "default", label: "Cameras still using the factory admin/admin login" },
+          { id: "snmp", label: "The printer answering SNMP with the community string public" },
+          { id: "eol", label: "A display whose vendor ended support in 2022" },
+          { id: "shared", label: "A shared installer password on the badge reader" },
+          { id: "https", label: "The badge reader offering HTTPS on port 443" },
+        ],
+        answer: ["telnet", "default", "snmp", "eol", "shared"],
+        explanation:
+          "Lesson 2: Telnet is unencrypted remote login, default and shared credentials are guessable from public manuals, SNMP with the community public is a default, and a product the vendor no longer supports will never get fixes (lesson 4's end-of-life point). HTTPS is the encrypted option, not a weakness.",
+      },
+      {
+        id: "fixes",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the right action for each finding.",
+        columns: ["Finding", "Action"],
+        rows: [
+          { id: "telnet", label: "Telnet open on the cameras", cells: [{ id: "telnet", column: "Action" }] },
+          { id: "creds", label: "Factory login on the cameras", cells: [{ id: "creds", column: "Action" }] },
+          { id: "upnp", label: "Router UPnP could open ports to these devices from the internet", cells: [{ id: "upnp", column: "Action" }] },
+          { id: "shared", label: "One installer password shared across devices", cells: [{ id: "shared", column: "Action" }] },
+        ],
+        options: [
+          { id: "off", label: "Disable the service, or restrict who can reach it" },
+          { id: "unique", label: "Change it at installation to a unique password kept in the password manager" },
+          { id: "upnpoff", label: "Disable UPnP and block inbound port forwards to the devices" },
+          { id: "leave", label: "Leave it because the device is only on the LAN" },
+        ],
+        answer: { telnet: "off", creds: "unique", upnp: "upnpoff", shared: "unique" },
+        explanation:
+          "Lesson 2: turn off or restrict unneeded services such as Telnet, change factory credentials at installation and store a unique password per device in a password manager, and disable UPnP and block inbound port forwards. \"Only on the LAN\" is the common mistake the lesson warns about.",
+      },
+      {
+        id: "acl",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The cameras move to VLAN 50 (192.168.50.0/24). Which access list for that VLAN follows default deny and keeps the cameras working? The recording server is 192.168.10.20; the internal network is 192.168.0.0/16.",
+        options: [
+          { id: "a", label: "permit ip 192.168.50.0 0.0.0.255 192.168.0.0 0.0.255.255, then permit ip any any" },
+          { id: "b", label: "deny ip 192.168.50.0 0.0.0.255 192.168.0.0 0.0.255.255 first, then permit tcp to host 192.168.10.20 eq 443" },
+          { id: "c", label: "permit tcp to host 192.168.10.20 eq 443; permit udp any eq 53 and eq 123; deny ip to 192.168.0.0 0.0.255.255; deny ip any any log" },
+          { id: "d", label: "No list, because a separate VLAN already blocks everything" },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 3: allow only what the cameras need (video to the recording server, plus DNS and NTP or they stop working), then deny the rest of the internal network and end with a logged deny. Rules are read in order, so a deny placed first blocks the recorder, and a VLAN with no list is the mistake of creating the segment but allowing everything.",
+      },
+      {
+        id: "log",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which lines in the firewall log are worth investigating? Choose all that apply.",
+        options: [
+          { id: "internet", label: "09:02:10: camera 192.168.50.11 connects to 203.0.113.50 on port 8443" },
+          { id: "smb", label: "09:01:30: camera 192.168.50.12 tries the file server 192.168.10.5 on port 445 (denied)" },
+          { id: "rec", label: "09:00:02: camera 192.168.50.11 sends video to the recorder on port 443" },
+          { id: "dns", label: "09:00:15: camera 192.168.50.11 asks the DNS server on port 53" },
+        ],
+        answer: ["internet", "smb"],
+        explanation:
+          "Lesson 4: a camera should talk to one recording server, so traffic to anywhere else is worth investigating. The attempt on the file server was denied by the segment, but a camera probing internal hosts is a sign of compromise, and the allowed internet connection shows the rules still let it out and need tightening.",
+      },
+      {
+        id: "update",
+        kind: "order",
+        lesson: 4,
+        prompt: "The vendor publishes a firmware fix for the cameras. Put the update process in order.",
+        items: [
+          { id: "window", label: "Schedule a maintenance window for the remaining cameras" },
+          { id: "download", label: "Download the firmware from the vendor's official site and check its published hash or signature" },
+          { id: "advisory", label: "Receive the vendor's security advisory and record each camera's current version" },
+          { id: "record", label: "Update the version and the next review date in the inventory" },
+          { id: "one", label: "Test the update on one camera, with a way to roll back" },
+        ],
+        answer: ["advisory", "download", "one", "window", "record"],
+        explanation:
+          "Lesson 4: subscribe to advisories and record versions, use only official firmware and check the hash or signature, test on one device with a rollback, then roll out in a maintenance window and keep the inventory current. Updating everything at once untested is a listed mistake.",
+      },
+      {
+        id: "controller",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Hannah asks you to include the building controller (192.168.1.90) in a quick scan. It controls heating and cooling for the whole building. What do you do?",
+        options: [
+          { id: "a", label: "Run the same Nmap scan as the other devices, since it is on the same network" },
+          { id: "b", label: "Do not scan it actively. Agree a plan with Facilities and the vendor, use passive monitoring of mirrored traffic, and record it from their documentation" },
+          { id: "c", label: "Reboot it first so the scan starts from a clean state" },
+          { id: "d", label: "Install an endpoint agent on it" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: in OT, safety and availability come first. An active scan can crash a controller that was not built to cope, so agree the plan with the plant owner and vendor and prefer passive monitoring. Controllers cannot run agents (lesson 1), and unplanned reboots are a listed mistake.",
+      },
+    ],
+  },
 ];

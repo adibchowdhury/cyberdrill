@@ -2192,7 +2192,7 @@
             "slug": "secure-the-office-iot-devices",
             "title": "Secure the Office IoT Devices",
             "scenario": "Cameras, printers and smart displays have appeared on the office network. Inventory them and reduce their risk.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
