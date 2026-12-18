@@ -1,7 +1,7 @@
 import type { Result } from "./commands";
 import { badFlag, fail, ok, parse } from "./commands";
 import { readDb } from "./accounts";
-import { blockedAt, groupsOfUser, inodeOf, linkCount, lookup, modeString, normalize, permits, resolve, size } from "./fs";
+import { blockedAt, groupsOfUser, hasNamed, inodeOf, linkCount, lookup, modeString, normalize, permits, resolve, size, umaskOf } from "./fs";
 import type { FsNode, MachineState } from "./types";
 
 /** chmod, chown, chgrp, stat, namei, getfacl and umask: how the lessons on permissions and ownership use them. */
@@ -134,6 +134,8 @@ export function runChmod(state: MachineState, args: string[]): Result {
       }
       const before = node.mode;
       node.mode = next;
+      // With named ACL entries the group digit is the mask.
+      if (node.type !== "link" && node.acl && hasNamed(node.acl)) node.acl.mask = (next >> 3) & 7;
       if (before !== next && (verbose || changes)) out += `mode of '${shown}' changed from ${verboseMode(before)} to ${verboseMode(next)}\n`;
       else if (verbose) out += `mode of '${shown}' retained as ${verboseMode(before)}\n`;
     }
@@ -366,37 +368,42 @@ function canEnter(state: MachineState, node: FsNode) {
   return permits(state, node, 1);
 }
 
-export function runGetfacl(state: MachineState, args: string[]): Result {
-  const { flags, operands } = parse(args);
-  const bad = badFlag("getfacl", flags, ["p", "absolute-names", "R", "recursive"]);
-  if (bad) return bad;
-  if (!operands.length) return fail("Usage: getfacl [-aceEsRLPtpndvh] file ...\n", 1);
-  let out = "";
-  let err = "";
-  let stripped = false;
-  for (const name of operands) {
-    const path = resolve(state, name);
-    const found = blockedAt(state, path) ? null : lookup(state, path);
-    if (!found) {
-      err += `getfacl: ${name}: ${blockedAt(state, path) ? "Permission denied" : "No such file or directory"}\n`;
-      continue;
-    }
-    const shown = flags.has("p") || flags.has("absolute-names") ? name : name.replace(/^\/+/, "");
-    if (shown !== name) stripped = true;
-    const bits = (shift: number) => `${found.node.mode & (4 << shift) ? "r" : "-"}${found.node.mode & (2 << shift) ? "w" : "-"}${found.node.mode & (1 << shift) ? "x" : "-"}`;
-    out += `# file: ${shown}\n# owner: ${found.node.owner}\n# group: ${found.node.group}\n`;
-    const flagsLine = `${found.node.mode & 0o4000 ? "s" : "-"}${found.node.mode & 0o2000 ? "s" : "-"}${found.node.mode & 0o1000 ? "t" : "-"}`;
-    if (flagsLine !== "---") out += `# flags: ${flagsLine}\n`;
-    out += `user::${bits(6)}\ngroup::${bits(3)}\nother::${bits(0)}\n\n`;
-  }
-  return { out, err: stripped ? `getfacl: Removing leading '/' from absolute path names\n${err}` : err, code: err ? 1 : 0 };
-}
+const symbolicMask = (mask: number) => {
+  const bits = (shift: number) => `${(mask >> shift) & 4 ? "" : "r"}${(mask >> shift) & 2 ? "" : "w"}${(mask >> shift) & 1 ? "" : "x"}`;
+  return `u=${bits(6)},g=${bits(3)},o=${bits(0)}`;
+};
 
-export function runUmask(args: string[]): Result {
+/** umask: shows or sets the shell's file creation mask, in octal or symbolic form. */
+export function runUmask(state: MachineState, args: string[]): Result {
   const { flags, operands } = parse(args);
   const bad = badFlag("umask", flags, ["S", "p"]);
   if (bad) return fail(`bash: umask: -${[...flags][0]}: invalid option\numask: usage: umask [-p] [-S] [mode]\n`, 2);
-  if (operands.length) return fail("bash: umask: changing the mask is not supported in this simulator\n", 1);
-  if (flags.has("S")) return ok("u=rwx,g=rx,o=rx\n");
-  return ok(flags.has("p") ? "umask 0022\n" : "0022\n");
+  const current = umaskOf(state);
+  if (operands.length) {
+    const text = operands[0];
+    if (/^[0-9]+$/.test(text)) {
+      if (!/^[0-7]+$/.test(text) || Number.parseInt(text, 8) > 0o777) return fail(`bash: umask: ${text}: octal number out of range\n`, 1);
+      state.umask = Number.parseInt(text, 8);
+      return ok();
+    }
+    // Symbolic modes name the permissions that stay, so they work on the inverse of the mask.
+    let perms = ~current & 0o777;
+    for (const clause of text.split(",")) {
+      const match = /^([ugoa]*)([-+=])([rwx]*)$/.exec(clause);
+      if (!match) return fail(`bash: umask: ${text}: ${/[-+=]/.test(clause) ? "invalid symbolic mode character" : "invalid symbolic mode operator"}\n`, 1);
+      const classes = match[1] === "" || match[1].includes("a") ? ["u", "g", "o"] : [...new Set(match[1].split(""))];
+      const bits = (match[3].includes("r") ? 4 : 0) | (match[3].includes("w") ? 2 : 0) | (match[3].includes("x") ? 1 : 0);
+      for (const cls of classes) {
+        const shift = cls === "u" ? 6 : cls === "g" ? 3 : 0;
+        if (match[2] === "+") perms |= bits << shift;
+        else if (match[2] === "-") perms &= ~(bits << shift);
+        else perms = (perms & ~(7 << shift)) | (bits << shift);
+      }
+    }
+    state.umask = ~perms & 0o777;
+    return ok();
+  }
+  if (flags.has("S")) return ok(`${flags.has("p") ? "umask -S " : ""}${symbolicMask(current)}\n`);
+  const octal = current.toString(8).padStart(4, "0");
+  return ok(flags.has("p") ? `umask ${octal}\n` : `${octal}\n`);
 }

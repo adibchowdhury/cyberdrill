@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { checkoutBody, checkoutOpenFor, isStripeCheckoutUrl, isStripePortalUrl, parsePlan, portalBody, priceIdFor, sameOrigin } from "../billing/checkout";
 import { blockedBySubscription, confirmationMatches, deletionDecision } from "../account/delete";
+import { accessEndDate, cancellationAction, cancellationEmail, emailConfig } from "../billing/cancellation";
 import { canOpen } from "../access-rules";
 import { planDetail } from "../billing/plan";
 import { isProStatus, shouldReplace, subscriptionIdFromEvent, subscriptionRow, verifyStripeSignature } from "../billing/webhook";
@@ -128,6 +129,24 @@ check("plan card: failed payment asks to update the card", planDetail(true, acct
 check("plan card: ended subscription reads as free", planDetail(false, acct("canceled")).startsWith("Phase 1 of every path is free"));
 check("plan card: allow-listed account", planDetail(true, null) === "Pro access is turned on for this account.");
 check("plan card: bad date is ignored", planDetail(true, acct("active", { currentPeriodEnd: "nonsense" })) === "Renews automatically until you cancel.");
+
+const live = { status: "active", cancel_at_period_end: false };
+const ending = { status: "active", cancel_at_period_end: true };
+check("cancel: first cancellation is claimed", cancellationAction(ending, null) === "claim");
+check("cancel: ended subscription is claimed", cancellationAction({ status: "canceled", cancel_at_period_end: false }, null) === "claim");
+check("cancel: sent once, later events do nothing", cancellationAction(ending, "2026-12-17T00:00:00Z") === "none");
+check("cancel: ending after the period end does not send again", cancellationAction({ status: "canceled", cancel_at_period_end: false }, "2026-12-17T00:00:00Z") === "none");
+check("cancel: live subscription sends nothing", cancellationAction(live, null) === "none");
+check("cancel: keeping Pro clears the mark", cancellationAction(live, "2026-12-17T00:00:00Z") === "clear");
+check("cancel: date is formatted", accessEndDate("2027-01-05T10:00:00Z") === "January 5, 2027");
+check("cancel: bad date is ignored", accessEndDate("nonsense") === null && accessEndDate(null) === null);
+const mail = cancellationEmail({ status: "active", current_period_end: "2099-01-05T10:00:00Z" });
+check("cancel: email names the end date", mail.text.includes("January 5, 2099") && mail.text.includes("itlabs.support@gmail.com"));
+check("cancel: email has no marketing links", !/https?:\/\//.test(mail.text));
+check("cancel: ended email says so", cancellationEmail({ status: "canceled", current_period_end: "2020-01-05T10:00:00Z" }).text.includes("has ended"));
+check("email is off without settings", emailConfig({}) === null && emailConfig({ RESEND_API_KEY: "k" }) === null && emailConfig({ EMAIL_FROM: "a@b.c" }) === null);
+check("email is on with both", emailConfig({ RESEND_API_KEY: " k ", EMAIL_FROM: "CyberDrill <a@b.c>" })?.apiKey === "k");
+check("email refuses header injection", emailConfig({ RESEND_API_KEY: "k", EMAIL_FROM: "a@b.c\nBcc: x@y.z" }) === null);
 
 if (failed) process.exit(1);
 console.log(`billing: ${count} cases passed`);

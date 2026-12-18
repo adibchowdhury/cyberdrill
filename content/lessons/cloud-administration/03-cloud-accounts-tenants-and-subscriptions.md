@@ -188,3 +188,51 @@ aws iam create-account-alias --account-alias example-company-prod
 - **Global Administrator**: the highest-privilege role in Microsoft Entra ID.
 - **Emergency access account**: a protected account kept for when normal sign-in fails.
 - **Security defaults**: a Microsoft baseline of identity protections.
+
+## Lesson 6: Subscription limits and quotas
+
+Every Azure subscription and AWS account has limits on how much of each service it can use. You will hit one on the day a project needs ten more virtual machines, so learn where the limits are and how to ask for more before that day arrives.
+
+### Key ideas
+- A **quota** (also called a service limit) caps how many of a resource a subscription or account may create, such as virtual CPU cores, public IP addresses or storage accounts.
+- Limits protect you from runaway bills and protect the provider from sudden demand. A new subscription or account usually starts with low defaults.
+- Most limits apply **per region**. Having room in one region does not give you room in another.
+- Some quotas are **adjustable**: you request an increase and the provider approves it, often within minutes for small changes. Others are **hard limits** that no request can raise, and the answer is to design around them, for example by adding another subscription or account (see lesson 4).
+- Azure counts virtual CPUs in the Compute quotas for each region, with a total regional limit plus a limit for each VM family. Check both.
+- AWS manages limits through **Service Quotas**, one place to view and request increases for most services. EC2 vCPU limits are grouped by instance family type.
+- Quotas are not the same as spending. A high quota does not cost anything until you create resources, but it does allow a mistake or an attacker to create a lot of them. Do not raise a quota far beyond what you need.
+
+### In practice
+- A team plans to deploy 40 virtual machines at once. The deployment fails with a quota error. The administrator looks at current usage against the limit and files an increase request before retrying.
+- Show Azure vCPU usage against the limit for a region:
+
+```bash
+az vm list-usage --location eastus --output table
+```
+
+- In the Azure portal, search for **Quotas**, choose **Compute**, pick the subscription and region, and request a new limit for the VM family. Small increases are often approved automatically; large ones may open a support case.
+- List AWS EC2 quotas for the current Region, then request an increase:
+
+```bash
+aws service-quotas list-service-quotas --service-code ec2 \
+  --query "Quotas[?contains(QuotaName,'Running On-Demand Standard')].[QuotaName,QuotaCode,Value]" \
+  --output table
+
+aws service-quotas request-service-quota-increase \
+  --service-code ec2 --quota-code <quota-code> --desired-value 256
+```
+
+- Check quotas as part of planning a launch, not during the launch. An increase request is not always instant, especially for GPU or very large VM sizes.
+
+### Common mistakes
+- Finding out about a quota when a production deployment fails at the worst moment.
+- Checking the limit in one region and deploying in another.
+- Requesting an enormous increase "just in case". Ask for what the plan needs, with some headroom.
+- Treating a hard limit as something support can change, instead of redesigning across more subscriptions or accounts.
+
+### Key terms
+- **Quota**: the maximum number of a resource a subscription or account may use.
+- **Adjustable limit**: a quota you can ask the provider to raise.
+- **Hard limit**: a fixed maximum that cannot be raised.
+- **Service Quotas**: the AWS service for viewing and requesting quota increases.
+- **vCPU quota**: the cap on virtual CPU cores you can run in a region.
