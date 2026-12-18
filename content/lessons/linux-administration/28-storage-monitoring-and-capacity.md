@@ -239,3 +239,83 @@ iostat -x 5 12
 - **Time to full**: the estimated days until space runs out.
 - **Utilisation**: the share of time a disk is busy.
 - **iostat**: a tool that reports device input and output statistics.
+
+## Lesson 6: SMART and NVMe health and predicting failure
+
+Free space tells you how full a disk is. SMART data tells you how healthy the disk itself is, so you can replace a drive before it fails.
+
+### Key ideas
+- **SMART** (Self-Monitoring, Analysis and Reporting Technology) is built into SATA and SAS drives. NVMe drives report a similar **health log** through their own interface.
+- The `smartmontools` package provides `smartctl` for reading the data and `smartd` for watching it in the background.
+- The overall health result (`PASSED` or `FAILED`) is a blunt signal. Many drives report `PASSED` while individual attributes are already getting worse, so read the attributes too.
+- On SATA drives, useful attributes include `Reallocated_Sector_Ct`, `Current_Pending_Sector` and `Offline_Uncorrectable` (damaged sectors) and `UDMA_CRC_Error_Count` (often a cable fault, not a dying disk). A rising count matters more than a single reading.
+- On NVMe drives, watch `critical_warning`, `percentage_used` (the share of rated endurance consumed), `available_spare` and `media_errors`.
+- SMART predicts some failures, not all. A drive can fail suddenly with clean data, so SMART supports backups and redundancy and never replaces them.
+- Behind a hardware RAID controller, `smartctl` may need a device type option (for example `-d megaraid,N`) to see the physical disks. Check the controller's documentation.
+- Trend the numbers. Record the attributes on a schedule, as you did with `df`, and alert on change.
+
+### In practice
+- Install the tools (the package is called `smartmontools` on both Debian-family and RHEL-family systems):
+
+```bash
+sudo apt install smartmontools
+sudo dnf install smartmontools
+```
+
+- Show the health summary and the full report for a SATA disk:
+
+```bash
+sudo smartctl -H /dev/sda
+sudo smartctl -a /dev/sda
+```
+
+- Start a short self-test, then read the result a few minutes later:
+
+```bash
+sudo smartctl -t short /dev/sda
+sudo smartctl -l selftest /dev/sda
+```
+
+- Read the health log of an NVMe drive (`nvme-cli` provides the second form):
+
+```bash
+sudo smartctl -a /dev/nvme0
+sudo nvme smart-log /dev/nvme0
+```
+
+- Pick out the attributes that matter on a SATA disk:
+
+```bash
+sudo smartctl -A /dev/sda | grep -E 'Reallocated|Pending|Uncorrectable|CRC'
+```
+
+- Let `smartd` watch every disk and mail root when something changes. A line like this in `/etc/smartd.conf` does it (the service is named `smartd` or `smartmontools`, depending on the distribution):
+
+```bash
+DEVICESCAN -a -m root
+```
+
+- Cross-check with the kernel log. Repeated I/O errors there, together with growing SMART counters, are a strong reason to replace the disk:
+
+```bash
+sudo dmesg | grep -i -E 'I/O error|ata[0-9]+.*error|nvme.*error'
+```
+
+- When a disk looks bad, make sure a good backup exists first. Then replace the disk through your RAID or LVM process rather than waiting for it to die.
+
+### Common mistakes
+- Trusting `PASSED` and never reading the attributes.
+- Treating one raw attribute value as meaningful without checking how it changes over time. Raw values are vendor-specific.
+- Replacing a disk because of a CRC error count when a loose or faulty cable is the more likely cause.
+- Running `smartctl` against a disk behind a RAID controller without the right device type and then assuming there is no data.
+- Running a long self-test during peak load on a busy server.
+- Assuming SMART will warn before every failure and skipping backups.
+
+### Key terms
+- **SMART**: a drive's built-in self-monitoring and reporting system.
+- **smartctl**: the command that reads SMART data and runs self-tests.
+- **smartd**: the daemon that watches SMART data and sends alerts.
+- **Reallocated sector**: a bad sector the drive has replaced with a spare one.
+- **Pending sector**: a sector the drive could not read and has not yet remapped.
+- **percentage_used**: an NVMe field showing how much of the drive's rated endurance has been consumed.
+- **Self-test**: a check the drive runs on itself, short or extended.
