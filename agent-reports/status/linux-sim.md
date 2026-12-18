@@ -1,6 +1,7 @@
-# [linux-sim] working
-started: 2026-12-18T11:15:22Z
-updated: 2026-12-18T11:15:22Z
-task: Sprint: rebase conflicting diagram PRs #869 #870 #871 #905 #906 (L-D02 D04 D06 D08 D12)
+# [linux-sim] finished
+started: 2026-12-18T11:17:34Z
+updated: 2026-12-18T11:17:34Z
+finished: 2026-12-18T11:17:34Z
+task: Sprint: rebased #869, #870, #871
 
-- 2026-12-18T11:15:22Z All lesson items done; only conflicts to fix
+- 2026-12-18T11:17:34Z Rebased L-D02, L-D04, L-D06 onto main (registry conflicts); lint and test:diagrams pass. #905 and #906 still conflict and fail CI at 375px; next run.
