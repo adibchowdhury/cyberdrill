@@ -289,3 +289,120 @@ Start-VMFailover -VMName "HQ-APP02" -AsTest
 - **Replication frequency**: how often changes are sent.
 - **Test / planned / unplanned failover**: the three ways to start the replica.
 - **Recovery point**: a saved version of the replica that can be started.
+
+## Lesson 6: Live Migration and Storage Live Migration
+
+**Live Migration** moves a running VM from one Hyper-V host to another with no loss of service: users and connections stay up while the VM's memory and state are copied across, then the VM runs on the new host. **Storage Live Migration** moves the VM's files (disks, configuration) to a different storage location while the VM keeps running. Together they let you patch a host, rebalance load or replace storage without scheduling downtime.
+
+### Key ideas
+- Live Migration copies the VM's memory to the destination in rounds while the VM keeps running, copies the pages that changed during each round, then pauses the VM for a very short moment to send the last changes and starts it on the destination.
+- In a **failover cluster**, the VM's files sit on shared storage that both hosts can see, so only memory and state move. This is the fastest and most common setup.
+- **Shared-nothing Live Migration** moves a VM between hosts that share no storage (including standalone hosts): memory and the VM's files are both copied. It takes longer and uses much more bandwidth.
+- **Storage Live Migration** moves files on one host, for example from a full volume to a new one, with no change of host.
+- Before you start, the hosts need: the same processor manufacturer (Intel to Intel, AMD to AMD), matching virtual switch names for the VM's network adapters, and enough free memory on the destination. If processor generations differ, turn on **processor compatibility** for the VM (while it is off) so it can move to an older host.
+- Live Migration must be **enabled** on both hosts and uses an **authentication protocol**. **Kerberos** is the better choice for domain hosts, but it needs constrained delegation set up in Active Directory for each host if you start a move from another computer. **CredSSP** needs no delegation but requires you to be signed in to the source host when you start the move.
+- The **performance option** decides how memory is sent: **TCP/IP** (simple), **compression** (default; uses spare processor time to reduce traffic) or **SMB** (can use RDMA and multiple network cards for speed).
+- Use a dedicated, fast, private network for migration traffic. A live migration crosses the network unencrypted unless you use SMB with encryption or IPsec, so do not send it over a shared or untrusted network.
+- A host moves only a few VMs at once (two by default). More at once means more bandwidth and slower moves.
+
+### In practice
+- Enable Live Migration on both hosts, choose Kerberos and compression, and add the migration network:
+
+```powershell
+Enable-VMMigration
+Set-VMHost -VirtualMachineMigrationAuthenticationType Kerberos
+Set-VMHost -VirtualMachineMigrationPerformanceOption Compression
+Add-VMMigrationNetwork 10.0.50.11
+```
+
+- Move a running VM and its files to another host (shared-nothing):
+
+```powershell
+Move-VM -Name "HQ-APP02" -DestinationHost "HV-HOST02" -IncludeStorage -DestinationStoragePath "D:\VMs\HQ-APP02"
+```
+
+- Move only the VM's storage on the same host:
+
+```powershell
+Move-VMStorage -VMName "HQ-APP02" -DestinationStoragePath "E:\VMs\HQ-APP02"
+```
+
+- In a cluster, move a VM with the cluster so it stays highly available: `Move-ClusterVirtualMachineRole -Name "HQ-APP02" -Node "HV-HOST02" -MigrationType Live`.
+- Allow a VM to move to an older processor (the VM must be off):
+
+```powershell
+Set-VMProcessor -VMName "HQ-APP02" -CompatibilityForMigrationEnabled $true
+```
+
+- If a move fails, read the error first: a missing switch on the destination, an authentication or delegation error, too little memory or a processor difference are the usual causes. The Hyper-V event logs (**Hyper-V-VMMS** and **Hyper-V-Worker**) give details.
+
+### Common mistakes
+- Moving VMs over a shared production network, which slows users and exposes VM memory on the wire.
+- Different virtual switch names on the two hosts, so the VM arrives with no network.
+- Choosing Kerberos but never configuring constrained delegation, and then getting authentication errors.
+- Forgetting processor compatibility when hosts have different generations.
+- Treating Live Migration as a disaster recovery tool. Both hosts must be running; use Hyper-V Replica or backup for a failed host.
+
+### Key terms
+- **Live Migration**: moving a running VM to another host with no loss of service.
+- **Shared-nothing Live Migration**: a live move between hosts that do not share storage.
+- **Storage Live Migration**: moving a running VM's files to another location.
+- **Processor compatibility**: a VM setting that lets it move between different processor generations.
+- **Constrained delegation**: an Active Directory setting that lets one host act for you on another, needed for Kerberos moves.
+- **Performance option**: how migration traffic is sent (TCP/IP, compression or SMB).
+
+## Lesson 7: Guarded fabric and shielded VMs
+
+A normal Hyper-V host administrator can open any VM's console, attach its disk or export it. That is a risk when VMs run on infrastructure managed by other people (a hosting provider, a large IT team, a compromised administrator account). A **guarded fabric** protects VMs from the people who run the hosts, by letting a VM start only on a host that has proved it is trustworthy, and by encrypting the VM so that even a copied disk file is useless.
+
+### Key ideas
+- A guarded fabric has three parts: the **Host Guardian Service (HGS)**, one or more **guarded hosts** (Hyper-V hosts that have passed a health check), and **shielded VMs** that run on them.
+- HGS is usually a small, separate cluster, kept in its own secured area and domain, and managed by a few trusted people. It does two jobs: **attestation** (is this host healthy and approved?) and **key protection** (release the keys a shielded VM needs, but only to an approved host).
+- **TPM-trusted attestation** checks each host's TPM measurements: the host must have a TPM 2.0, Secure Boot and a known-good configuration and code integrity policy. **Host key attestation** is a simpler option that only checks that the host holds an approved key and suits hosts without the full TPM setup. An older, weaker mode that trusted membership of an Active Directory group is deprecated.
+- A **shielded VM** is a Generation 2 VM with a virtual TPM, whose disk is encrypted with BitLocker. Its keys are protected by HGS, so a host that fails attestation cannot start it, and a stolen copy of its files cannot be read.
+- A shielded VM also blocks the host administrator from the VM's console, PowerShell Direct and other ways in. Remote Desktop and PowerShell remoting inside the guest still work, because those depend on the guest's own accounts.
+- A VM is created for shielding from a **template disk** (signed, so the tenant knows what they received) and a **shielding data file** (a `.pdk` file) that holds the owner's secrets, such as the administrator password and the certificates the VM may use. Only the owner who made the file can read it.
+- An **encryption supported** VM uses the same encryption but still allows console access, a middle step for environments that need the encryption without full lockout.
+- Shielded VMs support Live Migration between guarded hosts, but only to hosts that pass attestation.
+- Guarded fabric does not fix a poorly secured guest. Patching, accounts and firewalls inside the VM still matter.
+
+### In practice
+- Install the feature on a Hyper-V host so it can be a guarded host:
+
+```powershell
+Install-WindowsFeature HostGuardian
+```
+
+- Point the host at the HGS cluster (URLs are examples):
+
+```powershell
+Set-HgsClientConfiguration -KeyProtectionServerUrl "http://hgs.corp.example/KeyProtection" -AttestationServerUrl "http://hgs.corp.example/Attestation"
+Get-HgsClientConfiguration
+```
+
+`Get-HgsClientConfiguration` shows whether the host passed attestation (`IsHostGuarded` reads `True`).
+
+- Check which VMs are Generation 2, since only those can be shielded:
+
+```powershell
+Get-VM | Select-Object Name, Generation
+```
+
+- To make a shielded VM, create the shielding data file and a signed template disk with the shielded VM tools (the **Shielding Data File Wizard** in Remote Server Administration Tools), then deploy from the template, usually through System Center Virtual Machine Manager or another orchestrator.
+- If a shielded VM will not start, check the host's attestation status first, then the HGS event logs, then whether the VM's key protector matches the HGS the host is pointed at.
+- Plan HGS recovery before you need it: back up its keys and certificates and keep them offline. If they are lost, the shielded VMs cannot be started.
+
+### Common mistakes
+- Putting HGS in the same domain and under the same administrators it is meant to protect against.
+- Losing the HGS keys and certificates, and with them every shielded VM.
+- Expecting a shielded VM to be usable from Hyper-V Manager console afterwards.
+- Using Generation 1 VMs, which cannot be shielded.
+- Assuming shielding replaces security inside the guest.
+
+### Key terms
+- **Guarded fabric**: Hyper-V hosts, HGS and shielded VMs working together.
+- **Host Guardian Service (HGS)**: the service that attests hosts and releases keys to approved ones.
+- **Guarded host**: a Hyper-V host that has passed attestation.
+- **Attestation**: the check that proves a host is healthy and approved.
+- **Shielded VM**: an encrypted Generation 2 VM whose keys are protected by HGS.
+- **Shielding data file**: a `.pdk` file holding the owner's secrets for a shielded VM.
