@@ -255,3 +255,81 @@ output "vnet_id" {
 - **Terraform Registry**: the public catalog of providers and modules.
 - **Output**: a value a module or configuration returns.
 - **`moved` block**: a declaration that a resource was renamed, so it is not recreated.
+
+## Lesson 6: Remote state, importing resources and the AzAPI provider
+
+Real teams share state, adopt resources that already exist and sometimes need a feature the main provider does not have yet. This lesson covers all three.
+
+### Key ideas
+- **Local state** is a file on one laptop. It cannot be shared, is easy to lose and may contain secrets in plain text. For anything beyond a lab, use a **remote backend**.
+- On Azure the usual backend is the `azurerm` backend, which stores the state file as a blob in a storage account container. On AWS it is the `s3` backend. Both support **state locking**, so two people cannot apply at the same moment. The `azurerm` backend locks with a blob lease.
+- Create the backend storage **outside** the configuration that uses it, with a script or a small separate configuration. Terraform cannot store its state in a place it has not yet created.
+- Protect the state account: restrict who can read it (state can hold secrets), turn on blob versioning so you can recover an earlier state, and prefer Microsoft Entra ID authentication over storage account keys.
+- Use one state file per environment and per area (for example `network/prod` and `apps/prod`), so one mistake has a small blast radius. Configurations can read another state's outputs with the `terraform_remote_state` data source.
+- **Importing** brings a resource that already exists into state so Terraform can manage it. You need the resource's full ID and a matching `resource` block in your code.
+- From Terraform 1.5, an **`import` block** records the import in code, so it is reviewed in a pull request and shown in `terraform plan`. The older `terraform import` command still works but changes state immediately and leaves no trace in code.
+- Terraform can draft the resource block for you with `terraform plan -generate-config-out=generated.tf`. Treat the result as a starting point: read it, remove read-only and default values, and make the plan show no changes before you apply.
+- The **AzAPI provider** (`azure/azapi`) calls the Azure Resource Manager API directly. Use it for a brand-new service or property the `azurerm` provider does not support yet, and keep `azurerm` for everything else. It can also change a property on a resource that another Terraform resource created.
+
+### In practice
+- Configure the remote backend. The names here are examples:
+
+```hcl
+terraform {
+  backend "azurerm" {
+    resource_group_name  = "rg-tfstate"
+    storage_account_name = "sttfstateprod001"
+    container_name       = "tfstate"
+    key                  = "network/prod.tfstate"
+    use_azuread_auth     = true
+  }
+}
+```
+
+- Run `terraform init` and it offers to copy any existing local state to the new backend. Answer yes, then confirm with `terraform state list`.
+- Import an existing resource group with an `import` block, then plan:
+
+```hcl
+import {
+  to = azurerm_resource_group.legacy
+  id = "/subscriptions/<sub-id>/resourceGroups/rg-legacy"
+}
+
+resource "azurerm_resource_group" "legacy" {
+  name     = "rg-legacy"
+  location = "uksouth"
+}
+```
+
+```bash
+terraform plan
+terraform apply
+```
+
+- If the plan wants to change tags or other settings, update the code until the plan shows no changes. Only then is the resource truly under management. After the import is applied, you can remove the `import` block.
+- A resource through AzAPI, written against an Azure Resource Manager resource type and API version:
+
+```hcl
+resource "azapi_resource" "example" {
+  type      = "Microsoft.Resources/resourceGroups@2024-03-01"
+  name      = "rg-azapi-demo"
+  parent_id = "/subscriptions/<sub-id>"
+  location  = "uksouth"
+}
+```
+
+- The AzAPI schema changed between its major versions (for example, how `body` is written), so pin the provider version and read the docs for that version.
+
+### Common mistakes
+- Committing a `.tfstate` file or its backup to Git. Add them to `.gitignore`.
+- Giving the whole team the storage account key instead of Entra ID access scoped to the state container.
+- Using `-lock=false` to get past a lock error, instead of finding out who holds the lock.
+- Importing a resource and applying without checking the plan, so Terraform "fixes" it to match incomplete code.
+- Using AzAPI for resources `azurerm` already supports, and losing its validation and readable plans.
+
+### Key terms
+- **Remote backend**: shared storage for the state file, such as an Azure blob container or an S3 bucket.
+- **State locking**: stopping two runs from changing the same state at once.
+- **`import` block**: code that tells Terraform to adopt an existing resource into state.
+- **`terraform_remote_state`**: a data source that reads outputs from another configuration's state.
+- **AzAPI provider**: a Terraform provider that calls Azure Resource Manager APIs directly.
