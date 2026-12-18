@@ -288,3 +288,65 @@ ps -o pid,ni,cmd -p 4321
 - **Scheduler**: the kernel component that decides which process uses the CPU next.
 - **ionice**: sets a process's disk I/O priority.
 - **Contention**: competition between processes for a limited resource, such as CPU.
+
+## Lesson 6: Process states D and Z and reading /proc/<pid>/status
+
+Lesson 1 named the `D` and `Z` states. Here you learn to tell them apart in practice, find out what a stuck process is waiting for, and decide what can actually be fixed.
+
+### Key ideas
+- **`D` is uninterruptible sleep.** The process is waiting inside the kernel, usually for disk, network storage such as NFS, or a device, and it will not react to signals until the wait ends. That includes `SIGKILL`, so `kill -9` appears to do nothing. The fix is to restore what it waits for, not to send more signals.
+- **A few `D` processes for a moment are normal.** Disk reads put processes in `D` briefly. Worry when the same PIDs stay in `D` for minutes, or when many pile up. A pile of `D` processes also raises the load average even though the CPUs may be idle, because Linux counts them as load.
+- **`Z` is a zombie.** The process has exited, but its parent has not called `wait()` to collect the exit status, so a tiny entry stays in the process table. It holds no memory or CPU. It does hold a PID, so thousands of them can exhaust the PID table.
+- **You cannot kill a zombie, so look at the parent.** Find it with `ps -o ppid= -p <PID>`. Signalling the parent with `SIGCHLD` sometimes prompts it to collect its children. If the parent is buggy, restart it. When a parent exits, `systemd` (PID 1) adopts its zombies and reaps them. Inside containers, an application running as PID 1 that never reaps children is a common cause; a small init process such as the one that Docker's `--init` flag adds fixes this.
+- **`/proc/<pid>/status` is a readable summary of one process.** Useful fields: `Name`, `State` (for example `D (disk sleep)` or `Z (zombie)`), `Pid`, `PPid`, `Uid`, `Threads`, `VmRSS` (memory in RAM) and the counters `voluntary_ctxt_switches` and `nonvoluntary_ctxt_switches`.
+- **Other `/proc/<pid>/` files show what a process is doing.** `wchan` names the kernel function it is sleeping in. `cmdline` is its full command line. `fd/` lists its open files, which shows which mount or file it may be stuck on. `stack` shows the kernel call stack but is readable only by root, and may be unavailable on some systems. `cat /proc/<pid>/stack` on a `D` process often points at NFS or a block device.
+- **The `STAT` column in `ps` uses letters.** A first letter is the state; extra characters add detail, such as `s` (session leader), `+` (foreground) and `<` (high priority). `ps` and `top` read the same `/proc` data.
+- **Rebooting is the last resort for a hard-stuck `D` process.** An NFS mount mounted `hard` will wait forever for an unreachable server by design. Restoring the network or server fixes it. Unmounting with `umount -f` or `-l` may help, with the risk of data loss, so only do that once you understand the mount.
+
+### In practice
+- List processes in `D` or `Z` state, with their parent and what they wait on:
+
+```bash
+ps -eo pid,ppid,stat,wchan:20,cmd | awk '$3 ~ /^[DZ]/'
+```
+
+- Read the summary of one process:
+
+```bash
+grep -E '^(Name|State|Pid|PPid|Uid|Threads|VmRSS)' /proc/4321/status
+```
+
+- See what a stuck process has open and where it sleeps:
+
+```bash
+sudo ls -l /proc/4321/fd
+cat /proc/4321/wchan; echo
+sudo cat /proc/4321/stack
+```
+
+- Find who owns a zombie and check whether the parent is alive:
+
+```bash
+ps -o pid,ppid,stat,cmd -p 5555
+ps -o pid,stat,cmd -p "$(ps -o ppid= -p 5555)"
+```
+
+- Count zombies, then check whether the number keeps growing:
+
+```bash
+ps -eo stat | grep -c '^Z'
+```
+
+### Common mistakes
+- Running `kill -9` again and again on a `D` process. The signal waits until the kernel wait ends, so check storage and network instead.
+- Trying to kill a zombie. It is already dead. Deal with the parent.
+- Treating a high load average as proof of a CPU problem without checking for `D` processes.
+- Forcing an unmount of a network share without understanding the data risk.
+- Reading `/proc/<pid>/stack` as a normal user and concluding there is nothing there. It needs root.
+
+### Key terms
+- **Uninterruptible sleep (D)**: a kernel wait that ignores signals until it completes.
+- **Zombie (Z)**: a finished process whose exit status has not been collected by its parent.
+- **Reaping**: a parent collecting a child's exit status with `wait()`, which removes the zombie.
+- **/proc**: a virtual filesystem where the kernel exposes process and system information.
+- **wchan**: the kernel function a sleeping process is waiting in.
