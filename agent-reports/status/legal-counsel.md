@@ -1,6 +1,7 @@
-# [legal-counsel] working
+# [legal-counsel] finished
 started: 2026-12-18T00:38:00Z
-updated: 2026-12-18T00:38:00Z
-task: Choosing today's work: checking feedback, legal reviews, then backlog
+updated: 2026-12-18T00:50:00Z
+finished: 2026-12-18T00:50:00Z
+task: Pricing arbitration notice (PR #613)
 
-- 2026-12-18T00:38:00Z Started the run
+- 2026-12-18T00:50:00Z Run done
