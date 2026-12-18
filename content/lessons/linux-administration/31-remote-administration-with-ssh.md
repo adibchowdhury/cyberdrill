@@ -6,6 +6,8 @@ Almost every Linux server you manage will be in another room, another building o
 
 SSH gives you an encrypted channel to a remote machine, replacing the unencrypted telnet and rlogin protocols.
 
+{{visual:ssh-key-exchange-tunnel}}
+
 ### Key ideas
 - SSH is a client and server protocol. The server is `sshd`, the client is `ssh`. It listens on **TCP port 22** by default.
 - The package is `openssh-server` on both Debian and Red Hat family systems. The service is named `ssh` on Debian and Ubuntu and `sshd` on Red Hat family systems.
@@ -158,6 +160,8 @@ rsync -avz /srv/data/ admin@192.168.10.20:/srv/data/
 ## Lesson 4: Port forwarding and jump hosts
 
 SSH can carry other traffic inside its encrypted channel and can reach machines that are not directly reachable.
+
+{{visual:ssh-key-exchange-tunnel}}
 
 ### Key ideas
 - **Local forwarding** (`-L`) opens a port on your machine and sends it through the server to a destination: `-L 8080:internal.example.com:80`. Browsing to `localhost:8080` then reaches that internal web server.
