@@ -14,9 +14,10 @@ import { installAndMaintainTheWebStack } from "./install-and-maintain-the-web-st
 import { delegateLimitedAdminRightsToSupportStaff } from "./delegate-limited-admin-rights-to-support-staff";
 import { stopARunawayProcess } from "./stop-a-runaway-process";
 import { runAnInternalAppAsAService } from "./run-an-internal-app-as-a-service";
+import { automateANightlyCleanupAndReport } from "./automate-a-nightly-cleanup-and-report";
 import type { LinuxProject } from "./types";
 
-export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth];
+export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport];
 
 export function findLinuxProject(path: string, module: string, project: string) {
   if (path !== "linux-administration") return null;

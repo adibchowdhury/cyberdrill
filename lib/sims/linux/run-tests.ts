@@ -2630,5 +2630,154 @@ test("log project: the common mistakes do not count", () => {
   assert.equal(jrStatus(run(["sudo rm /var/log/myapp/debug.log"], jrRule(base)).state)[5], false);
 });
 
+const schedProject = findLinuxProject("linux-administration", "scheduling-tasks", "automate-a-nightly-cleanup-and-report");
+const schedStart = () => startingMachine(schedProject);
+const schedStatus = (state: MachineState) => schedProject!.tasks.map((task) => task.check(state));
+const CRON_LINE = "30 2 * * * /usr/bin/find /var/tmp -type f -mtime +7 -delete >> /home/student/logs/cleanup.log 2>&1";
+
+/** Types text into the open editor, as a learner would, then saves with Ctrl+O and exits with Ctrl+X. */
+function typeInEditor(state: MachineState, text: string): MachineState {
+  let next = state;
+  for (const ch of text) next = pressKey(next, ch === "\n" ? "Enter" : ch);
+  next = pressKey(next, "C-o");
+  next = pressKey(next, "Enter");
+  return pressKey(next, "C-x");
+}
+
+test("df, env and absolute program paths behave like the real tools", () => {
+  assert.equal(out("df -h /"), "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda2        40G   14G   26G  36% /\n");
+  assert.equal(out("df -h /nope"), "df: /nope: No such file or directory\n");
+  assert.equal(out("/usr/bin/echo hi"), "hi\n", "echo also exists as a program");
+  assert.equal(out("/usr/bin/whoami"), "student\n");
+  assert.equal(out("/etc/hostname"), "bash: /etc/hostname: Permission denied\n");
+  assert.equal(out("/nope"), "bash: /nope: No such file or directory\n");
+  assert.equal(out("env -i /usr/bin/printenv PATH"), "", "env -i starts with nothing");
+  assert.equal(out("env FOO=bar /usr/bin/printenv FOO"), "bar\n");
+  assert.equal(out("env -i sh -c 'nothing-here'"), "sh: 1: nothing-here: not found\n");
+});
+
+test("find -delete removes matches, deepest first, and reports what it cannot delete", () => {
+  const state = run(["mkdir -p ~/tree/sub", "touch ~/tree/a ~/tree/sub/b"]).state;
+  assert.equal(out("find ~/tree -delete && ls ~", state).includes("tree"), false);
+  assert.equal(out("find ~/tree -name b -delete; ls ~/tree/sub", state), "");
+  assert.equal(out("find ~/tree -type d -name sub -delete", state), "find: cannot delete ‘/home/student/tree/sub’: Directory not empty\n");
+  assert.equal(out("find /etc -name hostname -delete", state), "find: ‘/etc/sudoers.d’: Permission denied\nfind: cannot delete ‘/etc/hostname’: Permission denied\n");
+  assert.equal(run(["find /etc -name hostname -delete"], state).code, 1);
+});
+
+test("crontab: -l, -e, install errors and -r", () => {
+  const base = schedStart();
+  assert.equal(out("crontab -l", createMachine()), "no crontab for student\n");
+  assert.match(out("crontab -l", base), /^# m h  dom mon dow   command\n45 6 \* \* \* disk-report\.sh/);
+  const empty = run(["crontab -e"], createMachine());
+  assert.equal(empty.out, "no crontab for student - using an empty one\n");
+  assert.ok(empty.state.editor);
+  const saved = typeInEditor(empty.state, "30 2 * * * /usr/bin/true");
+  assert.equal(saved.editor, undefined);
+  const listed = run(["crontab -l"], saved);
+  assert.match(listed.out, /30 2 \* \* \* \/usr\/bin\/true/);
+  assert.match(listed.out, /# Edit this file to introduce tasks/);
+  assert.match(listed.out, /^crontab: installing new crontab\n/, "crontab says it installed, with the next command");
+  // A bad schedule is refused and nothing is installed.
+  const bad = run(["crontab -e", "crontab -l"], createMachine());
+  const refused = typeInEditor(bad.state, "75 2 * * * /usr/bin/true");
+  const after = run(["crontab -l"], refused);
+  assert.match(after.out, /^"\/tmp\/crontab\.\w+\/crontab":\d+: bad minute\nerrors in crontab file, can't install\.\nno crontab for student\n$/);
+  assert.equal(run(["crontab -r", "crontab -l"], base).out, "no crontab for student\n");
+  assert.equal(out("crontab -u root -l"), "must be privileged to use -u\n");
+  assert.equal(out("sudo crontab -u root -l"), "no crontab for root\n");
+  assert.equal(out("crontab -x"), out("crontab -x"));
+});
+
+test("crontab: reads a file, and rejects a missing command or a wrong field", () => {
+  const state = run(["echo '*/15 * * * 1-5 /usr/bin/true' > jobs.txt", "echo '* * * *' > short.txt", "echo '0 8 * * Mon /usr/bin/true' > named.txt"], createMachine()).state;
+  assert.equal(run(["crontab jobs.txt", "crontab -l"], state).out, "*/15 * * * 1-5 /usr/bin/true\n");
+  assert.equal(out("crontab short.txt", state), '"short.txt":1: bad day of week\nerrors in crontab file, can\'t install.\n');
+  assert.equal(run(["crontab named.txt", "crontab -l"], state).out, "0 8 * * Mon /usr/bin/true\n");
+  assert.equal(out("crontab nothing.txt", state), "crontab: nothing.txt: No such file or directory\n");
+});
+
+test("at, atq and atrm queue one-off jobs", () => {
+  const first = run(["echo '/usr/bin/df -h / > /home/student/disk.txt' | at 23:30"]);
+  assert.equal(first.out, "warning: commands will be executed using /bin/sh\njob 1 at Wed Dec 16 23:30:00 2026\n");
+  const second = run(["echo 'true' | at 09:00 tomorrow", "echo true | at now + 2 hours", "echo true | at 08:00"], first.state);
+  assert.equal(second.out, "warning: commands will be executed using /bin/sh\njob 4 at Thu Dec 17 08:00:00 2026\n", "a time already past today runs tomorrow");
+  assert.equal(out("atq", second.state), "1\tWed Dec 16 23:30:00 2026 a student\n2\tThu Dec 17 09:00:00 2026 a student\n3\tWed Dec 16 10:30:00 2026 a student\n4\tThu Dec 17 08:00:00 2026 a student\n");
+  assert.match(out("at -c 1", second.state), /^#!\/bin\/sh\n# atrun uid=1000 gid=1000\n# mail student 0\numask 22\ncd \/home\/student \|\| \{[\s\S]*\}\n\/usr\/bin\/df -h \/ > \/home\/student\/disk\.txt\n$/);
+  assert.equal(run(["atrm 1", "atq"], second.state).out.split("\n")[0], "2\tThu Dec 17 09:00:00 2026 a student");
+  assert.equal(out("atrm 9", second.state), "Cannot find jobid 9\n");
+  assert.equal(out("echo true | at nonsense"), "Garbled time\n");
+  assert.match(out("at 23:30"), /pipe it in/);
+  assert.equal(out("atq", createMachine()), "");
+});
+
+test("scheduling project: starts with nothing done and the broken report job in place", () => {
+  assert.ok(schedProject);
+  const state = schedStart();
+  assert.equal(schedProject.ticket.id, "REQ-3017");
+  assert.deepEqual(schedStatus(state), [false, false, false, false, false, false, false]);
+  assert.equal(out("find /var/tmp -type f -mtime +7", state), "/var/tmp/build-cache-a.tmp\n/var/tmp/session-dump.old\n/var/tmp/upload-4417.part\n");
+  assert.match(out("grep CRON /var/log/syslog", state), /CMD \(disk-report\.sh/);
+  assert.equal(out("env -i /bin/sh -c disk-report.sh", state), "sh: 1: disk-report.sh: not found\n");
+});
+
+test("scheduling project: a learner completing it passes every task and it survives a reload", () => {
+  let state = run(["find /var/tmp -type f -mtime +7 -print"], schedStart()).state;
+  assert.deepEqual(schedStatus(state), [true, false, false, false, false, false, false]);
+  state = run(["find /var/tmp -type f -mtime +7 -delete"], state).state;
+  assert.deepEqual(schedStatus(state).slice(0, 2), [true, true]);
+  assert.equal(out("ls /var/tmp", state), "report-draft.tmp  upload-5120.part\n");
+  // Add the cleanup job to the existing crontab with the editor (the cursor starts on the first line).
+  let edit = run(["crontab -e"], state).state;
+  for (let i = 0; i < 30; i += 1) edit = pressKey(edit, "ArrowDown");
+  edit = pressKey(pressKey(edit, "End"), "Enter");
+  state = typeInEditor(edit, CRON_LINE);
+  state = run(["crontab -l"], state).state;
+  assert.deepEqual(schedStatus(state).slice(0, 3), [true, true, true]);
+  state = run(["echo '/usr/bin/df -h / > /home/student/logs/disk-after-patch.txt' | at 23:30", "atq"], state).state;
+  assert.equal(schedStatus(state)[3], true);
+  state = run(["grep CRON /var/log/syslog", "env -i /bin/sh -c 'disk-report.sh'"], state).state;
+  assert.deepEqual(schedStatus(state).slice(3, 5), [true, true]);
+  assert.equal(schedStatus(state)[5], false);
+  // The script still fails with its full path until it is executable.
+  assert.equal(out("env -i /bin/sh -c /usr/local/bin/disk-report.sh", state), "sh: 1: /usr/local/bin/disk-report.sh: Permission denied\n");
+  state = run(["chmod +x /usr/local/bin/disk-report.sh"], state).state;
+  assert.match(out("env -i /bin/sh -c /usr/local/bin/disk-report.sh", state), /^Filesystem\s+Size/);
+  assert.equal(schedStatus(state)[5], false, "the crontab still names the script without its path");
+  state = run([`printf '' > /dev/null; echo '${CRON_LINE}' > ~/jobs.txt`, "echo '45 6 * * * /usr/local/bin/disk-report.sh >> /home/student/logs/disk-report.log 2>&1' >> ~/jobs.txt", "crontab ~/jobs.txt"], state).state;
+  assert.equal(schedStatus(state)[5], true);
+  assert.equal(schedStatus(state)[6], false, "verifying needs a clean run in cron's environment");
+  state = run(["env -i /bin/sh -c /usr/local/bin/disk-report.sh"], state).state;
+  assert.deepEqual(schedStatus(state), [true, true, true, true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(schedStatus(reloaded), [true, true, true, true, true, true, true]);
+});
+
+test("scheduling project: the common mistakes do not count", () => {
+  const base = schedStart();
+  const job = (line: string) => schedStatus(run([`echo '${line}' > ~/job.txt`, "crontab ~/job.txt"], base).state)[2];
+  assert.equal(job(CRON_LINE), true);
+  assert.equal(job("30 2 * * * find /var/tmp -type f -mtime +7 -delete >> /home/student/logs/cleanup.log 2>&1"), false, "relative find");
+  assert.equal(job("30 2 * * * /usr/bin/find /var/tmp -type f -mtime +7 -delete"), false, "no log file");
+  assert.equal(job("30 14 * * * /usr/bin/find /var/tmp -type f -mtime +7 -delete >> /home/student/logs/cleanup.log 2>&1"), false, "wrong hour");
+  assert.equal(job("2 30 * * * /usr/bin/find /var/tmp -type f -mtime +7 -delete >> /home/student/logs/cleanup.log 2>&1"), false, "fields swapped (and invalid)");
+  assert.equal(job("30 2 * * * /usr/bin/find /var/tmp -type f -mtime -7 -delete >> /home/student/logs/cleanup.log 2>&1"), false, "-7 deletes the new files");
+  // Deleting everything is not the cleanup: the recent files must stay.
+  assert.equal(schedStatus(run(["rm /var/tmp/*"], base).state)[1], false);
+  // Deleting without a preview does not tick the preview task, and a preview that deletes does not either.
+  assert.equal(schedStatus(run(["find /var/tmp -type f -mtime +7 -delete"], base).state)[0], false);
+  // A job queued for a time that has passed or without a log file is not accepted.
+  assert.equal(schedStatus(run(["echo '/usr/bin/df -h /' | at 23:30", "atq"], base).state)[3], false);
+});
+
+test("scheduling project: verifying needs the fixed job and a clean run", () => {
+  let state = run(["chmod +x /usr/local/bin/disk-report.sh", "env -i /bin/sh -c /usr/local/bin/disk-report.sh"], schedStart()).state;
+  assert.equal(schedStatus(state)[6], false, "the crontab still has the broken line");
+  state = run(["echo '45 6 * * * /usr/local/bin/disk-report.sh >> /home/student/logs/disk-report.log 2>&1' > ~/job.txt", "crontab ~/job.txt"], state).state;
+  assert.equal(schedStatus(state)[5], true);
+  assert.equal(schedStatus(state)[6], false, "the cleanup job is missing");
+});
+
 console.log(`linux simulator: ${passed} tests passed`);
 

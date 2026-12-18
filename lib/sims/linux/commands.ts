@@ -11,6 +11,7 @@ import { runApropos, runMan, runWhatis } from "./manual";
 import { runApt, runAptCache, runAptMark, runDpkg, runDpkgQuery } from "./packages";
 import { runGetfacl, runSetfacl } from "./acl";
 import { idOf, runChgrp, runChmod, runChown, runNamei, runStat, runUmask } from "./perms";
+import { runAt, runAtq, runAtrm, runCrontab, runDf } from "./schedule";
 import type { FsNode, MachineState } from "./types";
 
 export type Result = { out: string; err: string; code: number };
@@ -31,12 +32,14 @@ export const PROGRAMS = [
   "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
   "ps", "top", "pgrep", "pkill", "killall", "kill", "nice", "renice", "sleep", "nohup", "ionice",
   "logger", "du", "truncate",
+  "crontab", "at", "atq", "atrm", "df",
 ];
 /** Administration commands that live in /usr/sbin. */
 const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate"];
 
 export function findProgram(state: MachineState, name: string) {
-  const dirs = (state.vars.PATH?.value ?? "").split(":");
+  // With no PATH set, programs are found in the places cron looks.
+  const dirs = (state.vars.PATH?.value ?? "/usr/bin:/bin").split(":");
   if (SBIN_PROGRAMS.includes(name)) return dirs.includes("/usr/sbin") ? `/usr/sbin/${name}` : null;
   if (!PROGRAMS.includes(name)) return null;
   for (const dir of dirs) {
@@ -657,6 +660,7 @@ function findWith(ctx: Ctx, args: string[]): Result {
   let lister = false;
   const needs = (name: string): string | null => (args[index + 1] === undefined ? `find: missing argument to \`${name}'\n` : null);
   let negate = false;
+  let deleting = false;
   while (index < args.length) {
     const arg = args[index];
     const missing = needs(arg);
@@ -776,6 +780,9 @@ function findWith(ctx: Ctx, args: string[]): Result {
         break;
       }
       case "-delete":
+        deleting = true;
+        index += 1;
+        break;
       case "-ok":
         return fail(`find: the ${arg} action is not available in this simulator\n`);
       default:
@@ -790,11 +797,13 @@ function findWith(ctx: Ctx, args: string[]): Result {
   let out = "";
   let err = "";
   const matched: string[] = [];
+  const doomed: [string, string][] = [];
   const walk = (display: string, path: string, depth: number) => {
     const node = state.nodes[path];
     if (!node) return;
     if (depth >= minDepth && tests.every((test) => test(path, node, depth))) {
-      if (execs.length) matched.push(display);
+      if (deleting) doomed.push([display, path]);
+      else if (execs.length) matched.push(display);
       else if (lister) out += `${findLs(state, path, node, display)}\n`;
       else out += `${display}\n`;
     }
@@ -811,6 +820,20 @@ function findWith(ctx: Ctx, args: string[]): Result {
     else walk(start, path, 0);
   }
   let code = err ? 1 : 0;
+  // -delete works from the deepest entry up, so a directory goes after what it holds.
+  for (const [display, path] of doomed.reverse()) {
+    const node = state.nodes[path];
+    const parent = state.nodes[parentOf(path)];
+    if (!node) continue;
+    if (node.type === "dir" && children(state, path).length) err += `find: cannot delete ‘${display}’: Directory not empty\n`;
+    else if (blockedAt(state, path) || (parent && !canWriteDir(state, parent))) err += `find: cannot delete ‘${display}’: Permission denied\n`;
+    else if (stickyBlocks(state, parent, node)) err += `find: cannot delete ‘${display}’: Operation not permitted\n`;
+    else {
+      delete state.nodes[path];
+      continue;
+    }
+    code = 1;
+  }
   const quote = (word: string) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`);
   for (const exec of execs) {
     const runs = exec.batch ? (matched.length ? [matched] : []) : matched.map((one) => [one]);
@@ -866,6 +889,36 @@ function tree(state: MachineState, args: string[]): Result {
   }
   const summary = showFiles ? `${dirs} director${dirs === 1 ? "y" : "ies"}, ${files} file${files === 1 ? "" : "s"}` : `${dirs} director${dirs === 1 ? "y" : "ies"}`;
   return { out: `${out}\n${summary}\n`, err, code: err ? 2 : 0 };
+}
+
+/** env [-i] [NAME=value ...] [command]: runs a command in a changed environment, or prints the environment. */
+function runEnv(ctx: Ctx, args: string[]): Result {
+  const { state } = ctx;
+  let clean = false;
+  let index = 0;
+  for (; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === "-i" || arg === "--ignore-environment" || arg === "-") clean = true;
+    else if (arg === "--") {
+      index += 1;
+      break;
+    } else if (arg.startsWith("-") && arg.length > 1) return fail(`env: invalid option -- '${arg.replace(/^-+/, "")}'\nTry 'env --help' for more information.\n`, 125);
+    else break;
+  }
+  const vars: Record<string, { value: string; exported: boolean }> = clean ? {} : Object.fromEntries(Object.entries(state.vars).filter(([, v]) => v.exported));
+  for (; index < args.length; index += 1) {
+    const at = args[index].indexOf("=");
+    if (at <= 0) break;
+    vars[args[index].slice(0, at)] = { value: args[index].slice(at + 1), exported: true };
+  }
+  const rest = args.slice(index);
+  if (!rest.length) return ok(Object.entries(vars).map(([k, v]) => `${k}=${v.value}`).join("\n") + (Object.keys(vars).length ? "\n" : ""));
+  const quote = (word: string) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`);
+  const child: MachineState = JSON.parse(JSON.stringify(state));
+  child.vars = vars;
+  child.aliases = {};
+  const result = ctx.runChild(child, rest.map(quote).join(" "));
+  return result.code === 127 && result.err.includes("command not found") ? { ...result, err: `env: '${rest[0]}': No such file or directory\n`, code: 127 } : result;
 }
 
 export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Result | null {
@@ -1059,7 +1112,17 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return hit?.exported ? ok(`${hit.value}\n`) : { out: "", err: "", code: 1 };
     }
     case "env":
-      return ok(Object.entries(state.vars).filter(([, v]) => v.exported).map(([k, v]) => `${k}=${v.value}`).join("\n") + "\n");
+      return runEnv(ctx, args);
+    case "crontab":
+      return runCrontab(state, args);
+    case "at":
+      return runAt(state, args, stdin);
+    case "atq":
+      return runAtq(state, args);
+    case "atrm":
+      return runAtrm(state, args);
+    case "df":
+      return runDf(state, args);
     case "type": {
       let out = "";
       let code = 0;
@@ -1147,6 +1210,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       const child: MachineState = JSON.parse(JSON.stringify(state));
       child.vars = Object.fromEntries(Object.entries(state.vars).filter(([, v]) => v.exported));
       child.aliases = {};
+      if (name === "sh") child.shellName = "sh";
       return ctx.runChild(child, args[at + 1]);
     }
     default:

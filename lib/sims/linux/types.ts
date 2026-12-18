@@ -132,4 +132,19 @@ export type MachineState = {
   lastBackground?: number;
   /** Every signal that reached a process, in order. Used by project checks. */
   signals?: { pid: number; sig: string }[];
+  /** Scheduled work: the `at` queue and a crontab being edited. */
+  schedule?: Schedule;
+  /** Set only inside `sh -c` and scripts, so error messages read like the dash shell's. */
+  shellName?: "sh";
+};
+
+export type AtJob = { id: number; user: string; when: string; command: string; cwd: string };
+
+export type Schedule = {
+  at: AtJob[];
+  nextAt: number;
+  /** A crontab opened with `crontab -e`, installed when the editor closes. */
+  edit?: { user: string; tmp: string };
+  /** What crontab printed when the editor closed, shown with the next command's output. */
+  notice?: string;
 };

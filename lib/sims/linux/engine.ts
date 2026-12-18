@@ -1,7 +1,8 @@
 import { runBuiltinOrProgram, findProgram, writeFile } from "./commands";
 import type { Result } from "./commands";
 import { EDITOR_COMMANDS, editorKey, openEditor } from "./editor";
-import { baseName, children, createNodes, lookup, resolve } from "./fs";
+import { baseName, children, createNodes, lookup, permits, resolve } from "./fs";
+import { settleCrontab } from "./schedule";
 import { seedSystemd } from "./systemd";
 import { SHELL_PID, jobNotices, procsOf, startBackground } from "./procs";
 import { LINUX_STATE_VERSION } from "./types";
@@ -544,19 +545,44 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
 
 const BUILTIN_ONLY = new Set(["umask", "cd", "export", "alias", "unalias", "history", "type", "command", "true", "false", "exit", "source", "clear", "echo", "pwd", "kill", "jobs", "fg", "bg", "disown"]);
 
+const SBIN_NAMES = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate"];
+
+/** Runs a command typed with a slash: a program by its full path, or a script the user may execute. */
+function runPath(state: MachineState, name: string, args: string[], stdin: string | null, piped: boolean): Result {
+  const shell = state.shellName === "sh";
+  const label = shell ? "sh: 1: " : "bash: ";
+  const path = resolve(state, name);
+  const dir = path.slice(0, path.lastIndexOf("/")) || "/";
+  const base = path.slice(path.lastIndexOf("/") + 1);
+  const usrBin = dir === "/usr/bin" && (["echo", "pwd", "true", "false"].includes(base) || findProgram({ ...state, vars: { ...state.vars, PATH: { value: "/usr/bin", exported: true } } }, base) !== null);
+  if (usrBin || (dir === "/usr/sbin" && SBIN_NAMES.includes(base))) return dispatch(state, base, args, stdin, piped);
+  const found = lookup(state, path);
+  if (!found) return { out: "", err: `${label}${name}: ${shell ? "not found" : "No such file or directory"}\n`, code: 127 };
+  if (found.node.type === "dir") return { out: "", err: `${label}${name}: ${shell ? "Permission denied" : "Is a directory"}\n`, code: 126 };
+  if (found.node.type !== "file" || !permits(state, found.node, 1)) return { out: "", err: `${label}${name}: Permission denied\n`, code: 126 };
+  // A script: each line runs in a child shell that only gets the exported variables.
+  const child: MachineState = JSON.parse(JSON.stringify(state));
+  child.vars = Object.fromEntries(Object.entries(state.vars).filter(([, v]) => v.exported));
+  child.aliases = {};
+  child.shellName = "sh";
+  const lines = found.node.content.split("\n").filter((line) => line.trim() && !line.trim().startsWith("#"));
+  return lines.length ? execute(child, lines.join("; ")) : { out: "", err: "", code: 0 };
+}
+
 function dispatch(state: MachineState, name: string, args: string[], stdin: string | null, piped: boolean): Result {
   const child = (target: MachineState, line: string, input: string | null = null) => execute(target, line, input);
   const isBuiltin = BUILTIN_ONLY.has(name);
-  if (!isBuiltin && !name.includes("/") && !findProgram(state, name)) {
-    return { out: "", err: `${name}: command not found\n`, code: 127 };
-  }
-  if (name.includes("/")) {
-    const found = state.nodes[name.startsWith("/") ? name : `${state.cwd}/${name}`.replace(/\/\.\//g, "/")];
-    return { out: "", err: `bash: ${name}: ${found ? "Permission denied" : "No such file or directory"}\n`, code: found ? 126 : 127 };
+  if (name.includes("/")) return runPath(state, name, args, stdin, piped);
+  if (!isBuiltin && !findProgram(state, name)) {
+    return { out: "", err: state.shellName === "sh" ? `sh: 1: ${name}: not found\n` : `${name}: command not found\n`, code: 127 };
   }
   if (EDITOR_COMMANDS.includes(name)) return openEditor(state, name, args);
   const ctx = { state, stdin, piped, runChild: child };
   const result = runBuiltinOrProgram(ctx, name, args);
+  if (name === "crontab" && result?.code === 0 && state.schedule?.edit && !state.editor) {
+    const opened = openEditor(state, "nano", [state.schedule.edit.tmp]);
+    return { ...opened, out: result.out + opened.out };
+  }
   return result ?? { out: "", err: `${name}: command not found\n`, code: 127 };
 }
 
@@ -619,15 +645,19 @@ export function runCommand(previous: MachineState, line: string): RunOutput {
   const control = state.vars.HISTCONTROL?.value ?? "";
   const dup = state.history[state.history.length - 1] === trimmed;
   if (!(control.includes("ignoreboth") && (dup || line.startsWith(" ")))) state.history.push(text);
+  const pending = state.schedule?.notice ?? "";
+  if (pending) delete state.schedule!.notice;
   const result = execute(state, text);
   state.status = result.code;
   const finished = state.jobs?.length ? jobNotices(state) : "";
-  return { state, output: notice + result.out + result.err + finished, code: result.code };
+  return { state, output: pending + notice + result.out + result.err + finished, code: result.code };
 }
 
 /** Applies one key typed inside the open editor and returns the new machine state. */
 export function pressKey(previous: MachineState, key: string): MachineState {
   const state = JSON.parse(JSON.stringify(previous)) as MachineState;
   editorKey(state, key);
+  const notice = settleCrontab(state);
+  if (notice && state.schedule) state.schedule.notice = notice;
   return state;
 }
