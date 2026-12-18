@@ -115,6 +115,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "install-partitions": load(() => import("./install-partitions").then((mod) => mod.InstallPartitions)),
   "memory-cache-oom": load(() => import("./memory-cache-oom").then((mod) => mod.MemoryCacheOom)),
   "ssh-key-exchange-tunnel": load(() => import("./ssh-key-exchange-tunnel").then((mod) => mod.SshKeyExchangeTunnel)),
+  "vrrp-virtual-ip-failover": load(() => import("./vrrp-virtual-ip-failover").then((mod) => mod.VrrpVirtualIpFailover)),
   "linux-lab-layout": load(() => import("./linux-lab-layout").then((mod) => mod.LinuxLabLayout)),
   "one-api-three-tools": load(() => import("./one-api-three-tools").then((mod) => mod.OneApiThreeTools)),
   "layered-physical-access": load(() => import("./layered-physical-access").then((mod) => mod.LayeredPhysicalAccess)),
