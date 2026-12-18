@@ -63,6 +63,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "log-sources-to-storage": load(() => import("./log-sources-to-storage").then((mod) => mod.LogSourcesToStorage)),
   "log-collection-pipeline": load(() => import("./log-collection-pipeline").then((mod) => mod.LogCollectionPipeline)),
   "edr-isolate-host": load(() => import("./edr-isolate-host").then((mod) => mod.EdrIsolateHost)),
+  "kerberoasting-4769": load(() => import("./kerberoasting-4769").then((mod) => mod.Kerberoasting4769)),
   "callback-verification": load(() => import("./callback-verification").then((mod) => mod.CallbackVerification)),
   "mfa-second-factor": load(() => import("./mfa-second-factor").then((mod) => mod.MfaSecondFactor)),
   "shared-responsibility-map": load(() => import("./shared-responsibility-map").then((mod) => mod.SharedResponsibilityMap)),

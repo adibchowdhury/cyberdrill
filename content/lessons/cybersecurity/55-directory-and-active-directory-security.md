@@ -37,6 +37,10 @@ Get-ADGroupMember -Identity "Domain Admins" -Recursive |
 
 To spot abuse you first need to know what normal sign-in looks like.
 
+In the diagram, a normal sign-in and service ticket are followed by one account requesting several service tickets in a row with RC4 encryption. Each request is logged as event 4769 and reaches the SIEM.
+
+{{visual:kerberoasting-4769}}
+
 ### Key ideas
 - **Kerberos** is the default authentication protocol in an AD domain. A user proves who they are once to the DC's **Key Distribution Center (KDC)** and receives a **Ticket Granting Ticket (TGT)**. To reach a service, the user presents the TGT and receives a **service ticket** for that service. The password itself is not sent over the network.
 - The steps in order: the user signs in (AS request and reply, which gives the TGT); the user asks for a ticket for a service (TGS request and reply); the user presents the service ticket to the service. Tickets expire (ten hours by default for a TGT) and can be renewed within limits.
