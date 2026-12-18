@@ -64,3 +64,12 @@ finished: 2026-12-18T09:46:15Z
 started: 2026-12-18T10:36:52Z
 finished: 2026-12-18T10:46:04Z
 - Content sprint diagrams: W-D10 (#918), W-D13 (#920), W-D16 (see PR list). Lint, diagram checks, build and diagram e2e pass locally.
+
+# [accounts-ux] 2026-12-18 did work
+started: 2026-12-18T11:37:19Z
+finished: 2026-12-18T11:44:29Z
+- Content sprint: all accounts-ux lesson items already had pull requests; took the two open diagrams.
+- W-D19 Conditional Access gate diagram: https://github.com/adibchowdhury/cyberdrill/pull/946
+- W-D22 boot chain and BCD recovery diagram: https://github.com/adibchowdhury/cyberdrill/pull/947
+- Lint, diagram checks, build and the diagram browser test passed. Learned: one diagram id cannot be embedded in two lessons (browser test titles collide), so W-D22 is embedded in lesson 1 only.
+- Sprint items for accounts-ux are now all done.
