@@ -60,6 +60,10 @@ const DEVICES_BY_LAB: Record<LabId, DeviceTab[]> = {
     { id: "rtr1", label: "RTR1", detail: "Office router, management address 10.0.0.2", banner: "RTR1 console. This is a CyberDrill simulation of a router command line, not a real device.\nUser Access Verification: no password is set in this lab." },
     { id: "syslog1", label: "SYSLOG1", detail: "Linux syslog server, 10.0.0.20", banner: "SYSLOG1: Linux server collecting network device logs in /var/log/network.log.\nThis is a CyberDrill simulation of a Linux shell, not a real server. Its clock is correct." },
   ],
+  switch: [
+    { id: "sw2", label: "SWITCH", detail: "New access switch, console", banner: "Switch console. This is a CyberDrill simulation of a switch command line, not a real device.\nYou are connected to the console port. No login or enable password is asked in this lab." },
+    { id: "admin-pc", label: "ADMIN-PC", detail: "Administrator Windows PC, 192.168.1.50", banner: `${PS_BANNER}\nThis PC is on the management network, 192.168.1.0/24. Use ping, ssh user@address and telnet address to test the switch.` },
+  ],
   device: [
     { id: "r1", label: "R1", detail: "Inherited router, console", banner: "Router console. This is a CyberDrill simulation of a router command line, not a real device.\nYou are connected to the console port. No login is required in this lab." },
   ],
@@ -330,6 +334,18 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
                 <li><span className="font-semibold">NTP1</span> · internal NTP server · 10.0.0.10</li>
                 <li><span className="font-semibold">NTP2</span> · internal NTP server · 10.0.0.11</li>
                 <li><span className="font-semibold">SYSLOG1</span> · syslog server · 10.0.0.20</li>
+              </ul>
+              </>
+              ) : lab === "switch" ? (
+              <>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">THE NETWORK</h3>
+              <p className="mt-1 text-xs text-[#3f3f46]">A new Catalyst access switch for the second floor, still on factory settings. Open its console (SWITCH) or ADMIN-PC. Passwords are not asked in this lab.</p>
+              <ul className="mt-1 space-y-0.5 text-xs">
+                <li><span className="font-semibold">Gi0/1 to Gi0/12</span> · desks already plugged in (Gi0/13 to Gi0/20 are wired but empty)</li>
+                <li><span className="font-semibold">Gi0/21 to Gi0/23</span> · unused</li>
+                <li><span className="font-semibold">Gi0/24</span> · cable to the core switch CORE-1</li>
+                <li><span className="font-semibold">Management network</span> · 192.168.1.0/24 · gateway 192.168.1.1 · ADMIN-PC 192.168.1.50</li>
+                <li><span className="font-semibold">Staff VLAN</span> · VLAN 10 for desks</li>
               </ul>
               </>
               ) : lab === "device" ? (

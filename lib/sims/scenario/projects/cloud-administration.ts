@@ -2558,6 +2558,160 @@ export const scenarioProjects: ScenarioProject[] = [
   },
   {
     path: "cloud-administration",
+    module: "privileged-access-and-just-in-time-access",
+    slug: "replace-standing-admin-rights",
+    ticket: {
+      id: "CHG-3015",
+      title: "Replace Standing Admin Rights",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "Our auditors dislike permanent admin accounts. Can people get admin only when they need it? Work out what is wrong today, how each administrator should hold the role instead, which activation rules to set, and how we keep emergency access and clean up old access.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the current Global Administrator assignments, the proposed activation rules and the emergency access accounts.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Auditor finding on admin accounts\n\nHi,\nThe auditors found that five people hold Global Administrator all the time, and several of them use the same account for email and browsing. They want admin rights only when needed, a record of why, a second person approving the most powerful role, and a regular check that nobody keeps access they no longer need. We have the licences for Privileged Identity Management and access reviews.\nMarcus",
+      },
+      {
+        id: "assignments",
+        title: "Global Administrator assignments today",
+        kind: "table",
+        body:
+          "Person | Assignment | Daily use\nMarcus Webb (IT Manager) | Active, permanent | Everyday mailbox and admin work\nAnita Rao (Network lead) | Active, permanent | Mostly resets passwords\nTom Eze (Contractor, contract ended in March) | Active, permanent | Account still enabled\nLeah Kim (Security) | Active, permanent | Admin work only\nSam Ortiz (Helpdesk) | Active, permanent | Resets passwords all day",
+      },
+      {
+        id: "rules",
+        title: "Proposed role settings for Global Administrator",
+        kind: "table",
+        body:
+          "Setting | Draft value\nMaximum activation duration | 24 hours\nRequire justification | Off\nRequire MFA on activation | On\nRequire approval | Off\nApprovers | None chosen",
+      },
+      {
+        id: "emergency",
+        title: "Emergency access accounts today",
+        kind: "table",
+        body:
+          "Account | Type | Notes\nbg-admin-01@contoso.onmicrosoft.com | Cloud-only, Global Administrator | Phone number of Marcus is the only MFA method; never tested\nSecond emergency account | Does not exist | -",
+      },
+    ],
+    parts: [
+      {
+        id: "problem",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Looking at the assignments, which are real problems? Choose all that apply.",
+        options: [
+          { id: "standing", label: "Every holder has standing (always-on) Global Administrator access" },
+          { id: "former", label: "A contractor whose contract ended still holds the role" },
+          { id: "shared", label: "Marcus uses the same account for email and administration" },
+          { id: "leah", label: "Leah uses an account for admin work only" },
+          { id: "least", label: "Anita and Sam need only to reset passwords, which a smaller role covers" },
+        ],
+        answer: ["standing", "former", "shared", "least"],
+        explanation:
+          "Lesson 1: a privileged account is dangerous when it is stolen, and standing access makes it dangerous at any hour. Leftover access from role creep, a mixed everyday and admin account, and a role wider than the job needs are the problems to fix. A separate admin-only account, like Leah's, is the good practice.",
+      },
+      {
+        id: "assignmenttype",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the right assignment for each person once PIM is in place.",
+        columns: ["Person", "Assignment"],
+        rows: [
+          { id: "marcus", label: "Marcus and Leah, who sometimes need Global Administrator", cells: [{ id: "marcus", column: "Assignment" }] },
+          { id: "tom", label: "Tom Eze, the contractor whose contract has ended", cells: [{ id: "tom", column: "Assignment" }] },
+          { id: "sam", label: "Anita and Sam, who only reset passwords", cells: [{ id: "sam", column: "Assignment" }] },
+        ],
+        options: [
+          { id: "eligible", label: "Eligible Global Administrator" },
+          { id: "remove", label: "Remove the assignment" },
+          { id: "active", label: "Active, permanent Global Administrator" },
+          { id: "smaller", label: "Eligible for a smaller role such as Helpdesk Administrator" },
+        ],
+        answer: { marcus: "eligible", tom: "remove", sam: "smaller" },
+        explanation:
+          "Lesson 2: an eligible assignment lets a person request the role and lose it automatically, so nobody holds Global Administrator all day. Remove access that is no longer needed, and give people who only reset passwords a smaller role, which is least privilege. Do this by removing the old permanent assignment too, or the person still holds standing access.",
+      },
+      {
+        id: "rulesetup",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the value to set for Global Administrator in each row of the role settings.",
+        columns: ["Setting", "Value"],
+        rows: [
+          { id: "duration", label: "Maximum activation duration", cells: [{ id: "duration", column: "Value" }] },
+          { id: "justify", label: "Require justification and ticket information", cells: [{ id: "justify", column: "Value" }] },
+          { id: "approval", label: "Require approval to activate", cells: [{ id: "approval", column: "Value" }] },
+        ],
+        options: [
+          { id: "short", label: "A short time, such as 2 hours" },
+          { id: "max", label: "The longest allowed, 24 hours" },
+          { id: "on", label: "On" },
+          { id: "off", label: "Off" },
+        ],
+        answer: { duration: "short", justify: "on", approval: "on" },
+        explanation:
+          "Lesson 3: shorter is safer, and the longest duration brings standing access back. Justification and a ticket number let each activation be matched to a request, and approval by a second person is for the highest roles such as Global Administrator, which is exactly what the auditors asked for.",
+      },
+      {
+        id: "approvers",
+        kind: "single",
+        lesson: 3,
+        prompt: "Who should be chosen as approvers for Global Administrator activations?",
+        options: [
+          { id: "a", label: "Two reachable people who do not need to approve their own requests, such as the security lead and a second manager, so one absence does not block an outage fix." },
+          { id: "b", label: "Only Marcus, because he is the IT Manager." },
+          { id: "c", label: "Everyone who is eligible for the role, so they approve each other." },
+          { id: "d", label: "No approvers, so the request is approved automatically after a delay." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: approvers must be reachable, there should be a backup, and they should not be the people asking. One approver on holiday during an outage defeats the rule, and approvers who are themselves holders of the role being approved weaken it.",
+      },
+      {
+        id: "breakglass",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Looking at the emergency access accounts, which steps are right? Choose all that apply.",
+        options: [
+          { id: "second", label: "Create a second cloud-only emergency account, so one lost credential does not lock everyone out" },
+          { id: "mfa", label: "Give each account a phishing-resistant method, such as a FIDO2 key stored in a sealed place, instead of one person's phone" },
+          { id: "alert", label: "Alert on any sign-in by these accounts and test them regularly, recording each test" },
+          { id: "pim", label: "Make the emergency accounts eligible in PIM like everyone else" },
+          { id: "daily", label: "Use the accounts for routine admin work so they stay tested" },
+        ],
+        answer: ["second", "mfa", "alert"],
+        explanation:
+          "Lesson 5: keep at least two cloud-only emergency accounts with a permanent active Global Administrator assignment, protected by a method not tied to one person, monitored and tested. PIM itself depends on sign-in, so these are not eligible, and using them daily removes the warning that any sign-in should give.",
+      },
+      {
+        id: "review",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps of setting up a quarterly review of privileged roles in a sensible order.",
+        items: [
+          { id: "reviewers", label: "Choose reviewers, such as a security lead, and ask for a reason on each decision" },
+          { id: "scope", label: "Choose the scope: the privileged roles to review" },
+          { id: "schedule", label: "Set it to recur every 3 months with a duration to respond, and a default for no response" },
+          { id: "pilot", label: "Run a first review on one role to check reviewers understand it" },
+          { id: "verify", label: "After each review, check that denied users really lost access" },
+        ],
+        answer: ["scope", "reviewers", "schedule", "pilot", "verify"],
+        explanation:
+          "Lesson 4: decide what is reviewed and who reviews it, then set the schedule and the default for no response. Pilot on a small scope first, and close the loop by confirming that denied access was actually removed. Auto apply results helps, but you still check.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
     module: "hybrid-identity-and-directory-sync",
     slug: "fix-a-user-who-cannot-sign-in",
     ticket: {
