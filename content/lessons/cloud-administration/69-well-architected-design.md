@@ -200,3 +200,49 @@ A review compares a design with the requirements and the pillars, then reports t
 - **Finding**: a gap between the design and good practice, with its risk.
 - **Risk acceptance**: a recorded decision to leave a known risk unfixed.
 - **Remediation plan**: the ordered list of fixes with owners.
+
+## Lesson 6: Running a Well-Architected Review and building a backlog
+
+Lesson 5 showed how to review a design on your own. In a real team you rarely review alone. A Well-Architected Review is a structured session where the people who built the workload answer the framework's questions, and the output is a ranked list of work. This lesson covers the tools that guide that session and how to turn the answers into a backlog the team will actually do.
+
+### Key ideas
+- A review is a **conversation with the workload team**, not an audit done to them. The architect, an operations lead, a security contact and the product owner should all be in the room, because each pillar has questions only one of them can answer.
+- Both clouds give you a guided tool. Microsoft publishes a **Well-Architected Review** assessment on Microsoft Learn that asks questions per pillar and produces recommendations. AWS offers the **AWS Well-Architected Tool**, where you define a workload, answer questions for each pillar and get an improvement plan.
+- The AWS tool groups its findings as **high risk issues** and **medium risk issues** and lets you save a **milestone**: a snapshot of your answers at a point in time, so you can show progress after the fixes.
+- Azure also has **Azure Advisor**, which gives automated recommendations grouped by reliability, security, cost, operational excellence and performance. Treat Advisor as evidence for the review, not a replacement for the conversation, because it cannot know your business requirements.
+- Scope the review before you start. Pick **one workload** with a clear boundary (for example, the customer web shop and its database), agree the availability, recovery and cost targets, and note what is out of scope.
+- The output is a **backlog**: each finding becomes a work item with an owner, a pillar, a risk rating and a rough effort. A report nobody turns into tickets changes nothing.
+- Reviews are **repeated**. Run one at design time, again before launch, and then on a schedule or after a major change.
+
+### In practice
+- Prepare a one-page workload summary: what it does, who uses it, the targets, and an architecture diagram. Share it before the session so the time is spent on questions, not explanations.
+- During the session, record each answer with its **evidence** (a screenshot, a resource ID, a policy name) so the findings can be checked later.
+- Pull Advisor recommendations for the scope and compare them with the review answers:
+
+```bash
+az advisor recommendation list --resource-group rg-webshop --output table
+```
+
+- If you use AWS, list your workloads and the milestones you saved:
+
+```bash
+aws wellarchitected list-workloads
+aws wellarchitected list-milestones --workload-id <workload-id>
+```
+
+- Turn the findings into tickets. A useful ticket reads: "Add a zone-redundant replica for the orders database. Pillar: Reliability. Risk: high. Effort: 3 days. Owner: data team." Sort by risk first, then by effort, and put quick, high-impact fixes at the top.
+- Agree which risks are **accepted** instead of fixed, write down who accepted them and when to look again, and schedule the follow-up review.
+
+### Common mistakes
+- Running the session with only architects, so operations and security questions get guessed.
+- Reviewing a vague scope such as "the whole platform", which produces findings nobody owns.
+- Treating tool scores as the goal. A perfect score on the wrong requirements is still the wrong design.
+- Producing a document and no backlog items.
+- Never repeating the review, so the findings go stale as the workload changes.
+
+### Key terms
+- **Well-Architected Review**: a structured session that assesses a workload against the framework's pillars.
+- **Milestone**: a saved snapshot of review answers in the AWS Well-Architected Tool, used to show progress.
+- **Azure Advisor**: an Azure service that gives automated best-practice recommendations for your resources.
+- **Backlog**: the ordered list of work items that come out of the review.
+- **Accepted risk**: a known finding the owner chooses not to fix, recorded with a reason and a review date.
