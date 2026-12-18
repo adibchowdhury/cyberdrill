@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-18T12:58:00Z
-updated: 2026-12-18T13:05:38Z
-finished: 2026-12-18T13:05:38Z
-task: Main red after one re-run; merging paused
+started: 2026-12-18T13:58:59Z
+updated: 2026-12-18T13:59:20Z
+finished: 2026-12-18T13:59:20Z
+task: Main still red after re-run; merging paused
 
-- 2026-12-18T13:05:38Z Re-run failed again; no merges, report written
+- 2026-12-18T13:59:20Z No merges, report written
