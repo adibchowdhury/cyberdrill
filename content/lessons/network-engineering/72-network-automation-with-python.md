@@ -240,3 +240,80 @@ The output is plain configuration text that you can read, store, compare and the
 - **Jinja2**: the Python template engine used for generating configurations.
 - **Rendering**: filling a template with data to produce final text.
 - **Source of truth**: the data that defines how each device should be configured.
+
+## Lesson 6: Netmiko, Nornir and structured output parsing
+
+Lessons 3 and 4 connected to devices one at a time and parsed text with your own code. Two additions make that practical at scale: Nornir runs a task on many devices in parallel, and a parser turns command output into structured data without hand-written regular expressions.
+
+### Key ideas
+- **Structured output.** A parser converts text such as `show ip interface brief` into a list of dictionaries with named fields (interface, address, status). Your code then reads `row["status"]` and not a position in a string.
+- **TextFSM and ntc-templates.** Netmiko can parse output with TextFSM when you pass `use_textfsm=True` to `send_command`. It needs the `ntc-templates` package, which holds templates for many vendor commands. If no template matches the command, you get the raw text back, so always check the type of what you receive.
+- **Other parsers.** Cisco's Genie library (`use_genie=True`) and the TTP library do the same job with different template styles. Devices with an API, such as NETCONF or a REST interface, return structured data directly and need no screen-scraping.
+- **Nornir.** A Python automation framework. You describe your devices in an inventory (hosts, groups, credentials, platform), write tasks as ordinary Python functions, and Nornir runs them across many hosts at once with a pool of threads.
+- **Plugins.** Nornir keeps connection code in plugins. `nornir_netmiko` provides tasks such as `netmiko_send_command` and `netmiko_send_config`, and `nornir_utils` provides helpers such as `print_result`.
+- **Filtering.** Run a task on a subset, for example only hosts in the group `access` or at one site, before you run it everywhere.
+- **Results and failures.** Each host returns its own result, and a host that fails does not stop the others. Check which hosts failed before you trust a report.
+- **Safety.** Keep read-only checks and configuration changes in separate tasks. Test changes on a lab or a filtered group first, and keep credentials in the environment or a vault, not in the inventory files in your repository.
+
+### In practice
+First, structured output with Netmiko alone. This lists interfaces that are down:
+
+```python
+import os
+from netmiko import ConnectHandler
+
+device = {
+    "device_type": "cisco_ios",
+    "host": "192.0.2.11",
+    "username": os.environ["NET_USER"],
+    "password": os.environ["NET_PASS"],
+}
+
+with ConnectHandler(**device) as conn:
+    rows = conn.send_command("show ip interface brief", use_textfsm=True)
+
+if isinstance(rows, list):
+    for row in rows:
+        if row["status"] != "up":
+            print(row["interface"], row["status"], row["proto"])
+else:
+    print("No template matched; raw output returned")
+```
+
+Now the same check across the whole inventory with Nornir. A `config.yaml` points to the inventory files (`hosts.yaml`, `groups.yaml`), and the task code looks like this:
+
+```python
+from nornir import InitNornir
+from nornir_netmiko.tasks import netmiko_send_command
+from nornir_utils.plugins.functions import print_result
+
+nr = InitNornir(config_file="config.yaml")
+access = nr.filter(site="branch1")
+
+results = access.run(
+    task=netmiko_send_command,
+    command_string="show ip interface brief",
+    use_textfsm=True,
+)
+
+print_result(results)
+
+for host in results.failed_hosts:
+    print("FAILED:", host)
+```
+
+The task runs on every matching host in parallel, `print_result` shows each host's output, and `results.failed_hosts` names the devices that could not be reached or logged into. The exact keyword arguments and module paths depend on the installed Nornir and plugin versions, so check the versions you have in your lab before copying examples from older tutorials.
+
+### Common mistakes
+- Assuming `use_textfsm=True` always returns a list. Without a matching template it returns plain text.
+- Leaving credentials in the inventory files that are committed to version control.
+- Running a configuration task on the whole inventory before testing it on one filtered host.
+- Ignoring failed hosts, then reporting a network as healthy because the unreachable devices were missing from the report.
+- Parsing the same output by hand when a maintained template already exists.
+
+### Key terms
+- **Structured data**: information in named fields, such as a list of dictionaries, that code can read reliably.
+- **TextFSM**: a template-based parser that turns CLI text into structured records.
+- **ntc-templates**: a community collection of TextFSM templates for network commands.
+- **Nornir**: a Python framework that runs tasks against an inventory of devices in parallel.
+- **Inventory**: the list of devices, their groups and their connection details.
