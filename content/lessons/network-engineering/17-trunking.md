@@ -6,6 +6,8 @@ VLANs only help if they can span more than one switch. A building has several sw
 
 A single cable between two switches carries frames from many VLANs. The receiving switch must know which VLAN each frame belongs to, so the sender marks each frame.
 
+{{visual:vlan-tagging}}
+
 ### Key ideas
 - **IEEE 802.1Q** defines VLAN tagging. The sending switch inserts a 4-byte **tag** into the Ethernet frame, between the source MAC address and the EtherType field.
 - The tag holds four parts: a 16-bit **TPID** (always `0x8100` for a standard VLAN tag), a 3-bit **priority** field (PCP, used for quality of service), a 1-bit **DEI** (drop eligible), and the 12-bit **VLAN ID**. The 12-bit ID is why usable VLANs run from 1 to 4094 (see Module 16).
