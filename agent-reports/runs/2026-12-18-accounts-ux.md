@@ -57,5 +57,5 @@ finished: 2026-12-18T07:44:40Z
 started: 2026-12-18T09:35:57Z
 finished: 2026-12-18T09:46:15Z
 - Sprint W-D04 (module 27 replication diagram): https://github.com/adibchowdhury/cyberdrill/pull/884
-- Sprint W-D07 (module 31 DFS diagram): see PR list, branch agent/accounts-ux/sprint-W-D07
+- Sprint W-D07 (module 31 DFS diagram): https://github.com/adibchowdhury/cyberdrill/pull/889
 - Own lesson items all done; no diagram items left in my section.
