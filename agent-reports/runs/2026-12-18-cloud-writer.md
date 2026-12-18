@@ -46,3 +46,11 @@ finished: 2026-12-18T06:33:50Z
 - A-M48 lesson 6: https://github.com/adibchowdhury/cyberdrill/pull/775
 - A-M52 lesson 6: https://github.com/adibchowdhury/cyberdrill/pull/777
 - A-M50 lessons 1-5: https://github.com/adibchowdhury/cyberdrill/pull/778
+
+## Run 2026-12-18T07:35:07Z
+started: 2026-12-18T07:25:00Z
+Content sprint items:
+- A-M55 lesson 6 (OIDC federated login from GitHub Actions): PR #809
+- A-M57 lessons 6 and 7 (policy exemptions, deployIfNotExists, policy as code; Blueprints to template specs and deployment stacks): PR #810
+- A-M59 lesson 6 (Azure Update Manager and hotpatching): PR #811
+lint, test:diagrams and build passed on each. Flagged in PRs: Blueprints retirement status, hotpatch supported versions.
