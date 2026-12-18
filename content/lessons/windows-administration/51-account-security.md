@@ -227,3 +227,47 @@ If this returns nothing, the user falls back to the domain policy.
 - **Password Settings Object (PSO)**: the AD object that stores the policy.
 - **Precedence**: the number that decides which PSO wins; lowest wins.
 - **Resultant policy**: the policy that actually applies to a user.
+
+## Lesson 6: Delegated managed service accounts
+
+A gMSA removes the password problem, but it still has a weakness: its password can be fetched by any server in the allowed group, and an attacker who steals that password can use it from anywhere. Windows Server 2025 adds the **delegated managed service account (dMSA)**, which ties the account to a specific machine identity and is designed so that a service account can be migrated without touching the application.
+
+### Key ideas
+- A dMSA is a managed service account whose credentials are bound to the **machine identity** of the computer it runs on, rather than a secret that can be copied. The goal is that stolen credentials are useless on another machine.
+- A dMSA needs a Windows Server 2025 domain controller. Servers that use it must be Windows Server 2025 too, and the benefit of the machine binding is strongest where Credential Guard is available.
+- A dMSA can be created fresh, or it can **take over** an existing legacy service account. During migration the old account is linked to the dMSA, and the service keeps working under the dMSA without a new password being set in the application.
+- After migration is complete, the old account is disabled for interactive use of its password, so the weak shared secret stops being usable.
+- Use the right tool for each case. A gMSA is still the right choice when a service runs on several servers at once. A dMSA is aimed at moving old, password-based service accounts onto a managed account with less work.
+- A new kind of account is also a new thing to audit. Review who has the right to create service accounts and to edit them in each OU, because broad rights over an OU can be abused to take over accounts.
+
+### In practice
+- Check the prerequisites first: domain functional level, and that the domain controllers and target server run Windows Server 2025.
+- Create a dMSA with the same cmdlet used for gMSAs:
+
+```powershell
+New-ADServiceAccount -Name dmsa-backup -DNSHostName dmsa-backup.corp.example.com `
+    -CreateDelegatedServiceAccount -KerberosEncryptionType AES256
+```
+
+- To migrate an existing service account, start the migration, let the service run, and then complete it once you have checked that everything works:
+
+```powershell
+Start-ADServiceAccountMigration -Identity dmsa-backup -SupersededAccount "CN=svc-backup,OU=Service Accounts,DC=corp,DC=example,DC=com"
+Complete-ADServiceAccountMigration -Identity dmsa-backup -SupersededAccount "CN=svc-backup,OU=Service Accounts,DC=corp,DC=example,DC=com"
+```
+
+- Check the account and the machine it is tied to with `Get-ADServiceAccount -Identity dmsa-backup -Properties *`.
+- Review permissions on service account OUs and write the result into your audit notes: who can create or change these accounts.
+
+### Common mistakes
+- Starting a migration before every domain controller is on Windows Server 2025.
+- Completing the migration without testing the service while both accounts are linked.
+- Treating a dMSA as a replacement for a gMSA on a service that runs on several servers.
+- Leaving broad "create all child objects" rights on service account OUs.
+- Leaving the old account enabled with its old password after the move.
+
+### Key terms
+- **dMSA**: delegated managed service account, new in Windows Server 2025.
+- **Machine identity**: the identity a computer proves to the domain, used to bind the account.
+- **Migration**: moving a service from a legacy account to a managed one in controlled steps.
+- **Superseded account**: the old service account that a dMSA replaces.
