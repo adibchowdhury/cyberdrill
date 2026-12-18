@@ -1,7 +1,6 @@
-# [security] finished
-started: 2026-12-18T17:47:11Z
-updated: 2026-12-18T17:47:11Z
-finished: 2026-12-18T17:47:11Z
+# [security] working
+started: 2026-12-18T18:47:00Z
+updated: 2026-12-18T18:47:00Z
 task: Content sprint, picking items
 
-- 2026-12-18T17:47:11Z Nothing to do: every item in the security sprint section is on main or has a pull request
+- 2026-12-18T18:47:00Z Started the run
