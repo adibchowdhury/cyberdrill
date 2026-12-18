@@ -1,7 +1,7 @@
 # [network-sim] finished
-started: 2026-12-18T07:06:00Z
-updated: 2026-12-18T07:11:13Z
-finished: 2026-12-18T07:11:13Z
-task: Sprint N-M66, N-M71, N-M74 lessons
+started: 2026-12-18T08:06:00Z
+updated: 2026-12-18T08:15:54Z
+finished: 2026-12-18T08:15:54Z
+task: Sprint N-D01, N-D04, N-D07 diagrams
 
-- Opened #797 (N-M66), #798 (N-M71), #799 (N-M74)
+- Opened #835 (N-D01), #836 (N-D04), #837 (N-D07)
