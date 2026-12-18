@@ -70,3 +70,11 @@ Content sprint items (all lesson items are done; diagrams now):
 - A-D02 module 37 lesson 4 private DNS diagram: PR #879
 - A-D06 module 36 BGP failover diagram: PR #880 (embedded in lesson 6, where BGP is taught, not lesson 2 as the item says)
 lint, test:diagrams, build and the diagram e2e checks passed on each.
+
+## Run 2026-12-18T10:35:42Z
+started: 2026-12-18T10:26:00Z
+Content sprint items:
+- A-M70 lessons 1 to 5 (Resilience Engineering and Chaos Testing): PR #913
+- A-M74 lessons 1 to 5 (Platform Engineering and Self-Service): PR #914
+- A-M76 lessons 1 to 5 (Capstone: Design and Defend an Architecture): PR #915
+lint, test:diagrams and build passed on each. All A-M lesson items now have a PR; A-D items remain (A-D08 onward; A-D02, A-D04, A-D06 done).
