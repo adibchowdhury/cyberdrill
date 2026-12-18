@@ -271,3 +271,75 @@ Reader access for the IT team. Owner: cloud team. Reviewed monthly.
 - **Availability test**: a synthetic check that probes a service from outside.
 - **Baseline**: the normal range of a metric.
 - **Warning and critical thresholds**: two levels that separate "look soon" from "act now".
+
+## Lesson 6: Azure Monitor Agent and data collection rules
+
+Metrics from the host tell you little about what is happening inside a VM. The Azure Monitor Agent (AMA) collects performance counters, event logs and syslog from inside the machine, and a data collection rule (DCR) says what to collect and where to send it.
+
+### Key ideas
+- **Azure Monitor Agent** is the current agent for Azure VMs, scale sets and Azure Arc servers. It replaces the older Log Analytics agent (retired in August 2024) and the legacy Azure diagnostics extension.
+- The agent collects nothing until a **data collection rule** is **associated** with the machine. Rules and associations are separate objects, so one rule can cover hundreds of machines.
+- A DCR has three parts: **data sources** (which counters, event logs or syslog facilities), **destinations** (usually a Log Analytics workspace) and **data flows** (which stream goes to which destination).
+- You can **filter** at collection time. A Windows event query such as `System!*[System[(Level=1 or Level=2)]]` collects only critical and error events. Collecting less cuts cost and noise.
+- A DCR can include a **transformation**, a short KQL query that changes or drops rows before they are stored.
+- The agent uses a **managed identity** to send data, so no workspace key is stored on the VM.
+- **Policy** can install the agent and attach the rule to every new VM, which removes the "someone forgot" gap.
+- On AWS, the **CloudWatch agent** does the same job. A JSON configuration file, often kept in Systems Manager Parameter Store, says which metrics and logs to send.
+
+### In practice
+- Save a small rule as `dcr.json`. It collects CPU and free disk every 60 seconds and sends them to a workspace:
+
+```json
+{
+  "location": "eastus",
+  "properties": {
+    "dataSources": {
+      "performanceCounters": [{
+        "name": "perf60",
+        "streams": ["Microsoft-Perf"],
+        "samplingFrequencyInSeconds": 60,
+        "counterSpecifiers": [
+          "\\Processor Information(_Total)\\% Processor Time",
+          "\\LogicalDisk(_Total)\\% Free Space"
+        ]
+      }]
+    },
+    "destinations": {
+      "logAnalytics": [{
+        "name": "ws-prod",
+        "workspaceResourceId": "/subscriptions/<sub-id>/resourceGroups/rg-monitoring/providers/Microsoft.OperationalInsights/workspaces/law-prod"
+      }]
+    },
+    "dataFlows": [{ "streams": ["Microsoft-Perf"], "destinations": ["ws-prod"] }]
+  }
+}
+```
+
+- Create the rule, install the agent and associate the rule:
+
+```bash
+az monitor data-collection rule create --name dcr-prod-vms \
+  --resource-group rg-monitoring --location eastus --rule-file dcr.json
+
+az vm extension set --name AzureMonitorWindowsAgent \
+  --publisher Microsoft.Azure.Monitor --vm-name vm-web01 --resource-group rg-prod
+
+az monitor data-collection rule association create --name assoc-web01 \
+  --rule-id <dcr-resource-id> --resource <vm-resource-id>
+```
+
+- Check the data arrived with a query in the workspace: `Perf | where Computer == "vm-web01" | take 10`. Allow a few minutes after the association.
+
+### Common mistakes
+- Installing the agent and expecting data, with no rule associated.
+- Collecting every event log at full detail, then being surprised by the bill.
+- Running the old and new agents on the same machine and collecting every record twice.
+- Putting the workspace in a region the team cannot reach, or forgetting who is allowed to query it.
+- Never checking for a gap in data, so a stopped agent goes unnoticed.
+
+### Key terms
+- **Azure Monitor Agent (AMA)**: the agent that collects data inside a VM.
+- **Data collection rule (DCR)**: the definition of what to collect, where to send it and how to shape it.
+- **Association**: the link between a DCR and a machine.
+- **Log Analytics workspace**: the store that holds collected logs and performance data.
+- **CloudWatch agent**: the AWS agent that sends metrics and logs from inside an EC2 instance.
