@@ -1795,7 +1795,7 @@
             "slug": "add-disk-space-to-a-vm",
             "title": "Add Disk Space to a VM",
             "scenario": "A server's data disk is almost full. Expand it safely without data loss and take a snapshot first.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

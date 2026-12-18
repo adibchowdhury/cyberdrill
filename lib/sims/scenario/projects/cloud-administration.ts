@@ -3384,4 +3384,159 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "vm-storage-disks-and-images",
+    slug: "add-disk-space-to-a-vm",
+    ticket: {
+      id: "INC-3021",
+      title: "Add Disk Space to a VM",
+      priority: "High",
+      from: "Daniel Reyes, Finance Analyst",
+      request:
+        "The reporting server says the data drive is 95% full. Reports will stop soon. Below is what we know. Please plan the fix so that no data is lost, and tell me what to do in what order.",
+      requirements: [
+        "Use the evidence on this page: Daniel's note, the disk list and the volume check from inside the VM.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "The company is fictional and every address is a private or documentation address.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Daniel's note",
+        kind: "email",
+        body:
+          "Subject: Reports drive almost full\n\nHi,\nThe monthly reports are written to the E: drive on vm-reports-weu-001, and it now shows 95% full. The reports run overnight, so we have a day or two at most. Nobody can lose a report, so please be careful. We cannot have the server down during the working day.\nThanks, Daniel",
+      },
+      {
+        id: "disks",
+        title: "Disks in rg-prod-reports",
+        kind: "table",
+        body:
+          "Name | Size (GiB) | Type | Attached to | LUN\ndisk-reports-os | 128 | Premium SSD (Premium_LRS) | vm-reports-weu-001 | OS\ndisk-reports-data1 | 128 | Premium SSD (Premium_LRS) | vm-reports-weu-001 | 0\ndisk-old-test-data | 64 | Standard HDD | not attached | none",
+      },
+      {
+        id: "volumes",
+        title: "Get-Volume output from inside the VM",
+        kind: "log",
+        body:
+          "DriveLetter FileSystemLabel SizeGB FreeGB\nC           Windows         127.0   71.4\nE           ReportsData     127.9    6.1",
+      },
+    ],
+    parts: [
+      {
+        id: "which-disk",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which disk is full, and how do you know it is the one to change?",
+        options: [
+          { id: "a", label: "disk-reports-data1: it is the data disk at LUN 0 and matches the 128 GiB E: volume that is nearly full" },
+          { id: "b", label: "disk-reports-os, because it has the same size" },
+          { id: "c", label: "disk-old-test-data, because it is the cheapest to change" },
+          { id: "d", label: "The temporary disk, because it is fast" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: keep application data on a data disk, and use the LUN and the size to match the Azure disk to the volume the operating system shows. The OS disk and the unattached disk are not involved.",
+      },
+      {
+        id: "first-step",
+        kind: "single",
+        lesson: 3,
+        prompt: "What must happen before anyone changes the disk?",
+        options: [
+          { id: "a", label: "Take a snapshot of disk-reports-data1, tagged with the owner, the ticket and a delete-after date" },
+          { id: "b", label: "Shrink the disk first so the change is smaller" },
+          { id: "c", label: "Delete disk-old-test-data to free space on E:" },
+          { id: "d", label: "Nothing: growing a disk never loses data" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a snapshot is the fastest way to protect a disk before a risky change. Tag it with an owner, the ticket and a review date so it does not keep billing forever. A disk cannot be shrunk, and an unrelated disk holds no space for E:.",
+      },
+      {
+        id: "snap-facts",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which statements about the snapshot are true?",
+        options: [
+          { id: "one", label: "It copies one disk, so it covers disk-reports-data1 only" },
+          { id: "incr", label: "An incremental snapshot stores only the changes since the last snapshot of that disk" },
+          { id: "crash", label: "A snapshot of a running VM is crash-consistent, like the machine losing power" },
+          { id: "backup", label: "It replaces the backup, so the backup can be turned off" },
+          { id: "roll", label: "To restore, you roll the disk back in place with one click" },
+        ],
+        answer: ["one", "incr", "crash"],
+        explanation:
+          "Lesson 3: a snapshot copies one disk, can be incremental and is crash-consistent when the VM is running. It is not a backup strategy, and you never roll a disk back in place: you create a new disk from the snapshot.",
+      },
+      {
+        id: "resize",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which command makes the data disk bigger, ready for 256 GiB of data?",
+        options: [
+          { id: "a", label: "az disk update --resource-group rg-prod-reports --name disk-reports-data1 --size-gb 256" },
+          { id: "b", label: "az disk update --resource-group rg-prod-reports --name disk-reports-data1 --size-gb 64" },
+          { id: "c", label: "az snapshot create --name disk-reports-data1 --size-gb 256" },
+          { id: "d", label: "Format-Volume -DriveLetter E -FileSystem NTFS" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: az disk update with a larger --size-gb expands the managed disk. A disk can only grow, and Format-Volume would erase the reports on E:.",
+      },
+      {
+        id: "downtime",
+        kind: "table",
+        lesson: 2,
+        prompt: "For each statement about the resize, say whether it is true.",
+        columns: ["True or false"],
+        rows: [
+          { id: "auto", label: "After the disk is expanded, the E: partition grows by itself", cells: [{ id: "auto-tf", column: "True or false" }] },
+          { id: "dealloc", label: "If Azure refuses to expand the disk while the VM runs, you deallocate the VM, resize, then start it, which is downtime to schedule", cells: [{ id: "dealloc-tf", column: "True or false" }] },
+          { id: "shrink", label: "If 256 GiB turns out to be too much, the disk can be shrunk afterwards", cells: [{ id: "shrink-tf", column: "True or false" }] },
+        ],
+        options: [
+          { id: "true", label: "True" },
+          { id: "false", label: "False" },
+          { id: "root", label: "True only for Linux" },
+        ],
+        answer: { "auto-tf": "false", "dealloc-tf": "true", "shrink-tf": "false" },
+        explanation:
+          "Lesson 2: expanding the disk does not extend the partition, many disks can be expanded while running but some need a deallocated VM, and a managed disk can never be shrunk. Daniel cannot have downtime in working hours, so try the running resize first and schedule it out of hours if Azure refuses.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps of the fix in a safe order.",
+        items: [
+          { id: "extend", label: "Inside Windows, extend the E: partition into the new space with Resize-Partition" },
+          { id: "record", label: "Record the change in the ticket: what was done, when, and the snapshot name" },
+          { id: "snap", label: "Take the snapshot of disk-reports-data1" },
+          { id: "expand", label: "Expand the managed disk with az disk update" },
+          { id: "check", label: "Check Get-Volume: E: should show the new size and plenty of free space" },
+        ],
+        answer: ["snap", "expand", "extend", "check", "record"],
+        explanation:
+          "Lesson 2 and Lesson 3: protect the data with a snapshot, grow the disk in Azure, then extend the volume in the OS, check the result and write it up. Stopping after the second step leaves a bigger disk and the same full drive.",
+      },
+      {
+        id: "cleanup",
+        kind: "single",
+        lesson: 3,
+        prompt: "Two weeks later Daniel confirms the reports are running well. What happens to the snapshot?",
+        options: [
+          { id: "a", label: "Delete it once the change is signed off, as the delete-after tag says, because snapshots keep billing until they are deleted" },
+          { id: "b", label: "Keep it forever in case it is needed one day" },
+          { id: "c", label: "Delete it straight after resizing, before anyone has checked the reports" },
+          { id: "d", label: "Copy it into the OS disk" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a snapshot is a safety net for the change, not a long-term store. Delete it after the change is confirmed, never before, and let the delete-after tag and the owner tag make that easy.",
+      },
+    ],
+  },
 ];
