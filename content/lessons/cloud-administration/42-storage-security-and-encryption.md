@@ -193,3 +193,51 @@ aws s3control put-public-access-block --account-id 111122223333 \
 - **Public access level**: the container-level setting for anonymous reads.
 - **Guardrail**: a control that prevents a mistake rather than reporting it afterwards.
 - **Data exposure incident**: an event where data was reachable by people who should not have it.
+
+## Lesson 6: Disabling shared key access and using Entra-only auth
+
+Every storage account has two **account keys** that give full control over all its data. They cannot say who used them. Moving to identity-based access removes that weak spot.
+
+### Key ideas
+- **Shared Key** authorization uses an account key to sign each request. Whoever holds a key can read, write and delete everything, and the logs cannot tell people apart. Keys do not expire unless you rotate them.
+- Turning off **allow storage account key access** (the `allowSharedKeyAccess` setting) makes the account refuse requests signed with an account key. It also refuses **account SAS** and **service SAS** tokens, because those are signed with the key.
+- **Microsoft Entra** authorization still works. Users, groups, service principals and managed identities (module 14) get the **data-plane roles** such as Storage Blob Data Reader and Storage Blob Data Contributor. A **user delegation SAS**, signed with Entra credentials rather than an account key, also keeps working.
+- Management roles such as Owner or Contributor do not grant access to blob data. Assign a data role to everyone who needs data access, or they will be denied once keys are off.
+- Check what depends on keys before switching them off. Storage logs record how each request was authorized (`SharedKey`, `SAS`, `OAuth` or `Anonymous`). If shared key and SAS requests still appear, find their owners first.
+- Common things that break: old scripts and applications with connection strings, backup tools, mounting an Azure Files share with the account key, and some Azure services that default to keys (a Functions app's host storage, for example, needs a managed-identity setup). Plan each fix.
+- Use **Azure Policy** (module 57), with the built-in definition that audits or denies storage accounts that allow shared key access, so new accounts follow the rule.
+- Keep this rule in AWS too: prefer **IAM roles** with temporary credentials over long-lived IAM user access keys, and use the credential report and IAM Access Analyzer to find old keys.
+
+### In practice
+- Find accounts that still allow keys, then switch one off:
+
+```bash
+az storage account list \
+  --query "[?allowSharedKeyAccess!=false].{name:name, group:resourceGroup}" --output table
+az storage account update --name stshopdata --resource-group rg-shop \
+  --allow-shared-key-access false
+```
+
+- Give an application's managed identity data access, and test with the signed-in identity:
+
+```bash
+az role assignment create --assignee <principal-id> \
+  --role "Storage Blob Data Contributor" \
+  --scope /subscriptions/<sub-id>/resourceGroups/rg-shop/providers/Microsoft.Storage/storageAccounts/stshopdata
+az storage blob list --account-name stshopdata --container-name invoices --auth-mode login
+```
+
+- Confirm the old path is closed: a request using `--auth-mode key` should now fail with an error, and the ticket should record the date, the dependants you moved and how to roll back.
+
+### Common mistakes
+- Switching keys off without checking the logs, then breaking a production job at night.
+- Assuming Owner or Contributor is enough to read blobs.
+- Forgetting that SAS tokens signed with the account key stop working too.
+- Leaving old connection strings in scripts, pipelines and documents.
+- Turning the setting off but never rotating the keys that were already shared widely.
+
+### Key terms
+- **Account key**: a secret that gives full control of a storage account.
+- **Shared Key authorization**: signing requests with an account key.
+- **Data-plane role**: an Azure role that grants access to the data inside a service.
+- **User delegation SAS**: a temporary link signed with Entra credentials instead of an account key.
