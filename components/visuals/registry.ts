@@ -143,6 +143,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "ospf-lsa-types-areas": load(() => import("./ospf-lsa-types-areas").then((mod) => mod.OspfLsaTypesAreas)),
   "dc-locator-srv": load(() => import("./dc-locator-srv").then((mod) => mod.DcLocatorSrv)),
   "dhcp-failover-partner": load(() => import("./dhcp-failover-partner").then((mod) => mod.DhcpFailoverPartner)),
+  "immutable-backup-ransomware": load(() => import("./immutable-backup-ransomware").then((mod) => mod.ImmutableBackupRansomware)),
   "ztna-access-decision": load(() => import("./ztna-access-decision").then((mod) => mod.ZtnaAccessDecision)),
   "systemd-failure-cascade": load(() => import("./systemd-failure-cascade").then((mod) => mod.SystemdFailureCascade)),
   "lvm-pool-grow": load(() => import("./lvm-pool-grow").then((mod) => mod.LvmPoolGrow)),

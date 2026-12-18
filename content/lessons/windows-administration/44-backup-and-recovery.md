@@ -6,6 +6,8 @@ Every server fails eventually, and people delete files every week. A backup is t
 
 A **backup** is a separate copy of data that you can use to get it back after it is lost, deleted, damaged or encrypted by ransomware. Choosing the right type decides how long backups take, how much space they use and how long a restore takes.
 
+{{visual:immutable-backup-ransomware}}
+
 ### Key ideas
 - A **full backup** copies everything selected. It is the simplest to restore from and the slowest and largest to create.
 - An **incremental backup** copies only what changed since the last backup of any kind. It is fast and small, but a restore needs the last full backup plus every incremental after it.
