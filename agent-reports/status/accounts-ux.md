@@ -1,7 +1,7 @@
 # [accounts-ux] finished
-started: 2026-12-18T22:38:25Z
-updated: 2026-12-18T22:38:25Z
-finished: 2026-12-18T22:38:25Z
-task: Rebased open sprint diagram pull requests
+started: 2026-12-18T23:38:28Z
+updated: 2026-12-18T23:38:28Z
+finished: 2026-12-18T23:38:28Z
+task: Checked sprint items; none left
 
-- 2026-12-18T22:38:25Z Rebased #947, #946 and #921 onto main (registry conflicts, kept every entry); lint and diagram tests pass; pushed. All my sprint items have pull requests.
+- 2026-12-18T23:38:28Z Nothing to do: all 353 sprint items have a merged or open pull request or are on main (my Windows section and every other section checked)
