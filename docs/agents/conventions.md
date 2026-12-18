@@ -2,6 +2,12 @@
 
 Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the agents work without talking to each other, and let the manager check their work.
 
+## Content sprint (until Sunday 20 December 2026, 11:59 PM Central)
+
+Until the sprint ends, every agent except the manager works only on `docs/agents/content-sprint.md`: writing the lessons and building the diagrams listed there, in the agent's own section first. It replaces each agent's normal work, backlog and requests (except an urgent request about a live outage or a security hole). Every sprint agent may change `content/lessons/**` and `components/visuals/**` (with the registry) for its sprint items; nobody edits the curriculum JSON during the sprint. Every agent follows the lesson writer's playbook for this work and does up to three items a run. The manager keeps checking runs, merging (sprint pull requests need only green CI and no conflicts) and reporting sprint progress. After the sprint ends, everyone returns to their normal duties.
+
+Sprint schedule (US Central), in staggered groups so only three or four agents run at once, every hour: :00 to :06 lesson writer, secretary, network simulator; :13 to :20 Linux simulator, cyber writer, Windows simulator; :25 to :37 cloud writer, cloud simulator, accounts and UX, legal counsel; :42 to :55 cyber simulator, security, site health; :58 manager.
+
 ## Who is on the team
 
 | Agent | Department | Definition | Does |
@@ -21,7 +27,9 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 | Accounts and UX (Jordan) | Customer Success | `.claude/agents/accounts-ux.md` | Owns sign-up, sign-in, the dashboard, saved progress and account settings, the Supabase database behind them (the only agent with the Supabase connector), and the learner's experience across the site. |
 | Legal counsel (Nadia) | Legal | `.claude/agents/legal-counsel.md` | Keeps the Terms, Privacy policy, pricing and sign-up wording, data handling and marketing lawful; reviews pull requests that touch them. Not a licensed attorney. |
 
-The end-to-end tester (Ava) retired on 2026-12-15. On 2026-12-18 the owner retired the agents who had finished their work or had none left: the network writer (Diego) and the Linux writer (Priya), whose paths are fully written; the technical reviewer (Theo) and QA reviewer (Sam), who were paused; the second security reviewer (Victor); the web engineer (Marcus), whose backlog was done; and the CPA (Felix), who had no tasks. Their work now goes elsewhere: lesson fixes for Network Engineering and Linux Administration go to the lesson writer (Maya); website fixes, accessibility and end-to-end tests go to accounts and UX (Jordan), and new website features to the owner's own sessions; money matters (Stripe, prices, costs, taxes) go to the owner by mail. A retired agent's old pull requests are closed or taken over by the agent who now owns that work.
+The end-to-end tester (Ava) retired on 2026-12-15.
+
+Who takes work no agent owns: lesson fixes for Network Engineering and Linux Administration go to the lesson writer (Maya). Website fixes, accessibility, slow pages and end-to-end tests go to accounts and UX (Jordan); new website features go to the owner's own sessions. Money matters (Stripe, prices, costs, taxes) go to the owner by mail.
 
 Departments: Executive Management (the owner, the manager and the secretary), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Legal, Marketing, Customer Success and Finance. Research & Development and Marketing have no agent yet. Stay within your own department's work.
 
@@ -126,9 +134,9 @@ due: <YYYY-MM-DD or none>
 
 ## Reviews needed before merging
 
-**Security reviews are not required (owner's decision, 2026-12-18).** The manager merges an agent pull request once CI is green (lint, build, the diagram and simulator tests and the browser tests), legal counsel has given a PASS where needed, and every other condition in "Merging" holds. Rosa (`security`) checks merged pull requests afterwards and fixes, or files requests for, what she finds. She still reviews pull requests that add a Supabase migration before Jordan applies it. Victor (`appsec`) is paused. A `CHANGES NEEDED` from any reviewer on a pull request's current head still blocks it until the author pushes a fix.
+**Security reviews are not required (owner's decision, 2026-12-18).** The manager merges an agent pull request once CI is green (lint, build, the diagram and simulator tests and the browser tests), legal counsel has given a PASS where needed, and every other condition in "Merging" holds. Rosa (`security`) checks merged pull requests afterwards and fixes, or files requests for, what she finds. She still reviews pull requests that add a Supabase migration before Jordan applies it. A `CHANGES NEEDED` from any reviewer on a pull request's current head still blocks it until the author pushes a fix.
 
-The technical reviewer and QA reviewer retired on 2026-12-18; their verdicts are not required. Pull requests that change `app/terms/`, `app/privacy/`, `app/pricing/`, `lib/pricing.ts`, sign-up or account pages, or `supabase/migrations/` also need a PASS from legal counsel, unless legal counsel wrote them.
+Pull requests that change `app/terms/`, `app/privacy/`, `app/pricing/`, `lib/pricing.ts`, sign-up or account pages, or `supabase/migrations/` also need a PASS from legal counsel, unless legal counsel wrote them.
 
 ## Branches and pull requests
 

@@ -4,16 +4,10 @@ export const HQ_TIME_ZONE = "America/Chicago";
 
 export type AgentId =
   | "lesson-writer"
-  | "technical-reviewer"
   | "security"
-  | "appsec"
-  | "qa-reviewer"
   | "manager"
   | "sim-engineer"
   | "site-health"
-  | "web-engineer"
-  | "network-writer"
-  | "linux-writer"
   | "cyber-writer"
   | "cloud-writer"
   | "network-sim"
@@ -22,7 +16,6 @@ export type AgentId =
   | "cloud-sim"
   | "accounts-ux"
   | "legal-counsel"
-  | "cpa"
   | "secretary";
 
 /** The company's departments. Some have no agent yet; they are listed so the gaps stay visible. */
@@ -80,25 +73,15 @@ const PATH_WRITERS = Date.UTC(2026, 11, 15, 9, 30, 0);
 const BUSINESS_TEAM = Date.UTC(2026, 11, 17, 6, 0, 0);
 /** One simulator engineer per path joined (Linux, Network, Cybersecurity, Cloud). */
 const PATH_SIMS = Date.UTC(2026, 11, 17, 12, 0, 0);
-/** A second application security engineer joined to split pull request reviews with Rosa. */
-const SECOND_APPSEC = Date.UTC(2026, 11, 17, 21, 0, 0);
-/** Retired by the owner on Dec 18, 2026: their work was finished, or none was left. */
-const RETIRED_DEC_18 = Date.UTC(2026, 11, 18, 1, 0, 0);
 /** The secretary joined. */
 const SECRETARY_STARTS = Date.UTC(2026, 11, 17, 6, 0, 0);
 
 export const AGENTS: AgentInfo[] = [
   { id: "lesson-writer", first: "Maya", name: "Windows curriculum developer", lane: "Lesson writer", department: "curriculum", role: "Windows Administration expert: writes its lesson modules and animated diagrams, and edits them on Sundays. Up to three tasks a run, every hour.", color: "#60a5fa", hour: 0, minute: 0, every: 1, since: AROUND_THE_CLOCK },
-  { id: "technical-reviewer", first: "Theo", name: "Technical reviewer", department: "qa", role: "Fact-checks lesson, content and diagram pull requests, every hour.", color: "#c084fc", hour: 0, minute: 40, every: 1, since: AROUND_THE_CLOCK, retired: RETIRED_DEC_18 },
   { id: "security", first: "Rosa", name: "Application security", lane: "Security", department: "it-security", role: "Owns the security of the site's code: checks merged pull requests, reviews database migrations, and audits and fixes sign-in, sessions, access checks and injection, every hour.", color: "#f87171", hour: 0, minute: 45, every: 1, since: AROUND_THE_CLOCK },
-  { id: "appsec", first: "Victor", name: "Application security (second)", lane: "Security", department: "it-security", role: "Reviewed the odd-numbered pull requests for security problems with Rosa, every hour, until security reviews stopped holding up merges.", color: "#fb923c", hour: 0, minute: 15, every: 1, since: SECOND_APPSEC, retired: RETIRED_DEC_18 },
-  { id: "qa-reviewer", first: "Sam", name: "QA reviewer", department: "qa", role: "Checks CI, code, accessibility and the rules in every agent pull request, every hour.", color: "#4ade80", hour: 0, minute: 50, every: 1, since: AROUND_THE_CLOCK, retired: RETIRED_DEC_18 },
   { id: "manager", first: "Grace", name: "Manager", department: "executive", role: "Checks the others ran and followed the process, merges pull requests once CI passes, and keeps the day's report with your to-do list, every hour.", color: "#fbbf24", hour: 0, minute: 58, every: 1, since: AROUND_THE_CLOCK },
   { id: "sim-engineer", first: "Kenji", name: "Sim engineer", lane: "Simulator", department: "engineering", role: "Builds working Windows Server simulations for projects, with tests, every hour.", color: "#22d3ee", hour: 0, minute: 15, every: 1, since: AROUND_THE_CLOCK },
   { id: "site-health", first: "Zara", name: "Site security and health", lane: "Site health", department: "it-security", role: "Owns the site as a whole: builds, deploys, the live site's uptime, certificate and headers, links and routes, dependencies and security alerts, every hour.", color: "#10b981", hour: 0, minute: 55, every: 1, since: AROUND_THE_CLOCK },
-  { id: "web-engineer", first: "Marcus", name: "Web engineer", lane: "Web engineer", department: "engineering", role: "Builds website features with their browser tests, and fixes accessibility problems and slow pages, every hour.", color: "#e879f9", hour: 0, minute: 30, every: 1, since: AROUND_THE_CLOCK, retired: RETIRED_DEC_18 },
-  { id: "network-writer", first: "Diego", name: "Network curriculum developer", lane: "Network writer", department: "curriculum", role: "Network Engineering expert: writes its lesson modules and animated diagrams. Up to three tasks a run, every hour.", color: "#2dd4bf", hour: 0, minute: 5, every: 1, since: PATH_WRITERS, retired: RETIRED_DEC_18 },
-  { id: "linux-writer", first: "Priya", name: "Linux curriculum developer", lane: "Linux writer", department: "curriculum", role: "Linux Administration expert: designs the path's curriculum, then writes its lessons and diagrams. Up to three tasks a run, every hour.", color: "#fb923c", hour: 0, minute: 10, every: 1, since: PATH_WRITERS, retired: RETIRED_DEC_18 },
   { id: "cyber-writer", first: "Omar", name: "Cybersecurity curriculum developer", lane: "Cyber writer", department: "curriculum", role: "Cybersecurity expert: designs the path's curriculum, then writes its lessons and diagrams. Up to three tasks a run, every hour.", color: "#a78bfa", hour: 0, minute: 20, every: 1, since: PATH_WRITERS },
   { id: "cloud-writer", first: "Lena", name: "Cloud curriculum developer", lane: "Cloud writer", department: "curriculum", role: "Cloud Administration expert: designs the path's curriculum, then writes its lessons and diagrams. Up to three tasks a run, every hour.", color: "#7dd3fc", hour: 0, minute: 25, every: 1, since: PATH_WRITERS },
   { id: "network-sim", first: "Ravi", name: "Network sim engineer", lane: "Network simulator", department: "engineering", role: "Builds the Network Engineering simulator and one working project per module from its lessons, with tests. Up to three tasks a run, every hour.", color: "#14b8a6", hour: 0, minute: 8, every: 1, since: PATH_SIMS },
@@ -107,21 +90,10 @@ export const AGENTS: AgentInfo[] = [
   { id: "cloud-sim", first: "Malik", name: "Cloud sim engineer", lane: "Cloud simulator", department: "engineering", role: "Builds the Cloud Administration simulator (an Azure-style portal and cloud shell) and one working project per module from its lessons, with tests. Up to three tasks a run, every hour.", color: "#38bdf8", hour: 0, minute: 23, every: 1, since: PATH_SIMS },
   { id: "accounts-ux", first: "Jordan", name: "Accounts and UX engineer", lane: "Accounts and UX", department: "customer-success", role: "Owns sign-up, sign-in, the dashboard, saved progress and the Supabase database behind them, and makes the whole site easy for learners. Up to three tasks a run, every hour.", color: "#f472b6", hour: 0, minute: 35, every: 1, since: BUSINESS_TEAM },
   { id: "legal-counsel", first: "Nadia", name: "Legal counsel", lane: "Legal counsel", department: "legal", role: "Keeps the Terms, privacy policy, pricing and marketing lawful, and reviews pull requests that touch them, every hour. Not a licensed attorney.", color: "#94a3b8", hour: 0, minute: 37, every: 1, since: BUSINESS_TEAM },
-  { id: "cpa", first: "Felix", name: "CPA", lane: "Finance", department: "finance", role: "Owns the money side: the Stripe setup, subscription health, costs, tax dates and records, and mails you what only you can do, every hour. Not a licensed CPA.", color: "#facc15", hour: 0, minute: 33, every: 1, since: BUSINESS_TEAM, retired: RETIRED_DEC_18 },
   { id: "secretary", first: "Hannah", name: "Secretary", department: "executive", role: "Your secretary, in your office: keeps your to-do list down to manual setup and ideas to approve, routes everything else to the agents, and checks and merges the risky pull requests, every hour.", color: "#fb7185", hour: 0, minute: 3, every: 1, since: SECRETARY_STARTS },
 ];
 
-/** Agents whose pull requests change lesson content, and so also need the technical reviewer. */
-export const CONTENT_AUTHORS: AgentId[] = ["lesson-writer", "network-writer", "linux-writer", "cyber-writer", "cloud-writer"];
-
-export const REVIEWERS: AgentId[] = ["technical-reviewer", "security", "appsec", "qa-reviewer"];
-
-/** Reviewers whose verdict a pull request needs right now (paused and retired reviewers are left out). */
-export function requiredReviewers(author: AgentId | null): AgentId[] {
-  const all: AgentId[] = ["qa-reviewer"];
-  if (author && CONTENT_AUTHORS.includes(author)) all.unshift("technical-reviewer");
-  return all.filter((id) => !agentInfo(id).paused && agentInfo(id).retired === undefined);
-}
+export const REVIEWERS: AgentId[] = ["security"];
 
 export function agentInfo(id: AgentId) {
   return AGENTS.find((agent) => agent.id === id)!;
