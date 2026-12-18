@@ -48,3 +48,6 @@ finished: 2026-12-18T04:11:53Z
 
 ## Run 2026-12-18T06:10Z
 - Sprint N-M53 lesson 6 (#764), N-M59 lessons 1-5 (#765), N-M63 lessons 1-5 (#766). lint, test:diagrams, build pass. Vendor syntax and cloud product names flagged under "Unsure about".
+
+## Run 2026-12-18T09:13:06Z
+- Sprint diagrams N-D10 (#862), N-D13 (#867), N-D16 (#868). lint, test:diagrams, build and e2e layout check for each diagram pass.
