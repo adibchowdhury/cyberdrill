@@ -6,6 +6,8 @@ Metrics tell you that something changed. Logs tell you what happened, when and w
 
 Logs only help if they are collected somewhere you can search. In Azure that place is usually a Log Analytics workspace.
 
+{{visual:log-analytics-pipeline}}
+
 ### Key ideas
 - A **Log Analytics workspace** is a store of log data, organised into **tables**. You query it with KQL. Azure Monitor, Microsoft Sentinel and Microsoft Defender for Cloud can all use workspaces.
 - Azure produces three kinds of log. The **activity log** records control-plane actions on resources (who created, restarted or deleted what). **Resource logs** record what happens inside a resource (a firewall rule hit, a storage read). **Guest OS logs** (Windows event logs, Linux syslog) come from inside a VM and need an agent, the Azure Monitor Agent, plus a data collection rule.
