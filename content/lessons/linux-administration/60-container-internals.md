@@ -278,7 +278,7 @@ podman exec -it app-debug sh
 
 ```bash
 PID=$(podman inspect --format '{{.State.Pid}}' app)
-sudo nsenter --target $PID --mount --pid ls -l /proc/1/root/etc
+sudo nsenter --target $PID --mount ls -l /etc
 sudo cat /proc/$PID/status | grep -E 'State|VmRSS|Cap'
 sudo ls -l /proc/$PID/fd
 sudo strace -f -p $PID -e trace=openat,execve
