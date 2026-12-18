@@ -60,6 +60,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "cloud-on-demand": load(() => import("./cloud-on-demand").then((mod) => mod.CloudOnDemand)),
   "defence-in-depth": load(() => import("./defence-in-depth").then((mod) => mod.DefenceInDepth)),
   "dns-log-beacon": load(() => import("./dns-log-beacon").then((mod) => mod.DnsLogBeacon)),
+  "log-collection-pipeline": load(() => import("./log-collection-pipeline").then((mod) => mod.LogCollectionPipeline)),
   "callback-verification": load(() => import("./callback-verification").then((mod) => mod.CallbackVerification)),
   "mfa-second-factor": load(() => import("./mfa-second-factor").then((mod) => mod.MfaSecondFactor)),
   "shared-responsibility-map": load(() => import("./shared-responsibility-map").then((mod) => mod.SharedResponsibilityMap)),

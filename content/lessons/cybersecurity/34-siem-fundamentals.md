@@ -35,6 +35,10 @@ A SIEM is a tool for people, not a replacement for them. Knowing its limits stop
 
 Logs arrive in different formats and over different paths. The SIEM must receive them reliably and turn them into something searchable.
 
+In the diagram, raw events from four kinds of source reach one collector, which parses them into named fields before they land in the hot tier; older data later ages into cheaper cold storage.
+
+{{visual:log-collection-pipeline}}
+
 ### Key ideas
 - **Agents** run on the source and send events: the Splunk Universal Forwarder, Elastic Agent or Beats, and Windows Event Forwarding. They can read files, the Windows event log and the journal, and buffer events if the network drops.
 - **Syslog** is the standard way network devices and Linux hosts send messages. Classic syslog over UDP port 514 can lose messages silently; TCP is more reliable; syslog over TLS (RFC 5425, usually port 6514) also protects the content in transit.
