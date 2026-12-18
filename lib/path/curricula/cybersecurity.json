@@ -1345,7 +1345,7 @@
             "slug": "investigate-a-reported-phish",
             "title": "Investigate a Reported Phish",
             "scenario": "Three staff report the same suspicious email. Analyse its headers and links, then block the sender and warn others.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
