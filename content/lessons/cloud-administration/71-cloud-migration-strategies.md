@@ -222,3 +222,48 @@ az vm show --resource-group rg-migrated --name app01 --query tags
 - **Decision point**: the agreed time to choose go or roll back.
 - **Acceptance check**: a measurable test the owner agrees means success.
 - **Decommission**: formally shutting down and removing the old system after sign-off.
+
+## Lesson 6: Database migration and data transfer options
+
+Servers are often the easy part of a migration. Data is harder because it is large, it keeps changing, and a mistake can lose it. This lesson covers how to move databases and bulk data, and how to choose between sending data over the network and shipping it on a device.
+
+### Key ideas
+- Start with the **size of the data** and the **time you can be down**. These two numbers decide almost everything else.
+- An **offline** migration stops writes, copies the data and restarts the application on the new database. It is simple and safe but needs a downtime window long enough for the whole copy.
+- An **online** migration copies the data once and then keeps the target in sync by replicating changes from the source, often called **change data capture**. At cutover you stop writes briefly, let the last changes arrive, then switch. Downtime is minutes instead of hours, but there is more to set up and monitor.
+- Microsoft provides **Azure Database Migration Service** and Azure Migrate's database assessment. AWS provides **AWS Database Migration Service** with a companion **Schema Conversion Tool**. Moving between different engines, for example Oracle to PostgreSQL, also means converting the schema and the code that lives in the database, which is real work. Moving the same engine to a managed version of itself is much easier.
+- Before moving, check **compatibility**: engine version, features and extensions you use, collations, and any cross-database links or jobs. Your assessment from lesson 3 should already list them.
+- For bulk files, compare the **network** with a **physical transfer device**. Azure Data Box and the AWS Snow Family are devices the provider ships to you. You copy data on, ship it back, and the provider loads it into your storage account or bucket.
+- A quick estimate: transfer time is data size divided by usable bandwidth. 10 TB over a 100 Mbps link running at full speed takes about 9 days. Real links are shared and rarely run at full speed, so plan for longer.
+- Whatever the method, you must **verify** the result. Compare row counts, checksums and a sample of business reports between source and target before you trust the copy.
+
+### In practice
+- Pick the method with a short decision list:
+  - Small database, a downtime window is acceptable: offline backup and restore.
+  - Large or busy database, little downtime allowed: online migration with continuous replication.
+  - Tens of terabytes of files and a slow link: a shipped device, then an online sync for the changes made since.
+- Copy files to Azure Blob Storage over the network with AzCopy. Use a short-lived SAS token with only the permissions the copy needs, and never store it in a script:
+
+```bash
+azcopy copy "/data/exports" "https://<account>.blob.core.windows.net/<container>?<SAS-token>" --recursive
+azcopy sync "/data/exports" "https://<account>.blob.core.windows.net/<container>?<SAS-token>" --recursive
+```
+
+- The second command, `azcopy sync`, re-copies only what changed, which is useful for a final catch-up before cutover.
+- Test the whole path on a **copy** of the database first, time it, and record the figures. Use that measured time to set the real cutover window.
+- Plan the cutover: stop writes, wait for replication to drain, run validation queries, update connection strings or DNS, then watch the application.
+- Keep the source database read-only and intact until the owner signs off, as in lesson 5.
+
+### Common mistakes
+- Estimating the copy time from the link speed on paper and never measuring it.
+- Choosing an online migration without anyone watching replication lag, then cutting over while it is behind.
+- Ignoring schema, stored procedures and jobs when moving between different engines.
+- Skipping validation because the copy "finished without errors".
+- Putting a SAS token or a database password in a script that goes into source control.
+
+### Key terms
+- **Offline migration**: a migration that stops writes during the copy.
+- **Online migration**: a migration that keeps the target in sync with the source until cutover.
+- **Change data capture**: reading the source's changes so they can be applied to the target.
+- **Azure Data Box / AWS Snow Family**: physical devices shipped to move large amounts of data.
+- **Replication lag**: how far the target is behind the source.
