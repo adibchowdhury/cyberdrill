@@ -3700,4 +3700,165 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "autoscaling-and-elasticity",
+    slug: "handle-the-sale-day-traffic",
+    ticket: {
+      id: "REQ-3023",
+      title: "Handle the Sale-Day Traffic",
+      priority: "High",
+      from: "Olivia Grant, Head of E-commerce",
+      request:
+        "Black Friday is coming and last year we crashed at 9am. But I do not want to pay for lots of servers all year. Please set up autoscaling so capacity follows demand, and tell me how you will test it before the day.",
+      requirements: [
+        "Use the evidence on this page: Olivia's note, the scale set details and the price sheet.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "The company is fictional. The prices are illustrative figures for this exercise, not real Azure prices.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Olivia's note",
+        kind: "email",
+        body:
+          "Subject: Sale day\n\nHi,\nLast year at 9am the shop crashed and stayed down for an hour. Traffic is normally quiet, but on sale day it climbs fast from 9am and stays high until about 6pm. I do not want to pay for sale-day servers all year, and I do not want a surprise bill if something goes wrong. Please tell me what you will set up and what you tested.\nThanks, Olivia",
+      },
+      {
+        id: "vmss",
+        title: "Scale set vmss-shop-web (rg-prod-shop, westeurope)",
+        kind: "table",
+        body:
+          "Item | Value\nInstances today | 2 (fixed, no autoscale setting)\nSize | Standard_D2s_v5\nInstances | Stateless: sessions and carts are in the database, uploads are in storage\nHealth probe | Passes about 4 minutes after an instance is created\nLast year's crash | Average CPU at 95% on both instances from 9:05am\nvCPU quota used | 4 of 40 in westeurope",
+      },
+      {
+        id: "prices",
+        title: "Illustrative monthly price sheet",
+        kind: "table",
+        body:
+          "Item | Cost\nOne Standard_D2s_v5 instance running all month | 70\nOne instance for one hour | 0.10\nAutoscale setting | 0\nCost of one hour of shop downtime during a sale (lost sales) | 4000",
+      },
+    ],
+    parts: [
+      {
+        id: "direction",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which way should capacity grow when the sale starts?",
+        options: [
+          { id: "a", label: "Scale out: add more instances of the same size behind the load balancer" },
+          { id: "b", label: "Scale up: resize both instances to a bigger size and restart them" },
+          { id: "c", label: "Buy one very large server and remove the scale set" },
+          { id: "d", label: "Do nothing; the cloud adds capacity by itself" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: scaling out suits automation and adds redundancy, and these instances are stateless, so any of them can serve any request. Scaling up needs a restart and has a ceiling, and one big server is still a single point of failure. Capacity is not added unless an autoscale setting is created.",
+      },
+      {
+        id: "metric",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which metric should the first rule watch, given last year's crash?",
+        options: [
+          { id: "a", label: "Average CPU percentage across the scale set, because CPU hit 95% when the shop crashed" },
+          { id: "b", label: "Disk free space, because disks fill up over time" },
+          { id: "c", label: "The number of resource groups in the subscription" },
+          { id: "d", label: "The monthly bill, checked each morning" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: choose the metric that matches the bottleneck. CPU moved with load last year, so a CPU rule will fire when it matters. A metric that does not move with load gives a rule that never fires. CPU is a host-level metric, so it needs no extra agent.",
+      },
+      {
+        id: "limits",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the right setting for each limit.",
+        columns: ["Setting"],
+        rows: [
+          { id: "min", label: "Minimum instances", cells: [{ id: "min-v", column: "Setting" }] },
+          { id: "max", label: "Maximum instances", cells: [{ id: "max-v", column: "Setting" }] },
+          { id: "out", label: "Scale-out rule (average over 10 minutes)", cells: [{ id: "out-v", column: "Setting" }] },
+          { id: "in", label: "Scale-in rule (average over 10 minutes)", cells: [{ id: "in-v", column: "Setting" }] },
+        ],
+        options: [
+          { id: "two", label: "2, to keep redundancy overnight" },
+          { id: "one", label: "1, to save the most money" },
+          { id: "ten", label: "10, to cap the bill and stay inside the quota" },
+          { id: "none", label: "No limit, so the sale can never be refused" },
+          { id: "o70", label: "CPU above 70%: add 2 instances" },
+          { id: "i30", label: "CPU below 30%: remove 1 instance" },
+          { id: "o70i", label: "CPU above 70%: remove 1 instance" },
+          { id: "i65", label: "CPU below 65%: remove 1 instance" },
+        ],
+        answer: { "min-v": "two", "max-v": "ten", "out-v": "o70", "in-v": "i30" },
+        explanation:
+          "Lesson 2: the minimum of two keeps redundancy from Module 22, and a maximum caps the bill if a bug or an attack drives load. Ten instances needs 20 vCPUs, well inside the quota of 40. Scale out in larger steps than you scale in, and leave a wide gap between the thresholds: 70 and 30 do not flap, while 70 and 65 would add an instance and then remove it again.",
+      },
+      {
+        id: "pair",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which of these would cause trouble in an autoscale setting? Choose all that apply.",
+        options: [
+          { id: "noin", label: "A scale-out rule with no matching scale-in rule" },
+          { id: "close", label: "Scale out above 70% and scale in below 65%" },
+          { id: "min1", label: "A minimum of one instance for a shop that must stay up" },
+          { id: "pair", label: "A scale-out rule and a scale-in rule with a wide gap between them" },
+          { id: "avg", label: "Averaging CPU over 10 minutes so a 30-second burst is ignored" },
+        ],
+        answer: ["noin", "close", "min1"],
+        explanation:
+          "Lesson 2: without a scale-in rule the group grows and never shrinks. Thresholds that are too close cause flapping, and a minimum of one removes redundancy. A rule pair with a wide gap and an averaging window are exactly how the lesson says to do it.",
+      },
+      {
+        id: "cooldown",
+        kind: "single",
+        lesson: 3,
+        prompt: "New instances pass the health probe about 4 minutes after they are created. What cool-down should the rules use?",
+        options: [
+          { id: "a", label: "Longer than the 4 minute boot time, and longer on scale in than on scale out, for example 10 minutes out and 15 minutes in" },
+          { id: "b", label: "No cool-down, so the group reacts as fast as possible" },
+          { id: "c", label: "1 minute on both rules, so it reacts quickly" },
+          { id: "d", label: "The same 1 minute on scale in, so the bill drops quickly after the sale" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a cool-down shorter than the boot time lets a second and third scale-out fire before the first instances are ready, so you overshoot. Scaling in more slowly keeps capacity through a short dip, so a longer scale-in cool-down is the safe choice.",
+      },
+      {
+        id: "schedule",
+        kind: "single",
+        lesson: 3,
+        prompt: "The sale starts at 9am and instances take 4 minutes to be ready. What else should you add, and why?",
+        options: [
+          { id: "a", label: "A scheduled profile that raises the minimum shortly before 9am and lowers it in the evening, with the metric rules kept as the safety net" },
+          { id: "b", label: "A schedule only, and delete the metric rules" },
+          { id: "c", label: "Raise the minimum to 10 for the whole year" },
+          { id: "d", label: "Nothing: metric rules react before load arrives" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: metrics react after load arrives and new instances need minutes to boot, so for a spike you can predict, a schedule prepares capacity first. Keep the metric rules for traffic that differs from the forecast. A year-round minimum of 10 is the cost Olivia wants to avoid. Check the time zone of the schedule so it does not start late.",
+      },
+      {
+        id: "test",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the test in a sensible order.",
+        items: [
+          { id: "load", label: "Generate CPU load on the instances and watch the metric, the count and the scale activity log" },
+          { id: "plan", label: "Write down the expected result: when it should scale out, how many instances, how fast" },
+          { id: "report", label: "Report the numbers: time to first scale-out, peak count, time back to the minimum, and test cost" },
+          { id: "base", label: "Record the starting state in a non-production copy: instance count and CPU" },
+          { id: "stop", label: "Stop the load and check the instances scale back in to the minimum at the intended speed" },
+        ],
+        answer: ["plan", "base", "load", "stop", "report"],
+        explanation:
+          "Lesson 5: know the expected result first, record a baseline so results can be compared, generate load that touches the rule's metric, then test scale in as well as scale out. Finish with numbers, not 'it works', and remove the test environment so it does not stay at maximum size and cost money.",
+      },
+    ],
+  },
 ];

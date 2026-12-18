@@ -1970,7 +1970,7 @@
             "slug": "handle-the-sale-day-traffic",
             "title": "Handle the Sale-Day Traffic",
             "scenario": "The shop crashes every sale day. Add autoscaling so capacity follows demand and costs stay low overnight.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
