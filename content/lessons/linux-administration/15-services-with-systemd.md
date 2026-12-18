@@ -242,6 +242,8 @@ sudo systemctl edit inventory.service
 
 systemd decides what to start, and in what order, from the dependencies written in unit files.
 
+{{visual:systemd-failure-cascade}}
+
 ### Key ideas
 - A **target** is a unit that groups other units and marks a stage of the boot. Targets replaced the old SysV runlevels.
 - The common ones: `multi-user.target` (a full system with networking, no graphical login), `graphical.target` (that plus a desktop), `rescue.target` (single-user maintenance), `network-online.target` (the network is really up) and `shutdown.target`.
