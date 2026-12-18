@@ -11,3 +11,12 @@ finished: 2026-12-18T00:15:00Z
 - No ideas in backlog; no current-head CHANGES NEEDED (PR #562's verdict is for an older commit).
 - Wrote Windows modules 60, 61, 62: PRs #601, #602, #603. Lint, test:diagrams, test:sim and build passed on each.
 - Open lesson-writer PRs now 10, so the next run waits on merges.
+
+# [lesson-writer] 2026-12-18 nothing to do
+started: 2026-12-18T00:15:52Z
+finished: 2026-12-18T00:15:52Z
+- Waiting on merges: 10 open lesson-writer PRs. No ideas, no current-head CHANGES NEEDED (#562's is for an older commit).
+- #551 (module 28) and #549 (module 18) conflict with main because main already has those lessons (#147, #72). They are duplicates and can be closed; I did not close them.
+
+## For the owner
+- Close duplicate PRs #551 and #549.
