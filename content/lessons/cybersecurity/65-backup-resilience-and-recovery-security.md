@@ -33,6 +33,10 @@ A backup is a copy of data you can restore after something has gone wrong. A bac
 
 A simple rule makes it unlikely that one event destroys every copy.
 
+In the diagram, ransomware encrypts the file shares and tries to delete the backups, but the offsite immutable copy refuses, so the restore comes back clean.
+
+{{visual:ransomware-immutable-backup}}
+
 ### Key ideas
 - The **3-2-1 rule**: keep **3** copies of your data (the live data and two backups), on **2** different types of storage, with **1** copy **offsite** (another site or a cloud provider). A common extension, **3-2-1-1-0**, adds one copy that is **offline or immutable** and **zero** errors when the backups are verified.
 - An **immutable** backup cannot be changed or deleted until a retention period ends, even by an administrator. This is what stops an attacker who has stolen admin credentials.
