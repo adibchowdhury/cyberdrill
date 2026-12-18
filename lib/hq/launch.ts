@@ -8,7 +8,7 @@ import { getJson, getText, parseBacklog } from "@/lib/hq/data";
  *   simulation is built (the project's `"status"` is `"available"`);
  * - website work and security: ticked items in their backlog sections;
  * - the owner's launch work (decisions, payments, accounts, legal): ticked items in the backlog's "Owner launch work" section;
- * - the content sprint, while docs/agents/content-sprint.md exists: each item in it (a lesson or a diagram, with an id
+ * - in each path, while docs/agents/content-sprint.md exists: each of its sprint items (a lesson or a diagram, with an id
  *   such as "W-M24") counts once, done when a merged pull request has its id in the title.
  * A new curriculum file, a new launch flag or a new backlog section shows up here on the next load.
  */
@@ -45,7 +45,7 @@ export type Milestone = { at: number; text: string };
 
 export type LaunchArea = {
   key: string;
-  group: "Content sprint" | "Learning paths" | "Website and features" | "Security" | "Your launch work";
+  group: "Learning paths" | "Website and features" | "Security" | "Your launch work";
   title: string;
   done: number;
   total: number;
@@ -476,34 +476,37 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
   const sprintWindowStart = Math.min(Math.max(now - DAY, sprint?.start ?? now), now - DAY / 4);
   const sprintRecent = sprintItems.filter((item) => sprintNew.has(item.id) && sprintMerges.get(item.id)! >= sprintWindowStart).length;
   const sprintPace = sprintRecent / ((now - sprintWindowStart) / DAY) || null;
-  const sprintAreas: LaunchArea[] = (sprint?.paths ?? []).map((path) => {
+  // Each path's sprint items join that path's row: its total, its parts, and its estimate (the later of the launch work's
+  // and the sprint items' finish).
+  const learningAreas: LaunchArea[] = pathAreas.map((area) => {
+    const path = sprint?.paths.find((candidate) => candidate.title.toLowerCase() === area.title.toLowerCase());
+    if (!path) return area;
     const done = path.items.filter((item) => sprintMerges.has(item.id)).length;
     const left = path.items.length - done;
-    const pace = sprintPace && sprintLeft ? (sprintPace * left) / sprintLeft : null;
+    const sprintPathPace = sprintPace && sprintLeft ? (sprintPace * left) / sprintLeft : null;
+    const sprintEta = etaOf(left, sprintPathPace);
+    const launchLeft = area.total - area.done;
+    const eta = launchLeft > 0 && !area.eta ? null : left > 0 && !sprintEta ? null : Math.max(area.eta ?? now, sprintEta ?? now);
     const kinds = (["lesson", "diagram"] as const).map((kind) => {
       const items = path.items.filter((item) => item.kind === kind);
-      return { title: kind === "lesson" ? "New lessons" : "New diagrams", done: items.filter((item) => sprintMerges.has(item.id)).length, total: items.length };
+      return { title: kind === "lesson" ? "New lessons added in the curriculum review" : "New diagrams added in the curriculum review", done: items.filter((item) => sprintMerges.has(item.id)).length, total: items.length };
     });
     const names = path.agents.map((agent) => agentInfo(agent).first).join(", ");
     return {
-      key: `sprint-${path.title}`,
-      group: "Content sprint" as const,
-      title: path.title,
-      unit: "items",
-      owner: path.agents[0] ?? null,
-      deadline: sprint?.end ? { at: sprint.end, text: "Content sprint ends" } : null,
-      done,
-      total: path.items.length,
-      pace,
-      eta: etaOf(path.items.length - done, pace),
-      note: `The lessons and diagrams added after the curriculum review (docs/agents/content-sprint.md). An item counts when a merged pull request has its id in the title. The estimate uses the whole sprint's pace, since agents who finish their own items help on any path. Assigned to ${names || "nobody"}; agents who finish their own items help on any path. Lessons come before diagrams.`,
-      parts: kinds.filter((kind) => kind.total),
+      ...area,
+      done: area.done + done,
+      total: area.total + path.items.length,
+      pace: (area.pace ?? 0) + (sprintPathPace ?? 0) || null,
+      eta,
+      note:
+        (area.note ?? "") +
+        ` Also counted: the ${path.items.length} new lessons and diagrams from the curriculum review (docs/agents/content-sprint.md), each done when a merged pull request has its id in the title. During the content sprint they are written by ${names || "nobody"}, and agents who finish their own items help on any path; their estimate uses the whole sprint's pace.`,
+      parts: [...(area.parts ?? []), ...kinds.filter((kind) => kind.total)],
     };
   });
 
   const allAreas: LaunchArea[] = [
-    ...sprintAreas,
-    ...pathAreas,
+    ...learningAreas,
     { key: "website", group: "Website and features", title: "Website and features", unit: "tasks", owner: "accounts-ux", deadline: finalChecks, ...website, pace: webPace, eta: etaOf(website.total - website.done, webPace), parts: websiteParts },
     { key: "security", group: "Security", title: "Security reviews and fixes", unit: "tasks", owner: "security", deadline: finalChecks, ...security, pace: securityPace, eta: etaOf(security.total - security.done, securityPace) },
     ...agentAreas,
@@ -517,14 +520,12 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
     const open = list.filter((area) => area.total > area.done);
     return open.some((area) => !area.eta) ? null : Math.max(now, ...open.map((area) => area.eta!));
   };
-  const agentLaunch = areas.filter((area) => area.owner !== "owner" && area.group !== "Content sprint");
-  const sprintOpen = areas.filter((area) => area.group === "Content sprint");
+  const agentWork = areas.filter((area) => area.owner !== "owner");
   const ownerLeft = launch ? launch.total - launch.done : 0;
   const launchDate = combineLaunch(
     [
       { title: "Your launch tasks", at: launch && launch.basis !== "deadline" && !launch.late ? launch.at : null, left: ownerLeft },
-      { title: "The agents' launch work", at: latest(agentLaunch), left: left(agentLaunch) },
-      { title: "The content sprint", at: latest(sprintOpen), left: left(sprintOpen) },
+      { title: "The agents' work", at: latest(agentWork), left: left(agentWork) },
     ],
     release?.at ?? null,
     now,
