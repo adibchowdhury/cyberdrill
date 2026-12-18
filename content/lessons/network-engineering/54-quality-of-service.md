@@ -82,6 +82,8 @@ On a switch, you place the trust boundary on the port where the phone connects. 
 
 When a link is busy, packets wait in a queue. Queuing is the rule for which waiting packet is sent next.
 
+{{visual:qos-priority-queue}}
+
 ### Key ideas
 - **FIFO (first in, first out)** sends packets in arrival order. It is simple, and it makes voice wait behind whatever came first.
 - **Several queues.** A QoS policy puts each class in its own queue. A scheduler then decides which queue to serve next.
