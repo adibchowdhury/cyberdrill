@@ -81,6 +81,10 @@ In the diagram, the agent on the laptop streams telemetry to the EDR cloud; when
 
 An alert is a starting point. Your job is to decide whether it describes real malicious activity, and the process tree is the main tool.
 
+In the diagram, each step of a Word-to-PowerShell chain is reported to the EDR console, which builds the process tree and raises an alert.
+
+{{visual:edr-process-tree-alert}}
+
 ### Key ideas
 - A **process tree** shows which process started which. A parent and child that do not normally go together are a strong signal.
 - Look at the **command line**, not just the program name. Encoded commands, hidden windows and download instructions stand out there.
