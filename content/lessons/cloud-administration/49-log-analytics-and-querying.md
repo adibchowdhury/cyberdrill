@@ -271,3 +271,143 @@ Usage
 - **Long-term retention**: cheaper storage for older data that is rarely queried.
 - **Daily cap**: a limit on the data a workspace takes in each day.
 - **Table plan**: the pricing and feature level of a table, such as Analytics or Basic.
+
+## Lesson 6: Joins, parse, mv-expand and cross-workspace queries
+
+Basic queries filter and count one table. Real investigations often need to combine tables, pull fields out of free text, unpack lists and search more than one workspace.
+
+### Key ideas
+- **`join`** matches rows from two tables on a shared column. The `kind=` decides what is kept: `inner` keeps only rows with a match, `leftouter` keeps every left row, `leftanti` keeps left rows with no match. If you leave `kind` out, KQL uses `innerunique`, which removes duplicate join keys from the left side first and can silently drop rows. Always write the kind.
+- Put the smaller table on the **left** of a join. Filter and `project` both sides first so less data is joined.
+- **`lookup`** is a lighter way to enrich rows from a small table, such as a list of admin accounts.
+- **`parse`** pulls values out of a text column by describing the pattern around them, for example a source address inside a syslog message. `extract()` does the same with a regular expression.
+- Some columns hold **dynamic** data (JSON). Read a property with dot notation, and use `parse_json()` or `todynamic()` when the column is stored as text.
+- **`mv-expand`** turns a column that holds a list into one row per item. A sign-in with three conditional access policies becomes three rows.
+- A **cross-workspace query** reads several workspaces at once. Use `workspace("<name>")` to name each one and `union` to combine them. You need read access to every workspace you query, and queries across many workspaces are slower.
+- Use `let` to name a value or a small table at the top of a query, so the query reads top to bottom.
+
+### In practice
+- Find failed sign-ins by a list of admin accounts:
+
+```kusto
+let admins = datatable(UserPrincipalName: string)
+[
+    "ana.admin@example.com",
+    "raj.admin@example.com"
+];
+SigninLogs
+| where TimeGenerated > ago(24h) and ResultType != "0"
+| join kind=inner admins on UserPrincipalName
+| summarize failures = count() by UserPrincipalName, IPAddress
+| sort by failures desc
+```
+
+- Pull the source address out of failed SSH logins:
+
+```kusto
+Syslog
+| where TimeGenerated > ago(24h)
+| where SyslogMessage startswith "Failed password"
+| parse SyslogMessage with * " from " SourceIP " port " *
+| summarize attempts = count() by SourceIP
+| sort by attempts desc
+```
+
+- Show which conditional access policies failed, one row per policy:
+
+```kusto
+SigninLogs
+| where TimeGenerated > ago(24h)
+| mv-expand policy = todynamic(ConditionalAccessPolicies)
+| where tostring(policy.result) == "failure"
+| summarize hits = count() by tostring(policy.displayName)
+```
+
+- Find which VMs stopped reporting in either of two workspaces:
+
+```kusto
+union
+    workspace("law-prod-uks").Heartbeat,
+    workspace("law-prod-neu").Heartbeat
+| summarize lastSeen = max(TimeGenerated) by Computer
+| where lastSeen < ago(15m)
+```
+
+### Common mistakes
+- Using the default join and losing rows without noticing.
+- Joining two huge tables without filtering first, so the query times out.
+- Using `parse` on messages that vary in format and getting empty columns. Check the results on a few real rows first.
+- Forgetting that `ResultType` is text, so the comparison must be `!= "0"`, not `!= 0`.
+- Querying many workspaces by default when one would do.
+
+### Key terms
+- **`join`**: combines rows from two tables that share a value.
+- **`parse`**: extracts values from a text column using a pattern.
+- **Dynamic column**: a column that holds JSON, a list or a property bag.
+- **`mv-expand`**: turns a list in one row into one row per item.
+- **Cross-workspace query**: a query that reads data from more than one workspace.
+
+## Lesson 7: Table plans and logging cost
+
+Ingestion is usually the largest part of a logging bill, and not every log needs the same treatment. Table plans let you match the cost to the value of the data.
+
+### Key ideas
+- Each table in a workspace has a **table plan**. The **Analytics** plan is the full one: fast, full KQL, alerts and the highest ingestion price. The **Basic** plan costs less to ingest, keeps data in interactive retention for a short time (30 days at the time of writing), and allows only simple queries on one table, with no joins. Queries on Basic data are charged by the amount of data they scan.
+- The **Auxiliary** plan is for very large, rarely read logs, such as network flow records. It is the cheapest to ingest, supports a more limited set of queries and is meant for storage and occasional search.
+- Not every table can use every plan. Check which tables support Basic or Auxiliary before you plan around them.
+- **Total retention** is separate from the plan. Data can stay in cheap long-term storage for years after its interactive period. Use a **search job** to pull matching records out of old data into a new table, or **restore** a time range to query it fully for a while.
+- **Summary rules** run a query on a schedule and save the aggregated result in a new table. You keep a daily count for years and let the detailed rows expire.
+- **Transformations** in a data collection rule filter or trim records as they are ingested, so unwanted rows and columns are never billed.
+- At higher volumes a **commitment tier** gives a lower price per GB in exchange for paying for a set daily volume.
+- CloudWatch has the same idea: a log group can use the **Infrequent Access** log class, which has lower ingestion cost and fewer features than the Standard class.
+
+### In practice
+- Find the tables that cost the most before changing anything:
+
+```kusto
+Usage
+| where TimeGenerated > ago(30d) and IsBillable == true
+| summarize GB = round(sum(Quantity) / 1024, 1) by DataType
+| sort by GB desc
+| take 10
+```
+
+- Move a noisy, low-value table to the Basic plan:
+
+```bash
+az monitor log-analytics workspace table update \
+  --resource-group rg-monitor \
+  --workspace-name law-prod-uks \
+  --name ContainerLogV2 \
+  --plan Basic
+```
+
+- Drop debug records at ingestion with a transformation in the data collection rule. The query runs on a table named `source`:
+
+```kusto
+source
+| where SeverityLevel != "Debug"
+```
+
+- Create an infrequent-access log group in AWS:
+
+```bash
+aws logs create-log-group \
+  --log-group-name /app/erp01/debug \
+  --log-group-class INFREQUENT_ACCESS
+```
+
+- Write the result in the ticket: which tables are large, what plan or filter you chose for each, and what compliance retention you kept.
+
+### Common mistakes
+- Moving a table to Basic and then finding that an alert rule or workbook needed it on Analytics.
+- Filtering at ingestion and discarding records that an audit or investigation later needs.
+- Treating long-term retention as free. It costs less, but it is not free.
+- Choosing a commitment tier from a single busy day instead of a typical month.
+
+### Key terms
+- **Table plan**: the pricing and feature level of a table (Analytics, Basic or Auxiliary).
+- **Search job**: a query that copies matching old records into a new table you can query.
+- **Restore**: bringing a time range of archived data back for full querying.
+- **Summary rule**: a scheduled query that saves aggregated results in another table.
+- **Commitment tier**: a daily data volume you pay for in advance at a lower rate per GB.
