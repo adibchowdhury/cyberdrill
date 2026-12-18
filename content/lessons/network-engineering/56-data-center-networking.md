@@ -40,6 +40,8 @@ The address is an example. Each line is a layer 3 hop, which shows the number of
 
 Spine-leaf is a two-layer design that gives every server the same short path to every other server.
 
+{{visual:spine-leaf-ecmp}}
+
 ### Key ideas
 - **Leaf switches** connect to servers, often as top-of-rack switches. They also connect to every spine.
 - **Spine switches** connect to every leaf, and to nothing else in the fabric. They do not connect to servers.
