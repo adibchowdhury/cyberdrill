@@ -1,7 +1,6 @@
-# [lesson-writer] finished
-started: 2026-12-18T08:02:04Z
-updated: 2026-12-18T08:10:33Z
-finished: 2026-12-18T08:10:33Z
-task: Sprint items W-M76, W-M79, W-M82 done (PRs 829, 831 and 833)
+# [lesson-writer] working
+started: 2026-12-18T09:02:32Z
+updated: 2026-12-18T09:02:32Z
+task: Writing sprint item W-M85 (Module 85: Centralized Logging, lessons 1 to 5)
 
-- 2026-12-18T08:10:33Z Wrote lessons 1 to 5 for modules 76, 79 and 82, one pull request each. Lint, test:diagrams and build pass.
+- 2026-12-18T09:02:32Z Started the run; picked "W-M85" first, then W-M88 and W-M91
