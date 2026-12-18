@@ -2011,7 +2011,7 @@
             "slug": "secure-the-office-wi-fi",
             "title": "Secure the Office Wi-Fi",
             "scenario": "The office Wi-Fi uses one shared password. Move it to a stronger design and add a separate guest network.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
