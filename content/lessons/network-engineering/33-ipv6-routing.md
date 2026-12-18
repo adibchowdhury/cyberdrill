@@ -262,3 +262,63 @@ The `%eth0` is needed because a link-local address is only meaningful with an in
 - **`EXSTART`**: an OSPF neighbor state where a database exchange cannot begin, often from an MTU mismatch.
 - **`INCMP`**: an incomplete neighbor cache entry, where Neighbor Discovery got no answer.
 - **`traceroute`**: the tool that lists each router on the path, using hop limit expiry in IPv6.
+
+## Lesson 6: MP-BGP for IPv6 and the IPv6 internet edge
+
+BGP carries IPv6 routes with the same machinery it uses for IPv4. A company that connects to an internet provider over IPv6 uses it at the edge.
+
+### Key ideas
+- BGP was extended by **Multiprotocol BGP (MP-BGP)** in RFC 4760 to carry more than IPv4 unicast routes. Each kind of route belongs to an **address family**, such as IPv4 unicast or IPv6 unicast. RFC 2545 defines how IPv6 is carried.
+- The session and the routes are independent. A BGP session can run over an IPv4 address or an IPv6 address, and either session can carry IPv4 routes, IPv6 routes or both. Many networks run one session per protocol so a failure in one does not affect the other.
+- Everything you know about BGP still applies: autonomous system numbers, eBGP and iBGP, path attributes, best-path selection and filtering (module 28). Only the address family and the next hop differ.
+- The **next hop** of an IPv6 route is an IPv6 address, which can include a global address and, on a shared link, a link-local address. If a session carries IPv6 routes over IPv4 transport, a router must be told which IPv6 next hop to use, because the IPv4 session address is not an IPv6 address.
+- BGP needs a 32-bit **router ID**. A router with only IPv6 addresses has none to borrow, so set `bgp router-id` by hand.
+- On the IPv6 internet edge, you advertise your own **provider-independent** or provider-assigned prefix, usually a `/48`, and receive either a default route, a partial table or the full table (see module 29).
+- Filtering matters as much as for IPv4. A common convention is to accept no prefix longer than `/48`, and to reject bogons, such as the documentation prefix `2001:db8::/32` and unique local addresses `fc00::/7`, on real internet links. The lab examples here use `2001:db8::/32` because it is the documentation prefix.
+- Do not block **ICMPv6** at the edge. Packet Too Big messages are how IPv6 finds the path MTU, and neighbor discovery needs ICMPv6 on the link (RFC 4890).
+
+### In practice
+- A basic eBGP session to a provider, carrying IPv6 unicast routes. `192.0.2.1` is the router ID, and `2001:db8:ffff::2` is the provider's address on the link:
+
+```text
+R1(config)# ipv6 unicast-routing
+R1(config)# router bgp 64500
+R1(config-router)# bgp router-id 192.0.2.1
+R1(config-router)# no bgp default ipv4-unicast
+R1(config-router)# neighbor 2001:db8:ffff::2 remote-as 64501
+R1(config-router)# address-family ipv6 unicast
+R1(config-router-af)# neighbor 2001:db8:ffff::2 activate
+R1(config-router-af)# network 2001:db8:100::/48
+```
+
+- The `network` command only advertises a prefix that already exists in the routing table. A common way to make an aggregate present is a static route to `Null0`:
+
+```text
+R1(config)# ipv6 route 2001:db8:100::/48 Null0
+```
+
+- Verify the session, the routes received and the routes installed:
+
+```text
+R1# show bgp ipv6 unicast summary
+R1# show bgp ipv6 unicast
+R1# show bgp ipv6 unicast neighbors 2001:db8:ffff::2 advertised-routes
+R1# show ipv6 route bgp
+```
+
+- The state column of the summary shows `Idle`, `Active` or `Connect` while the session is down. A number there means it is up and shows how many prefixes arrived.
+- When the session is up but no traffic flows, check the same things as for IPv4: the route is in the table, the return route exists, the next hop is reachable and no ACL blocks the path.
+
+### Common mistakes
+- Forgetting to `activate` the neighbor under the IPv6 address family. The session may come up, but no IPv6 routes are exchanged.
+- Having no IPv4 address and no `bgp router-id`, so BGP never starts.
+- Advertising a prefix with `network` that is not in the routing table, so nothing is advertised.
+- Filtering all ICMPv6 at the edge and breaking path MTU discovery.
+- Accepting prefixes longer than `/48` from a peer, or advertising your own too-long prefixes, and watching them be dropped by providers.
+
+### Key terms
+- **MP-BGP**: Multiprotocol BGP, the extension that lets BGP carry address families other than IPv4 unicast.
+- **Address family**: a kind of route BGP carries, such as IPv4 unicast or IPv6 unicast.
+- **`activate`**: the command that enables a neighbor for an address family.
+- **Provider-independent (PI) prefix**: address space assigned to an organization by a registry rather than by a provider, so it can move between providers.
+- **Router ID (BGP)**: a 32-bit identifier, written like an IPv4 address, that must be unique on each BGP router.
