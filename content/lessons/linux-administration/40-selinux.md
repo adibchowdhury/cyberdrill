@@ -231,3 +231,75 @@ sudo semodule -i myapp.pp
 - **`scontext` / `tcontext`**: the source (process) and target (object) contexts in a denial.
 - **`ausearch`**: the tool that searches the audit log.
 - **`audit2allow`**: a tool that creates policy from denials; use it with care.
+
+## Lesson 6: Writing a custom policy module with audit2allow and container and NFS contexts
+
+Most denials are fixed with a label, a boolean or a port. This lesson covers what is left: the rare case that needs a small custom policy module, and two places where labels behave differently from ordinary local files, containers and NFS.
+
+### Key ideas
+- Work down the list before writing policy: fix the label (`restorecon`, `semanage fcontext`), then look for a boolean, then a port label. A custom module is for software the shipped policy does not know about, or an unusual but legitimate behaviour.
+- `audit2allow` reads denials and writes the rules that would allow them. `-w` (`audit2why`) explains why each was denied and often names a boolean that fixes it. `-M name` writes `name.te` (the source) and `name.pp` (the compiled package).
+- A module is only as safe as the denials fed into it. Select denials for one process and one test (`-c httpd`, `-ts recent`), read the `.te` file line by line and remove anything you do not understand. Never feed it the whole log.
+- Modules are managed with `semodule`: `-i` installs, `-l` lists, `-r` removes. Keep the `.te` file in version control, with a note of why it exists.
+- **Containers** run as the type `container_t`. Files they use must be labelled `container_file_t`. A bind mount from the host is usually labelled something else, so the container is denied until the label is changed.
+- Podman and Docker can relabel a volume for you: `:z` gives it a label shared by several containers, `:Z` gives it a label private to one container. Never use either on a system directory such as `/home` or `/etc`, because it relabels everything below it.
+- Turning SELinux off for a container (`--security-opt label=disable`) works, but removes the protection that limits a compromised container. Treat it as a temporary test, not a fix.
+- **NFS** files do not carry a local label. By default an NFS client labels everything on a mount `nfs_t`, so a service confined to `httpd_sys_content_t` cannot read it. The fixes are a boolean (such as `httpd_use_nfs`) or a mount option that sets one label for the whole mount.
+
+### In practice
+- Build a module from one service's denials, review it, then install it:
+
+```bash
+sudo ausearch -m AVC -c myapp -ts recent | audit2allow -w
+sudo ausearch -m AVC -c myapp -ts recent | audit2allow -M myapp
+cat myapp.te
+sudo semodule -i myapp.pp
+sudo semodule -l | grep myapp
+```
+
+- Remove it again if it turns out to be wrong:
+
+```bash
+sudo semodule -r myapp
+```
+
+- Label a host directory for containers and mount it with a relabel flag:
+
+```bash
+sudo semanage fcontext -a -t container_file_t "/srv/appdata(/.*)?"
+sudo restorecon -Rv /srv/appdata
+podman run -d --name app -v /srv/appdata:/data:Z docker.io/library/nginx:stable
+```
+
+- Look at the container's label and the booleans that apply to containers:
+
+```bash
+ps -eZ | grep container_t
+getsebool -a | grep container
+```
+
+- Let a web server read content from NFS, either with a boolean or by labelling the mount:
+
+```bash
+getsebool -a | grep nfs
+sudo setsebool -P httpd_use_nfs on
+sudo mount -t nfs -o context="system_u:object_r:httpd_sys_content_t:s0" \
+  nfs1.example.com:/export/web /var/www/html
+```
+
+A `context=` mount option applies to the whole mount and cannot be changed with `restorecon`. Put the same option in `/etc/fstab` so it survives a reboot. Newer kernels and servers can carry real labels over NFS 4.2 (labelled NFS); check your distribution's documentation before relying on it.
+
+### Common mistakes
+- Installing a module generated from a whole day of audit log. It allows everything that was denied, including genuine attacks.
+- Writing a module for a problem that a mislabelled file or a boolean would have fixed.
+- Adding `:Z` to a broad host directory and relabelling files other services need.
+- Disabling SELinux labelling for a container "to make it work" and leaving it that way.
+- Running `restorecon` on an NFS mount and expecting the label to change.
+- Losing the `.te` file, so nobody knows what a module allows when it is time to upgrade.
+
+### Key terms
+- **Policy module**: a compiled package of extra SELinux rules, installed with `semodule`.
+- **`container_t` / `container_file_t`**: the type container processes run as, and the type of files they may use.
+- **`:z` and `:Z`**: volume options that relabel a mount for shared or private container use.
+- **`nfs_t`**: the default label on files from an NFS mount.
+- **`context=` mount option**: sets one SELinux label for everything on a mount.
