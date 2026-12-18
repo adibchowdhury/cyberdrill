@@ -17,3 +17,11 @@ Content sprint items:
 - A-M07 lesson 6 (enforcing tags with Policy): PR #633
 - A-M13 lesson 6 (authentication strengths): PR #634
 lint, test:diagrams and build passed on each. Open PRs #572 and #574 had no feedback or conflicts.
+
+## Run 2026-12-18T03:32:31Z
+started: 2026-12-18T03:25:00Z
+Content sprint items:
+- A-M15 lessons 6 and 7 (PIM for groups and Azure resources; Entra and Azure roles): PR #663
+- A-M20 lesson 6 (Entra sign-in for Linux VMs and patch orchestration): PR #664
+- A-M25 lessons 1 to 5 (Azure Kubernetes Service Operations): PR #665
+lint, test:diagrams and build passed on each. Earlier PRs #632-#634 are merged.
