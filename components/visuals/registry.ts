@@ -51,6 +51,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "tcp-vs-udp": load(() => import("./tcp-vs-udp").then((mod) => mod.TcpVsUdp)),
   "sockets-connections": load(() => import("./sockets-connections").then((mod) => mod.SocketsConnections)),
   "vlan-tagging": load(() => import("./vlan-tagging").then((mod) => mod.VlanTagging)),
+  "lb-health-probe": load(() => import("./lb-health-probe").then((mod) => mod.LbHealthProbe)),
   "bundle-hashing": load(() => import("./bundle-hashing").then((mod) => mod.BundleHashing)),
   "longest-prefix-match": load(() => import("./longest-prefix-match").then((mod) => mod.LongestPrefixMatch)),
   "traceroute-ttl": load(() => import("./traceroute-ttl").then((mod) => mod.TracerouteTtl)),
