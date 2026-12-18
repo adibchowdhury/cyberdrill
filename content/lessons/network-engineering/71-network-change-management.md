@@ -211,3 +211,51 @@ Follow-up:  Update VLAN list in the network diagram and IP plan
 - **Baseline**: the saved state of the network before the change, used for comparison.
 - **Post-implementation review**: a short review after a failed or rolled-back change to improve the process.
 - **Closing a change**: recording the outcome and updating the related documentation.
+
+## Lesson 6: Write a method of procedure
+
+A change request says what will change and why. A method of procedure (MOP) says exactly how, step by step, so that the person at the keyboard can follow it at 2 a.m. without having to think.
+
+### Key ideas
+- **A MOP is a script for people.** It lists every step in order, with the exact commands, the expected result of each step and what to do if the result is different.
+- **Write it so someone else could run it.** The engineer on the night shift may not be the one who wrote the plan. Do not rely on knowledge that is only in your head.
+- **Start with the facts.** State the goal, the devices and interfaces affected, the maintenance window, who is involved with their contact details, and the conditions that must be true before starting, such as a fresh backup and a successful pre-check.
+- **One action per step.** A step like "configure the uplinks" hides many commands. Write each command to be pasted, and number the steps so people can say which one failed.
+- **Give each step a check.** After a step, show the command that proves it worked and the output to expect. If the output differs, the step says whether to stop, retry or roll back.
+- **Mark the point of no return.** Some steps can be undone easily and some cannot. Label the step after which rolling back becomes difficult, and put a go or no-go decision just before it.
+- **Include the rollback inside the MOP.** Write the rollback steps in full, with a time by which you will start them if the checks have not passed. A rollback only described as "restore the old config" is not a procedure.
+- **Review and rehearse.** Have a peer read the MOP line by line, and run it in a lab or a simulator when possible. Mistakes found in rehearsal cost nothing.
+
+### In practice
+An extract from a MOP for replacing core switch CORE-1 over a weekend (invented example):
+
+```text
+MOP: Replace CORE-1 with CORE-1B          Window: Sat 22:00 to Sun 02:00
+Pre-conditions: running config saved to the SCP server; show outputs saved; spare switch staged and tested
+
+Step 4  Move uplink to the new switch
+  Action:   Connect cable L7 to GigabitEthernet1/0/1 on CORE-1B
+  Expect:   Interface up/up within 30 seconds
+  Check:    show interfaces GigabitEthernet1/0/1 status
+  If not:   Check the cable and the speed and duplex settings, then go to Step 4 again; if still down at 22:40, start Rollback
+
+Step 5  Load the saved configuration  (point of no return: after this, CORE-1 is taken out of service)
+  Go/no-go: Change lead confirms by phone before this step
+  Action:   copy scp: running-config
+  Check:    show running-config | include hostname
+```
+
+At the end of the MOP, the rollback lists the steps to put CORE-1 back, and the post-change checks from lesson 5.
+
+### Common mistakes
+- Writing steps that say what to achieve ("fix routing") instead of the exact commands.
+- Leaving out expected output, so nobody knows whether a step worked.
+- Not marking the point of no return and the go or no-go decision.
+- Writing the rollback after the change, or never testing it.
+- Skipping peer review because the change looks simple.
+
+### Key terms
+- **Method of procedure (MOP)**: a step-by-step written plan for carrying out a change, with checks and a rollback.
+- **Go/no-go decision**: a deliberate check before an irreversible step about whether to continue.
+- **Point of no return**: the step after which rolling back becomes difficult or impossible.
+- **Pre-condition**: something that must be true before a change starts.
