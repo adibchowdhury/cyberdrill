@@ -131,4 +131,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "ospf-lsa-types-areas": load(() => import("./ospf-lsa-types-areas").then((mod) => mod.OspfLsaTypesAreas)),
   "dhcp-failover-partner": load(() => import("./dhcp-failover-partner").then((mod) => mod.DhcpFailoverPartner)),
   "ztna-access-decision": load(() => import("./ztna-access-decision").then((mod) => mod.ZtnaAccessDecision)),
+  "haproxy-health-check": load(() => import("./haproxy-health-check").then((mod) => mod.HaproxyHealthCheck)),
 };
