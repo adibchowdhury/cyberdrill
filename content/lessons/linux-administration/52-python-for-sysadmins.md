@@ -350,3 +350,112 @@ sudo install -m 0755 diskreport.py /usr/local/bin/diskreport
 - **requirements.txt**: a list of the packages a project needs.
 - **Entry point**: the function or block where a program starts.
 - **Docstring**: the text at the top of a file or function that documents it.
+
+## Lesson 6: REST APIs, log parsing at scale and a tested CLI with argparse
+
+Real administration scripts talk to web APIs, chew through large log files and need to be trusted. This lesson joins those three: call an API safely, read a big log without loading it into memory, and put an `argparse` command line around the result that you can test.
+
+### Key ideas
+- Many tools expose a **REST API**: you send an HTTP request to a URL and get JSON back. The standard library's `urllib.request` is enough for simple calls; the third-party `requests` package is more convenient. Install it in a virtual environment, never system-wide.
+- Always set a **timeout**. Without one a hung server hangs your script forever. Check the status code, and handle errors (`HTTPError`, `URLError`, timeouts) instead of letting a traceback reach the user.
+- Never put an API token in the script or on the command line, where `ps` can show it. Read it from an environment variable or a protected file.
+- A log file can be gigabytes. Reading it with `f.read()` or `readlines()` loads everything into memory. Loop over the file object instead: Python reads one line at a time.
+- Parse lines with a compiled **regular expression** (`re.compile`) or by splitting on a known separator. Count with `collections.Counter`. Skip lines that do not match rather than crashing on them.
+- Put the work in functions that take arguments and return values (parse a line, summarise a file), with a `main(argv=None)` function that builds the parser and returns an exit code. Then a test can call `main([...])` directly.
+- Test with the standard library `unittest` (or `pytest` if the project uses it). Test the small functions with sample lines, and test `main` for a good run, a bad argument and a missing file.
+- Exit codes matter to cron and monitoring: `0` for success, non-zero for failure, and `argparse` already exits with `2` for a bad command line.
+
+### In practice
+- Call an API with a timeout and a token from the environment:
+
+```python
+import json
+import os
+import urllib.request
+
+def fetch_hosts(url):
+    req = urllib.request.Request(
+        url, headers={"Authorization": "Bearer " + os.environ["API_TOKEN"]}
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        return json.load(resp)
+```
+
+- Count failed SSH logins per source address without loading the file:
+
+```python
+import re
+from collections import Counter
+
+FAILED = re.compile(r"Failed password .* from (\d+\.\d+\.\d+\.\d+)")
+
+def count_failures(path):
+    counts = Counter()
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            m = FAILED.search(line)
+            if m:
+                counts[m.group(1)] += 1
+    return counts
+```
+
+- Wrap it in a command line that returns an exit code:
+
+```python
+import argparse
+import json
+import sys
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="Report failed SSH logins")
+    p.add_argument("logfile")
+    p.add_argument("--top", type=int, default=10)
+    args = p.parse_args(argv)
+    try:
+        counts = count_failures(args.logfile)
+    except OSError as err:
+        print(f"error: {err}", file=sys.stderr)
+        return 1
+    print(json.dumps(counts.most_common(args.top)))
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+- Test it with a small file written to a temporary directory:
+
+```python
+import tempfile
+import unittest
+
+class CountTests(unittest.TestCase):
+    def test_counts_failures(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".log", delete=False) as f:
+            f.write("Failed password for root from 192.0.2.10 port 22 ssh2\n")
+            f.write("Accepted password for sam from 192.0.2.11 port 22 ssh2\n")
+        self.assertEqual(count_failures(f.name)["192.0.2.10"], 1)
+
+    def test_missing_file(self):
+        self.assertEqual(main(["/no/such/file"]), 1)
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
+Run it with `python3 -m unittest -v`. The addresses above are from the documentation range `192.0.2.0/24`, so they are safe to use in examples.
+
+### Common mistakes
+- Calling an API with no timeout, then wondering why a cron job never finishes.
+- Printing a token in a log line or error message while debugging.
+- Reading a whole large log into a list, then running out of memory.
+- Assuming every log line matches the pattern, so one odd line crashes the run.
+- Calling `sys.exit()` deep inside helper functions, which makes them impossible to test.
+- Writing the tool but no tests, then fearing to change it.
+
+### Key terms
+- **REST API**: a web interface where HTTP requests return data, usually JSON.
+- **Timeout**: the longest a request may take before it fails.
+- **Generator / streaming read**: processing a file one line at a time instead of all at once.
+- **`Counter`**: a dictionary that counts how often each item appears.
+- **`unittest`**: the standard library's test framework.
