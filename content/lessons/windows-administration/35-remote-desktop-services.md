@@ -283,3 +283,49 @@ Get-RDLicenseConfiguration -ConnectionBroker "hq-rds01.harborline.local"
 - **Grace period**: the 120 days a new session host works without a licence server.
 - **License server**: the server with the RD Licensing role.
 - **Activation**: registering the licence server with Microsoft so it can issue licences.
+
+## Lesson 6: Azure Virtual Desktop and Windows 365 compared with RDS
+
+Remote Desktop Services is not the only way to give people a Windows desktop or app from a central place. Microsoft also offers **Azure Virtual Desktop** (AVD) and **Windows 365**, both run from Microsoft's cloud. An administrator needs to know what each one is, who looks after which parts, and when each one fits.
+
+### Key ideas
+- **RDS** (this module) runs entirely on servers you own or rent. You build and patch the gateway, broker, web access, session hosts and licence server, and you buy RDS client access licences (CALs).
+- **Azure Virtual Desktop** is a desktop and app virtualisation service in Azure. Microsoft runs the **control plane**: the gateway, broker, web access and diagnostics. You run the **session hosts**, which are virtual machines in your own Azure subscription.
+- AVD groups session hosts into **host pools**. **Application groups** publish a full desktop or individual apps from a pool, and a **workspace** is what the user sees in their client.
+- AVD supports **multi-session Windows 11 Enterprise**, where several users share one virtual machine, as well as personal desktops where each user has their own. Multi-session is a feature of the Azure service, not of a normal Windows install.
+- User profiles in a pooled AVD deployment are usually stored with **FSLogix** profile containers on a file share, so a user's settings follow them to whichever session host they land on. FSLogix is also used with RDS.
+- **Windows 365** is a **Cloud PC** service. Each user gets one dedicated Windows virtual machine for a fixed price per user per month. Microsoft handles the infrastructure and you manage the Cloud PCs like other devices, through **Microsoft Intune**.
+- Windows 365 is simpler to run but has less flexibility. You cannot share a machine between users and you pay for each Cloud PC whether it is in use or not. AVD can scale session hosts up and down with demand.
+- Both cloud services need the right licences (for example an eligible Microsoft 365 or Windows licence). Licensing rules change, so confirm them on Microsoft Learn before you quote them to anyone.
+- Both services sign users in with **Microsoft Entra ID**. Session hosts can be Entra joined, or domain joined to Active Directory with line of sight to a domain controller, which matters for file shares and older apps.
+- Network access to on-premises resources, such as a legacy database, needs a virtual network in Azure connected to your office by VPN or ExpressRoute.
+
+### In practice
+- Choose by looking at the requirements:
+  - You need a lot of control, have existing servers and licences, or must stay on premises: RDS.
+  - You want to remove the gateway and broker servers but still design the desktops yourself, with shared pooled desktops: AVD.
+  - You want each person to have a simple, managed personal Windows PC in the cloud with little design work: Windows 365.
+- List what you would no longer run if you moved from RDS to AVD: the gateway, broker and web access servers, and their certificates. Note what stays: session host patching, images, profiles, apps and licences.
+- Connect users to AVD or Windows 365 with the Windows App or Remote Desktop client, or from a browser. Test from a device outside the office, as for RDS.
+- The Azure PowerShell module has an AVD module (`Az.DesktopVirtualization`). Listing the host pools in a subscription looks like this:
+
+```powershell
+Connect-AzAccount
+Get-AzWvdHostPool | Select-Object Name, HostPoolType, LoadBalancerType
+```
+
+- For a mixed environment, many organisations keep RDS for older apps that must run near a database and use AVD or Windows 365 for everything else.
+
+### Common mistakes
+- Thinking the cloud services are free of management. With AVD you still patch, image and secure the session hosts, and you still manage profiles.
+- Moving the desktops to Azure while the file shares and databases they use stay on premises, so every file open crosses a slow link.
+- Choosing Windows 365 for a team of shift workers where one machine could serve many people, and paying for idle Cloud PCs.
+- Quoting prices or licence rules from memory instead of checking the current Microsoft pages.
+- Forgetting that the older services share the same security basics: MFA, conditional access and a patched client.
+
+### Key terms
+- **Azure Virtual Desktop (AVD)**: Microsoft's cloud service for hosting desktops and apps on session hosts you manage.
+- **Host pool**: a group of AVD session hosts with the same configuration.
+- **Control plane**: the part of a service that Microsoft runs for you, such as the broker and gateway.
+- **FSLogix**: the technology that stores a user's profile in a container on a file share.
+- **Windows 365 and Cloud PC**: a service that gives each user a dedicated Windows virtual machine in the cloud.
