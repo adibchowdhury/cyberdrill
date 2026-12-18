@@ -187,3 +187,55 @@ Signal and SNR fine, still slow -> busy channel (co-channel interference)
 - **Noise floor**: the background RF energy level.
 - **SNR**: signal-to-noise ratio, signal minus noise in dB.
 - **Data rate**: the speed the client and AP agree to use, set by link quality.
+
+## Lesson 6: Wi-Fi 6E and Wi-Fi 7
+
+Newer Wi-Fi generations add more spectrum and smarter use of the airtime you have. Knowing what each one adds helps you decide when upgrading access points will fix a problem, and when it will not.
+
+### Key ideas
+- **Wi-Fi 6E** is Wi-Fi 6 (802.11ax) extended into the **6 GHz band**. It adds no new protocol features. It adds a large block of clean spectrum, with many more channels than 5 GHz offers.
+- Only devices that support 6 GHz can use it. Older Wi-Fi 5 and Wi-Fi 6 clients stay on 2.4 and 5 GHz, so a 6E AP still needs the other bands.
+- The 6 GHz band is cleaner because there are no legacy devices on it. Without old 802.11a, b, g and n clients, there are fewer slow transmissions to share the air with.
+- 6 GHz has rules of its own. Allowed channels and power depend on the country, and in many regulatory domains an AP must use **low power indoor** (LPI) mode or coordinate with an automated frequency control system for higher power. Check the local rules.
+- Wi-Fi 6E and later require **WPA3** on 6 GHz. Open networks there use **Enhanced Open** (OWE), and WPA2-only networks are not allowed. Plan client and authentication support before enabling the band.
+- **Wi-Fi 7** is **802.11be**. It works on 2.4, 5 and 6 GHz. Its main features:
+  - **320 MHz channels** in 6 GHz, twice the widest channel of Wi-Fi 6 (160 MHz), where regulations allow it.
+  - **4096-QAM**, which packs more bits into each symbol when the signal is very clean (a higher data rate over short distances).
+  - **Multi-Link Operation (MLO)**, which lets one client use more than one band or channel at once for lower latency and steadier throughput.
+  - Improvements to scheduling, such as flexible use of a channel that is partly busy.
+- Headline speeds are theoretical maximums with ideal conditions, the widest channels and several antennas. Real throughput is lower and depends on distance, interference and the client.
+- Wider channels give faster links but fewer non-overlapping channels, which is why 6 GHz suits wide channels in dense deployments.
+- Range is similar to or a little shorter than 5 GHz, because higher frequencies are absorbed more by walls. Do not expect 6 GHz to replace good AP placement.
+
+### In practice
+When a customer asks "Should we buy Wi-Fi 7?", ask first what is broken. The upgrade is useful for:
+- dense sites where 5 GHz channels are crowded and 6 GHz clients are present
+- applications that need low latency, where MLO helps
+- new deployments where the AP will stay in service for years
+
+It does little for a site where users have old clients, where coverage holes are the problem, or where the wired uplink is the bottleneck. A Wi-Fi 7 AP on a 1 Gbps uplink cannot deliver more than 1 Gbps in total.
+
+Check what a client actually negotiated, rather than what the box says. On a Windows laptop:
+
+```powershell
+netsh wlan show interfaces
+```
+
+Look at the radio type (for example 802.11ax or 802.11be), the band and channel, and the receive and transmit rates. A laptop that shows 5 GHz and a low rate has not used 6 GHz, whatever the AP supports.
+
+On the controller or AP, confirm the 6 GHz radio is enabled, the channel width, and which SSIDs use it. Confirm the SSID uses WPA3 and that the clients support it.
+
+### Common mistakes
+- Believing that Wi-Fi 6E gives new protocol features. It is Wi-Fi 6 with 6 GHz added.
+- Expecting old clients to benefit from a new AP's 6 GHz or Wi-Fi 7 features.
+- Using 320 MHz channels in a dense deployment and losing the benefit of channel reuse.
+- Forgetting that 6 GHz needs WPA3 and enabling it with a WPA2-only SSID design.
+- Judging the upgrade by theoretical speeds on a box instead of the clients' real rates.
+- Ignoring the wired uplink, power over Ethernet budget and switch ports when planning faster APs.
+
+### Key terms
+- **Wi-Fi 6E**: Wi-Fi 6 operating in the 6 GHz band as well.
+- **Wi-Fi 7 (802.11be)**: the standard that adds 320 MHz channels, 4096-QAM and Multi-Link Operation.
+- **6 GHz band**: a large block of spectrum for newer Wi-Fi devices only.
+- **Multi-Link Operation (MLO)**: a Wi-Fi 7 feature that lets a client use several bands or channels at once.
+- **Low power indoor (LPI)**: a 6 GHz mode with limited power for indoor APs.
