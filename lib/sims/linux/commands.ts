@@ -2,6 +2,7 @@ import { BOOT, CLOCK, baseName, blockedAt, canRead, canWriteDir, children, inode
 import { cp, diff, mv, rmdir } from "./files";
 import { cut, grep, sort, tee, uniq, wc } from "./text";
 import { maySudo, readDb, runChage, runGetent, runGpasswd, runGroupadd, runGroupdel, runGroups, runId, runPasswd, runUseradd, runUserdel, runUsermod, unreadable } from "./accounts";
+import { runSystemctl, runSystemdAnalyze } from "./systemd";
 import { runApropos, runMan, runWhatis } from "./manual";
 import { runApt, runAptCache, runAptMark, runDpkg, runDpkgQuery } from "./packages";
 import { idOf, runChgrp, runChmod, runChown, runGetfacl, runNamei, runStat, runUmask } from "./perms";
@@ -21,7 +22,7 @@ export const BUILTINS = ["umask", "cd", "pwd", "echo", "type", "export", "alias"
 export const PROGRAMS = [
   "ls", "cat", "whoami", "id", "hostname", "hostnamectl", "date", "uname", "uptime", "who", "nproc", "which", "printenv", "env",
   "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "whatis", "apropos", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis", "nano", "vim", "vi", "view", "sort", "uniq", "cut", "tee",
-  "sudo", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
+  "sudo", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl", "systemctl", "systemd-analyze",
   "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
 ];
 /** Administration commands that live in /usr/sbin. */
@@ -918,6 +919,10 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return runGetfacl(state, args);
     case "umask":
       return runUmask(args);
+    case "systemctl":
+      return runSystemctl(state, args);
+    case "systemd-analyze":
+      return runSystemdAnalyze(state, args);
     case "sudo":
       return sudo(ctx, args);
     case "apt":

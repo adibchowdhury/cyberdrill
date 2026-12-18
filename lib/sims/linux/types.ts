@@ -13,6 +13,8 @@ export type CommandRecord = { line: string; code: number };
 export type Ticket = { collapsed: boolean; completedAt?: string };
 
 export type EditorSession = {
+  /** Who opened the editor, so a file saved after `sudo nano` is written as root. */
+  user?: string;
   kind: "nano" | "vim";
   /** Absolute path of the file, or "" for a buffer with no name yet. */
   path: string;
@@ -45,6 +47,17 @@ export type EditorSession = {
   sub?: { pattern: string; replace: string; global: boolean; last: number; row: number; col: number; done: number; rows: number; lastRow: number; length?: number };
 };
 
+/** Services of the simulated systemd. Whether a unit is enabled is not kept here: it is a symbolic link in the file system. */
+export type SystemdState = {
+  /** Unit file text as systemd last loaded it, to warn when the file changed on disk. */
+  loaded: Record<string, string>;
+  active: Record<string, "active" | "inactive" | "failed">;
+  pids: Record<string, number>;
+  failure: Record<string, { status: string; exec: string; pid: number }>;
+  journal: Record<string, string[]>;
+  nextPid: number;
+};
+
 export type MachineState = {
   version: number;
   hostname: string;
@@ -61,6 +74,8 @@ export type MachineState = {
   /** Exit status of the last command ($?). */
   status: number;
   ticket: Ticket;
+  /** Services and their state. Added when the server starts. */
+  systemd?: SystemdState;
   /** The editor the learner is inside, when one is open. */
   editor?: EditorSession;
 };

@@ -68,6 +68,7 @@ export function openEditor(state: MachineState, name: string, args: string[]): R
   }
   const row = Math.min(startLine - 1, lines.length - 1);
   state.editor = {
+    user: state.user,
     kind: nano ? "nano" : "vim",
     path: canonical(state, path),
     shown: target ?? "",
@@ -164,7 +165,11 @@ function deleteForward(s: EditorSession) {
 /** Writes the buffer to its file. Returns an error such as "Permission denied", or null. */
 function save(state: MachineState, s: EditorSession): string | null {
   if (!s.path) return "No file name";
+  // Write as the user who opened the editor: `sudo nano` keeps root's rights after sudo has returned.
+  const caller = state.user;
+  if (s.user) state.user = s.user;
   const problem = writeFile(state, s.path, textOf(s.lines), false);
+  state.user = caller;
   if (problem) return problem.trim().replace(/^.*: /, "");
   s.saved = textOf(s.lines);
   s.dirty = false;
