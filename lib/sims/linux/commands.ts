@@ -1,6 +1,7 @@
 import { BOOT, CLOCK, baseName, blockedAt, canRead, canWriteDir, children, inodeOf, linkCount, lookup, hasExtendedAcl, modeString, newEntry, normalize, parentOf, permits, readFile, resolve, size, stickyBlocks } from "./fs";
 import { cp, diff, mv, rmdir } from "./files";
 import { cut, grep, sort, tee, uniq, wc } from "./text";
+import { PROC_COMMANDS, loadAverage, runProcCommand } from "./procs";
 import { runChage, runGetent, runGpasswd, runGroupadd, runGroupdel, runGroups, runId, runPasswd, runUseradd, runUserdel, runUsermod, unreadable } from "./accounts";
 import { leaveShell, runJournalctl, runSu, runSudo, runSystemctl, runVisudo } from "./admin";
 import { openEditor } from "./editor";
@@ -20,12 +21,13 @@ export const KERNEL = "6.8.0-45-generic";
 const KERNEL_VERSION = "#45-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug 30 12:02:04 UTC 2024";
 const SEARCH_DIR = "/usr/bin";
 
-export const BUILTINS = ["umask", "cd", "pwd", "echo", "type", "export", "alias", "history", "command", "true", "false", "exit", "unalias", "source", "clear"];
+export const BUILTINS = ["umask", "cd", "pwd", "echo", "type", "export", "alias", "history", "command", "true", "false", "exit", "unalias", "source", "clear", "kill", "jobs", "fg", "bg", "disown"];
 export const PROGRAMS = [
   "ls", "cat", "whoami", "id", "hostname", "hostnamectl", "date", "uname", "uptime", "who", "nproc", "which", "printenv", "env",
   "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "whatis", "apropos", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis", "nano", "vim", "vi", "view", "sort", "uniq", "cut", "tee",
   "sudo", "su", "systemctl", "journalctl", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl", "setfacl",
   "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
+  "ps", "top", "pgrep", "pkill", "killall", "kill", "nice", "renice", "sleep", "nohup", "ionice",
 ];
 /** Administration commands that live in /usr/sbin. */
 const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo"];
@@ -118,7 +120,7 @@ export function runUname(state: MachineState, args: string[]): Result {
   return ok(`${parts.length ? parts.join(" ") : "Linux"}\n`);
 }
 
-function uptime(args: string[]): Result {
+function uptime(state: MachineState, args: string[]): Result {
   const { flags } = parse(args);
   const bad = badFlag("uptime", flags, ["p", "pretty", "s", "since"]);
   if (bad) return bad;
@@ -133,7 +135,7 @@ function uptime(args: string[]): Result {
   }
   const clock = " 08:30:00";
   const up = `${days} day${days === 1 ? "" : "s"}, ${pad(String(hours), 2)}:${String(mins).padStart(2, "0")}`;
-  return ok(`${clock} up ${up},  1 user,  load average: 0.08, 0.03, 0.01\n`);
+  return ok(`${clock} up ${up},  1 user,  ${loadAverage(state)}\n`);
 }
 
 function hostnamectl(state: MachineState): Result {
@@ -945,7 +947,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "uname":
       return runUname(state, args);
     case "uptime":
-      return uptime(args);
+      return uptime(state, args);
     case "who":
       return ok("student  pts/0        2026-12-16 08:02 (192.0.2.50)\n");
     case "nproc":
@@ -1133,6 +1135,6 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return ctx.runChild(child, args[at + 1]);
     }
     default:
-      return null;
+      return PROC_COMMANDS.includes(name) ? runProcCommand(ctx, name, args) : null;
   }
 }
