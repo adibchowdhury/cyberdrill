@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-18T02:43:00Z
-updated: 2026-12-18T02:44:03Z
-finished: 2026-12-18T02:44:03Z
-task: Content sprint: at cap, #564 rebase blocked
+started: 2026-12-18T03:42:56Z
+updated: 2026-12-18T03:49:38Z
+finished: 2026-12-18T03:49:38Z
+task: Content sprint: C-M35, C-M38, C-M42
 
-- 2026-12-18T02:44:03Z At cap (11 open). Rebased #564 locally; force-push blocked by auto mode, needs owner approval
+- 2026-12-18T03:49:38Z Opened #673 (C-M35), #674 (C-M38), #675 (C-M42)
