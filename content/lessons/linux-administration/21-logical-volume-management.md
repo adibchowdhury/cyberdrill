@@ -263,3 +263,65 @@ sudo lvconvert --merge /dev/vg_data/lv_app_snap
 - **Origin**: the logical volume a snapshot was taken from.
 - **Merge**: rolling the origin back to the state held by a snapshot.
 - **Data%**: the share of a snapshot's space that is used.
+
+## Lesson 6: Thin provisioning, LVM RAID and recovering a VG after a missing PV
+
+Plain logical volumes reserve their full size up front and have no redundancy. Thin pools use space only as it is written, LVM RAID mirrors data across disks, and metadata backups help you recover when a disk goes missing.
+
+### Key ideas
+- A **thin pool** is a logical volume that holds data and metadata. **Thin volumes** are created inside it with a virtual size that can be larger than the pool. Blocks are allocated from the pool only when written.
+- Giving out more virtual space than the pool holds is **overprovisioning**. It works while real usage stays below the pool size. If the pool fills, writes fail and filesystems on thin volumes can be damaged, so watch `Data%` and `Meta%` in `lvs` and extend the pool before it fills.
+- LVM can extend a thin pool automatically through the monitoring daemon (`dmeventd`) when `thin_pool_autoextend_threshold` and `thin_pool_autoextend_percent` are set in `/etc/lvm/lvm.conf`. The default threshold of 100 means autoextend is off, and the volume group still needs free space.
+- **LVM RAID** creates a logical volume with a RAID level, such as `raid1` for a mirror, using the kernel's MD RAID code. It protects against the loss of a disk but is not a backup.
+- If a physical volume disappears, `vgs` and `lvs` report that a device with a given UUID cannot be found. Volumes that lived only on the remaining disks may still work. Volumes with data on the missing disk do not, unless they are RAID.
+- LVM keeps a metadata copy of each volume group in `/etc/lvm/backup` (latest) and `/etc/lvm/archive` (history). These let you rebuild the layout after replacing a disk, but they hold no file data.
+
+### In practice
+- Create a thin pool and an overprovisioned thin volume, then watch usage:
+
+```bash
+sudo lvcreate -L 20G -T vg_data/pool0
+sudo lvcreate -V 50G -T vg_data/pool0 -n lv_thin1
+sudo lvs -o lv_name,lv_size,data_percent,metadata_percent vg_data
+```
+
+- Extend the pool before it fills:
+
+```bash
+sudo lvextend -L +10G vg_data/pool0
+```
+
+- Create a mirrored volume and check its sync progress:
+
+```bash
+sudo lvcreate --type raid1 -m 1 -L 10G -n lv_mirror vg_data
+sudo lvs -a -o name,copy_percent,devices vg_data
+```
+
+- When a disk is missing, look first, then activate what you can:
+
+```bash
+sudo vgs
+sudo pvs
+sudo vgchange -ay --activationmode partial vg_data
+```
+
+- Replace the disk and restore the layout from the metadata archive (use the UUID that `pvs` reported as missing):
+
+```bash
+sudo pvcreate --uuid <missing-uuid> --restorefile /etc/lvm/archive/<vg-file>.vg /dev/sdd
+sudo vgcfgrestore vg_data
+```
+
+### Common mistakes
+- Overprovisioning a thin pool with no monitoring, then finding it full during peak load.
+- Running `vgreduce --removemissing --force` before checking what it removes: it deletes logical volumes that used the missing disk.
+- Expecting thin snapshots or RAID to replace backups.
+- Restoring metadata onto the wrong disk, because the UUID was not checked first.
+
+### Key terms
+- **Thin pool**: a logical volume that provides space to thin volumes on demand.
+- **Thin volume**: a volume with a virtual size whose blocks are allocated only when written.
+- **Overprovisioning**: promising more virtual space than the pool physically has.
+- **LVM RAID**: logical volumes with a RAID level, such as `raid1`.
+- **Metadata archive**: the saved volume group layout in `/etc/lvm/archive`, used by `vgcfgrestore`.
