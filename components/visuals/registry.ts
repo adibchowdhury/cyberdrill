@@ -118,6 +118,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "boot-chain": load(() => import("./boot-chain").then((mod) => mod.BootChain)),
   "linux-boot-stages": load(() => import("./linux-boot-stages").then((mod) => mod.LinuxBootStages)),
   "conditional-access-gate": load(() => import("./conditional-access-gate").then((mod) => mod.ConditionalAccessGate)),
+  "boot-bcd-recovery": load(() => import("./boot-bcd-recovery").then((mod) => mod.BootBcdRecovery)),
   "install-partitions": load(() => import("./install-partitions").then((mod) => mod.InstallPartitions)),
   "memory-cache-oom": load(() => import("./memory-cache-oom").then((mod) => mod.MemoryCacheOom)),
   "ssh-key-exchange-tunnel": load(() => import("./ssh-key-exchange-tunnel").then((mod) => mod.SshKeyExchangeTunnel)),
