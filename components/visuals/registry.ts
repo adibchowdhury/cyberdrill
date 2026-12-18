@@ -76,6 +76,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "flat-vs-segmented": load(() => import("./flat-vs-segmented").then((mod) => mod.FlatVsSegmented)),
   "ransomware-immutable-backup": load(() => import("./ransomware-immutable-backup").then((mod) => mod.RansomwareImmutableBackup)),
   "leaked-key-audit-trail": load(() => import("./leaked-key-audit-trail").then((mod) => mod.LeakedKeyAuditTrail)),
+  "vulnerability-lifecycle-sweep": load(() => import("./vulnerability-lifecycle-sweep").then((mod) => mod.VulnerabilityLifecycleSweep)),
   "callback-verification": load(() => import("./callback-verification").then((mod) => mod.CallbackVerification)),
   "mfa-second-factor": load(() => import("./mfa-second-factor").then((mod) => mod.MfaSecondFactor)),
   "shared-responsibility-map": load(() => import("./shared-responsibility-map").then((mod) => mod.SharedResponsibilityMap)),
