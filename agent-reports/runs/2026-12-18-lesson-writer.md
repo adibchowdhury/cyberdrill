@@ -43,3 +43,8 @@ finished: 2026-12-18T01:07:16Z
 - At the open PR cap (10), so no new modules.
 - No unfixed CHANGES NEEDED: #562 review names an older commit than its head.
 - #551 (Windows module 28) and #549 (module 18) conflict with main, and cannot be rebased. Their lesson files already exist on main (merged earlier as #147 and #72), so both PRs are stale duplicates. I did not close them; the manager can close them, which frees 2 of the 10 slots.
+# [lesson-writer] 2026-12-18 did work
+started: 2026-12-18T03:02:10Z
+finished: 2026-12-18T03:06:47Z
+- Sprint items W-M12 (#645), W-M24 (#646), W-M27 (#647); lint, test:diagrams and build pass
+- Facts to verify are listed in each PR description
