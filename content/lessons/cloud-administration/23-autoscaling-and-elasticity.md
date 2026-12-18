@@ -173,7 +173,7 @@ Autoscale needs something to scale. This lesson ties the pieces together in the 
 - Instances are spread across zones, so a scale-out in a zone-spread set also strengthens resilience (Module 22).
 - On scale in, a **scale-in policy** chooses which instances to remove. The default balances across zones first. Check the current options in the docs, and use an instance protection setting for an instance that must not be removed.
 - **Draining** matters: the load balancer should stop sending new requests to an instance and let current ones finish before it is deleted.
-- Azure autoscale can also scale other services, such as App Service plans (Module 25), using the same rule model.
+- Azure autoscale can also scale other services, such as App Service plans (Module 27), using the same rule model.
 - AWS Auto Scaling groups have a **health check grace period**, so a new instance is not replaced as unhealthy while it is still starting.
 - Autoscale itself is free. You pay for the instances while they exist, so the minimum, the maximum and the time spent between them are what set the bill.
 

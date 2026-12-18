@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, RotateCcw } from "lucide-react";
 import { checkPart, createScenarioState, isComplete, isProjectComplete, setAnswer, solvedCount } from "@/lib/sims/scenario/engine";
 import { parseScenario, scenarioOwnerId, scenarioStorageKey, serializeScenario } from "@/lib/sims/scenario/persistence";
+import { shuffleOptions } from "@/lib/sims/scenario/shuffle";
 import { findScenarioProject } from "@/lib/sims/scenario/projects";
 import type { Answer, Choice, LabelPart, MultiPart, OrderPart, ScenarioPart, ScenarioState, SinglePart, TablePart } from "@/lib/sims/scenario/types";
 import { lessonHref } from "@/lib/path/data";
@@ -13,13 +14,13 @@ import type { SimulatorProps } from "@/lib/sims/registry";
 const selectClass =
   "h-9 min-w-0 rounded border border-[#8a8a8a] bg-white px-2 text-sm text-[#1b1b1b] outline-none focus-visible:ring-2 focus-visible:ring-[#0067c0] disabled:bg-[#f0f0f0]";
 
-type PartProps<T extends ScenarioPart> = { part: T; answer: Answer | undefined; locked: boolean; onChange: (answer: Answer) => void };
+type PartProps<T extends ScenarioPart> = { seed: string; part: T; answer: Answer | undefined; locked: boolean; onChange: (answer: Answer) => void };
 
-function SingleInput({ part, answer, locked, onChange }: PartProps<SinglePart>) {
+function SingleInput({ seed, part, answer, locked, onChange }: PartProps<SinglePart>) {
   return (
     <fieldset className="mt-2 space-y-1" disabled={locked}>
       <legend className="sr-only">{part.prompt}</legend>
-      {part.options.map((option) => (
+      {shuffleOptions(part.options, `${seed}:${part.id}`).map((option) => (
         <label key={option.id} className="flex cursor-pointer items-start gap-2 rounded p-1 text-sm hover:bg-black/5">
           <input type="radio" name={part.id} value={option.id} checked={answer === option.id} onChange={() => onChange(option.id)} className="mt-1" />
           <span>{option.label}</span>
@@ -29,12 +30,12 @@ function SingleInput({ part, answer, locked, onChange }: PartProps<SinglePart>) 
   );
 }
 
-function MultiInput({ part, answer, locked, onChange }: PartProps<MultiPart>) {
+function MultiInput({ seed, part, answer, locked, onChange }: PartProps<MultiPart>) {
   const chosen = Array.isArray(answer) ? answer : [];
   return (
     <fieldset className="mt-2 space-y-1" disabled={locked}>
       <legend className="sr-only">{part.prompt}</legend>
-      {part.options.map((option) => (
+      {shuffleOptions(part.options, `${seed}:${part.id}`).map((option) => (
         <label key={option.id} className="flex cursor-pointer items-start gap-2 rounded p-1 text-sm hover:bg-black/5">
           <input
             type="checkbox"
@@ -197,9 +198,11 @@ export function ScenarioLab({ path, module, project: projectSlug, title, eyebrow
   const [state, setState] = useState<ScenarioState>(() => createScenarioState());
   const [ready, setReady] = useState(false);
   const owner = useRef("guest");
+  const [seed, setSeed] = useState("guest");
 
   useEffect(() => {
     owner.current = scenarioOwnerId();
+    setSeed(owner.current);
     let saved: ScenarioState | null = null;
     try {
       saved = parseScenario(localStorage.getItem(scenarioStorageKey(owner.current, path, projectSlug)));
@@ -310,7 +313,7 @@ export function ScenarioLab({ path, module, project: projectSlug, title, eyebrow
                   </h2>
                   <p className="ml-7 mt-0.5 text-xs text-[#3f3f46]">{KIND_HINT[part.kind]}</p>
                   <div className="ml-7">
-                    <PartInput part={part} answer={answer} locked={solved} onChange={(next) => setState((previous) => setAnswer(previous, part.id, next))} />
+                    <PartInput seed={seed} part={part} answer={answer} locked={solved} onChange={(next) => setState((previous) => setAnswer(previous, part.id, next))} />
                     {!solved ? (
                       <div className="mt-3 flex items-center gap-3">
                         <button

@@ -526,7 +526,7 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
   return { out, err, code: result.code };
 }
 
-const BUILTIN_ONLY = new Set(["cd", "export", "alias", "unalias", "history", "type", "command", "true", "false", "exit", "source", "clear", "echo", "pwd"]);
+const BUILTIN_ONLY = new Set(["umask", "cd", "export", "alias", "unalias", "history", "type", "command", "true", "false", "exit", "source", "clear", "echo", "pwd"]);
 
 function dispatch(state: MachineState, name: string, args: string[], stdin: string | null, piped: boolean): Result {
   const child = (target: MachineState, line: string) => runLine(target, line);
