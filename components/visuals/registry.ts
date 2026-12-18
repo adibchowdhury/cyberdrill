@@ -52,6 +52,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "sockets-connections": load(() => import("./sockets-connections").then((mod) => mod.SocketsConnections)),
   "vlan-tagging": load(() => import("./vlan-tagging").then((mod) => mod.VlanTagging)),
   "bundle-hashing": load(() => import("./bundle-hashing").then((mod) => mod.BundleHashing)),
+  "longest-prefix-match": load(() => import("./longest-prefix-match").then((mod) => mod.LongestPrefixMatch)),
   "traceroute-ttl": load(() => import("./traceroute-ttl").then((mod) => mod.TracerouteTtl)),
   "ipv6-shortener": load(() => import("./ipv6-shortener").then((mod) => mod.Ipv6Shortener)),
   "ipv6-address-types": load(() => import("./ipv6-address-types").then((mod) => mod.Ipv6AddressTypes)),
