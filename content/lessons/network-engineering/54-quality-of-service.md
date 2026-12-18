@@ -225,3 +225,48 @@ To verify, place a test call while a large transfer runs and compare results wit
 - **Traffic class**: a group of traffic that gets the same treatment.
 - **Per-hop behaviour**: the treatment a device gives packets of a given class.
 - **Policy table**: a document listing each class, its marking and its treatment.
+
+## Lesson 6: QoS in the WAN and with providers
+
+The WAN is where QoS matters most, because the link is slower and shared, and part of the path belongs to someone else. This lesson covers what changes when your traffic leaves your own network.
+
+### Key ideas
+- **The WAN edge is the bottleneck.** A LAN link may run at 1 Gbps or more, while a branch internet or carrier circuit may offer 50 Mbps. Queuing only has an effect where a link is congested, so the WAN edge is usually where your policy does its real work.
+- **Shape to the contracted rate.** A carrier handoff may be a 1 Gbps port that carries only a 100 Mbps service. If the router sends at port speed, the provider drops the excess without regard to your classes. Shape outbound traffic to the contracted rate, and attach the queuing policy to that shaper, so your router decides what waits and what is dropped.
+- **Markings may not survive.** A private carrier service such as MPLS usually has its own small set of classes. The provider maps your DSCP values into them, often by trusting or re-marking at the edge, and you must agree which of your values go to which class. Some providers re-mark or clear DSCP for traffic they do not recognise.
+- **Provider classes are bought, not assumed.** A carrier typically sells each class with its own bandwidth share. Traffic above what you bought in a class may be dropped or demoted to a lower class.
+- **The public internet gives no guarantee.** Across the internet, no one is bound to honour your DSCP values, and many networks ignore or clear them. You can still shape and prioritise on your own egress, which controls what enters the congested link, but you cannot control the path beyond it.
+- **Inbound traffic is harder to control.** You queue what you send. Traffic arriving from the WAN has already crossed the bottleneck by the time your router sees it. Shaping inbound traffic to just under the link rate, or agreeing a policy with the provider, are the usual tools.
+- **Overlays add a layer.** With IPsec or SD-WAN tunnels, the original DSCP value may be hidden inside the encrypted packet. Devices usually copy it into the outer header so the policy can still act on it. Check that your platform does this.
+
+### In practice
+A branch has a 1 Gbps handoff to a carrier but pays for a 100 Mbps service with three provider classes: real-time, business and best effort. A workable design looks like this:
+
+| Your class | DSCP | Provider class |
+|---|---|---|
+| Voice and video | EF (46), AF41 (34) | Real-time |
+| Signaling and business data | CS3 (24), AF21 (18) | Business |
+| Everything else, backups | 0, CS1 (8) | Best effort |
+
+On the branch router, shape outbound traffic to 100 Mbps and apply the queuing policy beneath the shaper. Voice gets priority treatment inside its share, business data a guaranteed share, and backups the leftover.
+
+Verify the design in three steps:
+1. Ask the provider for its class definitions and how it maps DSCP values, and confirm them in the contract.
+2. Capture packets at the far site and check that voice still arrives as EF. If it arrives as 0, the provider is re-marking or clearing it, so the mapping needs fixing.
+3. Run a test call during a large transfer, and compare it with your baseline. Check the per-class counters on the router for drops.
+
+Review the policy when you change the circuit speed or the provider's class bandwidths, because the shaper rate and class shares depend on both.
+
+### Common mistakes
+- Sending at the port speed of the handoff instead of the contracted rate, so the provider drops traffic with no regard for class.
+- Assuming the provider honours your DSCP values without asking for the mapping in writing.
+- Sending more traffic into a provider class than was purchased, then wondering why it is dropped or demoted.
+- Expecting DSCP markings to mean anything across the public internet.
+- Forgetting to copy the DSCP value to the outer header of a tunnel, so the WAN never sees the marking.
+
+### Key terms
+- **Contracted rate**: the bandwidth a provider agrees to carry, which may be lower than the port speed.
+- **Shaper**: a mechanism that holds traffic in a queue to send it at a set rate.
+- **Provider class**: one of the traffic classes a carrier offers, each with its own treatment and bandwidth.
+- **DSCP remarking**: changing a packet's DSCP value, here to match the provider's classes.
+- **Tunnel (overlay)**: a virtual link such as IPsec or an SD-WAN tunnel that carries packets inside other packets.
