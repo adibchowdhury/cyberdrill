@@ -3,6 +3,7 @@ import { createMachine, pressKey, prompt, runCommand } from "./engine";
 import { renderEditor } from "./editor";
 import { parseLinux, serializeLinux } from "./persistence";
 import { findLinuxProject, linuxProjects, startingMachine } from "./projects";
+import { FAILED_LOGINS } from "./projects/investigate-failed-logins-and-control-log-growth";
 import type { MachineState } from "./types";
 
 let passed = 0;
@@ -1634,6 +1635,227 @@ test("web stack project: the common mistakes do not count", () => {
   assert.equal(list("dpkg-query -W nginx nginx-common prometheus-node-exporter bash > installed-packages.txt"), false);
   assert.equal(list("echo 'nginx latest' > installed-packages.txt"), false);
   assert.equal(list("dpkg -l 'nginx*' 'prometheus-node-exporter' > installed-packages.txt"), true);
+
+// ---- Logging and log management project ------------------------------------------------------------
+
+const JR = FAILED_LOGINS;
+const jrProject = findLinuxProject("linux-administration", "logging-and-log-management", "investigate-failed-logins-and-control-log-growth");
+const jrStart = () => startingMachine(jrProject);
+const jrStatus = (state: MachineState) => (jrProject ? jrProject.tasks.map((task) => task.check(state)) : []);
+const JR_RULE = "/var/log/myapp/*.log {\n    weekly\n    rotate 8\n    compress\n    missingok\n    notifempty\n    create 0640 syslog adm\n}\n";
+/** What `nano` and `sudo cp` leave behind: the rule in /etc/logrotate.d, owned by root. */
+function jrRule(state: MachineState, text = JR_RULE) {
+  const copy: MachineState = JSON.parse(JSON.stringify(state));
+  copy.nodes["/home/student/myapp.conf"] = { type: "file", owner: "student", group: "student", mode: 0o644, mtime: "2026-12-16T08:30:00.000Z", content: text };
+  return run(["sudo cp /home/student/myapp.conf /etc/logrotate.d/myapp"], copy).state;
+}
+const JR_RANK = "journalctl -u ssh --since '24 hours ago' | grep 'Failed password' | grep -oE '[0-9]+(\\.[0-9]+){3}' | sort | uniq -c | sort -rn > failed-logins.txt";
+
+test("log tools: journalctl filters by unit, time, priority and count", () => {
+  const base = jrStart();
+  assert.match(out("journalctl --no-pager", base), /sshd\[\d+\]: Failed password for/);
+  assert.match(out("journalctl -u ssh -n 2", base), /^\w{3} \d\d \d\d:\d\d:\d\d lab01 sshd\[\d+\]: .*\n\w{3} \d\d .*\n$/);
+  assert.equal(out("journalctl -u sshd", base), "-- No entries --\n");
+  assert.equal(out("journalctl -u ssh.service -n 1 -o short-iso", base).slice(0, 4), "2026");
+  assert.match(out("journalctl -p err", base), /nginx\[904\]: \[error\]/);
+  assert.doesNotMatch(out("journalctl -p err", base), /sshd/);
+  assert.match(out("journalctl -t myapp -n 1 -o cat", base), /^debug logging is on/);
+  assert.equal(out("journalctl --since today -u myapp", base), "-- No entries --\n");
+  assert.match(out("journalctl --since '2026-12-16 07:00' --until '2026-12-16 08:00' -u cron", base), /CRON\[\d+\]: pam_unix/);
+  assert.equal(run(["journalctl --since banana"], base).code, 1);
+  assert.equal(out("journalctl --since banana", base), "Failed to parse timestamp: banana\n");
+  assert.match(out("journalctl -b -1", base), /No entries/);
+  assert.match(out("journalctl --list-boots", base), /^IDX BOOT ID +FIRST ENTRY +LAST ENTRY\n  0 b81d5c7a/);
+  assert.match(out("journalctl --disk-usage", base), /^Archived and active journals take up 48\.\dM in the file system\.\n$/);
+  assert.equal(run(["journalctl --nonsense"], base).code, 1);
+});
+
+test("log tools: journal access needs root or the adm group, and vacuuming needs root", () => {
+  const base = jrStart();
+  const outsider = JSON.parse(JSON.stringify(base)) as MachineState;
+  const group = outsider.nodes["/etc/group"];
+  assert.equal(group.type, "file");
+  if (group.type === "file") group.content = group.content.replace("adm:x:4:syslog,student", "adm:x:4:syslog");
+  assert.match(out("journalctl -u ssh", outsider), /^Hint: You are currently not seeing messages from other users and the system\./);
+  assert.match(out("journalctl -q -u ssh", outsider), /^-- No entries --\n$/);
+  assert.match(out("sudo journalctl -u ssh -n 1", outsider), /sshd\[/);
+  assert.equal(out("journalctl --vacuum-time=2d", base), "Failed to vacuum: Operation not permitted\n");
+  const trimmed = run(["sudo journalctl --vacuum-time=1d", "journalctl --disk-usage"], base);
+  assert.ok(Number(/(\d+\.\d)M/.exec(trimmed.out)?.[1]) < 48);
+  assert.match(out("sudo journalctl --vacuum-time=1d", base), /^Vacuuming done, freed [\d.]+M of archived journals from \/var\/log\/journal\/4f2c/);
+});
+
+test("log tools: logger writes to the journal and to the text logs", () => {
+  const state = run(['logger -p local0.notice -t drilltest "hello from the drill"', "logger -p auth.err -t sshtest tried"], jrStart()).state;
+  assert.match(out("journalctl -t drilltest -n 1", state), /drilltest\[\d+\]: hello from the drill\n$/);
+  assert.match(out("journalctl -p err -t sshtest", state), /sshtest\[\d+\]: tried/);
+  assert.match(out("tail -n 1 /var/log/syslog", state), /lab01 drilltest\[\d+\]: hello from the drill\n$/);
+  assert.match(out("tail -n 1 /var/log/auth.log", state), /lab01 sshtest\[\d+\]: tried\n$/);
+  assert.equal(run(["logger -p nonsense.info hi"], state).out, "logger: unknown facility name: nonsense\n");
+  assert.equal(run(["logger -p user.loud hi"], state).out, "logger: unknown priority name: loud\n");
+});
+
+test("log tools: auth.log is read through the adm group and matches the journal", () => {
+  const base = jrStart();
+  assert.equal(out("ls -l /var/log/auth.log", base).split(/\s+/)[2], "syslog");
+  assert.match(out("tail -n 1 /var/log/auth.log", base), /^2026-12-16T\d\d:\d\d:\d\d\.\d+\+00:00 lab01 /);
+  assert.equal(out("grep -c 'Failed password' /var/log/auth.log", base), out("journalctl -u ssh | grep -c 'Failed password'", base));
+  assert.equal(out("cat /var/log/btmp", base), "cat: /var/log/btmp: Permission denied\n");
+  assert.equal(out("grep root /var/log/private/.keep", base), "grep: /var/log/private/.keep: Permission denied\n");
+});
+
+test("log tools: du, sort -h, grep -o and ls -S find the space hog", () => {
+  const base = jrStart();
+  const top = out("du -ah /var/log | sort -rh | head -4", base);
+  assert.match(top, /^2\.\dG\t\/var\/log\n2\.\dG\t\/var\/log\/myapp\n2\.4G\t\/var\/log\/myapp\/debug\.log\n/);
+  assert.match(out("sudo du -sh /var/log", base), /^2\.\dG\t\/var\/log\n$/);
+  assert.equal(run(["du -sh /var/log"], base).code, 1);
+  assert.match(run(["du -sh /var/log"], base).out, /du: cannot read directory '\/var\/log\/private': Permission denied\n/);
+  assert.equal(out("du -d1 /var/log/myapp", base).split("\n").length, 2);
+  assert.match(out("ls -lhS /var/log/myapp", base), /debug\.log\n[^\n]*app\.log\n$/);
+  assert.equal(out("echo 'a 10.0.0.1 b 10.0.0.2' | grep -oE '[0-9]+(\\.[0-9]+){3}'"), "10.0.0.1\n10.0.0.2\n");
+  assert.equal(out("echo '10K 9M 2G 3' | tr ' ' '\\n' | sort -h"), "3\n10K\n9M\n2G\n");
+  assert.equal(run(["du /nope"], base).out, "du: cannot access '/nope': No such file or directory\n");
+});
+
+test("log tools: truncate empties a large log without removing it", () => {
+  const base = jrStart();
+  assert.match(out("ls -l /var/log/myapp/debug.log", base), / 25232\d{5} /);
+  assert.equal(out("truncate -s 0 /var/log/myapp/debug.log", base), "truncate: cannot open '/var/log/myapp/debug.log' for writing: Permission denied\n");
+  const state = run(["sudo truncate -s 0 /var/log/myapp/debug.log"], base).state;
+  assert.match(out("ls -l /var/log/myapp/debug.log", state), / 0 Dec 16 08:30 /);
+  assert.match(out("ls -l /var/log/myapp/debug.log", state), /^-rw-r----- 1 syslog +adm/);
+  assert.equal(out("truncate", base), "truncate: you must specify either '--size' or '--reference'\nTry 'truncate --help' for more information.\n");
+});
+
+test("log tools: logrotate reads the rule, tests with -d and rotates with -f", () => {
+  const base = jrRule(jrStart());
+  assert.equal(out("logrotate", base).split("\n")[0], "logrotate 3.21.0 - Copyright (C) 1995-2001 Red Hat, Inc.");
+  assert.equal(out("logrotate -f /etc/logrotate.d/myapp", base), "error: error creating temporary state file /var/lib/logrotate/status.tmp: Permission denied\n");
+  assert.equal(out("logrotate -d /nope", base), "error: stat of /nope failed: No such file or directory\n");
+  const dry = run(["sudo logrotate -d /etc/logrotate.d/myapp"], base);
+  assert.equal(dry.code, 0);
+  assert.match(dry.out, /^reading config file \/etc\/logrotate\.d\/myapp\n/);
+  assert.match(dry.out, /considering log \/var\/log\/myapp\/debug\.log\n/);
+  assert.doesNotMatch(dry.out, /rotating log/);
+  assert.equal(dry.state.nodes["/var/log/myapp/debug.log.1"], undefined);
+  const forced = run(["sudo logrotate -f /etc/logrotate.d/myapp"], base);
+  assert.equal(forced.code, 0);
+  const files = out("ls -l /var/log/myapp", forced.state);
+  assert.match(files, /app\.log\n/);
+  assert.match(files, /app\.log\.1\.gz\n/);
+  assert.match(files, /debug\.log\.1\.gz\n/);
+  assert.match(out("ls -l /var/log/myapp/debug.log", forced.state), /^-rw-r----- 1 syslog +adm +0 /);
+  assert.match(out("du -sh /var/log/myapp", forced.state), /^\d+M\t\/var\/log\/myapp\n$/);
+  assert.match(out("cat /var/lib/logrotate/status", forced.state), /"\/var\/log\/myapp\/debug\.log" 2026-12-16-8:30:0/);
+  // notifempty: an empty log is not rotated again until something is written to it.
+  assert.equal(out("sudo logrotate -f /etc/logrotate.d/myapp", forced.state).includes("rotating"), false);
+  assert.equal(out("ls /var/log/myapp", run(["sudo logrotate -f /etc/logrotate.d/myapp"], forced.state).state).includes("debug.log.2.gz"), false);
+  const again = run(["echo new line | sudo tee -a /var/log/myapp/debug.log", "sudo logrotate -f /etc/logrotate.d/myapp"], forced.state).state;
+  assert.match(out("ls /var/log/myapp", again), /debug\.log\.2\.gz/);
+  const delayed = run(["sudo logrotate -f /etc/logrotate.d/myapp"], jrRule(jrStart(), JR_RULE.replace("compress\n", "compress\n    delaycompress\n"))).state;
+  assert.match(out("ls /var/log/myapp", delayed), /debug\.log\.1\n/);
+  assert.doesNotMatch(out("ls /var/log/myapp", delayed), /\.gz/);
+  const none = jrRule(jrStart(), "/var/log/ghost.log {\n    weekly\n    rotate 2\n}\n");
+  assert.equal(run(["sudo logrotate -f /etc/logrotate.d/myapp"], none).code, 1);
+  const quiet = jrRule(jrStart(), "/var/log/ghost.log {\n    weekly\n    rotate 2\n    missingok\n}\n");
+  assert.equal(run(["sudo logrotate -f /etc/logrotate.d/myapp"], quiet).code, 0);
+});
+
+test("log tools: logrotate reports mistakes in the rule the way logrotate words them", () => {
+  const typo = jrRule(jrStart(), JR_RULE.replace("compress", "compres"));
+  const result = run(["sudo logrotate -d /etc/logrotate.d/myapp"], typo);
+  assert.match(result.out, /error: \/etc\/logrotate\.d\/myapp:4 unknown option 'compres' -- ignoring line\n/);
+  assert.equal(result.code, 1);
+  const open = jrRule(jrStart(), "/var/log/myapp/*.log {\n    weekly\n    rotate 8\n");
+  assert.match(run(["sudo logrotate -d /etc/logrotate.d/myapp"], open).out, /missing end of block/);
+  const owner = jrStart();
+  owner.nodes["/etc/logrotate.d/myapp"] = { type: "file", owner: "student", group: "student", mode: 0o644, mtime: "2026-12-16T08:30:00.000Z", content: JR_RULE };
+  assert.match(run(["sudo logrotate -d /etc/logrotate.d/myapp"], owner).out, /Ignoring \/etc\/logrotate\.d\/myapp because the file owner is wrong/);
+  const whole = run(["sudo logrotate -d /etc/logrotate.conf"], jrRule(jrStart()));
+  assert.match(whole.out, /rotating pattern: \/var\/log\/syslog \/var\/log\/mail\.log \/var\/log\/kern\.log \/var\/log\/auth\.log /);
+  assert.match(whole.out, /rotating pattern: \/var\/log\/myapp\/\*\.log /);
+});
+
+test("sudo passes piped input to the command it runs", () => {
+  const state = run(["echo 'local0.*    /var/log/myapp.log' | sudo tee /etc/logrotate.d/note"], jrStart());
+  assert.equal(state.out, "local0.*    /var/log/myapp.log\n");
+  assert.equal(out("cat /etc/logrotate.d/note", state.state), "local0.*    /var/log/myapp.log\n");
+  assert.equal(out("ls -l /etc/logrotate.d/note", state.state).split(/\s+/)[2], "root");
+  assert.equal(out("echo x | tee /etc/logrotate.d/denied", jrStart()), "x\ntee: /etc/logrotate.d/denied: Permission denied\n");
+});
+
+test("log project: starts with nothing done", () => {
+  assert.ok(jrProject);
+  const state = jrStart();
+  assert.equal(jrProject.ticket.id, "INC-3016");
+  assert.deepEqual(jrStatus(state), [false, false, false, false, false, false]);
+  assert.match(out("journalctl -u ssh --since '24 hours ago' | grep -c 'Failed password'", state), /^\d+\n$/);
+  assert.equal(out("cat /etc/logrotate.d/myapp", state), "cat: /etc/logrotate.d/myapp: No such file or directory\n");
+  assert.ok(JR.EXPECTED.length >= 5);
+  assert.ok(JR.EXPECTED[0][1] > JR.EXPECTED[1][1]);
+});
+
+test("log project: the 24 hour window leaves out the louder earlier attackers", () => {
+  const state = jrStart();
+  const pipe = "grep 'Failed password' | grep -oE '[0-9]+(\\.[0-9]+){3}' | sort | uniq -c | sort -rn | head -1";
+  assert.match(out(`journalctl -u ssh | ${pipe}`, state), /^ +88 203\.0\.113\.45\n$/);
+  assert.match(out(`journalctl -u ssh --since '24 hours ago' | ${pipe}`, state), /^ +63 203\.0\.113\.45\n$/);
+  const early = out("journalctl -u ssh --until '24 hours ago' | " + pipe, state);
+  assert.match(early, /^ +60 192\.0\.2\.250\n$/);
+  const loose = out("journalctl -u ssh --since '24 hours ago' | grep -oE '[0-9]+(\\.[0-9]+){3}' | sort | uniq -c | sort -rn | head -1", state);
+  assert.notEqual(Number(loose.trim().split(" ")[0]), JR.EXPECTED[0][1]);
+});
+
+test("log project: a learner completing it passes every task and it survives a reload", () => {
+  let state = run(["journalctl -u ssh --since '24 hours ago' | grep 'Failed password' | tail -n 3"], jrStart()).state;
+  assert.deepEqual(jrStatus(state), [true, false, false, false, false, false]);
+  state = run([JR_RANK], state).state;
+  assert.deepEqual(jrStatus(state), [true, true, false, false, false, false]);
+  state = run(["du -ah /var/log | sort -rh | head -10", "echo /var/log/myapp/debug.log is filling the disk > findings.txt"], state).state;
+  assert.deepEqual(jrStatus(state), [true, true, true, false, false, false]);
+  state = jrRule(state);
+  assert.deepEqual(jrStatus(state), [true, true, true, true, false, false]);
+  state = run(["sudo logrotate -d /etc/logrotate.d/myapp"], state).state;
+  assert.deepEqual(jrStatus(state), [true, true, true, true, true, false]);
+  state = run(["sudo logrotate -f /etc/logrotate.d/myapp", "ls -lh /var/log/myapp"], state).state;
+  assert.deepEqual(jrStatus(state), [true, true, true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(jrStatus(reloaded), [true, true, true, true, true, true]);
+});
+
+test("log project: the auth log works as well as the journal", () => {
+  const state = run(["grep 'Failed password' /var/log/auth.log | tail -n 2"], jrStart()).state;
+  assert.equal(jrStatus(state)[0], true);
+});
+
+test("log project: the common mistakes do not count", () => {
+  const base = jrStart();
+  assert.equal(jrStatus(run(["journalctl -u sshd --since '24 hours ago'"], base).state)[0], false);
+  assert.equal(jrStatus(run(["journalctl -u ssh"], base).state)[0], false);
+  const allTime = run(["journalctl -u ssh | grep 'Failed password' | grep -oE '[0-9]+(\\.[0-9]+){3}' | sort | uniq -c | sort -rn > failed-logins.txt"], base).state;
+  assert.equal(jrStatus(allTime)[1], false);
+  const loose = run(["journalctl -u ssh --since '24 hours ago' | grep -oE '[0-9]+(\\.[0-9]+){3}' | sort | uniq -c | sort -rn > failed-logins.txt"], base).state;
+  assert.equal(jrStatus(loose)[1], false);
+  const typed = run(["echo '63 203.0.113.45' > failed-logins.txt"], base).state;
+  assert.equal(jrStatus(typed)[1], false);
+  assert.equal(jrStatus(run(["du -ah /var/log | sort -rh | head", "echo /var/log/syslog > findings.txt"], base).state)[2], false);
+  assert.equal(jrStatus(run(["echo /var/log/myapp/debug.log > findings.txt"], base).state)[2], false);
+  for (const text of [JR_RULE.replace("compress", "compres"), JR_RULE.replace("    compress\n", ""), JR_RULE.replace("    weekly\n", ""), JR_RULE.replace("rotate 8", "rotate 400"), JR_RULE.replace("compress", "compress\n    copytruncate")]) {
+    assert.equal(jrStatus(jrRule(base, text))[3], false, text);
+  }
+  assert.equal(jrStatus(jrRule(base, JR_RULE.replace("/var/log/myapp/*.log", "/var/log/other/*.log")))[3], false);
+  const owned = jrStart();
+  owned.nodes["/etc/logrotate.d/myapp"] = { type: "file", owner: "student", group: "student", mode: 0o644, mtime: "2026-12-16T08:30:00.000Z", content: JR_RULE };
+  assert.equal(jrStatus(owned)[3], false);
+  const early = run(["sudo logrotate -f /etc/logrotate.d/myapp"], base);
+  assert.equal(jrStatus(early.state)[4], false);
+  assert.equal(jrStatus(early.state)[5], false);
+  const dryOnly = run(["sudo logrotate -d /etc/logrotate.d/myapp"], jrRule(base)).state;
+  assert.equal(jrStatus(dryOnly)[5], false);
+  assert.equal(jrStatus(run(["sudo truncate -s 0 /var/log/myapp/debug.log"], jrRule(base)).state)[5], false);
+  assert.equal(jrStatus(run(["sudo rm /var/log/myapp/debug.log"], jrRule(base)).state)[5], false);
 });
 
 console.log(`linux simulator: ${passed} tests passed`);

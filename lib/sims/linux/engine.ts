@@ -529,7 +529,7 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
 const BUILTIN_ONLY = new Set(["umask", "cd", "export", "alias", "unalias", "history", "type", "command", "true", "false", "exit", "source", "clear", "echo", "pwd"]);
 
 function dispatch(state: MachineState, name: string, args: string[], stdin: string | null, piped: boolean): Result {
-  const child = (target: MachineState, line: string) => runLine(target, line);
+  const child = (target: MachineState, line: string, input: string | null = null) => execute(target, line, input);
   const isBuiltin = BUILTIN_ONLY.has(name);
   if (!isBuiltin && !name.includes("/") && !findProgram(state, name)) {
     return { out: "", err: `${name}: command not found\n`, code: 127 };
@@ -544,18 +544,14 @@ function dispatch(state: MachineState, name: string, args: string[], stdin: stri
   return result ?? { out: "", err: `${name}: command not found\n`, code: 127 };
 }
 
-function runLine(state: MachineState, line: string): Result {
-  return execute(state, line);
-}
-
-function execute(state: MachineState, line: string): Result {
+function execute(state: MachineState, line: string, stdin: string | null = null): Result {
   const pieces = split(line);
   if (typeof pieces === "string") return { out: "", err: `bash: ${pieces}\n`, code: 2 };
   let out = "";
   let err = "";
   let code = 0;
   let lastOp = ";";
-  let pipeIn: string | null = null;
+  let pipeIn: string | null = stdin;
   let index = 0;
   while (index < pieces.length) {
     const piece = pieces[index];

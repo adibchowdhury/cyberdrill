@@ -61,9 +61,10 @@ function copyTree(state: MachineState, src: string, srcName: string, dst: string
   } else if (source.type === "file") {
     if (existing && existing.type === "file") {
       existing.content = source.content;
+      existing.bulk = source.bulk;
       existing.mtime = mtime;
       if (opts.preserve) existing.mode = source.mode;
-    } else state.nodes[dst] = { type: "file", owner, group, mode, mtime, content: source.content };
+    } else state.nodes[dst] = { type: "file", owner, group, mode, mtime, content: source.content, ...(source.bulk ? { bulk: source.bulk } : {}) };
   } else state.nodes[dst] = { type: "link", owner, group, mode: source.mode, mtime, target: source.target };
   if (opts.verbose) out += `'${srcName}' -> '${dstName}'\n`;
   if (source.type === "dir") {

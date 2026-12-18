@@ -79,7 +79,7 @@ export function modeString(node: FsNode) {
 }
 
 export function size(node: FsNode) {
-  if (node.type === "file") return new TextEncoder().encode(node.content).length;
+  if (node.type === "file") return new TextEncoder().encode(node.content).length + (node.bulk ?? 0);
   if (node.type === "link") return node.target.length;
   return 4096;
 }
