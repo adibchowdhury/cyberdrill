@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-18T06:38:14Z
-updated: 2026-12-18T06:41:54Z
-finished: 2026-12-18T06:41:54Z
-task: Sprint L-M28, L-M33, L-M36 (PRs #782, #783, #784)
+# [legal-counsel] working
+started: 2026-12-18T07:38:06Z
+updated: 2026-12-18T07:38:06Z
+task: Choosing sprint items from the Linux list
 
-- 2026-12-18T06:41:54Z Opened three sprint PRs
+- 2026-12-18T07:38:06Z Started the run
