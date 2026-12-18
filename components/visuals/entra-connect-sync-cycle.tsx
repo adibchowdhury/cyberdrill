@@ -8,7 +8,7 @@ const nodes: MapNode[] = [
   { id: "dc", glyph: "server", label: "Domain controller", detail: "Active Directory", wide: { x: 100, y: 180 }, narrow: { x: 170, y: 65 } },
   { id: "sync", glyph: "controller", label: "Sync engine", detail: "users, groups", wide: { x: 375, y: 100 }, narrow: { x: 100, y: 205 } },
   { id: "phs", glyph: "controller", label: "Password hash sync", wide: { x: 375, y: 270 }, narrow: { x: 240, y: 205 } },
-  { id: "entra", glyph: "cloud", label: "Microsoft Entra ID", detail: "cloud directory", wide: { x: 650, y: 180 }, narrow: { x: 170, y: 400 } },
+  { id: "entra", glyph: "cloud", label: "Microsoft Entra ID", detail: "cloud directory", wide: { x: 650, y: 180 }, narrow: { x: 170, y: 390 } },
 ];
 
 const links: MapLink[] = [
@@ -47,7 +47,7 @@ export function EntraConnectSyncCycle() {
       flows={flows}
       tags={tags}
       loop={14.5}
-      size={{ wide: [750, 360], narrow: [340, 470] }}
+      size={{ wide: [750, 360], narrow: [340, 510] }}
     />
   );
 }
