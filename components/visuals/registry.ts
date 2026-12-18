@@ -107,4 +107,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "deploy-in-waves": load(() => import("./deploy-in-waves").then((mod) => mod.DeployInWaves)),
   "stp-root-and-blocking": load(() => import("./stp-root-and-blocking").then((mod) => mod.StpRootAndBlocking)),
   "gpo-precedence": load(() => import("./gpo-precedence").then((mod) => mod.GpoPrecedence)),
+  "switch-snooping-dai": load(() => import("./switch-snooping-dai").then((mod) => mod.SwitchSnoopingDai)),
 };
