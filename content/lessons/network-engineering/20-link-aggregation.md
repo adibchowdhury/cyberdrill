@@ -232,3 +232,52 @@ SW1# show logging | include EC|CHANNEL|PM
 - **Err-disabled**: a port shut down by the switch after a violation.
 - **Mode mismatch**: two ends set to modes that cannot form a bundle.
 - **Failover test**: removing one member on purpose to confirm the rest carry the traffic.
+
+## Lesson 6: Multi-chassis link aggregation
+
+A normal bundle ends on a single switch, so that switch is still a single point of failure. Multi-chassis link aggregation lets one device bundle links to two different switches and still see one logical partner.
+
+### Key ideas
+- **Multi-chassis link aggregation (MLAG)** lets two switches present themselves as one device to a downstream switch, server or firewall. The downstream device builds an ordinary port-channel, with some member links going to each switch.
+- If one chassis fails or is rebooted, the bundle keeps running over the links to the other switch. This gives device-level redundancy as well as link-level redundancy.
+- Vendors use different names: **vPC** (virtual PortChannel) on Cisco Nexus, **VSS** on some Cisco Catalyst platforms, **MLAG** on Arista, Cumulus and others. Stacking, such as StackWise, achieves a similar result by making several switches one logical unit.
+- The two peers synchronize over a **peer link** and check each other's health over a separate **keepalive** path. Both are essential.
+- The downstream device needs no special feature. It runs standard LACP, and both peers use the same LACP system ID so it believes it is talking to one switch.
+- **Split brain** happens when the peers lose both the peer link and the keepalive and each acts as if the other is dead. Good designs make the keepalive independent, and the protocol disables ports on one peer to avoid loops.
+- Because the two switches form a loop-free design without Spanning Tree blocking links, all uplinks can carry traffic.
+
+### In practice
+- A common design is two top-of-rack or distribution switches as an MLAG pair, with servers and access switches each connected to both.
+- A sketch of the Cisco Nexus vPC setup on one peer:
+
+```
+feature lacp
+feature vpc
+vpc domain 10
+  peer-keepalive destination 192.0.2.2 source 192.0.2.1 vrf management
+interface port-channel1
+  switchport mode trunk
+  vpc peer-link
+interface port-channel20
+  switchport mode trunk
+  vpc 20
+interface Ethernet1/10
+  channel-group 20 mode active
+```
+
+The second peer gets the mirror configuration, and the downstream device bundles its two links with LACP.
+- Verify with `show vpc` and `show port-channel summary`. Look for the peer status, the keepalive status and consistency checks passing.
+- Plan upgrades one peer at a time, and check the bundle is up through the other peer before you touch the second.
+
+### Common mistakes
+- Running the keepalive over the peer link, so one failure removes both.
+- Configuration that differs between peers, such as VLANs or port settings, which can suspend the bundle.
+- Assuming MLAG removes the need for a tested failover. Reboot one peer in a maintenance window and watch.
+- Mixing vendors' MLAG features. They are not interoperable between vendors.
+
+### Key terms
+- **MLAG / vPC**: two switches acting as one partner for a bundle.
+- **Peer link**: the link between the two peers that carries synchronization and some traffic.
+- **Peer keepalive**: a separate path used to confirm the other peer is alive.
+- **Split brain**: both peers acting as active because they cannot see each other.
+- **Dual-homed**: connected to two switches for redundancy.
