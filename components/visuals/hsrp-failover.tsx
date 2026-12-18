@@ -5,11 +5,11 @@ import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapT
 // Hellos pass between two gateways, the active one dies, the virtual MAC moves
 // to the standby, and the host's pings keep working.
 const nodes: MapNode[] = [
-  { id: "host", glyph: "laptop", label: "Host", detail: "gateway 10.0.0.1", mono: true, wide: { x: 70, y: 200 }, narrow: { x: 170, y: 340 } },
-  { id: "sw", glyph: "switch", label: "Switch", wide: { x: 210, y: 200 }, narrow: { x: 170, y: 250 } },
+  { id: "host", glyph: "laptop", label: "Host", detail: "gateway 10.0.0.1", mono: true, wide: { x: 70, y: 190 }, narrow: { x: 170, y: 340 } },
+  { id: "sw", glyph: "switch", label: "Switch", wide: { x: 210, y: 190 }, narrow: { x: 170, y: 250 } },
   { id: "r1", glyph: "router", label: "Router R1", detail: "10.0.0.2", mono: true, wide: { x: 390, y: 90 }, narrow: { x: 70, y: 150 } },
-  { id: "r2", glyph: "router", label: "Router R2", detail: "10.0.0.3", mono: true, wide: { x: 390, y: 310 }, narrow: { x: 270, y: 150 } },
-  { id: "net", glyph: "cloud", label: "Internet", wide: { x: 620, y: 200 }, narrow: { x: 170, y: 52 } },
+  { id: "r2", glyph: "router", label: "Router R2", detail: "10.0.0.3", mono: true, wide: { x: 390, y: 290 }, narrow: { x: 270, y: 150 } },
+  { id: "net", glyph: "cloud", label: "Internet", wide: { x: 620, y: 190 }, narrow: { x: 170, y: 52 } },
 ];
 
 const links: MapLink[] = [
@@ -22,8 +22,8 @@ const links: MapLink[] = [
 ];
 
 const zones: MapZone[] = [
-  { label: "Office LAN", tone: "lan", wide: { x: 14, y: 14, w: 300, h: 330 }, narrow: { x: 8, y: 106, w: 324, h: 276 } },
-  { label: "Internet", tone: "internet", wide: { x: 530, y: 14, w: 176, h: 330 }, narrow: { x: 8, y: 8, w: 324, h: 80 } },
+  { label: "Office LAN", tone: "lan", wide: { x: 14, y: 14, w: 300, h: 344 }, narrow: { x: 8, y: 106, w: 324, h: 276 } },
+  { label: "Internet", tone: "internet", wide: { x: 530, y: 14, w: 176, h: 344 }, narrow: { x: 8, y: 8, w: 324, h: 80 } },
 ];
 
 const hello = { color: COLORS.cyan, label: "Hello messages between gateways", speed: 200 };
@@ -56,7 +56,7 @@ export function HsrpFailover() {
       flows={flows}
       tags={tags}
       loop={14.6}
-      size={{ wide: [720, 360], narrow: [340, 396] }}
+      size={{ wide: [720, 372], narrow: [340, 396] }}
     />
   );
 }
