@@ -213,3 +213,48 @@ aws ce get-cost-and-usage \
 - **Idle resource**: a resource that is running and billing but doing no useful work.
 - **Cost recommendation**: a tool suggestion to resize, delete or commit to save money.
 - **Root cause**: the specific change that produced the extra cost.
+
+## Lesson 6: The FinOps Framework and the FOCUS cost data format
+
+The earlier lessons showed you how to read costs and chase a spike. FinOps is the habit that stops each of those being a one-off scramble. This lesson covers the shared framework behind that habit and a common data format that lets you compare bills from different clouds.
+
+### Key ideas
+- **FinOps** is a practice, run by the FinOps Foundation as an open framework, in which engineering, finance and business teams manage cloud spend together. It is not a tool you buy.
+- The framework is built on principles. The ones you will use most are: teams collaborate, everyone takes ownership of their own usage, decisions are driven by business value, cost data is accessible, timely and accurate, and the cloud's variable cost model is an advantage rather than a threat.
+- The classic lifecycle is **Inform, Optimize, Operate**. Inform means showing who spends what (tags, allocation, showback). Optimize means acting on it (rightsizing, commitments, removing waste). Operate means making the loop routine, with budgets, reviews and clear owners. Newer versions of the framework group the same work into domains and capabilities, so check the current version of the framework when you cite it.
+- Maturity is described as **Crawl, Walk, Run**. A team does not need to be at Run for everything. A small company at Crawl that tags resources and reviews a budget monthly is already ahead.
+- Every cloud names and shapes its billing data differently, which makes multi-cloud reports painful. **FOCUS** (the FinOps Open Cost and Usage Specification) is an open standard that defines a common set of columns and meanings for cost and usage data.
+- FOCUS columns describe the charge in vendor-neutral terms, for example `BilledCost` (what you are invoiced), `EffectiveCost` (cost after commitment discounts are spread out), `ListCost`, `ChargeCategory` (usage, purchase, tax, credit or adjustment), `ServiceName`, `ResourceId`, `SubAccountId` and `Tags`.
+- The main providers can export billing data in FOCUS format. Azure Cost Management exports include a FOCUS dataset, and AWS Data Exports offers FOCUS as an export type. Confirm the FOCUS version each export supports, because the specification has been revised.
+
+### In practice
+- Pick one metric per stage to start with. A common set: **Inform**, the percentage of spend that carries an owner tag; **Optimize**, the savings from rightsizing and commitments; **Operate**, the number of budgets that have an alert and a named owner.
+- Create a recurring cost export in Azure so FOCUS data lands in a storage account on a schedule (look for the FOCUS option when you choose the dataset in Cost Management, under Exports):
+
+```bash
+az costmanagement export create --name focus-daily \
+  --scope "/subscriptions/<subscription-id>" \
+  --type ActualCost --timeframe MonthToDate \
+  --storage-account-id <storage-account-resource-id> \
+  --storage-container cost-exports --storage-directory focus \
+  --recurrence Daily \
+  --recurrence-period from="2027-01-01T00:00:00Z" to="2027-12-31T00:00:00Z"
+```
+
+The command above creates a standard cost export. Selecting the FOCUS dataset may be portal-only or need a newer CLI extension, so verify it in your environment.
+- Once data from two clouds is in the same columns, one query answers both: total `EffectiveCost` by `ServiceName` and by a `Tags` key such as `cost-center`.
+- Hold a short monthly review: the top three cost movers, the owners' explanations, and one action each. Write the decision down.
+
+### Common mistakes
+- Treating FinOps as the finance team's job, or as the engineers' job, instead of a shared one.
+- Chasing the largest possible saving before the data is trustworthy. Allocation comes before optimization.
+- Comparing `BilledCost` across months without noticing a one-off purchase such as a reservation. Filter on `ChargeCategory` first.
+- Assuming FOCUS removes all differences between providers. It standardizes the columns, not the services or how each provider discounts.
+- Setting up an export and never opening it.
+
+### Key terms
+- **FinOps**: the practice of managing cloud cost through shared ownership between engineering, finance and business teams.
+- **Inform, Optimize, Operate**: the three stages of the FinOps lifecycle.
+- **Crawl, Walk, Run**: the maturity levels used to judge how established a practice is.
+- **FOCUS**: the FinOps Open Cost and Usage Specification, a vendor-neutral format for billing data.
+- **EffectiveCost**: the FOCUS cost column that spreads commitment discounts and upfront payments over the usage they cover.
