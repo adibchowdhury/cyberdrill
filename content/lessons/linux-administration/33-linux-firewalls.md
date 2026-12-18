@@ -280,3 +280,117 @@ sudo ufw status verbose
 - **Timeout vs refused**: no answer (likely dropped) versus an active refusal (reject or nothing listening).
 - **nc**: the netcat tool, used here to test whether a TCP port is reachable.
 - **Out-of-band access**: a way to reach the machine that does not depend on its network, such as a provider console.
+
+## Lesson 6: Writing an nftables ruleset from scratch and how firewalld and ufw generate rules
+
+ufw and firewalld are front ends. Underneath, modern distributions load rules into the kernel through nftables, so knowing a plain ruleset helps you read, debug and replace what the front ends produce.
+
+### Key ideas
+- A ruleset is built from **tables**, **chains** and **rules**. A table belongs to an address family (`inet` covers IPv4 and IPv6 together). A **base chain** is attached to a netfilter hook such as `input`, `forward` or `output`, with a priority and a default policy.
+- A rule is a match followed by a verdict, such as `tcp dport 22 accept`. Rules in a chain are checked in order, and the first terminal verdict (accept, drop, reject) wins.
+- A sound input chain is built in a fixed order: accept established and related traffic, accept loopback, drop invalid packets, allow the needed services, then let the default policy deny the rest.
+- **Sets** hold addresses or ports so one rule can match many values, for example the admin network.
+- Atomic loading is a strength. `nft -f file` applies the whole file or none of it, and `nft -c -f file` only checks the syntax.
+- On RHEL-family systems, firewalld uses nftables as its backend (the default since RHEL 8). ufw on Ubuntu has traditionally generated iptables rules, and recent releases may sit on the iptables-nft layer, which translates them into nftables. Check with `nft list ruleset` on your own system.
+- You see the generated rules with `nft list ruleset`. Do not edit the front end's tables by hand. firewalld or ufw will overwrite your changes on reload.
+- Pick one tool to manage a host. Running firewalld, ufw and a hand-written `nftables.service` ruleset at once leads to confusing, conflicting rules.
+- Persistence is separate from the running rules. On Debian and Ubuntu the file is `/etc/nftables.conf`, and on RHEL-family systems it is `/etc/sysconfig/nftables.conf`. Both are loaded by the `nftables` service.
+
+### In practice
+- Write a small ruleset that matches the Open Only What the Web Server Needs ticket. This sketch allows SSH only from an admin network and web traffic from anywhere (`192.0.2.0/24` is a documentation address, so replace it with your own):
+
+```bash
+#!/usr/sbin/nft -f
+flush ruleset
+
+table inet filter {
+  set admin_net {
+    type ipv4_addr
+    flags interval
+    elements = { 192.0.2.0/24 }
+  }
+
+  chain input {
+    type filter hook input priority 0; policy drop;
+
+    ct state established,related accept
+    ct state invalid drop
+    iif "lo" accept
+
+    ip protocol icmp accept
+    ip6 nexthdr icmpv6 accept
+
+    ip saddr @admin_net tcp dport 22 accept
+    tcp dport { 80, 443 } accept
+  }
+
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+  }
+
+  chain output {
+    type filter hook output priority 0; policy accept;
+  }
+}
+```
+
+- Check the syntax without loading, then load it:
+
+```bash
+sudo nft -c -f /etc/nftables.conf
+sudo nft -f /etc/nftables.conf
+```
+
+- Show the active rules, with handles if you want to delete one rule:
+
+```bash
+sudo nft list ruleset
+sudo nft -a list chain inet filter input
+```
+
+- Add a log rule temporarily to see what is being dropped, then remove it by its handle:
+
+```bash
+sudo nft insert rule inet filter input tcp dport 8080 log prefix \"drop-8080: \" counter
+sudo nft delete rule inet filter input handle 12
+```
+
+- See what the front ends generated for the same job. Compare a firewalld zone with its nftables output:
+
+```bash
+sudo firewall-cmd --list-all
+sudo nft list ruleset | less
+```
+
+- On Ubuntu, compare the ufw view with the kernel view:
+
+```bash
+sudo ufw status verbose
+sudo iptables-save | head -40
+sudo nft list ruleset | head -60
+```
+
+- Make the ruleset load at boot:
+
+```bash
+sudo systemctl enable --now nftables
+```
+
+- Always keep a way back in. Before loading a new ruleset on a remote server, schedule a rollback or keep a console session open, as the previous lesson showed.
+
+### Common mistakes
+- Starting with `flush ruleset` in a file on a host that also runs firewalld, Docker or Kubernetes, which removes the rules those tools created.
+- Setting `policy drop` on the input chain without first allowing established connections and SSH, which cuts your own session.
+- Editing the tables firewalld or ufw manages and expecting the change to survive a reload.
+- Running more than one firewall manager on the same host.
+- Forgetting IPv6, so the host is locked down on IPv4 but open on IPv6. The `inet` family helps avoid this.
+- Testing only the rules text. Always test from another machine as well, as in the previous lesson.
+
+### Key terms
+- **Table**: a container for chains, tied to an address family.
+- **Chain**: an ordered list of rules. A base chain is attached to a netfilter hook.
+- **Hook**: a point in the packet path where rules can run, such as input or forward.
+- **Policy**: the default verdict of a base chain when no rule matches.
+- **Set**: a named collection of addresses or ports a rule can match.
+- **Handle**: the number nftables gives each rule, used to delete or insert relative to it.
+- **Backend**: the engine a front end such as firewalld uses to load rules into the kernel.
