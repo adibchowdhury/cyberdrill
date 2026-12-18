@@ -253,3 +253,63 @@ Syslog entries from DAI and DHCP snooping show the port, VLAN and addresses invo
 - **Syslog**: a standard for sending log messages to a central server.
 - **Containment**: limiting the spread of an attack before fixing its cause.
 - **Runbook**: written steps for handling a known type of incident.
+
+## Lesson 6: BGP hijacks and route leaks
+
+The attacks so far happened inside a LAN. BGP, the protocol that connects networks across the internet, has its own problems. By default a router trusts what its BGP neighbours tell it, so a wrong or malicious announcement can send traffic to the wrong place.
+
+### Key ideas
+- **BGP trusts its neighbours.** Each network (autonomous system, or AS) announces the prefixes it can reach. Routers then prefer routes using rules such as the most specific prefix and the shortest AS path. Nothing in basic BGP checks that the announcing network actually owns the prefix.
+- **Prefix hijack.** A network announces address space it does not own. Traffic for that space flows toward the hijacker, who can drop it, inspect it or impersonate the real destination. A hijack can be a mistake or an attack.
+- **More-specific announcements win.** Routers prefer the longest matching prefix, so a hijacker who announces a smaller block than the owner (for example a /24 inside the owner's /22) can attract the traffic even if the owner's route is still there.
+- **Route leak.** A network passes on routes it should have kept to itself, for example a customer that learns routes from one provider and announces them to another. Traffic then flows through a network that cannot handle it. Leaks are usually caused by missing filters, not by an attacker.
+- **A well-known example.** In 2008 a Pakistani ISP announced a more-specific prefix covering YouTube's address space, intending to block the site locally, and the announcement spread to other networks and made YouTube unreachable for many users for a while.
+- **Prefix filters.** Filter what you accept from each neighbour and what you announce. A customer should announce only its own prefixes, and an enterprise with two ISPs should never announce one ISP's routes to the other.
+- **Maximum-prefix limits.** Set a limit on how many prefixes a neighbour may send. If it is exceeded, the session is shut down or warned, which protects you from a leak that floods your table.
+- **RPKI route origin validation.** The owner of address space publishes a signed Route Origin Authorization (ROA) stating which AS may originate the prefix and the longest prefix length allowed. Routers can check each received route and treat it as valid, invalid or not found. Dropping invalid routes stops many hijacks and mistakes.
+- **IRR and community practice.** Many providers build customer filters from Internet Routing Registry records, and the MANRS initiative documents good routing hygiene for operators.
+- **Monitoring.** Use alerts that warn when your prefixes appear to be originated by another AS, and public looking glasses or route collectors to see how the rest of the internet sees your announcements.
+
+### In practice
+An enterprise connected to two ISPs should announce only its own prefix. A Cisco IOS sketch with a documentation prefix and AS numbers (syntax differs between platforms):
+
+```text
+ip prefix-list MY-PREFIXES seq 5 permit 203.0.113.0/24
+!
+route-map TO-ISPS permit 10
+ match ip address prefix-list MY-PREFIXES
+!
+router bgp 64500
+ neighbor 192.0.2.1 remote-as 64496
+ neighbor 192.0.2.1 route-map TO-ISPS out
+ neighbor 192.0.2.1 maximum-prefix 10000 80
+ neighbor 198.51.100.1 remote-as 64497
+ neighbor 198.51.100.1 route-map TO-ISPS out
+ neighbor 198.51.100.1 maximum-prefix 10000 80
+```
+
+With this route map, the router sends only 203.0.113.0/24 to either ISP, so it cannot become a path between them. Check what you are announcing and receiving with:
+
+```text
+show ip bgp neighbors 192.0.2.1 advertised-routes
+show ip bgp neighbors 192.0.2.1 received-routes
+```
+
+(`received-routes` needs `soft-reconfiguration inbound` on that neighbour; `show ip bgp neighbors <address> routes` shows accepted routes.)
+
+If you find that someone else is announcing your prefix, contact your upstream providers and the other network's operations contact, and announce your own more-specific routes if you can, while you work with them to remove the false announcement.
+
+### Common mistakes
+- Announcing everything the router knows instead of using an outbound filter.
+- Accepting the full internet table from a customer or peer without a filter or a maximum-prefix limit.
+- Creating ROAs with a maximum length that is longer than needed, which makes hijacks with more-specific prefixes valid.
+- Not keeping ROAs and registry records up to date after address changes.
+- Having no contact details for your upstream providers in the incident runbook.
+- Assuming the internet will fix a bad announcement quickly.
+
+### Key terms
+- **Autonomous system (AS)**: a network under one administrative control that has an AS number.
+- **BGP hijack**: announcing address space you do not own so traffic comes to you.
+- **Route leak**: announcing routes beyond their intended scope.
+- **ROA**: a signed record in the RPKI saying which AS may originate a prefix.
+- **Route origin validation**: checking received routes against ROAs and treating mismatches as invalid.
