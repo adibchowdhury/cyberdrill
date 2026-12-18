@@ -255,3 +255,93 @@ aws cloudformation describe-stack-events \
 - **Rollback**: returning a stack to its last good state after a failure.
 - **Quota**: a limit on how many of a resource you can create.
 - **Stack events**: the log of what happened to each resource in a CloudFormation stack.
+
+## Lesson 6: What-if, deployment scopes and template specs
+
+A template that works in a test group still has to be deployed safely to shared environments, at the right level, and in a way other teams can reuse.
+
+### Key ideas
+- **What-if** compares the template with what exists and lists each change: **create**, **modify**, **delete**, **no change** and **ignore**. Read it like a code review. A `delete` you did not expect is a reason to stop.
+- What-if is a best-effort preview. It can show noise, such as properties that Azure fills in itself, and it cannot always predict values that are only known at deployment. Use it as a guide, not a guarantee.
+- Every deployment has a **scope**, and the command and the template must agree. A resource group deployment uses `az deployment group`. A subscription deployment uses `az deployment sub` and needs a `--location`, because the deployment record itself is stored in a region. Management group and tenant scopes have their own commands.
+- In Bicep, the file declares its level with `targetScope = 'subscription'`. The default is `resourceGroup`. A subscription-level file can create resource groups and policy assignments, then call **modules** that deploy into those groups with `scope: resourceGroup(...)`.
+- A **module** is a Bicep file that another file calls, so common pieces such as a storage account are written once.
+- A **template spec** is a versioned template stored in Azure as a resource. Teams deploy from it without needing the source files. Access is controlled with Azure RBAC, so you can let people deploy an approved template without letting them edit it.
+- A **Bicep registry** (an Azure Container Registry) holds modules for sharing in the same way. Template specs suit whole deployments, a registry suits reusable modules.
+- **Deployment stacks** go one step further: they keep track of the resources a deployment created and can delete them when they are removed from the template, or deny changes made outside the stack.
+- In AWS, the nearest tools are **change sets** for previews, **StackSets** for deploying one template to many accounts and Regions, and **Service Catalog** for approved products.
+
+### In practice
+- Preview a change and read the result before deploying:
+
+```bash
+az deployment group what-if \
+  --resource-group rg-prod \
+  --template-file main.bicep \
+  --parameters main.prod.bicepparam
+```
+
+- Deploy at subscription scope. Note `sub` and `--location`:
+
+```bash
+az deployment sub create \
+  --name deploy-landing-001 \
+  --location uksouth \
+  --template-file landing.bicep
+```
+
+- Declare the scope at the top of the Bicep file and call a module into a group:
+
+```bicep
+targetScope = 'subscription'
+
+resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+  name: 'rg-erp-test'
+  location: 'uksouth'
+}
+
+module storage 'modules/storage.bicep' = {
+  name: 'storage-deploy'
+  scope: rg
+  params: {
+    storageName: 'sterptest001'
+  }
+}
+```
+
+- Publish a template spec version, then deploy from it:
+
+```bash
+az ts create \
+  --name erp-environment --version 1.0 \
+  --resource-group rg-templates --location uksouth \
+  --template-file main.bicep
+
+az deployment group create \
+  --resource-group rg-erp-test \
+  --template-spec "/subscriptions/<sub-id>/resourceGroups/rg-templates/providers/Microsoft.Resources/templateSpecs/erp-environment/versions/1.0"
+```
+
+- Preview a CloudFormation update with a change set instead of applying it straight away:
+
+```bash
+aws cloudformation create-change-set \
+  --stack-name erp-test --change-set-name review-001 \
+  --template-body file://template.yaml
+aws cloudformation describe-change-set \
+  --stack-name erp-test --change-set-name review-001
+```
+
+### Common mistakes
+- Skipping what-if on production because the template "only changes one thing".
+- Using `az deployment group` for a file whose `targetScope` is `subscription`, or leaving out `--location` at subscription scope.
+- Running **complete** mode in a resource group that holds resources the template does not know about.
+- Overwriting a template spec version that people already use. Publish a new version instead, so each deployment can say exactly which one it used.
+- Granting wide rights on the resource group of template specs, so anyone can change the approved template.
+
+### Key terms
+- **What-if**: a preview of the changes a deployment would make.
+- **Deployment scope**: the level a deployment targets: resource group, subscription, management group or tenant.
+- **Module**: a Bicep file that other Bicep files call.
+- **Template spec**: a versioned template stored in Azure for others to deploy.
+- **Change set**: a CloudFormation preview of the changes to a stack.
