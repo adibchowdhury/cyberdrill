@@ -3062,4 +3062,172 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "virtual-machine-fundamentals",
+    slug: "choose-a-vm-size-for-a-workload",
+    ticket: {
+      id: "REQ-3018",
+      title: "Choose a VM Size for a Workload",
+      priority: "Normal",
+      from: "Tom Fischer, Project Manager",
+      request:
+        "We have a web server, a database and a batch job to move into the cloud. What size servers should each one be, and what should I tell finance about running costs? I need the sizing table for tomorrow's planning meeting.",
+      requirements: [
+        "Use the evidence on this page: Tom's email, the workload measurements and the example size list.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "All figures here are made-up examples for practice. Always check the provider's current size pages and pricing calculator before you quote real numbers.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Tom's email",
+        kind: "email",
+        body:
+          "Subject: Three servers for the shop\n\nHi,\nHere is what we are moving. 1) The company web shop: a few hundred visitors a day, mostly reading pages, quiet at night. 2) The orders database: it keeps a lot of data in memory so lookups are fast, and it must be on all day. 3) A stock report that runs for about one hour every night and then has nothing to do until the next night. Finance asked whether we can just pick the biggest size so nobody ever complains. What do you suggest?\nThanks, Tom",
+      },
+      {
+        id: "measurements",
+        title: "Measurements from the current servers (example figures)",
+        kind: "table",
+        body:
+          "Workload | Average CPU | Peak CPU | Memory in use | Pattern\nWeb shop | 12% of 2 cores | 55% | 3 GiB | Busy 09:00-18:00, almost idle overnight\nOrders database | 25% of 4 cores | 60% | 26 GiB | Steady all day, memory is the limit\nNightly stock report | 90% of 4 cores | 98% | 5 GiB | One hour at night, off the rest of the day",
+      },
+      {
+        id: "sizes",
+        title: "Example size list (invented figures, not a price list)",
+        kind: "table",
+        body:
+          "Size | Family | vCPUs | Memory | Note\nStandard_B2s | Burstable | 2 | 4 GiB | Cheap; runs at a low baseline and saves credits\nStandard_D2s_v5 | General purpose | 2 | 8 GiB | Balanced CPU and memory\nStandard_E4s_v5 | Memory optimized | 4 | 32 GiB | More memory for each vCPU\nStandard_F4s_v2 | Compute optimized | 4 | 8 GiB | More CPU for each GiB of memory\nStandard_D32s_v5 | General purpose | 32 | 128 GiB | Very large; the \"biggest so nobody complains\" option",
+      },
+      {
+        id: "vm-list",
+        title: "Forgotten test machines found in the dev subscription",
+        kind: "log",
+        body:
+          "NAME            POWER STATE\nvm-test-old-01  VM stopped\nvm-test-old-02  VM deallocated\nvm-test-old-03  VM running\n\nThe first one was shut down from inside Windows by a contractor. Disks are still attached to all three.",
+      },
+    ],
+    parts: [
+      {
+        id: "web-family",
+        kind: "single",
+        lesson: 2,
+        prompt: "The web shop is quiet overnight and averages 12% CPU. Which size from the list fits it best to start with?",
+        options: [
+          { id: "b2s", label: "Standard_B2s: burstable, 2 vCPUs and 4 GiB" },
+          { id: "e4s", label: "Standard_E4s_v5: memory optimized, 4 vCPUs and 32 GiB" },
+          { id: "d32", label: "Standard_D32s_v5: general purpose, 32 vCPUs" },
+          { id: "f4s", label: "Standard_F4s_v2: compute optimized, 4 vCPUs and 8 GiB" },
+        ],
+        answer: "b2s",
+        explanation:
+          "Lesson 2: a lightly used server with a low average and short peaks suits a burstable size, which saves credits while idle and spends them in bursts. It is cheap, and lesson 5 says you can resize later if measurements show it is too small. A General purpose D2s_v5 would also be reasonable, but the big and specialised sizes waste money.",
+      },
+      {
+        id: "db-family",
+        kind: "single",
+        lesson: 5,
+        prompt: "The orders database uses 26 GiB of memory and only 25% of 4 cores. Which family should it go on?",
+        options: [
+          { id: "memory", label: "Memory optimized, because memory is the limit" },
+          { id: "compute", label: "Compute optimized, because it has the most CPU for each GiB" },
+          { id: "burst", label: "Burstable, because the average CPU is low" },
+          { id: "gpu", label: "GPU, because it is the fastest" },
+        ],
+        answer: "memory",
+        explanation:
+          "Lesson 5: a database is mostly memory and disk, so a memory optimized size such as E4s_v5 gives it room in memory without paying for CPU it does not use. A burstable size would suit a quiet server, but this one is busy and steady all day.",
+      },
+      {
+        id: "batch",
+        kind: "single",
+        lesson: 5,
+        prompt: "The nightly stock report runs hot for one hour and then idles. What is the best way to run it?",
+        options: [
+          { id: "compute", label: "A compute optimized size, started for the job and deallocated afterwards" },
+          { id: "always", label: "The same size as the database, left running all day" },
+          { id: "burst", label: "A burstable size, so it can spend credits for the whole hour" },
+          { id: "stopped", label: "Shut it down from inside the operating system after the job" },
+        ],
+        answer: "compute",
+        explanation:
+          "Lesson 5: a batch job is CPU for a short time, so a compute optimized size, run on a schedule and deallocated afterwards, means you pay for about one hour a day. A burstable size runs out of credits under steady 90% load, and (lesson 4) shutting down from inside the operating system still bills compute.",
+      },
+      {
+        id: "table",
+        kind: "table",
+        lesson: 2,
+        prompt: "Complete the sizing table: pick the family for each workload.",
+        columns: ["Family"],
+        rows: [
+          { id: "web", label: "Web shop", cells: [{ id: "web-fam", column: "Family" }] },
+          { id: "db", label: "Orders database", cells: [{ id: "db-fam", column: "Family" }] },
+          { id: "batch", label: "Nightly stock report", cells: [{ id: "batch-fam", column: "Family" }] },
+        ],
+        options: [
+          { id: "burst", label: "Burstable (B)" },
+          { id: "mem", label: "Memory optimized (E)" },
+          { id: "comp", label: "Compute optimized (F)" },
+          { id: "gpu", label: "GPU (N)" },
+        ],
+        answer: { "web-fam": "burst", "db-fam": "mem", "batch-fam": "comp" },
+        explanation:
+          "Lessons 2 and 5: light and idle servers go on burstable sizes, databases on memory optimized, batch work on compute optimized. Nothing here needs a graphics processor.",
+      },
+      {
+        id: "states",
+        kind: "table",
+        lesson: 4,
+        prompt: "For each forgotten test machine, say what is still billed.",
+        columns: ["Still billed"],
+        rows: [
+          { id: "old1", label: "vm-test-old-01 (VM stopped, shut down inside Windows)", cells: [{ id: "old1-bill", column: "Still billed" }] },
+          { id: "old2", label: "vm-test-old-02 (VM deallocated)", cells: [{ id: "old2-bill", column: "Still billed" }] },
+          { id: "old3", label: "vm-test-old-03 (VM running)", cells: [{ id: "old3-bill", column: "Still billed" }] },
+        ],
+        options: [
+          { id: "compute-disks", label: "Compute and disks" },
+          { id: "disks", label: "Disks only" },
+          { id: "nothing", label: "Nothing" },
+        ],
+        answer: { "old1-bill": "compute-disks", "old2-bill": "disks", "old3-bill": "compute-disks" },
+        explanation:
+          "Lesson 4: Stopped from inside the operating system still holds the compute hardware, so compute keeps billing. Stopped (deallocated) releases it, but disks bill in every state until they are deleted.",
+      },
+      {
+        id: "oversize",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Finance wants the biggest size \"so nobody complains\". Which are real problems with that idea?",
+        options: [
+          { id: "waste", label: "The money is wasted every hour of every month" },
+          { id: "hide", label: "Over-sizing hides problems that measurements would show" },
+          { id: "fix", label: "It is hard to fix, because a VM can never be resized" },
+          { id: "unmeasured", label: "It is a guess, not sized from measurements of a similar system" },
+          { id: "quota", label: "A new subscription may not have the vCPU quota for a very large size" },
+        ],
+        answer: ["waste", "hide", "unmeasured", "quota"],
+        explanation:
+          "Lessons 2 and 5: over-sizing wastes money continuously, hides problems and is a guess; a big request can also fail on quota. It is not hard to fix, though: a VM can be resized (with a restart), so starting modestly, measuring and adjusting is the safer approach.",
+      },
+      {
+        id: "record",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which items belong in the sizing record you give Tom?",
+        options: [
+          { id: "need", label: "CPU and memory each workload needs, from measurements" },
+          { id: "size", label: "The chosen size for each workload" },
+          { id: "cost", label: "The monthly cost from the pricing calculator, with region, operating system and date" },
+          { id: "reason", label: "A one-sentence reason for each choice" },
+          { id: "guarantee", label: "A promise that the bill will never change" },
+        ],
+        answer: ["need", "size", "cost", "reason"],
+        explanation:
+          "Lesson 5: a good sizing record has one row per workload with the need, the size, the cost with its region, operating system and date, and the reason. Prices change, so the cost is an estimate, never a guarantee.",
+      },
+    ],
+  },
 ];
