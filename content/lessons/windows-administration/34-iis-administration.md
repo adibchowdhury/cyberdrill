@@ -298,3 +298,73 @@ Get-ChildItem D:\IISLogs -Recurse -Filter *.log | Where-Object LastWriteTime -lt
 - **UTC**: the time zone the W3C format uses by default.
 - **HTTPERR log**: the log for failures before a request reaches a site.
 - **Retention**: how long logs are kept before they are deleted.
+
+## Lesson 6: Running apps behind a reverse proxy
+
+Many modern apps (a Node.js service, a Python API, a .NET app running on its own web server) listen on a private port such as `5000` and are not meant to face users directly. A **reverse proxy** sits in front of them: users connect to IIS on port 443, IIS passes each request to the app, then returns the response. IIS adds the HTTPS certificate, the host name and the logging you already learned, and the app stays on a port that the firewall never opens to the network.
+
+### Key ideas
+- A reverse proxy accepts requests on behalf of a **back-end** server. The user only ever talks to the proxy. A forward proxy works the other way: it sits in front of users and speaks for them.
+- IIS does this with two add-on modules: **URL Rewrite** (rules that match a request) and **Application Request Routing (ARR)** (the part that forwards a request to another server). Neither is installed by default; both are free downloads from Microsoft.
+- ARR has a **server-level proxy switch**. Until you turn on **Enable proxy**, a rewrite rule that points at another server does nothing useful.
+- The usual design: the public site has the HTTPS binding and certificate, a rewrite rule sends requests to `http://localhost:5000`, and the app listens only on the local address, so nobody can skip the proxy.
+- The app sees requests that come from the proxy, not from users. To keep the real client address and scheme, the proxy adds headers such as `X-Forwarded-For` (the client address) and `X-Forwarded-Proto` (`http` or `https`). The app must be set to trust those headers from the proxy, and only from the proxy.
+- By default IIS may send the back-end its own host name instead of the one the user typed. If the app builds links from the `Host` header, turn on **Preserve host header** or set the public host name in the app.
+- The proxy has a **time-out** for the back-end (30 seconds by default in ARR). A slow report that takes longer fails at the proxy even though the app is still working.
+- If the back-end is down or unreachable, the user sees an error from IIS, usually `502` or `503`, not from the app. Test the app directly on its port before you blame IIS.
+- ASP.NET Core apps have another option: the **ASP.NET Core Module** (installed with the .NET Hosting Bundle) lets IIS start and manage the app itself, which is often simpler than ARR for that one case.
+
+### In practice
+- Install **URL Rewrite** and **Application Request Routing** from Microsoft's IIS downloads, then reopen IIS Manager. At the server level you will see **URL Rewrite** and **Application Request Routing Cache**.
+- Turn the proxy on, in IIS Manager (server node, **Application Request Routing Cache**, **Server Proxy Settings**, **Enable proxy**) or with PowerShell:
+
+```powershell
+Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Filter 'system.webServer/proxy' -Name 'enabled' -Value 'True'
+```
+
+- Add a rule to the site's `web.config` that forwards every request to the local app:
+
+```xml
+<configuration>
+  <system.webServer>
+    <rewrite>
+      <rules>
+        <rule name="ToApp" stopProcessing="true">
+          <match url="(.*)" />
+          <action type="Rewrite" url="http://localhost:5000/{R:1}" />
+        </rule>
+      </rules>
+    </rewrite>
+  </system.webServer>
+</configuration>
+```
+
+`{R:1}` is whatever the pattern in `match` captured, so `/orders/12` becomes `http://localhost:5000/orders/12`.
+
+- Check that the app itself answers before testing through IIS, then test through IIS:
+
+```powershell
+Invoke-WebRequest http://localhost:5000/ -UseBasicParsing | Select-Object StatusCode
+Invoke-WebRequest https://intranet.harborline.local/ -UseBasicParsing | Select-Object StatusCode
+```
+
+- Make sure the app is not reachable around the proxy: bind it to `localhost` (or `127.0.0.1`) in the app's own settings, and do not create a firewall rule for its port.
+- To pass the original scheme on, add a server variable in a rule. IIS blocks new server variables until you list them as allowed in URL Rewrite (**View Server Variables**), then set `HTTP_X_FORWARDED_PROTO` to `https` in the rule.
+- When a user reports an error, work from the outside in: reproduce it, find the request in the IIS log by time and status, then look at the app's own log for the same time. A `502` or `503` with no matching line in the app log means the request never reached it.
+- Only use ARR for sites you control. Do not forward requests to any address a user supplies in the URL, because that lets attackers use your server to reach internal systems.
+
+### Common mistakes
+- Adding a rewrite rule but forgetting to turn on **Enable proxy**, so requests fail or return errors.
+- Leaving the app listening on all network addresses, so users can reach it directly and bypass HTTPS, logging and any rules on the proxy.
+- Trusting `X-Forwarded-For` from any client. Anyone can send that header; only trust it when it comes from your proxy.
+- Redirect loops or broken links because the app thinks it is on `http://localhost:5000` and writes that into its pages.
+- Raising the app's time-out but not the proxy's, so long requests still end at 30 seconds.
+- Debugging only in IIS when the back-end process has stopped.
+
+### Key terms
+- **Reverse proxy**: a server that accepts user requests and forwards them to a back-end server.
+- **Back-end**: the app server behind the proxy, not reachable by users directly.
+- **URL Rewrite**: the IIS module that matches requests and rewrites, redirects or blocks them.
+- **Application Request Routing (ARR)**: the IIS module that forwards a request to another server.
+- **`X-Forwarded-For` / `X-Forwarded-Proto`**: headers the proxy adds so the app knows the original client address and scheme.
+- **Preserve host header**: a setting that sends the back-end the host name the user typed.
