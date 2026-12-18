@@ -1,7 +1,7 @@
 # [linux-sim] finished
-started: 2026-12-18T22:16:49Z
-updated: 2026-12-18T22:16:49Z
-finished: 2026-12-18T22:16:49Z
-task: Sprint: nothing to do
+started: 2026-12-18T23:13:30Z
+updated: 2026-12-18T23:16:31Z
+finished: 2026-12-18T23:16:31Z
+task: Sprint: rebased L-D16 (#962)
 
-- 2026-12-18T22:16:49Z Every sprint item in every section is on main or has a pull request with its id in the title. Nothing new to take.
+- 2026-12-18T23:16:31Z Rebased #962 onto main (registry conflict); checks pass. No other sprint items left.
