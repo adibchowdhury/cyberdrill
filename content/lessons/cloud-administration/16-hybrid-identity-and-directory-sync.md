@@ -57,6 +57,8 @@ Two Microsoft tools do the copying. Both read from Active Directory and write to
 - A **staging mode** server is a second Connect Sync server that reads and calculates but does not export. It is a warm standby and a safe place to test configuration changes.
 - The sync account in Active Directory and the connector account in Entra ID are created by the installer. Do not reuse or change them by hand.
 
+{{visual:entra-connect-sync-cycle}}
+
 ### In practice
 - Manage Connect Sync from PowerShell on the sync server using the `ADSync` module:
 
