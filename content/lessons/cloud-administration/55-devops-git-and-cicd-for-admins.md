@@ -301,3 +301,75 @@ The last two controls are who must approve a deployment and where the secrets li
 - **Environment check**: a rule that must pass before a deployment runs.
 - **Secret store**: a protected place for credentials, such as GitHub secrets or Key Vault.
 - **Rotation**: replacing a secret with a new one on a schedule.
+
+## Lesson 6: OIDC federated login from GitHub Actions
+
+Lesson 5 said the safest secret is one that does not exist. **OpenID Connect (OIDC) federation** is how a pipeline signs in to the cloud without a stored password or key.
+
+### Key ideas
+- With a stored secret, the pipeline holds a long-lived credential that can be copied, leaked or forgotten. With OIDC, each run asks GitHub for a short-lived **identity token**, and the cloud exchanges it for a short-lived access token. Nothing long-lived is stored in GitHub.
+- The identity token is a signed statement of who is asking. Its **issuer** is `https://token.actions.githubusercontent.com`, and its **subject** (`sub`) names the repository and the context of the run, for example the branch, the environment or a pull request.
+- In Microsoft Entra ID you create a **federated credential** on an app registration (or on a user-assigned managed identity). It says: trust tokens from this issuer, with this exact subject and this audience. The audience is `api://AzureADTokenExchange`.
+- The subject formats to know are `repo:<owner>/<repo>:environment:<name>`, `repo:<owner>/<repo>:ref:refs/heads/<branch>` and `repo:<owner>/<repo>:pull_request`. A token only works if its subject matches a federated credential exactly, so a fork or another repository cannot borrow the identity.
+- The identity is still an ordinary identity. Give it an Azure RBAC role at the smallest scope that works (module 11), such as Contributor on one resource group. Federation removes the secret; it does not remove the need for least privilege.
+- Prefer the `environment` subject for production. It ties the sign-in to the environment you protected with required reviewers in lesson 5, so a run cannot get the production identity without passing the approval.
+- The workflow must be allowed to request the token. Add `permissions: id-token: write` (and `contents: read` so checkout still works) to the job or workflow.
+- The pipeline uses the `azure/login` action with the client ID, tenant ID and subscription ID. These are identifiers, not secrets, so they can be stored as repository or environment **variables**.
+- AWS has the same idea. You register GitHub as an OIDC identity provider in IAM and create a role whose trust policy allows `sts:AssumeRoleWithWebIdentity` only when the `sub` claim matches your repository. The `aws-actions/configure-aws-credentials` action then assumes the role.
+- Azure Pipelines offers the equivalent with a **workload identity federation** service connection, which also needs no secret.
+
+### In practice
+- Create the identity and its federated credential for the production environment. The names are examples:
+
+```bash
+APP_ID=$(az ad app create --display-name "gh-deploy-prod" --query appId -o tsv)
+az ad sp create --id $APP_ID
+
+az ad app federated-credential create --id $APP_ID --parameters '{
+  "name": "gh-prod-environment",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "subject": "repo:contoso/infra:environment:production",
+  "audiences": ["api://AzureADTokenExchange"]
+}'
+
+az role assignment create \
+  --assignee $APP_ID \
+  --role Contributor \
+  --scope /subscriptions/<sub-id>/resourceGroups/rg-prod
+```
+
+- Store the client ID, tenant ID and subscription ID as variables on the `production` environment in GitHub.
+- Write the job so it can request a token and sign in:
+
+```yaml
+  deploy-prod:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PROD }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID_PROD }}
+      - run: az group show --name rg-prod
+```
+
+- Run the workflow and read the login step in the log. It should report a successful sign-in without any password. If it fails with a message about no matching federated identity record, compare the subject in the error with the subject on the federated credential, character by character.
+- Create a second identity and federated credential for the test environment, with a role on the test resource group only.
+- Delete any old client secret and any `AZURE_CREDENTIALS` secret that the pipeline used before, once the federated login works.
+
+### Common mistakes
+- Forgetting `permissions: id-token: write`, so the job cannot request a token and the login fails.
+- A subject that does not match exactly. A job that uses an environment sends the `environment` subject, not the branch subject, so a credential written for the branch will not match.
+- Using one broad identity, such as Owner on the subscription, for every pipeline. If the subject allows it, so does anyone who can run that workflow.
+- Leaving the old client secret active after switching, so the secret still works and still needs protecting.
+
+### Key terms
+- **OpenID Connect (OIDC)**: a standard in which one system issues a signed token that proves an identity to another.
+- **Federated credential**: a rule on an Entra identity that trusts tokens from an outside issuer with a given subject.
+- **Subject claim**: the part of the token that says which repository and context is asking.
+- **Workload identity federation**: signing a pipeline or workload in to the cloud with a trusted token instead of a stored secret.
