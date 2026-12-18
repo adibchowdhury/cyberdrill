@@ -276,3 +276,71 @@ sudo journalctl -t drilltest --since "5 minutes ago"
 - **Review**: a scheduled look at records for anything unusual.
 - **Log forwarding**: sending log events to another system for safekeeping.
 - **Baseline**: a record of normal behaviour to compare against.
+
+## Lesson 6: Shipping audit logs off-host and basic Linux forensics triage
+
+An attacker who gets root can edit or delete the logs on the machine they broke into. The fix is to send a copy somewhere else as the events happen. And when something does look wrong, a short, careful first look tells you whether you have an incident, without destroying the evidence.
+
+### Key ideas
+- **Off-host logging** means every event is copied to a separate log server soon after it is written. If the original is wiped, the copy survives. It also puts all servers' logs in one place to search.
+- Two common routes. The system log route uses **rsyslog**: a rule such as `*.* @@loghost.example.com:514` forwards messages over TCP (`@@` is TCP, a single `@` is UDP, which can lose messages). The audit route uses the audit daemon's own dispatcher: the **`audisp-remote`** plugin sends audit records to another host running `auditd` with `tcp_listen_port` set. On Debian and Ubuntu the plugin comes from the `audispd-plugins` package; check how your release packages it. On newer audit versions its settings live in `/etc/audit/plugins.d/au-remote.conf` (set `active = yes`) and `/etc/audit/audisp-remote.conf` (set `remote_server`, `port` and `transport`).
+- Protect the path: use TLS or a private network where you can, and make sure the log server only accepts logs from known hosts and that ordinary admins cannot delete from it.
+- **Triage** is a fast, low-impact first look. The goal is to answer "is this real, and how far did it go?" Look at the most short-lived evidence first (who is logged in, running processes, network connections) because it vanishes on reboot, then files and logs.
+- Change as little as possible. Do not reboot, do not "clean up", and write down every command you run with the time. If the case may become legal or HR, follow your company's incident process and involve the security team before touching the machine.
+
+### In practice
+- Forward all logs to a central host over TCP with rsyslog, then restart and test:
+
+```bash
+echo '*.* @@loghost.example.com:514' | sudo tee /etc/rsyslog.d/90-forward.conf
+sudo systemctl restart rsyslog
+logger -t drilltest "forwarding test"
+```
+
+Look for `drilltest` on the log server.
+- Check that audit forwarding is configured and the daemon is healthy:
+
+```bash
+sudo grep -E 'remote_server|transport|port' /etc/audit/audisp-remote.conf
+sudo systemctl status auditd
+```
+
+- A first-look triage, in order of how quickly the evidence disappears:
+
+```bash
+w                                   # who is logged in, from where
+last -a | head -20                  # recent logins
+sudo lastb | head                   # failed logins
+ps auxf                             # process tree, look for odd parents
+sudo ss -tulpn                      # listening ports and their programs
+sudo lsof -nP -i                    # open network connections
+```
+
+- Then files and persistence:
+
+```bash
+sudo find / -xdev -type f -mtime -2 -not -path '/proc/*' 2>/dev/null | head -50
+sudo find / -xdev -perm -4000 -type f 2>/dev/null     # setuid files
+ls -la /tmp /var/tmp /dev/shm
+sudo cat /root/.ssh/authorized_keys
+sudo crontab -l -u www-data
+systemctl list-unit-files --state=enabled | head -40
+```
+
+- Check whether installed files were modified: `sudo debsums -c` on Debian and Ubuntu (needs the `debsums` package), or `sudo rpm -Va` on RHEL.
+- If a process looks suspicious, `ls -l /proc/<pid>/exe` shows the real program path; the text `(deleted)` means it was started from a file that has since been removed.
+- Save what you found somewhere off the machine, for example `sudo ausearch -ts today -i > /tmp/audit-today.txt`, then copy it to the log server and record a checksum with `sha256sum`.
+
+### Common mistakes
+- Keeping the only copy of the logs on the machine being investigated.
+- Forwarding over UDP and never noticing the gaps.
+- Rebooting first, which erases running processes and network connections.
+- Running tools from the possibly compromised machine and trusting their output blindly; a rootkit can lie to `ps` and `ls`.
+- Not writing down what you ran and when.
+
+### Key terms
+- **audisp-remote**: the auditd plugin that sends audit events to another host.
+- **rsyslog forwarding**: sending syslog messages to a remote log server.
+- **Triage**: a quick first assessment of whether and how far something went wrong.
+- **Order of volatility**: collecting the evidence that disappears fastest first.
+- **Persistence**: how an intruder makes sure they can get back in, such as cron jobs, keys and services.
