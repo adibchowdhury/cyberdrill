@@ -42,7 +42,7 @@ The previous Linux product lives in git tag `legacy-linux-v1`.
 **Learning paths** (`/path`, `app/path/`, `components/path/`, `lib/path/`)
 - Paths are listed in `lib/path/paths.ts`. Windows Administration and Network Engineering are available; the others are Coming Soon.
 - Each curriculum is JSON in `lib/path/curricula/`: phases, then modules, then one project per module with its lessons and a ticket-style brief.
-- Module numbers run across the whole path (Windows module 21 is in phase 3).
+- Module numbers run across the whole path (Windows module 22 is in phase 3).
 - Lesson text is markdown in `content/lessons/<path-slug>/<NN>-<module-slug>.md`, where `NN` is the module number. The file starts with `# Module N: Title`, then one `## Lesson N: Title` per lesson. Lesson numbers and titles must match the curriculum JSON; `lib/path/lessons.ts` skips anything that does not.
 - Each lesson uses the sections in the existing files: intro, Key ideas, In practice, Common mistakes, Key terms.
 - Interactive diagrams are embedded with `{{visual:<id>}}`. Ids are registered in `components/visuals/registry.ts`.

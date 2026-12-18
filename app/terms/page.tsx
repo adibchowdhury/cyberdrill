@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/journey/page-header";
 import { PRO_PLAN } from "@/lib/pricing";
+import { OPERATOR, SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -30,12 +31,20 @@ export default function TermsPage() {
         description="These terms are the agreement between you and CyberDrill. Please read them before you create an account or subscribe."
       />
       <p className="text-sm text-muted">Last updated December 17, 2026.</p>
+      <p className="rounded-lg border border-line p-4 text-sm leading-6">
+        <strong>Please note:</strong> section 10 says that most disputes are settled by binding individual arbitration instead of in court, and that you
+        give up the right to bring or join a class action. It also explains how to opt out of arbitration within 30 days.
+      </p>
 
       <Section id="service" title="1. What CyberDrill is">
         <p>
           CyberDrill is an online service that teaches IT and cybersecurity through lessons, a simulated Windows Server and practice projects. The
           simulator is a teaching tool that runs in your browser; it is not real Windows software and is not a substitute for testing on real systems. Some
           features are marked Coming Soon and are not available yet.
+        </p>
+        <p>
+          CyberDrill is run by {OPERATOR.description}. In these terms, &ldquo;CyberDrill&rdquo;, &ldquo;we&rdquo; and &ldquo;us&rdquo; mean that operator,
+          and &ldquo;you&rdquo; means the person using CyberDrill.
         </p>
       </Section>
 
@@ -50,8 +59,8 @@ export default function TermsPage() {
 
       <Section id="subscriptions" title="3. CyberDrill Pro subscriptions">
         <p>
-          {PRO_PLAN.name} is a paid subscription that unlocks the modules, simulations and Interview Academy that are not free. Paid subscriptions are not
-          available until checkout opens; until then, the Pro button on the pricing page says {PRO_PLAN.opensShort}.
+          {PRO_PLAN.name} is a paid subscription that unlocks the modules, simulations and Interview Academy that are not free. You subscribe from the
+          pricing page.
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
@@ -148,9 +157,53 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      <Section id="contact" title="10. Contact">
+      <Section id="disputes" title="10. Governing law and disputes">
         <p>
-          Questions about these terms? Use the{" "}
+          These terms are governed by the laws of the State of {OPERATOR.state} and applicable United States federal law, without regard to conflict-of-law
+          rules. The Federal Arbitration Act governs this section.
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <strong>Talk to us first.</strong> Before starting a claim, email us at{" "}
+            <a href={supportMailto("Dispute notice")} className={link}>
+              {SUPPORT_EMAIL}
+            </a>{" "}
+            with your name, your account email, what happened and what you want. We will both try in good faith to resolve it within 30 days.
+          </li>
+          <li>
+            <strong>Binding individual arbitration.</strong> If we cannot resolve it, any dispute arising from these terms or CyberDrill will be settled by
+            binding arbitration administered by the American Arbitration Association under its Consumer Arbitration Rules, instead of in court. The
+            arbitrator decides the claim for you individually and can award the same relief a court could for an individual. There is no judge or jury, and
+            review of an award is limited. Fees are paid as those rules provide. You may choose to hold the arbitration by video, by phone, in writing, or in
+            the county where you live.
+          </li>
+          <li>
+            <strong>No class actions.</strong> You and CyberDrill each agree to bring claims only individually, not as a plaintiff or class member in any
+            class, collective or representative proceeding, and the arbitrator may not combine claims of more than one person.
+          </li>
+          <li>
+            <strong>Exceptions.</strong> Either of us may instead bring an individual claim in small claims court if it qualifies, and either of us may ask a
+            court to stop infringement or misuse of intellectual property or to stop a breach of section 6.
+          </li>
+          <li>
+            <strong>Opting out.</strong> You can opt out of arbitration by emailing us within 30 days after you first accept these terms, with your name,
+            account email and a clear statement that you opt out. Opting out does not affect the rest of these terms.
+          </li>
+          <li>
+            <strong>If part of this section fails.</strong> If the class-action waiver is found unenforceable for a claim, that claim will not be arbitrated
+            and will go to court. Any claim that is not arbitrated goes to the state or federal courts located in {OPERATOR.state}, and you and we agree to
+            their jurisdiction, unless the law where you live gives you the right to sue where you live.
+          </li>
+        </ul>
+      </Section>
+
+      <Section id="contact" title="11. Contact">
+        <p>
+          Questions about these terms, or a legal notice? Email{" "}
+          <a href={supportMailto("Terms question")} className={link}>
+            {SUPPORT_EMAIL}
+          </a>{" "}
+          or see the{" "}
           <Link href="/contact" className={link}>
             contact page
           </Link>
