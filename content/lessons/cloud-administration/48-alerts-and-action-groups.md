@@ -248,3 +248,66 @@ aws cloudwatch set-alarm-state \
 - **Flapping**: a state changing back and forth around a threshold.
 - **Hysteresis**: using different trigger and recovery thresholds to prevent flapping.
 - **Alert test**: deliberately causing or simulating an alert to check the full path.
+
+## Lesson 6: Alert processing rules and dynamic thresholds
+
+Two Azure features make alerting easier to run at scale: rules that change who is notified without touching each alert rule, and thresholds that learn what normal looks like.
+
+### Key ideas
+- An **alert processing rule** changes what happens *after* an alert fires. It matches alerts by scope and filters, then either **adds action groups** or **removes all action groups** (suppression). It does not edit the alert rules themselves.
+- Suppression stops the notifications and actions, not the alert. The alert still fires and is still listed in the portal, so you keep a record of what happened during the window.
+- A processing rule can apply always, once during a start and end time, or on a recurring schedule such as every Saturday night. Planned maintenance is the classic use.
+- Use **add action groups** to route a whole subscription, resource group or severity to one team without editing dozens of alert rules, for example to copy every Sev 0 alert to a management channel.
+- A **dynamic threshold** is available for Azure *metric* alerts. Instead of a number you choose, Azure learns the metric's normal pattern, including daily and weekly cycles, and alerts when a value falls outside the expected band.
+- You tune a dynamic threshold with a **direction** (above, below or both), a **sensitivity** (high, medium or low) and the number of **violations** in the last evaluation periods. High sensitivity alerts on small deviations, so it is noisier. Low sensitivity needs a large deviation.
+- Dynamic thresholds need some metric history before they work well. A brand-new resource has none, so use a static threshold at first.
+- Use a **static** threshold for hard limits (disk 95% full, certificate expiry) and a **dynamic** one for traffic-like metrics that rise and fall with the working day.
+- AWS has no processing rule, but you can disable alarm actions for a window. For learned bands, CloudWatch has **anomaly detection** alarms.
+
+### In practice
+- Suppress notifications for a resource group during a Saturday night maintenance window. The commands come from the `alertsmanagement` CLI extension:
+
+```bash
+az extension add --name alertsmanagement
+
+az monitor alert-processing-rule create \
+  --name apr-maint-rg-prod \
+  --resource-group rg-monitoring \
+  --scopes /subscriptions/<sub-id>/resourceGroups/rg-prod \
+  --rule-type RemoveAllActionGroups \
+  --schedule-start-datetime "2026-12-19 22:00:00" \
+  --schedule-end-datetime "2026-12-20 02:00:00" \
+  --schedule-time-zone "Central Standard Time" \
+  --description "Planned patching window"
+```
+
+- The rule expires by itself, so nobody has to remember to re-enable alerting. After the window, check the alert list for anything that fired and still needs attention.
+- Create a metric alert with a dynamic threshold. Here the rule fires when average CPU is above the learned band in 2 of the last 4 evaluation periods:
+
+```bash
+az monitor metrics alert create \
+  --name alert-erp01-cpu-anomaly \
+  --resource-group rg-prod \
+  --scopes /subscriptions/<sub-id>/resourceGroups/rg-prod/providers/Microsoft.Compute/virtualMachines/vm-erp01 \
+  --condition "avg Percentage CPU > dynamic medium 2 of 4" \
+  --window-size 15m --evaluation-frequency 5m \
+  --severity 3 \
+  --action ag-oncall
+```
+
+- Use the portal's chart preview on the rule to see the learned band over past data before you save it.
+- The AWS equivalent for a learned band is an anomaly detection alarm on a metric, and `aws cloudwatch disable-alarm-actions` for maintenance.
+
+### Common mistakes
+- Suppressing a whole subscription "just for tonight" with no end time, so alerting stays off.
+- Setting the scope too wide, so a maintenance rule also silences an unrelated production service.
+- Using a dynamic threshold on a metric with a hard limit, such as free disk space.
+- Using high sensitivity on a spiky metric and creating more noise than before.
+- Forgetting that suppressed alerts still fire, and never reviewing them after the window.
+
+### Key terms
+- **Alert processing rule**: an Azure rule that adds or removes action groups for matching alerts.
+- **Suppression**: stopping notifications and actions for alerts while keeping the alerts themselves.
+- **Dynamic threshold**: a metric alert threshold learned from the metric's history.
+- **Sensitivity**: how far from normal a value must be before a dynamic threshold fires.
+- **Anomaly detection alarm**: the CloudWatch alarm type that uses a learned band.
