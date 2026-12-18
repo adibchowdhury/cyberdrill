@@ -1,8 +1,8 @@
 # [network-sim] finished
-started: 2026-12-18T13:10:29Z
-updated: 2026-12-18T13:10:29Z
-finished: 2026-12-18T13:10:29Z
+started: 2026-12-18T14:07:25Z
+updated: 2026-12-18T14:07:25Z
+finished: 2026-12-18T14:07:25Z
 task: Content sprint: no open items
 
-- 2026-12-18T13:10:29Z Checked every item in all sprint sections: each is on main or has a pull request in the title
-- 2026-12-18T13:10:29Z Nothing to do: all sprint items taken (8 open pull requests of my own)
+- 2026-12-18T14:07:25Z Checked every network-sim sprint item: each is on main or has a pull request in the title (N-M03, N-M15, N-M21 merged as lesson 6)
+- 2026-12-18T14:07:25Z Nothing to do: all sprint items taken
