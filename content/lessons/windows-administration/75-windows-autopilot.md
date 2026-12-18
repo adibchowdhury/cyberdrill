@@ -119,10 +119,6 @@ A **deployment profile** tells a registered device how to behave during OOBE. It
 
 If the user could reach the desktop the moment sign-in finished, they would see a half-configured device while apps and policies were still installing. The **Enrollment Status Page (ESP)** shows a progress screen and holds the user back until the important things are done.
 
-In the diagram, a vendor registers a new laptop and ships it sealed. At home it asks Autopilot who owns it, then Intune pushes apps and policies while the setup progress fills.
-
-{{visual:autopilot-provisioning}}
-
 ### Key ideas
 - The ESP has two phases. **Device setup** tracks what is targeted at the device: security policies, certificates, network profiles such as Wi-Fi, and apps assigned to devices. **Account setup** runs after the user signs in and tracks what is targeted at the user.
 - You choose whether the ESP **blocks device use** until required apps are installed. Without blocking, the user can reach the desktop while installs continue.
