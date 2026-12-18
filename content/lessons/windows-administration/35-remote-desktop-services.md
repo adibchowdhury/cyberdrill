@@ -177,6 +177,8 @@ Get-RDUserSession -ConnectionBroker "hq-rds01.harborline.local" |
 
 Opening TCP 3389 to the internet is one of the most common ways servers get attacked. RD Gateway fixes this: users connect to the gateway over HTTPS, the gateway checks who they are and what they may reach, and only then does it pass the RDP connection to a server on the inside.
 
+{{visual:rd-gateway-broker}}
+
 ### Key ideas
 - The client wraps RDP inside HTTPS and connects to the gateway on TCP 443. The gateway unwraps it and forwards it to the target server on the internal network. Only 443 needs to reach the gateway from the internet.
 - Put the gateway in a **perimeter network (DMZ)**, or behind a reverse proxy, with a firewall rule that lets 443 in from the internet and lets only RDP out to the internal session hosts.
