@@ -1,3 +1,3 @@
-# secretary run 2026-12-18T05:09:19Z
-
-Content sprint run. Opened #723 (N-M43), #724 (N-M47), #725 (N-M52). Lint, test:diagrams and build pass.
+# Secretary run 2026-12-18T06:08:04Z
+Content sprint active: normal duties suspended. Opened #760 (N-M57), #761 (N-M61), #762 (N-M65). lint, test:diagrams and build pass.
+Unsure: vendor command snippets written from memory, noted in each PR.
