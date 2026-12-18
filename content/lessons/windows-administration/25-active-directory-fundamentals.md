@@ -215,3 +215,62 @@ Add-Computer -DomainName "harborline.local" -Credential HARBORLINE\Administrator
 - **Domain join**: adding a computer to a domain.
 - **Computer account**: the directory object that represents a joined computer.
 - **Domain user**: an account stored in AD DS rather than on one machine.
+
+## Lesson 7: Functional levels and schema upgrades
+
+Active Directory changes over time. New Windows Server versions add features, and some of them need the whole domain or forest to agree on a minimum version. **Functional levels** and the **schema** are how AD tracks that. Both are changed rarely and are hard to undo, so learn to check them before you touch them.
+
+### Key ideas
+- A **functional level** is a setting that decides which AD DS features are available. It is set per domain (the **domain functional level**) and for the forest (the **forest functional level**).
+- The level is limited by the oldest domain controller. You cannot raise the level to one that a remaining domain controller's Windows Server version does not support, so retire old domain controllers first.
+- Raising a level switches on features; it does not upgrade any computer. For example, the AD Recycle Bin needs a forest functional level of Windows Server 2008 R2 or higher.
+- Treat raising a functional level as a one-way step. Back up the domain controllers and confirm replication is healthy first, and check Microsoft Learn for what lowering a level is still allowed to do on your version.
+- The **schema** is the list of object classes and attributes that every AD object is built from. There is one schema for the whole forest, held by the **schema master** role.
+- A new Windows Server version can need a **schema upgrade**, which adds classes and attributes. The upgrade is done with `adprep` (forest and domain preparation). When you promote the first domain controller of a newer version, the promotion wizard runs `adprep` for you if the account used is a member of Enterprise Admins, Schema Admins and Domain Admins.
+- **Schema changes cannot be reversed**, and they replicate to every domain controller in the forest. That is why membership of the **Schema Admins** group should be empty except while a change is made.
+- The schema version is stored as the `objectVersion` number on the schema object, and each Windows Server release has its own number.
+- The usual upgrade order: prepare the schema, add the new domain controllers, move the operations master roles if wanted, retire the old domain controllers, then raise the functional levels.
+
+### In practice
+- Read the current levels:
+  ```powershell
+  Get-ADForest | Select-Object Name, ForestMode, SchemaMaster
+  Get-ADDomain | Select-Object DNSRoot, DomainMode
+  ```
+- List the domain controllers and their operating systems, to see what is holding a level back:
+  ```powershell
+  Get-ADDomainController -Filter * | Select-Object Name, OperatingSystem, Site
+  ```
+- Read the schema version:
+  ```powershell
+  $schema = (Get-ADRootDSE).schemaNamingContext
+  Get-ADObject $schema -Properties objectVersion | Select-Object objectVersion
+  ```
+- Check replication before any change:
+  ```powershell
+  repadmin /replsummary
+  ```
+- After the older domain controllers are gone and a backup exists, raise the levels, domain first and then the forest. Use the level your oldest remaining domain controller allows:
+  ```powershell
+  Set-ADDomainMode -Identity harborline.local -DomainMode Windows2016Domain
+  Set-ADForestMode -Identity harborline.local -ForestMode Windows2016Forest
+  ```
+- If you run `adprep` by hand, run it from the installation media on the schema master, in an account that has the needed group memberships:
+  ```cmd
+  adprep /forestprep
+  adprep /domainprep
+  ```
+
+### Common mistakes
+- Raising the functional level before the last old domain controller is retired or demoted.
+- Raising a level with no backup and no replication check.
+- Leaving accounts in the Schema Admins group after a schema change.
+- Believing a higher functional level upgrades the servers. It only allows new features.
+- Running a schema upgrade in production without testing it in a lab copy first.
+
+### Key terms
+- **Functional level**: the setting that decides which AD DS features a domain or forest can use.
+- **Schema**: the definition of every object class and attribute in the forest.
+- **Schema master**: the operations master role that is the only place the schema can be changed.
+- **adprep**: the tool that prepares a forest and its domains for a newer Windows Server version.
+- **Schema Admins**: the group allowed to change the schema.

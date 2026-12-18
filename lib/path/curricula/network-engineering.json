@@ -721,7 +721,7 @@
             "slug": "deploy-a-new-access-switch",
             "title": "Deploy a New Access Switch",
             "scenario": "A new switch arrives for the second floor. Configure it securely and bring its ports into service.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

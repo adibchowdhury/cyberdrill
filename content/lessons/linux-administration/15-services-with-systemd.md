@@ -301,3 +301,72 @@ sudo systemctl isolate rescue.target
 - **After / Before**: ordering between units.
 - **Default target**: the target the system boots into.
 - **Critical chain**: the longest sequence of units that determines boot time.
+
+## Lesson 6: Restart policies and why a service ends up failed
+
+A service that crashes at 3 a.m. should come back by itself, but one that crashes every second should not loop forever. systemd handles both with restart policies and start limits, and a unit lands in the `failed` state when they run out.
+
+### Key ideas
+- `Restart=` in the `[Service]` section says when systemd restarts a service after it stops. The default is `no`. Common values: `on-failure` (non-zero exit, killed by a signal, or timeout), `on-abnormal`, `on-success`, and `always` (restart however it ended, except when you stop it yourself with `systemctl stop`).
+- For a long-running daemon, `Restart=on-failure` is the usual choice. `Restart=always` suits a service that should never be down, but it hides crashes you should know about.
+- `RestartSec=` sets the pause before a restart (the default is 100 ms). Set it to a few seconds, for example `RestartSec=5`, so a crash loop does not hammer the machine or a database it depends on.
+- **Start limits** stop endless loops. If a unit is started more than `StartLimitBurst=` times within `StartLimitIntervalSec=` (the defaults are 5 times in 10 seconds), systemd refuses further starts and the unit enters `failed`. These two settings go in the `[Unit]` section, not `[Service]`.
+- A service reaches `failed` when its main process exits with a non-zero status, is killed by a signal, fails to start within its timeout (`TimeoutStartSec=`, 90 seconds by default), or hits the start limit. `systemctl status` shows which in `Active: failed (Result: ...)`: for example `exit-code`, `signal`, `timeout` or `start-limit-hit`.
+- Read the exit details on the `Main PID:` line, such as `code=exited, status=203/EXEC`. Status 203 means systemd could not execute the `ExecStart=` program, usually a wrong path or a missing execute bit. Status 217 is a bad `User=`. Status 200 and above are systemd's own errors rather than the program's.
+- A `failed` unit stays failed, and counts against the limit, until you clear it with `systemctl reset-failed <unit>`. Fix the cause first, or it will fail again.
+- `systemctl show -p NRestarts,Result,ExecMainStatus <unit>` gives the restart count and result in a form scripts can read.
+- `OnFailure=` names a unit to start when this one fails, such as a notification service.
+- Use `SuccessExitStatus=` for programs that exit with a non-zero code on a normal stop, so they are not treated as failures.
+
+### In practice
+- Make an internal app restart on failure with a pause:
+
+```ini
+[Unit]
+Description=Inventory API
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+ExecStart=/usr/local/bin/inventory-api
+Restart=on-failure
+RestartSec=5
+```
+
+Save it as `/etc/systemd/system/inventory-api.service`, then run `sudo systemctl daemon-reload` and `sudo systemctl restart inventory-api`.
+
+- Find out why a unit failed:
+
+```bash
+systemctl status inventory-api
+journalctl -u inventory-api -b --no-pager | tail -30
+systemctl show -p Result,ExecMainStatus,NRestarts inventory-api
+```
+
+- List everything that has failed, and clear one unit once fixed:
+
+```bash
+systemctl --failed
+sudo systemctl reset-failed inventory-api
+sudo systemctl start inventory-api
+```
+
+- Check a unit file for mistakes before starting it:
+
+```bash
+systemd-analyze verify /etc/systemd/system/inventory-api.service
+```
+
+### Common mistakes
+- Using `Restart=always` with no `RestartSec=`, which turns a crash into a tight loop that fills the journal.
+- Placing `StartLimitBurst=` in `[Service]`, where it is ignored in current systemd versions.
+- Restarting a unit again and again after `start-limit-hit` instead of fixing the cause and running `reset-failed`.
+- Reading only `systemctl status` and skipping `journalctl -u`, where the program's own error message is.
+- Forgetting `systemctl daemon-reload` after editing a unit file.
+
+### Key terms
+- **Restart=**: the setting that chooses when systemd restarts a service.
+- **RestartSec=**: the delay before a restart.
+- **Start limit**: the cap on how many starts are allowed in a time window.
+- **failed**: the unit state after an error, timeout or exhausted start limit.
+- **reset-failed**: the command that clears a unit's failed state and its start counter.

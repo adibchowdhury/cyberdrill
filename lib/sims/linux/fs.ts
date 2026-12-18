@@ -1,4 +1,5 @@
-import type { FsNode, MachineState } from "./types";
+import { DEFAULT_SUDOERS, SUDOERS_README } from "./sudoers";
+import type { Acl, FsNode, MachineState } from "./types";
 
 export const CLOCK = new Date(Date.UTC(2026, 11, 16, 8, 30, 0));
 export const BOOT = new Date(CLOCK.getTime() - ((3 * 24 + 4) * 60 + 12) * 60_000);
@@ -113,9 +114,36 @@ export function groupsOfUser(state: MachineState, user: string): string[] {
     .map((fields) => fields[0]);
 }
 
-/** Whether the current user holds a permission (4 read, 2 write, 1 execute) on a node. The owner class wins, then the group class, then other. */
+/** Whether an ACL lists named users or groups. Only then does the mode's group digit act as the mask. */
+export const hasNamed = (acl: Acl): boolean => Object.keys(acl.users).length + Object.keys(acl.groups).length > 0;
+
+/** Whether `ls -l` shows a + for this node: it has named entries or a default ACL. */
+export const hasExtendedAcl = (node: FsNode) => node.type !== "link" && !!node.acl && (hasNamed(node.acl) || !!node.acl.def);
+
+export const umaskOf = (state: MachineState) => state.umask ?? 0o022;
+
+/** Whether the current user holds a permission (4 read, 2 write, 1 execute) on a node. The owner class wins, then named users, then the group class, then other. */
 export function permits(state: MachineState, node: FsNode, bit: 4 | 2 | 1) {
   if (state.user === "root") return bit !== 1 || node.type === "dir" || (node.mode & 0o111) !== 0;
+  const acl = node.type === "link" ? undefined : node.acl;
+  if (acl && hasNamed(acl)) {
+    if (node.owner === state.user) return ((node.mode >> 6) & bit) !== 0;
+    const named = acl.users[state.user];
+    if (named !== undefined) return ((named & acl.mask) & bit) !== 0;
+    const groups = groupsOfUser(state, state.user);
+    let matched = false;
+    let allowed = false;
+    if (groups.includes(node.group)) {
+      matched = true;
+      if (((acl.groupObj & acl.mask) & bit) !== 0) allowed = true;
+    }
+    for (const [name, perms] of Object.entries(acl.groups)) {
+      if (!groups.includes(name)) continue;
+      matched = true;
+      if (((perms & acl.mask) & bit) !== 0) allowed = true;
+    }
+    return matched ? allowed : (node.mode & bit) !== 0;
+  }
   const shift = node.owner === state.user ? 6 : groupsOfUser(state, state.user).includes(node.group) ? 3 : 0;
   return ((node.mode >> shift) & bit) !== 0;
 }
@@ -144,10 +172,27 @@ export function blockedAt(state: MachineState, path: string): string | null {
   return null;
 }
 
-/** Owner, group and extra mode bits for a new entry: it takes the directory's group when the directory has the setgid bit. */
-export function newEntry(state: MachineState, parent: FsNode | undefined, type: "dir" | "other") {
+/**
+ * Owner, group, mode and ACL for a new entry. It takes the directory's group when the directory has the setgid bit.
+ * `requested` is the mode the program asks for (666 for files, 777 for directories). A directory's default ACL
+ * replaces the umask; otherwise the umask removes bits.
+ */
+export function newEntry(state: MachineState, parent: FsNode | undefined, type: "dir" | "other", requested = type === "dir" ? 0o777 : 0o666) {
   const inherit = !!parent && (parent.mode & 0o2000) !== 0;
-  return { owner: state.user, group: inherit ? parent.group : state.user, extra: inherit && type === "dir" ? 0o2000 : 0 };
+  const extra = inherit && type === "dir" ? 0o2000 : 0;
+  const def = parent?.type === "dir" ? parent.acl?.def : undefined;
+  let mode = requested & ~umaskOf(state) & 0o777;
+  let acl: Acl | undefined;
+  if (def) {
+    const named = Object.keys(def.users).length + Object.keys(def.groups).length > 0;
+    const groupClass = (named ? (def.mask ?? def.group) : def.group) & ((requested >> 3) & 7);
+    mode = ((def.user & ((requested >> 6) & 7)) << 6) | (groupClass << 3) | (def.other & (requested & 7));
+    if (named || type === "dir") {
+      acl = { groupObj: named ? def.group : groupClass, users: { ...def.users }, groups: { ...def.groups }, mask: groupClass };
+      if (type === "dir") acl.def = { ...def, users: { ...def.users }, groups: { ...def.groups } };
+    }
+  }
+  return { owner: state.user, group: inherit ? parent.group : state.user, extra, mode: mode | extra, acl };
 }
 
 /** Whether the sticky bit on a directory stops the current user removing an entry. */
@@ -237,7 +282,10 @@ export function createNodes(user: string, hostname: string): Record<string, FsNo
     "/etc/skel/.bashrc": file("# ~/.bashrc: executed by bash(1) for non-login shells.\nalias ll='ls -alF'\n"),
     "/etc/skel/.profile": file("# ~/.profile: executed by the command interpreter for login shells.\n"),
     "/var/log/syslog": file("", "syslog", 0o640),
-    "/var/log/auth.log": file("", "syslog", 0o640),
+    "/var/log/auth.log": { ...file("", "syslog", 0o640), group: "adm" },
+    "/etc/sudoers": file(DEFAULT_SUDOERS, "root", 0o440),
+    "/etc/sudoers.d": dir("root", 0o750),
+    "/etc/sudoers.d/README": file(SUDOERS_README, "root", 0o440),
     "/var/log/dpkg.log": file("2026-12-13 04:19:10 startup archives unpack\n"),
     "/var/log/kern.log": file("", "syslog", 0o640),
     [home]: dir(user, 0o750),
@@ -245,7 +293,7 @@ export function createNodes(user: string, hostname: string): Record<string, FsNo
     [`${home}/.profile`]: file("# ~/.profile: executed by the command interpreter for login shells.\n", user),
   };
   for (const name of USR_BIN) nodes[`/usr/bin/${name}`] = file("\u007fELF", "root", 0o755);
-  for (const name of ["adduser", "fdisk", "ip", "useradd", "usermod", "userdel", "groupadd", "groupdel"]) nodes[`/usr/sbin/${name}`] = file("\u007fELF", "root", 0o755);
+  for (const name of ["adduser", "fdisk", "ip", "useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo"]) nodes[`/usr/sbin/${name}`] = file("\u007fELF", "root", 0o755);
   return nodes;
 }
 
@@ -253,7 +301,7 @@ const USR_BIN = [
   "apropos", "awk", "cut", "tee", "uniq", "bash", "cat", "cp", "date", "dd", "df", "diff", "dirname", "du", "env", "find", "grep", "head", "hostname", "id", "less", "ln",
   "ls", "man", "mkdir", "mv", "nproc", "printenv", "readlink", "realpath", "rm", "rmdir", "sed", "sh", "sort", "ssh", "tail", "touch", "tr",
   "tree", "tty", "uname", "uptime", "wc", "whatis", "whereis", "which", "who", "whoami",
-  "sudo", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl", "systemctl", "systemd-analyze",
+  "sudo", "su", "systemctl", "systemd-analyze", "journalctl", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
   "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
 ];
 

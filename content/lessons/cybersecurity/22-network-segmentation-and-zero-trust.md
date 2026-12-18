@@ -266,3 +266,37 @@ spec:
 - **Host-based firewall**: a firewall running on the server itself.
 - **NetworkPolicy**: a Kubernetes object that controls pod-to-pod traffic.
 - **Default deny**: blocking everything not explicitly allowed.
+
+## Lesson 6: Identity-aware proxies and ZTNA replacing VPNs
+
+A traditional VPN puts a remote user onto the internal network, and from there they can often reach far more than they need. Zero trust network access (ZTNA) and identity-aware proxies grant access to one application at a time, after checking who the user is and the state of their device.
+
+### Key ideas
+- A **VPN** extends the network to the user. Once connected, the device usually sits on a network segment with broad reach, so a stolen password or an infected laptop gives an attacker a path to many systems.
+- **ZTNA** grants access to a specific application rather than to a network. Users never get a route to the rest of the network, and applications can be hidden from the internet.
+- An **identity-aware proxy** sits in front of an application. For each request it checks the user's identity, multi-factor authentication result and, often, the device's posture, then forwards the request only if policy allows it.
+- **Device posture** signals include whether the disk is encrypted, the operating system is patched, a screen lock is set and the EDR agent is healthy. A managed, healthy laptop can get more access than an unknown device.
+- **Policy is per application and per user or group.** A finance application can require a managed device and a fresh MFA check, while an intranet page needs only sign-in.
+- Applications that do not speak HTTP, such as SSH or RDP, can be published through the same service using a connector or agent, but not every product supports every protocol. Check what yours supports.
+- A ZTNA service is a new critical dependency and a new target. Protect its administrator accounts, log every access decision and plan what happens if the service is unavailable.
+- Moving from VPN to ZTNA is gradual. Most organisations move one application at a time and keep a restricted VPN until the last legacy application has moved.
+
+### In practice
+- List what your VPN users actually use. Group them by application and move the most-used web applications first.
+- Define a baseline policy: sign in with MFA, a managed device and a supported operating system. Add stricter rules for sensitive applications.
+- Hide the application from the internet. Its servers accept connections only from the proxy or connector, so a scan of the public address finds nothing to attack.
+- Review the access logs after each migration. Look for denied requests, which show either a policy mistake or someone probing.
+- Keep a break-glass plan: a documented way for a small group to reach critical systems if the identity provider or proxy fails, with the account protected and its use alerted.
+
+### Common mistakes
+- Replacing the VPN product but granting the same broad access, which keeps the old risk under a new name.
+- Allowing access from any device because posture checks were hard to deploy.
+- Leaving the original application reachable directly from the internet, so the proxy can be bypassed.
+- Forgetting service accounts, scripts and non-web protocols when planning the move.
+- No monitoring of the proxy's own administrators and policy changes.
+
+### Key terms
+- **ZTNA**: zero trust network access; per-application access decided on identity and device state.
+- **Identity-aware proxy**: a proxy that checks who is asking before forwarding a request to an application.
+- **Device posture**: the security state of a device, used as an input to access decisions.
+- **Break-glass account**: a tightly controlled emergency account used when normal sign-in is unavailable.

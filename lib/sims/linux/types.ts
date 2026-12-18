@@ -1,9 +1,18 @@
 /** Plain, serializable state of the simulated Linux server. Changed only through `engine.ts`. */
 export const LINUX_STATE_VERSION = 1;
 
+/** The default ACL of a directory: what new entries inside it start with. */
+export type DefaultAcl = { user: number; group: number; other: number; users: Record<string, number>; groups: Record<string, number>; mask?: number };
+
+/**
+ * POSIX ACL entries beyond the nine mode bits. While named users or groups are listed, the group digit of the mode
+ * is the mask and `groupObj` holds the permissions of the owning group itself.
+ */
+export type Acl = { groupObj: number; users: Record<string, number>; groups: Record<string, number>; mask: number; def?: DefaultAcl };
+
 export type FsNode =
-  | { type: "dir"; owner: string; group: string; mode: number; mtime: string }
-  | { type: "file"; owner: string; group: string; mode: number; mtime: string; content: string; /** Shared by hard links to the same file. */ inode?: number }
+  | { type: "dir"; owner: string; group: string; mode: number; mtime: string; acl?: Acl }
+  | { type: "file"; owner: string; group: string; mode: number; mtime: string; content: string; /** Shared by hard links to the same file. */ inode?: number; acl?: Acl }
   | { type: "link"; owner: string; group: string; mode: number; mtime: string; target: string };
 
 export type Variable = { value: string; exported: boolean };
@@ -13,8 +22,6 @@ export type CommandRecord = { line: string; code: number };
 export type Ticket = { collapsed: boolean; completedAt?: string };
 
 export type EditorSession = {
-  /** Who opened the editor, so a file saved after `sudo nano` is written as root. */
-  user?: string;
   kind: "nano" | "vim";
   /** Absolute path of the file, or "" for a buffer with no name yet. */
   path: string;
@@ -44,6 +51,10 @@ export type EditorSession = {
   search: string;
   backward: boolean;
   exitAfter?: boolean;
+  /** Set by `visudo`: the file is checked as sudoers text before it is written. */
+  visudo?: boolean;
+  /** The user the editor writes as, when it was started through sudo. */
+  asUser?: string;
   sub?: { pattern: string; replace: string; global: boolean; last: number; row: number; col: number; done: number; rows: number; lastRow: number; length?: number };
 };
 
@@ -58,11 +69,43 @@ export type SystemdState = {
   nextPid: number;
 };
 
+/** One process in the simulated process table. */
+export type Proc = {
+  pid: number;
+  ppid: number;
+  user: string;
+  nice: number;
+  /** R running, S sleeping, I idle kernel thread, T stopped, Z zombie. */
+  state: "R" | "S" | "I" | "T" | "Z";
+  /** Extra ps STAT letters, such as "s" (session leader), "l" (threads) or "+" (foreground). */
+  flags: string;
+  /** CPU use in percent of one core, the way ps and top report it. */
+  cpu: number;
+  /** Resident and virtual memory in KiB. */
+  rss: number;
+  vsz: number;
+  tty: string;
+  start: string;
+  /** CPU seconds used so far. */
+  secs: number;
+  cmd: string;
+  /** Signals this process handles or ignores itself (never KILL or STOP). */
+  ignores?: string[];
+  /** The CPU use to give back when a stopped process continues. */
+  cpuWhenRunning?: number;
+  /** Signals that arrived while the process was stopped. */
+  pending?: string[];
+};
+
+export type Job = { id: number; pid: number; line: string; status: string; /** Tell the learner about this change before the next prompt. */ notify: boolean };
+
 export type MachineState = {
   version: number;
   hostname: string;
   user: string;
   cwd: string;
+  /** The shell's umask. Missing means the default, 022. */
+  umask?: number;
   /** Absolute path -> node. */
   nodes: Record<string, FsNode>;
   vars: Record<string, Variable>;
@@ -76,6 +119,17 @@ export type MachineState = {
   ticket: Ticket;
   /** Services and their state. Added when the server starts. */
   systemd?: SystemdState;
+  /** Shells opened with su or sudo -i, newest last, so `exit` returns to the one before. */
+  shells?: { user: string; cwd: string; home: string }[];
   /** The editor the learner is inside, when one is open. */
   editor?: EditorSession;
+  /** The process table. It is created the first time a process command runs. */
+  procs?: Proc[];
+  /** Background and stopped jobs of the learner's shell. */
+  jobs?: Job[];
+  nextPid?: number;
+  /** PID of the most recent background job ($!). */
+  lastBackground?: number;
+  /** Every signal that reached a process, in order. Used by project checks. */
+  signals?: { pid: number; sig: string }[];
 };

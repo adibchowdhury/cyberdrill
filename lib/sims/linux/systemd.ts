@@ -70,6 +70,20 @@ export function seedSystemd(state: MachineState) {
   return systemd;
 }
 
+/** Installs a packaged service that is enabled and running, the way a project's seed adds one (for example nginx). Its journal starts empty, so project checks can see the learner's own starts. */
+export function addService(state: MachineState, unit: string, description: string, exec: string, pid: number) {
+  const systemd = seedSystemd(state);
+  const name = `${unit}.service`;
+  const file = `/usr/lib/systemd/system/${name}`;
+  const content = unitText({ name, description, exec, type: "forking", enabled: true, active: true, pid, wantedBy: "multi-user.target", reload: true });
+  put(state, file, { type: "file", owner: "root", group: "root", mode: 0o644, mtime: STAMP, content });
+  put(state, `${ETC}/multi-user.target.wants/${name}`, linkNode(file));
+  systemd.loaded[name] = content;
+  systemd.active[name] = "active";
+  systemd.pids[name] = pid;
+  systemd.journal[name] = [];
+}
+
 // ---- unit files --------------------------------------------------------------------------------
 
 export type ParsedLine = { section: string; key: string; value: string; line: number };
