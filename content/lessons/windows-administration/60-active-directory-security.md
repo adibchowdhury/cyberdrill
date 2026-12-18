@@ -54,6 +54,8 @@ dsacls "OU=Staff,DC=corp,DC=example,DC=com"
 
 If an administrator signs in to an ordinary workstation with a Domain Admin account, the password hash or Kerberos ticket can be left in that computer's memory. Malware or an attacker on that workstation can steal it and become Domain Admin. **Administrative tiering** prevents this by keeping powerful accounts away from less trusted computers.
 
+{{visual:ad-tier-model}}
+
 ### Key ideas
 - The classic model has three tiers:
   - **Tier 0**: the identity systems that control everything: domain controllers, the AD database, accounts such as Domain Admins, and anything that can change them (for example certificate authorities and identity sync servers).

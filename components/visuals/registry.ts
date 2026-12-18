@@ -41,6 +41,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "management-network": load(() => import("./management-network").then((mod) => mod.ManagementNetwork)),
   "wds-pxe-boot": load(() => import("./wds-pxe-boot").then((mod) => mod.WdsPxeBoot)),
   "mpio-path-failover": load(() => import("./mpio-path-failover").then((mod) => mod.MpioPathFailover)),
+  "ad-tier-model": load(() => import("./ad-tier-model").then((mod) => mod.AdTierModel)),
   "dhcp-dora": load(() => import("./dhcp-dora").then((mod) => mod.DhcpDora)),
   "duplex-mismatch": load(() => import("./duplex-mismatch").then((mod) => mod.DuplexMismatch)),
   "copper-categories": load(() => import("./copper-categories").then((mod) => mod.CopperCategories)),
