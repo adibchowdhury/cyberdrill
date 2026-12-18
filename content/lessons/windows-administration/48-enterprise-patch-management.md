@@ -231,3 +231,45 @@ Get-WindowsUpdateLog
 - **Needed**: an update the machine requires but has not installed.
 - **Pending restart**: an installed update that is not active until the machine restarts.
 - **Exception**: an agreed, documented reason a machine is not patched on schedule.
+
+## Lesson 6: Moving from WSUS to modern update management
+
+Microsoft announced in September 2024 that WSUS is **deprecated**. It is still supported and still ships with Windows Server 2025, but it gets no new features, and Microsoft points customers to cloud-based update management. You will keep meeting WSUS for years, so the skill is not "replace it everywhere now". It is knowing what the modern options are, how a machine decides where to get updates from, and how to move groups of machines in safe steps.
+
+### Key ideas
+- **Windows Update for Business** is not a server you install. It is a set of policies (Group Policy, Intune or CSP settings) that make clients get updates straight from Windows Update, using deferral periods and deadlines that work like your rings.
+- **Intune update rings** and **feature update policies** deliver those same settings to managed devices from the cloud. **Windows Autopatch** goes further and runs the ringed rollout for you for Microsoft 365 licensed organisations.
+- **Azure Update Manager** patches servers, in Azure and on-premises machines connected through Azure Arc, with scheduled maintenance windows. It is the usual modern answer for servers, not for client PCs.
+- A machine gets updates from one **scan source** at a time. If a WSUS policy is still applied, the machine scans against WSUS even when you also set Windows Update for Business policies. The mismatch is a classic cause of "the policy is set but nothing happens".
+- Group Policy and Intune both offer a policy to choose the scan source separately for quality updates, feature updates, driver updates and other Microsoft products. This lets you move one update type at a time.
+- Move in **waves**, the same way you roll out an update: a pilot group first, then a broader one, and the WSUS-only machines last.
+- Plan for the machines that cannot move: air-gapped or disconnected networks, and servers with strict change control, may keep WSUS or use a different tool for years.
+
+### In practice
+- Inventory first. Find out which machines are domain-joined only, hybrid joined or cloud joined, and which policies currently set their update source:
+
+```powershell
+Get-WindowsUpdateLog   # builds a readable WindowsUpdate.log on the machine
+reg query "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"
+```
+
+- Look at `WUServer` in that registry key. If it holds your WSUS address, the machine is still pointed at WSUS by policy.
+- Build the new policy set for a pilot group only: quality update deferral, feature update deferral, and a deadline with a grace period before the forced restart. Keep the same ring names you already use (Test, Pilot, Broad) so people and reports stay familiar.
+- Decide the scan source for the pilot group. A common stepping stone is to leave updates on WSUS while moving another category, such as Microsoft 365 apps or drivers, to the cloud, then move the rest after it behaves.
+- Check that the pilot machines can reach the Windows Update and Delivery Optimization endpoints through your firewall and proxy. A blocked endpoint looks like "no updates found".
+- For servers, onboard them to Azure Arc if they are not in Azure, then create a maintenance configuration in Azure Update Manager with a schedule, and check the assessment results before the first scheduled install.
+- Keep WSUS running until the last group moves. Use its compliance report and the new reports side by side for a cycle, and only retire the server when the numbers match.
+
+### Common mistakes
+- Setting new update policies without removing the old WSUS policy, so the machine silently keeps scanning WSUS.
+- Moving every machine in one weekend, so a policy mistake reaches the whole company at once.
+- Forgetting the firewall and proxy rules for the cloud update endpoints.
+- Treating servers like laptops: servers need maintenance windows and a tested rollback.
+- Switching WSUS off before the reports confirm every group is getting updates from the new source.
+
+### Key terms
+- **Deprecated**: still supported, but receiving no new features and not recommended for new designs.
+- **Windows Update for Business**: policy-based update control that uses Windows Update directly.
+- **Windows Autopatch**: a Microsoft service that manages update rings for enrolled devices.
+- **Azure Update Manager**: Azure's service for scheduling and tracking updates on servers.
+- **Scan source**: where a machine looks to find out which updates it needs.
