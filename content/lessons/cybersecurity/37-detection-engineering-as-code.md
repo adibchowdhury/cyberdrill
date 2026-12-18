@@ -119,6 +119,10 @@ Rules kept only inside a SIEM's web console have no history and no review. Rules
 - **Deployment** is also automated: after merge, a pipeline converts the rules and pushes them to the SIEM using its API. Start new rules in an experimental or "alert only to the detection team" mode.
 - Protect the repository. Anyone who can merge a rule can switch off a detection, so require reviews and limit write access.
 
+The diagram follows one new rule from the author's laptop to production.
+
+{{visual:detection-ci-pipeline}}
+
 ### In practice
 - A repository layout:
 
