@@ -73,3 +73,11 @@ finished: 2026-12-18T11:44:29Z
 - W-D22 boot chain and BCD recovery diagram: https://github.com/adibchowdhury/cyberdrill/pull/947
 - Lint, diagram checks, build and the diagram browser test passed. Learned: one diagram id cannot be embedded in two lessons (browser test titles collide), so W-D22 is embedded in lesson 1 only.
 - Sprint items for accounts-ux are now all done.
+
+## Run 2026-12-18T12:36:22Z
+# [accounts-ux] 2026-12-18 did work
+started: 2026-12-18T12:36:22Z
+finished: 2026-12-18T12:42:28Z
+- Rebased #920 (W-D13) and #921 (W-D16) onto main (registry conflicts only, clean-rebase check passed, lint/diagrams/build passed, pushed with force-with-lease).
+- Opened #970 [accounts-ux] L-D17 Linux module 27 backup copies diagram (lint, test:diagrams, build, e2e diagram layout at both widths pass).
+- Windows items all have PRs. Remaining open sprint items without PRs: C-M76, C-M62 (Cybersecurity lessons), A-D19 (Cloud diagram).
