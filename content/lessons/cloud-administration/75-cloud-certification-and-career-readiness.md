@@ -190,3 +190,43 @@ git diff --staged
 - **README**: a document explaining a project.
 - **Secrets scanning**: automatically checking code for keys and passwords.
 - **Specialism**: a focus area, such as security or networking, chosen after the basics.
+
+## Lesson 6: System-design interviews for cloud architects
+
+Administrator interviews ask what you would check. Architect interviews ask what you would **build**, and why. A system-design interview gives you an open problem, such as "design a highly available web application", and judges how you think, not whether you recite one correct answer. You can prepare for it with a repeatable method.
+
+### Key ideas
+- The interviewer wants to see **structured thinking**. A common flow is: clarify requirements, estimate scale, sketch a high-level design, go deeper on one or two parts, then discuss failures, security and cost.
+- **Ask questions first.** How many users? What availability is expected? Does the data have to stay in one country? What is the budget? What recovery time and data loss are acceptable? The answers shape the design, and asking shows judgment.
+- State your **assumptions** out loud, with rough numbers. They do not need to be exact. They show you know that traffic and data size drive the choices.
+- Start simple, then grow it. A basic design might be: users, a DNS service, a load balancer, a set of web servers across availability zones, a managed database with a replica, and object storage for static files. Add caching, a queue or a content delivery network only when a requirement calls for it.
+- Every choice is a **trade-off**. Managed services cost more but cut operations work. More zones or regions improve reliability but raise cost and complexity. Say what you gain and what you give up.
+- Cover the **pillars** without being asked: how it survives a zone failure, how users and services authenticate, where data is encrypted, how you monitor and deploy it, and what it costs.
+- Naming a real service helps, but be honest about what you have used. "I would use a managed database such as Azure SQL Database or Amazon RDS, and I have run the Azure one" is better than a confident guess.
+
+### In practice
+- Practice with a few classic prompts: a highly available web application, a file-sharing service, a disaster recovery plan for a database, a landing zone for a company with three teams.
+- Use the same skeleton every time and say it aloud:
+  1. Requirements and constraints.
+  2. Assumptions and rough scale.
+  3. High-level diagram.
+  4. Deep dive on the riskiest part.
+  5. Failure modes, security and cost.
+  6. What you would change as the company grows.
+- Draw as you talk. Boxes and arrows for users, network entry, compute, data and monitoring are enough.
+- Rehearse the failure question: "What happens if a zone goes down? If the database fails? If a bad deployment ships?" Have an answer for each.
+- Record yourself or practise with a friend, then review whether you asked questions before drawing.
+
+### Common mistakes
+- Jumping straight to a diagram without asking about requirements.
+- Naming many services without saying why each is there.
+- Designing for huge scale when the stated need is small.
+- Ignoring security, monitoring and cost until the interviewer prompts you.
+- Defending one answer instead of discussing alternatives when challenged.
+
+### Key terms
+- **System-design interview**: an interview where you design a solution to an open-ended problem.
+- **Requirements**: what the system must do and the targets it must meet, such as availability and recovery time.
+- **Assumption**: a stated estimate you design around and can change when corrected.
+- **Trade-off**: a choice that improves one quality at the cost of another.
+- **Failure mode**: a specific way the system can break, with the planned response.
