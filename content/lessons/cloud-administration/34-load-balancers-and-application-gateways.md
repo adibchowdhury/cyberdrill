@@ -100,6 +100,8 @@ aws elbv2 create-listener --load-balancer-arn <alb-arn> --protocol HTTP --port 8
 
 A load balancer only helps if it stops sending traffic to servers that are not working. Health probes tell it which ones those are.
 
+{{visual:lb-health-probe}}
+
 ### Key ideas
 - A **health probe** (AWS: **health check**) is a small test the load balancer runs against each server on a schedule: a TCP connection to a port, or an HTTP or HTTPS request to a path.
 - A server that fails the probe a set number of times in a row is marked **unhealthy** and receives no new traffic. When it passes again it returns to the pool.
