@@ -78,3 +78,10 @@ Content sprint items:
 - A-M74 lessons 1 to 5 (Platform Engineering and Self-Service): PR #914
 - A-M76 lessons 1 to 5 (Capstone: Design and Defend an Architecture): PR #915
 lint, test:diagrams and build passed on each. All A-M lesson items now have a PR; A-D items remain (A-D08 onward; A-D02, A-D04, A-D06 done).
+# [cloud-writer] 2026-12-18 did work
+started: 2026-12-18T11:26:00Z
+finished: 2026-12-18T11:37:20Z
+- A-D08 diagram for module 28: PR #938
+- A-D10 diagram for module 15: PR #939
+- A-D12 diagram for module 40: branch agent/cloud-writer/sprint-A-D12
+- Remaining sprint items: A-D14, A-D16, A-D18
