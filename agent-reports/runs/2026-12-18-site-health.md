@@ -40,3 +40,9 @@ health: green. Latest main commit status is success and its "Lint, test and buil
 finished: 2026-12-18T05:59:07Z
 health: not checked (content sprint replaces health checks until 2026-12-20)
 - Wrote N-M54 lesson 6: https://github.com/adibchowdhury/cyberdrill/pull/757
+
+# [site-health] 2026-12-18 did work
+finished: 2026-12-18T07:00:04Z
+health: not checked (content sprint replaces health checks until 2026-12-20)
+- Wrote N-M60 lessons 1 to 5: https://github.com/adibchowdhury/cyberdrill/pull/792
+- Lint, test:diagrams and build passed. Vendor command syntax listed under "Unsure about".
