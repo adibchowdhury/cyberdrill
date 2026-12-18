@@ -218,3 +218,72 @@ Escalate if: over 95%, or you cannot find what is growing. Contact: storage owne
 - **Escalation**: passing an alert to someone else when it is not acknowledged or cannot be solved.
 - **Runbook**: step-by-step instructions for handling a known alert.
 - **Post-incident review**: a blameless review of an incident to learn from it.
+
+## Lesson 6: Symptom-based versus cause-based alerts and runbook links
+
+Lesson 4 covered thresholds. This lesson is about **what** to alert on. An alert for every possible cause produces noise. An alert for what users actually feel produces pages that matter.
+
+### Key ideas
+- A **symptom-based alert** fires on something a user or the business would notice: errors returned, requests too slow, a service unreachable. A **cause-based alert** fires on an internal condition that might lead to a problem: high CPU, low memory, a full disk, a process restarting.
+- Page a person on **symptoms**. The symptom tells you that users are affected now, whatever the cause turns out to be, and it catches failures you did not predict.
+- Use causes for **tickets, dashboards and diagnosis**. High CPU on a server with no user impact can wait until morning. Do not wake someone for it.
+- Some causes still deserve an alert because they predict an outage with a deadline, such as a disk that will fill in four hours or a certificate that expires in seven days. These are alerts about something that **will** become a symptom.
+- Each page needs to be **actionable** (a person must do something), **urgent** (it cannot wait) and **real** (it is not a false alarm). Alerts that fail these tests train people to ignore them, which is called **alert fatigue**.
+- Every alert should link to a **runbook** from the alert itself, so the person paged opens it with one click. Put the link in the alert's annotations.
+- Good alert text names the symptom, the affected service, the severity and how to start. Avoid vague names such as "Server problem".
+- Use the `for:` duration on a Prometheus alert rule so a short blip does not page anyone.
+
+### In practice
+- A symptom alert in Prometheus format, paging when more than 5% of web requests have failed for 10 minutes, with a runbook link:
+
+```yaml
+groups:
+  - name: web-symptoms
+    rules:
+      - alert: WebHighErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="web",status=~"5.."}[5m]))
+            / sum(rate(http_requests_total{job="web"}[5m])) > 0.05
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: "More than 5% of web requests are failing"
+          runbook_url: "https://wiki.example.com/runbooks/web-high-error-rate"
+```
+
+- A predictive cause alert that opens a ticket and does not page, using `predict_linear` to find a disk that will fill within 24 hours, based on the last 6 hours of data:
+
+```yaml
+      - alert: RootDiskFillingUp
+        expr: predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[6h], 24 * 3600) < 0
+        for: 30m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Root filesystem will be full within 24 hours"
+          runbook_url: "https://wiki.example.com/runbooks/disk-filling-up"
+```
+
+- Check the rules before reloading Prometheus:
+
+```bash
+promtool check rules /etc/prometheus/rules/web.yml
+```
+
+- Review alerts regularly. For each page in the last month, ask: did a person need to act? If not, lower it to a ticket or remove it.
+- Keep the **cause** metrics on the dashboard that the runbook links to. The page says that users are hurt, and the dashboard helps you find why.
+
+### Common mistakes
+- Paging on "CPU above 80%" for a server that is serving users fine. It wakes people for nothing.
+- Having only cause alerts, so an outage from a cause nobody predicted never pages anyone.
+- Writing a runbook and not linking it from the alert, so it is not found at 3 a.m.
+- Leaving alerts that fire daily and are always ignored. Fix the cause, change the threshold or delete the rule.
+- Alerting on both the symptom and five causes of it, so one incident sends six pages.
+
+### Key terms
+- **Symptom-based alert**: an alert on something users or the business notice, such as errors or slowness.
+- **Cause-based alert**: an alert on an internal condition, such as CPU or memory use, that may lead to a symptom.
+- **Alert fatigue**: people ignoring alerts because too many are noisy or not actionable.
+- **Runbook link**: a reference in the alert to the instructions for handling it.
+- **Actionable alert**: an alert that needs a human to do something now.
