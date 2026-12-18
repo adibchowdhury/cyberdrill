@@ -244,3 +244,51 @@ You now have four ways to run code in the cloud. The skill is picking the smalle
 - **Lift and shift:** moving an existing workload to the cloud with few changes.
 - **Vendor lock-in:** the difficulty of moving away from a provider's specific services.
 - **Decision record:** a short written note of what was chosen and why.
+
+
+## Lesson 6: App Service networking and Functions hosting plans
+
+By default a web app or function is reachable from the internet on a public name, and its outbound calls leave from shared platform addresses. Real intranets need the opposite: only the office can reach the app, and the app can reach a database in a private virtual network. Two features cover this, and the hosting plan you pick for a function decides which of them you get.
+
+### Key ideas
+- **Inbound** and **outbound** are separate problems with separate features. Mixing them up is the most common networking mistake on App Service.
+- **Access restrictions** control inbound traffic to the app's public endpoint. They are an ordered allow and deny list with priorities, based on IP ranges, service tags or virtual network subnets. With no rules, everything is allowed. Once you add an allow rule, everything not listed is denied.
+- The deployment and management site (the SCM or Kudu site) has its own access restrictions, which can be set separately from the app itself.
+- A **private endpoint** gives the app a private IP address in your virtual network (Modules 37 and 33). Clients inside the network, or reaching it over VPN or ExpressRoute, connect to that address, and public access can then be turned off.
+- **Regional virtual network integration** controls outbound traffic. It lets the app call private resources, such as a database with a private endpoint, through a **delegated subnet**. It does not make the app reachable from the network.
+- The integration subnet is delegated to `Microsoft.Web/serverFarms` and only the plan uses it. Size it for the plan's scale-out. Free and Shared plans do not support integration; Basic and above do.
+- By default only traffic to private (RFC 1918) addresses goes through the integration. To send all outbound traffic through the network, for example to a firewall, turn on the route-all setting.
+- Functions have **hosting plans**: **Consumption** (scales to zero, pay per execution, cold starts, no network integration), **Flex Consumption** (scales to zero with network integration and optional always-ready instances), **Premium** (pre-warmed instances and network integration) and **Dedicated** (an ordinary App Service plan you pay for continuously, with Always On needed to avoid idle unloading).
+- AWS follows the same split. A Lambda function can be attached to your VPC through subnets and security groups to reach private resources, and provisioned concurrency keeps instances warm to avoid cold starts.
+
+### In practice
+- Restrict the intranet app to the office range and add a priority number to the rule:
+
+```bash
+az webapp config access-restriction add --resource-group rg-intranet --name intranet-app \
+  --rule-name office --action Allow --ip-address 203.0.113.0/24 --priority 100
+```
+
+- Turn on outbound integration with a subnet that is already delegated:
+
+```bash
+az webapp vnet-integration add --resource-group rg-intranet --name intranet-app \
+  --vnet vnet-hub --subnet snet-appsvc
+```
+
+- Test from the app's console that the database name resolves to a private address. If it returns a public one, check the private DNS zone link (Module 37).
+- Choose a function plan by asking three questions: does it need to reach private resources, is a cold start of a few seconds acceptable, and is the load steady enough that a fixed monthly cost is cheaper?
+
+### Common mistakes
+- Adding virtual network integration and expecting it to block internet users. Only access restrictions or a private endpoint control inbound traffic.
+- Adding one allow rule and being surprised when everyone else, including the monitoring service, is blocked.
+- Forgetting the SCM site, so the deployment pipeline is blocked or left open.
+- Putting a function that must call a private database on the plain Consumption plan.
+- Making the integration subnet too small, which stops the plan from scaling out.
+
+### Key terms
+- **Access restriction:** an App Service rule that allows or denies inbound traffic by source.
+- **Virtual network integration:** a feature that lets an app make outbound calls into a virtual network.
+- **Delegated subnet:** a subnet reserved for one service to manage.
+- **Cold start:** the delay when a platform must start a new instance to handle a request.
+- **Hosting plan:** the choice that sets how a function scales, what it costs and which features it has.
