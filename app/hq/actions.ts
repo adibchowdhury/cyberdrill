@@ -1,6 +1,6 @@
 "use server";
 
-import { HQ_REPO } from "@/lib/hq/agents";
+import { AGENT_SWITCH_PATH, HQ_REPO } from "@/lib/hq/agents";
 import { createClient } from "@/lib/supabase/server";
 
 export type MergeResult = { ok: true } | { ok: false; error: string; signIn?: boolean };
@@ -105,6 +105,44 @@ export async function decideIdea(path: string, decision: "approved" | "declined"
   });
   if (put.ok) return { ok: true };
   if (put.status === 409) return { ok: false, error: "The idea changed while you were deciding. Reload and try again." };
+  if (put.status === 401 || put.status === 403) return { ok: false, error: "The GitHub token in Vercel cannot write: check it has Contents write access to this repository." };
+  return { ok: false, error: `GitHub refused the change (${put.status}).` };
+}
+
+/**
+ * Turns every agent's scheduled runs off or on, from the owner's command center: writes the switch
+ * file on the agent-reports branch. The schedules keep firing, but each run reads the switch first
+ * and ends within seconds while it is off.
+ */
+export async function setAgentsOn(on: boolean): Promise<MergeResult> {
+  if (typeof on !== "boolean") return { ok: false, error: "That is not a setting this page knows." };
+  const who = await caller();
+  if (who === "signed out") return { ok: false, error: "Sign in to CyberDrill to change this.", signIn: true };
+  if (who !== "owner") return { ok: false, error: "Only the owner can turn the agents off or on." };
+
+  const token = process.env.HQ_GITHUB_TOKEN;
+  if (!token) return { ok: false, error: "The agent switch is not set up yet: add HQ_GITHUB_TOKEN in Vercel." };
+
+  const file = await github(`/contents/${AGENT_SWITCH_PATH}?ref=agent-reports`, token);
+  if (!file.ok && file.status !== 404) return { ok: false, error: `GitHub could not read the switch (${file.status}).` };
+  const sha = file.ok ? ((await file.json()) as { sha: string }).sha : undefined;
+  const stamp = `${new Date().toISOString().slice(0, 19)}Z`;
+  const text = [
+    "# Agent schedules",
+    "",
+    `state: ${on ? "on" : "off"}`,
+    `changed: ${stamp}`,
+    "",
+    "Set by the owner from Agent HQ. While the state is off, every agent ends its run as soon as it reads this file.",
+    "",
+  ].join("\n");
+
+  const put = await github(`/contents/${AGENT_SWITCH_PATH}`, token, {
+    method: "PUT",
+    body: JSON.stringify({ message: `[owner] Agents ${on ? "on" : "off"}`, content: Buffer.from(text, "utf8").toString("base64"), branch: "agent-reports", ...(sha ? { sha } : {}) }),
+  });
+  if (put.ok) return { ok: true };
+  if (put.status === 409 || put.status === 422) return { ok: false, error: "The switch changed at the same moment. Try again." };
   if (put.status === 401 || put.status === 403) return { ok: false, error: "The GitHub token in Vercel cannot write: check it has Contents write access to this repository." };
   return { ok: false, error: `GitHub refused the change (${put.status}).` };
 }

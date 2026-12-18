@@ -81,6 +81,7 @@ Old routes (`/careers`, `/jobs`, `/assessment`, `/training`, `/demonstrate`, `/h
 
 ## Rules for automated agents
 
+- The owner can turn every agent off from Agent HQ. Before anything else in a scheduled run, read `agent-reports/schedules.md` on the `agent-reports` branch (raw.githubusercontent.com is fine). If it says `state: off`, end the run at once: write no status, run log or notification. A missing file means on.
 - Work on a new branch and open a pull request. Never commit or push to `main`, and never merge. The one exception: the manager merges agent pull requests that pass every review and check, as `docs/agents/conventions.md` ("Merging") describes.
 - One task per pull request. Stay in the files your task needs.
 - Do not edit `.env*` files, `next.config.ts`, `vercel.json`, `proxy.ts`, `lib/supabase/`, or `app/auth/` unless the task is specifically about them.
