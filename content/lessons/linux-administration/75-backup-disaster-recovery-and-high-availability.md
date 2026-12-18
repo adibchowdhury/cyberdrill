@@ -230,3 +230,57 @@ Rollback: point DNS back; keep the old VM until sign-off
 - **Decision point**: a step where the next action depends on a result.
 - **Rollback**: the steps that undo a change.
 - **Drill**: a rehearsal of a procedure to test it.
+
+## Lesson 6: Backup immutability and database-consistent snapshots
+
+Two questions decide whether a backup survives a bad day: can an attacker who has taken over the server delete it, and will the data inside it open when you restore it? This lesson covers both.
+
+### Key ideas
+- Ransomware and intruders look for backups first. If the server can delete its own backups, so can anyone who controls the server.
+- **Immutable** means a copy cannot be changed or deleted until a retention period ends. It can come from object storage with **Object Lock** (a write-once-read-many, or WORM, feature), from **append-only** backup repositories, or from offline media that is not connected.
+- **Pull** backups, where the backup server fetches data, keep credentials for the backup system off the machine being protected. Use separate accounts and keys, and give the backed-up server permission to add data but not to delete it.
+- `chattr +i` on a backup file stops accidental deletion, but root can undo it. Treat it as a guard against mistakes, not against an attacker.
+- A **crash-consistent** copy is what the disk would hold if the power failed at that instant. Databases usually recover from that state, but it is not guaranteed for every application.
+- An **application-consistent** copy is taken after the application has flushed its data and paused writes, or by using the application's own backup tool.
+- A snapshot protects against a bad change, not against losing the storage. Copy the data to a different system as well.
+
+### In practice
+- Make a restic repository append-only by serving it with the REST server. Clients can add snapshots but cannot delete them, and pruning is done from the backup side with separate credentials:
+
+```bash
+rest-server --path /srv/restic --append-only
+restic -r rest:http://backup01:8000/web01 backup /etc /srv/data
+```
+
+- Restrict a BorgBackup key so the client can only append to its own repository. In `~/.ssh/authorized_keys` on the backup server:
+
+```text
+command="borg serve --append-only --restrict-to-path /srv/borg/web01",restrict ssh-ed25519 AAAA... web01-backup
+```
+
+- Take a snapshot of a database volume with LVM, copy it out, then remove it. A snapshot has a fixed size and becomes invalid if it fills, so check it with `lvs`:
+
+```bash
+sudo lvcreate --size 5G --snapshot --name dbsnap /dev/vg0/dbdata
+sudo mount -o ro,nouuid /dev/vg0/dbsnap /mnt/dbsnap   # nouuid is needed for XFS only
+sudo rsync -a /mnt/dbsnap/ backup@backup01:/backup/db01/
+sudo umount /mnt/dbsnap
+sudo lvremove -y /dev/vg0/dbsnap
+```
+
+- LVM freezes the file system briefly when it makes the snapshot, so the copy is crash-consistent. For PostgreSQL, where data and write-ahead log (WAL) files are on the same volume, it recovers like a restart after a crash. For stronger guarantees, use the database's own tools instead: `pg_dump`, `pg_basebackup` for PostgreSQL, `mysqldump --single-transaction` for MySQL InnoDB tables, or `mariadb-backup`.
+- To freeze a file system yourself around a snapshot taken elsewhere (for example in a hypervisor), use `sudo fsfreeze -f /srv/db`, take the snapshot, then `sudo fsfreeze -u /srv/db`. Keep the freeze short, because writes block.
+- Check backups from the backup side. `restic check` verifies the repository structure, and `restic check --read-data-subset=10%` also reads a sample of the data. Then do a real restore into a scratch database, as in lesson 3.
+
+### Common mistakes
+- Giving the backed-up server an account that can delete or overwrite its own backups.
+- Believing `chattr +i` or a read-only mount stops an attacker who has root.
+- Copying live database files with `cp` or `rsync` and no snapshot, freeze or database tool.
+- Letting an LVM snapshot fill up, which invalidates it, or leaving it in place for days so it slows writes.
+- Setting an immutability period shorter than the time it takes to notice a compromise.
+
+### Key terms
+- **Immutable backup**: a copy that cannot be changed or deleted before its retention period ends.
+- **Append-only**: a repository mode that accepts new data but refuses deletes and overwrites.
+- **Crash-consistent**: matches the state of a disk after sudden power loss.
+- **Application-consistent**: taken after the application has flushed and paused writes, or with its own backup tool.
