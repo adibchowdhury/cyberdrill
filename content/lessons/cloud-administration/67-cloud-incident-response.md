@@ -238,3 +238,130 @@ Actions (owner, due date)
 - **Root cause**: the underlying reason the incident was possible.
 - **Dwell time**: the time between the first malicious activity and its detection.
 - **Blameless review**: a review that looks for system fixes, not someone to blame.
+
+## Lesson 6: Investigating with activity and sign-in logs in Sentinel
+
+Earlier lessons showed you how to spot a compromise and keep the evidence. Now you ask the logs what actually happened. Microsoft Sentinel keeps sign-in, directory and Azure control-plane logs in one workspace, so one query language answers "who signed in, from where, and what did they change?"
+
+### Key ideas
+- **Sentinel** is a SIEM built on a Log Analytics workspace. Data is only there if you connected it, so the first check in any investigation is whether the log source was on before the incident.
+- Three tables answer most cloud-account questions:
+  - `SigninLogs`: interactive user sign-ins to Entra ID (who, from which IP, which app, success or failure, conditional access result).
+  - `AuditLogs`: changes inside Entra ID, such as new users, role changes, app credentials and consent grants.
+  - `AzureActivity`: the subscription activity log, the control-plane record of who created, changed or deleted Azure resources.
+- Entra tables arrive through diagnostic settings or the Entra ID connector. Non-interactive and service principal sign-ins go to other tables (for example `AADNonInteractiveUserSignInLogs` and `AADServicePrincipalSignInLogs`), which are easy to forget.
+- In `SigninLogs`, `ResultType` of `"0"` means the sign-in succeeded. A run of failures followed by one success from the same IP is the classic password-guessing or password-spraying pattern.
+- Work in a **timeline**: find the first suspicious event, then pivot on the account, the IP address and the app to find what else they did. Note all times in UTC.
+- Sentinel **incidents** group related alerts and entities. The investigation graph and entity pages show what else an account or IP touched, but your queries are what you can quote in the report.
+- Logs are evidence too. Record the query, the time range and the workspace in your notes so another person can repeat it.
+
+### In practice
+- Find successful sign-ins for a suspect account in the last two days, with where they came from:
+
+```kusto
+SigninLogs
+| where TimeGenerated > ago(2d)
+| where UserPrincipalName =~ "alex@example.com"
+| where ResultType == "0"
+| project TimeGenerated, IPAddress, Location, AppDisplayName, ConditionalAccessStatus, UserAgent
+| order by TimeGenerated asc
+```
+
+- Look for an IP with many failures and then a success:
+
+```kusto
+SigninLogs
+| where TimeGenerated > ago(1d)
+| summarize failures = countif(ResultType != "0"), successes = countif(ResultType == "0") by IPAddress, UserPrincipalName
+| where failures > 10 and successes > 0
+```
+
+- See what the account did in Azure after the suspicious sign-in time:
+
+```kusto
+AzureActivity
+| where TimeGenerated > datetime(2027-01-10T14:00:00Z)
+| where Caller =~ "alex@example.com"
+| project TimeGenerated, OperationNameValue, ResourceGroup, ActivityStatusValue, CallerIpAddress
+| order by TimeGenerated asc
+```
+
+- Check Entra changes in the same window, such as new credentials on an app or role assignments:
+
+```kusto
+AuditLogs
+| where TimeGenerated > datetime(2027-01-10T14:00:00Z)
+| where OperationName has_any ("role", "credential", "consent")
+| project TimeGenerated, OperationName, InitiatedBy, TargetResources
+```
+
+### Common mistakes
+- Reading only `SigninLogs` and missing that the attacker used a service principal, a token or a non-interactive sign-in.
+- Searching a short default time range and concluding "nothing happened".
+- Trusting a country or city alone. VPNs and proxies make location a hint, not proof.
+- Finding the first sign-in but not the persistence, such as a new app credential or a mailbox rule created afterwards.
+- Changing the workspace or its retention during an incident, which can remove the evidence.
+
+### Key terms
+- **SIEM**: a security information and event management system that collects and analyzes logs from many sources.
+- **KQL**: Kusto Query Language, used to query Sentinel and Log Analytics.
+- **Pivot**: using one clue (an account, IP or app) to search for related activity.
+- **Control plane**: the management layer where resources are created and changed, as opposed to the data inside them.
+
+## Lesson 7: Revoking sessions and rotating a compromised service principal
+
+Resetting a password does not always end an attacker's access. Tokens already issued keep working, and application credentials do not care about a user's password at all. Containment of identities means ending existing sessions and replacing exposed secrets.
+
+### Key ideas
+- Signing in gives the client tokens. A **refresh token** can quietly obtain new access tokens, so an attacker holding one can survive a password change.
+- **Revoking sign-in sessions** invalidates a user's refresh tokens. Access tokens already issued can remain usable until they expire, which is typically about an hour. Services that support continuous access evaluation can cut that time short for some critical events.
+- For a user, the sequence is: revoke sessions, reset the password, review and re-register MFA methods (the attacker may have added their own), remove suspicious devices, then check for new app consents and mailbox forwarding rules.
+- A **service principal** (an app's identity in a tenant) authenticates with a client secret, a certificate or a federated credential, not a password. If a secret leaks, you must add a new credential, update the workload that uses it, then delete the old one.
+- Rotate in that order to avoid an outage: new credential first, workload updated, old credential removed. If the attacker is actively using it, accept a short outage and remove the old credential immediately.
+- Also review what the principal could do: its role assignments, the permissions granted to the app, and any new credentials, owners or federated credentials added to it during the incident.
+- A **managed identity** has no secret to leak, but a compromised host can still request tokens from it. Contain the host and remove unneeded role assignments.
+- AWS has the same ideas. Access keys can be deactivated and rotated, and a role's existing temporary sessions can be invalidated from the IAM console.
+
+### In practice
+- Revoke all sign-in sessions for a user through Microsoft Graph with the Azure CLI:
+
+```bash
+az rest --method POST \
+  --url "https://graph.microsoft.com/v1.0/users/alex@example.com/revokeSignInSessions"
+```
+
+- List an app's credentials, add a new secret without removing the old ones, then delete the compromised one by its key ID:
+
+```bash
+az ad app credential list --id <app-id> --output table
+az ad app credential reset --id <app-id> --append --display-name "rotated-2027-01" --years 1
+az ad app credential delete --id <app-id> --key-id <old-key-id>
+```
+
+- Store the new secret in Key Vault or, better, move the workload to a managed identity or federated credential so there is no secret to rotate.
+- Check what the principal can do in Azure:
+
+```bash
+az role assignment list --assignee <app-id> --all --output table
+```
+
+- AWS: deactivate a leaked access key, create a replacement, then delete the old one:
+
+```bash
+aws iam update-access-key --user-name build-bot --access-key-id <old-key-id> --status Inactive
+aws iam create-access-key --user-name build-bot
+aws iam delete-access-key --user-name build-bot --access-key-id <old-key-id>
+```
+
+### Common mistakes
+- Resetting the password but not revoking sessions or checking added MFA methods.
+- Deleting the leaked secret before the workload has a new one and taking production down without a plan.
+- Rotating one secret while a second compromised credential, or a new owner added by the attacker, remains.
+- Forgetting where the old secret was copied: pipelines, config files, a laptop, source control history.
+- Not noting the revocation time in the timeline, so nobody can tell which tokens could still be alive.
+
+### Key terms
+- **Refresh token**: a long-lived token a client uses to get new access tokens without signing in again.
+- **Revoke sessions**: invalidating a user's refresh tokens so they must sign in again.
+- **Credential rotation**: replacing a secret or certificate with a new one and retiring the old.
+- **Continuous access evaluation (CAE)**: a mechanism letting some services reject tokens soon after a critical event such as revocation.
