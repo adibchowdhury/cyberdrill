@@ -159,4 +159,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "live-migration-rounds": load(() => import("./live-migration-rounds").then((mod) => mod.LiveMigrationRounds)),
   "cluster-fencing": load(() => import("./cluster-fencing").then((mod) => mod.ClusterFencing)),
   "ospf-neighbor-states": load(() => import("./ospf-neighbor-states").then((mod) => mod.OspfNeighborStates)),
+  "service-bus-dead-letter": load(() => import("./service-bus-dead-letter").then((mod) => mod.ServiceBusDeadLetter)),
 };

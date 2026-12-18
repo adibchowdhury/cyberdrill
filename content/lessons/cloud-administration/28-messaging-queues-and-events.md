@@ -168,6 +168,8 @@ aws events put-targets --rule ec2-stopped --targets "Id=1,Arn=<target-arn>"
 
 Messages fail: a database is down, a message is malformed, or the code has a bug. A good design retries what can recover and sets aside what cannot.
 
+{{visual:service-bus-dead-letter}}
+
 ### Key ideas
 - A **transient failure** goes away on its own (a timeout, a throttled call). A **permanent failure** never succeeds (a malformed order). Retry the first kind, not the second.
 - Retry with **exponential backoff**: wait longer after each attempt, usually with a little randomness, so a recovering service is not overwhelmed.
