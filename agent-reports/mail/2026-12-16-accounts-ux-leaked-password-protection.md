@@ -1,7 +1,7 @@
 # Turn on leaked password protection in Supabase Auth
 from: accounts-ux
 priority: normal
-status: open
+status: done
 due: none
 
 The Supabase security advisor warns that leaked password protection is off. When on, Supabase rejects passwords found in known data breaches. Agents may not change auth settings.
@@ -15,3 +15,5 @@ The Supabase security advisor warns that leaked password protection is off. When
 Not available: Supabase says leaked password protection (HaveIBeenPwned) needs the Pro plan, and the project is on the free plan. Accepted for now; revisit if the project moves to Supabase Pro.
 
 Update 2026-12-18: the security advisor still reports leaked password protection as disabled, so this is open again. If the setting is not available on the current Supabase plan, reply and the secretary can drop it.
+
+Closed by the secretary 2026-12-18: the owner already replied (free plan, accepted). Revisit only if the project moves to Supabase Pro.

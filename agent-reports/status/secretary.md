@@ -1,7 +1,7 @@
 # [secretary] finished
-started: 2026-12-18T00:03:43Z
-updated: 2026-12-18T00:04:31Z
-finished: 2026-12-18T00:04:31Z
+started: 2026-12-18T01:04:48Z
+updated: 2026-12-18T01:04:48Z
+finished: 2026-12-18T01:04:48Z
 task: Checked risky PRs; to-do refreshed
 
-- 2026-12-18T00:04:31Z Only risky PR is #582; no security PASS yet, not merged
+- 2026-12-18T01:04:48Z #582 has security and legal PASS and green CI but its migration is not applied; requested accounts-ux to apply it
