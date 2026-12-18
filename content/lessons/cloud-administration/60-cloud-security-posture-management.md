@@ -235,3 +235,41 @@ Next review: 2027-01-14.
 - **Continuous export**: automatically sending recommendations and score data to a workspace or hub.
 - **Governance rule**: a Defender CSPM rule that assigns recommendations to owners with deadlines.
 - **Risk acceptance**: a recorded decision to leave a finding open, with a reason and an owner.
+
+## Lesson 6: Attack-path analysis and the cloud security explorer
+
+A long list of recommendations treats every finding as a separate problem. Attackers do not: they chain a weakness at the internet edge to a weakness inside to reach something valuable. Attack-path analysis shows those chains, so you fix the finding that breaks the most of them first.
+
+### Key ideas
+- Defender for Cloud builds a **cloud security graph**: resources, identities, network exposure, vulnerabilities and permissions as nodes, with the relationships between them as edges. It is part of the **Defender CSPM** plan, which is a paid plan on top of the free foundational CSPM features (secure score and basic recommendations).
+- An **attack path** is a route through that graph from an entry point, usually something exposed to the internet, to a high-value target such as a database or a Key Vault holding secrets. Each path shows the steps and the recommendations behind them.
+- Paths carry a risk level. A path that links an internet-exposed VM, a known vulnerability, a managed identity with broad permissions and a sensitive data store ranks above a lone medium-severity finding.
+- **Fixing one recommendation on a path can break the path.** Closing the open management port, patching the vulnerability or narrowing the identity's role each removes a link. Work from the paths, not from the raw list.
+- The **cloud security explorer** lets you query the same graph yourself. You pick a resource type, add conditions such as "has high severity vulnerabilities" or "is exposed to the internet", and add connections such as "can authenticate as" or "has permissions to". Prebuilt query templates cover common questions.
+- The graph can also cover AWS and GCP accounts once they are connected to Defender for Cloud with a connector, so one view spans the clouds you run.
+- The graph is only as complete as your onboarding. Resources in subscriptions that are not covered by the plan will not appear in paths.
+
+### In practice
+- In the portal, open **Defender for Cloud**, then **Recommendations**, and switch to the **Attack path** view (the exact tab names change over time, so look for "Attack path"). Open the highest-risk path and read it from the entry point to the target.
+- Under each step, open the linked recommendation and fix the one that is cheapest and removes the most risk. Then check that the path disappears after the next analysis cycle. It does not vanish instantly, because the graph refreshes on a schedule.
+- In **Cloud Security Explorer**, build a question such as "virtual machines that are exposed to the internet and have high severity vulnerabilities". Save the query, or use the matching template, and run it weekly.
+- The raw recommendations behind paths are ordinary assessments, so the earlier tracking commands still work. You can list the unhealthy ones with Azure Resource Graph:
+
+```bash
+az graph query -q "securityresources | where type == 'microsoft.security/assessments' | where properties.status.code == 'Unhealthy' | project name, display = properties.displayName" --output table
+```
+
+- On AWS, the same thinking applies with different tools: look for a public instance, an overly broad instance role and a sensitive bucket in the same chain, then remove one link.
+
+### Common mistakes
+- Treating the attack-path count as a score to drive to zero by suppressing paths instead of fixing recommendations.
+- Fixing every low-risk finding first because it is quick, while a path to production data stays open.
+- Assuming the free tier shows attack paths. They need Defender CSPM, so check the plan before promising them in a report.
+- Forgetting that a fix does not show up straight away, and reopening the same ticket.
+- Running a query in the explorer once and never saving it, so the same question is rebuilt by hand each month.
+
+### Key terms
+- **Attack path**: a chain of linked weaknesses from an exposed entry point to a valuable target.
+- **Cloud security graph**: the relationship map of resources, identities, exposure and findings that Defender CSPM builds.
+- **Cloud security explorer**: a query builder over the cloud security graph.
+- **Defender CSPM**: the paid Defender for Cloud plan that adds attack-path analysis, the explorer and governance rules.
