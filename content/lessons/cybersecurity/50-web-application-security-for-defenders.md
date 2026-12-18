@@ -207,3 +207,60 @@ docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://sta
 - **Penetration test**: an authorised, scoped attempt to find and prove weaknesses.
 - **Scope**: the systems, methods and dates a test is allowed to cover.
 - **Regression test**: an automated check that a fixed flaw stays fixed.
+
+## Lesson 6: API security and the OWASP API Top 10
+
+Behind most modern web and mobile applications sits an API. It has no page to hide behind, so its defences must be in the API itself.
+
+### Key ideas
+- An **API** (lesson 1) lets programs request and send data, usually as JSON over HTTPS. Mobile apps, single-page sites, partners and internal services all use one. Every endpoint is a door, and the person calling it can send anything, not only what your own app would send.
+- APIs need their own list. OWASP publishes the **API Security Top 10**, with a 2023 edition that is current at the time of writing (check owasp.org/API-Security for updates):
+
+| Number | Risk | In one line |
+|---|---|---|
+| API1 | Broken Object Level Authorization | Changing an id in a request reaches another user's record |
+| API2 | Broken Authentication | Weak or missing sign-in, tokens or key handling |
+| API3 | Broken Object Property Level Authorization | A user can read or change fields they should not (such as `role`) |
+| API4 | Unrestricted Resource Consumption | No limits on requests, size or cost, so the API can be exhausted or run up bills |
+| API5 | Broken Function Level Authorization | An ordinary user can call administrative endpoints |
+| API6 | Unrestricted Access to Sensitive Business Flows | A legitimate flow such as buying or signing up is abused at scale |
+| API7 | Server Side Request Forgery | The API fetches an address chosen by the caller |
+| API8 | Security Misconfiguration | Open defaults, verbose errors, missing security headers |
+| API9 | Improper Inventory Management | Old versions and forgotten endpoints stay live and unpatched |
+| API10 | Unsafe Consumption of APIs | Trusting data that comes back from third-party APIs |
+
+- **Object level authorization (API1) is the most common serious flaw.** It is the IDOR from lesson 4: the API checks that you are signed in, but not that the order or account you asked for is yours. The fix is a check on every request that the signed-in user owns or may access that object. Random identifiers make guessing harder but are not a substitute for the check.
+- **Authenticate every call.** Use a standard such as OAuth 2.0 or OpenID Connect rather than inventing a scheme. Give tokens short lives and the **narrowest scope**, validate them on every request (signature, expiry, audience), and never put them in URLs.
+- **Return only what is needed.** Do not send the whole database row and rely on the client to hide fields (lesson 1). Build responses from an explicit list of fields, and accept only an explicit list of fields on input so a caller cannot set `isAdmin` by adding it.
+- **Limit consumption.** Apply **rate limits** per user and per key, cap page sizes and request body sizes, set timeouts, and watch cost-bearing calls such as SMS or email sending.
+- **Validate input against a schema.** An OpenAPI description lets you reject unexpected fields, types and sizes before your code runs (lesson 3).
+- **Keep an inventory.** Know every API, version and environment that is exposed. Retire old versions, and keep test and staging APIs off the internet.
+- **Log and monitor** (module 30): who called what, with which id, and the result. Signals worth alerting on are one account requesting many different object ids, a spike of `401`, `403` or `404` replies, and requests to endpoints nobody normally uses.
+
+### In practice
+- Spot an API1 attempt in a log: one authenticated user, many different ids in a short time.
+
+```text
+203.0.113.25 "GET /api/v1/orders/1041" 200 user=u-77
+203.0.113.25 "GET /api/v1/orders/1042" 403 user=u-77
+203.0.113.25 "GET /api/v1/orders/1043" 403 user=u-77
+203.0.113.25 "GET /api/v1/orders/1044" 200 user=u-77
+```
+
+  The `200` responses for orders that may belong to other people are the ones to check, because they suggest the ownership test is missing.
+- Review one endpoint against the table: who can call it, which object does it return, which fields, what limits apply and what is logged.
+- Add API checks to the tests you run on your own applications (lesson 5), using test accounts and a non-production environment.
+
+### Common mistakes
+- Protecting the web pages but leaving the matching API endpoints open.
+- Checking only that the caller is signed in, not that the object belongs to them.
+- Returning full objects and trusting the app to hide sensitive fields.
+- Leaving an old API version running because a few clients still use it.
+- Putting an API key in a mobile app or in front-end code, where anyone can extract it.
+
+### Key terms
+- **OWASP API Security Top 10**: OWASP's list of the most critical API risks.
+- **BOLA**: broken object level authorization, the API form of IDOR.
+- **Scope**: the limit of what a token allows its holder to do.
+- **Rate limit**: a cap on how many requests a caller may make in a period.
+- **OpenAPI**: a standard description of an API that tools can use to validate requests.
