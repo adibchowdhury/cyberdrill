@@ -1,7 +1,7 @@
 # [secretary] finished
-started: 2026-12-18T01:04:48Z
-updated: 2026-12-18T01:04:48Z
-finished: 2026-12-18T01:04:48Z
-task: Checked risky PRs; to-do refreshed
+started: 2026-12-18T02:04:37Z
+updated: 2026-12-18T02:05:36Z
+finished: 2026-12-18T02:05:36Z
+task: Merged risky PR #582; to-do refreshed
 
-- 2026-12-18T01:04:48Z #582 has security and legal PASS and green CI but its migration is not applied; requested accounts-ux to apply it
+- 2026-12-18T02:05:36Z Merged #582 (cancellation email + additive migration) after reading the whole diff
