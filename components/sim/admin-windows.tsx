@@ -320,8 +320,8 @@ function RolesWizard({ win }: { win: SimWindow }) {
   }
 
   function install() {
-    const names = includeTools && selected.some((name) => needsManagementTools(name)) ? [...selected, "RSAT"] : selected;
-    for (const action of installActions(names)) dispatch(action);
+    const names = includeTools && selected.some((name) => needsManagementTools(name) && name !== "Web-Server") ? [...selected, "RSAT"] : selected;
+    for (const action of installActions(names, includeTools)) dispatch(action);
     setStep(6);
     setPhase("progress");
   }

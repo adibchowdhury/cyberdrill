@@ -132,6 +132,10 @@ chmod 600 lab-private.pem
 
 A hash shows a file is unchanged but not who made it. A digital signature adds that proof. Certificates and public key infrastructure let you trust a public key that belongs to a stranger.
 
+The diagram shows a browser following a server's certificate through an intermediate CA to a root it already trusts.
+
+{{visual:certificate-chain}}
+
 ### Key ideas
 - To make a **digital signature**, the sender hashes the data and signs the hash with their **private key**. Anyone can check it with the sender's **public key**: if it verifies, the data is unchanged and only the holder of the private key could have signed it.
 - That proves integrity, authentication and non-repudiation, but only if you know the public key really belongs to the claimed person or company.

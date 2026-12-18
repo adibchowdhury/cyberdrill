@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown, ExternalLink, GitMerge, Plus, X } from "lucide-react";
 import { useState, useTransition, type ReactNode } from "react";
-import { mergePullRequest, type MergeResult } from "@/app/hq/actions";
+import { decideIdea, mergePullRequest, type MergeResult } from "@/app/hq/actions";
 import { LessonMarkdown } from "@/components/path/lesson-markdown";
 import { AGENTS, DEPARTMENTS, REVIEWERS, agentInfo, agentLabel, departmentOf, type AgentId } from "@/lib/hq/agents";
 import { STATE_LABEL, formatShift, formatStamp, formatTime, isLive, lastScheduled, reportsUrl, repoUrl, type AgentPr, type AgentRequest, type AgentStatus, type Backlog, type HqData, type LiveStatus, type RunLog } from "@/lib/hq/data";
@@ -57,9 +57,10 @@ function whereNow(id: AgentId, status: AgentStatus, data: HqData, now: number) {
   if (status.state === "failed") return "At its desk. Its last shift failed.";
   const ready = data.prs.filter((pr) => pr.author === id && pr.ready);
   if (ready.length) {
-    return `Waiting on you: ${ready.map((pr) => `#${pr.number}`).join(", ")} ${ready.length === 1 ? "is" : "are"} ready to merge. It drops by your office now and then.`;
+    return `${ready.map((pr) => `#${pr.number}`).join(", ")} passed review; Grace or Hannah merges ${ready.length === 1 ? "it" : "them"} soon.`;
   }
-  if (status.state === "retired") return "Retired: it no longer runs. Its work moved to the web engineer.";
+  if (status.state === "retired") return "Retired: it no longer runs. Its work moved to other agents.";
+  if (status.state === "paused") return agentInfo(id).paused ?? "Paused: its schedule is off.";
   const hour = new Date(now).toLocaleString("en-US", { timeZone: HQ_TIME_ZONE, hour: "numeric", hourCycle: "h23" });
   const night = Number(hour) >= 22 || Number(hour) < 6;
   return night
@@ -112,7 +113,11 @@ function PrLine({ pr }: { pr: AgentPr }) {
           </span>
         ))}
       </div>
-      {pr.ready ? <p className="mt-2 text-xs font-medium text-success-text">Ready for you to merge</p> : null}
+      {pr.ready ? (
+        <p className="mt-2 text-xs font-medium text-success-text">
+          {pr.conflicting ? "Reviews passed; Grace rebases it onto main and merges it" : pr.ownerOnly ? "Reviews passed; Hannah checks the risky files and merges it" : "Reviews passed; Grace merges it within the hour"}
+        </p>
+      ) : null}
     </li>
   );
 }
@@ -378,6 +383,7 @@ const STATE_DOT: Record<AgentStatus["state"], string> = {
   waiting: "bg-zinc-400",
   failed: "bg-red-500",
   missed: "bg-amber-500",
+  paused: "bg-zinc-500",
   retired: "bg-zinc-600",
 };
 
@@ -449,6 +455,37 @@ function MergeButton({ number, sha, onMerged }: { number: number; sha: string; o
   );
 }
 
+/** Approve or decline an agent's idea, through the owner-only server action. */
+function IdeaDecision({ path, onDone }: { path: string; onDone: () => void }) {
+  const [pending, startTransition] = useTransition();
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  if (result?.ok) return <p className="mt-2 text-xs font-medium text-success-text">{result.text}</p>;
+  const decide = (decision: "approved" | "declined") =>
+    startTransition(async () => {
+      const outcome: MergeResult = await decideIdea(path, decision).catch(() => ({ ok: false, error: "Could not reach the server. Try again." }));
+      if (outcome.ok) {
+        setResult({ ok: true, text: decision === "approved" ? "Approved. Hannah adds it to the backlog on her next run." : "Declined." });
+        onDone();
+      } else setResult({ ok: false, text: outcome.error });
+    });
+  return (
+    <div className="mt-2 space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => decide("approved")} disabled={pending} className="inline-flex items-center gap-1.5 rounded-md bg-success px-2.5 py-1 text-xs font-semibold text-white outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60">
+          <Check className="h-3.5 w-3.5" aria-hidden />
+          Approve
+        </button>
+        <button type="button" onClick={() => decide("declined")} disabled={pending} className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-xs font-semibold outline-none hover:border-danger/60 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60">
+          <X className="h-3.5 w-3.5" aria-hidden />
+          Decline
+        </button>
+        {pending ? <span className="text-xs text-muted">Saving…</span> : null}
+      </div>
+      {result && !result.ok ? <p className="text-xs text-danger">{result.text}</p> : null}
+    </div>
+  );
+}
+
 /** One thing for the owner: what it is, where to do it, and (folded away) what we recommend. */
 function TodoItem({ todo, onMerged, onResolve }: { todo: OwnerTodo; onMerged: () => void; onResolve: () => void }) {
   return (
@@ -482,6 +519,7 @@ function TodoItem({ todo, onMerged, onResolve }: { todo: OwnerTodo; onMerged: ()
           Recommended action
         </summary>
         <p className="mt-1.5 text-xs leading-relaxed">{todo.advice}</p>
+        {todo.idea ? <IdeaDecision path={todo.idea.path} onDone={onMerged} /> : null}
       </details>
     </li>
   );

@@ -1,4 +1,4 @@
-import { AGENTS, CONTENT_AUTHORS, HQ_REPO, HQ_REPORTS_BRANCH, HQ_TIME_ZONE, REVIEWERS, agentInfo, isAgentId, type AgentId } from "@/lib/hq/agents";
+import { AGENTS, HQ_REPO, HQ_REPORTS_BRANCH, HQ_TIME_ZONE, agentInfo, isAgentId, type AgentId } from "@/lib/hq/agents";
 
 export type Outcome = "did work" | "nothing to do" | "failed" | "unknown";
 export type Verdict = "PASS" | "CHANGES NEEDED" | "unknown";
@@ -39,8 +39,20 @@ export type AgentPr = {
   author: AgentId | null;
   reviews: { agent: AgentId; verdict: Verdict; current: boolean; text: string }[];
   missing: AgentId[];
+  /** Every required review passed on the current head commit. */
   ready: boolean;
+  /** Ready, but it conflicts with main: the manager rebases it (or its author does). */
+  conflicting: boolean;
+  /** Ready, but it changes files only the owner may merge, so it waits for the owner. */
+  ownerOnly: boolean;
 };
+
+/** Files the manager may not merge (see "Merging" in the conventions); account files only from accounts-ux. */
+export function isOwnerOnlyFile(path: string, author: AgentId | null) {
+  const owner = [".github/", ".claude/", "scripts/agents/", ".env", "AGENTS.md", "docs/agents/conventions.md", "next.config.ts", "vercel.json", "package.json", "package-lock.json", "lib/access.ts", "lib/access-rules.ts"];
+  const accounts = ["proxy.ts", "lib/supabase/", "app/auth/"];
+  return owner.some((prefix) => path.startsWith(prefix)) || (author !== "accounts-ux" && accounts.some((prefix) => path.startsWith(prefix)));
+}
 
 export type MergedPr = { number: number; title: string; url: string; author: AgentId; mergedAt: number };
 
@@ -76,6 +88,65 @@ export function parseRequest(path: string, text: string): AgentRequest | null {
   };
 }
 
+/** Mail from an agent to the owner, filed on the agent-reports branch (see "Mail to the owner" in the conventions). */
+export type OwnerMail = {
+  subject: string;
+  from: AgentId;
+  urgent: boolean;
+  open: boolean;
+  due: string | null;
+  /** UTC date it was sent, from its file name. */
+  sent: string;
+  text: string;
+  url: string;
+};
+
+export function parseMail(path: string, text: string): OwnerMail | null {
+  const field = (name: string) => new RegExp(`^${name}:\\s*(.+)$`, "im").exec(text)?.[1].trim() ?? "";
+  const from = field("from");
+  if (!isAgentId(from)) return null;
+  const due = /^\d{4}-\d{2}-\d{2}$/.exec(field("due"))?.[0] ?? null;
+  return {
+    subject: /^#\s*(.+)$/m.exec(text)?.[1].trim() ?? path,
+    from,
+    urgent: field("priority").toLowerCase() === "urgent",
+    open: field("status").toLowerCase() !== "done",
+    due,
+    sent: /(\d{4}-\d{2}-\d{2})/.exec(path)?.[1] ?? "",
+    text,
+    url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${path}`,
+  };
+}
+
+/** An idea an agent proposed, for the owner to approve or decline in Agent HQ (see "Ideas" in the conventions). */
+export type Idea = {
+  title: string;
+  from: AgentId | null;
+  for: AgentId | null;
+  status: "proposed" | "approved" | "declined" | "added";
+  /** Its path on the agent-reports branch. */
+  path: string;
+  text: string;
+  url: string;
+};
+
+export function parseIdea(path: string, text: string): Idea | null {
+  const field = (name: string) => new RegExp(`^${name}:\\s*(.+)$`, "im").exec(text)?.[1].trim() ?? "";
+  const status = field("status").toLowerCase();
+  if (!["proposed", "approved", "declined", "added"].includes(status)) return null;
+  const from = field("from");
+  const forAgent = field("for");
+  return {
+    title: /^#\s*(.+)$/m.exec(text)?.[1].trim() ?? path,
+    from: isAgentId(from) ? from : null,
+    for: isAgentId(forAgent) ? forAgent : null,
+    status: status as Idea["status"],
+    path,
+    text,
+    url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${path}`,
+  };
+}
+
 export type HqData = {
   fetchedAt: string;
   runs: RunLog[];
@@ -87,6 +158,12 @@ export type HqData = {
   merged: MergedPr[];
   /** Requests between agents filed in the last 30 days, oldest first. */
   requests: AgentRequest[];
+  /** Mail from agents to the owner, sent in the last 60 days. */
+  mail: OwnerMail[];
+  /** The secretary's to-do list for the owner (agent-reports/owner/todo.md). */
+  ownerTodo: { text: string; url: string } | null;
+  /** Ideas proposed in the last 60 days. */
+  ideas: Idea[];
   errors: string[];
 };
 
@@ -127,7 +204,7 @@ function writeCache(url: string, value: Cached) {
  * the next request asks "changed since?": an unchanged answer (304) does not count against the limit.
  * If GitHub refuses anyway, the last saved answer is used.
  */
-async function getJson<T>(url: string): Promise<T | null> {
+export async function getJson<T>(url: string): Promise<T | null> {
   const cached = typeof window === "undefined" ? null : readCache(url);
   const headers: Record<string, string> = { Accept: "application/vnd.github+json" };
   if (cached?.etag) headers["If-None-Match"] = cached.etag;
@@ -152,7 +229,7 @@ async function getJson<T>(url: string): Promise<T | null> {
   return body;
 }
 
-async function getText(url: string) {
+export async function getText(url: string) {
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) return null;
   return response.text();
@@ -301,12 +378,25 @@ export async function loadHqData(): Promise<HqData> {
     .filter((path) => /^agent-reports\/requests\/\d{4}-\d{2}-\d{2}-.+\.md$/.test(path) && path.slice(23, 33) >= monthAgo)
     .sort()
     .slice(-60);
-  const [runTexts, reviewTexts, reportText, statusTexts, requestTexts] = await Promise.all([
+  const twoMonthsAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const mailPaths = files
+    .filter((path) => /^agent-reports\/mail\/\d{4}-\d{2}-\d{2}-.+\.md$/.test(path) && path.slice(19, 29) >= twoMonthsAgo)
+    .sort()
+    .slice(-40);
+  const ideaPaths = files
+    .filter((path) => /^agent-reports\/ideas\/\d{4}-\d{2}-\d{2}-.+\.md$/.test(path) && path.slice(20, 30) >= twoMonthsAgo)
+    .sort()
+    .slice(-40);
+  const todoPath = files.includes("agent-reports/owner/todo.md") ? "agent-reports/owner/todo.md" : null;
+  const [runTexts, reviewTexts, reportText, statusTexts, requestTexts, mailTexts, ideaTexts, todoText] = await Promise.all([
     Promise.all(latestRunPaths.map(raw)),
     Promise.all(reviewPaths.map(raw)),
     reportPath ? raw(reportPath) : Promise.resolve(null),
     Promise.all(statusPaths.map(raw)),
     Promise.all(requestPaths.map(raw)),
+    Promise.all(mailPaths.map(raw)),
+    Promise.all(ideaPaths.map(raw)),
+    todoPath ? raw(todoPath) : Promise.resolve(null),
   ]);
 
   const pushes = (commits ?? []).map((entry) => ({ message: entry.commit.message, at: Date.parse(entry.commit.committer.date) }));
@@ -328,9 +418,10 @@ export async function loadHqData(): Promise<HqData> {
     .map((path, index) => (reviewTexts[index] ? parseReview(path, reviewTexts[index]!) : null))
     .filter((review): review is Review => review !== null);
 
-  const prs: AgentPr[] = openPrs.map((pull) => {
+  const drafts = openPrs.map((pull) => {
     const author = agentFromTitle(pull.title);
-    const required: AgentId[] = author && CONTENT_AUTHORS.includes(author) ? [...REVIEWERS] : ["security", "qa-reviewer"];
+    // No review is required before merging: the manager merges on green CI.
+    const required: AgentId[] = [];
     const prReviews = reviews
       .filter((review) => review.pr === pull.number)
       .map((review) => ({
@@ -354,6 +445,25 @@ export async function loadHqData(): Promise<HqData> {
       ready,
     };
   });
+  // Only for pull requests that passed every review: whether they conflict, and whether they touch owner-only files.
+  const details = await Promise.all(
+    drafts.map((pr) =>
+      pr.ready
+        ? Promise.all([
+            getJson<{ mergeable: boolean | null }>(`${API}/pulls/${pr.number}`).catch(() => null),
+            getJson<{ filename: string }[]>(`${API}/pulls/${pr.number}/files?per_page=100`).catch(() => null),
+          ])
+        : Promise.resolve([null, null] as const),
+    ),
+  );
+  const prs: AgentPr[] = drafts.map((pr, index) => {
+    const [pull, changed] = details[index];
+    return {
+      ...pr,
+      conflicting: pr.ready && pull?.mergeable === false,
+      ownerOnly: pr.ready && (changed ?? []).some((file) => isOwnerOnlyFile(file.filename, pr.author)),
+    };
+  });
 
   return {
     fetchedAt: new Date().toISOString(),
@@ -374,6 +484,13 @@ export async function loadHqData(): Promise<HqData> {
     requests: requestPaths
       .map((path, index) => (requestTexts[index] ? parseRequest(path, requestTexts[index]!) : null))
       .filter((request): request is AgentRequest => request !== null),
+    mail: mailPaths
+      .map((path, index) => (mailTexts[index] ? parseMail(path, mailTexts[index]!) : null))
+      .filter((mail): mail is OwnerMail => mail !== null),
+    ownerTodo: todoPath && todoText ? { text: todoText, url: `${repoUrl}/blob/${HQ_REPORTS_BRANCH}/${todoPath}` } : null,
+    ideas: ideaPaths
+      .map((path, index) => (ideaTexts[index] ? parseIdea(path, ideaTexts[index]!) : null))
+      .filter((idea): idea is Idea => idea !== null),
   };
 }
 
@@ -449,7 +566,7 @@ export function nextScheduled(hour: number, now: number, days?: number[], every?
 
 const RUN_WINDOW_MS = 45 * 60 * 1000;
 
-export type AgentState = "working" | "done" | "idle" | "failed" | "missed" | "waiting" | "retired";
+export type AgentState = "working" | "done" | "idle" | "failed" | "missed" | "waiting" | "paused" | "retired";
 
 export type AgentStatus = {
   state: AgentState;
@@ -458,20 +575,26 @@ export type AgentStatus = {
 };
 
 export function agentStatus(agent: AgentId, runs: RunLog[], now: number, live?: LiveStatus): AgentStatus {
-  const { hour, minute, days, since, every, retired } = agentInfo(agent);
+  const { hour, minute, days, since, every, retired, paused } = agentInfo(agent);
   const mine = runs.filter((run) => run.agent === agent).sort((a, b) => a.date.localeCompare(b.date));
   const lastRun = mine.at(-1) ?? null;
   if (retired !== undefined && now >= retired) return { state: "retired", lastRun, nextRun: Number.POSITIVE_INFINITY };
+  if (paused) return { state: "paused", lastRun, nextRun: Number.POSITIVE_INFINITY };
   const scheduled = lastScheduled(hour, now, days, every, minute);
   const nextRun = nextScheduled(hour, now, days, every, minute);
   const cycleDate = new Date(scheduled).toISOString().slice(0, 10);
   const thisCycle = mine.filter((run) => run.date >= cycleDate).at(-1) ?? null;
 
+  // Kept apart from `live`, which isLive narrows away below.
+  const ended: LiveStatus | undefined = live;
   let state: AgentState;
   if (isLive(live, now)) {
     state = "working";
   } else if (thisCycle) {
     state = thisCycle.outcome === "failed" ? "failed" : thisCycle.outcome === "did work" ? "done" : "idle";
+  } else if (ended && ended.state !== "working" && (ended.finished ?? ended.updated ?? 0) >= scheduled) {
+    // A run that did no work writes no run log, only its status file.
+    state = ended.state === "failed" ? "failed" : "idle";
   } else if (now - scheduled < RUN_WINDOW_MS && scheduled >= since) {
     state = "working";
   } else if (scheduled < since) {
@@ -489,6 +612,7 @@ export const STATE_LABEL: Record<AgentState, string> = {
   failed: "Last run failed",
   missed: "Missed its run",
   waiting: "Waiting for first run",
+  paused: "Paused",
   retired: "Retired",
 };
 

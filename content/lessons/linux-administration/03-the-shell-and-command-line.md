@@ -6,6 +6,8 @@ Almost every Linux server you will ever manage has no desktop. You work by typin
 
 People say "terminal", "shell", "console" and "command line" as if they mean the same thing. They do not, and knowing the difference makes error messages and documentation much easier to read.
 
+{{visual:shell-command-flow}}
+
 ### Key ideas
 - A **terminal** (or terminal emulator) is the window or screen where you type and read text. On a desktop it is an application. On a server it can be the virtual machine's screen or an SSH connection.
 - A **shell** is the program inside the terminal that reads what you type, runs it and shows the result. **Bash** (the Bourne Again Shell) is the default on Ubuntu, Debian and Red Hat family systems. Others exist, such as `zsh`, `fish` and `dash`.

@@ -8,8 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test:sim": "jiti lib/sim/run-sim-tests.ts",
+    "test:sims": "jiti lib/sims/run-sims-tests.ts",
     "test:diagrams": "jiti lib/visuals/run-diagram-checks.ts",
-    "test:auth": "jiti lib/auth/run-next-tests.ts",
+    "test:auth": "jiti lib/auth/run-next-tests.ts && jiti lib/auth/run-access-tests.ts && jiti lib/auth/run-billing-tests.ts",
     "e2e": "playwright test"
   },
   "dependencies": {

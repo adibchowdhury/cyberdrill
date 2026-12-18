@@ -1,26 +1,20 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { academySignedIn } from "@/lib/academy/access";
-import { PathLanding } from "@/components/path/path-landing";
+import { ServerRoom } from "@/components/path/server-room";
+import { ProjectsShowcase } from "@/components/path/projects-showcase";
+import { roomPaths } from "@/lib/path/room";
 import { pageMeta } from "@/lib/site";
-import { PathOverview } from "@/components/path/path-overview";
 
 export const metadata: Metadata = {
   ...pageMeta("Learning paths", "Choose your direction. Build the skills. Advance your career."),
   alternates: { canonical: "/path" },
 };
 
-export const instant = false;
-
 export default function PathPage() {
+  const paths = roomPaths();
   return (
-    <Suspense fallback={<p className="text-sm text-muted">Loading learning paths…</p>}>
-      <PathGate />
-    </Suspense>
+    <>
+      <ServerRoom paths={paths} />
+      <ProjectsShowcase paths={paths} />
+    </>
   );
-}
-
-async function PathGate() {
-  if (await academySignedIn()) return <PathOverview />;
-  return <PathLanding />;
 }

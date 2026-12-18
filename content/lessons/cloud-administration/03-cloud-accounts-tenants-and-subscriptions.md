@@ -6,6 +6,8 @@ Before you can create a single virtual machine you need an account, and the way 
 
 Azure separates "who you are" from "what you pay for and build in". People and apps live in a **tenant**, and resources live in **subscriptions**. AWS combines these ideas into a single **account**.
 
+{{visual:tenant-subscriptions}}
+
 ### Key ideas
 - An Azure **tenant** is a dedicated instance of Microsoft Entra ID. It holds the users, groups and applications of an organisation. It is created when an organisation first signs up for a Microsoft cloud service, such as Microsoft 365 or Azure.
 - An Azure **subscription** is a container for resources and the unit that is billed. Every Azure resource lives in exactly one subscription.

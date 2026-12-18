@@ -1,4 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { asViewer } from "./viewer";
+
+// Learning content needs an account: these pages are checked as a Pro account.
+test.use({ storageState: asViewer("pro") });
 
 const PATH_URL = "/path/windows-administration";
 const MODULE_URL = `${PATH_URL}/windows-foundations/windows-architecture`;
@@ -7,7 +11,9 @@ const LESSON_TITLE = "User mode vs kernel mode";
 
 test("path page opens from the path list", async ({ page }) => {
   await page.goto("/path");
-  await page.locator(`a[href="${PATH_URL}"]`).first().click();
+  // Each path is a rack: selecting it opens a panel with the link into the path.
+  await page.getByRole("button", { name: /Windows Administration/ }).first().click();
+  await page.getByRole("dialog").locator(`a[href="${PATH_URL}"]`).click();
   await expect(page).toHaveURL(new RegExp(`${PATH_URL}$`));
   await expect(page.locator("h1").first()).toBeVisible();
 });
@@ -57,7 +63,7 @@ test("lesson progress is stored in the browser, not the server", async ({ page, 
   expect(stored).toContain("windows-administration:1:1");
 
   // A fresh browser context has no saved progress.
-  const fresh = await context.browser()!.newContext();
+  const fresh = await context.browser()!.newContext({ storageState: asViewer("pro") });
   const other = await fresh.newPage();
   await other.goto(`http://127.0.0.1:3100${LESSON_URL}`);
   await expect(other.getByRole("button", { name: "Mark as complete" })).toBeVisible();

@@ -163,6 +163,7 @@ export function InterviewRoom({
           </RoundButton>
         </div>
         <p className="mt-3 text-center text-sm text-[#9ca3af]">{caption}</p>
+        <p className="mt-1 text-center text-xs text-[#9ca3af]">Interviewers are fictional characters with AI-generated portraits.</p>
       </section>
     </>
   );

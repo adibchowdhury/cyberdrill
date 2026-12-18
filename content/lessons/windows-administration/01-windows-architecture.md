@@ -4,6 +4,8 @@
 
 Windows runs code in two privilege levels. **User mode** is where applications run: Notepad, browsers, your own scripts. **Kernel mode** is where the core of the operating system and most device drivers run, with full access to memory and hardware. The split exists to protect the system: a crashing app should not take the whole machine down with it.
 
+{{visual:user-kernel-mode}}
+
 ### Key ideas
 - Each user-mode process gets its own private virtual address space. One app cannot read or overwrite another app's memory directly.
 - Kernel-mode code shares a single address space and can touch anything. A bug there can corrupt the whole system.

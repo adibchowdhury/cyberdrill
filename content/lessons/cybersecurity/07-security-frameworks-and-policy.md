@@ -122,6 +122,10 @@ ISO/IEC 27001 is the international standard for an **information security manage
 
 Frameworks tell you what to cover. Policies, standards and procedures write down what your own organisation will do, so people know what is expected and auditors can check it.
 
+{{visual:framework-to-evidence}}
+
+The diagram follows one requirement from a framework down to a policy, a standard and a procedure, then back up as evidence. The old server shows what a gap looks like.
+
 ### Key ideas
 - A **policy** is a short, high-level statement of rules and intent, approved by senior management. Example: "All remote access requires multi-factor authentication."
 - A **standard** sets specific, mandatory requirements that support a policy. Example: "MFA must use an authenticator app or security key, not SMS."

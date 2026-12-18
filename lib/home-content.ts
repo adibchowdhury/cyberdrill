@@ -44,7 +44,7 @@ export const features = [
       "Automatic checks confirm your work",
       "A project summary you can share and add to your resume (coming soon)",
     ],
-    action: { label: "View projects", href: "/projects" },
+    action: { label: "View projects", href: "/path#projects" },
   },
 ] as const;
 
@@ -60,23 +60,23 @@ export const journey = {
 
 export const pricing = {
   eyebrow: "SIMPLE PRICING",
-  title: "Start exploring for free.",
-  description: "Accessible career tools today, with affordable training plans as the platform grows.",
+  title: "Start free. Go Pro for every path.",
+  description: "Phase 1 of every learning path is free with an account. One simple plan unlocks everything else.",
   free: {
     plan: "Free",
     price: "$0",
-    description: "Career exploration tools",
-    items: ["Career Match", "Career Insights", "Career catalog"],
+    description: "With a free account",
+    items: ["Phase 1 of every learning path", "Lessons, diagrams and IT-ticket projects", "Windows Server simulations in phase 1"],
   },
   pro: {
-    plan: "Pro concept",
-    priceLabel: "Proposed price",
-    price: "$2.99/month",
-    description: "Hands-on training",
-    items: ["Job pathways", "Home labs", "Skill assessments"],
-    disclaimer: "Pricing and training features are proposed, not currently available.",
+    plan: "CyberDrill Pro",
+    price: "$9.99/month",
+    yearly: "or $99/year (save 17%)",
+    description: "Every path, every module",
+    items: ["Every module of all five paths, as each is published", "Every Windows Server simulation", "The Interview Academy", "Cancel anytime"],
+    note: "Plus tax where it applies. Cancel anytime.",
   },
-  action: "View Pricing",
+  action: "See pricing",
 } as const;
 
 export const faq = [

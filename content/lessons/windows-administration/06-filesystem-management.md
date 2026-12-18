@@ -78,6 +78,8 @@ Windows has specific rules for file names and paths. Knowing them saves time whe
 
 NTFS supports **links**: entries that point to another file or folder. They let software find data in one location while it actually lives somewhere else.
 
+{{visual:junction-hard-link}}
+
 ### Key ideas
 - **Junction**: a link to a folder on the same computer. Commonly used by Windows itself, for example the hidden `C:\Documents and Settings` junction pointing to `C:\Users` for old software.
 - **Symbolic link**: a link to a file or folder, which can be relative or point to a network path. Creating one normally needs administrator rights (or Developer Mode).

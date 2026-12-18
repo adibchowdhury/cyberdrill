@@ -1,4 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { asViewer } from "./viewer";
+
+// Learning content needs an account: these pages are checked as a Pro account.
+test.use({ storageState: asViewer("pro") });
 
 // Structural accessibility checks for a lesson page with an embedded diagram.
 const LESSON = "/path/network-engineering/networking-foundations/ethernet-and-switching-basics/lessons/lesson-1";

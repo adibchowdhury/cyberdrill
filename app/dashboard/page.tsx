@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { PlanCard } from "@/components/billing/plan-card";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { PasswordUpdatedNotice } from "@/components/home/password-updated-notice";
+import { getViewer } from "@/lib/access";
+import { getOwnSubscription, type AccountSubscription } from "@/lib/billing/subscription";
 import { pathHref } from "@/lib/path/data";
 import { learningPaths } from "@/lib/path/paths";
 import { publishedLessons } from "@/lib/progress/published";
@@ -17,14 +20,19 @@ export default async function DashboardPage() {
   await connection();
 
   let email: string | null = null;
+  let subscription: AccountSubscription | null = null;
   try {
     const supabase = await createClient();
     const { data } = await supabase.auth.getClaims();
     const claim = data?.claims?.email;
     email = typeof claim === "string" ? claim : null;
+    const userId = data?.claims?.sub;
+    if (typeof userId === "string") subscription = await getOwnSubscription(userId);
   } catch {
     email = null;
   }
+
+  const viewer = await getViewer();
 
   return (
     <>
@@ -42,6 +50,7 @@ export default async function DashboardPage() {
             lessons: publishedLessons(path.slug),
           }))}
       />
+      {viewer.signedIn ? <PlanCard pro={viewer.pro} subscription={subscription} /> : null}
     </>
   );
 }

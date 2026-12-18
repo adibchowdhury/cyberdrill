@@ -1,13 +1,27 @@
+import { topologyStatement } from "./adtopology";
+import { clockOffset, restartTimeService, timeStatement } from "./timesync";
+import { iisStatement, isIisSource } from "./iis";
+import { dhcpStatement } from "./dhcp";
+import { pkiStatement } from "./pki";
+import { rdsStatement } from "./rds";
+import { deployStatement } from "./deploy";
+import { fileServicesStatement } from "./fileservices";
+import { dnsStatement } from "./dns";
+import { groupPolicyStatement } from "./grouppolicy";
 import { regCommand, keyExists, keyOf, normalizeKey, subkeysOf, valueName, setRegistryValue } from "./registry";
-import { findAdapter, findFeature, reduce, registryPath } from "./engine";
+import { findAdapter, findFeature, installFeature, reduce, registryPath, uninstallFeature } from "./engine";
 import { featureResult, formatPsDate, isIpv4, missingParam, padLeft, padRight, psTermError, wildMatch } from "./format";
 import { applyFs, canRead, driveOf, listingError, listChildren, lookup, modeOf, normalizePath, pathOf, psFsError, readContent } from "./fs";
 import { aceLabel, attributeText, sddlOf } from "./security";
 import { canReach, ipconfigLines, netstatLines, nslookupLines, pingHost, tracertLines } from "./network";
 import { noteLookup, networkDown } from "./drivers";
+import { policyStep, scriptStep, whatIfText } from "./script";
+import { remotingStep } from "./remoting";
 import { hasSwitch, parseCommand, splitStatements, take, takeOne, tokenize } from "./parse";
 import { resolveConsoleCommand } from "./admin";
 import { isPipelineStatement, runPipeline } from "./pipeline";
+import { directoryStatement } from "./directory";
+import { rewriteSharePaths, sharingStatement } from "./sharing";
 import { storageCommand } from "./storage";
 import { powershellProcess } from "./processes";
 import { netAccountCommand, psAccountCommand } from "./accounts";
@@ -247,6 +261,55 @@ export function execPowerShell(state: MachineState, ctx: ShellContext, line: str
 }
 
 function runStatement(state: MachineState, ctx: ShellContext, statement: string): Step {
+  if (state.fileServices) {
+    const served = fileServicesStatement(state, statement);
+    if (served) return { state: served.state, cwd: ctx.cwd, lines: served.lines, actions: [], confirm: served.confirm };
+  }
+  if (state.rds) {
+    const remote = rdsStatement(state, statement);
+    if (remote) return { state: remote.state, cwd: ctx.cwd, lines: remote.lines, actions: [] };
+  }
+  if (state.deploy) {
+    const imaged = deployStatement(state, statement);
+    if (imaged) return { state: imaged.state, cwd: ctx.cwd, lines: imaged.lines, actions: [] };
+  }
+  if (state.pki) {
+    const issued = pkiStatement(state, statement, ctx.now.toISOString());
+    if (issued) return { state: issued.state, cwd: ctx.cwd, lines: issued.lines, actions: [], confirm: issued.confirm };
+  }
+  if (state.iis) {
+    const served = iisStatement(state, statement, ctx.now.toISOString());
+    if (served) return { state: served.state, cwd: ctx.cwd, lines: served.lines, actions: [] };
+  }
+  if (state.dhcp) {
+    const leased = dhcpStatement(state, statement);
+    if (leased) return { state: leased.state, cwd: ctx.cwd, lines: leased.lines, actions: [], confirm: leased.confirm };
+  }
+  if (state.dns) {
+    const named = dnsStatement(state, statement);
+    if (named) return { state: named.state, cwd: ctx.cwd, lines: named.lines, actions: [], confirm: named.confirm };
+  }
+  if (state.gpo) {
+    const policy = groupPolicyStatement(state, statement, ctx.now.toISOString());
+    if (policy) return { state: policy.state, cwd: ctx.cwd, lines: policy.lines, actions: [] };
+  }
+  if (state.time) {
+    const timed = timeStatement(state, statement, ctx.now.toISOString());
+    if (timed) return { state: timed.state, cwd: ctx.cwd, lines: timed.lines, actions: [] };
+  }
+  if (state.topology) {
+    const routed = topologyStatement(state, statement, ctx.now.toISOString());
+    if (routed) return { state: routed.state, cwd: ctx.cwd, lines: routed.lines, actions: [], confirm: routed.confirm, restart: routed.restart };
+  }
+  if (state.directory) {
+    const directed = directoryStatement(state, statement, ctx.now.toISOString(), ctx.cwd);
+    if (directed) return { state: directed.state, cwd: ctx.cwd, lines: directed.lines, actions: [], confirm: directed.confirm, restart: directed.restart };
+  }
+  if (state.sharing) {
+    const shared = sharingStatement(state, statement, ctx.cwd);
+    if (shared) return { state: shared.state, cwd: ctx.cwd, lines: shared.lines, actions: [], confirm: shared.confirm };
+    statement = rewriteSharePaths(state, statement);
+  }
   const opened = resolveConsoleCommand(statement);
   if (opened) return { state, cwd: ctx.cwd, lines: [], actions: [], launch: opened };
   const dotNet = dotNetEnvironment(state, statement);
@@ -255,6 +318,12 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (/^\$env:[A-Za-z_][A-Za-z0-9_]*$/i.test(raw) && tokenize(statement).length === 1) {
     return { state, cwd: ctx.cwd, lines: [envValue(state, raw.slice(5))], actions: [] };
   }
+  const policy = policyStep(state, statement);
+  if (policy) return { state: policy.state, cwd: ctx.cwd, lines: policy.lines, actions: [], confirm: policy.confirm };
+  const script = scriptStep(state, ctx, statement, (next, context, line) => execPowerShell(next, context, line));
+  if (script) return { state: script.state, cwd: ctx.cwd, lines: script.lines, actions: [], confirm: script.confirm };
+  const preview = /\s-whatif\b(?!:\s*\$false)/i.test(statement) ? whatIfText(statement.replace(/\s-whatif\b(?::\$true)?/gi, "")) : null;
+  if (preview) return { state, cwd: ctx.cwd, lines: [preview], actions: [] };
   if (state.drivers) state = noteLookup(state, statement);
   if (state.software) {
     const soft = softwareStep(state, ctx, statement);
@@ -269,7 +338,9 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   if (processResult) return { state, cwd: ctx.cwd, lines: processResult.lines, actions: processResult.stop.map((pid) => ({ type: "proc.stop" as const, pid })) };
   const storage = state.storage ? storageCommand(state, statement) : null;
   if (storage) return { state: storage.state, cwd: ctx.cwd, lines: storage.lines, actions: [], confirm: storage.confirm };
-  if (isPipelineStatement(statement)) {
+  const remote = state.remoting ? remotingStep(state, statement) : null;
+  if (remote) return { state: remote.state, cwd: ctx.cwd, lines: remote.lines, actions: [], confirm: remote.confirm };
+  if (isPipelineStatement(statement) || isIisSource(state, statement)) {
     const piped = runPipeline(state, ctx, statement);
     return { state: piped.state, cwd: ctx.cwd, lines: piped.lines, actions: [] };
   }
@@ -280,7 +351,7 @@ function runStatement(state: MachineState, ctx: ShellContext, statement: string)
   }
   const parsed = parseCommand(statement);
   if (!parsed) return { state, cwd: ctx.cwd, lines: [], actions: [] };
-  if (["sc.exe", "net", "net.exe", "schtasks", "schtasks.exe", "wevtutil", "wevtutil.exe", "pnputil", "pnputil.exe", "driverquery", "driverquery.exe"].includes(parsed.command)) {
+  if (["sc.exe", "net", "net.exe", "schtasks", "schtasks.exe", "wevtutil", "wevtutil.exe", "icacls", "icacls.exe", "pnputil", "pnputil.exe", "driverquery", "driverquery.exe"].includes(parsed.command)) {
     const result = execCmd(state, ctx, statement);
     return { state: result.state, cwd: ctx.cwd, lines: result.lines, actions: [] };
   }
@@ -383,7 +454,7 @@ function dispatch(
       return idle([`${state.hostname.toLowerCase()}\\administrator`]);
     case "get-date":
       return idle([
-        ctx.now.toLocaleString("en-US", {
+        new Date(ctx.now.getTime() + clockOffset(state) * 1000).toLocaleString("en-US", {
           weekday: "long",
           year: "numeric",
           month: "long",
@@ -526,7 +597,8 @@ function commandWithActions(
       if (command === "stop-service") return { state: stopService(state, service.name), cwd: ctx.cwd, lines: [], actions: [] };
       const base = command === "restart-service" ? stopService(state, service.name) : state;
       const result = startService(base, service.name);
-      return { state: result.state, cwd: ctx.cwd, lines: result.failure ? psStartFailure(service) : [], actions: [] };
+      const started = !result.failure && /^w32time$/i.test(service.name) ? restartTimeService(result.state) : result.state;
+      return { state: started, cwd: ctx.cwd, lines: result.failure ? psStartFailure(service) : [], actions: [] };
     }
     case "set-service": {
       const name = takeOne(parsed, ["name"], 0);
@@ -612,17 +684,28 @@ function commandWithActions(
       return fail(featureLines(state, takeOne(parsed, ["name"], 0)));
     case "install-windowsfeature":
     case "uninstall-windowsfeature": {
-      const name = takeOne(parsed, ["name"], 0);
-      if (!name) return fail([missingParam(label, "Name")]);
-      const feature = findFeature(state.features, name);
-      if (!feature) return fail([`${label} : The specified feature name '${name}' was not found.`]);
+      const names = parsed.named.name?.length ? parsed.named.name : parsed.positional;
+      if (names.length === 0) return fail([missingParam(label, "Name")]);
       const removing = command === "uninstall-windowsfeature";
-      const changed = removing ? feature.installed : !feature.installed;
+      const tools = !removing && hasSwitch(parsed, ["includemanagementtools"]);
+      const actions: Action[] = [];
+      let features = state.features;
+      let changed = false;
+      for (const name of names) {
+        const feature = findFeature(features, name);
+        if (!feature) return fail([`${label} : ArgumentNotValid: The role, role service, or feature name is not valid: '${name}'. The name was not found.`]);
+        const next = removing ? uninstallFeature(features, feature.name) : installFeature(features, feature.name, tools);
+        if (!next) continue;
+        if (JSON.stringify(next) !== JSON.stringify(features)) changed = true;
+        features = next;
+        actions.push(removing ? { type: "feature.uninstall", name: feature.name } : { type: "feature.install", name: feature.name, tools });
+      }
+      const shown = names.map((name) => findFeature(state.features, name)?.name ?? name).join(", ");
       return {
         state,
         cwd: ctx.cwd,
-        lines: featureResult(feature.name, changed ? "Success" : "NoChangeNeeded", removing),
-        actions: changed ? [{ type: removing ? "feature.uninstall" : "feature.install", name: feature.name }] : [],
+        lines: featureResult(shown, changed ? "Success" : "NoChangeNeeded", removing),
+        actions: changed ? actions : [],
       };
     }
     case "get-itemproperty": {
