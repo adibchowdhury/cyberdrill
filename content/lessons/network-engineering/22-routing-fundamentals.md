@@ -197,3 +197,49 @@ R1(config)# ip route 10.2.0.0 255.255.0.0 10.1.1.2
 - **Local route**: a /32 (or /128) route for the interface's own address.
 - **Up/up**: both the physical interface and its line protocol are working.
 - **Next-hop reachability**: the router must be able to reach the next-hop address before using a route through it.
+
+
+## Lesson 6: ECMP and CEF
+
+A router often has more than one equally good path to a destination, and it must forward packets millions of times a second. Equal-cost multipath spreads traffic across the good paths, and Cisco Express Forwarding makes the forwarding fast.
+
+### Key ideas
+- **ECMP** (equal-cost multipath) means the routing table holds several routes to the same prefix with the same metric. The router installs all of them and shares traffic across them.
+- Most platforms balance **per flow**, not per packet. A hash of fields such as source and destination IP address, protocol and ports picks the path, so all packets of one conversation take the same path and arrive in order. Many flows spread out roughly evenly, but one large flow still uses only one path.
+- Routing protocols decide which routes are eligible. OSPF and EIGRP can install several equal-cost paths, and BGP needs multipath turned on. On Cisco IOS the default maximum is commonly four paths, and the `maximum-paths` command changes it. Check the platform documentation for the exact default.
+- Static routes can also be equal cost: two static routes to the same prefix with the same administrative distance share traffic.
+- **CEF** (Cisco Express Forwarding) is how Cisco routers and Layer 3 switches forward. It builds a **FIB** (forwarding information base) from the routing table and an **adjacency table** holding the next hop's Layer 2 rewrite information. Packets are forwarded by looking up the FIB, without a per-packet trip through the slower routing table.
+- If a next hop has no adjacency (no resolved MAC address), packets to it cannot be forwarded properly, which is one reason ARP problems show up as routing problems. Other vendors use the same idea under different names, with a forwarding table built from the routing table and programmed into hardware.
+
+### In practice
+- See equal-cost routes in the routing table: the prefix lists more than one next hop, one per line.
+
+```
+R1# show ip route 10.20.0.0
+R1# show ip cef 10.20.0.0 255.255.0.0 detail
+R1# show ip cef exact-route 10.1.1.10 10.20.0.5
+```
+
+- The `exact-route` command shows which path a flow with the given source and destination addresses would take, which is useful for proving whether traffic is balanced.
+- Allow up to eight equal-cost OSPF paths:
+
+```
+R1(config)# router ospf 1
+R1(config-router)# maximum-paths 8
+```
+
+- CEF is on by default on modern IOS and IOS XE. Verify with `show ip cef summary`, and look at `show ip cef` and `show adjacency` when a destination is reachable in the routing table but traffic still fails.
+- On Linux, `ip route show` lists multipath routes using the `nexthop via ...` form, and the `fib_multipath_hash_policy` sysctl controls which fields the hash uses.
+
+### Common mistakes
+- Expecting perfectly even use of equal links. Flow hashing balances many flows, not bytes.
+- Assuming unequal links share traffic. Standard ECMP needs equal metrics, and sending traffic in proportion to bandwidth needs extra features.
+- Forgetting that a failed path is removed and the remaining paths carry the extra load, which can overload them.
+- Treating a correct routing table as proof that forwarding works. The FIB and adjacency tables must also be correct.
+
+### Key terms
+- **ECMP**: equal-cost multipath, using several equal-metric routes at once.
+- **Per-flow load balancing**: choosing a path by hashing flow fields so a flow stays on one path.
+- **CEF**: Cisco Express Forwarding, the fast forwarding method used on Cisco devices.
+- **FIB**: the forwarding information base, built from the routing table.
+- **Adjacency table**: next-hop Layer 2 rewrite information used by CEF.

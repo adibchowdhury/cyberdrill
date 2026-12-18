@@ -1088,6 +1088,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Manage local admin passwords with LAPS"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Windows LAPS and migrating from legacy LAPS"
               }
             ],
             "brief": {
@@ -1843,6 +1848,11 @@
                 "number": 6,
                 "slug": "lesson-6",
                 "title": "Desired State Configuration basics"
+              },
+              {
+                "number": 7,
+                "slug": "lesson-7",
+                "title": "Logging and transcription for auditable scripts"
               }
             ],
             "brief": {
@@ -1894,6 +1904,53 @@
               "deliverable": "A reusable, logged onboarding script."
             }
           }
+        },
+        {
+          "number": 21,
+          "title": "PowerShell Engineering",
+          "slug": "powershell-engineering",
+          "topics": [
+            "Advanced functions",
+            "Modules",
+            "Pester tests",
+            "SecretManagement",
+            "JEA endpoints"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "publish-a-jea-endpoint-for-the-help-desk",
+            "title": "Publish a JEA Endpoint for the Help Desk",
+            "scenario": "The help desk needs to reset passwords and restart the print spooler without being administrators.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Advanced functions and parameter validation"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Writing and publishing modules"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Testing with Pester and PSScriptAnalyzer"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Secrets with SecretManagement and gMSA tasks"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Just Enough Administration endpoints"
+              }
+            ]
+          }
         }
       ],
       "shortName": "Core Administration",
@@ -1905,7 +1962,7 @@
       "slug": "windows-server-infrastructure",
       "modules": [
         {
-          "number": 21,
+          "number": 22,
           "title": "Windows Server Deployment",
           "slug": "windows-server-deployment",
           "topics": [
@@ -1998,7 +2055,7 @@
           "tier": "pro"
         },
         {
-          "number": 22,
+          "number": 23,
           "title": "Server Roles & Features",
           "slug": "server-roles-and-features",
           "topics": [
@@ -2086,7 +2143,54 @@
           }
         },
         {
-          "number": 23,
+          "number": 24,
+          "title": "Windows Server 2025 and Modern Server Features",
+          "slug": "windows-server-2025-and-modern-features",
+          "topics": [
+            "Server 2025 changes",
+            "Hotpatch",
+            "SMB over QUIC",
+            "In-place upgrades",
+            "Support lifecycle"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "upgrade-the-domain-to-windows-server-2025",
+            "title": "Upgrade the Domain to Windows Server 2025",
+            "scenario": "Introduce 2025 domain controllers, move the FSMO roles, demote the 2016 domain controllers and raise the functional levels.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What changed in Windows Server 2025"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Hotpatching through Azure Arc"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "SMB over QUIC"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "In-place upgrades and the upgrade path"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Server lifecycle and end-of-support planning"
+              }
+            ]
+          }
+        },
+        {
+          "number": 25,
           "title": "Active Directory Fundamentals",
           "slug": "active-directory-fundamentals",
           "topics": [
@@ -2134,6 +2238,11 @@
                 "number": 6,
                 "slug": "lesson-6",
                 "title": "Join computers to a domain"
+              },
+              {
+                "number": 7,
+                "slug": "lesson-7",
+                "title": "Functional levels and schema upgrades"
               }
             ],
             "brief": {
@@ -2188,7 +2297,7 @@
           }
         },
         {
-          "number": 24,
+          "number": 26,
           "title": "Active Directory Administration",
           "slug": "active-directory-administration",
           "topics": [
@@ -2236,6 +2345,11 @@
                 "number": 6,
                 "slug": "lesson-6",
                 "title": "Bulk changes with PowerShell"
+              },
+              {
+                "number": 7,
+                "slug": "lesson-7",
+                "title": "Stale object hygiene and Recycle Bin restores"
               }
             ],
             "brief": {
@@ -2288,7 +2402,7 @@
           }
         },
         {
-          "number": 25,
+          "number": 27,
           "title": "Advanced Active Directory",
           "slug": "advanced-active-directory",
           "topics": [
@@ -2330,6 +2444,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Check domain controller health"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Read-only domain controllers"
               }
             ],
             "brief": {
@@ -2379,7 +2498,7 @@
           }
         },
         {
-          "number": 26,
+          "number": 28,
           "title": "Group Policy Management",
           "slug": "group-policy-management",
           "topics": [
@@ -2427,6 +2546,11 @@
                 "number": 6,
                 "slug": "lesson-6",
                 "title": "Verify with gpresult"
+              },
+              {
+                "number": 7,
+                "slug": "lesson-7",
+                "title": "Managing GPOs as code"
               }
             ],
             "brief": {
@@ -2480,7 +2604,7 @@
           }
         },
         {
-          "number": 27,
+          "number": 29,
           "title": "DNS Administration",
           "slug": "dns-administration",
           "topics": [
@@ -2527,6 +2651,11 @@
                 "number": 6,
                 "slug": "lesson-6",
                 "title": "Troubleshoot DNS"
+              },
+              {
+                "number": 7,
+                "slug": "lesson-7",
+                "title": "DNS security and split-brain DNS"
               }
             ],
             "brief": {
@@ -2580,7 +2709,7 @@
           }
         },
         {
-          "number": 28,
+          "number": 30,
           "title": "DHCP Administration",
           "slug": "dhcp-administration",
           "topics": [
@@ -2671,7 +2800,7 @@
           }
         },
         {
-          "number": 29,
+          "number": 31,
           "title": "File Server Administration",
           "slug": "file-server-administration",
           "topics": [
@@ -2713,6 +2842,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Access-based enumeration"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Migrating shares with Storage Migration Service"
               }
             ],
             "brief": {
@@ -2763,7 +2897,7 @@
           }
         },
         {
-          "number": 30,
+          "number": 32,
           "title": "Print Server Administration",
           "slug": "print-server-administration",
           "topics": [
@@ -2853,7 +2987,7 @@
           }
         },
         {
-          "number": 31,
+          "number": 33,
           "title": "Certificate Services",
           "slug": "certificate-services",
           "topics": [
@@ -2896,6 +3030,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Revocation"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Two-tier PKI design and certificate monitoring"
               }
             ],
             "brief": {
@@ -2946,7 +3085,7 @@
           }
         },
         {
-          "number": 32,
+          "number": 34,
           "title": "IIS Administration",
           "slug": "iis-administration",
           "topics": [
@@ -2988,6 +3127,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "IIS logging"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Running apps behind a reverse proxy"
               }
             ],
             "brief": {
@@ -3037,7 +3181,7 @@
           }
         },
         {
-          "number": 33,
+          "number": 35,
           "title": "Remote Desktop Services",
           "slug": "remote-desktop-services",
           "topics": [
@@ -3078,6 +3222,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "RDS licensing"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Azure Virtual Desktop and Windows 365 compared with RDS"
               }
             ],
             "brief": {
@@ -3127,7 +3276,7 @@
           }
         },
         {
-          "number": 34,
+          "number": 36,
           "title": "Windows Deployment",
           "slug": "windows-deployment",
           "topics": [
@@ -3170,6 +3319,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Provisioning packages"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "MDT status and its replacements"
               }
             ],
             "brief": {
@@ -3219,7 +3373,7 @@
           }
         },
         {
-          "number": 35,
+          "number": 37,
           "title": "Time Synchronization",
           "slug": "time-synchronization",
           "topics": [
@@ -3318,7 +3472,7 @@
       "slug": "enterprise-infrastructure",
       "modules": [
         {
-          "number": 36,
+          "number": 38,
           "title": "Virtualization Fundamentals",
           "slug": "virtualization-fundamentals",
           "topics": [
@@ -3406,7 +3560,7 @@
           }
         },
         {
-          "number": 37,
+          "number": 39,
           "title": "Microsoft Hyper-V",
           "slug": "microsoft-hyper-v",
           "topics": [
@@ -3447,6 +3601,16 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Hyper-V Replica"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Live Migration and Storage Live Migration"
+              },
+              {
+                "number": 7,
+                "slug": "lesson-7",
+                "title": "Guarded fabric and shielded VMs"
               }
             ],
             "brief": {
@@ -3495,7 +3659,7 @@
           }
         },
         {
-          "number": 38,
+          "number": 40,
           "title": "VMware Administration",
           "slug": "vmware-administration",
           "topics": [
@@ -3589,7 +3753,7 @@
           }
         },
         {
-          "number": 39,
+          "number": 41,
           "title": "Enterprise Storage",
           "slug": "enterprise-storage",
           "topics": [
@@ -3680,7 +3844,7 @@
           }
         },
         {
-          "number": 40,
+          "number": 42,
           "title": "High Availability",
           "slug": "high-availability",
           "topics": [
@@ -3720,6 +3884,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Test failover"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Cluster troubleshooting and witness choice"
               }
             ],
             "brief": {
@@ -3768,7 +3937,54 @@
           }
         },
         {
-          "number": 41,
+          "number": 43,
+          "title": "Software-Defined Datacenter: S2D and Azure Local",
+          "slug": "software-defined-datacenter-s2d-and-azure-local",
+          "topics": [
+            "Storage Spaces Direct",
+            "Cluster Shared Volumes",
+            "ReFS",
+            "Storage Replica",
+            "Azure Local"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "recover-from-lost-cluster-quorum",
+            "title": "Recover From Lost Cluster Quorum",
+            "scenario": "A two-node cluster went offline after a switch reboot because it had no witness; bring it back and add a cloud witness.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Storage Spaces Direct architecture and resiliency"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Cluster Shared Volumes and ReFS"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Storage Replica and stretch clusters"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Azure Local overview"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Cluster-Aware Updating"
+              }
+            ]
+          }
+        },
+        {
+          "number": 44,
           "title": "Backup & Recovery",
           "slug": "backup-and-recovery",
           "topics": [
@@ -3818,6 +4034,11 @@
                 "number": 6,
                 "slug": "lesson-6",
                 "title": "Test restores"
+              },
+              {
+                "number": 7,
+                "slug": "lesson-7",
+                "title": "Immutable and air-gapped backups"
               }
             ],
             "brief": {
@@ -3871,7 +4092,7 @@
           }
         },
         {
-          "number": 42,
+          "number": 45,
           "title": "Disaster Recovery",
           "slug": "disaster-recovery",
           "topics": [
@@ -3961,7 +4182,54 @@
           }
         },
         {
-          "number": 43,
+          "number": 46,
+          "title": "Active Directory Forest Recovery",
+          "slug": "active-directory-forest-recovery",
+          "topics": [
+            "Forest recovery planning",
+            "Authoritative restore",
+            "FSMO seizure",
+            "krbtgt reset",
+            "Recovery rehearsal"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "recover-the-forest-after-ransomware",
+            "title": "Recover the Forest After Ransomware",
+            "scenario": "Every domain controller is encrypted; restore one DC per domain from backup in an isolated network, seize roles, reset krbtgt twice and clean up metadata.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "When forest recovery is needed"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Authoritative and non-authoritative restore"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Seizing FSMO roles and cleaning up metadata"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Resetting krbtgt twice safely"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Rehearse recovery in an isolated network"
+              }
+            ]
+          }
+        },
+        {
+          "number": 47,
           "title": "Database Administration",
           "slug": "database-administration",
           "topics": [
@@ -4051,7 +4319,7 @@
           }
         },
         {
-          "number": 44,
+          "number": 48,
           "title": "Enterprise Patch Management",
           "slug": "enterprise-patch-management",
           "topics": [
@@ -4092,6 +4360,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Report compliance"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Moving from WSUS to modern update management"
               }
             ],
             "brief": {
@@ -4141,7 +4414,7 @@
           }
         },
         {
-          "number": 45,
+          "number": 49,
           "title": "Endpoint Management",
           "slug": "endpoint-management",
           "topics": [
@@ -4181,6 +4454,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Compliance settings"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Co-management with Intune"
               }
             ],
             "brief": {
@@ -4237,7 +4515,7 @@
       "slug": "windows-security-administration",
       "modules": [
         {
-          "number": 46,
+          "number": 50,
           "title": "Windows Authentication",
           "slug": "windows-authentication",
           "topics": [
@@ -4278,6 +4556,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Common authentication failures"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Kerberos delegation and service principal names"
               }
             ],
             "brief": {
@@ -4327,7 +4610,7 @@
           }
         },
         {
-          "number": 47,
+          "number": 51,
           "title": "Account Security",
           "slug": "account-security",
           "topics": [
@@ -4368,6 +4651,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Fine-grained password policies"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Delegated managed service accounts"
               }
             ],
             "brief": {
@@ -4417,7 +4705,7 @@
           }
         },
         {
-          "number": 48,
+          "number": 52,
           "title": "Windows Firewall",
           "slug": "windows-firewall",
           "topics": [
@@ -4458,6 +4746,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Manage rules with PowerShell and policy"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Firewall rules for domain controllers and admin tiers"
               }
             ],
             "brief": {
@@ -4507,7 +4800,7 @@
           }
         },
         {
-          "number": 49,
+          "number": 53,
           "title": "Endpoint Protection",
           "slug": "endpoint-protection",
           "topics": [
@@ -4595,7 +4888,7 @@
           }
         },
         {
-          "number": 50,
+          "number": 54,
           "title": "Disk Encryption",
           "slug": "disk-encryption",
           "topics": [
@@ -4685,7 +4978,7 @@
           }
         },
         {
-          "number": 51,
+          "number": 55,
           "title": "Application Control",
           "slug": "application-control",
           "topics": [
@@ -4773,7 +5066,7 @@
           }
         },
         {
-          "number": 52,
+          "number": 56,
           "title": "Security Hardening",
           "slug": "security-hardening",
           "topics": [
@@ -4813,6 +5106,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Apply and test hardening"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Rolling out a baseline safely"
               }
             ],
             "brief": {
@@ -4862,7 +5160,54 @@
           }
         },
         {
-          "number": 53,
+          "number": 57,
+          "title": "Windows Platform Security Lifecycle",
+          "slug": "windows-platform-security-lifecycle",
+          "topics": [
+            "Secure Boot certificates",
+            "Kerberos RC4 and NTLM",
+            "LDAP signing",
+            "SMB hardening",
+            "Enforcement tracking"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "enforce-ldap-signing-without-an-outage",
+            "title": "Enforce LDAP Signing Without an Outage",
+            "scenario": "Before Microsoft's enforcement date, find the apps still making unsigned LDAP binds from the domain controller event log and fix them.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Secure Boot certificate rollover and DBX updates"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Kerberos RC4 and NTLM deprecation planning"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "LDAP signing and channel binding enforcement"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "SMB hardening"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Tracking Microsoft enforcement changes"
+              }
+            ]
+          }
+        },
+        {
+          "number": 58,
           "title": "Vulnerability Management",
           "slug": "vulnerability-management",
           "topics": [
@@ -4957,7 +5302,7 @@
           }
         },
         {
-          "number": 54,
+          "number": 59,
           "title": "Security Auditing",
           "slug": "security-auditing",
           "topics": [
@@ -4997,6 +5342,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Review audit data"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "The event IDs every admin should know"
               }
             ],
             "brief": {
@@ -5046,7 +5396,7 @@
           }
         },
         {
-          "number": 55,
+          "number": 60,
           "title": "Active Directory Security",
           "slug": "active-directory-security",
           "topics": [
@@ -5135,7 +5485,148 @@
           }
         },
         {
-          "number": 56,
+          "number": 61,
+          "title": "Active Directory Attack Paths",
+          "slug": "active-directory-attack-paths",
+          "topics": [
+            "Kerberoasting",
+            "AS-REP roasting",
+            "Delegation abuse",
+            "DCSync and tickets",
+            "Attack path mapping"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "find-and-fix-roastable-service-accounts",
+            "title": "Find and Fix Roastable Service Accounts",
+            "scenario": "A penetration test found three user-based service accounts with SPNs and weak passwords; move them to gMSAs and enforce AES.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Kerberoasting and AS-REP roasting"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Delegation abuse"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "DCSync, Golden and Silver Tickets"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Mapping attack paths and health checks"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Fix the top findings"
+              }
+            ]
+          }
+        },
+        {
+          "number": 62,
+          "title": "AD CS Security",
+          "slug": "ad-cs-security",
+          "topics": [
+            "Template misconfiguration",
+            "Web enrollment relay",
+            "Template auditing",
+            "CA hardening",
+            "Strong mapping"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "close-a-certificate-template-hole",
+            "title": "Close a Certificate Template Hole",
+            "scenario": "A template lets any domain user supply a subject name and use the certificate for client authentication; fix it without breaking web servers.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Misconfigured certificate templates"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Web enrollment and NTLM relay"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Auditing templates with security tools"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "CA hardening and the offline root"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Certificate-based authentication and strong mapping"
+              }
+            ]
+          }
+        },
+        {
+          "number": 63,
+          "title": "Privileged Access and the Enterprise Access Model",
+          "slug": "privileged-access-and-enterprise-access-model",
+          "topics": [
+            "Enterprise Access Model",
+            "Privileged workstations",
+            "Just-in-time admin",
+            "Protected Users",
+            "Credential Guard"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "lock-down-domain-admins",
+            "title": "Lock Down Domain Admins",
+            "scenario": "The Domain Admins group has 14 members who sign in to workstations; build tiered groups, add them to Protected Users and deny cross-tier logons by Group Policy.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "From tiering to the Enterprise Access Model"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Privileged Access Workstations"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Just-in-time administration"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Protected Users, authentication policies and silos"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Credential Guard and Remote Credential Guard"
+              }
+            ]
+          }
+        },
+        {
+          "number": 64,
           "title": "Endpoint Detection & Response",
           "slug": "endpoint-detection-and-response",
           "topics": [
@@ -5225,7 +5716,54 @@
           }
         },
         {
-          "number": 57,
+          "number": 65,
+          "title": "Identity Threat Detection",
+          "slug": "identity-threat-detection",
+          "topics": [
+            "Defender for Identity",
+            "Identity alerts",
+            "Entra ID Protection",
+            "Sentinel",
+            "Alert tuning"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "triage-a-lateral-movement-alert",
+            "title": "Triage a Lateral Movement Alert",
+            "scenario": "Defender for Identity flagged a service account moving between servers overnight; decide whether it is real and contain it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Defender for Identity sensors on domain controllers"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Reading identity alerts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Entra ID Protection signals"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Sending identity logs to Microsoft Sentinel"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Tuning out false positives"
+              }
+            ]
+          }
+        },
+        {
+          "number": 66,
           "title": "Incident Response",
           "slug": "incident-response",
           "topics": [
@@ -5325,7 +5863,7 @@
           }
         },
         {
-          "number": 58,
+          "number": 67,
           "title": "Compliance Management",
           "slug": "compliance-management",
           "topics": [
@@ -5423,7 +5961,7 @@
       "slug": "cloud-and-hybrid-administration",
       "modules": [
         {
-          "number": 59,
+          "number": 68,
           "title": "Microsoft Azure Fundamentals",
           "slug": "microsoft-azure-fundamentals",
           "topics": [
@@ -5511,7 +6049,7 @@
           }
         },
         {
-          "number": 60,
+          "number": 69,
           "title": "Azure Virtual Machines",
           "slug": "azure-virtual-machines",
           "topics": [
@@ -5599,7 +6137,7 @@
           }
         },
         {
-          "number": 61,
+          "number": 70,
           "title": "Microsoft Entra ID",
           "slug": "microsoft-entra-id",
           "topics": [
@@ -5640,6 +6178,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Sign-in logs"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Break-glass accounts, administrative units and custom roles"
               }
             ],
             "brief": {
@@ -5687,7 +6230,7 @@
           }
         },
         {
-          "number": 62,
+          "number": 71,
           "title": "Hybrid Identity",
           "slug": "hybrid-identity",
           "topics": [
@@ -5775,7 +6318,7 @@
           }
         },
         {
-          "number": 63,
+          "number": 72,
           "title": "Identity Security",
           "slug": "identity-security",
           "topics": [
@@ -5862,7 +6405,54 @@
           }
         },
         {
-          "number": 64,
+          "number": 73,
+          "title": "Hybrid Identity Design and Authentication",
+          "slug": "hybrid-identity-design-and-authentication",
+          "topics": [
+            "PHS vs PTA vs federation",
+            "Seamless SSO",
+            "Windows Hello for Business",
+            "Device join types",
+            "Source of authority"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "move-off-ad-fs",
+            "title": "Move Off AD FS",
+            "scenario": "Migrate sign-in from AD FS to password hash sync with a staged rollout, then decommission the farm.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Choosing between hash sync, pass-through and federation"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Seamless SSO and Entra Kerberos"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Windows Hello for Business with cloud Kerberos trust"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Hybrid joined and Entra joined devices"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Source of authority and group writeback"
+              }
+            ]
+          }
+        },
+        {
+          "number": 74,
           "title": "Microsoft Intune",
           "slug": "microsoft-intune",
           "topics": [
@@ -5902,6 +6492,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Remote device actions"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Endpoint Privilege Management and removing local admin"
               }
             ],
             "brief": {
@@ -5949,7 +6544,7 @@
           }
         },
         {
-          "number": 65,
+          "number": 75,
           "title": "Windows Autopilot",
           "slug": "windows-autopilot",
           "topics": [
@@ -5989,6 +6584,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Troubleshoot provisioning"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Autopilot device preparation vs classic profiles"
               }
             ],
             "brief": {
@@ -6036,7 +6636,7 @@
           }
         },
         {
-          "number": 66,
+          "number": 76,
           "title": "Microsoft 365 Administration",
           "slug": "microsoft-365-administration",
           "topics": [
@@ -6124,7 +6724,7 @@
           }
         },
         {
-          "number": 67,
+          "number": 77,
           "title": "Exchange Online",
           "slug": "exchange-online",
           "topics": [
@@ -6212,7 +6812,7 @@
           }
         },
         {
-          "number": 68,
+          "number": 78,
           "title": "Azure Arc",
           "slug": "azure-arc",
           "topics": [
@@ -6300,7 +6900,7 @@
           }
         },
         {
-          "number": 69,
+          "number": 79,
           "title": "Cloud Backup & Recovery",
           "slug": "cloud-backup-and-recovery",
           "topics": [
@@ -6387,7 +6987,7 @@
           }
         },
         {
-          "number": 70,
+          "number": 80,
           "title": "Modern Update Management",
           "slug": "modern-update-management",
           "topics": [
@@ -6484,7 +7084,7 @@
       "slug": "monitoring-and-advanced-troubleshooting",
       "modules": [
         {
-          "number": 71,
+          "number": 81,
           "title": "Windows Event Logs",
           "slug": "windows-event-logs",
           "topics": [
@@ -6572,7 +7172,7 @@
           }
         },
         {
-          "number": 72,
+          "number": 82,
           "title": "Performance Monitoring",
           "slug": "performance-monitoring",
           "topics": [
@@ -6661,7 +7261,7 @@
           }
         },
         {
-          "number": 73,
+          "number": 83,
           "title": "Sysinternals Suite",
           "slug": "sysinternals-suite",
           "topics": [
@@ -6752,7 +7352,7 @@
           }
         },
         {
-          "number": 74,
+          "number": 84,
           "title": "Enterprise Monitoring",
           "slug": "enterprise-monitoring",
           "topics": [
@@ -6845,7 +7445,7 @@
           }
         },
         {
-          "number": 75,
+          "number": 85,
           "title": "Centralized Logging",
           "slug": "centralized-logging",
           "topics": [
@@ -6939,7 +7539,7 @@
           }
         },
         {
-          "number": 76,
+          "number": 86,
           "title": "Boot & Startup Troubleshooting",
           "slug": "boot-and-startup-troubleshooting",
           "topics": [
@@ -7028,7 +7628,7 @@
           }
         },
         {
-          "number": 77,
+          "number": 87,
           "title": "System Corruption & Crashes",
           "slug": "system-corruption-and-crashes",
           "topics": [
@@ -7119,7 +7719,7 @@
           }
         },
         {
-          "number": 78,
+          "number": 88,
           "title": "Network Troubleshooting",
           "slug": "advanced-network-troubleshooting",
           "topics": [
@@ -7209,7 +7809,7 @@
           }
         },
         {
-          "number": 79,
+          "number": 89,
           "title": "Active Directory Troubleshooting",
           "slug": "active-directory-troubleshooting",
           "topics": [
@@ -7298,7 +7898,7 @@
           }
         },
         {
-          "number": 80,
+          "number": 90,
           "title": "Group Policy Troubleshooting",
           "slug": "group-policy-troubleshooting",
           "topics": [
@@ -7388,7 +7988,7 @@
           }
         },
         {
-          "number": 81,
+          "number": 91,
           "title": "Storage Troubleshooting",
           "slug": "storage-troubleshooting",
           "topics": [
@@ -7478,7 +8078,7 @@
           }
         },
         {
-          "number": 82,
+          "number": 92,
           "title": "Application Troubleshooting",
           "slug": "application-troubleshooting",
           "topics": [
@@ -7569,7 +8169,7 @@
           }
         },
         {
-          "number": 83,
+          "number": 93,
           "title": "Enterprise Troubleshooting",
           "slug": "enterprise-troubleshooting",
           "topics": [
@@ -7609,6 +8209,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Postmortems"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Troubleshooting methodology drills"
               }
             ],
             "brief": {
@@ -7668,7 +8273,7 @@
       "slug": "professional-it-operations",
       "modules": [
         {
-          "number": 84,
+          "number": 94,
           "title": "IT Service Management",
           "slug": "it-service-management",
           "topics": [
@@ -7761,7 +8366,54 @@
           }
         },
         {
-          "number": 85,
+          "number": 95,
+          "title": "Leading Incidents and On-Call",
+          "slug": "leading-incidents-and-on-call",
+          "topics": [
+            "Incident commander",
+            "Leadership updates",
+            "Severity and escalation",
+            "Blameless postmortems",
+            "On-call hygiene"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "run-the-bridge-for-a-site-wide-outage",
+            "title": "Run the Bridge for a Site-Wide Outage",
+            "scenario": "A DNS failure took down sign-ins at three sites; act as incident commander, assign roles, send updates and write the postmortem.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The incident commander role and bridge call roles"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Status updates to leadership"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Severity levels and escalation"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Running blameless postmortems"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "On-call hygiene and runbook ownership"
+              }
+            ]
+          }
+        },
+        {
+          "number": 96,
           "title": "Change Management",
           "slug": "change-management",
           "topics": [
@@ -7803,6 +8455,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Rollback plans"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Emergency changes and zero-day patching"
               }
             ],
             "brief": {
@@ -7851,7 +8508,7 @@
           }
         },
         {
-          "number": 86,
+          "number": 97,
           "title": "Asset Management",
           "slug": "asset-management",
           "topics": [
@@ -7940,7 +8597,7 @@
           }
         },
         {
-          "number": 87,
+          "number": 98,
           "title": "Technical Documentation",
           "slug": "technical-documentation",
           "topics": [
@@ -8030,7 +8687,7 @@
           }
         },
         {
-          "number": 88,
+          "number": 99,
           "title": "Infrastructure Automation",
           "slug": "infrastructure-automation",
           "topics": [
@@ -8120,7 +8777,7 @@
           }
         },
         {
-          "number": 89,
+          "number": 100,
           "title": "Enterprise Migrations",
           "slug": "enterprise-migrations",
           "topics": [
@@ -8160,6 +8817,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Cutover and rollback"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Domain consolidation and tenant-to-tenant moves"
               }
             ],
             "brief": {
@@ -8209,7 +8871,7 @@
           }
         },
         {
-          "number": 90,
+          "number": 101,
           "title": "Infrastructure Design",
           "slug": "infrastructure-design",
           "topics": [
