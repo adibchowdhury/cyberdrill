@@ -55,6 +55,8 @@ O IA  10.1.1.0/24 [110/20] via 10.0.0.1, 00:03:12, GigabitEthernet0/0
 
 The LSDB is built from LSAs, and each type has a different job and a different reach. Reading the database is a core troubleshooting skill.
 
+{{visual:ospf-lsa-types-areas}}
+
 ### Key ideas
 - **Type 1, router LSA**: every router creates one for each area it is in. It lists the router's links and their costs. It stays inside its area.
 - **Type 2, network LSA**: created by the designated router on a broadcast network. It lists the routers attached to that segment. It stays inside its area.
