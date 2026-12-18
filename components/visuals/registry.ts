@@ -49,6 +49,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "tcp-handshake": load(() => import("./tcp-handshake").then((mod) => mod.TcpHandshake)),
   "tcp-vs-udp": load(() => import("./tcp-vs-udp").then((mod) => mod.TcpVsUdp)),
   "sockets-connections": load(() => import("./sockets-connections").then((mod) => mod.SocketsConnections)),
+  "vlan-tagging": load(() => import("./vlan-tagging").then((mod) => mod.VlanTagging)),
   "traceroute-ttl": load(() => import("./traceroute-ttl").then((mod) => mod.TracerouteTtl)),
   "ipv6-shortener": load(() => import("./ipv6-shortener").then((mod) => mod.Ipv6Shortener)),
   "ipv6-address-types": load(() => import("./ipv6-address-types").then((mod) => mod.Ipv6AddressTypes)),
