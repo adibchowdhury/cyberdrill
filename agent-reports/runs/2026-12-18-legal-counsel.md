@@ -72,3 +72,11 @@ finished: 2026-12-18T09:45:32Z
 started: 2026-12-18T10:39:01Z
 finished: 2026-12-18T10:42:08Z
 - Sprint L-M76 (Linux module 76 lessons): https://github.com/adibchowdhury/cyberdrill/pull/919
+
+# [legal-counsel] 2026-12-18 did work
+started: 2026-12-18T11:37:58Z
+finished: 2026-12-18T11:45:54Z
+- L-D01 boot stages diagram, Linux module 24: https://github.com/adibchowdhury/cyberdrill/pull/944
+- L-D03 systemd ordering diagram, Linux module 16: https://github.com/adibchowdhury/cyberdrill/pull/945
+- L-D05 RAID mirror rebuild diagram, Linux module 22: branch agent/legal-counsel/sprint-L-D05
+- No browser check possible (lessons need sign-in); CI e2e is the first layout check.
