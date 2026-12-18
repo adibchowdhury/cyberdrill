@@ -275,3 +275,93 @@ ls /data/lost+found
 - **xfs_repair**: the XFS checker and repair tool.
 - **lost+found**: a directory that holds recovered file fragments.
 - **Journal replay**: applying a filesystem's log after a crash.
+
+## Lesson 6: Mount options that matter and systemd mount units
+
+A mount is more than "put this device here". The options decide what the filesystem allows, how it behaves on errors and how fast it is. On a systemd system every mount is also a unit you can inspect and control.
+
+### Key ideas
+- Mount options go in the fourth field of `/etc/fstab` or after `-o` on the command line, separated by commas with no spaces.
+- `defaults` means `rw,suid,dev,exec,auto,nouser,async`. Anything you add after it overrides one of those.
+- `ro` mounts read-only. `noexec` stops programs on that filesystem from running. `nosuid` ignores setuid and setgid bits. `nodev` ignores device files. Together, `noexec,nosuid,nodev` are common hardening for `/tmp`, `/var/tmp` and shared data disks.
+- `noatime` stops the kernel updating the last-access time on every read. The default `relatime` already updates it only occasionally, so `noatime` is a small gain, not a requirement.
+- `nofail` lets the boot continue if the device is missing. Without it, a missing disk drops the server into emergency mode. Use it for data disks that are not needed to boot, never for `/`.
+- `x-systemd.device-timeout=` changes how long systemd waits for the device. `_netdev` marks a network filesystem so it is mounted after the network is up.
+- `mount -o remount,ro /data` changes the options of a filesystem that is already mounted, with no unmount. It is the safe way to stop writes quickly.
+- `findmnt` shows the mounted tree with each option. `findmnt --verify` checks `/etc/fstab` for mistakes before you reboot.
+- systemd turns every `/etc/fstab` line into a mount unit at boot. The unit name is the mount path with slashes replaced by dashes: `/data` becomes `data.mount`, and `/var/lib/app` becomes `var-lib-app.mount`.
+- You can write a `.mount` unit by hand in `/etc/systemd/system/`. Its file name must match its `Where=` path. `/etc/fstab` is simpler for most servers, so hand-written units are for cases that need systemd features such as dependencies.
+- An `.automount` unit mounts the filesystem on first access and can unmount it after an idle time. It suits rarely used network shares.
+
+### In practice
+- See the options of a mount:
+
+```bash
+findmnt /data
+findmnt -o TARGET,SOURCE,FSTYPE,OPTIONS /data
+```
+
+- An `/etc/fstab` line for a data disk that must not block the boot, and cannot run programs:
+
+```text
+UUID=3f1c2d9e-0000-4a5b-8c7d-1234567890ab  /data  xfs  defaults,nofail,noexec,nosuid,nodev  0  2
+```
+
+- Test it before rebooting, then reload systemd so it re-reads the file:
+
+```bash
+sudo findmnt --verify
+sudo mount -a
+sudo systemctl daemon-reload
+```
+
+- Make a mounted filesystem read-only, then writable again:
+
+```bash
+sudo mount -o remount,ro /data
+sudo mount -o remount,rw /data
+```
+
+- Inspect the mount unit systemd made from fstab:
+
+```bash
+systemctl status data.mount
+systemctl list-units --type=mount
+```
+
+- A minimal hand-written unit, saved as `/etc/systemd/system/data.mount`:
+
+```ini
+[Unit]
+Description=Application data disk
+
+[Mount]
+What=/dev/disk/by-uuid/3f1c2d9e-0000-4a5b-8c7d-1234567890ab
+Where=/data
+Type=xfs
+Options=defaults,nofail
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now data.mount
+```
+
+### Common mistakes
+- Leaving `nofail` off a non-essential data disk, so one missing disk stops the whole server booting.
+- Adding `nofail` to the root filesystem or to `/var`, hiding a real failure.
+- Putting spaces after the commas in the options field.
+- Naming a `.mount` file something other than the escaped mount path, so systemd refuses it.
+- Editing `/etc/fstab` and forgetting `systemctl daemon-reload`, so systemd keeps using its old generated units.
+- Treating `noexec` as a complete security control. It blocks direct execution but does not stop every way of running code, so it is one layer among several.
+
+### Key terms
+- **Mount option**: a setting that changes how a filesystem is mounted, such as `ro` or `noexec`.
+- **`defaults`**: the standard bundle of options used when you do not choose any.
+- **`nofail`**: an option that lets boot continue when the device is missing.
+- **`remount`**: changing the options of a filesystem that is already mounted.
+- **Mount unit**: a systemd unit, named from the path, that mounts one filesystem.
+- **Automount unit**: a unit that mounts a filesystem the first time something uses it.
