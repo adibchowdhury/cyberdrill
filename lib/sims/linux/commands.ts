@@ -1,14 +1,21 @@
-import { BOOT, CLOCK, baseName, blockedAt, canRead, canWriteDir, children, inodeOf, linkCount, lookup, modeString, newEntry, normalize, parentOf, permits, readFile, resolve, size, stickyBlocks } from "./fs";
+import { BOOT, CLOCK, baseName, blockedAt, canRead, canWriteDir, children, inodeOf, linkCount, lookup, hasExtendedAcl, modeString, newEntry, normalize, parentOf, permits, readFile, resolve, size, stickyBlocks } from "./fs";
 import { cp, diff, mv, rmdir } from "./files";
+import { runDu, runJournalctl, runLogger, runLogrotate, runTruncate } from "./logs";
 import { cut, grep, sort, tee, uniq, wc } from "./text";
-import { maySudo, readDb, runChage, runGetent, runGpasswd, runGroupadd, runGroupdel, runGroups, runId, runPasswd, runUseradd, runUserdel, runUsermod, unreadable } from "./accounts";
+import { PROC_COMMANDS, loadAverage, runProcCommand } from "./procs";
+import { runChage, runGetent, runGpasswd, runGroupadd, runGroupdel, runGroups, runId, runPasswd, runUseradd, runUserdel, runUsermod, unreadable } from "./accounts";
+import { leaveShell, runSu, runSudo, runVisudo } from "./admin";
+import { openEditor } from "./editor";
+import { runSystemctl, runSystemdAnalyze } from "./systemd";
 import { runApropos, runMan, runWhatis } from "./manual";
 import { runApt, runAptCache, runAptMark, runDpkg, runDpkgQuery } from "./packages";
-import { idOf, runChgrp, runChmod, runChown, runGetfacl, runNamei, runStat, runUmask } from "./perms";
+import { runGetfacl, runSetfacl } from "./acl";
+import { idOf, runChgrp, runChmod, runChown, runNamei, runStat, runUmask } from "./perms";
+import { runAt, runAtq, runAtrm, runCrontab, runDf } from "./schedule";
 import type { FsNode, MachineState } from "./types";
 
 export type Result = { out: string; err: string; code: number };
-export type Ctx = { state: MachineState; stdin: string | null; /** True when stdout is a pipe or file, not the terminal. */ piped?: boolean; runChild: (state: MachineState, line: string) => Result };
+export type Ctx = { state: MachineState; stdin: string | null; /** True when stdout is a pipe or file, not the terminal. */ piped?: boolean; runChild: (state: MachineState, line: string, stdin?: string | null) => Result };
 
 export const ok = (out = ""): Result => ({ out, err: "", code: 0 });
 export const fail = (err: string, code = 1): Result => ({ out: "", err, code });
@@ -17,18 +24,22 @@ export const KERNEL = "6.8.0-45-generic";
 const KERNEL_VERSION = "#45-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug 30 12:02:04 UTC 2024";
 const SEARCH_DIR = "/usr/bin";
 
-export const BUILTINS = ["umask", "cd", "pwd", "echo", "type", "export", "alias", "history", "command", "true", "false", "exit", "unalias", "source", "clear"];
+export const BUILTINS = ["umask", "cd", "pwd", "echo", "type", "export", "alias", "history", "command", "true", "false", "exit", "unalias", "source", "clear", "kill", "jobs", "fg", "bg", "disown"];
 export const PROGRAMS = [
   "ls", "cat", "whoami", "id", "hostname", "hostnamectl", "date", "uname", "uptime", "who", "nproc", "which", "printenv", "env",
   "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "whatis", "apropos", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis", "nano", "vim", "vi", "view", "sort", "uniq", "cut", "tee",
-  "sudo", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
+  "sudo", "su", "systemctl", "systemd-analyze", "journalctl", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl", "setfacl",
   "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
+  "ps", "top", "pgrep", "pkill", "killall", "kill", "nice", "renice", "sleep", "nohup", "ionice",
+  "logger", "du", "truncate",
+  "crontab", "at", "atq", "atrm", "df",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate"];
 
 export function findProgram(state: MachineState, name: string) {
-  const dirs = (state.vars.PATH?.value ?? "").split(":");
+  // With no PATH set, programs are found in the places cron looks.
+  const dirs = (state.vars.PATH?.value ?? "/usr/bin:/bin").split(":");
   if (SBIN_PROGRAMS.includes(name)) return dirs.includes("/usr/sbin") ? `/usr/sbin/${name}` : null;
   if (!PROGRAMS.includes(name)) return null;
   for (const dir of dirs) {
@@ -115,7 +126,7 @@ export function runUname(state: MachineState, args: string[]): Result {
   return ok(`${parts.length ? parts.join(" ") : "Linux"}\n`);
 }
 
-function uptime(args: string[]): Result {
+function uptime(state: MachineState, args: string[]): Result {
   const { flags } = parse(args);
   const bad = badFlag("uptime", flags, ["p", "pretty", "s", "since"]);
   if (bad) return bad;
@@ -130,7 +141,7 @@ function uptime(args: string[]): Result {
   }
   const clock = " 08:30:00";
   const up = `${days} day${days === 1 ? "" : "s"}, ${pad(String(hours), 2)}:${String(mins).padStart(2, "0")}`;
-  return ok(`${clock} up ${up},  1 user,  load average: 0.08, 0.03, 0.01\n`);
+  return ok(`${clock} up ${up},  1 user,  ${loadAverage(state)}\n`);
 }
 
 function hostnamectl(state: MachineState): Result {
@@ -150,39 +161,6 @@ function hostnamectl(state: MachineState): Result {
   return ok(rows.map(([k, v]) => `${k}: ${v}`).join("\n") + "\n");
 }
 
-/** sudo [-u USER] COMMAND: runs one command as root (or as USER) for members of the sudo group. The password prompt is not simulated. */
-function sudo(ctx: Ctx, args: string[]): Result {
-  const { state } = ctx;
-  if (!args.length) return fail("usage: sudo [-h | -K | -k | -V]\nusage: sudo COMMAND [ARG ...]\n", 1);
-  let target = "root";
-  let words = args;
-  if (words[0] === "-u" || words[0] === "--user") {
-    if (words.length < 2) return fail("sudo: option requires an argument -- 'u'\nusage: sudo [-h | -K | -k | -V]\n", 1);
-    target = words[1];
-    words = words.slice(2);
-  } else if (words[0].startsWith("--user=")) {
-    target = words[0].slice("--user=".length);
-    words = words.slice(1);
-  } else if (words[0].startsWith("-")) return fail(`sudo: unsupported option '${words[0]}' in this simulator\n`, 1);
-  if (!maySudo(state)) return fail(`${state.user} is not in the sudoers file.\n`, 1);
-  const account = readDb(state).passwd.find((u) => u.name === target);
-  if (!account) return fail(`sudo: unknown user ${target}\nsudo: error initializing audit plugin sudoers_audit\n`, 1);
-  if (!words.length) return fail("usage: sudo [-h | -K | -k | -V]\nusage: sudo COMMAND [ARG ...]\n", 1);
-  const [cmd, ...rest] = words;
-  if (!findProgram(state, cmd) && !["echo", "pwd", "true", "false"].includes(cmd)) return fail(`sudo: ${cmd}: command not found\n`, 1);
-  const quote = (word: string) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`);
-  const before = state.user;
-  const home = state.vars.HOME;
-  state.user = target;
-  state.vars.HOME = { value: account.home, exported: home?.exported ?? true };
-  try {
-    return ctx.runChild(state, [cmd, ...rest].map(quote).join(" "));
-  } finally {
-    state.user = before;
-    if (home) state.vars.HOME = home;
-  }
-}
-
 function humanSize(bytes: number) {
   if (bytes < 1024) return String(bytes);
   const units = ["K", "M", "G"];
@@ -196,7 +174,7 @@ function humanSize(bytes: number) {
   return `${rounded >= 10 ? Math.ceil(value) : rounded.toFixed(1)}${units[unit]}`;
 }
 
-type LsOptions = { long: boolean; classify: boolean; human: boolean; inode: boolean; numeric: boolean };
+type LsOptions = { long: boolean; classify: boolean; human: boolean; inode: boolean; numeric: boolean; /** Some line in this listing has an ACL, so every line leaves room for the + column. */ aclColumn?: boolean };
 
 function lsLine(state: MachineState, path: string, node: FsNode, name: string, opts: LsOptions) {
   let label = name;
@@ -215,22 +193,23 @@ function lsLine(state: MachineState, path: string, node: FsNode, name: string, o
   const shown = opts.human ? humanSize(bytes) : String(bytes);
   const owner = opts.numeric ? String(idOf(state, "user", node.owner)) : node.owner;
   const group = opts.numeric ? String(idOf(state, "group", node.group)) : node.group;
-  return `${prefix}${modeString(node)} ${linkCount(state, path, node)} ${owner.padEnd(7)} ${group.padEnd(7)} ${pad(shown, 5)} ${when} ${label}${arrow}`;
+  return `${prefix}${modeString(node)}${hasExtendedAcl(node) ? "+" : opts.aclColumn ? " " : ""} ${linkCount(state, path, node)} ${owner.padEnd(7)} ${group.padEnd(7)} ${pad(shown, 5)} ${when} ${label}${arrow}`;
 }
 
 function ls(state: MachineState, args: string[], piped = false): Result {
   const { flags, operands } = parse(args);
-  const bad = badFlag("ls", flags, ["l", "a", "all", "F", "C", "1", "h", "human-readable", "color", "d", "A", "R", "recursive", "i", "inode", "t", "n", "numeric-uid-gid"]);
+  const bad = badFlag("ls", flags, ["l", "a", "all", "F", "C", "1", "h", "human-readable", "color", "d", "A", "R", "recursive", "i", "inode", "t", "n", "numeric-uid-gid", "S"]);
   if (bad) return bad;
   const numeric = flags.has("n") || flags.has("numeric-uid-gid");
   const long = flags.has("l") || numeric;
   const dots = flags.has("a") || flags.has("all");
   const all = dots || flags.has("A");
-  const opts: LsOptions = { long, classify: flags.has("F"), human: flags.has("h") || flags.has("human-readable"), inode: flags.has("i") || flags.has("inode"), numeric };
+  const baseOpts: LsOptions = { long, classify: flags.has("F"), human: flags.has("h") || flags.has("human-readable"), inode: flags.has("i") || flags.has("inode"), numeric };
   const recursive = flags.has("R") || flags.has("recursive");
   const oneLine = long || flags.has("1") || piped;
   // ls sorts its operands too, in the same order it sorts names.
   const targets = operands.length ? [...operands].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) : ["."];
+  const fileOpts: LsOptions = { ...baseOpts, aclColumn: operands.some((name) => { const node = state.nodes[resolve(state, name)]; return !!node && hasExtendedAcl(node); }) };
   let out = "";
   let err = "";
   let code = 0;
@@ -244,6 +223,8 @@ function ls(state: MachineState, args: string[], piped = false): Result {
     if (header) out += `${display}:\n`;
     const names = children(state, dirPath).map((p) => ({ path: p, name: baseName(p) }));
     const shown = names.filter((entry) => all || !entry.name.startsWith("."));
+    if (flags.has("S")) shown.sort((a, b) => size(state.nodes[b.path]) - size(state.nodes[a.path]));
+    const opts: LsOptions = { ...baseOpts, aclColumn: shown.some((entry) => hasExtendedAcl(state.nodes[entry.path])) || (dots && (hasExtendedAcl(dirNode) || hasExtendedAcl(state.nodes[parentOf(dirPath)] ?? dirNode))) };
     // Without execute permission on the directory, ls can list the names but cannot read each entry's details.
     const noDetails = long && !permits(state, dirNode, 1);
     const rows = shown.map((entry) => {
@@ -287,9 +268,9 @@ function ls(state: MachineState, args: string[], piped = false): Result {
     // A symbolic link to a directory is listed as a link in long format, unless the name ends in a slash.
     const followLink = raw.type === "link" && found.node.type === "dir" && (!long || target.endsWith("/"));
     if (flags.has("d") || (raw.type !== "dir" && !followLink && found.node.type !== "dir") || (raw.type === "link" && found.node.type === "dir" && !followLink)) {
-      files.push(lsLine(state, path, raw, target, opts));
+      files.push(lsLine(state, path, raw, target, fileOpts));
     } else if (found.node.type === "dir") dirs.push({ target, path: found.path, node: found.node });
-    else files.push(lsLine(state, path, raw, target, opts));
+    else files.push(lsLine(state, path, raw, target, fileOpts));
   }
   if (files.length) out += files.join(oneLine ? "\n" : "  ") + "\n";
   dirs.forEach((dir, index) => {
@@ -388,7 +369,7 @@ function make(state: MachineState, cmd: "mkdir" | "touch", args: string[]): Resu
       }
       {
         const entry = newEntry(state, state.nodes[parentOf(path)], "other");
-        state.nodes[path] = { type: "file", owner: entry.owner, group: entry.group, mode: 0o644, mtime: now, content: "" };
+        state.nodes[path] = { type: "file", owner: entry.owner, group: entry.group, mode: entry.mode, mtime: now, content: "", ...(entry.acl ? { acl: entry.acl } : {}) };
       }
       continue;
     }
@@ -418,7 +399,7 @@ function make(state: MachineState, cmd: "mkdir" | "touch", args: string[]): Resu
     }
     chain.forEach((dir, index) => {
       const entry = newEntry(state, state.nodes[parentOf(dir)], "dir");
-      state.nodes[dir] = { type: "dir", owner: entry.owner, group: entry.group, mode: 0o755 | entry.extra, mtime: now };
+      state.nodes[dir] = { type: "dir", owner: entry.owner, group: entry.group, mode: entry.mode, mtime: now, ...(entry.acl ? { acl: entry.acl } : {}) };
       if (flags.has("v") || flags.has("verbose")) out += `mkdir: created directory '${shownNames[index]}'\n`;
     });
   }
@@ -438,6 +419,7 @@ export function writeFile(state: MachineState, name: string, text: string, appen
   if (node && node.type === "file") {
     if (!permits(state, node, 2)) return `bash: ${name}: Permission denied\n`;
     node.content = append ? node.content + text : text;
+    if (!append) delete node.bulk;
     node.mtime = CLOCK.toISOString();
     // Hard links are names for one file: every name sees the new data.
     if (node.inode !== undefined) {
@@ -452,7 +434,7 @@ export function writeFile(state: MachineState, name: string, text: string, appen
     const dir = state.nodes[parentOf(target)];
     if (!dir || !canWriteDir(state, dir)) return `bash: ${name}: Permission denied\n`;
     const entry = newEntry(state, dir, "other");
-    state.nodes[target] = { type: "file", owner: entry.owner, group: entry.group, mode: 0o644, mtime: CLOCK.toISOString(), content: text };
+    state.nodes[target] = { type: "file", owner: entry.owner, group: entry.group, mode: entry.mode, mtime: CLOCK.toISOString(), content: text, ...(entry.acl ? { acl: entry.acl } : {}) };
   }
   return null;
 }
@@ -655,6 +637,16 @@ export function runFind(state: MachineState, args: string[]): Result {
   return findWith({ state, stdin: null, runChild: () => fail("find: -exec is not available here\n") }, args);
 }
 
+/** One line of find -ls: inode, size in 1K blocks, mode, links, owner, group, size, date and name. */
+function findLs(state: MachineState, path: string, node: FsNode, display: string) {
+  const when = new Date(node.mtime);
+  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][when.getUTCMonth()];
+  const stamp = `${month} ${pad(String(when.getUTCDate()), 2)} ${String(when.getUTCHours()).padStart(2, "0")}:${String(when.getUTCMinutes()).padStart(2, "0")}`;
+  const blocks = node.type === "link" ? 0 : Math.ceil(size(node) / 4096) * 4;
+  const arrow = node.type === "link" ? ` -> ${node.target}` : "";
+  return `${pad(String(inodeOf(path, node)), 8)} ${pad(String(blocks), 6)} ${modeString(node)}${hasExtendedAcl(node) ? "+" : " "}${pad(String(linkCount(state, path, node)), 2)} ${node.owner.padEnd(8)} ${node.group.padEnd(8)} ${pad(String(size(node)), 8)} ${stamp} ${display}${arrow}`;
+}
+
 function findWith(ctx: Ctx, args: string[]): Result {
   const { state } = ctx;
   const execs: { words: string[]; batch: boolean }[] = [];
@@ -665,8 +657,10 @@ function findWith(ctx: Ctx, args: string[]): Result {
   const tests: ((path: string, node: FsNode, depth: number) => boolean)[] = [];
   let maxDepth = Number.POSITIVE_INFINITY;
   let minDepth = 0;
+  let lister = false;
   const needs = (name: string): string | null => (args[index + 1] === undefined ? `find: missing argument to \`${name}'\n` : null);
   let negate = false;
+  let deleting = false;
   while (index < args.length) {
     const arg = args[index];
     const missing = needs(arg);
@@ -767,6 +761,12 @@ function findWith(ctx: Ctx, args: string[]): Result {
         break;
       }
       case "-print":
+      case "-xdev":
+      case "-mount":
+        index += 1;
+        break;
+      case "-ls":
+        lister = true;
         index += 1;
         break;
       case "-exec": {
@@ -780,6 +780,9 @@ function findWith(ctx: Ctx, args: string[]): Result {
         break;
       }
       case "-delete":
+        deleting = true;
+        index += 1;
+        break;
       case "-ok":
         return fail(`find: the ${arg} action is not available in this simulator\n`);
       default:
@@ -794,11 +797,14 @@ function findWith(ctx: Ctx, args: string[]): Result {
   let out = "";
   let err = "";
   const matched: string[] = [];
+  const doomed: [string, string][] = [];
   const walk = (display: string, path: string, depth: number) => {
     const node = state.nodes[path];
     if (!node) return;
     if (depth >= minDepth && tests.every((test) => test(path, node, depth))) {
-      if (execs.length) matched.push(display);
+      if (deleting) doomed.push([display, path]);
+      else if (execs.length) matched.push(display);
+      else if (lister) out += `${findLs(state, path, node, display)}\n`;
       else out += `${display}\n`;
     }
     if (node.type !== "dir" || depth >= maxDepth) return;
@@ -814,6 +820,20 @@ function findWith(ctx: Ctx, args: string[]): Result {
     else walk(start, path, 0);
   }
   let code = err ? 1 : 0;
+  // -delete works from the deepest entry up, so a directory goes after what it holds.
+  for (const [display, path] of doomed.reverse()) {
+    const node = state.nodes[path];
+    const parent = state.nodes[parentOf(path)];
+    if (!node) continue;
+    if (node.type === "dir" && children(state, path).length) err += `find: cannot delete ‘${display}’: Directory not empty\n`;
+    else if (blockedAt(state, path) || (parent && !canWriteDir(state, parent))) err += `find: cannot delete ‘${display}’: Permission denied\n`;
+    else if (stickyBlocks(state, parent, node)) err += `find: cannot delete ‘${display}’: Operation not permitted\n`;
+    else {
+      delete state.nodes[path];
+      continue;
+    }
+    code = 1;
+  }
   const quote = (word: string) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`);
   for (const exec of execs) {
     const runs = exec.batch ? (matched.length ? [matched] : []) : matched.map((one) => [one]);
@@ -871,6 +891,36 @@ function tree(state: MachineState, args: string[]): Result {
   return { out: `${out}\n${summary}\n`, err, code: err ? 2 : 0 };
 }
 
+/** env [-i] [NAME=value ...] [command]: runs a command in a changed environment, or prints the environment. */
+function runEnv(ctx: Ctx, args: string[]): Result {
+  const { state } = ctx;
+  let clean = false;
+  let index = 0;
+  for (; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === "-i" || arg === "--ignore-environment" || arg === "-") clean = true;
+    else if (arg === "--") {
+      index += 1;
+      break;
+    } else if (arg.startsWith("-") && arg.length > 1) return fail(`env: invalid option -- '${arg.replace(/^-+/, "")}'\nTry 'env --help' for more information.\n`, 125);
+    else break;
+  }
+  const vars: Record<string, { value: string; exported: boolean }> = clean ? {} : Object.fromEntries(Object.entries(state.vars).filter(([, v]) => v.exported));
+  for (; index < args.length; index += 1) {
+    const at = args[index].indexOf("=");
+    if (at <= 0) break;
+    vars[args[index].slice(0, at)] = { value: args[index].slice(at + 1), exported: true };
+  }
+  const rest = args.slice(index);
+  if (!rest.length) return ok(Object.entries(vars).map(([k, v]) => `${k}=${v.value}`).join("\n") + (Object.keys(vars).length ? "\n" : ""));
+  const quote = (word: string) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`);
+  const child: MachineState = JSON.parse(JSON.stringify(state));
+  child.vars = vars;
+  child.aliases = {};
+  const result = ctx.runChild(child, rest.map(quote).join(" "));
+  return result.code === 127 && result.err.includes("command not found") ? { ...result, err: `env: '${rest[0]}': No such file or directory\n`, code: 127 } : result;
+}
+
 export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Result | null {
   const { state, stdin } = ctx;
   switch (name) {
@@ -916,10 +966,16 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return runNamei(state, args);
     case "getfacl":
       return runGetfacl(state, args);
+    case "setfacl":
+      return runSetfacl(state, args);
     case "umask":
-      return runUmask(args);
+      return runUmask(state, args);
+    case "systemctl":
+      return runSystemctl(state, args);
+    case "systemd-analyze":
+      return runSystemdAnalyze(state, args);
     case "sudo":
-      return sudo(ctx, args);
+      return runSudo(ctx, args);
     case "apt":
     case "apt-get":
       return runApt(state, args, name);
@@ -931,6 +987,20 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return runDpkg(state, args);
     case "dpkg-query":
       return runDpkgQuery(state, args);
+    case "journalctl":
+      return runJournalctl(state, args);
+    case "logger":
+      return runLogger(state, args);
+    case "du":
+      return runDu(state, args);
+    case "truncate":
+      return runTruncate(state, args);
+    case "logrotate":
+      return runLogrotate(state, args);
+    case "su":
+      return runSu(ctx, args);
+    case "visudo":
+      return runVisudo(ctx, args, openEditor);
     case "hostname":
       return ok(`${state.hostname}\n`);
     case "hostnamectl":
@@ -945,7 +1015,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "uname":
       return runUname(state, args);
     case "uptime":
-      return uptime(args);
+      return uptime(state, args);
     case "who":
       return ok("student  pts/0        2026-12-16 08:02 (192.0.2.50)\n");
     case "nproc":
@@ -1042,7 +1112,17 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return hit?.exported ? ok(`${hit.value}\n`) : { out: "", err: "", code: 1 };
     }
     case "env":
-      return ok(Object.entries(state.vars).filter(([, v]) => v.exported).map(([k, v]) => `${k}=${v.value}`).join("\n") + "\n");
+      return runEnv(ctx, args);
+    case "crontab":
+      return runCrontab(state, args);
+    case "at":
+      return runAt(state, args, stdin);
+    case "atq":
+      return runAtq(state, args);
+    case "atrm":
+      return runAtrm(state, args);
+    case "df":
+      return runDf(state, args);
     case "type": {
       let out = "";
       let code = 0;
@@ -1121,6 +1201,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "source":
       return args[0] ? ok() : fail("bash: source: filename argument required\n", 2);
     case "exit":
+      leaveShell(state);
       return ok("logout\n");
     case "bash":
     case "sh": {
@@ -1129,9 +1210,10 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       const child: MachineState = JSON.parse(JSON.stringify(state));
       child.vars = Object.fromEntries(Object.entries(state.vars).filter(([, v]) => v.exported));
       child.aliases = {};
+      if (name === "sh") child.shellName = "sh";
       return ctx.runChild(child, args[at + 1]);
     }
     default:
-      return null;
+      return PROC_COMMANDS.includes(name) ? runProcCommand(ctx, name, args) : null;
   }
 }
