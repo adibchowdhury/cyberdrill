@@ -83,7 +83,7 @@ Settings are applied at scale with policy, and **audit policy** decides what get
 - **Advanced audit policy** has subcategories such as Logon, Account Lockout, Process Creation and Security Group Management. Turn on success and failure for the ones your baseline names.
 - **Process creation** events (Event ID 4688) are far more useful when command-line logging is also enabled. Logon events are 4624 (success) and 4625 (failure).
 - **Security options** include disabling old protocols such as SMBv1 and restricting anonymous access.
-- Choose log sizes so the Security log does not overwrite itself in hours, and forward important events to a central place (module 28 onward covers logging).
+- Choose log sizes so the Security log does not overwrite itself in hours, and forward important events to a central place (module 30 onward covers logging).
 
 ### In practice
 Check and set audit policy from an elevated prompt, and check what a GPO applied:
