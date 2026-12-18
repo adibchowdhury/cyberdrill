@@ -157,6 +157,8 @@ sudo nft add rule inet filter forward iifname "dmz0" oifname "lan0" log drop
 
 Zero trust is a way of designing access, not a product. It responds to the fact that the network location of a device no longer proves it is safe.
 
+{{visual:ztna-access-decision}}
+
 ### Key ideas
 - The core idea, described in **NIST SP 800-207**, is "never trust, always verify": no user or device is trusted just because it is on the internal network.
 - Every request to a resource is **authenticated and authorised** using identity, device health, location and the sensitivity of the resource, as close to the resource as possible.
