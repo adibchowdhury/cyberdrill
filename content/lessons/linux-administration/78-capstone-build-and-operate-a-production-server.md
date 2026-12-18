@@ -269,3 +269,77 @@ crontab -l; systemctl list-timers --no-pager
 - **Exam objectives**: the published list of skills a certification tests.
 - **Evidence**: output, reports and test results that show a requirement was met.
 - **Support transition**: the point where responsibility for a system passes to the support team.
+
+## Lesson 6: A live game day: resolve an injected failure and write it up
+
+Building a server is half the job. The other half is fixing it when it breaks, calmly, and leaving a record. A game day is a planned exercise where someone breaks a system on purpose so the team can practise.
+
+### Key ideas
+- Run a game day only on a lab or a staging copy. Agree the **scope** (which server, which failures are allowed), a **time box** and a **stop signal** that ends the exercise, before anything is broken.
+- There are three roles. The **facilitator** injects the failure and answers questions. The **responder** diagnoses and fixes it. The **scribe** writes down what happens, with times.
+- Responders use a fixed order: confirm the symptom, check the recent change, look at the logs, form one hypothesis, change one thing, check again. Write down each step as you go.
+- **Restore service first, find the root cause second.** A temporary fix is fine if you say so and note the follow-up.
+- Common injected failures: a service stopped or disabled, a typo in a configuration file, a full disk or no free inodes, a changed file permission or SELinux or AppArmor denial, a firewall rule that blocks a port, and a full or missing mount.
+- End with a **blameless write-up**: it describes what happened and what the system allowed, not who made a mistake.
+
+### In practice
+- Start by checking the user's view and the service:
+
+```bash
+curl -I http://localhost/
+systemctl status nginx --no-pager
+sudo ss -tlnp | grep -E ':80|:443'
+```
+
+- Read the logs for the last few minutes, errors first:
+
+```bash
+sudo journalctl -u nginx -p err --since "15 min ago" --no-pager
+sudo tail -n 30 /var/log/nginx/error.log
+```
+
+- Test a configuration before reloading it. `nginx -t` names the file and line of a mistake:
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+- Check the usual resource causes:
+
+```bash
+df -h
+df -i
+sudo du -xh /var --max-depth=2 | sort -h | tail -n 10
+ls -ld /var/www/app && sudo ufw status verbose
+```
+
+- Confirm the fix the way a user would, then look again a few minutes later. Keep the write-up short and use real times from your notes:
+
+```text
+Game day: web01, 2026-12-18
+Impact: site returned 502 for 14 minutes (lab, no users)
+Timeline (UTC)
+10:02 Facilitator injected the failure
+10:03 curl returned 502; nginx active, application service inactive
+10:06 journalctl showed the app failing to write to a full /var/log
+10:11 Removed an oversized log, restarted the app, curl returned 200
+10:16 Added a logrotate rule and a disk alert at 80 percent
+Root cause: log file grew without rotation
+What worked: the runbook's first-ten-minutes checklist
+What did not: no alert for disk usage
+Actions: alert at 80 percent (owner, date); add this case to the runbook
+```
+
+### Common mistakes
+- Changing several things at once, so nobody knows which change fixed it.
+- Fixing the symptom and never asking why it happened or how it would be noticed next time.
+- Skipping the scribe, then writing the timeline from memory.
+- Running an exercise on a server that real users depend on.
+- Writing the report as blame, which teaches people to hide mistakes.
+
+### Key terms
+- **Game day**: a planned exercise that breaks a system on purpose for practice.
+- **Fault injection**: deliberately causing a failure to test detection and recovery.
+- **Time box**: a fixed limit on how long the exercise may run.
+- **Blameless write-up**: an incident report that focuses on causes and fixes, not on individuals.
