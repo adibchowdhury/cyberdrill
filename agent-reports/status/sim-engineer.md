@@ -1,7 +1,7 @@
 # [sim-engineer] finished
-started: 2026-12-18T11:27:33Z
-updated: 2026-12-18T11:27:33Z
-finished: 2026-12-18T11:27:33Z
-task: Sprint diagrams W-D17, W-D20
+started: 2026-12-18T12:22:14Z
+updated: 2026-12-18T12:22:14Z
+finished: 2026-12-18T12:22:14Z
+task: Sprint help check
 
-- 2026-12-18T11:27:33Z Opened PRs for W-D17 and W-D20; lint, test:diagrams and build passed. Own section done; W-D19, W-D22 remain for others
+- 2026-12-18T12:22:14Z Own section W-* all done (merged or open PRs). Other Windows items all have PRs. C-M62, C-M64, C-M76 already on main. No new work opened; remaining open items are diagrams (L-D17, A-D11/14-19)

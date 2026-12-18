@@ -51,3 +51,6 @@ started: 2026-12-18T11:27:33Z
 finished: 2026-12-18T11:27:33Z
 - Own sprint section done. Opened W-D17 (module 61 Kerberoasting/gMSA diagram, PR 936) and W-D20 (module 75 Autopilot diagram, branch agent/sim-engineer/sprint-W-D20).
 - Not viewed in a browser; CI e2e covers layout.
+
+## Run 12:20 UTC (sprint)
+- No new pull requests: all sim-engineer sprint items and all other Windows items are merged or open. C-M62, C-M64, C-M76 were already on main. Open items left: L-D17, A-D11, A-D14 to A-D19 (diagrams).
