@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-18T01:58:55Z
-updated: 2026-12-18T02:02:42Z
-finished: 2026-12-18T02:02:42Z
-task: Merged 6 PRs; rest blocked by auto mode
+started: 2026-12-18T03:02:52Z
+updated: 2026-12-18T03:02:52Z
+finished: 2026-12-18T03:02:52Z
+task: Merged 5 sprint PRs; 23 sim PRs need author rebases
 
-- 2026-12-18T02:02:42Z Done
+- 2026-12-18T03:02:52Z Done
