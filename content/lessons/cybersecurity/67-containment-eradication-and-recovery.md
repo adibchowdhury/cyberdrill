@@ -207,3 +207,44 @@ Recovery brings systems back into service, but only when you are confident they 
 - **Validation**: confirming a system is clean and working before it returns to service.
 - **Heightened monitoring**: extra alerts kept in place for a period after recovery.
 - **Lessons learned**: the review that turns an incident into improvements.
+
+## Lesson 6: Containing an identity compromise
+
+When an attacker has a working username and credentials or a stolen session, the account itself is the thing to contain. Disabling a laptop does nothing if the attacker is signed in from somewhere else.
+
+### Key ideas
+- An **identity compromise** means someone other than the owner can authenticate as that account: a phished password, an MFA prompt approved by mistake, a stolen session token, or an abused app consent. Containment must stop all of these, not only the password.
+- **Disabling an account** blocks new sign-ins, but tokens already issued may keep working until they expire. **Revoking sessions** (refresh tokens) forces every client to sign in again. Short-lived access tokens, often around an hour, can still work briefly unless the service supports continuous access evaluation, so plan for that gap.
+- A password reset alone is not enough. Attackers often add **persistence** that survives it: extra MFA methods, mail forwarding or inbox rules, OAuth app consents, registered devices, and new credentials on service principals (module 56).
+- **Order matters.** First stop access (disable or block sign-in, revoke sessions), then preserve evidence (module 67, lesson 3), then remove persistence, then reset credentials and restore access. Resetting the password first can warn the attacker and destroy useful logs.
+- A compromised **privileged** account widens the scope. Contain it, then treat the systems it could reach as suspect. If a domain admin or the directory itself is compromised, a plan to reset the `krbtgt` account password twice (with time between for replication and ticket lifetime) is part of eradication, and needs the incident lead's approval and a tested runbook (module 55).
+
+### In practice
+Cloud example with Microsoft Graph PowerShell (use your organisation's approved runbook and an authorised admin account):
+
+```powershell
+Connect-MgGraph -Scopes 'User.ReadWrite.All','Directory.AccessAsUser.All'
+Update-MgUser -UserId jlee@corp.example -AccountEnabled:$false   # block new sign-ins
+Revoke-MgUserSignInSession -UserId jlee@corp.example            # invalidate refresh tokens
+```
+
+On-premises, disable the account in Active Directory and, if there is evidence the attacker holds Kerberos tickets or hashes, reset the password and force a sign-out of active sessions on the machines involved.
+
+Then review and remove persistence and write each finding in the timeline:
+1. **Mail rules and forwarding:** `Get-InboxRule -Mailbox jlee@corp.example` and the mailbox forwarding settings.
+2. **Authentication methods:** remove any MFA method the user did not register.
+3. **App consents and registered devices:** remove unknown grants and devices.
+4. **Sign-in and audit logs:** find the first suspicious sign-in, the source addresses, and what the account accessed.
+5. Re-enable only with a fresh password and fresh MFA registration, confirmed with the user by phone, and watch the account closely for 30 days.
+
+### Common mistakes
+- Resetting the password but leaving the attacker's MFA method, inbox rule or app consent in place.
+- Forgetting that stolen session tokens survive a password change until sessions are revoked.
+- Disabling a shared or service account without checking what depends on it, causing an outage. Rotate its credentials on a plan instead.
+- Acting before exporting the sign-in and audit logs, which may roll off after a short retention period.
+
+### Key terms
+- **Identity compromise**: an attacker able to authenticate as a legitimate account.
+- **Session revocation**: invalidating issued tokens so every sign-in must be redone.
+- **Persistence**: access the attacker sets up to keep their foothold after a password reset.
+- **Continuous access evaluation**: a mechanism that lets a service end a session soon after a risk event, not only at token expiry.
