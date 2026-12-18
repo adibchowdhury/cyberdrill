@@ -346,3 +346,138 @@ R1# show ip bgp neighbors 203.0.113.2 routes
 - **NOTIFICATION**: the BGP message that reports an error and closes the session.
 - **Hold time**: how long a router waits without a message before declaring the peer down.
 - **PfxRcd**: the number of prefixes received from a neighbor, shown once the session is up.
+
+## Lesson 7: BGP best-path selection step by step
+
+A BGP router often hears the same prefix from several neighbors. It installs only one path as best, using an ordered list of tie-breakers. Knowing the order tells you which attribute to change when you want traffic to move.
+
+### Key ideas
+- BGP compares paths for the **same prefix** one rule at a time and stops at the first rule that picks a winner. Later rules are only reached when everything above them is tied.
+- Before comparing, a path must be **valid**. A path whose next hop is not reachable is ignored.
+- The order on Cisco IOS, in the steps you meet most often:
+  1. Highest **weight** (Cisco-specific, local to the router and never sent to a neighbor).
+  2. Highest **local preference** (shared across the whole AS, default 100).
+  3. Prefer paths this router **originated** itself (for example from a `network` statement).
+  4. Shortest **AS path**.
+  5. Lowest **origin** code: IGP (`i`) before EGP (`e`) before incomplete (`?`).
+  6. Lowest **MED**, but only between paths from the same neighboring AS by default.
+  7. Prefer **eBGP** paths over iBGP paths.
+  8. Lowest **IGP metric** to the next hop.
+  9. Older eBGP path, then lowest router ID, then lowest neighbor address, as the final tie-breakers.
+- Other vendors use almost the same list with different names. Juniper, for example, has no weight and uses local preference first. Check your platform's documentation before relying on a step you have not seen it use.
+- Local preference and weight steer **outbound** traffic. AS-path prepending and MED influence what **other** networks do, so they affect **inbound** traffic.
+- By default BGP installs one best path. **Multipath** (`maximum-paths`) lets the router install several equal paths, but they must tie on the attributes above, including AS-path length and neighboring AS.
+- A path with a longer AS path can still win if it has a higher weight or local preference, because those steps come first.
+
+### In practice
+- Look at every candidate and see which one BGP marked best:
+
+```
+R1# show ip bgp 198.51.100.0/24
+BGP routing table entry for 198.51.100.0/24, version 14
+Paths: (2 available, best #2, table default)
+  64496 64510
+    203.0.113.2 from 203.0.113.2 (192.0.2.2)
+      Origin IGP, metric 0, localpref 100, valid, external
+  64497
+    203.0.113.6 from 203.0.113.6 (192.0.2.3)
+      Origin IGP, metric 0, localpref 100, valid, external, best
+```
+
+- Here both paths tie on weight, local preference, origin and MED. The second path has the shorter AS path (one AS against two), so it wins at step 4.
+- To prefer the first path instead, raise its local preference with an inbound route map. A higher local preference is checked before AS-path length:
+
+```
+route-map FROM-ISP-A permit 10
+ set local-preference 200
+!
+router bgp 64500
+ neighbor 203.0.113.2 route-map FROM-ISP-A in
+```
+
+- After changing inbound policy, refresh the session without resetting it: `clear ip bgp 203.0.113.2 soft in`.
+- To see the reason a path lost, use `show ip bgp <prefix>` and compare the attributes from the top of the list down. On many platforms the best-path reason is also shown by a command such as `show ip bgp <prefix> bestpath` (the exact command differs by platform and software version).
+
+### Common mistakes
+- Changing AS-path length when a higher-priority attribute such as local preference already decides the result.
+- Setting weight and expecting other routers in the AS to follow it. Weight never leaves the router.
+- Comparing MED between paths from different neighboring ASes. By default BGP does not.
+- Forgetting that local preference is carried only inside your AS and is not sent to eBGP neighbors.
+- Expecting traffic to split evenly across two ISPs without configuring multipath.
+
+### Key terms
+- **Best path**: the single path BGP selects for a prefix after the tie-breaking rules.
+- **Weight**: a Cisco-only attribute, local to one router, that overrides other attributes when higher.
+- **Local preference**: an attribute shared inside an AS to choose the preferred exit.
+- **MED**: a hint sent to a neighboring AS about which entry point to prefer.
+- **Multipath**: installing more than one equal BGP path in the routing table.
+
+## Lesson 8: Filter what you advertise
+
+A BGP router will send and accept whatever its policy allows. If that policy is empty, a customer can announce prefixes that are not theirs and a mistake can leak across the internet. Filtering is the main safety control a BGP engineer owns.
+
+### Key ideas
+- Filter in **both directions** with every neighbor: what you accept from them (inbound) and what you send to them (outbound).
+- Common filter tools:
+  - **Prefix list**: matches a prefix and a length range, for example `203.0.113.0/24` or anything up to `/24`.
+  - **AS-path access list**: matches the AS path, for example only routes that started in the neighbor's AS.
+  - **Route map**: combines matches with actions such as permit, deny and setting attributes.
+  - **Communities**: tags attached to routes that let one network ask another to treat them in a certain way.
+- An **outbound filter** protects other people. A customer network that is not a transit provider should advertise only its own prefixes. Without that filter, it can leak routes learned from one ISP to another and become an accidental transit path.
+- An **inbound filter** protects you. Reject prefixes that should never appear on the public internet: the default route (unless you want it), private ranges such as `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, loopback, and very long prefixes (usually longer than `/24` for IPv4).
+- A **maximum-prefix** limit on a session shuts it or raises a warning when a neighbor sends far more routes than expected. It limits the damage if the neighbor leaks a full table.
+- Many providers also check customer routes against registry data (such as route objects in an internet routing registry) and may apply **RPKI** route origin validation. The details are provider-specific, so ask yours what it filters.
+- Filters take effect on new updates. After a policy change, refresh the session with a soft reset instead of dropping it.
+
+### In practice
+- An edge router that should send only its own address block to ISP A:
+
+```
+ip prefix-list MY-PREFIXES seq 10 permit 198.51.100.0/24
+!
+route-map TO-ISP-A permit 10
+ match ip address prefix-list MY-PREFIXES
+!
+router bgp 64500
+ neighbor 203.0.113.2 route-map TO-ISP-A out
+```
+
+- Anything not matched is dropped by the implicit deny at the end of the route map, so only `198.51.100.0/24` is sent.
+- An inbound filter that rejects the default route and private space:
+
+```
+ip prefix-list BAD-IN seq 10 deny 0.0.0.0/0
+ip prefix-list BAD-IN seq 20 deny 10.0.0.0/8 le 32
+ip prefix-list BAD-IN seq 30 deny 172.16.0.0/12 le 32
+ip prefix-list BAD-IN seq 40 deny 192.168.0.0/16 le 32
+ip prefix-list BAD-IN seq 50 permit 0.0.0.0/0 le 24
+!
+router bgp 64500
+ neighbor 203.0.113.2 prefix-list BAD-IN in
+ neighbor 203.0.113.2 maximum-prefix 1000 80
+```
+
+- The `80` makes the router log a warning at 80 percent of the limit. Pick the limit from what the neighbor really sends, and re-check it as the provider grows.
+- Verify the effect, not just the config:
+
+```
+R1# show ip bgp neighbors 203.0.113.2 advertised-routes
+R1# show ip bgp neighbors 203.0.113.2 routes
+```
+
+- Apply the change with a soft reset: `clear ip bgp 203.0.113.2 soft out` and `clear ip bgp 203.0.113.2 soft in`.
+- Test a change on one neighbor first. A wrong outbound filter can withdraw your own prefixes and take your site off the internet.
+
+### Common mistakes
+- Peering with a provider or customer with no filters at all.
+- Writing a prefix list that permits `0.0.0.0/0 le 32`, which matches everything and so filters nothing.
+- Forgetting the implicit deny at the end of a route map or prefix list, and so dropping routes you meant to keep.
+- Filtering outbound but not inbound, or the other way round.
+- Setting a maximum-prefix limit so low that normal growth shuts the session down.
+
+### Key terms
+- **Prefix list**: a filter that matches a network address and a prefix length range.
+- **Route map**: a rule set that matches routes and then permits, denies or modifies them.
+- **Community**: a tag on a route that signals how it should be treated.
+- **Maximum-prefix**: a limit on how many prefixes a neighbor may send.
+- **Route leak**: an announcement that spreads farther than intended, such as a customer passing one ISP's routes to another.
