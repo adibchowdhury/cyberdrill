@@ -205,3 +205,45 @@ Result: passed. Follow-up: move backup to 23:00 to cut the RPO.
 - **Actual RTO / RPO**: the times measured in a test, as opposed to the targets.
 - **Runbook**: written step-by-step instructions for an operational task.
 - **Backup center**: the Azure view for monitoring backups across vaults.
+
+## Lesson 6: Immutable vaults and protecting backups from ransomware
+
+Attackers know that backups are the way back, so they try to delete or encrypt them first. Protecting the backups themselves is part of the design.
+
+### Key ideas
+- A **ransomware** attack often uses a stolen administrator account. If that account can delete the backups, the backups are as exposed as the servers.
+- Follow the **3-2-1 rule**: three copies of the data, on two kinds of storage, with one copy kept apart (another region, account or tenant). In the cloud, "apart" also means a separate set of permissions.
+- **Soft delete** keeps deleted backup data recoverable for a set time. In Azure Backup, deleted backup items are kept for 14 days at no extra cost, and the period can be extended. Soft delete is on by default, and should stay on.
+- **Immutable vaults** in Azure Backup stop operations that would lose recovery points, such as deleting backups early or shortening retention. A vault can be **enabled** (immutability can still be turned off) or **locked** (it cannot be undone). Lock it only after testing, because a locked vault cannot be changed back.
+- **Multi-user authorization (MUA)** protects sensitive operations with a **Resource Guard**, kept in a different subscription or tenant under different owners. A second person must approve the request, so one stolen account is not enough.
+- **AWS Backup Vault Lock** does the same in AWS. In **governance mode**, only users with special permissions can change or remove the lock. In **compliance mode**, once the cooling-off period (at least three days) ends, no one, including the root user and AWS, can delete the backups or shorten retention.
+- A **logically air-gapped vault** in AWS Backup keeps copies in a vault with separate access, which can be shared for recovery if the main account is lost.
+- Apply **least privilege**: only a few people can manage backup policies, and day-to-day administrators cannot delete recovery points. Turn on alerts for failed jobs, stopped protection and deleted items (lesson 5).
+- Practise the worst case: a restore with the main account unavailable, using the isolated copy, and record the time taken.
+
+### In practice
+- In AWS, set a governance-mode lock on a vault (keeping recovery points between 35 days and a year):
+
+```bash
+aws backup put-backup-vault-lock-configuration \
+  --backup-vault-name shop-vault --min-retention-days 35 --max-retention-days 365
+```
+
+Adding `--changeable-for-days 3` starts compliance mode, which becomes permanent when the three days pass.
+
+- In Azure, open the Recovery Services vault, then **Properties**, and check **Soft delete**, **Immutable vault** and **Multi-user authorization**. Set immutability to enabled first; lock it only after the team has agreed the retention periods in writing.
+- Record in the runbook who can approve a Resource Guard request, and test that approval path with a harmless change.
+
+### Common mistakes
+- Locking a vault before checking that retention and costs are right, then being stuck with them.
+- Keeping the Resource Guard in the same subscription, controlled by the same administrators.
+- Backing up everything but never storing a copy outside the production account.
+- Treating soft delete as a substitute for immutability. It helps with accidents, but a determined attacker with enough permissions can often shorten or bypass it.
+- Skipping the restore test from the protected copy.
+
+### Key terms
+- **Immutable backup**: a backup that cannot be changed or deleted before its retention ends.
+- **Soft delete**: a safety period during which deleted backups can be recovered.
+- **Resource Guard**: an Azure resource, held separately, that requires approval for protected backup operations.
+- **Vault Lock**: the AWS Backup setting that enforces retention rules on a vault.
+- **Air gap**: separation that keeps a copy out of reach of the main environment's credentials.
