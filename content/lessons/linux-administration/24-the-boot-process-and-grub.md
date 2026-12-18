@@ -6,6 +6,8 @@ When a server will not start, you need to know which stage failed. This module f
 
 Booting is a chain. Each stage loads the next, and a failure shows up at the stage where the chain breaks.
 
+{{visual:linux-boot-stages}}
+
 ### Key ideas
 - **Firmware** (BIOS or UEFI) runs first. It tests the hardware and finds a boot device.
 - The firmware starts a **bootloader**. On most Linux servers this is **GRUB 2**.
