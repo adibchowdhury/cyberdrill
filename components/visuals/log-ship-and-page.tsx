@@ -5,10 +5,10 @@ import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapT
 // Linux module 17, lesson 5: web and database servers forward syslog over TCP to a central log server; an alert rule matches and pages the on-call phone.
 const nodes: MapNode[] = [
   { id: "web", glyph: "server", label: "web01", detail: "rsyslog client", wide: { x: 110, y: 110 }, narrow: { x: 80, y: 80 } },
-  { id: "db", glyph: "server", label: "db01", detail: "rsyslog client", wide: { x: 110, y: 310 }, narrow: { x: 80, y: 220 } },
-  { id: "switch", glyph: "switch", label: "Switch", wide: { x: 300, y: 210 }, narrow: { x: 80, y: 340 } },
-  { id: "loghost", glyph: "server", label: "loghost", detail: "TCP 514, stored copy", wide: { x: 490, y: 210 }, narrow: { x: 250, y: 220 } },
-  { id: "phone", glyph: "phone", label: "On-call phone", wide: { x: 650, y: 330 }, narrow: { x: 250, y: 380 } },
+  { id: "db", glyph: "server", label: "db01", detail: "rsyslog client", wide: { x: 110, y: 310 }, narrow: { x: 80, y: 200 } },
+  { id: "switch", glyph: "switch", label: "Switch", wide: { x: 300, y: 210 }, narrow: { x: 80, y: 330 } },
+  { id: "loghost", glyph: "server", label: "loghost", detail: "TCP 514", wide: { x: 490, y: 210 }, narrow: { x: 250, y: 200 } },
+  { id: "phone", glyph: "phone", label: "On-call phone", wide: { x: 650, y: 330 }, narrow: { x: 250, y: 390 } },
 ];
 
 const links: MapLink[] = [
@@ -19,8 +19,8 @@ const links: MapLink[] = [
 ];
 
 const zones: MapZone[] = [
-  { label: "Servers", tone: "lan", wide: { x: 14, y: 14, w: 186, h: 392 }, narrow: { x: 8, y: 8, w: 164, h: 300 } },
-  { label: "Central logging", tone: "closet", wide: { x: 390, y: 14, w: 336, h: 392 }, narrow: { x: 190, y: 8, w: 142, h: 410 } },
+  { label: "Servers", tone: "lan", wide: { x: 14, y: 14, w: 186, h: 392 }, narrow: { x: 8, y: 8, w: 164, h: 390 } },
+  { label: "Central logging", tone: "closet", wide: { x: 390, y: 14, w: 336, h: 392 }, narrow: { x: 190, y: 8, w: 142, h: 470 } },
 ];
 
 const flows: MapFlow[] = [
@@ -31,7 +31,7 @@ const flows: MapFlow[] = [
 ];
 
 const tags: MapTag[] = [
-  { node: "loghost", text: "copy survives a failed server", place: "above", color: COLORS.green, from: 4, to: 24 },
+  { node: "loghost", text: "stored copy", place: "above", color: COLORS.green, from: 4, to: 24 },
   { node: "db", text: "disk error", place: "below", color: COLORS.red, from: 6, to: 12 },
   { node: "phone", text: "paged", place: "below", color: COLORS.violet, from: 12.5, to: 24 },
 ];
@@ -47,7 +47,7 @@ export function LogShipAndPage() {
       flows={flows}
       tags={tags}
       loop={24}
-      size={{ wide: [740, 420], narrow: [340, 430] }}
+      size={{ wide: [740, 420], narrow: [340, 490] }}
     />
   );
 }
