@@ -194,3 +194,66 @@ For an overnight job that fails, compare the failure time with the password chan
 - **Sub status**: a more specific reason in event 4625.
 - **Duplicate SPN**: the same service name registered on two accounts.
 - **Machine account password**: the secret a computer uses to prove itself to the domain.
+
+## Lesson 6: Kerberos delegation and service principal names
+
+Lesson 1 showed a client getting a service ticket for a **service principal name (SPN)**. This lesson covers two things that go with it: how SPNs are registered and checked, and **delegation**, where a service uses the client's identity to reach a second service. This is the "double hop" problem. A user connects to a web server, and the web server needs to open a file share or database as that user. Without delegation, the second hop fails or runs as the wrong identity.
+
+### Key ideas
+- An **SPN** has the form `service/host:port`, such as `HTTP/intranet.contoso.com` or `MSSQLSvc/sql01.contoso.com:1433`. It ties a service name to the one account that runs the service. The client asks the domain controller for a ticket for that SPN, and the ticket is encrypted with that account's key.
+- Each SPN must be registered on exactly one account. Computer accounts get host SPNs automatically. A service that runs as a user or **group managed service account (gMSA)** needs its SPN registered by an administrator, or by the service itself if the account has permission.
+- The name the client types must match a registered SPN. If users reach a server through a DNS alias (a CNAME), the client usually asks for the SPN of the real host name, so it is worth checking which name the client actually requests in event 4769.
+- **Delegation** lets a service act for a user. There are three kinds:
+  - **Unconstrained delegation**: the service receives a copy of the user's ticket-granting ticket and can act as that user to any service. This is dangerous. Anyone who controls the server can impersonate every user who connects. Avoid it. Domain controllers have it by design, and nothing else should.
+  - **Constrained delegation**: the service may delegate only to a listed set of SPNs. It is set on the front-end service's account.
+  - **Resource-based constrained delegation (RBCD)**: the back-end service says which front-end accounts may delegate to it. The setting lives on the back-end account, so its owner controls it, and it works across domains in the same forest and across forests.
+- Accounts marked **"Account is sensitive and cannot be delegated"**, and members of the **Protected Users** group, are never delegated. Use this for administrator accounts.
+
+### In practice
+List the SPNs on an account and look for duplicates in the forest:
+
+```cmd
+setspn -L svc-web
+setspn -X
+```
+
+Register an SPN on the service account (the account that actually runs the service):
+
+```cmd
+setspn -S HTTP/intranet.contoso.com CONTOSO\svc-web
+```
+
+`-S` checks for a duplicate before adding. Do not use `-A`, which adds without checking.
+
+Find accounts that allow unconstrained delegation, which you should review:
+
+```powershell
+Get-ADComputer -Filter {TrustedForDelegation -eq $true} -Properties TrustedForDelegation
+Get-ADUser -Filter {TrustedForDelegation -eq $true} -Properties TrustedForDelegation
+```
+
+Domain controllers will appear in the computer list. Anything else needs a reason.
+
+Set up RBCD so the front end `WEB01` may delegate to the file server `FS01`:
+
+```powershell
+Set-ADComputer FS01 -PrincipalsAllowedToDelegateToAccount (Get-ADComputer WEB01)
+Get-ADComputer FS01 -Properties PrincipalsAllowedToDelegateToAccount
+```
+
+Then check the result in the Security log on the domain controller: the front end's requests for the back-end service ticket are event 4769 entries.
+
+### Common mistakes
+- Registering the SPN on the wrong account, such as the administrator who set it up. The ticket is then encrypted with the wrong key and the service cannot read it.
+- Adding an SPN with `-A` and creating a duplicate that breaks authentication for the service.
+- Turning on unconstrained delegation because "the double hop does not work" instead of using constrained delegation or RBCD.
+- Forgetting that delegation fails for accounts that are marked sensitive or are in Protected Users. That is the intended behaviour, not a fault.
+- Changing an SPN or delegation setting and testing straight away. Clients cache tickets, so run `klist purge` on the test client first.
+
+### Key terms
+- **SPN**: the name a client uses to ask for a ticket for a service, registered on the service's account.
+- **Delegation**: letting a service use a user's identity to reach another service.
+- **Double hop**: the case where a user's identity must pass from a client to a service and on to a second service.
+- **Constrained delegation**: delegation limited to a listed set of services.
+- **RBCD**: constrained delegation controlled by the back-end service's account instead of the front end's.
+- **Protected Users**: a security group whose members cannot be delegated and get stricter Kerberos protections.
