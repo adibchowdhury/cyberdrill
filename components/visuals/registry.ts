@@ -111,6 +111,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "pipeline-streams": load(() => import("./pipeline-streams").then((mod) => mod.PipelineStreams)),
   "deploy-in-waves": load(() => import("./deploy-in-waves").then((mod) => mod.DeployInWaves)),
   "stp-root-and-blocking": load(() => import("./stp-root-and-blocking").then((mod) => mod.StpRootAndBlocking)),
+  "hsrp-failover": load(() => import("./hsrp-failover").then((mod) => mod.HsrpFailover)),
   "gpo-precedence": load(() => import("./gpo-precedence").then((mod) => mod.GpoPrecedence)),
   "switch-snooping-dai": load(() => import("./switch-snooping-dai").then((mod) => mod.SwitchSnoopingDai)),
   "ospf-lsa-types-areas": load(() => import("./ospf-lsa-types-areas").then((mod) => mod.OspfLsaTypesAreas)),
