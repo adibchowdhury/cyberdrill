@@ -230,3 +230,76 @@ You now have three ways of working in two clouds. This lesson adds a fourth, the
 - **Repeatable task**: work that is done the same way each time, ideally with a script.
 - **Infrastructure as code**: describing cloud resources in files that tools deploy.
 - **Runbook note**: a short written record of how and why a task is done.
+
+
+## Lesson 6: Querying everything with Azure Resource Graph
+
+Browsing the portal one resource group at a time stops working when you manage dozens of subscriptions. **Azure Resource Graph** lets you ask one question across all of them at once, such as "which virtual machines have no owner tag?", and get an answer in seconds. It is read-only: it finds and counts resources, it never changes them.
+
+### Key ideas
+- Resource Graph keeps an index of your resources and their properties. You query the index with a language called **Kusto Query Language (KQL)**, the same family of language used in Azure Monitor logs.
+- A query starts with a **table** name and passes the rows through a chain of steps separated by the pipe character `|`. The main table is `Resources`. Resource groups, subscriptions and management groups live in `ResourceContainers`.
+- Common steps: `where` keeps matching rows, `project` chooses columns, `extend` adds a calculated column, `summarize count() by` groups and counts, `order by` sorts, and `limit` caps the rows returned.
+- Each row has columns such as `name`, `type`, `location`, `resourceGroup`, `subscriptionId`, `tags` and `properties`. The `type` value is written in lower case, for example `microsoft.compute/virtualmachines`. You reach into a property or tag with a dot, for example `tags.owner` or `properties.hardwareProfile.vmSize`.
+- `==` compares text and respects letter case. `=~` ignores case. Use `=~` when you are not sure how a value was typed.
+- You see only what your account can read. A query returns resources from every subscription you have at least Reader access to, or from the subscriptions or management groups you name.
+- Results are limited. The portal and the CLI return a limited number of rows by default, and a single query has an upper limit on rows, so for large answers you count with `summarize` rather than list everything.
+- Run queries in the portal's **Resource Graph Explorer**, with `az graph query`, or with the PowerShell cmdlet `Search-AzGraph`. In Azure CLI, `az graph` comes from the `resource-graph` extension, which you add once with `az extension add --name resource-graph`. In PowerShell it comes from the `Az.ResourceGraph` module.
+- Changes show up in the index shortly after they are made, not instantly. If you have just created a resource, give it a moment before concluding it is missing.
+
+### In practice
+List every virtual machine in all your subscriptions, with its size and location:
+
+```kusto
+Resources
+| where type =~ 'microsoft.compute/virtualmachines'
+| project name, resourceGroup, location, size = tostring(properties.hardwareProfile.vmSize)
+| order by name asc
+```
+
+Count resources by type to see what a subscription is really made of:
+
+```kusto
+Resources
+| summarize count() by type
+| order by count_ desc
+```
+
+Find resources that break a tagging rule, such as no `owner` tag:
+
+```kusto
+Resources
+| where isnull(tags.owner)
+| project name, type, resourceGroup, subscriptionId
+```
+
+Run a query from the command line (note the single quotes around text inside the query):
+
+```bash
+az extension add --name resource-graph
+az graph query -q "Resources | where type =~ 'microsoft.storage/storageaccounts' | project name, location" --output table
+```
+
+The same idea in PowerShell:
+
+```powershell
+Search-AzGraph -Query "Resources | summarize count() by location"
+```
+
+- Before a cost review, count resources by `location` to spot anything running in a Region you do not use.
+- After a tagging policy is introduced, run the "no owner tag" query each week and send the list to the teams who need to fix it.
+- Save useful queries in the portal, or in a file in your repository, so a teammate gets the same answer you did.
+
+### Common mistakes
+- Typing the `type` value with capital letters and using `==`, so the query returns nothing. Use lower case, or `=~`.
+- Concluding that a resource does not exist when your account simply cannot read its subscription, or when it was created a moment ago and is not indexed yet.
+- Forgetting that the CLI returns only a limited number of rows by default and treating a short list as the full answer. Use `summarize count()` to check the real total.
+- Assuming Resource Graph can change things. It cannot. To fix what you find, use the portal, the CLI or infrastructure as code.
+- Searching the tag name with the wrong spelling or case, such as `Owner` when the tag is `owner`, and getting a misleading list of "untagged" resources.
+
+### Key terms
+- **Azure Resource Graph**: an Azure service that queries resource information across many subscriptions at once.
+- **Kusto Query Language (KQL)**: the query language used by Resource Graph and Azure Monitor logs.
+- **Resource Graph Explorer**: the portal page for writing and running Resource Graph queries.
+- **`Resources` table**: the Resource Graph table that holds most Azure resources.
+- **Pipe (`|`)**: the character that passes the rows from one query step to the next.
