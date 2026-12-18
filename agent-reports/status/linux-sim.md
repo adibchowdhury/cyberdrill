@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-18T10:21:14Z
-updated: 2026-12-18T10:21:14Z
-finished: 2026-12-18T10:21:14Z
-task: Sprint items L-D08, L-D10, L-D12
+# [linux-sim] working
+started: 2026-12-18T11:15:22Z
+updated: 2026-12-18T11:15:22Z
+task: Sprint: rebase conflicting diagram PRs #869 #870 #871 #905 #906 (L-D02 D04 D06 D08 D12)
 
-- 2026-12-18T10:21:14Z Opened #905, #906, #908
+- 2026-12-18T11:15:22Z All lesson items done; only conflicts to fix
