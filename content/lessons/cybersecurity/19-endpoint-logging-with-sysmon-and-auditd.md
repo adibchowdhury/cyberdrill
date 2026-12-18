@@ -320,3 +320,70 @@ THEN raise a high-priority alert for the host owner.
 - **Syslog**: the standard protocol and format for sending log messages.
 - **Windows Event Forwarding**: a built-in Windows feature that sends events to a collector.
 - **Normalisation**: converting logs from different sources into common fields.
+
+## Lesson 6: Tuning a Sysmon configuration
+
+A default Sysmon install with a basic configuration can produce hundreds of thousands of events per host per day. Tuning decides which of those events earn their storage cost and analyst time, without blinding you to real attacks.
+
+### Key ideas
+- Sysmon filters work per event type. Each event section has an `onmatch` setting: `include` logs only what matches the rules, `exclude` logs everything except what matches. An event type with no rules at all follows its default, which for most types is to log everything and for network connections is to log nothing.
+- A rule has a **field** (such as `Image`, `ParentImage`, `CommandLine`, `TargetFilename`, `DestinationPort`), a **condition** (`is`, `contains`, `begin with`, `end with`, `image` and others) and a value. Conditions that match a whole value are tighter than `contains`.
+- **Rule groups** with `groupRelation="and"` or `"or"` let one rule need several fields to match together, for example a `ParentImage` and a `CommandLine`.
+- Start from a reviewed community configuration, such as the SwiftOnSecurity `sysmon-config` or the Olaf Hartong `sysmon-modular` project. Read it before deploying, and test it on a small group.
+- Reduce noise from the **top talkers** first. Count events by `Image` and event ID over a week, find the few programs producing most of the volume, and decide for each whether it needs excluding.
+- **Exclude narrowly.** Excluding a signed browser updater by its full path and publisher is safe. Excluding `C:\Users\` or every `.exe` in a temp folder gives attackers a place to hide.
+- Keep **include rules for high-value behaviour**: command lines with encoded PowerShell, process access to `lsass.exe`, new services, autostart registry keys, file writes in startup folders and DNS queries from unusual processes.
+- Every change goes through **change control**: a version number in the config, a review, a test group, and a record of why each exclusion exists.
+- After tuning, check **coverage** again. A quiet host may be well tuned or may have a broken service, so also alert when a host sends no Sysmon events at all.
+- Size matters. Increase the Sysmon log size (the default is 64 MB), or forward events fast enough that nothing is overwritten before collection.
+
+### In practice
+- Find which images produce most events from a collected sample:
+
+```powershell
+Get-WinEvent -LogName 'Microsoft-Windows-Sysmon/Operational' -MaxEvents 50000 |
+  ForEach-Object { ([xml]$_.ToXml()).Event.EventData.Data |
+    Where-Object Name -eq 'Image' | Select-Object -ExpandProperty '#text' } |
+  Group-Object | Sort-Object Count -Descending | Select-Object -First 10 Count, Name
+```
+
+- Exclude one noisy and trusted program from file-create events, without touching other programs:
+
+```xml
+<FileCreate onmatch="exclude">
+  <Image condition="is">C:\Program Files\Contoso\Backup\agent.exe</Image>
+</FileCreate>
+```
+
+- Keep one high-value rule that is never excluded: a process creation include for PowerShell launched by Office.
+
+```xml
+<ProcessCreate onmatch="include">
+  <Rule groupRelation="and">
+    <ParentImage condition="end with">winword.exe</ParentImage>
+    <Image condition="end with">powershell.exe</Image>
+  </Rule>
+</ProcessCreate>
+```
+
+- Apply the change to a test group and compare event volume before and after:
+
+```powershell
+sysmon64.exe -c sysmonconfig-v7.xml
+```
+
+- Write a change note: the config version, what was excluded and why, the volume change, who approved it and the next review date.
+
+### Common mistakes
+- Copying a community configuration without reading it, then missing events your team needs or keeping noise your team does not.
+- Cutting volume with broad excludes such as an entire folder, process name only (which an attacker can copy) or a `contains` match on a short string.
+- Using `include` and `exclude` together for one event type without understanding that the exclude rules apply on top of the includes.
+- Tuning once and never reviewing, so the config falls behind new software and new attacker behaviour.
+- Letting the log wrap at its default size before events are forwarded.
+
+### Key terms
+- **onmatch**: the Sysmon setting that makes a rule list an include list or an exclude list.
+- **Rule group**: a set of conditions combined with `and` or `or` so several fields must match together.
+- **Top talker**: a process or host that produces a large share of the events.
+- **Configuration version**: a number you record so you know which config each host runs.
+- **Coverage**: the set of hosts and behaviours that really produce usable logs.
