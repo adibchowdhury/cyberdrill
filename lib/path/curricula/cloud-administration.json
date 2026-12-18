@@ -1224,7 +1224,7 @@
             "slug": "replace-standing-admin-rights",
             "title": "Replace Standing Admin Rights",
             "scenario": "Five administrators hold permanent global admin. Move them to time-limited, approved elevation.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
