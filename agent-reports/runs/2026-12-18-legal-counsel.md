@@ -55,4 +55,4 @@ started: 2026-12-18T07:38:06Z
 finished: 2026-12-18T07:49:40Z
 - L-M40 lesson 6: https://github.com/adibchowdhury/cyberdrill/pull/817
 - L-M52 lesson 6: https://github.com/adibchowdhury/cyberdrill/pull/820
-- L-M45 module: see PR titled L-M45 (branch agent/legal-counsel/sprint-L-M45)
+- L-M45 module: https://github.com/adibchowdhury/cyberdrill/pull/822
