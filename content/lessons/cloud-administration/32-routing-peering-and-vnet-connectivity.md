@@ -173,6 +173,8 @@ aws ec2 create-route --route-table-id rtb-0aaa1111 \
 
 When a company has many networks, peering them all to each other becomes unmanageable. Hub-and-spoke gives them one shared centre.
 
+{{visual:hub-firewall-routing}}
+
 ### Key ideas
 - The **hub** is a virtual network holding shared services: a firewall, a VPN or ExpressRoute gateway, DNS, domain controllers and management tools. Each **spoke** is a network for one workload or department, peered to the hub.
 - With non-transitive peering, **spokes cannot reach each other by default**. They reach the hub, and the hub reaches them. That is often exactly what you want: Finance and Sales can both use shared services but not each other.
