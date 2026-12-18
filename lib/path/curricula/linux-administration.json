@@ -883,7 +883,7 @@
             "slug": "build-a-collaboration-folder-with-inheritance",
             "title": "Build a Collaboration Folder With Inheritance",
             "scenario": "A project folder must give new files to the team automatically.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -972,7 +972,7 @@
             "slug": "delegate-limited-admin-rights-to-support-staff",
             "title": "Delegate Limited Admin Rights to Support Staff",
             "scenario": "The help desk needs to restart one service without full root.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1150,7 +1150,7 @@
             "slug": "stop-a-runaway-process",
             "title": "Stop a Runaway Process",
             "scenario": "A script is eating the CPU and slowing the server.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1239,7 +1239,7 @@
             "slug": "run-an-internal-app-as-a-service",
             "title": "Run an Internal App as a Service",
             "scenario": "A small app is started by hand after every reboot. Make it a proper service.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1376,7 +1376,7 @@
             "slug": "investigate-failed-logins-and-control-log-growth",
             "title": "Investigate Failed Logins and Control Log Growth",
             "scenario": "Security wants failed logins reviewed and /var is filling.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1465,7 +1465,7 @@
             "slug": "automate-a-nightly-cleanup-and-report",
             "title": "Automate a Nightly Cleanup and Report",
             "scenario": "Temporary files pile up. Schedule cleanup and a daily report.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

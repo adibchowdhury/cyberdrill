@@ -1490,7 +1490,7 @@
             "slug": "turn-on-useful-endpoint-logs",
             "title": "Turn On Useful Endpoint Logs",
             "scenario": "Investigators lacked process and login logs after an incident. Enable Sysmon and auditd with a sensible configuration.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1591,7 +1591,7 @@
             "slug": "review-a-firewall-rule-set",
             "title": "Review a Firewall Rule Set",
             "scenario": "The perimeter firewall has 400 rules nobody understands. Review it, remove risky rules and write a cleaner policy.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1845,7 +1845,7 @@
             "slug": "secure-remote-access-for-staff",
             "title": "Secure Remote Access for Staff",
             "scenario": "Staff work from home using an old VPN with shared passwords. Recommend a modern, safer remote access design.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -2011,7 +2011,7 @@
             "slug": "secure-the-office-wi-fi",
             "title": "Secure the Office Wi-Fi",
             "scenario": "The office Wi-Fi uses one shared password. Move it to a stronger design and add a separate guest network.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -2094,7 +2094,7 @@
             "slug": "analyse-a-suspicious-capture",
             "title": "Analyse a Suspicious Capture",
             "scenario": "A packet capture from a possibly infected laptop arrives. Find what it talked to and what it sent.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

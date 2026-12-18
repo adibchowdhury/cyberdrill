@@ -216,3 +216,46 @@ tcp.flags.reset == 1
 - **Scan**: probing many addresses or ports to find open services.
 - **Exfiltration**: unauthorised transfer of data out of a network.
 - **DNS tunnelling**: hiding data or commands inside DNS queries.
+
+## Lesson 6: DNS tunnelling and DoH detection
+
+DNS is allowed out of almost every network, which makes it attractive for hiding traffic. In **DNS tunnelling**, data is packed into the names in DNS queries and answers, so a malicious program can talk to its operator through the normal resolver path. A defender who watches DNS closely can spot it.
+
+### Key ideas
+- **How tunnelling works:** the malware asks for names such as `a8f3k29x....tunnel.example.net`. The leftmost labels carry encoded data. The attacker's authoritative name server for that domain reads the data and replies with more encoded data in a TXT, CNAME or similar record.
+- **What it looks like:** many queries to many unique subdomains of one domain, unusually long names, high-entropy (random-looking) labels, a high share of TXT or NULL queries, and a steady rhythm from one host.
+- **Normal noise:** content delivery networks, antivirus cloud lookups and some security products also use long or random-looking names, so compare against a baseline before alerting.
+- **DNS over HTTPS (DoH)** wraps DNS in HTTPS to a resolver, so ordinary DNS logs and port 53 monitoring no longer see the queries. Browsers may use DoH by default. It protects privacy, but it can also bypass your internal resolver and its filtering.
+- **Detection options:** log queries on your own resolver, watch for hosts that send DNS elsewhere on port 53 or 853, and watch for HTTPS connections to known public DoH resolvers.
+- **Control:** make the internal resolver the only allowed path, block outbound DNS from clients to the internet, and manage browser DoH settings so it uses your resolver where policy requires.
+
+### In practice
+In Wireshark, filter for long queries and unusual record types:
+
+```text
+dns.qry.name.len > 50
+dns.qry.type == 16
+```
+
+The first shows queries with long names, and the second shows TXT queries. Then count queries per parent domain to see which one draws hundreds of unique subdomains. On a resolver log exported as text, a quick count looks like this:
+
+```bash
+awk '{print $NF}' dns-queries.txt | awk -F. '{print $(NF-1)"."$NF}' | sort | uniq -c | sort -rn | head
+```
+
+The exact field depends on your log format, so adjust it. A parent domain with a huge count, from one internal host, is worth investigating.
+
+For DoH, check firewall or proxy logs for connections from workstations to known resolver hostnames or addresses that are not your own resolver. Then confirm whether the traffic is allowed by policy or a sign of a program avoiding your controls.
+
+### Common mistakes
+- Looking only at query volume: tunnelling can be slow and quiet.
+- Alerting on name length alone, without excluding known CDN and security product domains.
+- Believing encrypted DNS is automatically malicious. It is often legitimate; the question is whether it bypasses policy.
+- Blocking DoH resolvers by name only, while leaving other paths open.
+- Forgetting that a laptop away from the office uses other resolvers.
+
+### Key terms
+- **DNS tunnelling**: hiding data inside DNS queries and responses.
+- **Entropy**: how random a string looks. Encoded data usually has higher entropy than normal host names.
+- **TXT record**: a DNS record type holding free text, often used for data in tunnels.
+- **DoH**: DNS over HTTPS, which carries DNS queries inside encrypted HTTPS traffic.

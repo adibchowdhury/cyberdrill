@@ -260,3 +260,86 @@ Block a sender in Microsoft 365 with the Tenant Allow/Block List in Defender, or
 - **IOC**: an indicator of compromise, such as a sender, URL or file hash.
 - **Purge**: removing a message from every mailbox it reached.
 - **Mailbox rule**: an automatic action in a mailbox, which attackers can abuse to hide or forward mail.
+
+## Lesson 6: Business email compromise and invoice fraud
+
+Business email compromise (BEC) is fraud that uses ordinary-looking email to move money or data. There is often no link and no attachment, so filters that look for malware have little to catch. The defence is mostly process: a payment is never trusted because an email asked for it.
+
+### Key ideas
+- **Common patterns:** a fake executive asking for an urgent transfer or gift cards, a supplier "changing bank details", a payroll change request from a "staff member", and a forged or altered invoice.
+- **Two ways in:** the attacker either spoofs or imitates the sender (a look-alike domain such as `examp1e.com`, or a changed display name), or genuinely takes over a mailbox and writes from the real account. The second is harder to spot because the message passes SPF, DKIM and DMARC.
+- **Takeover signs:** attackers often create hidden **mailbox rules** that forward or delete mail, so the real owner does not see replies. They also join an existing invoice thread at the moment payment is due.
+- **Pressure is the tell:** urgency, secrecy ("do not discuss this"), a request to move to personal email or text, and a change from the usual process.
+- **Controls that work:** call-back verification, dual approval for payments, a rule that bank detail changes are confirmed through a known contact, and warning banners on external mail.
+
+### In practice
+A payment-change check that finance can follow every time:
+
+```text
+1. Is this a change to bank details, a new payee or an unusual amount? If yes, verify.
+2. Do not reply to the email or use a phone number in it.
+3. Call the supplier on the number already held in your records.
+4. Get a second person to approve the change.
+5. Log who verified, when, and how.
+6. If the checks fail, report it as phishing and tell the bank at once to try to recall the payment.
+```
+
+For a suspected mailbox takeover, look for rules the owner did not create. In Exchange Online PowerShell, an administrator can list a mailbox's inbox rules:
+
+```powershell
+Get-InboxRule -Mailbox user@example.com |
+  Select-Object Name, Enabled, ForwardTo, ForwardAsAttachmentTo, DeleteMessage
+```
+
+Rules that forward outside the company or delete mail deserve a close look. Then reset the password, revoke active sessions, check MFA methods for ones the user did not add, and review recent sign-ins.
+
+### Common mistakes
+- Verifying a bank change by replying to the same email or calling the number written in it.
+- Trusting a message because it "passed" authentication: a compromised real account passes.
+- Letting one person both create and approve a payment.
+- Resetting a compromised password but leaving forwarding rules and sessions in place.
+- Delaying the call to the bank: recall chances fall quickly with time, so contact them the same day.
+
+### Key terms
+- **BEC**: business email compromise, fraud carried out by impersonating or taking over a business email account.
+- **Invoice fraud**: a fake or altered invoice, or fake bank details, used to redirect a payment.
+- **Look-alike domain**: a domain that resembles a real one by a small change in spelling.
+- **Call-back verification**: confirming a request through a contact detail you already trusted.
+
+## Lesson 7: Adversary-in-the-middle phishing kits and phishing-resistant MFA
+
+Multi-factor authentication (MFA) stops most password theft, but some phishing kits are built to get around it. An adversary-in-the-middle (AiTM) kit sits between the victim and the real sign-in page. The victim types their password and approves their MFA prompt on the real service, and the kit captures the resulting session cookie or token. The attacker then uses that token without needing the password again.
+
+### Key ideas
+- **How it works:** the victim opens a link to the attacker's server, which acts as a reverse proxy to the real sign-in page. Everything looks genuine because it is relayed live. The proxy keeps the **session token** the service issues after sign-in.
+- **What MFA is weak here:** codes sent by SMS, one-time codes from an app, and push approvals can all be typed or approved on the fake page. Number-matching push helps but does not stop a relayed sign-in.
+- **What resists it:** **phishing-resistant MFA** such as FIDO2 security keys and passkeys, and certificate-based authentication. These tie the sign-in to the real website's domain, so a look-alike domain gets nothing usable.
+- **Layers around it:** conditional access that requires a compliant device, short token lifetimes, and sign-in risk detection reduce what a stolen token can do.
+- **Detection signals:** a sign-in from a new location or device straight after a user clicked a link, a token used from a different IP address than the sign-in, new MFA methods added, and new mailbox rules.
+
+### In practice
+If a user reports they entered their credentials and approved MFA on a page that looked odd, treat the account as compromised even though MFA was used:
+
+```text
+1. Revoke all sessions and refresh tokens for the account.
+2. Reset the password.
+3. Review the sign-in log for the user's IP address, device and time of use.
+4. Check registered MFA methods and remove any the user did not add.
+5. Check mailbox rules, forwarding, and OAuth app consents.
+6. Block the phishing domain and search other mailboxes for the same link.
+```
+
+For administrators and finance staff, plan a move to hardware security keys or passkeys first, since these accounts are the most valuable targets. Keep a documented break-glass account in case the keys are lost. User training still matters: the habit of checking the address bar and using a bookmarked sign-in page helps with every kind of phishing.
+
+### Common mistakes
+- Saying "we have MFA, so phishing is solved".
+- Resetting only the password and leaving a stolen session token valid.
+- Assuming an approved push means the user signed in to the real site.
+- Rolling out security keys without a recovery plan for lost keys.
+- Not checking for newly registered MFA methods after an incident.
+
+### Key terms
+- **AiTM**: adversary-in-the-middle, a phishing method that relays a live sign-in to capture the session token.
+- **Session token**: proof of sign-in that a service issues, which can be reused until it expires or is revoked.
+- **FIDO2 / passkey**: a standard for sign-in with a cryptographic key bound to the genuine website's domain.
+- **Phishing-resistant MFA**: MFA that cannot be relayed from a fake site.

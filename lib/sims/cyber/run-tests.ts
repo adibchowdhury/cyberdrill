@@ -5,6 +5,8 @@ import "./briefing/tests";
 import "./image/tests";
 import "./harden/tests";
 import "./linuxharden/tests";
+import "./firewall-review/tests";
+import "./logging/tests";
 import "./phish/tests";
 import assert from "node:assert/strict";
 import { applyAction, runConsole } from "./engine";

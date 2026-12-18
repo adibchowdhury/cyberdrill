@@ -17,6 +17,7 @@ import { devicePrompt, emptyDevice, runDevice } from "./device";
 import { layersPrompt, runLayers } from "./layers";
 import { emptyNat, natPrompt, runNat } from "./nat";
 import { emptyMgmt, mgmtPrompt, runMgmt } from "./mgmt";
+import { emptySwitch, runSwitchLab, switchPrompt } from "./switchcfg";
 import { NETWORK_STATE_VERSION } from "./types";
 import type { CliMode, DeviceId, DuplexSetting, LabId, MachineState, PortConfig, SpeedSetting } from "./types";
 
@@ -25,6 +26,22 @@ export const PC_NAME = "PC-A";
 const PC_HOST = HOSTS.find((host) => host.id === "pc-a")!;
 
 export function createMachine(lab: LabId = "slow-flat"): MachineState {
+  if (lab === "switch") {
+    return {
+      version: NETWORK_STATE_VERSION,
+      lab,
+      switchSession: { mode: "user", iface: null },
+      ports: {},
+      arpCache: [],
+      log: [],
+      history: { sw2: [], "admin-pc": [] },
+      findings: {},
+      layersArp: [],
+      addresses: {},
+      sw: emptySwitch(),
+      ticket: { collapsed: false },
+    };
+  }
   if (lab === "device") {
     return {
       version: NETWORK_STATE_VERSION,
@@ -130,6 +147,7 @@ export function prompt(state: MachineState, device: DeviceId) {
   if (state.lab === "nat") return natPrompt(state, device);
   if (state.lab === "mgmt") return mgmtPrompt(state, device);
   if (state.lab === "device") return devicePrompt(state);
+  if (state.lab === "switch") return switchPrompt(state, device);
   if (device === "pc-a") return "C:\\Users\\ana>";
   const { mode, iface } = state.switchSession;
   switch (mode) {
@@ -152,7 +170,7 @@ export function runCommand(state: MachineState, device: DeviceId, rawLine: strin
   if (!line) return { state: next, output: "", code: 0 };
 
   const result =
-    next.lab === "layers" ? runLayers(next, device, line) : next.lab === "addressing" ? runAddressing(next, device, line) : next.lab === "dns" ? runDns(next, device, line) : next.lab === "dhcp" ? runDhcp(next, device, line) : next.lab === "nat" ? runNat(next, device, line) : next.lab === "mgmt" ? runMgmt(next, device, line) : next.lab === "device" ? runDevice(next, device, line) : device === "pc-a" ? runHost(next, line) : runSwitch(next, line, prompt(next, "sw1"));
+    next.lab === "layers" ? runLayers(next, device, line) : next.lab === "addressing" ? runAddressing(next, device, line) : next.lab === "dns" ? runDns(next, device, line) : next.lab === "dhcp" ? runDhcp(next, device, line) : next.lab === "nat" ? runNat(next, device, line) : next.lab === "mgmt" ? runMgmt(next, device, line) : next.lab === "device" ? runDevice(next, device, line) : next.lab === "switch" ? runSwitchLab(next, device, line) : device === "pc-a" ? runHost(next, line) : runSwitch(next, line, prompt(next, "sw1"));
   next = result.state;
   if (result.canonical) next = { ...next, log: [...next.log, { device, line: result.canonical, code: result.code }] };
   return { state: next, output: result.output, code: result.code };

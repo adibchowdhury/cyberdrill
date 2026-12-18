@@ -283,3 +283,63 @@ dcdiag /test:dns
 - **Resolve-DnsName**: the PowerShell equivalent, with more detail.
 - **Client cache**: answers kept on the computer, cleared with `ipconfig /flushdns`.
 - **dcdiag**: a domain controller diagnostic tool, including DNS tests.
+
+## Lesson 7: DNS security and split-brain DNS
+
+DNS is trusted by everything on the network, so a wrong or poisoned answer sends users to the wrong place without any error. DNS is also often the one service that must face the internet. This lesson covers how to harden a DNS server, and how to serve one domain name with different answers inside and outside the company.
+
+### Key ideas
+- Start with **who may change records**. Use Active Directory-integrated zones with **Secure only** dynamic updates, so only authenticated domain members can register or change their own records. Never leave a zone on "Nonsecure and secure".
+- **Zone transfers** copy a whole zone to another server, so an attacker who can request one gets a map of your network. Allow transfers only to the listed name servers, or turn them off if the zone is not copied anywhere.
+- Do not let a public-facing DNS server be an **open resolver**. Turn off recursion on servers that answer the internet, and keep internal recursive servers reachable only from inside. Open resolvers are used to amplify denial-of-service attacks.
+- **DNSSEC** adds digital signatures to a zone's records. A resolver that validates them can tell the answer is genuine and unchanged. It protects against forged answers, but it does not encrypt anything, and it does not hide what is asked. A signed zone needs key management and a trust anchor on the clients that validate.
+- Keep **cache locking** at its default on Windows DNS servers, and turn on **response rate limiting** on a server that answers the internet, to blunt abuse. Restrict who may use the DNS Server's management tools, and watch the DNS audit and debug logs.
+- **Split-brain DNS** (also called split-horizon) means the same domain name is answered differently depending on where the question comes from. Inside, `www.harborline.example` may resolve to a private address, and outside it resolves to the public one.
+- Two ways to build it: run an **internal zone** with the same name on internal DNS servers and a separate **public zone** at the registrar or a public DNS service, or use **DNS policy** on one Windows Server 2016 or later server to answer by the client's subnet.
+- With the internal-zone method, the internal zone must contain every name users need, including names that only exist publicly. A name that is missing inside will fail internally even though it works from home. Keep the two zones in step.
+- Never publish internal names and addresses in the public zone. Keep private hostnames only in the internal zone.
+
+### In practice
+- Make a zone accept only secure dynamic updates:
+  ```powershell
+  Set-DnsServerPrimaryZone -Name harborline.local -DynamicUpdate Secure
+  ```
+- Limit zone transfers to the zone's own name servers (or turn them off):
+  ```powershell
+  Set-DnsServerPrimaryZone -Name harborline.local -SecureSecondaries TransferToZoneNameServer
+  Set-DnsServerPrimaryZone -Name harborline.local -SecureSecondaries NoTransfer
+  ```
+- Turn off recursion on a server that answers the internet, and turn on response rate limiting:
+  ```powershell
+  Set-DnsServerRecursion -Enable $false
+  Set-DnsServerResponseRateLimiting -Mode Enable
+  ```
+- Sign a zone with the default settings, and check it:
+  ```powershell
+  Invoke-DnsServerZoneSign -ZoneName harborline.example -SignWithDefault -Force
+  Get-DnsServerDnsSecZoneSetting -ZoneName harborline.example
+  ```
+- Build split-brain DNS with an internal zone that has the same name as the public one:
+  ```powershell
+  Add-DnsServerPrimaryZone -Name harborline.example -ReplicationScope Domain -DynamicUpdate None
+  Add-DnsServerResourceRecordA -ZoneName harborline.example -Name www -IPv4Address 10.20.30.50
+  ```
+  The public zone for `harborline.example` is hosted elsewhere and points `www` at a public address.
+- Check each side gives its own answer. Run these from an internal client and from an outside network:
+  ```powershell
+  Resolve-DnsName www.harborline.example -Type A
+  ```
+
+### Common mistakes
+- Leaving dynamic updates on "Nonsecure and secure", so any host can overwrite records.
+- Allowing zone transfers to any server because "it was easier".
+- Creating an internal zone with the public name and forgetting to copy the public records into it, so a public site or mail host stops resolving inside the company.
+- Believing DNSSEC hides queries or encrypts traffic, or signing a zone without a plan for its keys.
+- Putting internal server names and addresses in the public zone.
+
+### Key terms
+- **Secure dynamic update**: a record change that must come from an authenticated domain member.
+- **Zone transfer**: copying a whole zone from one DNS server to another.
+- **Open resolver**: a DNS server that answers recursive queries from anyone on the internet.
+- **DNSSEC**: signatures on DNS records so resolvers can check an answer is genuine.
+- **Split-brain DNS**: the same name answered differently for internal and external clients.

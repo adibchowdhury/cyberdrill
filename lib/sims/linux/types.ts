@@ -1,9 +1,18 @@
 /** Plain, serializable state of the simulated Linux server. Changed only through `engine.ts`. */
 export const LINUX_STATE_VERSION = 1;
 
+/** The default ACL of a directory: what new entries inside it start with. */
+export type DefaultAcl = { user: number; group: number; other: number; users: Record<string, number>; groups: Record<string, number>; mask?: number };
+
+/**
+ * POSIX ACL entries beyond the nine mode bits. While named users or groups are listed, the group digit of the mode
+ * is the mask and `groupObj` holds the permissions of the owning group itself.
+ */
+export type Acl = { groupObj: number; users: Record<string, number>; groups: Record<string, number>; mask: number; def?: DefaultAcl };
+
 export type FsNode =
-  | { type: "dir"; owner: string; group: string; mode: number; mtime: string }
-  | { type: "file"; owner: string; group: string; mode: number; mtime: string; content: string; /** Shared by hard links to the same file. */ inode?: number; /** Set on a block device node: its major and minor numbers, such as "8:16". */ dev?: string }
+  | { type: "dir"; owner: string; group: string; mode: number; mtime: string; acl?: Acl }
+  | { type: "file"; owner: string; group: string; mode: number; mtime: string; content: string; /** Bytes the file holds beyond its stored text, so a large log needs no large text. */ bulk?: number; /** Shared by hard links to the same file. */ inode?: number; acl?: Acl; /** Set on a block device node: its major and minor numbers, such as "8:16". */ dev?: string }
   | { type: "link"; owner: string; group: string; mode: number; mtime: string; target: string };
 
 export type Variable = { value: string; exported: boolean };
@@ -42,6 +51,10 @@ export type EditorSession = {
   search: string;
   backward: boolean;
   exitAfter?: boolean;
+  /** Set by `visudo`: the file is checked as sudoers text before it is written. */
+  visudo?: boolean;
+  /** The user the editor writes as, when it was started through sudo. */
+  asUser?: string;
   sub?: { pattern: string; replace: string; global: boolean; last: number; row: number; col: number; done: number; rows: number; lastRow: number; length?: number };
 };
 
@@ -93,11 +106,54 @@ export type DiskSession = {
   interactive?: boolean;
 };
 
+/** Services of the simulated systemd. Whether a unit is enabled is not kept here: it is a symbolic link in the file system. */
+export type SystemdState = {
+  /** Unit file text as systemd last loaded it, to warn when the file changed on disk. */
+  loaded: Record<string, string>;
+  active: Record<string, "active" | "inactive" | "failed">;
+  pids: Record<string, number>;
+  failure: Record<string, { status: string; exec: string; pid: number }>;
+  journal: Record<string, string[]>;
+  nextPid: number;
+};
+
+/** One process in the simulated process table. */
+export type Proc = {
+  pid: number;
+  ppid: number;
+  user: string;
+  nice: number;
+  /** R running, S sleeping, I idle kernel thread, T stopped, Z zombie. */
+  state: "R" | "S" | "I" | "T" | "Z";
+  /** Extra ps STAT letters, such as "s" (session leader), "l" (threads) or "+" (foreground). */
+  flags: string;
+  /** CPU use in percent of one core, the way ps and top report it. */
+  cpu: number;
+  /** Resident and virtual memory in KiB. */
+  rss: number;
+  vsz: number;
+  tty: string;
+  start: string;
+  /** CPU seconds used so far. */
+  secs: number;
+  cmd: string;
+  /** Signals this process handles or ignores itself (never KILL or STOP). */
+  ignores?: string[];
+  /** The CPU use to give back when a stopped process continues. */
+  cpuWhenRunning?: number;
+  /** Signals that arrived while the process was stopped. */
+  pending?: string[];
+};
+
+export type Job = { id: number; pid: number; line: string; status: string; /** Tell the learner about this change before the next prompt. */ notify: boolean };
+
 export type MachineState = {
   version: number;
   hostname: string;
   user: string;
   cwd: string;
+  /** The shell's umask. Missing means the default, 022. */
+  umask?: number;
   /** Absolute path -> node. */
   nodes: Record<string, FsNode>;
   vars: Record<string, Variable>;
@@ -109,10 +165,38 @@ export type MachineState = {
   /** Exit status of the last command ($?). */
   status: number;
   ticket: Ticket;
+  /** Services and their state. Added when the server starts. */
+  systemd?: SystemdState;
+  /** Shells opened with su or sudo -i, newest last, so `exit` returns to the one before. */
+  shells?: { user: string; cwd: string; home: string }[];
   /** The editor the learner is inside, when one is open. */
   editor?: EditorSession;
   /** The disks attached to the server. Created on first use, so older saved machines still load. */
   disks?: Disk[];
   /** The fdisk or parted session the learner is inside, when one is open. */
   session?: DiskSession;
+  /** The process table. It is created the first time a process command runs. */
+  procs?: Proc[];
+  /** Background and stopped jobs of the learner's shell. */
+  jobs?: Job[];
+  nextPid?: number;
+  /** PID of the most recent background job ($!). */
+  lastBackground?: number;
+  /** Every signal that reached a process, in order. Used by project checks. */
+  signals?: { pid: number; sig: string }[];
+  /** Scheduled work: the `at` queue and a crontab being edited. */
+  schedule?: Schedule;
+  /** Set only inside `sh -c` and scripts, so error messages read like the dash shell's. */
+  shellName?: "sh";
+};
+
+export type AtJob = { id: number; user: string; when: string; command: string; cwd: string };
+
+export type Schedule = {
+  at: AtJob[];
+  nextAt: number;
+  /** A crontab opened with `crontab -e`, installed when the editor closes. */
+  edit?: { user: string; tmp: string };
+  /** What crontab printed when the editor closed, shown with the next command's output. */
+  notice?: string;
 };

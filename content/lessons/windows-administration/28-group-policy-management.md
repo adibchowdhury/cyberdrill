@@ -274,3 +274,64 @@ Get-GPResultantSetOfPolicy -Computer ACC-PC07 -User HARBORLINE\jdoe `
 - **gpresult**: the command that reports the policy actually applied to a computer and user.
 - **gpupdate**: the command that refreshes policy now.
 - **Group Policy Results**: the GPMC tool that gathers RSoP from a remote computer.
+
+## Lesson 7: Managing GPOs as code
+
+Clicking through GPMC works for one change. It does not give you a record of what changed, a safe way to test it, or a fast way back when a change goes wrong. **Managing GPOs as code** means using PowerShell to create, back up, compare and restore GPOs, so changes are repeatable and reviewable.
+
+### Key ideas
+- The **GroupPolicy PowerShell module** is installed with the Group Policy Management feature (GPMC). It has cmdlets for creating, linking, backing up, restoring, copying and reporting on GPOs.
+- A **GPO backup** is a folder of files holding the GPO's settings. Back up before every change, so you can restore the last known good version.
+- A backup holds the settings and security filtering. It does not hold the **links**, and WMI filters are handled separately, so record or script the links as well.
+- `Restore-GPO` puts a GPO back to a backed-up state. `Import-GPO` copies settings from a backup into another GPO, which is how you promote a tested GPO from a lab to production.
+- `Copy-GPO` copies a GPO inside the domain. A **test GPO** copied from production lets you try a change on a test OU first.
+- `Get-GPOReport` writes a GPO's settings to HTML or XML. Reports can be saved before and after a change and compared, to prove exactly what changed.
+- `Set-GPRegistryValue` sets registry-based policy values in a GPO. It does not cover every kind of setting, such as most security settings and Group Policy Preferences, so some changes still need GPMC.
+- A script is a record: keep it, with the backup and the report, in version control or a change folder next to the ticket.
+- Change a GPO with the same care as any production system: test, back up, change, verify with `gpresult`, and keep the way back.
+
+### In practice
+- Back up every GPO in the domain to a protected folder, with a description:
+  ```powershell
+  Backup-GPO -All -Path D:\GpoBackups\2026-12-18 -Comment "Before screen lock change"
+  ```
+- Make a test copy of the production GPO and link it to a test OU:
+  ```powershell
+  Copy-GPO -SourceName "Workstation Baseline" -TargetName "Workstation Baseline TEST"
+  New-GPLink -Name "Workstation Baseline TEST" -Target "OU=Test,OU=Workstations,DC=harborline,DC=local"
+  ```
+- Set a registry-based policy value in the test GPO, here the interactive logon inactivity limit in seconds (10 minutes):
+  ```powershell
+  Set-GPRegistryValue -Name "Workstation Baseline TEST" `
+      -Key "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System" `
+      -ValueName InactivityTimeoutSecs -Type DWord -Value 600
+  ```
+- Save a report of the GPO to attach to the ticket:
+  ```powershell
+  Get-GPOReport -Name "Workstation Baseline TEST" -ReportType Html -Path D:\Reports\baseline-test.html
+  ```
+- Promote the tested settings into production, and roll back if something breaks:
+  ```powershell
+  Import-GPO -BackupGpoName "Workstation Baseline TEST" -TargetName "Workstation Baseline" -Path D:\GpoBackups\2026-12-18
+  Restore-GPO -Name "Workstation Baseline" -Path D:\GpoBackups\2026-12-18
+  ```
+- List GPOs that are not linked anywhere, as a starting point for clean-up (review each before removing):
+  ```powershell
+  Get-GPO -All | Where-Object { ([xml](Get-GPOReport -Guid $_.Id -ReportType Xml)).GPO.LinksTo -eq $null } |
+      Select-Object DisplayName
+  ```
+
+### Common mistakes
+- Changing a production GPO with no backup, so there is nothing to restore.
+- Assuming a backup restores the links.
+- Testing on production users instead of on a copy linked to a test OU.
+- Importing the test GPO over the production GPO before checking what is in the backup folder.
+- Deleting "unused" GPOs without checking links, filtering and backups first.
+- Keeping backups on the same server or share that could be lost with the domain.
+
+### Key terms
+- **GPO backup**: a saved copy of a GPO's settings that `Restore-GPO` or `Import-GPO` can use.
+- **Restore-GPO**: the cmdlet that returns a GPO to a backed-up state.
+- **Import-GPO**: the cmdlet that copies settings from a backup into a chosen GPO.
+- **Test GPO**: a copy of a production GPO used to try a change safely.
+- **GPO report**: an HTML or XML description of a GPO's settings, made with `Get-GPOReport`.
