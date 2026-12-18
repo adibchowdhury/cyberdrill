@@ -108,6 +108,8 @@ The graphical way to do the same thing is the **iSCSI Initiator** app (`iscsicpl
 
 A single path from server to storage has single points of failure: the network card, the cable, the switch and the storage port. **Multipath I/O (MPIO)** uses more than one path, so the loss of one does not take the disk away.
 
+{{visual:mpio-path-failover}}
+
 ### Key ideas
 - With two paths and no MPIO, Windows would see the same LUN twice, as two separate disks, and could corrupt it. MPIO makes Windows recognise that both paths lead to one disk and show it **once**.
 - MPIO is a Windows feature. The **Microsoft Device Specific Module (DSM)** is the part that manages the paths for most standard storage. Some storage vendors supply their own DSM.
