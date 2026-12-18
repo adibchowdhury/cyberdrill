@@ -132,4 +132,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "dhcp-failover-partner": load(() => import("./dhcp-failover-partner").then((mod) => mod.DhcpFailoverPartner)),
   "ztna-access-decision": load(() => import("./ztna-access-decision").then((mod) => mod.ZtnaAccessDecision)),
   "systemd-failure-cascade": load(() => import("./systemd-failure-cascade").then((mod) => mod.SystemdFailureCascade)),
+  "lvm-pool-grow": load(() => import("./lvm-pool-grow").then((mod) => mod.LvmPoolGrow)),
 };
