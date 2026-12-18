@@ -135,4 +135,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "systemd-failure-cascade": load(() => import("./systemd-failure-cascade").then((mod) => mod.SystemdFailureCascade)),
   "lvm-pool-grow": load(() => import("./lvm-pool-grow").then((mod) => mod.LvmPoolGrow)),
   "netfilter-hooks": load(() => import("./netfilter-hooks").then((mod) => mod.NetfilterHooks)),
+  "haproxy-health-check": load(() => import("./haproxy-health-check").then((mod) => mod.HaproxyHealthCheck)),
 };
