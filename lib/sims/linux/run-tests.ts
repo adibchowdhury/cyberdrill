@@ -141,7 +141,7 @@ const project = findLinuxProject("linux-administration", "the-shell-and-command-
 
 test("project is registered", () => {
   assert.ok(project);
-  assert.ok(linuxProjects.length >= 9);
+  assert.ok(linuxProjects.length >= 10);
   assert.equal(findLinuxProject("linux-administration", "x", "y"), null);
   assert.equal(findLinuxProject("network-engineering", "the-shell-and-command-line", "gather-a-system-fact-sheet"), null);
 });
@@ -274,18 +274,18 @@ test("absolute and relative paths, . and .., cd - and realpath", () => {
 });
 
 test("find walks the live tree with name, type, size and depth tests", () => {
-  assert.equal(out('find /etc -name "sshd_config"'), "/etc/ssh/sshd_config\n");
-  assert.equal(out("find /etc -iname SSHD_CONFIG"), "/etc/ssh/sshd_config\n");
+  assert.equal(out('sudo find /etc -name "sshd_config"'), "/etc/ssh/sshd_config\n");
+  assert.equal(out("sudo find /etc -iname SSHD_CONFIG"), "/etc/ssh/sshd_config\n");
   assert.equal(out('find /var -type d -name "www"'), "/var/www\n");
   assert.equal(out("find /var /srv -type d -name html"), "/var/www/html\n");
   assert.equal(out('find /etc/ssh -name "*.conf"'), "");
   assert.equal(out('find /etc/apache2 -name "*.conf" -type f'), "/etc/apache2/apache2.conf\n/etc/apache2/sites-available/000-default.conf\n");
-  assert.equal(out("find /etc -maxdepth 1 -type d"), "/etc\n/etc/apache2\n/etc/default\n/etc/skel\n/etc/ssh\n");
-  assert.equal(out("find /etc -size +1M"), "");
+  assert.equal(out("find /etc -maxdepth 1 -type d"), "/etc\n/etc/apache2\n/etc/default\n/etc/skel\n/etc/ssh\n/etc/sudoers.d\n/etc/systemd\n");
+  assert.equal(out("sudo find /etc -size +1M"), "");
   assert.equal(out("find . -maxdepth 1 -name .profile"), "./.profile\n");
   assert.equal(out("find /nope"), "find: ‘/nope’: No such file or directory\n");
-  assert.equal(out("find /etc -frob"), "find: unknown predicate `-frob'\n");
-  assert.equal(out("find /etc -name"), "find: missing argument to `-name'\n");
+  assert.equal(out("sudo find /etc -frob"), "find: unknown predicate `-frob'\n");
+  assert.equal(out("sudo find /etc -name"), "find: missing argument to `-name'\n");
 });
 
 test("find reports Permission denied for unreadable directories and exits 1", () => {
@@ -1250,7 +1250,7 @@ test("accounts: userdel keeps the home directory unless -r is given", () => {
 });
 
 test("accounts: sudo rules", () => {
-  assert.equal(out("sudo"), "usage: sudo [-h | -K | -k | -V]\nusage: sudo COMMAND [ARG ...]\n");
+  assert.match(out("sudo"), /^usage: sudo -h \| -K \| -k \| -V\nusage: sudo -v /);
   assert.equal(out("sudo frobnicate"), "sudo: frobnicate: command not found\n");
   assert.equal(out("sudo whoami"), "root\n");
   assert.equal(out("whoami", run(["sudo whoami"]).state), "student\n");
@@ -1637,6 +1637,777 @@ test("web stack project: the common mistakes do not count", () => {
   assert.equal(list("dpkg -l 'nginx*' 'prometheus-node-exporter' > installed-packages.txt"), true);
 });
 
+// ---- Module 12: sudo and privilege management --------------------------------------------------
+
+const sudoProject = findLinuxProject("linux-administration", "sudo-and-privilege-management", "delegate-limited-admin-rights-to-support-staff");
+const sudoStart = () => startingMachine(sudoProject);
+const sudoStatus = (state: MachineState) => sudoProject!.tasks.map((task) => task.check(state));
+const RULE = "Cmnd_Alias WEB_RESTART = /usr/bin/systemctl restart nginx, \\<CR>/usr/bin/journalctl -u nginx --no-pager<CR>%support ALL=(root) WEB_RESTART<CR>";
+/** Writes a drop-in file through visudo the way the lesson does: open, type, save, leave. */
+const visudoWrite = (state: MachineState, name: string, text: string) => {
+  const opened = run([`sudo visudo -f /etc/sudoers.d/${name}`], state).state;
+  return keys(opened, `${text}<C-o><CR><C-x>`);
+};
+const SUDO_FIXED = () => visudoWrite(sudoStart(), "support", RULE);
+
+test("the default sudoers file: root and the sudo group, drop-ins included", () => {
+  const base = createMachine();
+  assert.equal(out("cat /etc/sudoers"), "cat: /etc/sudoers: Permission denied\n");
+  assert.match(out("sudo grep -v '^#' /etc/sudoers | grep -v '^$'", base), /^Defaults\tenv_reset\n/);
+  assert.match(out("sudo grep sudo /etc/sudoers", base), /%sudo\tALL=\(ALL:ALL\) ALL/);
+  assert.match(out("ls -l /etc/sudoers", base), /^-r--r----- 1 root +root +\d+ Dec 16 08:30 \/etc\/sudoers\n$/);
+  assert.match(out("sudo ls -l /etc/sudoers /etc/sudoers.d", base), /-r--r----- 1 root +root .* \/etc\/sudoers\n/);
+  assert.equal(out("sudo visudo -c", base), "/etc/sudoers: parsed OK\n/etc/sudoers.d/README: parsed OK\n");
+  assert.equal(out("visudo -c", base), "visudo: /etc/sudoers: Permission denied\n");
+  assert.equal(out("sudo -l", base), "Matching Defaults entries for student on lab01:\n    env_reset, mail_badpass, secure_path=/usr/local/sbin\\:/usr/local/bin\\:/usr/sbin\\:/usr/bin\\:/sbin\\:/bin\\:/snap/bin, use_pty\n\nUser student may run the following commands on lab01:\n    (ALL : ALL) ALL\n");
+});
+
+test("a machine saved before the sudo module still lets an administrator use sudo", () => {
+  const old = createMachine();
+  for (const path of ["/etc/sudoers", "/etc/sudoers.d", "/etc/sudoers.d/README"]) delete old.nodes[path];
+  const loaded = parseLinux(serializeLinux(old))!;
+  assert.equal(out("sudo whoami", loaded), "root\n");
+});
+
+test("sudo refuses users who are not in sudoers and logs it", () => {
+  const base = sudoStart();
+  const as = (line: string, state = base) => run([`sudo -u guest ${line}`], state);
+  // guest has no sudo rights at all.
+  const refused = run(["sudo -u guest sudo ls /root"], base);
+  assert.equal(refused.out, "guest is not in the sudoers file.\n");
+  assert.equal(refused.code, 1);
+  assert.match(out("grep 'sudo:' /var/log/auth.log", refused.state), /sudo: {5}guest : user NOT in sudoers ; TTY=pts\/0 ; PWD=\/home\/student ; USER=root ; COMMAND=\/usr\/bin\/ls \/root\n/);
+  assert.equal(out("sudo -u guest sudo -l", base), "User guest is not allowed to run sudo on lab01.\n");
+  void as;
+});
+
+test("visudo: refuses a broken file, installs a good one with mode 0440", () => {
+  const base = sudoStart();
+  const opened = run(["sudo visudo -f /etc/sudoers.d/support"], base).state;
+  assert.equal(opened.editor?.visudo, true);
+  assert.equal(opened.editor?.asUser, "root");
+  // A rule with a relative command is a syntax error, and nothing is installed.
+  const broken = keys(opened, "%support ALL=(root) systemctl restart nginx<C-o><CR>");
+  assert.match(broken.editor!.message, /syntax error near line 1; not installed/);
+  assert.equal(broken.nodes["/etc/sudoers.d/support"], undefined);
+  // A rule that uses an alias nobody defined is refused as well.
+  const alias = keys(opened, "%support ALL=(root) WEB<C-o><CR>");
+  assert.match(alias.editor!.message, /Alias "WEB" referenced but not defined, line 1/);
+  // A good file is written, and visudo makes it 0440 root:root.
+  const good = SUDO_FIXED();
+  assert.equal(good.editor, undefined);
+  assert.match(out("sudo ls -l /etc/sudoers.d/support", good), /^-r--r----- 1 root +root /);
+  assert.equal(out("sudo visudo -c", good), "/etc/sudoers: parsed OK\n/etc/sudoers.d/README: parsed OK\n/etc/sudoers.d/support: parsed OK\n");
+  // Without sudo the editor is not allowed to open the file.
+  assert.equal(out("visudo -f /etc/sudoers.d/x", good), "visudo: /etc/sudoers.d/x: Permission denied\n");
+});
+
+test("sudo -l -U lists a user's rights and the last matching rule wins", () => {
+  const good = SUDO_FIXED();
+  assert.equal(out("sudo -l -U dana", good), "Matching Defaults entries for dana on lab01:\n    env_reset, mail_badpass, secure_path=/usr/local/sbin\\:/usr/local/bin\\:/usr/sbin\\:/usr/bin\\:/sbin\\:/bin\\:/snap/bin, use_pty\n\nUser dana may run the following commands on lab01:\n    (root) /usr/bin/systemctl restart nginx, /usr/bin/journalctl -u nginx --no-pager\n");
+  assert.equal(out("sudo -l -U guest", good), "User guest is not allowed to run sudo on lab01.\n");
+  assert.equal(out("sudo -l -U dana /usr/bin/systemctl restart nginx", good), "/usr/bin/systemctl restart nginx\n");
+  assert.equal(run(["sudo -l -U dana /usr/bin/systemctl restart ssh"], good).code, 1);
+  // A broad rule placed after the restricted one overrides it, because the last match wins.
+  const wide = visudoWrite(good, "zz-wide", "%support ALL=(ALL) ALL<CR>");
+  assert.match(out("sudo -l -U omar", wide), /\(ALL\) ALL\n$/);
+  assert.equal(run(["sudo -l -U dana /usr/bin/systemctl restart ssh"], wide).code, 0);
+  // A file name with a dot is ignored by sudo.
+  const dotted = visudoWrite(sudoStart(), "support.conf", RULE);
+  assert.equal(out("sudo -l -U dana", dotted), "User dana is not allowed to run sudo on lab01.\n");
+  assert.equal(out("sudo visudo -c", dotted), "/etc/sudoers: parsed OK\n/etc/sudoers.d/README: parsed OK\n");
+});
+
+test("su and exit: root switches to a user, sudo -i opens a root shell", () => {
+  const base = sudoStart();
+  const asDana = run(["sudo su - dana"], base).state;
+  assert.equal(prompt(asDana), "dana@lab01:~$");
+  assert.equal(out("whoami", asDana), "dana\n");
+  assert.equal(out("pwd", asDana), "/home/dana\n");
+  assert.equal(prompt(run(["exit"], asDana).state), "student@lab01:~$");
+  // A non-root user cannot su without a password.
+  const failed = run(["su - dana"], base);
+  assert.equal(failed.out, "su: Authentication failure\n");
+  assert.equal(failed.code, 1);
+  assert.equal(out("sudo su - nobody1", base), "su: user nobody1 does not exist or the user entry does not contain all the required fields\n");
+  assert.equal(out("sudo su - sshd", base), "This account is currently not available.\n");
+  const root = run(["sudo -i"], base).state;
+  assert.equal(prompt(root), "root@lab01:~#");
+  assert.equal(out("pwd", root), "/root\n");
+  assert.equal(prompt(run(["exit"], root).state), "student@lab01:~$");
+});
+
+test("a support member can run only the delegated commands, and every attempt is logged", () => {
+  const good = SUDO_FIXED();
+  const dana = run(["sudo su - dana"], good).state;
+  assert.equal(out("sudo -l", dana).includes("(root) /usr/bin/systemctl restart nginx"), true);
+  const restarted = run(["sudo systemctl restart nginx"], dana);
+  assert.equal(restarted.out, "");
+  assert.equal(restarted.code, 0);
+  const refused = run(["sudo systemctl restart ssh"], restarted.state);
+  assert.equal(refused.out, "Sorry, user dana is not allowed to execute '/usr/bin/systemctl restart ssh' as root on lab01.\n");
+  assert.equal(refused.code, 1);
+  assert.equal(run(["sudo systemctl stop nginx"], restarted.state).code, 1);
+  assert.equal(run(["sudo cat /etc/shadow"], restarted.state).code, 1);
+  assert.equal(run(["sudo -u student id"], restarted.state).code, 1);
+  // Without sudo the service cannot be restarted.
+  assert.equal(out("systemctl restart nginx", dana), "Failed to restart nginx.service: Interactive authentication required.\nSee system logs and 'systemctl status nginx.service' for details.\n");
+  assert.equal(out("sudo journalctl -u nginx --no-pager", restarted.state).includes("Started nginx.service"), true);
+  const student = run(["exit"], refused.state).state;
+  const log = out("cat /var/log/auth.log", student);
+  assert.match(log, /sudo: {5}dana : TTY=pts\/0 ; PWD=\/home\/dana ; USER=root ; COMMAND=\/usr\/bin\/systemctl restart nginx\n/);
+  assert.match(log, /sudo: {5}dana : command not allowed ; TTY=pts\/0 ; PWD=\/home\/dana ; USER=root ; COMMAND=\/usr\/bin\/systemctl restart ssh\n/);
+  assert.match(log, /pam_unix\(sudo:session\): session opened for user root\(uid=0\) by dana\(uid=1001\)\n/);
+  // dana is not in adm, so the log is not hers to read, and journalctl says why.
+  assert.equal(out("cat /var/log/auth.log", dana), "cat: /var/log/auth.log: Permission denied\n");
+  assert.match(out("journalctl _COMM=sudo --no-pager", dana), /^Hint: You are currently not seeing messages from other users and the system\./);
+  // The student reads it through the journal in the journal's own format.
+  assert.match(out("journalctl _COMM=sudo --no-pager", student), /^Dec 16 08:\d\d:\d\d lab01 sudo\[\d+\]: {5}dana : TTY=pts\/0 ; /m);
+  assert.equal(out("sudo -u guest sudo systemctl restart nginx", good), "guest is not in the sudoers file.\n");
+});
+
+test("the delegation project is completed by the real steps, and not by shortcuts", () => {
+  const base = sudoStart();
+  assert.deepEqual(sudoStatus(base), [false, false, false, false]);
+  const reviewed = run(["sudo -l"], base).state;
+  assert.deepEqual(sudoStatus(reviewed), [true, false, false, false]);
+  const good = visudoWrite(reviewed, "support", RULE);
+  assert.deepEqual(sudoStatus(good), [true, true, false, false]);
+  const tested = run(["sudo -u dana sudo systemctl restart nginx", "sudo -u dana sudo systemctl restart ssh"], good).state;
+  assert.deepEqual(sudoStatus(tested), [true, true, true, false]);
+  const done = run(["sudo grep 'sudo:' /var/log/auth.log | tail -5"], tested).state;
+  assert.deepEqual(sudoStatus(done), [true, true, true, true]);
+  // The state survives a reload.
+  const reloaded = parseLinux(serializeLinux(done))!;
+  assert.deepEqual(sudoStatus(reloaded), [true, true, true, true]);
+});
+
+test("the delegation project rejects the common mistakes", () => {
+  const base = run(["sudo -l"], sudoStart()).state;
+  // Giving the group ALL, or a wildcard, is not "only the named commands".
+  assert.equal(sudoStatus(visudoWrite(base, "support", "%support ALL=(ALL) ALL<CR>"))[1], false);
+  assert.equal(sudoStatus(visudoWrite(base, "support", "%support ALL=(root) /usr/bin/systemctl *<CR>"))[1], false);
+  assert.equal(sudoStatus(visudoWrite(base, "support", "%support ALL=(root) /usr/bin/systemctl restart nginx<CR>"))[1], false);
+  // Editors and pagers hand out a root shell.
+  assert.equal(sudoStatus(visudoWrite(base, "support", `${RULE}%support ALL=(root) /usr/bin/less<CR>`))[1], false);
+  // A rule for a user name instead of the group does not reach omar.
+  assert.equal(sudoStatus(visudoWrite(base, "support", RULE.replace("%support", "dana")))[1], false);
+  // A drop-in file with a dot in its name is ignored, so the rule does not exist.
+  assert.equal(sudoStatus(visudoWrite(base, "support.conf", RULE))[1], false);
+  // Editing /etc/sudoers itself instead of using a drop-in file fails the ticket.
+  const direct = run(["sudo sh -c 'echo \"%support ALL=(root) /usr/bin/systemctl restart nginx\" >> /etc/sudoers'"], base).state;
+  assert.equal(sudoStatus(direct)[1], false);
+  // A wrong mode on the drop-in file is caught.
+  const loose = run(["sudo chmod 644 /etc/sudoers.d/support"], visudoWrite(base, "support", RULE)).state;
+  assert.equal(sudoStatus(loose)[1], false);
+  assert.match(out("sudo visudo -c", loose), /visudo: \/etc\/sudoers\.d\/support: bad permissions, should be mode 0440\n/);
+  // Testing as the administrator proves nothing: only a support member's attempts count.
+  const asAdmin = run(["sudo systemctl restart nginx", "sudo systemctl restart ssh"], visudoWrite(base, "support", RULE)).state;
+  assert.equal(sudoStatus(asAdmin)[2], false);
+  // Reading the log before any refused attempt does not complete the last task.
+  assert.equal(sudoStatus(run(["sudo grep 'sudo:' /var/log/auth.log"], base).state)[3], false);
+});
+
+test("systemctl: status, restart and permissions", () => {
+  const base = sudoStart();
+  assert.match(out("systemctl status nginx --no-pager", base), /^● nginx\.service - A high performance web server and a reverse proxy server\n[^]*\n {5}Active: active \(running\) since /);
+  assert.match(out("systemctl status nginx --no-pager", base), /Main PID: 1206 \(nginx\)/);
+  assert.equal(out("systemctl status nope", base), "Unit nope.service could not be found.\n");
+  assert.equal(run(["systemctl status nope"], base).code, 4);
+  assert.equal(out("sudo systemctl restart nope", base), "Failed to restart nope.service: Unit nope.service not found.\n");
+  const stopped = run(["sudo systemctl stop nginx"], base);
+  assert.equal(out("systemctl is-active nginx", stopped.state), "inactive\n");
+  assert.equal(run(["systemctl is-active nginx"], stopped.state).code, 3);
+  assert.match(out("systemctl status nginx", stopped.state), /Active: inactive \(dead\)/);
+  assert.equal(out("systemctl is-active nginx", run(["sudo systemctl start nginx"], stopped.state).state), "active\n");
+  assert.equal(out("journalctl -u nope --no-pager", base), "-- No entries --\n");
+});
+
+// ---- special permissions, umask and ACLs -----------------------------------------------------
+
+const collabProject = findLinuxProject("linux-administration", "special-permissions-umask-and-acls", "build-a-collaboration-folder-with-inheritance");
+const collabStart = () => startingMachine(collabProject);
+const collabStatus = (state: MachineState) => collabProject!.tasks.map((task) => task.check(state));
+
+test("umask: shows, sets and understands symbolic modes", () => {
+  assert.equal(out("umask"), "0022\n");
+  assert.equal(out("umask -S"), "u=rwx,g=rx,o=rx\n");
+  assert.equal(out("umask -p"), "umask 0022\n");
+  const set = run(["umask 077", "umask", "umask -S", "touch a", "mkdir d"]);
+  assert.equal(set.state.nodes["/home/student/a"].mode, 0o600);
+  assert.equal(set.state.nodes["/home/student/d"].mode, 0o700);
+  assert.equal(run(["umask 077", "umask -S"]).out, "u=rwx,g=,o=\n");
+  assert.equal(run(["umask 002", "touch a", "mkdir d"]).state.nodes["/home/student/a"].mode, 0o664);
+  assert.equal(run(["umask 002", "mkdir d"]).state.nodes["/home/student/d"].mode, 0o775);
+  assert.equal(run(["umask 027", "touch a"]).state.nodes["/home/student/a"].mode, 0o640);
+  // Symbolic modes name the permissions that stay.
+  assert.equal(run(["umask u=rwx,g=rwx,o=", "umask"]).out, "0007\n");
+  assert.equal(run(["umask g+w", "umask"]).out, "0002\n");
+  assert.equal(run(["umask 089"]).out, "bash: umask: 089: octal number out of range\n");
+  assert.equal(run(["umask 999"]).code, 1);
+  assert.match(run(["umask u=q"]).out, /invalid symbolic mode/);
+  // New files are never executable, whatever the umask.
+  assert.equal(run(["umask 000", "touch a"]).state.nodes["/home/student/a"].mode, 0o666);
+  // sudo keeps the stricter of the caller's umask and its own 022.
+  const loose = run(["umask 002", "sudo touch /srv/root-made"]);
+  assert.equal(loose.state.nodes["/srv/root-made"].mode, 0o644);
+  assert.equal(loose.state.umask, 0o002, "the shell's umask is back after sudo");
+  assert.equal(run(["umask 077", "sudo touch /srv/root-made"]).state.nodes["/srv/root-made"].mode, 0o600);
+});
+
+test("setfacl and getfacl: named entries, the mask and ls +", () => {
+  let state = collabStart();
+  state = run(["touch /tmp/f", "chmod 644 /tmp/f"], state).state;
+  assert.equal(out("getfacl /tmp/f", state), "# file: tmp/f\n# owner: student\n# group: student\nuser::rw-\ngroup::r--\nother::r--\n\ngetfacl: Removing leading '/' from absolute path names\n");
+  state = run(["setfacl -m u:mei:rw /tmp/f"], state).state;
+  assert.equal(state.nodes["/tmp/f"].mode, 0o664, "the group digit becomes the mask");
+  assert.match(out("ls -l /tmp/f", state), /^-rw-rw-r--\+ 1 student student/);
+  assert.equal(out("getfacl -p /tmp/f", state), "# file: /tmp/f\n# owner: student\n# group: student\nuser::rw-\nuser:mei:rw-\ngroup::r--\nmask::rw-\nother::r--\n\n");
+  // Named users can write, others cannot.
+  assert.equal(run(["sudo -u mei touch /tmp/f"], state).code, 0);
+  assert.equal(run(["sudo -u omar touch /tmp/f"], state).code, 1);
+  // chmod g-w lowers the mask and the entry's effective rights show.
+  const masked = run(["chmod g-w /tmp/f"], state);
+  assert.match(out("getfacl -p /tmp/f", masked.state), /user:mei:rw-\t\t\t#effective:r--\n/);
+  assert.match(out("getfacl -p /tmp/f", masked.state), /mask::r--\n/);
+  assert.equal(run(["sudo -u mei touch /tmp/f"], masked.state).code, 1);
+  // A named group, an explicit mask, and removal.
+  const more = run(["setfacl -m g:apollo:rwx,m::rx /tmp/f"], state).state;
+  assert.match(out("getfacl -p /tmp/f", more), /user:mei:rw-\t\t\t#effective:r--\ngroup::r--\ngroup:apollo:rwx\t\t#effective:r-x\nmask::r-x\n/);
+  const removed = run(["setfacl -x u:mei /tmp/f"], state).state;
+  assert.doesNotMatch(out("ls -l /tmp/f", removed), /\+/);
+  assert.equal(removed.nodes["/tmp/f"].mode, 0o644);
+  assert.equal(run(["setfacl -m u:mei:rw /tmp/f", "setfacl -b /tmp/f"], collabStart()).state.nodes["/tmp/f"], undefined);
+  const stripped = run(["touch /tmp/g", "setfacl -m u:mei:rw /tmp/g", "setfacl -b /tmp/g"], collabStart()).state;
+  assert.equal(stripped.nodes["/tmp/g"].mode, 0o644);
+  assert.doesNotMatch(out("ls -l /tmp/g", stripped), /\+/);
+  // Octal and X permissions.
+  assert.match(out("getfacl -p /tmp/f", run(["setfacl -m u:omar:6 /tmp/f"], state).state), /user:omar:rw-/);
+  // Errors.
+  assert.equal(run(["setfacl -m u:nobody-here:rw /tmp/f"], state).out, "setfacl: Option -m: Invalid argument near character 3\n");
+  assert.equal(run(["setfacl -m x:mei:rw /tmp/f"], state).out, "setfacl: Option -m: Invalid argument near character 1\n");
+  assert.equal(run(["setfacl -m u:mei:rz /tmp/f"], state).out, "setfacl: Option -m: Invalid argument near character 7\n");
+  assert.equal(run(["setfacl -m u:mei:rw /tmp/none"], state).out, "setfacl: /tmp/none: No such file or directory\n");
+  assert.match(run(["setfacl /tmp/f"], state).out, /^Usage: setfacl/);
+  assert.match(run(["setfacl -m u:mei:rw"], state).out, /^Usage: setfacl/);
+  assert.equal(run(["sudo -u omar setfacl -m u:omar:rw /tmp/f"], state).out, "setfacl: /tmp/f: Operation not permitted\n");
+  assert.equal(run(["setfacl -m d:u:mei:rw /tmp/f"], state).out, "setfacl: /tmp/f: Invalid argument\n");
+  assert.equal(run(["getfacl /tmp/none"], state).out, "getfacl: /tmp/none: No such file or directory\n");
+});
+
+test("default ACLs are inherited and replace the umask", () => {
+  let state = run(["sudo mkdir /srv/shared", "sudo chgrp apollo /srv/shared", "sudo chmod 2770 /srv/shared", "sudo setfacl -m d:g:apollo:rwx /srv/shared"], collabStart()).state;
+  assert.equal(out("getfacl -p /srv/shared", state), "# file: /srv/shared\n# owner: root\n# group: apollo\n# flags: -s-\nuser::rwx\ngroup::rwx\nother::---\ndefault:user::rwx\ndefault:group::rwx\ndefault:group:apollo:rwx\ndefault:mask::rwx\ndefault:other::---\n\n");
+  assert.match(out("ls -ld /srv/shared", state), /^drwxrws---\+ 2 root\s+apollo/);
+  state = run(["sudo -u mei touch /srv/shared/a.txt", "sudo -u mei mkdir /srv/shared/sub", "sudo -u mei touch /srv/shared/sub/b.txt"], state).state;
+  // Mei's umask would be 022 under sudo; the default ACL gives the group write anyway.
+  assert.equal(state.nodes["/srv/shared/a.txt"].mode, 0o660);
+  assert.equal(state.nodes["/srv/shared/a.txt"].group, "apollo");
+  assert.equal(state.nodes["/srv/shared/sub"].mode & 0o7777, 0o2770);
+  assert.equal(state.nodes["/srv/shared/sub/b.txt"].group, "apollo");
+  assert.match(out("sudo ls -l /srv/shared", state), /-rw-rw----\+ 1 mei\s+apollo/);
+  assert.match(out("sudo getfacl -p /srv/shared/sub", state), /default:group:apollo:rwx/);
+  assert.doesNotMatch(out("sudo getfacl -p /srv/shared/a.txt", state), /default:/);
+  assert.equal(run(["sudo -u omar touch /srv/shared/a.txt"], state).code, 0);
+  assert.equal(run(["sudo -u kai ls /srv/shared"], state).out, "ls: cannot open directory '/srv/shared': Permission denied\n");
+  // -k removes the default; -b removes everything.
+  const noDefault = run(["sudo setfacl -k /srv/shared"], state).state;
+  assert.doesNotMatch(out("ls -ld /srv/shared", noDefault), /\+/);
+  assert.equal(run(["sudo -u mei touch /srv/shared/c.txt"], noDefault).state.nodes["/srv/shared/c.txt"].mode, 0o644);
+  // With only the setgid bit, new files take the group but the umask still limits them.
+  const plain = run(["sudo mkdir /srv/p", "sudo chgrp apollo /srv/p", "sudo chmod 2770 /srv/p", "sudo -u mei touch /srv/p/x"], collabStart()).state;
+  assert.equal(plain.nodes["/srv/p/x"].group, "apollo");
+  assert.equal(plain.nodes["/srv/p/x"].mode, 0o644);
+  // cp inherits too; cp -a keeps the source's ACL.
+  const copied = run(["touch /tmp/s", "sudo cp /tmp/s /srv/shared/s"], state).state;
+  assert.equal(copied.nodes["/srv/shared/s"].mode, 0o640, "cp asks for the source mode, 644, and the default ACL trims it");
+  // Recursive entries reach everything below.
+  const recursive = run(["sudo setfacl -R -m g:apollo:rX /srv/finance-none"], state);
+  assert.equal(recursive.code, 1);
+  // getfacl -R walks the tree.
+  assert.equal([...out("sudo getfacl -pR /srv/shared", state).matchAll(/# file:/g)].length, 4);
+});
+
+test("find: -xdev and -ls, with setuid and setgid modes", () => {
+  const state = collabStart();
+  assert.equal(out("find /usr/bin -xdev -type f -perm -4000", state), "/usr/bin/chfn\n/usr/bin/chsh\n/usr/bin/gpasswd\n/usr/bin/mount\n/usr/bin/newgrp\n/usr/bin/passwd\n/usr/bin/su\n/usr/bin/sudo\n/usr/bin/umount\n");
+  assert.equal(out("find /tmp /var/www -type f -perm /6000", state), "/tmp/.cache-sync\n/var/www/html/uploads/.thumbs\n");
+  assert.match(out("find /usr/bin/passwd -ls", state), /^\s*\d+\s+\d+ -rwsr-xr-x\s+1 root\s+root\s+4 Dec 16 08:30 \/usr\/bin\/passwd\n$/);
+  assert.equal(out("stat -c '%A %a' /usr/bin/passwd", state), "-rwsr-xr-x 4755\n");
+  // chmod u+s and a capital S.
+  const marked = run(["touch f", "chmod 644 f", "chmod u+s f"]);
+  assert.match(out("ls -l f", marked.state), /^-rwSr--r--/);
+  assert.equal(out("ls -ld /tmp", collabStart()).slice(0, 10), "drwxrwxrwx", "the stock /tmp of this lab stays as it was");
+});
+
+test("collaboration project: starts open with nothing done", () => {
+  assert.ok(collabProject);
+  const state = collabStart();
+  assert.equal(collabProject.ticket.id, "REQ-3011");
+  assert.deepEqual(collabStatus(state), [false, false, false, false, false, false, false]);
+  assert.equal(out("getent group apollo", state), "apollo:x:2003:mei,omar\n");
+  assert.equal(out("stat -c '%A %U:%G' /srv/apollo", state), "drwxr-xr-x student:student\n");
+});
+
+test("collaboration project: a learner completing it passes every task and it survives a reload", () => {
+  let state = run(["sudo chgrp -R apollo /srv/apollo", "sudo chmod 770 /srv/apollo"], collabStart()).state;
+  assert.deepEqual(collabStatus(state).slice(0, 2), [true, false]);
+  state = run(["sudo chmod g+s /srv/apollo"], state).state;
+  assert.deepEqual(collabStatus(state).slice(0, 2), [true, true]);
+  // The umask: the shell command alone is not saved for new sessions.
+  state = run(["umask 002"], state).state;
+  assert.equal(collabStatus(state)[2], false);
+  state = run(["echo 'umask 002' >> ~/.bashrc"], state).state;
+  assert.equal(collabStatus(state)[2], true);
+  // The default ACL, then the existing files.
+  state = run(["sudo setfacl -m d:g:apollo:rwx /srv/apollo"], state).state;
+  assert.equal(collabStatus(state)[3], true);
+  assert.equal(collabStatus(state)[4], false, "existing files are still student-only");
+  state = run(["sudo chmod -R g+rwX,o-rwx /srv/apollo"], state).state;
+  assert.equal(collabStatus(state)[4], true);
+  // The two-user test.
+  state = run(["sudo -u mei touch /srv/apollo/draft.txt"], state).state;
+  assert.equal(collabStatus(state)[5], false, "a test file left behind and no second user");
+  state = run(["sudo -u omar touch /srv/apollo/draft.txt", "ls -l /srv/apollo"], state).state;
+  assert.equal(collabStatus(state)[5], false, "the test file is still there");
+  state = run(["sudo rm /srv/apollo/draft.txt"], state).state;
+  assert.equal(collabStatus(state)[5], true);
+  // The audit.
+  state = run(["sudo find / -xdev -type f -perm -4000 2>/dev/null"], state).state;
+  assert.equal(collabStatus(state)[6], false);
+  state = run(["sudo chmod u-s /var/www/html/uploads/.thumbs /tmp/.cache-sync"], state).state;
+  assert.deepEqual(collabStatus(state), [true, true, true, true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(collabStatus(reloaded), [true, true, true, true, true, true, true]);
+  assert.equal(out("getfacl -p /srv/apollo", reloaded).includes("default:group:apollo:rwx"), true);
+  assert.equal(reloaded.umask, state.umask);
+});
+
+test("collaboration project: relative paths and the ACL route work too", () => {
+  let state = run(["sudo chgrp -R apollo /srv/apollo", "sudo chmod 2770 /srv/apollo", "sudo setfacl -R -m g:apollo:rwX /srv/apollo", "sudo setfacl -d -m g:apollo:rwx /srv/apollo", "sudo chmod -R o-rwx /srv/apollo"], collabStart()).state;
+  assert.deepEqual(collabStatus(state).slice(0, 5), [true, true, false, true, true]);
+  state = run(["cd /srv/apollo", "sudo -u omar mkdir notes", "sudo -u mei touch notes"], state).state;
+  assert.equal(collabStatus(state)[5], false, "the folder is still there");
+  state = run(["sudo rmdir notes"], state).state;
+  assert.equal(collabStatus(state)[5], true);
+  assert.equal(run(["umask 002 # team"], state).code, 0);
+  // login.defs works for the umask too.
+  const defs = structuredClone(state);
+  const loginDefs = defs.nodes["/etc/login.defs"];
+  assert.ok(loginDefs?.type === "file");
+  loginDefs.content = loginDefs.content.replace("UMASK\t\t022", "UMASK\t\t002");
+  assert.equal(collabStatus(defs)[2], true);
+});
+
+test("collaboration project: the common mistakes do not count", () => {
+  const base = collabStart();
+  // chmod 777 opens the folder to everyone.
+  assert.deepEqual(collabStatus(run(["sudo chgrp apollo /srv/apollo", "sudo chmod 2777 /srv/apollo"], base).state).slice(0, 2), [false, true]);
+  // A default ACL set before closing the folder to others copies the open "other" entry.
+  const early = run(["sudo chgrp -R apollo /srv/apollo", "sudo setfacl -m d:g:apollo:rwx /srv/apollo", "sudo chmod 2770 /srv/apollo"], base).state;
+  assert.equal(collabStatus(early)[3], false);
+  assert.equal(run(["sudo setfacl -m d:o::--- /srv/apollo"], early).state.nodes["/srv/apollo"].type, "dir");
+  // Without the group only the owner can work: new files are student's.
+  assert.equal(collabStatus(run(["sudo setfacl -m d:g:apollo:rwx /srv/apollo"], base).state)[3], false);
+  // A read-only default does not let members edit.
+  const readOnly = run(["sudo chgrp apollo /srv/apollo", "sudo chmod 2770 /srv/apollo", "sudo setfacl -m d:g:apollo:r /srv/apollo"], base).state;
+  assert.equal(collabStatus(readOnly)[3], false);
+  // A umask that still blocks the group, or only set in the shell, is not saved.
+  assert.equal(collabStatus(run(["echo 'umask 077' >> ~/.bashrc"], base).state)[2], false);
+  assert.equal(collabStatus(run(["umask 002"], base).state)[2], false);
+  assert.equal(collabStatus(base)[2], false, "the stock UMASK 022 does not count");
+  // Testing as root, or with one user only, proves nothing.
+  const fixed = run(["sudo chgrp -R apollo /srv/apollo", "sudo chmod -R g+rwX,o-rwx /srv/apollo", "sudo chmod g+s /srv/apollo", "sudo setfacl -m d:g:apollo:rwx /srv/apollo"], base).state;
+  assert.equal(collabStatus(run(["sudo touch /srv/apollo/x", "sudo rm /srv/apollo/x"], fixed).state)[5], false);
+  assert.equal(collabStatus(run(["sudo -u mei touch /srv/apollo/x", "sudo -u mei touch /srv/apollo/x", "sudo rm /srv/apollo/x"], fixed).state)[5], false);
+  // The outsider cannot be the second user.
+  assert.equal(collabStatus(run(["sudo -u mei touch /srv/apollo/x", "sudo -u kai touch /srv/apollo/x", "sudo rm /srv/apollo/x"], fixed).state)[5], false);
+  // Before the folder is fixed a second user is refused, which does not count either.
+  assert.equal(collabStatus(run(["sudo -u mei touch /srv/apollo/x", "sudo -u omar touch /srv/apollo/x"], base).state)[5], false);
+  // The audit: removing setuid from a standard program, or from nothing, is not done.
+  const audited = run(["sudo find / -xdev -type f -perm -4000"], base).state;
+  assert.equal(collabStatus(audited)[6], false);
+  const broken = run(["sudo chmod u-s /var/www/html/uploads/.thumbs /tmp/.cache-sync /usr/bin/sudo"], audited).state;
+  assert.equal(collabStatus(broken)[6], false, "sudo must stay setuid");
+  const unsearched = run(["sudo chmod u-s /var/www/html/uploads/.thumbs /tmp/.cache-sync"], base).state;
+  assert.equal(collabStatus(unsearched)[6], false, "searching comes first");
+  const removed = run(["sudo rm /var/www/html/uploads/.thumbs /tmp/.cache-sync"], audited).state;
+  assert.equal(collabStatus(removed)[6], true);
+  // Without sudo nothing changes.
+  assert.equal(run(["chmod u-s /tmp/.cache-sync"], audited).state.nodes["/tmp/.cache-sync"].mode, 0o4755);
+});
+
+// ---- Module 14: processes and job control ---------------------------------------------------
+
+const runaway = findLinuxProject("linux-administration", "processes-and-job-control", "stop-a-runaway-process")!;
+const incident = () => startingMachine(runaway);
+const incidentStatus = (state: MachineState) => runaway.tasks.map((task) => task.check(state));
+
+test("ps, top and pgrep read the process table the lessons describe", () => {
+  assert.match(out("ps"), /^ {4}PID TTY {10}TIME CMD\n {3}2201 pts\/0 {4}00:00:00 bash\n {3}\d+ pts\/0 {4}00:00:00 ps\n$/);
+  const aux = out("ps aux");
+  assert.match(aux, /^USER {9}PID %CPU %MEM {4}VSZ {3}RSS TTY {6}STAT START {3}TIME COMMAND\n/);
+  assert.match(aux, /\nroot {11}1 {2}0\.0 {2}0\.7 {2}22532 13184 \? {8}Ss {3}Dec13 {3}0:02 \/sbin\/init\n/);
+  assert.match(out("ps -ef | head -2"), /^UID {10}PID {4}PPID {2}C STIME TTY {10}TIME CMD\nroot {11}1 {7}0 {2}0 Dec13 \? {8}00:00:02 \/sbin\/init\n$/);
+  assert.equal(out("ps -o ppid= -p $$").trim(), "2200");
+  assert.match(out("ps -o pid,ppid,user,stat,cmd -p $$"), /^ {4}PID {4}PPID USER {5}STAT CMD\n {3}2201 {4}2200 student {2}Ss\+ {2}-bash\n$/);
+  assert.equal(out("pgrep sshd"), "702\n2144\n2200\n");
+  assert.equal(out("pgrep -a -x nginx").split("\n").length, 4);
+  assert.equal(run(["pgrep nothing-here"]).code, 1);
+  assert.match(out("top -b -n 1 | head -3"), /^top - 08:30:00 up 3 days, {2}4:12, {2}1 user, {2}load average: 0\.08, 0\.03, 0\.01\nTasks:/);
+  assert.match(out("ps -ef --forest | grep 'student@'"), /\\_ sshd: student@pts\/0/);
+  assert.match(out("ps -o bogus"), /^error: unknown user-defined format specifier "bogus"/);
+});
+
+test("signals: kill follows the rules the lesson teaches", () => {
+  const start = run(["sleep 300 &", "sleep 100 &"]);
+  assert.equal(start.out, "[2] 3401\n");
+  assert.equal(out("jobs", start.state), "[1]-  Running                 sleep 300 &\n[2]+  Running                 sleep 100 &\n");
+  assert.match(out("jobs -l", start.state), /^\[1\]- {2}3400 Running {17}sleep 300 &\n/);
+  assert.equal(out("echo $!", start.state), "3401\n");
+  const killed = run(["kill %1"], start.state);
+  assert.equal(killed.out, "[1]-  Terminated              sleep 300\n");
+  assert.equal(out("jobs", killed.state), "[2]+  Running                 sleep 100 &\n");
+  assert.equal(out("pgrep sleep", killed.state), "3401\n");
+  assert.equal(out("kill -l TERM"), "15\n");
+  assert.equal(out("kill -l 9"), "KILL\n");
+  assert.equal(out("kill -FOO 1"), "bash: kill: FOO: invalid signal specification\n");
+  assert.equal(out("kill 99999"), "bash: kill: (99999) - No such process\n");
+  assert.equal(out("kill 1"), "bash: kill: (1) - Operation not permitted\n");
+  assert.equal(out("kill abc"), "bash: kill: abc: arguments must be process or job IDs\n");
+  assert.equal(run(["kill"]).code, 2);
+  // sudo may signal anyone, but nobody can kill init.
+  assert.equal(run(["sudo kill -9 1"]).code, 0);
+  assert.match(out("pgrep -x systemd", run(["sudo kill -9 1"]).state), /^1\n/);
+  // Stopped jobs: a stopped process waits, SIGCONT resumes it.
+  const stopped = run(["sleep 300 &", "kill -STOP %1"]);
+  assert.match(stopped.out, /^\[1\]\+ {2}Stopped {17}sleep 300\n$/);
+  assert.match(out("ps -o stat= -p 3400", stopped.state), /^T/);
+  assert.equal(out("bg", stopped.state), "[1]+ sleep 300 &\n");
+  assert.equal(out("jobs", run(["bg"], stopped.state).state), "[1]+  Running                 sleep 300 &\n");
+  assert.equal(out("kill %5", stopped.state), "bash: kill: %5: no such job\n");
+  assert.equal(out("fg", createMachine()), "bash: fg: current: no such job\n");
+});
+
+test("nice, renice and nohup behave as the lesson says", () => {
+  const job = run(["sleep 500 &"]);
+  assert.equal(out("renice -n 10 -p 3400", job.state), "3400 (process ID) old priority 0, new priority 10\n");
+  const niced = run(["renice -n 10 -p 3400"], job.state);
+  assert.match(out("ps -o pid,ni,cmd -p 3400", niced.state), /3400 {2}10 sleep 500/);
+  assert.match(out("ps -o stat= -p 3400", niced.state), /^SN/);
+  // Ordinary users cannot give a process more priority again, or touch other people's.
+  assert.equal(out("renice -n 0 -p 3400", niced.state), "renice: failed to set priority for 3400 (process ID): Permission denied\n");
+  assert.equal(out("renice -n 5 -p 906"), "renice: failed to set priority for 906 (process ID): Operation not permitted\n");
+  assert.equal(out("renice -n 5 -p 99999"), "renice: failed to get priority for 99999 (process ID): No such process\n");
+  assert.match(out("sudo renice -n -5 -p 3400", niced.state), /old priority 10, new priority -5/);
+  // nice starts a command at a given value; the default is 10.
+  assert.equal(out("nice"), "0\n");
+  const bg = run(["nice -n 19 sleep 200 &"]);
+  assert.match(out("ps -o ni= -p 3400", bg.state), /19/);
+  assert.match(out("nice -n -5 true"), /^nice: cannot set niceness: Permission denied\n/);
+  assert.match(out("nohup sleep 100 &"), /^\[1\] 3400\nnohup: ignoring input and appending output to 'nohup.out'\n$/);
+  const detached = run(["sleep 100 &", "disown -h %1", "jobs"]);
+  assert.equal(detached.out, "");
+  assert.equal(out("sleep"), "sleep: missing operand\nTry 'sleep --help' for more information.\n");
+});
+
+test("pkill and killall use the same rules as kill", () => {
+  const two = run(["sleep 100 &", "sleep 200 &"]);
+  assert.equal(run(["pkill sleep"], two.state).code, 0);
+  assert.equal(out("pgrep sleep", run(["pkill sleep"], two.state).state), "");
+  assert.equal(run(["pkill nothing-here"]).code, 1);
+  assert.equal(out("pkill nginx"), "pkill: killing pid 905 failed: Operation not permitted\npkill: killing pid 906 failed: Operation not permitted\npkill: killing pid 907 failed: Operation not permitted\n");
+  assert.equal(run(["sudo pkill -HUP nginx"]).code, 0);
+  assert.equal(out("killall -9 nothing-here"), "nothing-here: no process found\n");
+});
+
+test("Stop a Runaway Process: the table the ticket describes", () => {
+  const state = incident();
+  const top = out("ps aux --sort=-%cpu | head -3", state);
+  assert.match(top, /\nwww-data {4}3142 97\.8 .* R {4}08:25 .* \/usr\/bin\/python3 \/var\/www\/reports\/export_report\.py\n/);
+  assert.match(out("ps -o pid,ppid,user,stat,cmd -p 3142", state), /3142 {4}3141 www-data R {4}\/usr\/bin\/python3/);
+  assert.match(out("top -b -n 1 | head -8 | tail -1", state), /^ +3142 www-data +20 +0 .* R +97\.8 /);
+  assert.match(out("ps -eo pid,stat,cmd | grep defunct", state), /3160 Z/);
+  assert.match(out("uptime", state), /load average: 1\.4\d, /);
+  assert.match(out("cat /var/www/reports/export_report.py", state), /SIGTERM/);
+  assert.equal(out("ls /home/student/bin", state), "archive-logs.sh\n");
+});
+
+test("Stop a Runaway Process: a learner completing the project", () => {
+  const start = incident();
+  assert.deepEqual(incidentStatus(start), [false, false, false, false, false]);
+  const found = run(["ps aux --sort=-%cpu | head -5"], start);
+  assert.deepEqual(incidentStatus(found.state), [true, false, false, false, false]);
+  const owner = run(["ps -o pid,ppid,user,%cpu,cmd -p 3142"], found.state);
+  assert.deepEqual(incidentStatus(owner.state), [true, true, false, false, false]);
+  // The learner's own account may not signal www-data's process.
+  const plain = run(["kill 3142"], owner.state);
+  assert.equal(plain.out, "bash: kill: (3142) - Operation not permitted\n");
+  const term = run(["sudo kill 3142"], owner.state);
+  assert.equal(term.code, 0);
+  assert.match(out("pgrep -a python", term.state), /^3142 /);
+  assert.equal(incidentStatus(term.state)[2], false);
+  const kill = run(["sudo kill -9 3142"], term.state);
+  assert.equal(out("pgrep -a python", kill.state), "");
+  assert.equal(incidentStatus(kill.state)[2], true);
+  assert.match(out("uptime", kill.state), /load average: 0\.[4-9]\d, /);
+  const nice = run(["renice -n 15 -p 3151"], kill.state);
+  assert.equal(nice.out, "3151 (process ID) old priority 0, new priority 15\n");
+  assert.deepEqual(incidentStatus(nice.state), [true, true, true, true, false]);
+  const note = run(["echo 'INC-3014: python3 export_report.py PID 3142 owned by www-data. Sent SIGTERM, ignored, then SIGKILL. Reniced archive job to 15.' > incident.txt"], nice.state);
+  assert.deepEqual(incidentStatus(note.state), [true, true, true, true, true]);
+  // The work survives a reload.
+  const reloaded = parseLinux(serializeLinux(note.state))!;
+  assert.deepEqual(incidentStatus(reloaded), [true, true, true, true, true]);
+  assert.equal(out("ps -o ni= -p 3151", reloaded).trim(), "15");
+});
+
+test("Stop a Runaway Process: the mistakes the lessons warn about", () => {
+  const start = incident();
+  // SIGKILL straight away skips the graceful stop.
+  const hasty = run(["sudo kill -9 3142"], start);
+  assert.equal(incidentStatus(hasty.state)[2], false);
+  // Killing the batch job instead of slowing it down, or stopping a service.
+  const wrongJob = run(["kill -9 3151", "sudo kill 3142", "sudo kill -9 3142"], start);
+  assert.equal(incidentStatus(wrongJob.state)[2], false);
+  assert.equal(incidentStatus(wrongJob.state)[3], false);
+  const nginx = run(["sudo kill 3142", "sudo kill -9 3142", "sudo kill -9 905"], start);
+  assert.equal(incidentStatus(nginx.state)[2], false);
+  // A zombie cannot be killed; the parent has to be dealt with.
+  const zombie = run(["sudo kill -9 3160"], start);
+  assert.match(out("ps -eo pid,stat,cmd | grep defunct", zombie.state), /3160 Z/);
+  // Looking at the process is not the same as seeing its parent: aux has no PPID.
+  const aux = run(["ps aux"], start);
+  assert.equal(incidentStatus(aux.state)[0], true);
+  assert.equal(incidentStatus(aux.state)[1], false);
+  // Lowering the priority too little does not count as slowing it down, and the process must exist.
+  assert.equal(incidentStatus(run(["renice -n 2 -p 3151"], start).state)[3], false);
+  // The note has to say what happened.
+  assert.equal(incidentStatus(run(["echo done > incident.txt"], start).state)[4], false);
+  // Killing the parent shell script reparents what is left, and a zombie goes away with its parent.
+  const parent = run(["sudo kill -9 3151"], start);
+  assert.equal(out("ps -eo pid,stat | grep ' Z'", parent.state), "");
+});
+
+// ---- Module 15: services with systemd ---------------------------------------------------------
+
+const svcProject = findLinuxProject("linux-administration", "services-with-systemd", "run-an-internal-app-as-a-service");
+const svcStart = () => startingMachine(svcProject);
+const svcStatus = (state: MachineState) => svcProject!.tasks.map((task) => task.check(state));
+const UNIT_PATH = "/etc/systemd/system/inventory.service";
+const GOOD_UNIT = ["[Unit]", "Description=Internal inventory web app", "After=network-online.target", "Wants=network-online.target", "", "[Service]", "Type=simple", "User=inventory", "Group=inventory", "WorkingDirectory=/opt/inventory", "ExecStart=/opt/inventory/bin/inventory --port 8080", "Restart=on-failure", "RestartSec=5", "", "[Install]", "WantedBy=multi-user.target"];
+const ACCOUNT_CMD = "sudo useradd --system --shell /usr/sbin/nologin --home-dir /opt/inventory inventory";
+
+/** Writes a unit file the way a learner does: sudo nano, type, save, exit. */
+function writeUnit(state: MachineState, lines: string[]) {
+  let current = run([`sudo nano ${UNIT_PATH}`], state).state;
+  current = keys(current, `${lines.join("<CR>")}<CR><C-o><CR><C-x>`);
+  assert.equal(current.editor, undefined);
+  return current;
+}
+
+test("systemd: the server starts with services running, and systemctl reads them", () => {
+  const state = createMachine();
+  assert.equal(out("systemctl is-active ssh"), "active\n");
+  assert.equal(out("systemctl is-enabled ssh"), "enabled\n");
+  assert.equal(out("systemctl is-active sshd"), "active\n", "sshd is an alias of ssh on Ubuntu");
+  assert.equal(out("systemctl is-enabled systemd-journald"), "static\n");
+  assert.equal(out("systemctl is-active nosuch"), "inactive\n");
+  assert.equal(run(["systemctl is-active nosuch"]).code, 3);
+  assert.equal(out("systemctl is-enabled nosuch"), "Failed to get unit file state for nosuch.service: No such file or directory\n");
+  assert.equal(out("systemctl get-default"), "multi-user.target\n");
+  assert.match(out("systemctl --version"), /^systemd 255 /);
+  assert.match(out("systemctl cat ssh"), /^# \/usr\/lib\/systemd\/system\/ssh\.service\n\[Unit\]\nDescription=OpenBSD Secure Shell server/);
+  assert.equal(out("systemctl show -p FragmentPath --value ssh.service"), "/usr/lib/systemd/system/ssh.service\n");
+  assert.equal(out("systemctl show -p MainPID --value ssh"), "812\n");
+  assert.equal(run(["systemctl cat nosuch"]).out, "No files found for nosuch.service.\n");
+  assert.match(out("systemctl status ssh"), /^● ssh\.service - OpenBSD Secure Shell server\n     Loaded: loaded \(\/usr\/lib\/systemd\/system\/ssh\.service; enabled; preset: enabled\)\n     Active: active \(running\)/);
+  assert.equal(run(["systemctl status nosuch"]).code, 4);
+  assert.equal(out("systemctl status nosuch"), "Unit nosuch.service could not be found.\n");
+  assert.equal(out("systemctl --failed"), "  UNIT LOAD ACTIVE SUB DESCRIPTION\n0 loaded units listed.\n");
+  assert.match(out("systemctl list-unit-files --type=service --state=enabled"), /^UNIT FILE +STATE +PRESET\ncron\.service +enabled +enabled\n/);
+  assert.equal(state.systemd?.active["ssh.service"], "active");
+});
+
+test("systemd: changing a service needs root, and start, stop and restart work", () => {
+  const denied = run(["systemctl stop cron"]);
+  assert.equal(denied.code, 1);
+  assert.equal(denied.out, "Failed to stop cron.service: Interactive authentication required.\nSee system logs and 'systemctl status cron.service' for details.\n");
+  assert.equal(out("systemctl is-active cron", denied.state), "active\n");
+  const stopped = run(["sudo systemctl stop cron"]);
+  assert.equal(stopped.out, "");
+  assert.equal(out("systemctl is-active cron", stopped.state), "inactive\n");
+  assert.match(out("systemctl status cron", stopped.state), /^○ cron\.service[\s\S]*Active: inactive \(dead\)/);
+  assert.equal(run(["systemctl status cron"], stopped.state).code, 3);
+  const started = run(["sudo systemctl start cron"], stopped.state).state;
+  assert.equal(out("systemctl is-active cron", started), "active\n");
+  const pid = out("systemctl show -p MainPID --value cron", started);
+  const again = run(["sudo systemctl restart cron"], started).state;
+  assert.notEqual(out("systemctl show -p MainPID --value cron", again), pid, "a restart gives the service a new process");
+  assert.equal(run(["sudo systemctl start nosuch"]).out, "Failed to start nosuch.service: Unit nosuch.service not found.\n");
+  assert.equal(run(["sudo systemctl start nosuch"]).code, 5);
+  assert.match(run(["sudo systemctl reload cron"]).out, /Job type reload is not applicable for unit cron\.service/);
+  assert.equal(run(["sudo systemctl reload ssh"]).code, 0);
+  assert.equal(run(["sudo systemctl reload-or-restart cron"]).code, 0);
+});
+
+test("systemd: enable, disable and mask are links in /etc/systemd/system", () => {
+  const off = run(["sudo systemctl disable --now cups"]);
+  assert.equal(off.out, 'Removed "/etc/systemd/system/multi-user.target.wants/cups.service".\n');
+  assert.equal(out("systemctl is-enabled cups", off.state), "disabled\n");
+  assert.equal(out("systemctl is-active cups", off.state), "inactive\n");
+  assert.equal(run(["systemctl is-enabled cups"], off.state).code, 1);
+  const on = run(["sudo systemctl enable cups"], off.state);
+  assert.equal(on.out, "Created symlink /etc/systemd/system/multi-user.target.wants/cups.service → /usr/lib/systemd/system/cups.service.\n");
+  assert.equal(out("systemctl is-active cups", on.state), "inactive\n", "enable alone does not start the service");
+  const both = run(["sudo systemctl enable --now cups"], off.state).state;
+  assert.equal(out("systemctl is-active cups", both), "active\n");
+  const masked = run(["sudo systemctl mask --now cups"]);
+  assert.equal(masked.out, "Created symlink /etc/systemd/system/cups.service → /dev/null.\n");
+  assert.equal(out("systemctl is-enabled cups", masked.state), "masked\n");
+  assert.equal(out("systemctl is-active cups", masked.state), "inactive\n");
+  assert.equal(run(["sudo systemctl start cups"], masked.state).out, "Failed to start cups.service: Unit cups.service is masked.\n");
+  const unmasked = run(["sudo systemctl unmask cups"], masked.state);
+  assert.equal(unmasked.out, 'Removed "/etc/systemd/system/cups.service".\n');
+  assert.equal(out("systemctl is-enabled cups", unmasked.state), "enabled\n");
+  assert.equal(run(["systemctl enable cups"]).out, "Failed to enable unit: Interactive authentication required.\n");
+  assert.equal(run(["sudo systemctl enable nosuch"]).out, "Failed to enable unit: Unit file nosuch.service does not exist.\n");
+  assert.match(run(["sudo systemctl enable systemd-journald"]).out, /^The unit files have no installation config/);
+  assert.equal(out("systemctl set-default graphical.target").includes("Failed"), true, "set-default needs root");
+  assert.equal(out("systemctl get-default", run(["sudo systemctl set-default graphical.target"]).state), "graphical.target\n");
+});
+
+test("systemd: a new unit loads on first use, and a change on disk needs daemon-reload", () => {
+  const base = run([ACCOUNT_CMD], svcStart()).state;
+  let state = writeUnit(base, GOOD_UNIT);
+  const node = state.nodes[UNIT_PATH];
+  assert.equal(node?.type, "file");
+  assert.equal(node?.owner, "root");
+  assert.equal(node?.mode, 0o644);
+  state = run(["sudo systemctl enable --now inventory"], state).state;
+  assert.equal(out("systemctl is-active inventory", state), "active\n");
+  assert.match(out("systemctl status inventory", state), /Loaded: loaded \(\/etc\/systemd\/system\/inventory\.service; enabled; preset: enabled\)\n     Active: active \(running\) since[\s\S]*Main PID: \d+ \(inventory\)[\s\S]*CGroup: \/system\.slice\/inventory\.service\n +└─\d+ \/opt\/inventory\/bin\/inventory --port 8080\n\nDec 16 08:30:00 lab01 systemd\[1\]: Started inventory\.service - Internal inventory web app\.\n$/);
+  // Edit the file: systemd warns until daemon-reload is run.
+  state = writeUnit(state, GOOD_UNIT.map((line) => (line === "RestartSec=5" ? "RestartSec=10" : line)));
+  const warned = run(["systemctl status inventory"], state);
+  assert.match(warned.out, /^Warning: The unit file, source configuration file or drop-ins of inventory\.service changed on disk\. Run 'systemctl daemon-reload' to reload units\.\n/);
+  assert.equal(run(["systemctl daemon-reload"], state).out, "Failed to reload daemon: Interactive authentication required.\n");
+  state = run(["sudo systemctl daemon-reload"], state).state;
+  assert.doesNotMatch(out("systemctl status inventory", state), /Warning/);
+});
+
+test("systemd: a unit that cannot run fails the way systemd reports it", () => {
+  const base = run([ACCOUNT_CMD], svcStart()).state;
+  // The wrong path to the program.
+  let state = writeUnit(base, GOOD_UNIT.map((line) => line.replace("/opt/inventory/bin/inventory", "/opt/inventory/inventory")));
+  let result = run(["sudo systemctl start inventory"], state);
+  assert.equal(result.code, 1);
+  assert.equal(result.out, 'Job for inventory.service failed because the control process exited with error code.\nSee "systemctl status inventory.service" and "journalctl -xeu inventory.service" for details.\n');
+  const status = out("systemctl status inventory", result.state);
+  assert.match(status, /^× inventory\.service[\s\S]*Active: failed \(Result: exit-code\)[\s\S]*status=203\/EXEC/);
+  assert.match(status, /Unable to locate executable '\/opt\/inventory\/inventory': No such file or directory/);
+  assert.match(out("systemctl --failed", result.state), /● inventory\.service loaded failed failed Internal inventory web app/);
+  assert.equal(out("systemctl is-failed inventory", result.state), "failed\n");
+  const cleared = run(["sudo systemctl reset-failed"], result.state).state;
+  assert.equal(out("systemctl is-failed inventory", cleared), "inactive\n");
+  // A user that does not exist.
+  state = writeUnit(base, GOOD_UNIT.map((line) => (line === "User=inventory" ? "User=invntory" : line)));
+  result = run(["sudo systemctl start inventory"], state);
+  assert.equal(result.code, 1);
+  assert.match(out("systemctl status inventory", result.state), /status=217\/USER/);
+  // A relative path in ExecStart.
+  state = writeUnit(base, GOOD_UNIT.map((line) => line.replace("/opt/inventory/bin/inventory", "inventory")));
+  result = run(["sudo systemctl start inventory"], state);
+  assert.equal(result.out, "Failed to start inventory.service: Unit inventory.service has a bad unit file setting.\nSee system logs and 'systemctl status inventory.service' for details.\n");
+  // A Requires= dependency that does not exist.
+  state = writeUnit(base, GOOD_UNIT.map((line) => (line === "Wants=network-online.target" ? "Requires=postgresql.service" : line)));
+  assert.equal(run(["sudo systemctl start inventory"], state).out, "A dependency job for inventory.service failed. See 'journalctl -xe' for details.\n");
+});
+
+test("systemd-analyze verify reports unit file mistakes", () => {
+  const base = run([ACCOUNT_CMD], svcStart()).state;
+  const good = writeUnit(base, GOOD_UNIT);
+  const clean = run(["systemd-analyze verify /etc/systemd/system/inventory.service"], good);
+  assert.equal(clean.out, "");
+  assert.equal(clean.code, 0);
+  const typo = writeUnit(base, GOOD_UNIT.map((line) => (line === "Restart=on-failure" ? "Restart=on-failure\nRestrt=always" : line)));
+  const bad = run(["systemd-analyze verify /etc/systemd/system/inventory.service"], typo);
+  assert.equal(bad.code, 1);
+  assert.match(bad.out, /inventory\.service:13: Unknown key name 'Restrt' in section 'Service', ignoring\./);
+  const missing = writeUnit(base, GOOD_UNIT.map((line) => line.replace("/opt/inventory/bin/inventory", "/opt/inventory/bin/inventry")));
+  assert.match(run(["systemd-analyze verify /etc/systemd/system/inventory.service"], missing).out, /inventory\.service: Command \/opt\/inventory\/bin\/inventry is not executable: No such file or directory/);
+  const relative = writeUnit(base, GOOD_UNIT.map((line) => line.replace("/opt/inventory/bin/inventory", "bin/inventory")));
+  assert.match(run(["systemd-analyze verify /etc/systemd/system/inventory.service"], relative).out, /Neither a valid executable name nor an absolute path: bin\/inventory/);
+  assert.equal(run(["systemd-analyze verify /etc/systemd/system/nope.service"]).code, 1);
+  assert.equal(run(["systemd-analyze blame"]).code, 1);
+});
+
+test("useradd --system makes a system account", () => {
+  const state = run([ACCOUNT_CMD]).state;
+  assert.equal(out("getent passwd inventory", state), "inventory:x:999:999::/opt/inventory:/usr/sbin/nologin\n");
+  assert.equal(state.nodes["/opt/inventory"], undefined, "a system account gets no home directory unless -m is used");
+  assert.equal(out("getent group inventory", state), "inventory:x:999:\n");
+  const second = run(["sudo useradd -r -s /bin/false worker2"], state).state;
+  assert.equal(out("getent passwd worker2", second), "worker2:x:998:998::/home/worker2:/bin/false\n");
+  assert.match(run(["sudo useradd --nonsense x"]).out, /unrecognized option/);
+});
+
+test("services project: completing it end to end, and the state survives a reload", () => {
+  assert.ok(svcProject);
+  let state = svcStart();
+  assert.deepEqual(svcStatus(state), [false, false, false, false, false, false, false, false]);
+  state = run(["systemctl cat ssh.service"], state).state;
+  state = run([ACCOUNT_CMD], state).state;
+  state = writeUnit(state, GOOD_UNIT);
+  assert.deepEqual(svcStatus(state).slice(0, 4), [true, true, true, true]);
+  state = run(["systemd-analyze verify /etc/systemd/system/inventory.service", "sudo systemctl daemon-reload", "sudo systemctl start inventory"], state).state;
+  assert.deepEqual(svcStatus(state), [true, true, true, true, true, true, false, false]);
+  state = run(["sudo systemctl enable inventory"], state).state;
+  assert.equal(svcStatus(state)[6], true);
+  assert.equal(svcStatus(state)[7], false, "the status check is still to do");
+  state = run(["systemctl status inventory"], state).state;
+  assert.deepEqual(svcStatus(state), [true, true, true, true, true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(state))!;
+  assert.deepEqual(svcStatus(reloaded), [true, true, true, true, true, true, true, true]);
+  assert.equal(out("systemctl is-active inventory", reloaded), "active\n");
+});
+
+test("services project: the common mistakes do not count", () => {
+  const withAccount = run([ACCOUNT_CMD], svcStart()).state;
+  // A normal account that can log in is not a service account.
+  assert.equal(svcStatus(run(["sudo useradd -m inventory"], svcStart()).state)[1], false);
+  // No User= means the service would run as root.
+  const asRoot = writeUnit(withAccount, GOOD_UNIT.filter((line) => !line.startsWith("User=") && !line.startsWith("Group=")));
+  assert.equal(svcStatus(asRoot)[2], false);
+  // Restart=no, and an unwanted target, do not make a service that restarts or starts at boot.
+  assert.equal(svcStatus(writeUnit(withAccount, GOOD_UNIT.map((line) => (line === "Restart=on-failure" ? "Restart=no" : line))))[3], false);
+  assert.equal(svcStatus(writeUnit(withAccount, GOOD_UNIT.map((line) => (line === "WantedBy=multi-user.target" ? "WantedBy=graphical.target" : line))))[3], false);
+  // A unit file with a typo does not pass the file check.
+  assert.equal(svcStatus(writeUnit(withAccount, GOOD_UNIT.map((line) => (line === "Restart=on-failure" ? "Restart=on-failure\nRestrt=always" : line))))[2], false);
+  // Starting without root, or starting a unit that failed, is not running.
+  const written = writeUnit(withAccount, GOOD_UNIT);
+  assert.equal(svcStatus(run(["systemctl start inventory"], written).state)[5], false);
+  // The unit changed after it was started and loaded: running is not complete until daemon-reload.
+  const started = run(["sudo systemctl start inventory"], written).state;
+  assert.equal(svcStatus(started)[5], true);
+  const edited = writeUnit(started, GOOD_UNIT.map((line) => (line === "RestartSec=5" ? "RestartSec=9" : line)));
+  assert.equal(svcStatus(edited)[5], false);
+  // Starting is not enabling, and enabling is not starting.
+  assert.equal(svcStatus(started)[6], false);
+  const enabledOnly = run(["sudo systemctl enable inventory"], written).state;
+  assert.equal(svcStatus(enabledOnly)[6], true);
+  assert.equal(svcStatus(enabledOnly)[5], false);
+  // Masking or stopping another service ends with the last check failing.
+  const done = run(["sudo systemctl enable --now inventory", "systemctl status inventory"], written).state;
+  assert.equal(svcStatus(done)[7], true);
+  assert.equal(svcStatus(run(["sudo systemctl stop cron"], done).state)[7], false);
+  assert.equal(svcStatus(run(["sudo systemctl disable ssh"], done).state)[7], false);
+  // A failed service anywhere also fails it.
+  const wrong = writeUnit(withAccount, GOOD_UNIT.map((line) => line.replace("/opt/inventory/bin/inventory", "/opt/inventory/inventory")));
+  assert.equal(svcStatus(run(["sudo systemctl enable --now inventory", "systemctl status inventory"], wrong).state)[7], false);
+});
+
 // ---- Logging and log management project ------------------------------------------------------------
 
 const JR = FAILED_LOGINS;
@@ -1860,3 +2631,4 @@ test("log project: the common mistakes do not count", () => {
 });
 
 console.log(`linux simulator: ${passed} tests passed`);
+

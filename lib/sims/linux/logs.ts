@@ -1,6 +1,7 @@
 import type { Result } from "./commands";
 import { badFlag, fail, ok, parse } from "./commands";
 import { BOOT, CLOCK, baseName, blockedAt, children, groupsOfUser, lookup, parentOf, permits, resolve, size } from "./fs";
+import { AUTH_LOG } from "./sudoers";
 import type { FsNode, MachineState } from "./types";
 
 /**
@@ -41,6 +42,32 @@ function readJournal(state: MachineState): JournalEntry[] {
       const [time, unit, priority, ident, pid, ...message] = row.split("\t");
       return { time: new Date(time), unit, priority: Number(priority), ident, pid: Number(pid), message: message.join("\t") };
     });
+}
+
+/**
+ * Everything journalctl shows: the journal file, plus what the simulated systemd logged for each unit
+ * and what sudo wrote to the authentication log (with an ISO time stamp, as rsyslog writes on Ubuntu 24.04).
+ */
+function allEntries(state: MachineState, stored: JournalEntry[]): JournalEntry[] {
+  const extra: JournalEntry[] = [];
+  for (const [unit, lines] of Object.entries(state.systemd?.journal ?? {})) {
+    lines.forEach((line, index) => {
+      // The first start of a packaged service happened when the server booted.
+      const time = index === 0 && line.startsWith("Started ") && state.nodes[`/usr/lib/systemd/system/${unit}`] ? BOOT : CLOCK;
+      const spawned = /^@(\d+):(.*)$/.exec(line);
+      if (spawned) extra.push({ time, unit, priority: 3, ident: unit.replace(/\.service$/, ""), pid: Number(spawned[1]), message: spawned[2] });
+      else extra.push({ time, unit, priority: 6, ident: "systemd", pid: 1, message: line });
+    });
+  }
+  const auth = state.nodes[AUTH_LOG];
+  let pid = 2100;
+  for (const row of auth?.type === "file" ? auth.content.split("\n") : []) {
+    const match = /^(\d{4}-\d\d-\d\dT\S+) \S+ (sudo|su): (.*)$/.exec(row);
+    if (!match) continue;
+    pid += 3;
+    extra.push({ time: new Date(match[1]), unit: "", priority: 5, ident: match[2], pid, message: match[3] });
+  }
+  return [...stored, ...extra].sort((a, b) => a.time.getTime() - b.time.getTime());
 }
 
 const isRoot = (state: MachineState) => state.user === "root";
@@ -188,7 +215,7 @@ export function runJournalctl(state: MachineState, args: string[]): Result {
     return ok(`IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY\n  0 ${BOOT_ID} ${utcDay(BOOT)} ${utcDay(last)}\n`);
   }
 
-  let selected = entries;
+  let selected = allEntries(state, entries);
   const hint = !mayRead ? "Hint: You are currently not seeing messages from other users and the system.\n      Users in groups 'adm', 'systemd-journal' can see all messages.\n      Pass -q to turn off this notice.\n" : "";
   if (!mayRead) selected = [];
   if (given.unit) {

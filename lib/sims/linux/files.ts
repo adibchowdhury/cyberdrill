@@ -41,7 +41,9 @@ function copyTree(state: MachineState, src: string, srcName: string, dst: string
   const owner = state.user === "root" && opts.preserve ? source.owner : state.user;
   const group = state.user === "root" && opts.preserve ? source.group : newEntry(state, parent, "other").group;
   const mtime = opts.preserve ? source.mtime : CLOCK.toISOString();
-  const mode = opts.preserve ? source.mode : source.mode & ~0o022;
+  const entry = newEntry(state, parent, source.type === "dir" ? "dir" : "other", source.mode & 0o777);
+  const mode = opts.preserve ? source.mode : entry.mode;
+  const acl = opts.preserve ? (source.type !== "link" && source.acl ? structuredClone(source.acl) : undefined) : entry.acl;
   if (existing) {
     if (source.type === "dir" && existing.type !== "dir") return { out, err: `cp: cannot overwrite non-directory '${dstName}' with directory '${srcName}'\n`, bad: true };
     if (source.type !== "dir" && existing.type === "dir") return { out, err: `cp: cannot overwrite directory '${dstName}' with non-directory\n`, bad: true };
@@ -57,14 +59,14 @@ function copyTree(state: MachineState, src: string, srcName: string, dst: string
     return { out, err: `cp: cannot create regular file '${dstName}': Permission denied\n`, bad: true };
   }
   if (source.type === "dir") {
-    if (!existing) state.nodes[dst] = { type: "dir", owner, group, mode, mtime };
+    if (!existing) state.nodes[dst] = { type: "dir", owner, group, mode, mtime, ...(acl ? { acl } : {}) };
   } else if (source.type === "file") {
     if (existing && existing.type === "file") {
       existing.content = source.content;
       existing.bulk = source.bulk;
       existing.mtime = mtime;
       if (opts.preserve) existing.mode = source.mode;
-    } else state.nodes[dst] = { type: "file", owner, group, mode, mtime, content: source.content, ...(source.bulk ? { bulk: source.bulk } : {}) };
+    } else state.nodes[dst] = { type: "file", owner, group, mode, mtime, content: source.content, ...(source.bulk ? { bulk: source.bulk } : {}), ...(acl ? { acl } : {}) };
   } else state.nodes[dst] = { type: "link", owner, group, mode: source.mode, mtime, target: source.target };
   if (opts.verbose) out += `'${srcName}' -> '${dstName}'\n`;
   if (source.type === "dir") {

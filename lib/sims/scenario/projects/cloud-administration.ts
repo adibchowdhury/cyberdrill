@@ -2710,4 +2710,524 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "hybrid-identity-and-directory-sync",
+    slug: "fix-a-user-who-cannot-sign-in",
+    ticket: {
+      id: "INC-3016",
+      title: "Fix a User Who Cannot Sign In to the Cloud",
+      priority: "Normal",
+      from: "Grace Liu, HR Coordinator",
+      request:
+        "Chris moved to Finance yesterday but still cannot reach the Finance apps in the cloud. HR has already updated the staff record. Can you find where the change did not arrive, fix it without making Chris a new account, and tell us what happened?",
+      requirements: [
+        "Use the evidence on this page: Grace's note, the on-premises check, the sync scheduler, the cloud account and the sign-in method.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Grace's note",
+        kind: "email",
+        body:
+          "Subject: Chris cannot open the Finance apps\n\nHi,\nChris Okoye moved from Sales to Finance yesterday. He can sign in to the portal with his usual password, but the Finance apps say he does not have access, and his profile in the cloud still shows Sales. HR changed his job in the staff system. Please do not make him a new account, he has a year of mailbox and files.\nThanks, Grace",
+      },
+      {
+        id: "onprem",
+        title: "On-premises check",
+        kind: "log",
+        body:
+          "PS> Get-ADUser chris -Properties Department,MemberOf,DistinguishedName | Select-Object Department,DistinguishedName\n\nDepartment DistinguishedName\n---------- -----------------\nSales      CN=Chris Okoye,OU=Sales,OU=Staff,DC=contoso,DC=com\n\nPS> Get-ADPrincipalGroupMembership chris | Select-Object Name\n\nName\n----\nDomain Users\nSales-Apps\n\nSync scope (Connect Sync): OU=Sales,OU=Staff; OU=Finance,OU=Staff; OU=IT,OU=Staff",
+      },
+      {
+        id: "scheduler",
+        title: "Sync server scheduler",
+        kind: "log",
+        body:
+          "PS> Get-ADSyncScheduler\n\nAllowedSyncCycleInterval         : 00:30:00\nCurrentlyEffectiveSyncCycleInterval : 00:30:00\nSyncCycleEnabled                 : True\nMaintenanceEnabled               : True\nStagingModeEnabled               : False\nNextSyncCyclePolicyType          : Delta\nNextSyncCycleStartTimeInUTC      : 09:42:00",
+      },
+      {
+        id: "cloud",
+        title: "The cloud account",
+        kind: "log",
+        body:
+          "PS> Get-MgUser -UserId chris@contoso.com -Property DisplayName,Department,OnPremisesSyncEnabled,OnPremisesLastSyncDateTime | Select-Object DisplayName,Department,OnPremisesSyncEnabled,OnPremisesLastSyncDateTime\n\nDisplayName  Department OnPremisesSyncEnabled OnPremisesLastSyncDateTime\n-----------  ---------- --------------------- --------------------------\nChris Okoye  Sales      True                  2026-12-17T09:12:08Z\n\nPS> Get-MgDomain | Select-Object Id,AuthenticationType\n\nId           AuthenticationType\n--           ------------------\ncontoso.com  Managed",
+      },
+    ],
+    parts: [
+      {
+        id: "source",
+        kind: "single",
+        lesson: 5,
+        prompt: "Working from the source outwards, where did Chris's change fail to arrive?",
+        options: [
+          { id: "a", label: "It was never made in Active Directory: his on-premises account still says Sales, so there was nothing new to sync." },
+          { id: "b", label: "The sync server is switched off, so no change reaches the cloud." },
+          { id: "c", label: "The cloud account is cloud-only and has to be edited in the Entra admin center." },
+          { id: "d", label: "Chris's account was moved to an OU that is outside the sync scope." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: start at the source. The on-premises account still shows the Sales department and the Sales OU, and the cloud copy matches it. The sync is copying exactly what Active Directory says, so the fix belongs in Active Directory.",
+      },
+      {
+        id: "healthy",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which facts in the evidence show the sync itself is healthy? Choose all that apply.",
+        options: [
+          { id: "enabled", label: "The scheduler is enabled and the server is not in staging mode" },
+          { id: "recent", label: "The last sync (09:12) and the next cycle (09:42) are 30 minutes apart, so cycles are running on schedule" },
+          { id: "synced", label: "The cloud account has OnPremisesSyncEnabled set to True, so it is managed from on-premises" },
+          { id: "scope", label: "Chris's current OU, OU=Sales,OU=Staff, is inside the sync scope" },
+          { id: "differ", label: "The department in the cloud differs from the one in Active Directory" },
+        ],
+        answer: ["enabled", "recent", "synced", "scope"],
+        explanation:
+          "Lessons 1, 2 and 5: an enabled scheduler outside staging mode exports, a recent last-sync time shows cycles are running, OnPremisesSyncEnabled True means the account is synced, and an OU inside the scope means the object is sent. The two departments do not differ: both say Sales, which is why the sync is not the problem.",
+      },
+      {
+        id: "cycle",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the right description for each sync behaviour, so you can explain the cycle to Grace.",
+        columns: ["Behaviour", "What it is"],
+        rows: [
+          { id: "delta", label: "Entra Connect Sync default schedule", cells: [{ id: "delta", column: "What it is" }] },
+          { id: "cloudsync", label: "Entra Cloud Sync cycle", cells: [{ id: "cloudsync", column: "What it is" }] },
+          { id: "full", label: "A full sync", cells: [{ id: "full", column: "What it is" }] },
+        ],
+        options: [
+          { id: "thirty", label: "A delta sync of changes only, every 30 minutes" },
+          { id: "two", label: "A short cycle of about two minutes" },
+          { id: "all", label: "Re-evaluates every object, used after changing sync rules" },
+          { id: "never", label: "Never runs unless a person starts it" },
+        ],
+        answer: { delta: "thirty", cloudsync: "two", full: "all" },
+        explanation:
+          "Lesson 2: Connect Sync runs a delta sync every 30 minutes by default, Cloud Sync cycles about every two minutes, and a full sync re-checks the whole directory, which is why it is saved for rule changes and not for one user.",
+      },
+      {
+        id: "signin",
+        kind: "single",
+        lesson: 3,
+        prompt: "Chris can sign in with his password but the Finance apps refuse him. What does the contoso.com domain showing Managed tell you?",
+        options: [
+          { id: "a", label: "Sign-in is checked by Entra ID or a pass-through agent, not by federation, and it works, so the problem is what he is allowed to open, not how he signs in." },
+          { id: "b", label: "Password hash sync has failed and his password needs to be reset." },
+          { id: "c", label: "AD FS is down and has to be restarted." },
+          { id: "d", label: "Seamless SSO is broken and the AZUREADSSOACC account was deleted." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 3 and 4: Managed means the cloud validates the password (password hash sync) or hands it to pass-through agents, and Chris's sign-in works. The refusal comes from his access, which depends on his department and the groups that grant the apps, and those are still the Sales ones.",
+      },
+      {
+        id: "actions",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which actions are right for this ticket? Choose all that apply.",
+        options: [
+          { id: "ad", label: "Change Chris's department and group membership in Active Directory, in the Finance OU" },
+          { id: "delta", label: "Start a delta sync on the active sync server instead of waiting for the 30-minute cycle" },
+          { id: "check", label: "Confirm in the cloud that the department and last sync time updated, then that Chris can open the Finance apps" },
+          { id: "recreate", label: "Delete Chris's cloud account and create a new one with the right department" },
+          { id: "cloudedit", label: "Change his department in the Entra admin center, since that is quicker" },
+          { id: "fullsync", label: "Run a full sync in business hours to be sure" },
+        ],
+        answer: ["ad", "delta", "check"],
+        explanation:
+          "Lesson 5: fix the source, force a delta sync, and check the result. Deleting and recreating the account gives it a new anchor and loses his mailbox and files, a cloud edit on a synced user is refused or overwritten at the next sync, and a full sync is heavy and not needed for one change.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the fix in a sensible order.",
+        items: [
+          { id: "confirm", label: "Check Chris's department and last sync time in the cloud, and that he can open a Finance app" },
+          { id: "note", label: "Tell Grace and Chris, and write the resolution note with the cause" },
+          { id: "delta", label: "Run Start-ADSyncSyncCycle -PolicyType Delta on the sync server" },
+          { id: "fix", label: "Set the department to Finance and move him to the Finance OU and the Finance-Apps group in Active Directory" },
+        ],
+        answer: ["fix", "delta", "confirm", "note"],
+        explanation:
+          "Lesson 5: correct the source first, then force the sync, then check the result in the cloud, and only then tell the user and close the ticket. Closing before checking that he can open the app is one of the lesson's common mistakes.",
+      },
+      {
+        id: "resolution",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which resolution note is best?",
+        options: [
+          { id: "a", label: "Cause: Chris's on-premises account was never updated, so the cloud copy still showed Sales. Fix: changed his department, OU and group in Active Directory and ran a delta sync. Confirmed the cloud shows Finance and Chris opened the Finance app at 09:50. Group access can take a few minutes to catch up, so ask him to sign out and in again." },
+          { id: "b", label: "Fixed. Please close the ticket." },
+          { id: "c", label: "Deleted his account and created a new one. He should have access now." },
+          { id: "d", label: "The cloud is slow. Wait a day and try again." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a good note names the cause, the fix, when it took effect and the confirmation that the user can work, and says how long to wait. It also gives the team the real cause so the next HR move starts in Active Directory.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "identity-governance-and-monitoring",
+    slug: "investigate-a-suspicious-sign-in",
+    ticket: {
+      id: "INC-3017",
+      title: "Investigate a Suspicious Sign-In",
+      priority: "High",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "We got a risky sign-in alert for the finance director, Dana Reyes. Was that really her? Please work through the logs the way we agreed, decide whether the account is compromised, and tell me the safe actions in the right order. I will file your answers as the incident note.",
+      requirements: [
+        "Use the evidence on this page: Nina's alert, Dana's sign-in log, her usual pattern, the audit log and Dana's reply.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "alert",
+        title: "Nina's alert",
+        kind: "email",
+        body:
+          "Subject: Identity Protection alert, dana@contoso.com\n\nHi,\nIdentity Protection flagged dana@contoso.com as a risky user (medium) with an atypical travel detection this morning (UTC). She is our finance director and signs off payments this week, so please do not lock her out unless we are sure. I have messaged her on her office phone, not by email.\nThanks, Nina",
+      },
+      {
+        id: "signins",
+        title: "Dana's sign-ins this morning (UTC)",
+        kind: "table",
+        body:
+          "Time | IP address | Country | Device OS | App | Error code\n08:52 | 198.51.100.10 | United States | Windows | Outlook | 50126\n08:53 | 198.51.100.10 | United States | Windows | Outlook | 0\n09:00 | 198.51.100.10 | United States | Windows | Microsoft Teams | 0\n09:38 | 203.0.113.77 | Brazil | Linux | Azure portal | 50074\n09:40 | 203.0.113.77 | Brazil | Linux | Azure portal | 0",
+      },
+      {
+        id: "baseline",
+        title: "Dana's usual pattern over the last 30 days",
+        kind: "table",
+        body:
+          "Measure | Usual value\nCountries | United States only\nIP addresses | 198.51.100.10 (office) and 198.51.100.44 (home)\nDevice | One Windows laptop\nApps | Outlook, Microsoft Teams, SharePoint\nAzure portal sign-ins | None\nFailed sign-ins | About one a month, a mistyped password",
+      },
+      {
+        id: "audit",
+        title: "Audit log for Dana's account after 09:40 (UTC)",
+        kind: "log",
+        body:
+          "Time   Activity                                    Initiated by            Detail\n09:44  User registered security info                 dana@contoso.com        Authenticator app on a new device\n09:47  Consent to application                       dana@contoso.com        App \"MailSync Pro\", permission to read mail\n10:05  Add member to group                          it-admin@contoso.com    Dana's colleague added to Finance Reports, ticket HD-2291",
+      },
+      {
+        id: "reply",
+        title: "Dana's reply by phone",
+        kind: "note",
+        body:
+          "Dana says she has been in the Chicago office all morning, she has never used a Linux machine, and she did not approve any sign-in prompt. She received no MFA request she recognises.",
+      },
+    ],
+    parts: [
+      {
+        id: "which-log",
+        kind: "table",
+        lesson: 1,
+        prompt: "Nina asks two kinds of question. Which log answers each one?",
+        columns: ["Question", "Log"],
+        rows: [
+          { id: "who", label: "Which IP address did Dana sign in from at 09:40?", cells: [{ id: "who", column: "Log" }] },
+          { id: "changed", label: "Who registered a new authenticator app on her account?", cells: [{ id: "changed", column: "Log" }] },
+          { id: "consent", label: "Who consented to the MailSync Pro app?", cells: [{ id: "consent", column: "Log" }] },
+        ],
+        options: [
+          { id: "signin", label: "Sign-in log" },
+          { id: "audit", label: "Audit log" },
+          { id: "risky", label: "Risky users report" },
+        ],
+        answer: { who: "signin", changed: "audit", consent: "audit" },
+        explanation:
+          "Lesson 1: sign-in logs record who signed in, from where and with what result; audit logs record changes to the directory and who made them. You need both to investigate anything.",
+      },
+      {
+        id: "codes",
+        kind: "table",
+        lesson: 1,
+        prompt: "Read the Error code column. What does each value mean?",
+        columns: ["Row", "Meaning"],
+        rows: [
+          { id: "typo", label: "08:52, code 50126", cells: [{ id: "typo", column: "Meaning" }] },
+          { id: "ok", label: "09:40, code 0", cells: [{ id: "ok", column: "Meaning" }] },
+          { id: "mfa", label: "09:38, code 50074", cells: [{ id: "mfa", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "pw", label: "Wrong username or password" },
+          { id: "success", label: "The sign-in succeeded" },
+          { id: "mfareq", label: "Multifactor authentication was required (not yet completed)" },
+          { id: "ca", label: "Blocked by Conditional Access" },
+        ],
+        answer: { typo: "pw", ok: "success", mfa: "mfareq" },
+        explanation:
+          "Lesson 1: error code 0 is success, 50126 is a wrong username or password, and 50074 or 50076 means MFA was required or not completed. Most failed sign-ins are typos, so the 08:52 row on its own is nothing to worry about, and it matches Dana's usual one-a-month mistype. The 09:38 row followed by a success at 09:40 shows MFA was then satisfied.",
+      },
+      {
+        id: "detection",
+        kind: "single",
+        lesson: 2,
+        prompt: "Dana signed in from the Chicago office at 09:00 and from Brazil at 09:40. Which Identity Protection detection is that?",
+        options: [
+          { id: "a", label: "Atypical travel: two sign-ins too far apart for the time between them" },
+          { id: "b", label: "Leaked credentials: her password was found in a breach dump" },
+          { id: "c", label: "Anonymous IP address: the sign-in came from Tor" },
+          { id: "d", label: "Password spray: many accounts tried with one password" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: atypical travel flags sign-ins from places a person could not reach in the time between them. It is a signal, not proof: travellers and VPN users can trigger it, so you check the device and IP address before deciding.",
+      },
+      {
+        id: "baseline-diff",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Compare the 09:40 sign-in with Dana's usual pattern. Which differences are evidence against it being genuine? Choose all that apply.",
+        options: [
+          { id: "country", label: "A country she has never signed in from" },
+          { id: "device", label: "A Linux device when she only uses one Windows laptop" },
+          { id: "app", label: "The Azure portal, which she has never used" },
+          { id: "typo", label: "A single wrong-password sign-in at 08:52 from her office IP address" },
+          { id: "teams", label: "Microsoft Teams sign-in at 09:00 from her office IP address" },
+        ],
+        answer: ["country", "device", "app"],
+        explanation:
+          "Lesson 5: compare to the baseline. A new country alone is weak evidence, but a new country, a new device and an app she never uses together are strong evidence. The mistyped password from her usual office address and the Teams sign-in match her normal pattern.",
+      },
+      {
+        id: "audit-footprints",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Check what happened after the suspicious sign-in. Which audit log entries are part of the incident and need undoing? Choose all that apply.",
+        options: [
+          { id: "mfa", label: "09:44, new authenticator app registered on a new device" },
+          { id: "consent", label: "09:47, consent to the MailSync Pro app" },
+          { id: "group", label: "10:05, a colleague added to Finance Reports by IT under ticket HD-2291" },
+        ],
+        answer: ["mfa", "consent"],
+        explanation:
+          "Lesson 5: after a suspicious sign-in, look in the audit log for new MFA methods, consent to new apps, role changes and password resets. An attacker-registered authenticator lets them sign back in, and the app consent can keep reading mail. The group change was made by IT for a ticket and is unrelated.",
+      },
+      {
+        id: "decision",
+        kind: "single",
+        lesson: 2,
+        prompt: "Dana was in Chicago, has no Linux machine and approved nothing. What should Nina do with the risky user in Identity Protection?",
+        options: [
+          { id: "a", label: "Confirm the user as compromised, then contain the account" },
+          { id: "b", label: "Dismiss the risk, because only a medium flag was raised" },
+          { id: "c", label: "Confirm the sign-in as safe, because the code was 0 (success)" },
+          { id: "d", label: "Close it as a false positive without further action, because Dana is a senior user" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2 and lesson 5: the evidence is strong (new country, new device, an unusual app, MFA passed on a device Dana does not own, and changes made afterwards, confirmed by Dana). Confirming compromised raises the user to high risk and teaches the system. A successful sign-in only shows the attacker got in, and dismissing a real compromise leaves it open.",
+      },
+      {
+        id: "contain",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the actions in a sensible order for Dana's account.",
+        items: [
+          { id: "note", label: "Write the incident note with the evidence, the decision and the actions" },
+          { id: "revoke", label: "Revoke her sign-in sessions so existing tokens stop working" },
+          { id: "audit", label: "Review the audit trail and remove the MailSync Pro consent" },
+          { id: "reset", label: "Require a password reset" },
+          { id: "mfa", label: "Remove the unknown authenticator app from her authentication methods" },
+          { id: "ask", label: "Ask Dana through a known channel whether she was travelling" },
+        ],
+        answer: ["ask", "reset", "revoke", "mfa", "audit", "note"],
+        explanation:
+          "Lesson 5: ask the user first (Nina already phoned, not emailed, the possibly compromised mailbox), then contain: reset the password and revoke sessions, because a reset alone leaves stolen tokens working, then check and remove attacker-added MFA methods and review what the account did. Record everything in the incident note so the next person can see why.",
+      },
+      {
+        id: "governance",
+        kind: "single",
+        lesson: 4,
+        prompt: "Nina also wants contractors who work on Finance Reports to have access that ends on its own and is rechecked. Which design fits?",
+        options: [
+          { id: "a", label: "An access package with an approval step and an expiry date, plus a recurring access review where no response removes access" },
+          { id: "b", label: "Add each contractor to the group permanently and review it once at launch" },
+          { id: "c", label: "An access review where no response keeps access, so ignored reviews change nothing" },
+          { id: "d", label: "One access package for everything Finance uses, with no expiry" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 3 and 4: an access package bundles the access, needs an approver and expires automatically, and a recurring access review catches anything that goes stale. Setting no response to keep access, never expiring access, or making packages too wide are the common mistakes the lessons warn about.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "virtual-machine-fundamentals",
+    slug: "choose-a-vm-size-for-a-workload",
+    ticket: {
+      id: "REQ-3018",
+      title: "Choose a VM Size for a Workload",
+      priority: "Normal",
+      from: "Tom Fischer, Project Manager",
+      request:
+        "We have a web server, a database and a batch job to move into the cloud. What size servers should each one be, and what should I tell finance about running costs? I need the sizing table for tomorrow's planning meeting.",
+      requirements: [
+        "Use the evidence on this page: Tom's email, the workload measurements and the example size list.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "All figures here are made-up examples for practice. Always check the provider's current size pages and pricing calculator before you quote real numbers.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Tom's email",
+        kind: "email",
+        body:
+          "Subject: Three servers for the shop\n\nHi,\nHere is what we are moving. 1) The company web shop: a few hundred visitors a day, mostly reading pages, quiet at night. 2) The orders database: it keeps a lot of data in memory so lookups are fast, and it must be on all day. 3) A stock report that runs for about one hour every night and then has nothing to do until the next night. Finance asked whether we can just pick the biggest size so nobody ever complains. What do you suggest?\nThanks, Tom",
+      },
+      {
+        id: "measurements",
+        title: "Measurements from the current servers (example figures)",
+        kind: "table",
+        body:
+          "Workload | Average CPU | Peak CPU | Memory in use | Pattern\nWeb shop | 12% of 2 cores | 55% | 3 GiB | Busy 09:00-18:00, almost idle overnight\nOrders database | 25% of 4 cores | 60% | 26 GiB | Steady all day, memory is the limit\nNightly stock report | 90% of 4 cores | 98% | 5 GiB | One hour at night, off the rest of the day",
+      },
+      {
+        id: "sizes",
+        title: "Example size list (invented figures, not a price list)",
+        kind: "table",
+        body:
+          "Size | Family | vCPUs | Memory | Note\nStandard_B2s | Burstable | 2 | 4 GiB | Cheap; runs at a low baseline and saves credits\nStandard_D2s_v5 | General purpose | 2 | 8 GiB | Balanced CPU and memory\nStandard_E4s_v5 | Memory optimized | 4 | 32 GiB | More memory for each vCPU\nStandard_F4s_v2 | Compute optimized | 4 | 8 GiB | More CPU for each GiB of memory\nStandard_D32s_v5 | General purpose | 32 | 128 GiB | Very large; the \"biggest so nobody complains\" option",
+      },
+      {
+        id: "vm-list",
+        title: "Forgotten test machines found in the dev subscription",
+        kind: "log",
+        body:
+          "NAME            POWER STATE\nvm-test-old-01  VM stopped\nvm-test-old-02  VM deallocated\nvm-test-old-03  VM running\n\nThe first one was shut down from inside Windows by a contractor. Disks are still attached to all three.",
+      },
+    ],
+    parts: [
+      {
+        id: "web-family",
+        kind: "single",
+        lesson: 2,
+        prompt: "The web shop is quiet overnight and averages 12% CPU. Which size from the list fits it best to start with?",
+        options: [
+          { id: "b2s", label: "Standard_B2s: burstable, 2 vCPUs and 4 GiB" },
+          { id: "e4s", label: "Standard_E4s_v5: memory optimized, 4 vCPUs and 32 GiB" },
+          { id: "d32", label: "Standard_D32s_v5: general purpose, 32 vCPUs" },
+          { id: "f4s", label: "Standard_F4s_v2: compute optimized, 4 vCPUs and 8 GiB" },
+        ],
+        answer: "b2s",
+        explanation:
+          "Lesson 2: a lightly used server with a low average and short peaks suits a burstable size, which saves credits while idle and spends them in bursts. It is cheap, and lesson 5 says you can resize later if measurements show it is too small. A General purpose D2s_v5 would also be reasonable, but the big and specialised sizes waste money.",
+      },
+      {
+        id: "db-family",
+        kind: "single",
+        lesson: 5,
+        prompt: "The orders database uses 26 GiB of memory and only 25% of 4 cores. Which family should it go on?",
+        options: [
+          { id: "memory", label: "Memory optimized, because memory is the limit" },
+          { id: "compute", label: "Compute optimized, because it has the most CPU for each GiB" },
+          { id: "burst", label: "Burstable, because the average CPU is low" },
+          { id: "gpu", label: "GPU, because it is the fastest" },
+        ],
+        answer: "memory",
+        explanation:
+          "Lesson 5: a database is mostly memory and disk, so a memory optimized size such as E4s_v5 gives it room in memory without paying for CPU it does not use. A burstable size would suit a quiet server, but this one is busy and steady all day.",
+      },
+      {
+        id: "batch",
+        kind: "single",
+        lesson: 5,
+        prompt: "The nightly stock report runs hot for one hour and then idles. What is the best way to run it?",
+        options: [
+          { id: "compute", label: "A compute optimized size, started for the job and deallocated afterwards" },
+          { id: "always", label: "The same size as the database, left running all day" },
+          { id: "burst", label: "A burstable size, so it can spend credits for the whole hour" },
+          { id: "stopped", label: "Shut it down from inside the operating system after the job" },
+        ],
+        answer: "compute",
+        explanation:
+          "Lesson 5: a batch job is CPU for a short time, so a compute optimized size, run on a schedule and deallocated afterwards, means you pay for about one hour a day. A burstable size runs out of credits under steady 90% load, and (lesson 4) shutting down from inside the operating system still bills compute.",
+      },
+      {
+        id: "table",
+        kind: "table",
+        lesson: 2,
+        prompt: "Complete the sizing table: pick the family for each workload.",
+        columns: ["Family"],
+        rows: [
+          { id: "web", label: "Web shop", cells: [{ id: "web-fam", column: "Family" }] },
+          { id: "db", label: "Orders database", cells: [{ id: "db-fam", column: "Family" }] },
+          { id: "batch", label: "Nightly stock report", cells: [{ id: "batch-fam", column: "Family" }] },
+        ],
+        options: [
+          { id: "burst", label: "Burstable (B)" },
+          { id: "mem", label: "Memory optimized (E)" },
+          { id: "comp", label: "Compute optimized (F)" },
+          { id: "gpu", label: "GPU (N)" },
+        ],
+        answer: { "web-fam": "burst", "db-fam": "mem", "batch-fam": "comp" },
+        explanation:
+          "Lessons 2 and 5: light and idle servers go on burstable sizes, databases on memory optimized, batch work on compute optimized. Nothing here needs a graphics processor.",
+      },
+      {
+        id: "states",
+        kind: "table",
+        lesson: 4,
+        prompt: "For each forgotten test machine, say what is still billed.",
+        columns: ["Still billed"],
+        rows: [
+          { id: "old1", label: "vm-test-old-01 (VM stopped, shut down inside Windows)", cells: [{ id: "old1-bill", column: "Still billed" }] },
+          { id: "old2", label: "vm-test-old-02 (VM deallocated)", cells: [{ id: "old2-bill", column: "Still billed" }] },
+          { id: "old3", label: "vm-test-old-03 (VM running)", cells: [{ id: "old3-bill", column: "Still billed" }] },
+        ],
+        options: [
+          { id: "compute-disks", label: "Compute and disks" },
+          { id: "disks", label: "Disks only" },
+          { id: "nothing", label: "Nothing" },
+        ],
+        answer: { "old1-bill": "compute-disks", "old2-bill": "disks", "old3-bill": "compute-disks" },
+        explanation:
+          "Lesson 4: Stopped from inside the operating system still holds the compute hardware, so compute keeps billing. Stopped (deallocated) releases it, but disks bill in every state until they are deleted.",
+      },
+      {
+        id: "oversize",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Finance wants the biggest size \"so nobody complains\". Which are real problems with that idea?",
+        options: [
+          { id: "waste", label: "The money is wasted every hour of every month" },
+          { id: "hide", label: "Over-sizing hides problems that measurements would show" },
+          { id: "fix", label: "It is hard to fix, because a VM can never be resized" },
+          { id: "unmeasured", label: "It is a guess, not sized from measurements of a similar system" },
+          { id: "quota", label: "A new subscription may not have the vCPU quota for a very large size" },
+        ],
+        answer: ["waste", "hide", "unmeasured", "quota"],
+        explanation:
+          "Lessons 2 and 5: over-sizing wastes money continuously, hides problems and is a guess; a big request can also fail on quota. It is not hard to fix, though: a VM can be resized (with a restart), so starting modestly, measuring and adjusting is the safer approach.",
+      },
+      {
+        id: "record",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which items belong in the sizing record you give Tom?",
+        options: [
+          { id: "need", label: "CPU and memory each workload needs, from measurements" },
+          { id: "size", label: "The chosen size for each workload" },
+          { id: "cost", label: "The monthly cost from the pricing calculator, with region, operating system and date" },
+          { id: "reason", label: "A one-sentence reason for each choice" },
+          { id: "guarantee", label: "A promise that the bill will never change" },
+        ],
+        answer: ["need", "size", "cost", "reason"],
+        explanation:
+          "Lesson 5: a good sizing record has one row per workload with the need, the size, the cost with its region, operating system and date, and the reason. Prices change, so the cost is an estimate, never a guarantee.",
+      },
+    ],
+  },
 ];

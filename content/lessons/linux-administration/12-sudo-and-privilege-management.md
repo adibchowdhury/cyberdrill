@@ -254,3 +254,80 @@ sudo journalctl _COMM=sudo --no-pager | grep -E 'not allowed|NOT in sudoers|inco
 - **TTY**: the terminal a command was run from.
 - **Audit trail**: a record that lets you reconstruct who did what.
 - **Log forwarding**: sending logs to another server for safekeeping.
+
+## Lesson 6: sudo at scale: sudoers.d, hardening, I/O logging and SSSD rules
+
+One hand-edited `/etc/sudoers` works for one server. Across fifty servers and a changing team it becomes a risk: edits collide, nobody knows who approved a rule, and a single typo can lock everyone out of root. This lesson covers the habits that make sudo manageable at scale.
+
+### Key ideas
+- **Keep `/etc/sudoers` almost untouched and put your own rules in `/etc/sudoers.d/`.** The main file ends with an include line (`@includedir /etc/sudoers.d` on current sudo; older versions write `#includedir`, where the `#` is part of the directive, not a comment). One file per team or purpose, such as `/etc/sudoers.d/support`, lets a package, a configuration tool or a change ticket own a single file.
+- **Files in `sudoers.d` must be named carefully.** sudo ignores any file whose name contains a dot (`.`) or ends in a tilde (`~`), so `support.conf` or `support.bak` is silently skipped. Files are read in alphabetical order, and when two rules match, the last match wins, so use number prefixes such as `10-support` to make the order obvious. Files should be owned by root with mode `0440`.
+- **A syntax error can disable sudo for everyone.** Always edit with `visudo`, which checks syntax before saving. `visudo -c` checks the whole configuration, and `visudo -cf <file>` checks one file before you put it in place. Keep a second root session open while you change rules, so you can undo a mistake.
+- **Harden with `Defaults` lines.** Useful ones include `Defaults use_pty` (run commands in their own pseudo-terminal, which makes some terminal-hijacking tricks harder; newer sudo versions enable it by default, so check with `sudo -V`), `Defaults logfile=/var/log/sudo.log` (a dedicated log), `Defaults timestamp_timeout=5` (minutes before sudo asks for the password again) and `Defaults passwd_tries=3`. Keep `env_reset` and `secure_path`, which stop a user's own environment and `PATH` from changing what a command does.
+- **Prefer `sudoedit` to granting an editor.** A rule that lets a user run `sudoedit /etc/nginx/nginx.conf` opens a copy in the user's own editor and writes it back as root, so the editor itself never runs with root rights. This avoids the shell-escape problem from lesson 4.
+- **I/O logging records what happened inside a session.** `Defaults log_output` saves the terminal output of sudo commands, and `log_input` saves what was typed. Recordings are stored under `/var/log/sudo-io` by default and can be played back with `sudoreplay`. Recordings can contain sensitive data, including secrets that appear on screen or are typed where they are not hidden, so restrict access to the directory and tell staff that sessions are recorded.
+- **Central rules through SSSD.** In a larger environment sudo rules can live in a directory service (LDAP, FreeIPA or Active Directory with the sudo schema added) and reach each server through SSSD, the System Security Services Daemon. This needs `sudo` in the `services` line of `/etc/sssd/sssd.conf` and `sudoers: files sss` in `/etc/nsswitch.conf`. Local files are read first, then the central rules. Because SSSD caches rules, a change in the directory may take a while to appear on a server. Exact setup steps differ by directory and distribution, so follow your distribution's documentation.
+- **Review rules regularly.** `sudo -l -U <user>` shows what a user may run. Remove rules for people who have left or changed role, and keep rule files in version control so that every change has an author and a reason.
+
+### In practice
+- Check the version and the include line:
+
+```bash
+sudo -V | head -1
+sudo grep -n includedir /etc/sudoers
+```
+
+- Write a new rule safely. `visudo -f` opens the file in a safe editor and checks it when you save:
+
+```bash
+sudo visudo -f /etc/sudoers.d/10-support
+sudo chmod 0440 /etc/sudoers.d/10-support
+sudo visudo -c
+```
+
+- Allow a support group to edit one configuration file without a root editor:
+
+```text
+%support ALL=(root) sudoedit /etc/nginx/nginx.conf
+```
+
+- Add hardening and session recording in their own file, `/etc/sudoers.d/00-defaults`:
+
+```text
+Defaults use_pty
+Defaults logfile=/var/log/sudo.log
+Defaults timestamp_timeout=5
+Defaults log_output
+Defaults iolog_dir=/var/log/sudo-io
+```
+
+- List recorded sessions, then replay one using the ID shown in the first listing:
+
+```bash
+sudo sudoreplay -l
+sudo sudoreplay <session-id>
+```
+
+- On a server using SSSD rules, check where rules come from and refresh the cache:
+
+```bash
+grep '^sudoers' /etc/nsswitch.conf
+sudo sss_cache -E
+sudo -l -U dana
+```
+
+### Common mistakes
+- Naming a file `support.conf` or `support.bak`. sudo skips it without any warning, and the rule seems not to work.
+- Editing a `sudoers.d` file with a normal editor and saving a syntax error, which can break sudo on the whole machine. Use `visudo`.
+- Closing the root session before testing a change, leaving no way back if sudo stops working.
+- Turning on `log_output` without restricting `/var/log/sudo-io`, so that anyone can read recorded sessions.
+- Trusting a directory-based rule without testing on one server first, or forgetting that SSSD may serve a cached copy.
+- Copying rules between servers without checking command paths, which differ between distributions.
+
+### Key terms
+- **sudoers.d**: a directory of small rule files included by the main sudoers file.
+- **@includedir**: the directive that tells sudo to read every valid file in a directory.
+- **sudoedit**: a way to edit a file as root while the editor runs as the user.
+- **I/O logging**: recording the input and output of sudo sessions for later review.
+- **sudoreplay**: the command that lists and plays back recorded sessions.
+- **SSSD**: the System Security Services Daemon, which connects a Linux server to a central directory.
