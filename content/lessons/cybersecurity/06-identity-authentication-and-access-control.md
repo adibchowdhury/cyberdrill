@@ -112,6 +112,10 @@ MFA requires two or more different factors, so a stolen password alone is not en
 - **Conditional access** (risk-based or adaptive authentication) asks for more proof when something looks unusual, such as a new country or an unmanaged device.
 - Plan **recovery**: backup codes stored safely and a controlled process for lost devices. Weak recovery undoes strong MFA.
 
+In the diagram, a look-alike proxy relays a password and one-time code to the real site and copies the session cookie, then a FIDO2 key refuses to answer because the address is wrong.
+
+{{visual:phishing-proxy-fido2}}
+
 ### In practice
 - A TOTP code is derived from a shared secret and the current time. This is why a phone with a wrong clock produces codes the server rejects.
 - On a sign-in log, look for a burst of MFA denials or timeouts followed by a success. That pattern points to push fatigue.
