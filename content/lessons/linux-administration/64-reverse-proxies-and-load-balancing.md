@@ -162,6 +162,8 @@ for i in 1 2 3 4; do curl -s http://10.0.0.10/hostname; done
 
 A load balancer that keeps sending requests to a dead server makes the outage worse. A **health check** lets the proxy find out which backends are working and stop using the ones that are not.
 
+{{visual:haproxy-health-check}}
+
 ### Key ideas
 - A **passive** check watches real traffic. If a backend fails requests, it is marked down for a while. Open-source nginx does this with `max_fails` and `fail_timeout` on the `server` line.
 - An **active** check sends its own test requests on a timer. HAProxy does this with the `check` keyword. Active checks in nginx are a feature of the commercial nginx Plus.
