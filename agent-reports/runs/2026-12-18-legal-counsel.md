@@ -39,5 +39,5 @@ started: 2026-12-18T05:37:56Z
 finished: 2026-12-18T05:43:47Z
 - L-M20 lesson 6: PR #744
 - L-M22 lesson 6: PR #747
-- L-M24 lesson 6: see branch agent/legal-counsel/sprint-L-M24
+- L-M24 lesson 6: PR #748
 - No feedback to fix, no requests filed.
