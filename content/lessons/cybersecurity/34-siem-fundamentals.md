@@ -225,3 +225,55 @@ index=hr sourcetype=hr:audit earliest=-1h
 - **Use case**: a specific question or detection a source supports.
 - **Retention**: how long events are kept.
 - **Role-based access control**: limiting what each user can search or see.
+
+## Lesson 6: Data models and schemas: ECS, OCSF and ASIM
+
+Lesson 2 showed that normalisation gives every source the same field names. A **data model** (or **schema**) is the published agreement about what those names and values are. Choosing one means detections and dashboards written for one source keep working when a different source, or a different product, is added.
+
+### Key ideas
+- Without a schema, each source names things differently: one log says `src`, another `SourceAddress`, a third `client_ip`. A search for one source address then needs three spellings.
+- A schema defines **field names**, **types** (an IP address is not free text) and **categories** of event, such as authentication, network session or process creation.
+- **Elastic Common Schema (ECS)** is the field set used by Elastic. Examples: `@timestamp`, `source.ip`, `user.name`, `host.name`, `event.category`, `event.action` and `event.outcome`. Its field definitions were also contributed to the OpenTelemetry project as semantic conventions.
+- The **Open Cybersecurity Schema Framework (OCSF)** is an open, vendor-neutral schema launched in 2022 by AWS and Splunk with other security vendors. It groups events into **categories** and **classes** (for example an Authentication class), and Amazon Security Lake stores data in it.
+- **Advanced Security Information Model (ASIM)** is Microsoft Sentinel's normalisation layer. It provides **parsers** for schemas such as Authentication, DNS and Network Session, so one query can read many sources.
+- **Splunk's Common Information Model (CIM)** does the same job for Splunk: data models such as Authentication and Network Traffic, with fields and tags that sources are mapped to.
+- A schema does not fix bad data. If the original log lacks a field, the model cannot invent it, and unmapped values stay empty.
+
+### In practice
+- The same failed logon, before and after mapping to ECS-style names:
+
+```text
+Raw Windows event:   TargetUserName=jsmith  IpAddress=192.0.2.15  EventID=4625
+Raw VPN log:         user=jsmith  client_ip=192.0.2.15  result=denied
+
+Normalised fields:   user.name=jsmith
+                     source.ip=192.0.2.15
+                     event.category=authentication
+                     event.outcome=failure
+```
+
+- A detection written against normalised fields works for both sources. In Elastic's ES|QL:
+
+```text
+FROM logs-*
+| WHERE event.category == "authentication" AND event.outcome == "failure"
+| STATS failures = COUNT(*) BY source.ip, user.name
+| WHERE failures > 10
+```
+
+- When onboarding a source (lesson 5), map its fields to the schema your platform uses and record the mapping in the ticket. Check it by searching for a test event under the normalised names, not the raw ones.
+- Keep the **raw event** as well as the normalised fields, so an investigator can see exactly what the source sent.
+- If you move data between tools, check whether both sides use the same model; if not, plan a field mapping rather than hoping the names match.
+
+### Common mistakes
+- Mapping only some of the sources, so a detection written on normalised fields silently misses the rest.
+- Mapping a field to the wrong meaning, for example treating the destination address as the source.
+- Letting the schema drift: a vendor changes its log format, the parser breaks, and the field goes empty without anyone noticing.
+- Discarding the raw event after normalising it.
+
+### Key terms
+- **Schema / data model**: an agreed set of field names, types and event categories.
+- **ECS**: Elastic Common Schema, used in the Elastic stack.
+- **OCSF**: Open Cybersecurity Schema Framework, a vendor-neutral security schema.
+- **ASIM**: Advanced Security Information Model, Microsoft Sentinel's normalisation layer.
+- **Parser**: code that turns a raw log line into named fields.
