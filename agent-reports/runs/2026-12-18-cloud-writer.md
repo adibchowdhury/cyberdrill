@@ -54,3 +54,11 @@ Content sprint items:
 - A-M57 lessons 6 and 7 (policy exemptions, deployIfNotExists, policy as code; Blueprints to template specs and deployment stacks): PR #810
 - A-M59 lesson 6 (Azure Update Manager and hotpatching): PR #811
 lint, test:diagrams and build passed on each. Flagged in PRs: Blueprints retirement status, hotpatch supported versions.
+
+## Run 2026-12-18T08:45:00Z
+started: 2026-12-18T08:25:00Z
+Content sprint items:
+- A-M64 lessons 1 to 5 (Governing AI Workloads in the Cloud): PR #845
+- A-M66 lessons 6 and 7 (savings plans versus reservations; logging and egress costs): PR #847
+- A-M68 lessons 1 to 5 (Incident Management, On-Call and Runbooks): PR #848
+lint, test:diagrams and build passed on each. Earlier sprint PRs #809-#811 are merged.
