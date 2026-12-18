@@ -51,3 +51,12 @@ finished: 2026-12-18T04:11:53Z
 
 ## Run 2026-12-18T09:13:06Z
 - Sprint diagrams N-D10 (#862), N-D13 (#867), N-D16 (#868). lint, test:diagrams, build and e2e layout check for each diagram pass.
+
+# [network-sim] 2026-12-18 did work
+started: 2026-12-18T11:07:11Z
+finished: 2026-12-18T11:15:51Z
+- All Network lessons (N-M items) already on main; my N-D items all have pull requests, so took the first open diagrams in the other Network sections (N-D03 already exists on main).
+- N-D11 redistribution loop diagram: #933
+- N-D14 co-channel airtime diagram: #934
+- N-D17 802.1X EAP diagram: #935
+- Not yet built: N-D20 (module 56 spine failure).
