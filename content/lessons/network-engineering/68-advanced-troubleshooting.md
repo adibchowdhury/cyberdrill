@@ -208,3 +208,50 @@ If the log shows the WAN interface going down at the same moment as each outage,
 - **Link flap**: an interface repeatedly going down and up.
 - **Baseline**: a record of normal behaviour used for comparison.
 - **Correlation**: lining up events from different sources by time to find a shared cause.
+
+## Lesson 6: Microbursts and buffer drops
+
+Users report slow applications and dropped calls, yet the monitoring graph shows the link at 20 percent. One cause is a microburst: traffic that arrives in a few milliseconds faster than an interface can send it.
+
+### Key ideas
+- **What a microburst is.** A very short surge, from microseconds to a few milliseconds, that fills an interface's output buffer. Graphs polled every 30 seconds or five minutes average it away, so the link looks nearly idle.
+- **Why buffers overflow.** Several fast inputs can send to one slower or shared output at once. Examples are 10 Gbps servers answering a 1 Gbps uplink, many hosts replying to one request together (incast), and a burst that follows a pause in a sender's window. The switch holds frames in a buffer, and when the buffer is full it drops the excess.
+- **Where the evidence is.** Look for output drops on the interface, and queue drops in each queue if QoS is configured. Rising drops with low average utilization point to bursts.
+- **Do not confuse it with other drops.** Input errors, CRC errors and runts point to cabling, optics or duplex problems (lesson 5). Output drops point to congestion. Counters that never change point elsewhere.
+- **TCP reacts to drops.** Lost segments are retransmitted and the sender slows down, so applications feel slow. Real-time traffic such as voice cannot wait for a retransmit.
+- **Measure at a finer interval.** Poll counters every few seconds, use streaming telemetry where the platform supports it, or use a platform feature that records buffer or queue depth. The tools and commands differ by vendor, so check the platform's documentation.
+- **Fixes.** Move the receiver to a faster link or bundle links, spread traffic across more paths, use QoS so important traffic gets its own queue, shape senders to the receiver's rate, or buy a platform with deeper buffers. Larger buffers are not always better: they can add delay.
+
+### In practice
+A file server on a 10 Gbps port answers requests from 40 workstations on 1 Gbps ports. Users complain of slow transfers every few minutes, yet the server uplink graph peaks at 15 percent. On the switch port toward one workstation:
+
+```text
+show interfaces GigabitEthernet1/0/12 | include rate|drops|errors
+  Input queue: 0/75/0/0 (size/max/drops/flushes); Total output drops: 48213
+     5 minute output rate 41000 bits/sec, 36 packets/sec
+     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored
+```
+
+The output rate is tiny, there are no input errors, but output drops keep rising. Take the counter twice, 60 seconds apart, to see the rate of change:
+
+```text
+show interfaces GigabitEthernet1/0/12 | include output drops
+show interfaces GigabitEthernet1/0/12 | include output drops
+```
+
+If the number climbs by hundreds each minute, the port buffer is overflowing during bursts. The server sends in short fast bursts to a 1 Gbps port. Options are to give the workstation port a QoS policy that protects voice and critical traffic, shape or pace the server's traffic, or move heavy receivers to faster ports. Check the result by watching the drop counter, not the average graph.
+
+On a router with a QoS policy attached, `show policy-map interface GigabitEthernet0/0/1` lists drops per class, so you can see which traffic class loses packets.
+
+### Common mistakes
+- Trusting a five-minute utilization graph and concluding there is no congestion.
+- Reading a single counter value instead of how fast it is growing.
+- Treating CRC or input errors as congestion, or the reverse.
+- Adding bandwidth on a core link when the drops are on one access port.
+- Raising buffer sizes without checking the added delay on voice and interactive traffic.
+
+### Key terms
+- **Microburst**: a very brief traffic surge that overflows a buffer while average utilization stays low.
+- **Output drop**: a frame discarded because an interface's output queue was full.
+- **Incast**: many senders replying to one receiver at the same moment.
+- **Buffer**: memory in a switch or router that holds frames waiting to be sent.
