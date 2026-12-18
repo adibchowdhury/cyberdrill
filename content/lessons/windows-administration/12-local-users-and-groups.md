@@ -195,3 +195,54 @@ If every computer has the same local administrator password, stealing it from on
 - **LAPS**: automatic, unique local admin passwords for each computer.
 - **Password rotation**: changing a password on a schedule or after use.
 - **Entra ID**: Microsoft's cloud identity service, formerly Azure AD.
+
+## Lesson 6: Windows LAPS and migrating from legacy LAPS
+
+Many networks still run the older, downloadable **Microsoft LAPS** (also called legacy LAPS), which uses a client-side extension called `AdmPwd.dll`. Microsoft's replacement is **Windows LAPS**, built into the operating system. You will meet both, so you need to know how they differ and how to move from one to the other without leaving computers unmanaged.
+
+### Key ideas
+- Legacy LAPS stores the password in the computer object's `ms-Mcs-AdmPwd` attribute, in clear text, protected only by permissions. Windows LAPS uses different attributes (`msLAPS-Password`, `msLAPS-EncryptedPassword` and others), so the two do not overwrite each other.
+- Windows LAPS can **encrypt** the password in Active Directory. Encryption needs a domain functional level of Windows Server 2016 or later. You choose which group may decrypt it.
+- Windows LAPS also keeps a **password history**, can back up to Microsoft Entra ID, and can manage the Directory Services Restore Mode (DSRM) password on a domain controller (Active Directory backup only).
+- It adds **post-authentication actions**. After the managed account is used, Windows LAPS can reset the password and sign out the account after a grace period, so a used password does not stay valid.
+- The settings live in Group Policy under **Computer Configuration > Administrative Templates > System > LAPS**, not in the legacy LAPS policy folder.
+- If the legacy LAPS client-side extension is still installed on a computer, Windows LAPS does not run its own management on that computer. Remove the legacy extension, or use Windows LAPS in **legacy emulation mode** when you want it to keep writing the old attributes during a transition. Emulation mode only works when the legacy extension is not installed.
+- Migration steps: update the schema for Windows LAPS, grant computers permission to update their own passwords, create a new Group Policy Object for Windows LAPS, then uninstall legacy LAPS from the computers. Pilot on a few computers first.
+
+### In practice
+- Prepare Active Directory once, as a domain admin, and give computers in one organizational unit (OU) permission to store their passwords:
+  ```powershell
+  Update-LapsADSchema
+  Set-LapsADComputerSelfPermission -Identity 'OU=Workstations,DC=contoso,DC=com'
+  ```
+- Allow a support group to read passwords in that OU, then check who currently has the right:
+  ```powershell
+  Set-LapsADReadPasswordPermission -Identity 'OU=Workstations,DC=contoso,DC=com' -AllowedPrincipals 'CONTOSO\Helpdesk-LAPS'
+  Find-LapsADExtendedRights -Identity 'OU=Workstations,DC=contoso,DC=com'
+  ```
+- On a pilot computer, process the policy and then check what happened:
+  ```powershell
+  Invoke-LapsPolicyProcessing
+  Get-LapsDiagnostics
+  ```
+  The **Applications and Services Logs > Microsoft > Windows > LAPS > Operational** event log shows whether the policy applied and whether the password was saved.
+- Expire a password early so it rotates at the next policy check:
+  ```powershell
+  Set-LapsADPasswordExpirationTime -Identity 'FRONTDESK-PC'
+  ```
+- Confirm a computer now has a Windows LAPS password before you remove legacy LAPS from it:
+  ```powershell
+  Get-LapsADPassword -Identity 'FRONTDESK-PC' -AsPlainText
+  ```
+
+### Common mistakes
+- Removing legacy LAPS from every computer before the Windows LAPS policy and permissions work, leaving machines with an old password nobody rotates.
+- Leaving both policies pointing at the same account on the same computer, so two systems fight over its password.
+- Giving the whole help desk the decrypt right instead of a small, named group.
+- Forgetting the schema update on a domain with older tooling, then wondering why nothing is stored.
+
+### Key terms
+- **Legacy LAPS**: the older downloadable Microsoft LAPS, using `AdmPwd.dll` and the `ms-Mcs-AdmPwd` attribute.
+- **Legacy emulation mode**: a Windows LAPS mode that keeps the old attributes updated during a migration.
+- **Post-authentication action**: what Windows LAPS does after the managed account is used, such as reset the password and sign out.
+- **DSRM password**: the recovery password of a domain controller, which Windows LAPS can also manage.
