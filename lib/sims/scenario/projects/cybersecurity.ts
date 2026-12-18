@@ -2843,4 +2843,177 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "web-proxies-and-denial-of-service-defence",
+    slug: "prepare-for-a-traffic-flood",
+    ticket: {
+      id: "REQ-4026",
+      title: "Prepare for a Traffic Flood",
+      priority: "Normal",
+      from: "Tomas Novak, Web Team Lead",
+      request:
+        "The shop website slowed to a crawl during our sale. Plan how we resist floods of traffic next time.",
+      requirements: [
+        "Use the evidence on this page: Tomas's note, the web log excerpt and the current setup.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Tomas's note",
+        kind: "email",
+        body:
+          "Subject: Sale day slowdown\n\nHi,\nDuring Friday's sale the shop was unusable for about 40 minutes. Our server was fine on CPU for most of it, but customers could not check out. Marketing says it was just a lot of customers. I am not sure. Please plan what we should have in place so it does not happen again, and what we do on the day if it does.\nThanks, Tomas",
+      },
+      {
+        id: "log",
+        title: "Web log during the slowdown (top requests)",
+        kind: "log",
+        body:
+          "Count  Path\n48210  /search?q=sale\n  1950  /\n   820  /product/114\n   310  /checkout\n\nSource addresses on /search: 9,400 different addresses, each 3 to 6 requests (documentation range 198.51.100.0/24 and others)\nTypical sale-day baseline: about 2,000 requests a minute; during the slowdown: about 30,000 a minute\nLink usage: 35% of capacity",
+      },
+      {
+        id: "setup",
+        title: "Current setup",
+        kind: "table",
+        body:
+          "Item | Detail\nWebsite | One web server, public address 203.0.113.20, reached directly from the internet\nProxy / WAF | None\nCDN | None\nRate limiting | None\nStaff browsing | Direct from laptops; firewall allows all outbound web traffic\nServers' outbound access | Unrestricted\nISP contact | Nobody has the support number for DDoS cases\nResponse plan | None",
+      },
+    ],
+    parts: [
+      {
+        id: "diagnose",
+        kind: "single",
+        lesson: 4,
+        prompt: "Look at the log. Which type of attack best fits what happened, and why?",
+        options: [
+          { id: "a", label: "A volumetric attack: the internet link is full, so more bandwidth would fix it." },
+          { id: "b", label: "An application-layer attack: many different addresses each send a few requests for one expensive search URL, while the link is only 35% used." },
+          { id: "c", label: "A SYN flood: the log shows half-open connections filling the table." },
+          { id: "d", label: "An amplification attack: open DNS servers are sending large replies." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: application-layer attacks send requests that look legitimate but are expensive to answer, need less traffic than a volumetric attack, and are hard to tell from real users. The link is not full, and the load is concentrated on one costly path from thousands of addresses. Note that real customers could also cause a surge, which is why a baseline matters.",
+      },
+      {
+        id: "blocking",
+        kind: "single",
+        lesson: 4,
+        prompt: "A colleague suggests blocking the busiest source addresses one by one. Why will that not work?",
+        options: [
+          { id: "a", label: "It will work if you block fast enough." },
+          { id: "b", label: "The traffic comes from thousands of addresses, so blocking one at a time cannot keep up; use upstream protection and rate limiting instead." },
+          { id: "c", label: "Firewalls cannot block addresses." },
+          { id: "d", label: "Blocking addresses is illegal." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: a distributed attack comes from many sources at once, often a botnet, so blocking single addresses does not help. Blocking addresses one by one during a DDoS is listed as a common mistake.",
+      },
+      {
+        id: "baseline",
+        kind: "single",
+        lesson: 4,
+        prompt: "Marketing says it was only a lot of customers. What lets you tell a surge of customers from an attack?",
+        options: [
+          { id: "a", label: "Nothing; the two always look identical." },
+          { id: "b", label: "Knowing normal traffic levels first, then looking at the source addresses and requested paths, as the log excerpt does." },
+          { id: "c", label: "Asking the attacker." },
+          { id: "d", label: "Restarting the server and seeing if it recovers." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: without a baseline you cannot tell a surge of customers from an attack. Looking at top source addresses and the requested paths shows whether many addresses hit one expensive URL.",
+      },
+      {
+        id: "placement",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the layers in the order a visitor's request should pass through for the published shop.",
+        items: [
+          { id: "db", label: "Database in a more restricted zone" },
+          { id: "proxy", label: "Reverse proxy with WAF in a DMZ" },
+          { id: "internet", label: "The internet" },
+          { id: "app", label: "Application servers in an internal zone" },
+          { id: "fw", label: "Firewall" },
+        ],
+        answer: ["internet", "fw", "proxy", "app", "db"],
+        explanation:
+          "Lesson 3: the typical placement is the internet, then a firewall, then the reverse proxy with WAF in a DMZ, then application servers in an internal zone, then the database in a more restricted zone. The backends should accept connections only from the proxy.",
+      },
+      {
+        id: "upstream",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Choose the protections that help the shop resist floods of traffic.",
+        options: [
+          { id: "ratelimit", label: "Rate limiting on /search and /login, answering with 429 Too Many Requests" },
+          { id: "cdn", label: "A CDN in front of the site, with the origin locked down to accept traffic only from the CDN" },
+          { id: "cache", label: "Caching of expensive pages and a static fallback page" },
+          { id: "bigger", label: "Buy a bigger server and nothing else" },
+          { id: "scrub", label: "Upstream scrubbing from the ISP or a DDoS protection provider" },
+          { id: "openresolver", label: "Run a public open DNS resolver for customers" },
+        ],
+        answer: ["ratelimit", "cdn", "cache", "scrub"],
+        explanation:
+          "Lesson 5: rate limiting, a CDN with a locked-down origin, caching and a static fallback page all help, and upstream scrubbing spreads an attack across more capacity than yours. A bigger server does not fix a volumetric attack on the link, and an open resolver can be used in amplification attacks (lesson 4).",
+      },
+      {
+        id: "cdnmistake",
+        kind: "single",
+        lesson: 5,
+        prompt: "The team puts a CDN in front of the site but leaves the server's public address 203.0.113.20 open to everyone. What is the problem?",
+        options: [
+          { id: "a", label: "There is none; the CDN protects the server automatically." },
+          { id: "b", label: "An attacker who learns the origin address can bypass the CDN, so the firewall should allow only the CDN's published ranges." },
+          { id: "c", label: "The CDN will stop caching pages." },
+          { id: "d", label: "The origin must be moved to the CDN's network." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: if you use a CDN, lock the origin down so it only accepts traffic from the CDN. Putting a CDN in front but leaving the origin open is a listed common mistake. Keep the list of ranges updated from the provider's documentation.",
+      },
+      {
+        id: "egress",
+        kind: "table",
+        lesson: 2,
+        prompt: "The same review found weak outbound controls. Pick the egress control that fits each situation.",
+        columns: ["Situation", "Control"],
+        rows: [
+          { id: "server", label: "The web server never needs to browse the internet; it only needs the update server", cells: [{ id: "server", column: "Control" }] },
+          { id: "staff", label: "Staff laptops reach gambling and malware sites", cells: [{ id: "staff", column: "Control" }] },
+          { id: "dns", label: "Block known-bad domains for every device using the resolver, before any connection", cells: [{ id: "dns", column: "Control" }] },
+          { id: "bank", label: "Decrypting HTTPS at the proxy would expose staff banking and health sites", cells: [{ id: "bank", column: "Control" }] },
+        ],
+        options: [
+          { id: "defaultdeny", label: "Default deny with an allow list" },
+          { id: "category", label: "Content filtering by category" },
+          { id: "dnsfilter", label: "DNS filtering" },
+          { id: "exempt", label: "Exempt sensitive categories from TLS inspection" },
+        ],
+        answer: { server: "defaultdeny", staff: "category", dns: "dnsfilter", bank: "exempt" },
+        explanation:
+          "Lesson 2: servers should use default deny and reach only the destinations they need, users are commonly handled with category blocking, DNS filtering blocks bad domains at lookup for every device on the resolver, and TLS inspection needs a policy that exempts sensitive categories such as banking and health.",
+      },
+      {
+        id: "response",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps of the flood response plan in a sensible order for the day of an attack.",
+        items: [
+          { id: "review", label: "Record what worked and fix what did not in a review afterwards" },
+          { id: "provider", label: "Contact the ISP or DDoS protection provider using the runbook" },
+          { id: "recognise", label: "Recognise the attack: check whether it is traffic, a dependency or a change, against the baseline" },
+          { id: "declare", label: "Declare an incident and name who decides" },
+          { id: "reduce", label: "Switch off non-essential features, serve the static fallback page and tell customers" },
+        ],
+        answer: ["recognise", "declare", "provider", "reduce", "review"],
+        explanation:
+          "Lesson 5: a response plan says how an attack is recognised, who declares an incident, who calls the ISP or protection provider, what can be switched off, and how customers are told. Keep a time-stamped log of actions, and after the incident record what worked and fix what did not.",
+      },
+    ],
+  },
 ];
