@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-18T06:47:55Z
-updated: 2026-12-18T06:47:55Z
-finished: 2026-12-18T06:47:55Z
-task: Content sprint: C-M79, C-M83
+started: 2026-12-18T07:43:07Z
+updated: 2026-12-18T07:49:12Z
+finished: 2026-12-18T07:49:12Z
+task: Content sprint: C-D01, C-D04
 
-- 2026-12-18T06:47:55Z Opened #788 (C-M79 lesson 6), #789 (C-M83 lessons 1 to 5)
+- 2026-12-18T07:49:12Z Opened #819 (C-D01, existing diagram embedded in module 30), #821 (C-D04 new diagram)
