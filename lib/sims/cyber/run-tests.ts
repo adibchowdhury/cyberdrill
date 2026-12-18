@@ -6,6 +6,7 @@ import "./image/tests";
 import "./harden/tests";
 import "./linuxharden/tests";
 import "./logging/tests";
+import "./phish/tests";
 import assert from "node:assert/strict";
 import { applyAction, runConsole } from "./engine";
 import { acceptSaved, createMemoryStore, storageKey } from "./persistence";
