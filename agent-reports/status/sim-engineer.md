@@ -1,7 +1,6 @@
-# [sim-engineer] finished
-started: 2026-12-18T02:16:11Z
-updated: 2026-12-18T02:21:14Z
-finished: 2026-12-18T02:21:14Z
-task: Sprint items W-M20, W-M25, W-M28 (lesson 7 each)
+# [sim-engineer] working
+started: 2026-12-18T03:21:11Z
+updated: 2026-12-18T03:21:11Z
+task: Sprint items W-M33, W-M36, W-M43
 
-- 2026-12-18T02:21:14Z Opened PRs #624, #625, #626
+- 2026-12-18T03:21:11Z Picked: "W-M33 Module 33: Certificate Services. Add lesson 6", "W-M36 Module 36: Windows Deployment. Add lesson 6", "W-M43 Module 43: write lessons 1 to 5"
