@@ -118,9 +118,9 @@ You have an image in a registry. The simplest way to run it needs no VM, no clus
 - **Azure Container Apps** is a managed platform for containerised apps and microservices. It runs on Kubernetes that Microsoft manages, and you never touch the cluster.
 - Container Apps gives you **ingress** (a public HTTPS address with a certificate on a default `azurecontainerapps.io` domain), **revisions** (each deployment is a version, and you can split traffic between them) and **autoscale** with rules on HTTP requests, queue length or CPU. It can **scale to zero** replicas when idle, so an unused app costs close to nothing, though the first request after idle is slower.
 - A Container Apps **environment** is the shared boundary for several apps: they share a network and a log workspace.
-- Pass settings to a container with **environment variables**. Keep secrets in Key Vault (Module 52) or the platform's secret store, not in the image.
+- Pass settings to a container with **environment variables**. Keep secrets in Key Vault (Module 61) or the platform's secret store, not in the image.
 - Mount a storage volume for data that must survive a restart. The container's own disk does not.
-- Send logs to Azure Monitor (Module 42) so you can see them after a container stops.
+- Send logs to Azure Monitor (Module 47) so you can see them after a container stops.
 - AWS equivalents: **AWS Fargate** runs containers without managing servers (used with ECS or EKS), and **AWS App Runner** is close to Container Apps for web apps.
 
 ### In practice
@@ -256,7 +256,7 @@ With several options, the work is matching one to the job. Choose the simplest s
 - **ACI**: one-off containers, jobs, tests, and small internal tools. No autoscale or ingress to manage.
 - **Container Apps**: web apps, APIs and microservices that need HTTPS, revisions and scaling, with no cluster to run. Usually the best default for a new containerised service in Azure.
 - **AKS**: many services, custom networking, Kubernetes tooling, or a team that already uses it. Most control, most work.
-- **App Service** can also run a single container as a web app (Module 25), which suits a team that already uses App Service.
+- **App Service** can also run a single container as a web app (Module 27), which suits a team that already uses App Service.
 - A **VM** stays the right choice for software that is not containerised or needs full control of the operating system.
 - On AWS the mapping is: ACI to ECS or EKS on Fargate for tasks, Container Apps to App Runner, AKS to EKS.
 - Compare cost with the real workload. A container service charges for the CPU and memory you reserve (ACI, Container Apps while running) or for the nodes you keep (AKS). An idle VM bills all day. A container app that scales to zero bills only for use. Use the pricing calculator (Module 8) with the app's actual size and hours, and never quote a figure from memory.
