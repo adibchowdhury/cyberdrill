@@ -61,3 +61,12 @@ health: green (sprint run: latest main commit status is success; live site and s
 health: green - content sprint run; no audits or live-site checks (sprint replaces them); nothing red seen.
 - Sprint item done: N-M75 lesson 6 (#859). lint, test:diagrams and build pass.
 - Stopped after one item: the remaining items are diagrams (N-D02 onward), which I did not start this run.
+
+# [site-health] 2026-12-18 did work
+started: 2026-12-18T09:56:00Z
+finished: 2026-12-18T10:01:19Z
+health: not checked (content sprint replaces the health checks until 2026-12-20 11:59 PM Central; no live site visits made)
+- Lesson items in my sprint section all have pull requests; took diagrams instead.
+- N-D02 switching loop broadcast storm diagram: PR #895
+- N-D05 inter-VLAN routing diagram: PR #896
+- Lint, test:diagrams, build and the diagram e2e passed for both. test:sim not run (no simulator change).
