@@ -132,6 +132,8 @@ sudo -u postgres psql appdb_test -c 'SELECT count(*) FROM orders;'
 
 High availability aims to keep a service answering when one server fails. A common simple design is two servers sharing one **virtual IP** address.
 
+{{visual:vrrp-virtual-ip-failover}}
+
 ### Key ideas
 - **VRRP** (Virtual Router Redundancy Protocol) lets two or more servers share a virtual IP. One is **MASTER** and holds the address; if it stops sending advertisements, a **BACKUP** takes over.
 - **keepalived** is the Linux daemon that implements VRRP and can run **health check scripts**. If a check fails, the node lowers its priority and the other node takes the address.
