@@ -11,7 +11,7 @@ const nodes: MapNode[] = [
   { id: "v2", glyph: "server", label: "VM 2", wide: { x: 535, y: 70 }, narrow: { x: 250, y: 190 } },
   { id: "v3", glyph: "server", label: "VM 3", wide: { x: 420, y: 290 }, narrow: { x: 90, y: 320 } },
   { id: "v4", glyph: "server", label: "VM 4", wide: { x: 535, y: 290 }, narrow: { x: 250, y: 320 } },
-  { id: "mon", glyph: "controller", label: "Autoscale", detail: "Azure Monitor", wide: { x: 670, y: 180 }, narrow: { x: 250, y: 455 } },
+  { id: "mon", glyph: "controller", label: "Autoscale", detail: "Azure Monitor", wide: { x: 670, y: 60 }, narrow: { x: 250, y: 455 } },
 ];
 
 const links: MapLink[] = [
@@ -51,7 +51,7 @@ const rows = [
 ];
 
 const tables: MapTable[] = [
-  { node: "mon", title: "Autoscale rules", place: "below", width: 150, shift: { x: 0, y: -34 }, only: "wide", rows },
+  { node: "mon", title: "Autoscale rules", place: "below", width: 150, shift: { x: 0, y: 4 }, only: "wide", rows },
   { node: "mon", title: "Autoscale rules", place: "left", width: 150, shift: { x: -4, y: 0 }, only: "narrow", rows },
 ];
 
