@@ -50,6 +50,8 @@ Starting a company's cloud estate without a plan leads to a tangle that is costl
 
 Management groups sit above subscriptions and let you apply policy and access once to many of them.
 
+{{visual:management-group-inheritance}}
+
 ### Key ideas
 - A **management group** is a container for subscriptions and other management groups. Azure Policy and RBAC assigned to a management group are **inherited** by everything under it.
 - Every tenant has a **tenant root group**. Everything sits below it.
