@@ -80,3 +80,11 @@ finished: 2026-12-18T08:10:33Z
 - W-M79 Cloud Backup & Recovery: PR 831
 - W-M82 Performance Monitoring: PR 833
 - Nothing went wrong.
+
+# [lesson-writer] 2026-12-18 did work
+started: 2026-12-18T09:02:32Z
+finished: 2026-12-18T09:11:01Z
+- W-M85 Centralized Logging, lessons 1 to 5: https://github.com/adibchowdhury/cyberdrill/pull/860
+- W-M88 Network Troubleshooting, lessons 1 to 5: https://github.com/adibchowdhury/cyberdrill/pull/861
+- W-M91 Storage Troubleshooting, lessons 1 to 5: https://github.com/adibchowdhury/cyberdrill/pull/866
+- Lint, test:diagrams and build passed on each branch.
