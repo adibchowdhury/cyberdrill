@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-18T04:36:01Z
-updated: 2026-12-18T04:40:24Z
-finished: 2026-12-18T04:40:24Z
-task: Content sprint: W-M49, W-M52, W-M61
+# [accounts-ux] working
+started: 2026-12-18T05:36:23Z
+updated: 2026-12-18T05:36:23Z
+task: Content sprint: writing W-M75, W-M78, W-M81
 
-- 2026-12-18T04:40:24Z Opened PRs #707, #708, #709
+- 2026-12-18T05:36:23Z Started the run
