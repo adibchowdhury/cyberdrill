@@ -71,6 +71,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "brute-force-vs-spray": load(() => import("./brute-force-vs-spray").then((mod) => mod.BruteForceVsSpray)),
   "phishing-proxy-fido2": load(() => import("./phishing-proxy-fido2").then((mod) => mod.PhishingProxyFido2)),
   "flat-vs-segmented": load(() => import("./flat-vs-segmented").then((mod) => mod.FlatVsSegmented)),
+  "ransomware-immutable-backup": load(() => import("./ransomware-immutable-backup").then((mod) => mod.RansomwareImmutableBackup)),
   "callback-verification": load(() => import("./callback-verification").then((mod) => mod.CallbackVerification)),
   "mfa-second-factor": load(() => import("./mfa-second-factor").then((mod) => mod.MfaSecondFactor)),
   "shared-responsibility-map": load(() => import("./shared-responsibility-map").then((mod) => mod.SharedResponsibilityMap)),
