@@ -133,4 +133,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "ztna-access-decision": load(() => import("./ztna-access-decision").then((mod) => mod.ZtnaAccessDecision)),
   "systemd-failure-cascade": load(() => import("./systemd-failure-cascade").then((mod) => mod.SystemdFailureCascade)),
   "lvm-pool-grow": load(() => import("./lvm-pool-grow").then((mod) => mod.LvmPoolGrow)),
+  "netfilter-hooks": load(() => import("./netfilter-hooks").then((mod) => mod.NetfilterHooks)),
 };
