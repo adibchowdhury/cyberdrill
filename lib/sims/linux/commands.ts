@@ -3,6 +3,7 @@ import { cp, diff, mv, rmdir } from "./files";
 import { cut, grep, sort, tee, uniq, wc } from "./text";
 import { maySudo, readDb, runChage, runGetent, runGpasswd, runGroupadd, runGroupdel, runGroups, runId, runPasswd, runUseradd, runUserdel, runUsermod, unreadable } from "./accounts";
 import { runApropos, runMan, runWhatis } from "./manual";
+import { runBlkid, runDmesg, runFdisk, runLsblk, runParted, runPartprobe, runUdevadm, runWipefs } from "./disks";
 import { runApt, runAptCache, runAptMark, runDpkg, runDpkgQuery } from "./packages";
 import { idOf, runChgrp, runChmod, runChown, runGetfacl, runNamei, runStat, runUmask } from "./perms";
 import type { FsNode, MachineState } from "./types";
@@ -23,9 +24,10 @@ export const PROGRAMS = [
   "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "whatis", "apropos", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis", "nano", "vim", "vi", "view", "sort", "uniq", "cut", "tee",
   "sudo", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
   "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
+  "lsblk", "udevadm", "dmesg",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "blkid", "wipefs", "fdisk", "parted", "partprobe"];
 
 export function findProgram(state: MachineState, name: string) {
   const dirs = (state.vars.PATH?.value ?? "").split(":");
@@ -212,7 +214,7 @@ function lsLine(state: MachineState, path: string, node: FsNode, name: string, o
   const when = `${month} ${pad(String(d.getUTCDate()), 2)} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
   const arrow = node.type === "link" ? ` -> ${node.target}` : "";
   const bytes = size(node);
-  const shown = opts.human ? humanSize(bytes) : String(bytes);
+  const shown = node.type === "file" && node.dev ? node.dev.replace(":", ", ") : opts.human ? humanSize(bytes) : String(bytes);
   const owner = opts.numeric ? String(idOf(state, "user", node.owner)) : node.owner;
   const group = opts.numeric ? String(idOf(state, "group", node.group)) : node.group;
   return `${prefix}${modeString(node)} ${linkCount(state, path, node)} ${owner.padEnd(7)} ${group.padEnd(7)} ${pad(shown, 5)} ${when} ${label}${arrow}`;
@@ -931,6 +933,22 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return runDpkg(state, args);
     case "dpkg-query":
       return runDpkgQuery(state, args);
+    case "lsblk":
+      return runLsblk(state, args);
+    case "blkid":
+      return runBlkid(state, args);
+    case "wipefs":
+      return runWipefs(state, args);
+    case "fdisk":
+      return runFdisk(state, args, stdin);
+    case "parted":
+      return runParted(state, args, stdin);
+    case "partprobe":
+      return runPartprobe(state, args);
+    case "udevadm":
+      return runUdevadm(state, args);
+    case "dmesg":
+      return runDmesg(state);
     case "hostname":
       return ok(`${state.hostname}\n`);
     case "hostnamectl":

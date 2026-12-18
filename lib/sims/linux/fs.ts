@@ -67,7 +67,7 @@ export function children(state: MachineState, dir: string) {
 
 export function modeString(node: FsNode) {
   const bits = "rwxrwxrwx";
-  let out = node.type === "dir" ? "d" : node.type === "link" ? "l" : "-";
+  let out = node.type === "dir" ? "d" : node.type === "link" ? "l" : node.type === "file" && node.dev ? "b" : "-";
   for (let i = 0; i < 9; i += 1) out += node.mode & (1 << (8 - i)) ? bits[i] : "-";
   const special: [number, number, string][] = [[0o4000, 3, "s"], [0o2000, 6, "s"], [0o1000, 9, "t"]];
   for (const [bit, at, letter] of special) {

@@ -1481,7 +1481,7 @@
             "slug": "add-a-data-disk-to-a-server",
             "title": "Add a Data Disk to a Server",
             "scenario": "A new disk has been attached to the server for application data.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
