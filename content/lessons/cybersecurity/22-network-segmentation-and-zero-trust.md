@@ -6,6 +6,10 @@ Most damaging breaches do not stay on the first machine. An attacker lands on on
 
 A flat network puts users, servers, printers and cameras in one broadcast domain and one address range, with no controls between them. It is simple to build and simple to break.
 
+In the diagram, an infected PC reaches a server and a camera on a flat network. After segmentation, the same attempts stop at the firewall.
+
+{{visual:flat-vs-segmented}}
+
 ### Key ideas
 - On a flat network every device can reach every other device. One compromised laptop can scan, connect to and attack every server.
 - **Lateral movement** is an attacker moving from one system to others inside a network after the first foothold. MITRE ATT&CK lists it as its own tactic, Lateral Movement (TA0008).
