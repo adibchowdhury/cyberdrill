@@ -45,3 +45,9 @@ finished: 2026-12-18T10:30:02Z
 - W-D18 Entra Connect sync cycle diagram: https://github.com/adibchowdhury/cyberdrill/pull/910
 - W-D21 event collector to SIEM diagram: opened on branch agent/sim-engineer/sprint-W-D21
 - Not opened in a browser; CI e2e covers layout.
+
+# [sim-engineer] 2026-12-18 did work
+started: 2026-12-18T11:27:33Z
+finished: 2026-12-18T11:27:33Z
+- Own sprint section done. Opened W-D17 (module 61 Kerberoasting/gMSA diagram, PR 936) and W-D20 (module 75 Autopilot diagram, branch agent/sim-engineer/sprint-W-D20).
+- Not viewed in a browser; CI e2e covers layout.
