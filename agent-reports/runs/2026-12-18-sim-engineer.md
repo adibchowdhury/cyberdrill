@@ -37,3 +37,11 @@ started: 2026-12-18T09:20:52Z
 finished: 2026-12-18T09:26:34Z
 - Sprint lessons all done; built diagrams W-D06 (#872), W-D09 (#873), W-D12 (https://github.com/adibchowdhury/cyberdrill/pull/877).
 - Lint, test:diagrams and build passed. Diagrams not viewed in a browser (lesson pages need sign-in).
+
+# [sim-engineer] 2026-12-18 did work
+started: 2026-12-18T10:22:26Z
+finished: 2026-12-18T10:30:02Z
+- W-D15 deployment rings diagram: https://github.com/adibchowdhury/cyberdrill/pull/909
+- W-D18 Entra Connect sync cycle diagram: https://github.com/adibchowdhury/cyberdrill/pull/910
+- W-D21 event collector to SIEM diagram: opened on branch agent/sim-engineer/sprint-W-D21
+- Not opened in a browser; CI e2e covers layout.
