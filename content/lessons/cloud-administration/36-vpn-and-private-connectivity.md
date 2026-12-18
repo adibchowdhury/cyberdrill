@@ -234,3 +234,54 @@ Resolve-DnsName fileserver.cloud.internal
 - **Throughput**: the real data rate a link carries.
 - **Zone-redundant**: spread across availability zones so one zone failing does not stop the service.
 - **Failover**: switching traffic to the backup path automatically.
+
+## Lesson 6: BGP route propagation and active-active gateways
+
+A single tunnel and a hand-typed list of address ranges work for a small office. Once there are two tunnels or several sites, the gateways need to learn routes from each other automatically, and a second gateway instance keeps one failure from cutting the link.
+
+### Key ideas
+- **BGP** (Border Gateway Protocol) lets the office device and the cloud gateway tell each other which address ranges they can reach. Add a new subnet on either side and the other side learns it without anyone editing a route table.
+- Each side has an **ASN** (autonomous system number). The two sides must use different ASNs. Azure VPN gateways use 65515 unless you set your own, and a few ASNs are reserved, so check the Azure documentation before choosing one.
+- BGP on an Azure VPN gateway needs a **route-based** VPN and a SKU above Basic. On AWS, BGP is used with dynamic routing on a Site-to-Site VPN connection.
+- **Active-active** means both gateway instances are in use. In Azure the gateway has two instances with a public IP address each, and the office device builds a tunnel to both. AWS gives every VPN connection two tunnel endpoints, in different Availability Zones, for the same reason. Configure both tunnels on the office device, or you have no redundancy.
+- **Route propagation** is how learned routes reach your subnets. In Azure, a route table has a setting to propagate gateway routes. If it is turned off, the subnet does not learn the on-premises ranges. In AWS, you enable route propagation on a route table for the virtual private gateway.
+- When routes overlap, the **longest prefix wins**. If prefixes are equal, Azure prefers a user-defined route, then a BGP route, then a system route. Know this order before a firewall route and a BGP route fight over the same range.
+- To prefer one tunnel over another, change what you advertise (for example, make the backup path's AS path longer) rather than deleting routes.
+
+### In practice
+- Look at what the Azure gateway has learned from the office, and what it is advertising back:
+
+```bash
+az network vnet-gateway list-bgp-peer-status --name vpngw-hub --resource-group rg-network --output table
+az network vnet-gateway list-learned-routes --name vpngw-hub --resource-group rg-network --output table
+az network vnet-gateway list-advertised-routes --name vpngw-hub --resource-group rg-network --peer 192.168.255.1 --output table
+```
+
+- Check that a route table is not blocking propagated routes (the value should be `false`):
+
+```bash
+az network route-table show --name rt-workload --resource-group rg-network --query disableBgpRoutePropagation
+```
+
+- On AWS, turn on propagation and check both tunnels:
+
+```bash
+aws ec2 enable-vgw-route-propagation --route-table-id rtb-0abc1234 --gateway-id vgw-0abc1234
+aws ec2 describe-vpn-connections --query "VpnConnections[0].VgwTelemetry[].[OutsideIpAddress,Status]" --output table
+```
+
+- Test failover during a quiet window: stop one tunnel on the office device, confirm traffic carries on through the other, and then restore it.
+
+### Common mistakes
+- Building an active-active gateway but configuring only one tunnel on the office device.
+- Using the same ASN on both sides, so the BGP session never forms.
+- Turning off route propagation on a subnet and wondering why the office ranges are missing.
+- Advertising a default route (0.0.0.0/0) from the office by accident and pulling all internet traffic through the VPN.
+- Testing only when everything is healthy.
+
+### Key terms
+- **BGP**: the routing protocol that exchanges address ranges between networks.
+- **ASN**: the number identifying one network in BGP.
+- **Route propagation**: copying routes learned by a gateway into subnet route tables.
+- **Active-active**: two gateway instances carrying traffic at the same time.
+- **Longest prefix match**: the rule that the most specific matching route is used.
