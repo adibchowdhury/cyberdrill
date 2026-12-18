@@ -8,8 +8,8 @@ const nodes: MapNode[] = [
   { id: "rt", glyph: "router", label: "Route table", detail: "private subnet", wide: { x: 230, y: 70 }, narrow: { x: 200, y: 60 } },
   { id: "nat", glyph: "firewall", label: "NAT gateway", detail: "public subnet", wide: { x: 400, y: 70 }, narrow: { x: 70, y: 210 } },
   { id: "net", glyph: "cloud", label: "Internet", wide: { x: 640, y: 70 }, narrow: { x: 70, y: 340 } },
-  { id: "vpn", glyph: "router", label: "VPN gateway", wide: { x: 400, y: 270 }, narrow: { x: 250, y: 210 } },
-  { id: "dc", glyph: "server", label: "Data centre", detail: "192.168.1.10", wide: { x: 640, y: 270 }, narrow: { x: 250, y: 340 } },
+  { id: "vpn", glyph: "router", label: "VPN gateway", wide: { x: 400, y: 245 }, narrow: { x: 250, y: 210 } },
+  { id: "dc", glyph: "server", label: "Data centre", detail: "192.168.1.10", wide: { x: 640, y: 245 }, narrow: { x: 250, y: 340 } },
 ];
 
 const links: MapLink[] = [
