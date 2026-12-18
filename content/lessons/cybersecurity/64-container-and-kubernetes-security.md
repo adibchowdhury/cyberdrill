@@ -1,203 +1,214 @@
 # Module 64: Container and Kubernetes Security
 
-Containers package an application with the files it needs so it runs the same way everywhere. Teams adopt them because they are fast and consistent, and often adopt them before anyone has asked how they fail. This module is for defenders: what a container does and does not isolate, how to check the images you run, how to run containers with the fewest privileges, how Kubernetes controls access and traffic, and what to watch at runtime. Examples use invented names and documentation address ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24), and only systems you are authorised to review.
+Containers package an application and its dependencies so it runs the same everywhere, and Kubernetes runs many containers across many machines. Both make deployment fast, and both make it easy to ship risk quickly: a vulnerable base image, a container running as root, or a cluster where every workload can talk to every other. This module teaches a defender's view: what containers isolate, how to trust images, how to limit privileges, how to lock down a Kubernetes cluster and how to watch workloads while they run. It builds on cloud security (module 61 to 63) and on dependencies and the supply chain (module 54). Examples use invented teams and systems.
 
 ## Lesson 1: Containers and what they isolate
 
-A container is not a small virtual machine. It is an ordinary process on the host, given a restricted view of the system.
+A container looks like a small machine, but it is an ordinary process on the host with limits placed around it. Knowing where those limits end tells you what a container can and cannot protect.
 
 ### Key ideas
-- A **container** is a process started from an **image** (a read-only bundle of files and settings). Linux **namespaces** limit what the process can see (its own process list, network and mount points), and **control groups (cgroups)** limit how much CPU and memory it can use.
-- Containers share the host's **kernel**. A virtual machine has its own kernel, so the boundary between VMs is stronger. A kernel flaw, or a container started with excess privileges, can let a process escape to the host.
-- An **image** is built in layers from a **Dockerfile** or similar file. Everything in those layers, including old packages and leftover secrets, ships with the image.
-- A **registry** stores images. Public registries are convenient, and anyone can publish to them.
-- **Kubernetes** is an orchestrator: it schedules containers (in groups called **pods**) across many machines (**nodes**) and manages their networking, storage and configuration.
-- The main risks: vulnerable or malicious images, containers running as root, over-broad permissions, exposed management interfaces, secrets stored in images or plain configuration, and flat networks where any pod can reach any other.
+- Containers on one host **share the host kernel**. A virtual machine has its own kernel on top of a hypervisor, so a VM is a stronger boundary than a container.
+- Linux builds containers from two features. **Namespaces** limit what a process can see (its own process list, network interfaces, mounts and hostname). **Control groups (cgroups)** limit how much CPU, memory and other resources it can use.
+- An **image** is a read-only template made of layers. A **container** is a running instance of an image.
+- A kernel flaw or a badly configured container can let code escape to the host. This is a **container escape**. One compromised container should never mean a compromised host, so you plan for both.
+- The main risk areas are named in NIST SP 800-190, the container security guide: images, registries, orchestrators, containers and the host operating system.
+- Kubernetes adds a **control plane** (API server, scheduler, a datastore called etcd) and **nodes** that run **pods**. A pod is one or more containers that share a network identity.
 
 ### In practice
-- Explain isolation to the team in one sentence: containers separate applications, but they share a kernel, so they are not a security boundary on their own.
-- List what runs, on a host you are authorised to review:
+Check what a container shares with its host. These commands list running containers and show the user and mounts of one of them:
 
 ```bash
-docker ps --format "table {{.Names}}\t{{.Image}}\t{{.Status}}"
+docker ps
+docker inspect --format '{{.Config.User}} {{.HostConfig.Privileged}}' web01
+docker inspect --format '{{json .Mounts}}' web01
 ```
 
-- Identify where the container runs: a shared host with sensitive workloads needs stronger separation than a development laptop.
+An empty user means root inside the container. `true` for privileged, or a mount of `/var/run/docker.sock` or `/`, means the container has far more reach than an application needs. Flag both in a review.
 
 ### Common mistakes
-- Assuming a container is as isolated as a virtual machine.
-- Treating "it runs in a container" as a reason to skip patching.
-- Exposing the container runtime socket or the Kubernetes API to the internet.
+- Treating a container as a security boundary equal to a virtual machine.
+- Assuming "it is in a container" means "it is safe".
+- Mounting the Docker socket into a container. Whoever controls that socket controls the host.
 
 ### Key terms
-- **Image**: the read-only template a container starts from.
-- **Namespace**: a Linux feature that limits what a process can see.
-- **Pod**: the smallest unit Kubernetes schedules, holding one or more containers.
-- **Registry**: a service that stores and serves images.
+- **Namespace**: a kernel feature that limits what a process can see.
+- **cgroup**: a kernel feature that limits the resources a process can use.
+- **Image**: a read-only layered template used to start containers.
+- **Container escape**: breaking out of a container to reach the host.
+- **Pod**: the smallest deployable unit in Kubernetes.
 
 ## Lesson 2: Image scanning and trusted registries
 
-Most container risk arrives inside the image before it ever runs.
+Every container starts from an image, and an image is someone else's code. Most image risk is inherited: the base operating system, packages and libraries inside it.
 
 ### Key ideas
-- An image contains an operating system layer, libraries and your code. Each can contain known vulnerabilities (CVEs, module 41), so images need the same vulnerability management as servers.
-- **Image scanning** compares the packages in an image with vulnerability databases. Open-source scanners such as Trivy and Grype exist, and registries and cloud platforms often include scanning.
-- Reduce the attack surface: use **minimal base images** (for example "slim" or distroless variants) so there are fewer packages to patch and fewer tools for an intruder to use.
-- Use **trusted registries**: pull from an internal registry that holds approved images, and from official or verified publishers. Typosquatted names and images from unknown publishers are a supply chain risk (module 46).
-- **Pin by digest.** A tag such as `latest` can change under you. A digest (`sha256:...`) identifies exact content.
-- **Image signing** (for example with Sigstore Cosign) lets you verify an image came from your build pipeline and was not altered. An admission policy can then refuse unsigned images.
-- Never put secrets in an image or Dockerfile: anyone who can pull the image can read them from its layers.
+- An image contains many packages, and each can have known vulnerabilities (CVEs). An **image scanner** compares them with vulnerability databases and reports findings. Open source examples are Trivy and Grype; registries and cloud platforms offer built-in scanning too.
+- A scan is a snapshot. New CVEs appear after an image is built, so scan in the build pipeline **and** rescan stored images regularly.
+- Prefer small, official or verified base images. Fewer packages means fewer vulnerabilities and less for an attacker to use. "Distroless" and minimal images follow this idea.
+- Tags such as `latest` can change. A **digest** (`image@sha256:...`) identifies exact content and cannot be silently replaced.
+- Use a **private or approved registry**, and allow only images from it. Control who can push.
+- **Image signing** proves an image came from your build and was not altered. Tools such as Sigstore cosign sign images; the cluster can then check signatures before running them.
+- Never bake secrets into an image. Anyone who can pull the image can read its layers.
 
 ### In practice
-- Scan an image you are authorised to test and review the severity and fixability of findings:
+Scan an image and fail the pipeline on serious findings:
 
 ```bash
-trivy image --severity HIGH,CRITICAL example-registry.internal/web-app:1.4.2
+trivy image --severity HIGH,CRITICAL --exit-code 1 registry.example.internal/shop/web:1.4.2
 ```
 
-- Add scanning to the build pipeline so a critical, fixable finding stops the release, and rescan stored images regularly because new CVEs appear after a build.
-- Record the allowed registries, and block pulls from anywhere else.
+Then pin the deployment to a digest, so what you scanned is what runs:
+
+```yaml
+image: registry.example.internal/shop/web@sha256:3b5c...e91a
+```
+
+Record the base image and its owner. When a CVE lands, you must be able to say which workloads use it.
 
 ### Common mistakes
+- Pulling public images straight into production with no scan and no review.
 - Scanning once at build time and never again.
-- Using `latest` in production.
-- Treating every finding as equal: prioritise by severity, whether a fix exists, and whether the vulnerable code is reachable.
+- Using `latest` so nobody knows what is actually running.
+- Treating every scanner finding as equal. Prioritise by severity, whether a fix exists and whether the vulnerable code is reachable (see module 49).
 
 ### Key terms
-- **Image scanning**: checking an image's contents for known vulnerabilities.
+- **Image scanner**: a tool that finds known vulnerabilities in image contents.
 - **Digest**: a hash that identifies exact image content.
-- **Distroless image**: an image with only the application and its runtime dependencies.
-- **Image signing**: a cryptographic proof of where an image came from.
+- **Registry**: a service that stores and serves images.
+- **Image signing**: attaching a verifiable signature to an image.
+- **Base image**: the image a new image is built on.
 
 ## Lesson 3: Running containers with least privilege
 
-How a container is started decides how much damage a compromise can do.
+A secure image can still be run in an unsafe way. Least privilege means giving a container only the access it needs and nothing more.
 
 ### Key ideas
-- **Do not run as root.** If the process inside runs as user 0 and escapes, it may be root on the host. Set a non-root user in the image.
-- **Drop Linux capabilities.** Capabilities split root's powers into pieces. Most applications need none of the extras, so drop all and add back only what is proven necessary.
-- **Never use privileged mode** (`--privileged`) for ordinary applications: it removes most isolation.
-- **Use a read-only root filesystem** where possible, so an intruder cannot change the application or drop tools, and mount only the writable paths the application needs.
-- **Block privilege escalation** (the `no-new-privileges` setting) and keep the default **seccomp** profile, which limits the system calls a container may make.
-- **Set resource limits** so one container cannot starve others.
-- **Do not mount** the host's filesystem or the container runtime socket (`/var/run/docker.sock`) into containers unless unavoidable: access to the socket is effectively control of the host.
-- The Kubernetes **Pod Security Standards** define three profiles (privileged, baseline and restricted); the restricted profile reflects current hardening practice. The Pod Security Admission controller can enforce them per namespace.
+- **Do not run as root.** Set a non-root user in the image (`USER` in the Dockerfile) or in the pod settings. Root in a container is still dangerous if an escape exists.
+- **Capabilities** split root's powers into small pieces. Drop them all and add back only what is needed.
+- **Never use privileged mode** (`--privileged` in Docker, `privileged: true` in Kubernetes) except for rare, reviewed system components. It removes most isolation.
+- Use a **read-only root filesystem**, and set `no-new-privileges` so a process cannot gain more rights than it started with.
+- Apply **seccomp** (limits system calls) and an **AppArmor or SELinux** profile. Container runtimes ship a default seccomp profile; do not switch it off.
+- Set **resource limits** so one container cannot starve the host.
+- Avoid **host namespaces and mounts** (`hostNetwork`, `hostPID`, `hostPath`).
+- In Kubernetes, **Pod Security Admission** enforces the three **Pod Security Standards**: privileged, baseline and restricted. It replaced PodSecurityPolicy, which was removed in Kubernetes 1.25.
+- The CIS Docker and Kubernetes Benchmarks list these settings as checks you can audit against.
 
 ### In practice
-A hardened Kubernetes pod specification shows the settings together:
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: web-app
-spec:
-  securityContext:
-    runAsNonRoot: true
-    seccompProfile:
-      type: RuntimeDefault
-  containers:
-    - name: web
-      image: example-registry.internal/web-app@sha256:0123abcd...
-      securityContext:
-        allowPrivilegeEscalation: false
-        readOnlyRootFilesystem: true
-        capabilities:
-          drop: ["ALL"]
-      resources:
-        limits:
-          cpu: "500m"
-          memory: "256Mi"
-```
-
-- Enforce the restricted profile on a namespace you own with a label, after testing that your applications still start:
+A hardened container in Docker, then the same ideas in a pod:
 
 ```bash
-kubectl label namespace web pod-security.kubernetes.io/enforce=restricted
+docker run -d --user 10001:10001 --read-only --cap-drop=ALL \
+  --security-opt no-new-privileges --memory 256m shop-web:1.4.2
+```
+
+```yaml
+securityContext:
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+  seccompProfile:
+    type: RuntimeDefault
+```
+
+Enforce the restricted standard on a namespace with a label:
+
+```bash
+kubectl label namespace shop pod-security.kubernetes.io/enforce=restricted
 ```
 
 ### Common mistakes
-- Running as root because "it was easier to get working".
-- Granting `--privileged` to fix a permissions error rather than finding the missing permission.
-- Mounting the Docker socket into a build or monitoring container.
+- Running as root "because it works" and never revisiting it.
+- Adding `--privileged` to fix a permission error instead of finding the one capability needed.
+- Hard-coding fixes in each team's manifests instead of enforcing a standard for the whole namespace.
 
 ### Key terms
-- **Capability**: a slice of root's powers that can be granted or dropped.
-- **seccomp**: a filter on the system calls a process may make.
-- **Security context**: the Kubernetes settings that control a pod's privileges.
-- **Pod Security Standards**: Kubernetes' baseline and restricted hardening profiles.
+- **Capability**: one slice of root's powers.
+- **seccomp**: a filter that limits which system calls a process may make.
+- **Privileged container**: a container with almost no isolation from the host.
+- **Pod Security Standards**: Kubernetes' privileged, baseline and restricted policy levels.
+- **securityContext**: the pod or container setting that holds these controls.
 
 ## Lesson 4: Kubernetes RBAC, secrets and network policy
 
-A cluster is a shared system. Three controls decide who can act, what they can read and who can talk to whom.
+Kubernetes is controlled through its API. Who may call it, what secrets workloads can read and which pods can talk to each other decide how far one mistake can spread.
 
 ### Key ideas
-- **Role-based access control (RBAC)** decides what each user or service account may do. A **Role** (within a namespace) or **ClusterRole** (cluster-wide) lists permitted verbs on resources, and a **RoleBinding** or **ClusterRoleBinding** grants it to a subject.
-- Apply least privilege: avoid binding the powerful `cluster-admin` role to people or applications, avoid wildcards (`*`) in verbs and resources, and be careful with permission to read secrets, create pods or change RBAC itself, because each can lead to wider control.
-- Every pod runs as a **service account**. Create a dedicated one per application and disable automatic mounting of its token (`automountServiceAccountToken: false`) when the application does not call the API.
-- **Secrets** hold passwords, tokens and keys. By default they are only base64-encoded, which is not encryption. Enable encryption at rest for the cluster's data store, limit who can read secrets with RBAC, and consider an external secrets manager (module 46).
-- By default every pod can reach every other pod. A **NetworkPolicy** restricts traffic, but only if the cluster's network plugin enforces it.
-- A good pattern is **default deny**, then allow only the flows the application needs.
-- Protect the control plane: the API server should not be open to the internet, and administrators should use strong authentication (modules 6 and 48).
+- **RBAC** (role-based access control) grants permissions. A **Role** lists allowed actions on resources in one namespace; a **ClusterRole** applies cluster-wide. A **RoleBinding** or **ClusterRoleBinding** attaches a role to a user, group or service account.
+- Apply least privilege. Avoid binding `cluster-admin`, and avoid wildcards (`*`) for verbs and resources. Be especially careful with permission to read secrets, create pods or change RBAC itself.
+- Each pod runs as a **service account**. Create dedicated ones, and turn off automatic token mounting (`automountServiceAccountToken: false`) for pods that do not call the API.
+- A Kubernetes **Secret** is only **base64-encoded** by default, which is not encryption. Enable **encryption at rest** for etcd, restrict who can read Secrets, and consider an external secrets manager (see module 54).
+- By default, **every pod can reach every other pod**. A **NetworkPolicy** limits that traffic. Policies only take effect if the cluster's network plugin enforces them.
+- The safe pattern is **default deny**, then allow only the flows an application needs.
+- Protect the API server: no public exposure without strong authentication, and turn on audit logging.
 
 ### In practice
-- Check what a service account can do before and after tightening, on a cluster you are authorised to review:
+Check what an account can do, then apply a default-deny policy to a namespace:
 
 ```bash
-kubectl auth can-i --list --as=system:serviceaccount:web:web-app -n web
+kubectl auth can-i list secrets --as=system:serviceaccount:shop:web -n shop
+kubectl get clusterrolebindings -o wide
 ```
-
-- A default-deny ingress policy for a namespace, followed by an allow rule for one required flow:
 
 ```yaml
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: default-deny-ingress
-  namespace: web
+  name: default-deny-all
+  namespace: shop
 spec:
   podSelector: {}
-  policyTypes:
-    - Ingress
+  policyTypes: ["Ingress", "Egress"]
 ```
 
-- Review who holds `cluster-admin`, and remove any binding without a clear owner and reason.
+Then add small allow policies, for example web to database on one port. Remember to allow DNS egress, or lookups will fail.
 
 ### Common mistakes
-- Believing base64 means a secret is protected.
-- Using the default service account for everything.
-- Writing NetworkPolicies on a cluster whose network plugin does not enforce them, so they silently do nothing.
+- Granting `cluster-admin` to make an error go away.
+- Believing base64 hides a secret, or committing Secret manifests to a repository.
+- Writing NetworkPolicies on a cluster whose network plugin ignores them, then assuming traffic is blocked.
+- Leaving the default service account with extra rights.
 
 ### Key terms
 - **RBAC**: permissions granted through roles and bindings.
 - **Service account**: the identity a pod uses to call the Kubernetes API.
-- **Secret**: a Kubernetes object for sensitive values.
-- **NetworkPolicy**: a rule limiting which pods may exchange traffic.
+- **Secret**: a Kubernetes object holding sensitive data such as a password.
+- **NetworkPolicy**: a rule limiting which pods can exchange traffic.
+- **Default deny**: block everything first, then allow what is needed.
 
 ## Lesson 5: Runtime monitoring
 
-Prevention will miss something. Runtime monitoring tells you when a container behaves in a way it should not.
+Scanning and hardening reduce risk before launch. Runtime monitoring catches what is left: a new vulnerability, a stolen credential or a misconfiguration nobody noticed.
 
 ### Key ideas
-- Containers are usually **predictable**: a web container serves requests, and does not normally start a shell, install packages or make unusual outbound connections. That predictability makes deviations easy to alert on.
-- Useful signals include: a shell started inside a container, unexpected child processes, writes to system directories, new outbound connections to unfamiliar addresses, and attempts to access the service account token or the container socket.
-- **Runtime security tools** such as Falco watch system calls and apply rules. Many EDR and cloud security products also cover containers.
-- Collect logs centrally, because containers are short-lived and their local logs disappear when they stop. Include **Kubernetes audit logs** (who called the API and what they did) as well as application and node logs. Send them to the SIEM (module 31).
-- Map alerts to attacker behaviour with MITRE ATT&CK for Containers, such as executing commands in a container or abusing a mounted service account token.
-- Plan the response: isolate the pod (for example with a restrictive network policy), preserve evidence such as logs and the image digest, then replace the pod from a clean image rather than "cleaning" it in place.
+- Containers are short-lived, so logs and evidence disappear when a pod is replaced. Send logs to central storage (see module 30 and 34) before you need them.
+- Collect several sources: container and application logs, node logs, **Kubernetes audit logs** (who called the API and what happened) and cloud provider logs.
+- **Runtime detection tools** watch system calls and container behaviour. Falco is a common open source example. They alert on unexpected events such as a shell opening in a production container, a write to a system directory, an unexpected outbound connection or a privileged container starting.
+- Build a baseline of normal behaviour. A web container that suddenly runs a package manager or reads service account tokens is worth a look.
+- Watch the control plane too: new cluster role bindings, secrets read in bulk, pods created with host mounts.
+- Detection is only useful with a response plan. Know how to isolate a pod (for example with a quarantine NetworkPolicy), preserve evidence and replace the workload from a clean image. Cloud incident response is covered in module 68.
+- Keep nodes and the cluster patched, and watch for drift between what was deployed and what is running.
 
 ### In practice
-- A Falco-style rule describes behaviour in plain terms: alert when a shell starts in a container in the `web` namespace. Tune it against normal activity, such as an administrator's approved debugging session, before turning on paging.
-- Check cluster audit logging is on, and that the logs leave the cluster.
-- Write a short runbook: who is alerted, how to isolate a pod, where the evidence is kept.
+Check recent events and who read secrets, then look for risky pods:
+
+```bash
+kubectl get events -n shop --sort-by=.lastTimestamp
+kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name} {.spec.containers[*].securityContext.privileged}{"\n"}{end}'
+```
+
+A simple detection rule in plain words: alert when a shell starts inside a container in the `shop` namespace outside a deployment window. Route it to the SOC with the pod name, image digest and node, so the analyst can act quickly.
 
 ### Common mistakes
-- Relying only on build-time scanning and having no view of running containers.
-- Keeping logs only inside containers that are deleted when they stop.
-- Fixing a compromised container by hand instead of rebuilding it from a trusted image and finding the cause.
+- Relying on logs stored inside the container, which vanish with it.
+- Turning on audit logging but never reading or alerting on it.
+- Alerting on everything, so the team ignores the tool.
+- Deleting a suspicious pod immediately and losing the evidence.
 
 ### Key terms
-- **Runtime security**: monitoring what containers do while they run.
-- **Kubernetes audit log**: a record of requests made to the Kubernetes API.
-- **Falco**: an open-source tool that alerts on suspicious system activity in containers.
-- **Immutable infrastructure**: replacing workloads with new ones instead of changing them in place.
+- **Runtime security**: detecting and stopping bad behaviour while workloads run.
+- **Kubernetes audit log**: a record of requests to the API server.
+- **Falco**: an open source runtime detection tool for containers.
+- **Baseline**: a picture of normal behaviour used to spot oddities.
+- **Drift**: a running workload that no longer matches what was deployed.
