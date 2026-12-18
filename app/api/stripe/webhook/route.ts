@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cancellationAction, cancellationEmail, emailConfig, sendEmail } from "@/lib/billing/cancellation";
 import { shouldReplace, subscriptionIdFromEvent, subscriptionRow, verifyStripeSignature } from "@/lib/billing/webhook";
 
 function text(body: string, status: number) {
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
     const supabase = createAdminClient();
     const { data: existing, error: readError } = await supabase
       .from("subscriptions")
-      .select("stripe_subscription_id, status")
+      .select("stripe_subscription_id, status, cancellation_notified_at")
       .eq("user_id", row.user_id)
       .maybeSingle();
     if (readError) return text("Could not read the account", 500);
@@ -52,6 +53,33 @@ export async function POST(request: Request) {
 
     const { error } = await supabase.from("subscriptions").upsert(row, { onConflict: "user_id" });
     if (error) return text("Could not save the subscription", 500);
+
+    // Confirm a cancellation by email, once. Claiming the row first means two
+    // events arriving together cannot both send; a failed send releases it so
+    // Stripe's retry tries again.
+    const action = cancellationAction(row, existing?.stripe_subscription_id === row.stripe_subscription_id ? existing.cancellation_notified_at : null);
+    if (action === "clear") {
+      await supabase.from("subscriptions").update({ cancellation_notified_at: null }).eq("user_id", row.user_id);
+    } else if (action === "claim") {
+      const config = emailConfig(process.env);
+      if (config) {
+        const { data: claimed } = await supabase
+          .from("subscriptions")
+          .update({ cancellation_notified_at: new Date().toISOString() })
+          .eq("user_id", row.user_id)
+          .is("cancellation_notified_at", null)
+          .select("user_id");
+        if (claimed?.length) {
+          const { data: user } = await supabase.auth.admin.getUserById(row.user_id);
+          const to = user?.user?.email;
+          const sent = to ? await sendEmail(config, to, cancellationEmail(row)) : false;
+          if (!sent) {
+            await supabase.from("subscriptions").update({ cancellation_notified_at: null }).eq("user_id", row.user_id);
+            return text("Could not send the cancellation email", 500);
+          }
+        }
+      }
+    }
     return text("Saved", 200);
   } catch {
     // Stripe retries failed deliveries, so a temporary error here is not lost.

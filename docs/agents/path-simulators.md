@@ -59,6 +59,6 @@ A scenario lab is a hands-on ticket without a simulator: a realistic workplace s
 - **The foundation comes first.** Your first backlog item builds the simulator itself together with its first working project, so it can be tested and reviewed as something a learner can use. Keep it small; grow the simulator project by project.
 - **No real systems.** Everything runs in the browser. No network calls, no real cloud accounts, no real shells, no code that runs what the learner types outside the simulation.
 - **Brands.** Name real products, services and commands the way the lessons do, but never copy a company's logos, icon artwork, screenshots or trade dress. Every simulator shows a small "CyberDrill simulation" label and says it is not affiliated with the vendor.
-- **Accessibility.** Screens work with the keyboard, have labels for screen readers, and keep the site's contrast. The QA reviewer checks this.
+- **Accessibility.** Screens work with the keyboard, have labels for screen readers, and keep the site's contrast. Check this yourself before opening the pull request.
 
 May change: `lib/sims/<folder>/**`, `components/sims/<folder>/**`, your path's file in `lib/sims/scenario/projects/`, your path's entry in `lib/sims/registry.ts`, the `project.status` field of your path's modules in `lib/path/curricula/<path>.json`, and ticking your own backlog items. One task per pull request, up to three per run.

@@ -12,7 +12,7 @@ A VM's disks are not files you look after. In Azure they are **managed disks**: 
 - Azure offers several disk types, from cheapest to fastest: **Standard HDD**, **Standard SSD**, **Premium SSD**, **Premium SSD v2** and **Ultra Disk**. HDD suits backups and rarely used data. Standard SSD suits web servers and light workloads. Premium SSD suits production databases. Premium SSD v2 and Ultra suit very demanding workloads where you tune performance separately from size. Check Microsoft Learn for the current limits and which regions and sizes support each type.
 - Disk performance is measured in **IOPS** (operations per second) and **throughput** (MB/s). Both are capped by the disk type and size, and also by the **VM size**. A fast disk on a small VM is limited by the VM.
 - Redundancy is part of the choice. **Locally redundant (LRS)** keeps three copies in one datacenter. **Zone-redundant (ZRS)** spreads copies across availability zones for supported disk types (Module 4).
-- Disks are **encrypted at rest** by default with platform-managed keys. You can use your own keys through a disk encryption set when a policy requires it (Module 37).
+- Disks are **encrypted at rest** by default with platform-managed keys. You can use your own keys through a disk encryption set when a policy requires it (Module 42).
 - The AWS equivalent is an **EBS volume**. Types include `gp3` (general purpose SSD, the usual default), `io2` (high-performance SSD), and `st1` and `sc1` (HDD).
 - You cannot shrink a managed disk, so size for need and grow later.
 
@@ -148,7 +148,7 @@ A **snapshot** is a read-only, point-in-time copy of one disk. It is the fastest
 ### Key ideas
 - A snapshot is a separate resource, and it copies one disk. A VM with an OS disk and two data disks needs three snapshots to cover everything.
 - An **incremental** snapshot stores only the changes since the last snapshot of the same disk, so it costs less and is quicker to take than a full one. Check the current Azure documentation for which type to use by default.
-- A snapshot taken while the VM is running is **crash-consistent**: it looks like the machine lost power at that moment. Most file systems and many databases recover from that. For an **application-consistent** copy, stop the application, or use a backup service that coordinates with it (Module 40).
+- A snapshot taken while the VM is running is **crash-consistent**: it looks like the machine lost power at that moment. Most file systems and many databases recover from that. For an **application-consistent** copy, stop the application, or use a backup service that coordinates with it (Module 45).
 - A snapshot is **not a backup strategy**. It lives in your subscription, often in the same region as the disk, and anyone with enough rights can delete it. Backups have schedules, retention and separate protection.
 - Snapshots bill for the storage they use, and they keep billing until deleted. Put an owner and a review date in the tags, and delete snapshots when the change is confirmed.
 - You never "roll back" a disk in place. To restore, you **create a new disk from the snapshot** and then attach it to the VM, or swap it for the old one.
@@ -208,7 +208,7 @@ If you build a server by hand (patches, tools, settings, agents), you will want 
 - Images are **generalized** or **specialized**. A **generalized** image has had machine-specific details removed (name, SIDs, host keys, logs), so each new VM sets itself up on first boot. A **specialized** image is a copy of the machine as it was, including its identity.
 - Generalizing a **Windows** VM uses **Sysprep** (`sysprep /generalize /oobe /shutdown`). On **Linux** it uses the Azure agent (`waagent -deprovision+user`). The VM then shuts down.
 - In Azure a **generalized VM can no longer be used** once it is captured, so never generalize a server people depend on. Build a dedicated VM for imaging, or take a copy first.
-- Do not bake **secrets** into an image. Keys, passwords and tokens in an image are copied to every VM built from it. Use a managed identity and a key vault (Modules 14 and 52).
+- Do not bake **secrets** into an image. Keys, passwords and tokens in an image are copied to every VM built from it. Use a managed identity and a key vault (Modules 14 and 61).
 - Keep images **patched and small**. An image is a copy of the day it was built, so rebuild it regularly. Many teams use tools such as Packer or Azure VM Image Builder to do this on a schedule.
 - The AWS equivalent is creating an **AMI** from an EC2 instance. An AMI is built from snapshots of its volumes.
 
@@ -267,7 +267,7 @@ A managed image sits in one resource group in one region. For a team, you need v
 - Access is controlled with Azure RBAC (Module 11), so you can share a gallery with other teams or subscriptions without sharing the underlying disks.
 - Versions let you **roll forward and back**. Deploy the new version to a test group first, and keep the old one until the new one is proven. You can also mark an old version as excluded from `latest`, or delete it.
 - Standard builds support the rest of the process: the same tools installed, the same patch level, the same security settings and the same agents on every server.
-- The gallery is not the whole story. An image gives the **starting point**. Configuration management, policy (Module 49) and patching (Module 50) keep servers in line afterwards.
+- The gallery is not the whole story. An image gives the **starting point**. Configuration management, policy (Module 57) and patching (Module 59) keep servers in line afterwards.
 - AWS has no single equivalent. You share AMIs across accounts and copy them to other regions, and EC2 Image Builder can build and distribute them.
 
 ### In practice
