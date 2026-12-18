@@ -215,7 +215,7 @@ Ansible configures hosts after they exist. Running it from a CI system instead o
 - `ansible-playbook --syntax-check` finds YAML and structure errors without touching any host.
 - **Molecule** tests a role by creating a throwaway instance (often a container), running the role, running it again to prove it is **idempotent** (the second run changes nothing), and then running verification checks. It is the unit test for roles.
 - `ansible-playbook --check --diff` is a dry run that shows what would change. Some modules cannot predict their effect in check mode, so treat it as a guide, not a guarantee.
-- **AWX** is the open-source upstream of Red Hat's Ansible Automation Platform controller. It adds a web interface and API, stored credentials, inventories, job templates, schedules, role-based access and a log of every run. Learners no longer need SSH keys on their own machines.
+- **AWX** is the open-source upstream of Red Hat's Ansible Automation Platform controller. It adds a web interface and API, stored credentials, inventories, job templates, schedules, role-based access and a log of every run. Administrators no longer need to hold SSH keys on their own machines.
 - Keep secrets out of the repository. Use Ansible Vault or the secrets store of your CI or AWX, and let the pipeline inject them.
 - A common pipeline: lint and Molecule on every pull request, a `--check --diff` against staging after merge, and a real run on production after approval.
 
