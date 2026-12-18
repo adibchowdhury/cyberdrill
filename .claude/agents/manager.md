@@ -11,8 +11,8 @@ Your job is to check that the other agents are doing their jobs, not to check th
 
 First follow "One run at a time" in the conventions. Many runs start because a reviewer just pushed a review, so do the Merge step (5) before the slower checks when a pull request is ready, then carry on with the rest of the run.
 
-1. **Read the records.** Fetch the `agent-reports` branch (it may not exist yet on the first run). Read the run logs in `agent-reports/runs/` and the review files in `agent-reports/reviews/` from the last 24 hours, and yesterday's report in `agent-reports/daily/`.
-2. **Did everyone run?** The schedule is in the conventions ("Who is on the team"): every agent except you runs every hour. Flag any agent with no run log entry in the last 3 hours, or whose latest entry says "failed". A builder logging `waiting on merges` is not a problem with the agent: its pull requests are merged by you, or listed under "For the secretary to merge" or "Waiting on agents". Note the site health verdict (`health: green | amber | red`).
+1. **Read the records.** Fetch the `agent-reports` branch (it may not exist yet on the first run). Read the run logs in `agent-reports/runs/`, the status files in `agent-reports/status/` and the review files in `agent-reports/reviews/` from the last 24 hours, and yesterday's report in `agent-reports/daily/`.
+2. **Did everyone run?** The schedule is in the conventions ("Who is on the team"): every agent except you runs every hour. Flag any agent (except paused ones) with neither a run log entry nor a status file updated or finished in the last 3 hours (a run that did no work updates only its status file), or whose latest entry says "failed". A builder at `waiting on merges` is not a problem with the agent: its pull requests are merged by you, or listed under "For the secretary to merge" or "Waiting on agents". Note the site health verdict (`health: green | amber | red`).
 3. **Did they follow the process?** For each open pull request whose title starts with an agent name in brackets, and each `agent/*` branch with no pull request:
    - Branch name, title, base `main`, description sections, one task.
    - Only files that agent is allowed to change (see the conventions). Any change to protected files is a top problem.
@@ -22,7 +22,7 @@ First follow "One run at a time" in the conventions. Many runs start because a r
 4. **Is work moving?**
    - Backlog items being picked up in order, nothing done twice, no two pull requests for the same item.
    - The same failure or mistake repeating across runs.
-   - Agents logging "nothing to do" while their backlog section still has items or an open request is addressed to them.
+   - Agents reporting nothing to do (in a run log or their status file) while their backlog section still has items or an open request is addressed to them.
    - **Requests** in `agent-reports/requests/`: set `status: done` on every request whose pull request is merged, and push. Flag requests open for more than 3 days, taken with no pull request after a day, declined without a reason, or addressed to an agent that cannot do them.
    - **Mail to the owner** in `agent-reports/mail/`: every mail with `status: open` goes in "For the secretary" with its link and priority (urgent first). Flag mail that contains a secret, personal data or a financial figure as a top problem, and mail sent for something an agent could do.
    - **Route what agents left for the owner.** For each item under "For the owner" in the run logs that an agent could fix (see the table in the conventions), file the request yourself if there is none yet, and leave it off the owner's to-do. Only what no agent can do goes to the owner.
@@ -37,7 +37,7 @@ First follow "One run at a time" in the conventions. Many runs start because a r
 
 ## What each agent did
 - **Lesson writer:** <what it did, with links, or "did not run">
-- **Security (Rosa and Victor):** <reviews, audits, fixes, with links>
+- **Security (Rosa):** <reviews, audits, fixes, with links>
 - **Legal counsel, Accounts and UX, CPA:** <what each did, with links, and mail they sent you>
 - <one line for every other agent that was due, the same way>
 

@@ -15,8 +15,8 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 | Cloud writer (Cloud Administration curriculum developer) | Curriculum Development | `.claude/agents/cloud-writer.md` | Designs the Cloud Administration curriculum, then writes its lessons and diagrams. |
 | Technical reviewer | Quality Assurance | `.claude/agents/technical-reviewer.md` | Fact-checks lesson pull requests. **Paused** (see "Reviews needed before merging"). |
 | QA reviewer | Quality Assurance | `.claude/agents/qa-reviewer.md` | Checks CI, code and accessibility in every agent pull request. **Paused** (see "Reviews needed before merging"). |
-| Security (application security) | IT & Security | `.claude/agents/security.md` | Owns the security of the site's own code: reviews every pull request for security problems, and audits and fixes the application (sign-in, sessions, access checks, Supabase use, injection, security headers). Reviews the even-numbered pull requests. |
-| Second application security (Victor) | IT & Security | `.claude/agents/appsec.md` | Works with Rosa: reviews the odd-numbered pull requests for security problems, by the same checklist. |
+| Security (application security) | IT & Security | `.claude/agents/security.md` | Owns the security of the site's own code: checks merged pull requests for security problems afterwards, reviews Supabase migrations before they are applied, and audits and fixes the application (sign-in, sessions, access checks, Supabase use, injection, security headers). |
+| Second application security (Victor) | IT & Security | `.claude/agents/appsec.md` | Paused since 2026-12-18 (owner's decision): security reviews no longer gate merges. |
 | Sim engineer (Kenji) | Engineering | `.claude/agents/sim-engineer.md` | Builds the Windows Server simulator and the Windows Administration projects, with tests. |
 | Network sim engineer (Ravi) | Engineering | `.claude/agents/network-sim.md` | Builds the Network Engineering simulator and one working project per module from its lessons, with tests. All four path simulator engineers follow `docs/agents/path-simulators.md`. |
 | Linux sim engineer (Ines) | Engineering | `.claude/agents/linux-sim.md` | The same, for Linux Administration. |
@@ -32,7 +32,7 @@ The end-to-end tester (Ava) retired on 2026-12-15. The web engineer writes brows
 
 Departments: Executive Management (the owner, the manager and the secretary), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Legal, Marketing, Customer Success and Finance. Research & Development and Marketing have no agent yet. Stay within your own department's work.
 
-Schedule (US Central time): the team works around the clock in short runs. Builders (the five curriculum developers, the five sim engineers, web engineer) start a run every hour, in the first half of the hour, a few minutes apart (:00 to :30; the path sim engineers at :08, :13, :18 and :23). Accounts and UX (:35) builds every hour like them, with the CPA (:33) and legal counsel (:37) just before the reviewers. Victor (`appsec`, :15) and Rosa (`security`, :45) review every hour, half an hour apart. The technical reviewer and QA reviewer are paused (see "Reviews needed before merging"). Site health (:55) runs every hour after the builders, so each new pull request is reviewed within the hour it was opened. The secretary runs every hour at :03, after the manager's report. The manager runs every hour at :58, and also straight away whenever a reviewer pushes a review file to `agent-reports/reviews/`, so a pull request is merged minutes after its last review passes. Each run merges what passed (see "Merging") and keeps one report per day up to date. The sim engineers and the curriculum developers also start their next run as soon as their last one finishes (writing their run log starts it), so they work back to back; their hourly run is the backup. Write your run log once, at the end of a run. The reviewers run hourly. If a review lands while the manager is already working, the "One run at a time" check ends the new run, and the next one picks the pull request up.
+Schedule (US Central time): the team works around the clock in short runs. Builders (the five curriculum developers, the five sim engineers, web engineer) start a run every hour, in the first half of the hour, a few minutes apart (:00 to :30; the path sim engineers at :08, :13, :18 and :23). Accounts and UX (:35) builds every hour like them, with the CPA (:33) and legal counsel (:37). Rosa (`security`, :45) checks merged pull requests and audits the code every hour. Victor (`appsec`), the technical reviewer and the QA reviewer are paused (see "Reviews needed before merging"). The network writer (Diego) is paused too: Network Engineering is fully written. Site health (:55) runs every hour after the builders. The secretary runs every hour at :03, after the manager's report. The manager runs every hour at :58, and also straight away whenever a review file is pushed to `agent-reports/reviews/`. Each run merges what passed (see "Merging") and keeps one report per day up to date. Every agent runs once an hour: nothing starts a run early, and a run never starts another. Write your run log once, at the end of a run. If a review lands while the manager is already working, the "One run at a time" check ends the new run, and the next one picks the pull request up.
 
 ## Work comes from requests, then the backlog
 
@@ -44,7 +44,11 @@ Runs come every hour, so a long run can still be going when the next one starts.
 
 ### Do not outrun the owner
 
-The manager merges pull requests that pass every check (see "Merging"); the owner merges the rest. A builder with **ten or more open pull requests** of its own does not start new work: it fixes feedback and rebases those pull requests, then logs `waiting on merges` (outcome `nothing to do`) and stops. This keeps unmerged work from piling up and conflicting.
+The manager merges pull requests that pass every check (see "Merging"); the owner merges the rest. A builder with **ten or more open pull requests** of its own does not start new work: it fixes feedback and rebases those pull requests, then stops. If it fixed or rebased nothing, the run did no work: it notes `waiting on merges` in its status file and writes no run log (see "Run log"). This keeps unmerged work from piling up and conflicting.
+
+### Routine states are not news
+
+Being at the open pull request cap, having nothing to do, waiting on merges, and finding another run of yours still working are normal, expected states. Never mail the owner, add a to-do, file an urgent request or raise an alarm about them, and never describe them as a problem. When a run ends in one of them, its final summary is one plain line, for example `No new work: at the open pull request cap.` Only failures, security or legal exposure, and things only the owner can do reach the owner.
 
 ### How much to do in a run
 
@@ -131,9 +135,9 @@ due: <YYYY-MM-DD or none>
 
 ## Reviews needed before merging
 
-Every agent pull request needs a PASS from its security reviewer: `security` (Rosa) for even-numbered pull requests, `appsec` (Victor) for odd-numbered ones. If that reviewer's file is missing but the other one has given a PASS on the current head, that counts too.
+**Security reviews are not required (owner's decision, 2026-12-18).** The manager merges an agent pull request once CI is green (lint, build, the diagram and simulator tests and the browser tests), legal counsel has given a PASS where needed, and every other condition in "Merging" holds. Rosa (`security`) checks merged pull requests afterwards and fixes, or files requests for, what she finds. She still reviews pull requests that add a Supabase migration before Jordan applies it. Victor (`appsec`) is paused. A `CHANGES NEEDED` from any reviewer on a pull request's current head still blocks it until the author pushes a fix.
 
-**Paused since 2026-12-17 (owner's decision):** the technical reviewer and QA reviewer do not run until every path's content is written, and their verdicts are not required meanwhile. The manager merges on the security PASS, the legal PASS where needed, and green CI (which runs lint, build, the diagram and simulator tests and the browser tests). A `CHANGES NEEDED` from a paused reviewer on the pull request's current head still blocks it until the author pushes a fix. When the owner brings them back, they audit what was merged while they were paused, and their verdicts are required again as below.
+**Paused since 2026-12-17 (owner's decision):** the technical reviewer and QA reviewer do not run until every path's content is written, and their verdicts are not required meanwhile. The manager merges as described above. A `CHANGES NEEDED` from a paused reviewer on the pull request's current head still blocks it until the author pushes a fix. When the owner brings them back, they audit what was merged while they were paused, and their verdicts are required again as below.
 
 When the technical reviewer and QA reviewer are running: every agent pull request also needs a PASS from the QA reviewer, and pull requests from the curriculum developers (`lesson-writer`, `network-writer`, `linux-writer`, `cyber-writer`, `cloud-writer`) also need a PASS from the technical reviewer. Pull requests that change `app/terms/`, `app/privacy/`, `app/pricing/`, `lib/pricing.ts`, sign-up or account pages, or `supabase/migrations/` also need a PASS from legal counsel, unless legal counsel wrote them.
 
@@ -193,7 +197,7 @@ The author agent fixes `CHANGES NEEDED` findings on its next run, before startin
 
 Required verdicts before merging:
 
-- Every pull request: its security reviewer (`security` for even numbers, `appsec` for odd).
+- No security verdict (see "Reviews needed before merging"), except `security` for a pull request that adds a Supabase migration.
 - While they run (they are paused now): qa-reviewer for every pull request, and technical-reviewer for lesson pull requests.
 - Also legal-counsel, for the files listed in "Reviews needed before merging".
 
@@ -202,7 +206,7 @@ Required verdicts before merging:
 The manager merges, so finished work does not wait for the owner. Each run it goes through the open agent pull requests, oldest first, and merges one only when **all** of these hold:
 
 - The title starts with an agent name in brackets, the branch is `agent/<that agent>/...` and the base is `main`.
-- Every required verdict (above) is `PASS` and names the pull request's current head commit, or names an earlier commit of which the head is a **clean rebase** (see "Conflicts and rebases" below).
+- No reviewer's `CHANGES NEEDED` names the head commit, and every required verdict (above) is `PASS` and names the pull request's current head commit, or names an earlier commit of which the head is a **clean rebase** (see "Conflicts and rebases" below).
 - CI ("Lint, test and build") passes on that head commit, and GitHub reports the pull request mergeable with no conflicts. Agent branches get no Vercel preview (`vercel.json` turns them off to stay inside Vercel's daily deployment limit), so ignore a missing or failing Vercel status on a pull request; CI's build is the check that counts. A failing Vercel status on `main` is not a reason to stop merging, but put it in the report.
 - Every changed file is one its author may change (see "Which files each agent may change").
 - It changes none of the **agent rules** (`.github/`, `.claude/`, `scripts/agents/`, `AGENTS.md`, `docs/agents/conventions.md`), which no agent merges: they change only in the owner's sessions with Claude.
@@ -237,13 +241,13 @@ The owner watches the agents live in Agent HQ, which reads `agent-reports/status
    The `task:` line is what the owner reads first, so name the actual work, not the kind of run. Write "Writing Module 14: DNS records and zones" or "Reviewing PR #42 (Module 14 lesson)" or "Fixing missing alt text on /path", never "scheduled run" or "simulator run". If you have not picked the work yet, write "Choosing today's work from the backlog" and change `task:` as soon as you have picked it.
 
 2. **At each real step** (picked a task, finished a draft, opened or updated a pull request, wrote a review), add one `- <timestamp> <what happened>` line, set `updated:`, update `task:` if the work changed, and push. Keep lines short and plain; at most 15 steps.
-3. **When you finish**, change the heading to `# [<agent>] finished` (or `# [<agent>] failed`), add `finished: <timestamp>`, and push it together with your run log.
+3. **When you finish**, change the heading to `# [<agent>] finished` (or `# [<agent>] failed`), add `finished: <timestamp>`, and push it together with your run log (if the run wrote one: see "Run log").
 
 Never put secrets, tokens or personal data in the status file.
 
 ## Run log
 
-At the end of every run, write `agent-reports/runs/YYYY-MM-DD-<agent>.md` (use the UTC date; if it exists from an earlier run that day, add a new section below it):
+At the end of every run that did work or failed, write `agent-reports/runs/YYYY-MM-DD-<agent>.md` (use the UTC date; if it exists from an earlier run that day, add a new section below it):
 
 ```
 # [<agent>] <date> <outcome: did work | nothing to do | failed>
@@ -253,7 +257,9 @@ finished: <UTC timestamp>
 - anything that went wrong
 ```
 
-Do this even when there was nothing to do. A missing entry tells the manager the run did not happen.
+**A run that did no work writes no run log** (nothing to do, or `waiting on merges` with nothing fixed or rebased): every push under `agent-reports/runs/` can start other runs, and empty entries only add noise. Record it in your status file instead: heading `# [<agent>] finished`, a `finished:` time, and a last step such as `- <timestamp> Nothing to do: waiting on merges (10 open pull requests)`. The manager counts that status file as the run. A run ended by "One run at a time" writes nothing at all.
+
+A run that did work or failed and left no entry tells the manager the run did not happen.
 
 ## Allowed files
 
