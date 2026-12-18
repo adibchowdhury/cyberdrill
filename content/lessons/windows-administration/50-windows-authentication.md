@@ -6,6 +6,8 @@ Earlier modules created users, groups and permissions. This module looks at what
 
 **Kerberos** is the default authentication protocol in an Active Directory domain. Instead of sending a password to every server, the user proves their identity once to a trusted third party, the **Key Distribution Center (KDC)**, and gets **tickets** to show to services. Every domain controller runs the KDC.
 
+{{visual:kerberos-tickets}}
+
 ### Key ideas
 - At logon the client sends an authentication request to the KDC (an **AS exchange**). The KDC replies with a **Ticket Granting Ticket (TGT)**. By default a TGT lasts 10 hours and can be renewed for up to 7 days.
 - To use a service, such as a file share, the client presents the TGT and asks for a **service ticket** (a **TGS exchange**). It then gives that ticket to the service (an **AP exchange**). The service never sees the user's password.

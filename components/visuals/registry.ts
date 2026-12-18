@@ -29,6 +29,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "ethernet-frame": load(() => import("./ethernet-frame").then((mod) => mod.EthernetFrame)),
   "switch-mac-learning": load(() => import("./switch-mac-learning").then((mod) => mod.SwitchMacLearning)),
   "broadcast-domains": load(() => import("./broadcast-domains").then((mod) => mod.BroadcastDomains)),
+  "kerberos-tickets": load(() => import("./kerberos-tickets").then((mod) => mod.KerberosTickets)),
   "arp-exchange": load(() => import("./arp-exchange").then((mod) => mod.ArpExchange)),
   "dns-resolution": load(() => import("./dns-resolution").then((mod) => mod.DnsResolution)),
   "nat-pat": load(() => import("./nat-pat").then((mod) => mod.NatPat)),
