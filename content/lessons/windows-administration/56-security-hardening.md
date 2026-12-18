@@ -188,3 +188,56 @@ gpresult /r /scope computer
 - **Compliance score**: the share of checked settings that meet the baseline.
 - **Advanced audit policy**: the detailed audit subcategories set with `auditpol`.
 - **Rollback**: returning to the state before a change.
+
+## Lesson 6: Rolling out a baseline safely
+
+Lesson 5 applied hardening to one server and tested it. A real organization has hundreds of servers, each with its own role. A baseline that is correct for a file server can break a domain controller, a web server or an application server running old software. This lesson covers the rollout: how to scope it, stage it, watch it and undo it.
+
+### Key ideas
+- **Roles differ.** Keep a separate baseline per server role (for example member server, domain controller, and so on) and a small, documented set of **role-specific overrides**. Do not apply one GPO to every server.
+- **Link to the right place.** Put servers in organizational units (OUs) by role and link each baseline GPO to its OU. Use security filtering or WMI filters only when OUs cannot express the scope, because filters are harder to troubleshoot.
+- **Rings.** Roll out in stages: a lab or test OU, then a small pilot ring of low-risk production servers, then wider rings, with a wait between each (a week or a full business cycle is common) so monthly and overnight jobs have run at least once.
+- **Audit before enforce.** Many settings can first be observed. Examples: enable SMB auditing before turning SMBv1 off, and use the NTLM audit and restrict policies to see who still uses NTLM before you block it. The logs show you what would break.
+- **Backups and rollback.** Before a change, back up the GPO and note how to undo each setting. A GPO setting set to "Not Configured" does not always revert the registry value that was applied, since some settings are only removed when the policy is unlinked or explicitly set to the opposite value, so test the rollback in the lab, not on the day you need it.
+- **Exceptions are managed.** Each exception has an owner, a reason, a risk note and a review date. Where possible, put the exception in an override GPO linked only to the affected servers, instead of weakening the baseline for everyone.
+- **Measure drift.** Settings can be changed back by an administrator or an installer. Re-run your compliance check on a schedule and report the score and the exceptions.
+
+### In practice
+Back up a GPO before you change it, and check what is linked where:
+
+```powershell
+Backup-GPO -Name "Baseline - Member Server" -Path C:\GPOBackups
+Get-GPInheritance -Target "OU=Servers,DC=contoso,DC=com"
+```
+
+Create the pilot ring as its own OU, link the GPO there first, then check what actually applied on a pilot server:
+
+```powershell
+New-GPLink -Name "Baseline - Member Server" -Target "OU=Pilot,OU=Servers,DC=contoso,DC=com"
+gpresult /r /scope computer
+Get-GPResultantSetOfPolicy -Computer FS01 -ReportType Html -Path C:\Reports\FS01.html
+```
+
+Rollback means unlinking the GPO (or restoring a previous backup) and then refreshing policy. Confirm the registry values you expect to revert:
+
+```powershell
+Remove-GPLink -Name "Baseline - Member Server" -Target "OU=Pilot,OU=Servers,DC=contoso,DC=com"
+gpupdate /force
+```
+
+After each ring, check the event logs and the helpdesk queue for new failures before you start the next ring. Write down the date, the ring, the result and who approved moving on.
+
+### Common mistakes
+- Linking a new baseline to the whole domain or a large OU on day one.
+- Applying a workstation or member-server baseline to a domain controller.
+- Waiting only a day between rings, so the weekly or monthly job that breaks has not yet run.
+- Having no tested way back, or assuming that unlinking a GPO reverts every setting.
+- Making an exception by editing the shared baseline, which silently weakens it for every server.
+- Treating the rollout as finished at the first good score and never checking for drift.
+
+### Key terms
+- **Ring**: one stage of a staged rollout, such as pilot or broad.
+- **Role-specific override**: a small GPO that changes a baseline setting for one kind of server.
+- **Drift**: the gradual difference between the intended configuration and the real one.
+- **GPO backup**: a saved copy of a GPO's settings that can be restored.
+- **Exception register**: the list of approved deviations, each with an owner, reason and review date.
