@@ -1,8 +1,6 @@
-# [manager] finished
-started: 2026-12-18T21:54:40Z
-updated: 2026-12-18T22:15:40Z
-finished: 2026-12-18T22:15:40Z
-task: Merge run; main red again (375px diagram check), merging paused
+# [manager] working
+started: 2026-12-18T22:58:58Z
+updated: 2026-12-18T22:58:58Z
+task: Merging sprint pull requests that pass CI; checking agent runs
 
-- Merged 13 sprint pull requests while main was green; rebased #874 (CI failed on tcp-retransmit 375px)
-- Main failed again after the re-run (region-failover-front-door at 375px): merging stops; requests filed
+- 2026-12-18T22:58:58Z Started the run; main is green on f180b207
