@@ -80,3 +80,11 @@ finished: 2026-12-18T11:45:54Z
 - L-D03 systemd ordering diagram, Linux module 16: https://github.com/adibchowdhury/cyberdrill/pull/945
 - L-D05 RAID mirror rebuild diagram, Linux module 22: branch agent/legal-counsel/sprint-L-D05
 - No browser check possible (lessons need sign-in); CI e2e is the first layout check.
+
+# [legal-counsel] 2026-12-18 did work
+started: 2026-12-18T12:38:14Z
+finished: 2026-12-18T12:42:36Z
+- L-D07 DNS lookup path, module 30: https://github.com/adibchowdhury/cyberdrill/pull/971
+- L-D09 bond failover, module 34: https://github.com/adibchowdhury/cyberdrill/pull/972
+- L-D11 HAProxy health check, module 64: https://github.com/adibchowdhury/cyberdrill/pull/973
+- Lint, test:diagrams and build passed. Not opened in a browser; CI e2e is the layout check.
