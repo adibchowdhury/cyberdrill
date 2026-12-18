@@ -1,23 +1,47 @@
+import { addABranchOfficeDomainController } from "./add-a-branch-office-domain-controller";
 import { addStorageToAServer } from "./add-storage-to-a-server";
+import { automateNewHireSetup } from "./automate-new-hire-setup";
 import { automateNightlyMaintenance } from "./automate-nightly-maintenance";
+import { buildADepartmentalFileServer } from "./build-a-departmental-file-server";
+import { centralizeTheOfficePrinters } from "./centralize-the-office-printers";
 import { buildASystemInventoryReport } from "./build-a-system-inventory-report";
+import { buildTheCompanysFirstDomain } from "./build-the-company-s-first-domain";
+import { installWindowsOnANewWorkstation } from "./install-windows-on-a-new-workstation";
+import { chooseTheRightWindowsEdition } from "./choose-the-right-windows-edition";
 import { buildAWindowsServer } from "./build-a-windows-server";
+import { fixTimeDriftBreakingLogons } from "./fix-time-drift-breaking-logons";
 import { fixAServiceThatWillNotStart } from "./fix-a-service-that-will-not-start";
 import { fixASettingThroughTheRegistry } from "./fix-a-setting-through-the-registry";
 import { configureNetworkingForANewOffice } from "./configure-networking-for-a-new-office";
 import { configureAWorkstationToStandard } from "./configure-a-workstation-to-standard";
 import { findWhatIsSlowingTheServer } from "./find-what-is-slowing-the-server";
 import { fixTheDepartmentFolderPermissions } from "./fix-the-department-folder-permissions";
+import { onboardAndOffboardEmployees } from "./onboard-and-offboard-employees";
+import { manageServersWithoutLeavingYourDesk } from "./manage-servers-without-leaving-your-desk";
 import { organizeADepartmentDrive } from "./organize-a-department-drive";
 import { prepareAPcForWindows11 } from "./prepare-a-pc-for-windows-11";
 import { restoreConnectivityForADepartment } from "./restore-connectivity-for-a-department";
+import { prepareAServerForItsNewRoles } from "./prepare-a-server-for-its-new-roles";
 import { recoverFromABadDriverUpdate } from "./recover-from-a-bad-driver-update";
+import { setUpSharedFilesAndPrinting } from "./set-up-shared-files-and-printing";
 import { rollOutABusinessApplication } from "./roll-out-a-business-application";
 import { setUpAccountsOnASharedWorkstation } from "./set-up-accounts-on-a-shared-workstation";
+import { standardizeWorkstationsWithGroupPolicy } from "./standardize-workstations-with-group-policy";
+import { fixNameResolutionAcrossTheCompany } from "./fix-name-resolution-across-the-company";
+import { issueCertificatesForInternalServices } from "./issue-certificates-for-internal-services";
+import { setUpDhcpForANewFloor } from "./set-up-dhcp-for-a-new-floor";
+import { giveRemoteStaffADesktop } from "./give-remote-staff-a-desktop";
+import { hostTheCompanyIntranet } from "./host-the-company-intranet";
+
+import { imageTwentyNewLaptops } from "./image-twenty-new-laptops";
 import type { SimProject } from "./types";
 
 const projects: SimProject[] = [
+  installWindowsOnANewWorkstation,
+  chooseTheRightWindowsEdition,
   buildAWindowsServer,
+  buildADepartmentalFileServer,
+  centralizeTheOfficePrinters,
   setUpAccountsOnASharedWorkstation,
   fixTheDepartmentFolderPermissions,
   organizeADepartmentDrive,
@@ -33,6 +57,22 @@ const projects: SimProject[] = [
   configureNetworkingForANewOffice,
   restoreConnectivityForADepartment,
   recoverFromABadDriverUpdate,
+  setUpSharedFilesAndPrinting,
+  buildTheCompanysFirstDomain,
+  onboardAndOffboardEmployees,
+  addABranchOfficeDomainController,
+  standardizeWorkstationsWithGroupPolicy,
+  fixNameResolutionAcrossTheCompany,
+  automateNewHireSetup,
+  setUpDhcpForANewFloor,
+  issueCertificatesForInternalServices,
+  fixTimeDriftBreakingLogons,
+  manageServersWithoutLeavingYourDesk,
+  prepareAServerForItsNewRoles,
+  giveRemoteStaffADesktop,
+  hostTheCompanyIntranet,
+
+  imageTwentyNewLaptops,
 ];
 
 export function findSimProject(path: string, phase: string, module: string, slug: string) {

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ProLocked } from "@/components/access/pro-locked";
+import { requireAccess } from "@/lib/access";
 import { Suspense } from "react";
 import { LearningBreadcrumb } from "@/components/path/learning-breadcrumb";
 import { LearningFrame } from "@/components/path/learning-frame";
@@ -10,7 +12,7 @@ import { RecordVisit } from "@/components/path/record-visit";
 import { SequenceNav } from "@/components/path/sequence-nav";
 import { PriorityChip } from "@/components/path/ticket-chip";
 import { pageMeta } from "@/lib/site";
-import { findModule, getCurriculum, modulePath, projectPath } from "@/lib/path/data";
+import { findModule, getCurriculum, modulePath, phasePath, projectPath } from "@/lib/path/data";
 import { getModuleIntroduction } from "@/lib/path/lessons";
 import { learningPaths } from "@/lib/path/paths";
 import { getNeighbors, isNavigableLesson } from "@/lib/path/sequence";
@@ -62,11 +64,25 @@ async function ModuleDetails({ params }: { params: Promise<Params> }) {
   const found = findModule(pathSlug, phaseSlug, moduleSlug);
   if (!curriculum || !found) notFound();
   const { phase, module: pathModule } = found;
+  const href = modulePath(pathSlug, phase.slug, pathModule.slug);
+  const { allowed } = await requireAccess(pathModule.tier, href);
+  if (!allowed) {
+    return (
+      <LearningFrame>
+        <ProLocked
+          eyebrow={`Module ${pathModule.number} · Phase ${phase.number}: ${phase.title}`}
+          title={pathModule.title}
+          what="This module"
+          backHref={phasePath(pathSlug, curriculum.phases[0].slug)}
+          backLabel="Go to phase 1"
+        />
+      </LearningFrame>
+    );
+  }
 
   const project = pathModule.project;
   const available = project.status === "available";
   const introduction = getModuleIntroduction(pathSlug, pathModule.number);
-  const href = modulePath(pathSlug, phase.slug, pathModule.slug);
   const neighbors = getNeighbors(pathSlug, href);
 
   return (

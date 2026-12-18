@@ -6,6 +6,8 @@ The cloud charges for what you use, and that is both its best feature and its bi
 
 Cloud providers charge by the unit: per second or hour of compute, per gigabyte of storage each month, per million requests, per gigabyte of data sent out. Your bill is the sum of many small meters.
 
+{{visual:usage-to-bill}}
+
 ### Key ideas
 - Most services have several **meters**. A virtual machine has a compute meter, but its disk, public IP address, backups and network traffic are billed separately.
 - **Compute** is usually billed for the time a resource is running or allocated, at a rate set by its size.

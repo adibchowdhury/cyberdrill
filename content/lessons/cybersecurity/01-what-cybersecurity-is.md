@@ -93,6 +93,8 @@ These four words are used constantly, and they are not interchangeable.
 
 No single control is perfect, so defenders use several, so that when one fails another still protects the asset. This is **defence in depth**.
 
+{{visual:defence-in-depth}}
+
 ### Key ideas
 - Layers commonly include: **policies and training**, **physical security**, **perimeter and network** controls, **host** (endpoint) protection, **application** security, **data** protection and **identity and access** management.
 - Controls play different roles. **Preventive** controls stop an event (a firewall rule), **detective** controls notice one (log monitoring, alerts), and **corrective** controls recover from one (restoring a backup).

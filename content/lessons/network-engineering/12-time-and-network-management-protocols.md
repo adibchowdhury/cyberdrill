@@ -207,6 +207,8 @@ The collector's port is configurable; 2055 is a common choice, and IPFIX collect
 
 The monitoring tools only work if devices can reach them, and the tools themselves become a target. A deliberate management design brings the pieces together.
 
+{{visual:management-network}}
+
 ### Key ideas
 - **Management traffic** is the traffic used to run the network: SSH, SNMP, syslog, NTP and flow exports. It should be separated from user traffic, ideally on its own VLAN or network, called the **management network**.
 - **In-band** management uses the same links as user traffic. **Out-of-band** management uses a separate path, such as a dedicated management port or a console server, so you can still reach a device when the production network is down.

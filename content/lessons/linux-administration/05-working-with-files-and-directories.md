@@ -64,6 +64,8 @@ mkdir -p logs/archive/old
 
 Sooner or later you need a second copy of a file, or a file in a different place. `cp` copies, and `mv` moves. There is no separate rename command in the basic toolset: renaming is just moving a file to a new name.
 
+{{visual:copy-vs-move}}
+
 ### Key ideas
 - `cp source destination` copies a file. The original is untouched and the copy gets new timestamps and, by default, your ownership.
 - To copy a **directory** and everything inside it, use `cp -r` (recursive). Without `-r`, `cp` refuses and says it is omitting the directory.

@@ -6,6 +6,8 @@ Every device on a network needs an IP address, a subnet mask, a default gateway 
 
 A device that has just plugged in has no IP address and knows nothing about the network. It cannot send a normal unicast to a server it has never heard of, so DHCP starts with broadcasts.
 
+{{visual:dhcp-dora}}
+
 ### Key ideas
 - DHCP for IPv4 is defined in RFC 2131. The client uses **UDP port 68** and the server uses **UDP port 67**.
 - A new client goes through four steps, remembered as **DORA**:

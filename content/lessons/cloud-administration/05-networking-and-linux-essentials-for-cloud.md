@@ -6,6 +6,8 @@ Almost every cloud task rests on a few basics: knowing what an address and a por
 
 Every device on a network has an **IP address**, and every service on that device listens on a **port**. To reach a cloud server you need both, and you need to know whether the address is public or private.
 
+{{visual:address-and-port}}
+
 ### Key ideas
 - An IPv4 address is four numbers from 0 to 255, such as `10.0.1.4`. It is really a 32-bit number written in four parts.
 - **Private addresses** only work inside a network and are not reachable from the internet. The private ranges are `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`.

@@ -30,6 +30,8 @@ PowerShell is the main command-line and automation tool for Windows administrati
 
 The biggest difference between PowerShell and older shells is that PowerShell passes **objects**, not text. Each command outputs objects with properties, and the **pipeline** (`|`) hands them to the next command, which can work with those properties directly.
 
+{{visual:powershell-pipeline}}
+
 ### Key ideas
 - `Get-Service` outputs service objects with properties such as Name, Status and StartType. What you see on screen is just a formatted view.
 - The pipeline sends one command's output into the next: `Get-Service | Where-Object Status -eq 'Running'`.

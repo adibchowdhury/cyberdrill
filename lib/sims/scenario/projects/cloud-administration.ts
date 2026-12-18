@@ -1,0 +1,2713 @@
+import type { ScenarioProject } from "../types";
+
+/** Scenario labs of the cloud-administration path. */
+export const scenarioProjects: ScenarioProject[] = [
+  {
+    path: "cloud-administration",
+    module: "what-is-cloud-computing",
+    slug: "explain-the-cloud-to-the-board",
+    ticket: {
+      id: "REQ-3001",
+      title: "Explain the Cloud to the Board",
+      priority: "Normal",
+      from: "Hannah Brooks, Operations Director",
+      request:
+        "The board keeps saying \"move to the cloud\" but nobody can say what we would actually buy. Can you explain the service models using systems we already run, and tell me which model fits each one? I need your answers before Thursday's board pack goes out.",
+      requirements: [
+        "Use the evidence on this page: Hannah's note, the system inventory, the sale-day traffic figures and the test VM listing.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Hannah's note",
+        kind: "email",
+        body:
+          "Subject: What are we actually buying?\n\nHi,\nTwo board members want us \"in the cloud by spring\". One thinks that means buying a new data centre, another thinks everything gets cheaper automatically. We are a small retailer: our web shop gets ten times its normal traffic on sale days, our payroll must stay in the UK on a server we control, and our finance team already uses a hosted email service. Please help me explain what each option really means.\nThanks, Hannah",
+      },
+      {
+        id: "inventory",
+        title: "Systems the company runs today",
+        kind: "table",
+        body:
+          "System | How it runs today | Who maintains it\nStaff email | Hosted web application, staff sign in with a browser | The vendor; IT only adds and removes users\nWeb shop code | Node.js app on a server in the back office | IT patches the server and the runtime\nOld stock-control program | Windows Server virtual machine with a vendor installer | IT patches the OS and the app\nPayroll | Database and app on a server in the back office | IT",
+      },
+      {
+        id: "traffic",
+        title: "Web shop traffic last year",
+        kind: "table",
+        body:
+          "Period | Servers needed to cope\nNormal weeks | 2\nBlack Friday week | 20\nBoxing Day sale | 20\nServers bought for the peak | 20, running all year",
+      },
+      {
+        id: "vmlist",
+        title: "A test resource found running",
+        kind: "log",
+        body:
+          "$ az vm list --show-details --query \"[].{name:name, state:powerState}\" --output table\n\nName          State\n------------  -----------\nvm-sale-test  VM stopped\n\nIT shut it down from inside Windows after the sale test last month. Nobody has deleted it.",
+      },
+    ],
+    parts: [
+      {
+        id: "meaning",
+        kind: "single",
+        lesson: 1,
+        prompt: "One board member thinks \"moving to the cloud\" means buying a new data centre. Which description is right?",
+        options: [
+          { id: "a", label: "Renting computing resources over the internet from a provider and paying for what you use, instead of buying and running the hardware." },
+          { id: "b", label: "Building a bigger data centre of our own and calling it the cloud." },
+          { id: "c", label: "Buying a single product from one vendor that stores all our files." },
+          { id: "d", label: "Moving our servers to a different room." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: cloud computing means renting resources such as servers, storage and networking over the internet and paying for what you use. The provider runs the data centres. \"The cloud\" is not a place or a single product.",
+      },
+      {
+        id: "characteristics",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which of these are among the five essential characteristics Hannah can quote to the board? Choose all that apply.",
+        options: [
+          { id: "ondemand", label: "On-demand self-service: we create resources ourselves in minutes" },
+          { id: "elastic", label: "Rapid elasticity: capacity grows and shrinks to match demand" },
+          { id: "measured", label: "Measured service: usage is metered and billed" },
+          { id: "fixed", label: "A fixed monthly price whatever we use" },
+          { id: "po", label: "A purchase order and several weeks' wait for each new server" },
+        ],
+        answer: ["ondemand", "elastic", "measured"],
+        explanation:
+          "Lesson 1: the NIST characteristics include on-demand self-service, rapid elasticity and measured service (plus broad network access and resource pooling). Weeks of waiting for hardware is the on-premises way, and cloud billing follows usage rather than a fixed fee.",
+      },
+      {
+        id: "models",
+        kind: "table",
+        lesson: 2,
+        prompt: "Classify each system by the service model that matches how it would run in the cloud.",
+        columns: ["System", "Service model"],
+        rows: [
+          { id: "email", label: "Staff email (hosted web application)", cells: [{ id: "email", column: "Service model" }] },
+          { id: "shop", label: "Web shop code (a Node.js app; IT only needs to upload it)", cells: [{ id: "shop", column: "Service model" }] },
+          { id: "stock", label: "Old stock-control program (Windows Server VM with a vendor installer)", cells: [{ id: "stock", column: "Service model" }] },
+        ],
+        options: [
+          { id: "iaas", label: "IaaS: we manage the OS and everything above it" },
+          { id: "paas", label: "PaaS: we deploy code or data on a platform the provider runs" },
+          { id: "saas", label: "SaaS: we only manage users and settings" },
+        ],
+        answer: { email: "saas", shop: "paas", stock: "iaas" },
+        explanation:
+          "Lesson 2: if you just sign in and use it, it is SaaS; if you only upload code or data, it is PaaS (like Azure App Service); if you must patch the operating system, it is IaaS (like Azure Virtual Machines or Amazon EC2). The stock program needs its own Windows Server, so it stays IaaS.",
+      },
+      {
+        id: "responsibility",
+        kind: "single",
+        lesson: 2,
+        prompt: "If the web shop moves from its own server to a PaaS service such as Azure App Service, what does IT stop doing?",
+        options: [
+          { id: "a", label: "Patching the operating system and runtime: the provider manages those, and IT deploys the code and manages the data." },
+          { id: "b", label: "Managing anything at all, including who may sign in and what data is stored." },
+          { id: "c", label: "Writing the application code." },
+          { id: "d", label: "Nothing: PaaS means IT still patches the OS in the provider's data centre." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: in PaaS the provider also manages the operating system and runtime, and you manage your application and data. Moving up the stack never removes your responsibility for access and data.",
+      },
+      {
+        id: "deployment",
+        kind: "single",
+        lesson: 3,
+        prompt: "Payroll stays on a UK server the company controls, while the web shop moves to Azure and staff keep one set of sign-ins for both. What is that arrangement called?",
+        options: [
+          { id: "a", label: "Hybrid cloud: on-premises and public cloud used together over a connection between them." },
+          { id: "b", label: "Public cloud, because part of it is in Azure." },
+          { id: "c", label: "Multi-cloud, because there are two places." },
+          { id: "d", label: "Private cloud, because payroll is private." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: hybrid cloud is a connected mix of on-premises and public cloud, often because data must stay in a country or building. Multi-cloud means using more than one public provider, and hybrid designs need a network link between the sites.",
+      },
+      {
+        id: "economics",
+        kind: "table",
+        lesson: 4,
+        prompt: "Use the traffic table. Match each statement to the idea it describes.",
+        columns: ["Statement", "Idea"],
+        rows: [
+          { id: "peak", label: "Buying 20 servers up front for Black Friday and leaving most idle the rest of the year", cells: [{ id: "peak", column: "Idea" }] },
+          { id: "auto", label: "Adding servers automatically for the sale and removing them afterwards", cells: [{ id: "auto", column: "Idea" }] },
+          { id: "bigger", label: "Giving one existing server more CPU and memory", cells: [{ id: "bigger", column: "Idea" }] },
+        ],
+        options: [
+          { id: "capex", label: "Capital expenditure (CapEx) on assets bought up front" },
+          { id: "elasticity", label: "Elasticity: automatic scaling out and back in" },
+          { id: "up", label: "Vertical scaling (scale up)" },
+          { id: "payg", label: "Pay-as-you-go billing" },
+        ],
+        answer: { peak: "capex", auto: "elasticity", bigger: "up" },
+        explanation:
+          "Lesson 4: CapEx is money spent up front on assets sized for the busiest day, elasticity is scaling automatically in both directions so you stop paying for idle capacity, and scale up gives one machine more CPU or memory (scale out adds machines).",
+      },
+      {
+        id: "cost",
+        kind: "single",
+        lesson: 4,
+        prompt: "A board member says cloud is automatically cheaper. The test VM was only shut down from inside Windows and still exists. What is the right advice?",
+        options: [
+          { id: "a", label: "Cloud is not automatically cheaper. A VM shut down from inside the OS is still billed for compute, so deallocate or delete forgotten resources." },
+          { id: "b", label: "Nothing to worry about: a stopped VM costs nothing in any state." },
+          { id: "c", label: "Cloud is always cheaper than owned hardware, even for steady workloads that run around the clock." },
+          { id: "d", label: "Buy a reserved server so the bill is fixed." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: savings are not automatic, and steady workloads can cost more than owned hardware. In Azure a VM stopped from inside the OS is still billed for compute, so deallocate it (az vm deallocate) or delete it when it is no longer needed.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "shared-responsibility-and-cloud-security-basics",
+    slug: "map-who-secures-what",
+    ticket: {
+      id: "REQ-3002",
+      title: "Map Who Secures What",
+      priority: "Normal",
+      from: "Priya Nair, Compliance Lead",
+      request:
+        "Our auditors want to know which security tasks stay with us once we move to the cloud. Please map who is responsible for a virtual machine, a managed database and SaaS email, and flag the tasks people commonly forget. I need it for the audit file on Friday.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the review findings, the database firewall listing and the region list.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Audit question on cloud security\n\nHi,\nA customer asked who is responsible if our database is breached, and our auditors want the answer in writing. We plan to run the stock-control app on an Azure virtual machine, move the order database to Azure SQL Database, and keep staff email on a hosted mail service. Customer data must stay in the European Union. Please show where the responsibility line sits for each, and which duties never move to Microsoft.\nThanks, Priya",
+      },
+      {
+        id: "findings",
+        title: "Findings from the first cloud review",
+        kind: "table",
+        body:
+          "Finding | Where\nGuest operating system on the VM has not been patched for four months | VM vm-stock-01\nA former contractor's account is still active and holds a role | Subscription\nStorage container allows public blob access | Storage account stdemo001\nMicrosoft's data centre badge-access logs were not reviewed | Provider facility\nThe order database firewall allows every address | Azure SQL server sql-orders-001",
+      },
+      {
+        id: "firewall",
+        title: "Database firewall rules",
+        kind: "log",
+        body:
+          "$ az sql server firewall-rule list --resource-group rg-orders --server sql-orders-001 --output table\n\nName        StartIpAddress  EndIpAddress\n----------  --------------  ---------------\nAllowAll    0.0.0.0         255.255.255.255\nOfficeOnly  203.0.113.0     203.0.113.255",
+      },
+      {
+        id: "regions",
+        title: "Where resources were created",
+        kind: "table",
+        body:
+          "Resource | Region\nvm-stock-01 | West Europe\nsql-orders-001 | West Europe\nBackup vault for the order database | East US\nApproved regions in the data policy | West Europe, North Europe",
+      },
+    ],
+    parts: [
+      {
+        id: "meaning",
+        kind: "single",
+        lesson: 1,
+        prompt: "A customer asks whether Microsoft is responsible if their storage container is public and data leaks. Which answer is right?",
+        options: [
+          { id: "a", label: "Microsoft secures the storage service, but making the container public was the customer's setting, so finding and fixing it is the customer's job." },
+          { id: "b", label: "Microsoft is responsible, because everything in the cloud is secured by the provider." },
+          { id: "c", label: "Nobody is responsible, because the data was stored in the cloud." },
+          { id: "d", label: "Only the auditors are responsible for checking it." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the provider secures the cloud itself (security of the cloud), the customer secures what they put on it and how it is configured (security in the cloud). A secure platform can still host an insecure configuration.",
+      },
+      {
+        id: "provider",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which of these does the provider always secure, whichever service you buy? Choose all that apply.",
+        options: [
+          { id: "dc", label: "Physical data centres: building access, power and cooling" },
+          { id: "hw", label: "Physical hosts, storage and network hardware" },
+          { id: "hyper", label: "The virtualisation layer (hypervisor) that separates customers" },
+          { id: "guest", label: "Patching the guest operating system inside your virtual machine" },
+          { id: "data", label: "Deciding who may read your data" },
+        ],
+        answer: ["dc", "hw", "hyper"],
+        explanation:
+          "Lesson 2: buildings, hardware, the physical network and the hypervisor are always the provider's duty, proved by audit reports such as ISO/IEC 27001 and SOC 2. The guest OS on a VM and access to your data are yours.",
+      },
+      {
+        id: "forgotten",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Looking at the review findings, which findings are duties that always stay with the customer? Choose all that apply.",
+        options: [
+          { id: "contractor", label: "A former contractor's account is still active and holds a role (identities and access)" },
+          { id: "public", label: "The storage container allows public blob access (configuration and data)" },
+          { id: "badge", label: "The data centre badge-access logs were not reviewed (physical security)" },
+          { id: "firewall", label: "The order database firewall allows every address (configuration)" },
+        ],
+        answer: ["contractor", "public", "firewall"],
+        explanation:
+          "Lesson 3: data, identities and access, devices and configuration never move to the provider. Data centre badge access is the provider's physical security, proved through its audit reports.",
+      },
+      {
+        id: "line",
+        kind: "table",
+        lesson: 4,
+        prompt: "Decide who patches what. Pick who is responsible for each task.",
+        columns: ["Task", "Responsible"],
+        rows: [
+          { id: "guestos", label: "Patching the guest operating system on the virtual machine", cells: [{ id: "guestos", column: "Responsible" }] },
+          { id: "engine", label: "Patching the database engine of Azure SQL Database", cells: [{ id: "engine", column: "Responsible" }] },
+          { id: "mfa", label: "Requiring MFA for staff signing in to the hosted email service", cells: [{ id: "mfa", column: "Responsible" }] },
+        ],
+        options: [
+          { id: "customer", label: "The customer" },
+          { id: "provider", label: "The provider" },
+          { id: "nobody", label: "Nobody: the task does not apply in the cloud" },
+        ],
+        answer: { guestos: "customer", engine: "provider", mfa: "customer" },
+        explanation:
+          "Lesson 4: on IaaS the customer patches the guest OS. In PaaS the provider patches the engine. In SaaS the provider runs the application but you manage users, sign-in policies and sharing, so MFA is yours.",
+      },
+      {
+        id: "dbfirewall",
+        kind: "single",
+        lesson: 4,
+        prompt: "Look at the database firewall listing. Why is the AllowAll rule a problem, even though the database is a managed service?",
+        options: [
+          { id: "a", label: "It lets every address connect. Firewall rules are the customer's duty even on a managed database, so the rule should be removed or narrowed." },
+          { id: "b", label: "It is fine: Microsoft manages the database, so Microsoft decides who may connect." },
+          { id: "c", label: "It is a problem only because the rule name is too long." },
+          { id: "d", label: "Microsoft will automatically replace it with a safe rule." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: in PaaS you still control who can connect, the firewall rules and the data. A rule from 0.0.0.0 to 255.255.255.255 is a sign of a duty that was missed. Skipping the firewall because \"it is managed\" is a common mistake.",
+      },
+      {
+        id: "region",
+        kind: "single",
+        lesson: 5,
+        prompt: "Customer data must stay in the European Union. Which finding breaks that rule, and what is the right fix?",
+        options: [
+          { id: "a", label: "The backup vault in East US. Move backups to an approved EU region and use Azure Policy to block other regions." },
+          { id: "b", label: "The VM in West Europe. Move it to East US." },
+          { id: "c", label: "There is no problem, because Microsoft is certified and so we are compliant." },
+          { id: "d", label: "The SQL server in West Europe. Delete it." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: backups and replicas can sit in other regions, so check them. A certified provider does not make your workload compliant, and Azure Policy can deny or flag resources created outside approved regions.",
+      },
+      {
+        id: "evidence",
+        kind: "order",
+        lesson: 2,
+        prompt: "An auditor asks you to prove the data centre is physically secure. Put the steps in a sensible order.",
+        items: [
+          { id: "report", label: "Download the current audit reports from the Service Trust Portal" },
+          { id: "date", label: "Check the report's period is current" },
+          { id: "keep", label: "File the reports with your own evidence for the audit" },
+          { id: "ask", label: "Note which duties the reports do not cover, which stay with you" },
+        ],
+        answer: ["report", "date", "ask", "keep"],
+        explanation:
+          "Lesson 2: you cannot visit the data centre, so you rely on audit reports, check they are current (reports cover a period), and keep them with your evidence. Lesson 5 adds that the provider's certification covers only its part of the model.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "cloud-accounts-tenants-and-subscriptions",
+    slug: "set-up-the-first-subscriptions",
+    ticket: {
+      id: "REQ-3003",
+      title: "Set Up the First Subscriptions",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "We are starting in the cloud. How many subscriptions should we have, and how do we stop one person owning everything? Please settle the layout and the first-day security steps so I can approve them before anyone builds anything.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the proposed layout and the role assignment listing.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Starting in the cloud\n\nHi,\nWe already use Microsoft 365 for email. Next month we want to run the company website and a stock-control app on Azure, and developers will build a new version of both. I want production kept safe from developer mistakes, rules like approved regions applied once rather than by hand, and the first administrator account protected. Our finance team wants to see what each environment costs.\nThanks, Marcus",
+      },
+      {
+        id: "layout",
+        title: "Proposed layout from the first draft",
+        kind: "table",
+        body:
+          "Item | Detail\nTenant | The company's existing Microsoft Entra tenant (from Microsoft 365)\nSubscriptions | sub-everything (production and development together)\nDeveloper access | Contributor on sub-everything\nPolicy | Applied by hand on each resource",
+      },
+      {
+        id: "roles",
+        title: "Role assignments on the subscription",
+        kind: "log",
+        body:
+          "$ az role assignment list --scope \"/subscriptions/<subscription-id>\" --output table\n\nPrincipal              Role           Scope\n---------------------  -------------  -------------------------\nowner@example.com      Owner          /subscriptions/<id>\ndev-team               Contributor    /subscriptions/<id>\nex-contractor          Contributor    /subscriptions/<id>",
+      },
+    ],
+    parts: [
+      {
+        id: "tenant",
+        kind: "single",
+        lesson: 1,
+        prompt: "The company already uses Microsoft 365. What should the new Azure subscription do about the tenant?",
+        options: [
+          { id: "a", label: "Attach to the existing tenant, so staff sign in with the accounts they already have." },
+          { id: "b", label: "Create a new tenant for the Azure project, so it is kept separate." },
+          { id: "c", label: "Skip the tenant: a subscription does not need one." },
+          { id: "d", label: "Use one tenant per developer." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a company that already uses Microsoft 365 already has a tenant, and its Azure subscription attaches to that same tenant. Creating a new tenant per project splits identities and adds admin work.",
+      },
+      {
+        id: "terms",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match each thing to where it lives in Azure.",
+        columns: ["Thing", "Lives in"],
+        rows: [
+          { id: "users", label: "The company's user accounts and groups", cells: [{ id: "users", column: "Lives in" }] },
+          { id: "vms", label: "A virtual machine and its bill", cells: [{ id: "vms", column: "Lives in" }] },
+          { id: "policy", label: "A rule applied to many subscriptions at once", cells: [{ id: "policy", column: "Lives in" }] },
+        ],
+        options: [
+          { id: "tenant", label: "The tenant (Microsoft Entra ID)" },
+          { id: "sub", label: "A subscription" },
+          { id: "mg", label: "A management group" },
+        ],
+        answer: { users: "tenant", vms: "sub", policy: "mg" },
+        explanation:
+          "Lessons 1 and 2: the tenant holds identities, a subscription holds resources and is the billing unit, and a management group sits above subscriptions so policy and role assignments flow down to all of them.",
+      },
+      {
+        id: "split",
+        kind: "single",
+        lesson: 4,
+        prompt: "Look at the proposed layout. What is the main problem with one subscription for production and development together?",
+        options: [
+          { id: "a", label: "A developer mistake or a compromised developer credential can reach production, and the cost of each environment cannot be separated." },
+          { id: "b", label: "Azure allows only one resource per subscription." },
+          { id: "c", label: "A subscription cannot be billed." },
+          { id: "d", label: "There is no problem: more subscriptions only add cost." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: separate subscriptions limit the blast radius, let developers have broad rights in development and read-only rights in production, and give each environment its own bill.",
+      },
+      {
+        id: "reasons",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which reasons does Marcus's note give for splitting environments into separate subscriptions? Choose all that apply.",
+        options: [
+          { id: "blast", label: "Keep production safe from developer mistakes (blast radius and access control)" },
+          { id: "cost", label: "See what each environment costs (cost tracking)" },
+          { id: "tenants", label: "Give every environment its own tenant" },
+          { id: "faster", label: "Make virtual machines run faster" },
+        ],
+        answer: ["blast", "cost"],
+        explanation:
+          "Lesson 4: the benefits of separate subscriptions are blast radius, access control, cost tracking, service limits and compliance. They do not need extra tenants and do not change how fast resources run.",
+      },
+      {
+        id: "hierarchy",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the Azure hierarchy in order, from the top down.",
+        items: [
+          { id: "resources", label: "Resources" },
+          { id: "mg", label: "Management groups" },
+          { id: "rg", label: "Resource groups" },
+          { id: "sub", label: "Subscriptions" },
+        ],
+        answer: ["mg", "sub", "rg", "resources"],
+        explanation:
+          "Lesson 2: management groups contain subscriptions, which contain resource groups, which contain resources. Settings are inherited downwards.",
+      },
+      {
+        id: "mg",
+        kind: "single",
+        lesson: 2,
+        prompt: "Marcus wants the approved-regions rule applied once, to production. What is the best design?",
+        options: [
+          { id: "a", label: "Put the production subscriptions in a management group such as mg-prod and assign the Azure Policy there, so every subscription below inherits it." },
+          { id: "b", label: "Assign the policy by hand on every resource." },
+          { id: "c", label: "Assign broad roles at the root management group so everyone can fix it." },
+          { id: "d", label: "Build a deep hierarchy of six levels to be safe." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a policy assigned to a management group flows down to every subscription beneath it. Keep the hierarchy as flat as the organisation allows, and avoid broad roles at the root.",
+      },
+      {
+        id: "secure",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Looking at the role listing and Marcus's request, which first-day steps are right? Choose all that apply.",
+        options: [
+          { id: "mfa", label: "Require MFA for every administrator, including the first one" },
+          { id: "breakglass", label: "Create at least two cloud-only emergency access accounts, protect them and monitor their use" },
+          { id: "contractor", label: "Remove the former contractor's Contributor role, since it should not still be assigned" },
+          { id: "daily", label: "Use the Global Administrator account for daily work, because it is the most convenient" },
+          { id: "personal", label: "Register the account to one person's personal email so there is a single owner" },
+        ],
+        answer: ["mfa", "breakglass", "contractor"],
+        explanation:
+          "Lesson 5: require MFA for every administrator, keep at least two emergency access accounts, and give day-to-day admins the narrowest role that fits. Using Global Administrator daily or registering the account to one personal email are the mistakes the lesson warns about, and the role assignment list is how you spot leftover access.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "regions-and-availability-zones",
+    slug: "choose-a-region-for-a-new-app",
+    ticket: {
+      id: "REQ-3004",
+      title: "Choose a Region for a New App",
+      priority: "Normal",
+      from: "Olivia Grant, Head of E-commerce",
+      request:
+        "We are launching a shop for UK and Irish customers. Where should we host it, and what happens if a data centre goes down? Please recommend a region and a layout, and write down the trade-offs so I can take them to the board.",
+      requirements: [
+        "Customer data must stay in the UK or EU.",
+        "The shop must survive one data centre failing.",
+        "Low latency for UK customers.",
+        "Document the trade-offs.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Olivia's note",
+        kind: "email",
+        body:
+          "Subject: The new shop\n\nHi,\nAlmost all our customers are in the UK, with some in Ireland. Our legal adviser says customer data has to stay in the UK or the EU. The shop is a web app on virtual machines with a database, and product photos that rarely change. If one data centre fails on a sale day we cannot be offline. We could live with a few hours of downtime if a whole region were lost, but not with losing orders from the last few minutes.\nThanks, Olivia",
+      },
+      {
+        id: "regions",
+        title: "Candidate regions",
+        kind: "table",
+        body:
+          "Region | Short name | Location | Region pair\nUK South | uksouth | London | ukwest\nNorth Europe | northeurope | Ireland | westeurope\nWest Europe | westeurope | Netherlands | northeurope\nEast US | eastus | Virginia, United States | westus",
+      },
+      {
+        id: "draft",
+        title: "First draft layout",
+        kind: "log",
+        body:
+          "Region: eastus (the portal default, left unchanged)\nWeb tier: vm-web-1 and vm-web-2, both in zone 1\nDatabase: one server in zone 1\nProduct photos: served from storage in the same region\nRecovery: none planned",
+      },
+    ],
+    parts: [
+      {
+        id: "residency",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which candidate regions meet the rule that customer data stays in the UK or the EU? Choose all that apply.",
+        options: [
+          { id: "uksouth", label: "uksouth (London)" },
+          { id: "northeurope", label: "northeurope (Ireland)" },
+          { id: "westeurope", label: "westeurope (Netherlands)" },
+          { id: "eastus", label: "eastus (Virginia, United States)" },
+        ],
+        answer: ["uksouth", "northeurope", "westeurope"],
+        explanation:
+          "Lesson 4: data residency means keeping data in a stated place, and you read the requirement exactly. London, Ireland and the Netherlands are in the UK or EU. Virginia is not, so eastus is out however convenient the default is.",
+      },
+      {
+        id: "default",
+        kind: "single",
+        lesson: 1,
+        prompt: "The first draft uses eastus because it was the portal default. What is wrong with that?",
+        options: [
+          { id: "a", label: "The default was never checked against the requirements. Choose the region on purpose, because a deployed resource stays where it is created." },
+          { id: "b", label: "Nothing. The portal always picks the best region for the customer." },
+          { id: "c", label: "Regions cannot be chosen in the portal, only in the CLI." },
+          { id: "d", label: "Every region has exactly the same services, so it does not matter." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1 and lesson 4: a common mistake is leaving the default region unchecked. A regional resource lives in one region, and moving it later usually means rebuilding it, so pick early.",
+      },
+      {
+        id: "factors",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which factors should decide the primary region for this shop? Choose all that apply.",
+        options: [
+          { id: "latency", label: "Latency: distance to the UK customers" },
+          { id: "law", label: "Law: where the data is allowed to live" },
+          { id: "cost", label: "Cost: prices differ by region, and moving data between regions is charged" },
+          { id: "services", label: "Service availability: the VM sizes and services needed must exist there" },
+          { id: "alpha", label: "Which region name comes first in the alphabet" },
+        ],
+        answer: ["latency", "law", "cost", "services"],
+        explanation:
+          "Lesson 4: choosing a region is a trade-off between closeness to users, cost, services offered and where the law lets data live. The alphabet plays no part.",
+      },
+      {
+        id: "primary",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which region is the best primary choice for mostly UK customers whose data must stay in the UK or EU?",
+        options: [
+          { id: "uksouth", label: "uksouth (London)" },
+          { id: "eastus", label: "eastus (Virginia)" },
+          { id: "northeurope", label: "northeurope (Ireland)" },
+          { id: "westeurope", label: "westeurope (Netherlands)" },
+        ],
+        answer: "uksouth",
+        explanation:
+          "Lesson 4: the same case study picks uksouth for the lowest latency to UK users while meeting the residency rule. The EU regions also meet the rule, but they are further from most customers. Confirm prices and that the VM sizes you need exist there before you commit.",
+      },
+      {
+        id: "zones",
+        kind: "single",
+        lesson: 2,
+        prompt: "The draft puts both web servers in zone 1. What is the right fix to survive one data centre failing?",
+        options: [
+          { id: "a", label: "Put one web server in zone 1 and one in zone 2, behind a load balancer, and make the database survive a zone failure too." },
+          { id: "b", label: "Keep both in zone 1 and add a third server there." },
+          { id: "c", label: "Rely on the region pair to cover a zone failure." },
+          { id: "d", label: "Move the web servers to a CDN edge location." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: two copies in the same zone is not high availability. Spread the copies over different zones behind a load balancer, and remember the data layer must survive a zone failure as well.",
+      },
+      {
+        id: "outage",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Zone 1 loses power on a sale day, with the corrected layout in place. Which statements are true? Choose all that apply.",
+        options: [
+          { id: "traffic", label: "Traffic goes to the web server in zone 2 through the load balancer." },
+          { id: "region", label: "The region and the zone 2 data centre keep running, because zones are separate buildings with their own power, cooling and networking." },
+          { id: "data", label: "The database must also have a copy outside zone 1, or the shop still goes down." },
+          { id: "deleted", label: "Zone redundancy would also bring back data a staff member deleted by mistake." },
+        ],
+        answer: ["traffic", "region", "data"],
+        explanation:
+          "Lesson 2: zones are physically separate with their own power, cooling and networking, so the other zone keeps serving. Zones do not protect against deleted data or a bad deployment, which is why that last statement is wrong.",
+      },
+      {
+        id: "dr",
+        kind: "single",
+        lesson: 3,
+        prompt: "Olivia can accept hours of downtime if a whole region is lost. Which statement about disaster recovery is right?",
+        options: [
+          { id: "a", label: "Zones are inside one region, so recovering from losing a region needs a copy in a second region, such as the paired region ukwest." },
+          { id: "b", label: "Zones already cover a whole-region outage, so no second region is needed." },
+          { id: "c", label: "The paired region is used automatically, so nothing needs configuring." },
+          { id: "d", label: "A recovery plan only needs testing after a real disaster." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: treating zone redundancy as disaster recovery is a common mistake. The pair has some built-in benefits, but you still choose and configure what is copied, and you must test the failover.",
+      },
+      {
+        id: "objectives",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each of Olivia's needs to the recovery objective that measures it.",
+        columns: ["Need", "Objective"],
+        rows: [
+          { id: "downtime", label: "A few hours of downtime is acceptable", cells: [{ id: "downtime", column: "Objective" }] },
+          { id: "orders", label: "Orders from the last few minutes must not be lost", cells: [{ id: "orders", column: "Objective" }] },
+        ],
+        options: [
+          { id: "rto", label: "RTO (recovery time objective)" },
+          { id: "rpo", label: "RPO (recovery point objective)" },
+        ],
+        answer: { downtime: "rto", orders: "rpo" },
+        explanation:
+          "Lesson 3: the RTO is how long you can be down, and the RPO is how much recent data you can lose, measured in time. The plan should match this business need, because a second region costs more.",
+      },
+      {
+        id: "cdn",
+        kind: "table",
+        lesson: 5,
+        prompt: "The shop will use a content delivery network. For each kind of content, decide whether the edge should cache it.",
+        columns: ["Content", "At the edge"],
+        rows: [
+          { id: "photos", label: "Product photos that rarely change", cells: [{ id: "photos", column: "At the edge" }] },
+          { id: "basket", label: "A customer's basket and account page", cells: [{ id: "basket", column: "At the edge" }] },
+        ],
+        options: [
+          { id: "cache", label: "Cache it" },
+          { id: "nocache", label: "Do not cache it" },
+        ],
+        answer: { photos: "cache", basket: "nocache" },
+        explanation:
+          "Lesson 5: caching suits static content such as images. Pages with personal data should not be cached, or one customer could see another's content. A CDN also does not replace regions and zones, because it holds no second copy of the application.",
+      },
+      {
+        id: "policy",
+        kind: "single",
+        lesson: 4,
+        prompt: "How can the company stop someone creating resources in a region that breaks the residency rule?",
+        options: [
+          { id: "a", label: "Assign the built-in Azure Policy \"Allowed locations\", listing only the approved regions." },
+          { id: "b", label: "Ask everyone to remember the rule." },
+          { id: "c", label: "Rename the resource groups after the region." },
+          { id: "d", label: "Delete the eastus region from the subscription." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: companies enforce their region choice with policy, and the built-in Allowed locations policy blocks resources in other regions.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "networking-and-linux-essentials-for-cloud",
+    slug: "connect-to-a-new-server",
+    ticket: {
+      id: "INC-3005",
+      title: "Connect to a New Server",
+      priority: "Normal",
+      from: "Jamal Okafor, Developer",
+      request:
+        "I created a server in the cloud but I cannot get on it. I have an IP address and nothing else. What do I do? Please work out the address, port and tool I need, and tell me how to connect.",
+      requirements: [
+        "Explain public and private addresses.",
+        "Pick SSH or RDP correctly.",
+        "Name the port the firewall must allow.",
+        "Give a working connection example.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Jamal's message",
+        kind: "email",
+        body:
+          "Subject: Cannot get on my new server\n\nHi,\nI built vm-web-1 in the portal this morning from the Ubuntu image. The portal shows me an address, 10.0.1.4, so I tried to connect to that from my home laptop and it just times out. I also tried remote desktop and it would not open. I am working from home, so I am not on the office network.\nThanks, Jamal",
+      },
+      {
+        id: "show",
+        title: "Output of az vm show for vm-web-1",
+        kind: "log",
+        body:
+          '{\n  "name": "vm-web-1",\n  "location": "uksouth",\n  "osProfile": { "adminUsername": "azureuser", "linuxConfiguration": { "disablePasswordAuthentication": true } },\n  "storageProfile": { "imageReference": { "offer": "UbuntuServer" } },\n  "privateIps": "10.0.1.4",\n  "publicIps": "203.0.113.25"\n}',
+      },
+      {
+        id: "nsg",
+        title: "Network security group rules for vm-web-1",
+        kind: "table",
+        body:
+          "Priority | Name | Port | Source | Action\n100 | allow-https | 443 | Any | Allow\n65000 | AllowVnetInBound | Any | Virtual network | Allow\n65500 | DenyAllInBound | Any | Any | Deny",
+      },
+      {
+        id: "office",
+        title: "Jamal's home address",
+        kind: "note",
+        body: "Jamal's home connection has the fixed public address 198.51.100.7. (A documentation address, used here as an example.)",
+      },
+    ],
+    parts: [
+      {
+        id: "address",
+        kind: "single",
+        lesson: 1,
+        prompt: "Jamal tried 10.0.1.4 from his laptop at home. Why does it time out, and which address should he use?",
+        options: [
+          { id: "a", label: "10.0.1.4 is a private address that only works inside the virtual network. From home he needs the public address, 203.0.113.25." },
+          { id: "b", label: "10.0.1.4 is a public address, but the server is switched off." },
+          { id: "c", label: "10.0.1.4 is correct; he only needs a faster internet connection." },
+          { id: "d", label: "He should use 0.0.0.0, which reaches any server." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: 10.0.0.0/8 is a private range, so 10.0.1.4 is only reachable from inside the network. A public address, or a managed route such as Azure Bastion, is needed from outside.",
+      },
+      {
+        id: "private-ranges",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which of these addresses are private? Choose all that apply.",
+        options: [
+          { id: "ten", label: "10.0.1.4" },
+          { id: "oneseven", label: "172.16.5.20" },
+          { id: "onenine", label: "192.168.1.10" },
+          { id: "pub", label: "203.0.113.25" },
+        ],
+        answer: ["ten", "oneseven", "onenine"],
+        explanation:
+          "Lesson 1: the private ranges are 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16. The server's public address is the one outside all three.",
+      },
+      {
+        id: "tool",
+        kind: "single",
+        lesson: 3,
+        prompt: "The server was built from the Ubuntu image. Which tool should Jamal use to log on?",
+        options: [
+          { id: "ssh", label: "SSH, for an encrypted command-line session on a Linux server" },
+          { id: "rdp", label: "RDP, for a graphical desktop" },
+          { id: "dns", label: "DNS, which logs you on by name" },
+          { id: "either", label: "Either one, they are the same on any server" },
+        ],
+        answer: "ssh",
+        explanation:
+          "Lesson 3: a Linux server is reached with SSH and a Windows server with RDP. Using RDP is why his second attempt would not open.",
+      },
+      {
+        id: "port",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which TCP port must the cloud firewall allow for that tool?",
+        options: [
+          { id: "22", label: "22" },
+          { id: "3389", label: "3389" },
+          { id: "443", label: "443" },
+          { id: "53", label: "53" },
+        ],
+        answer: "22",
+        explanation:
+          "Lesson 3: SSH uses TCP port 22 and RDP uses 3389. Port 443 (HTTPS) is already allowed in the rules, which is why the website might work while SSH does not.",
+      },
+      {
+        id: "rule",
+        kind: "single",
+        lesson: 1,
+        prompt: "Jamal's rules have no allow for port 22, so the default deny blocks it. Which new rule is best?",
+        options: [
+          { id: "a", label: "Allow TCP 22 from 198.51.100.7/32, his address only" },
+          { id: "b", label: "Allow TCP 22 from 0.0.0.0/0, the whole internet" },
+          { id: "c", label: "Allow all ports from Any, to be safe" },
+          { id: "d", label: "Allow TCP 3389 from 198.51.100.7/32" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1 and lesson 3: open the port that is needed, to the one address that needs it. Opening 22 to 0.0.0.0/0 invites constant automated attacks, and 3389 is the wrong port for SSH. A /32 is exactly one address.",
+      },
+      {
+        id: "dns",
+        kind: "single",
+        lesson: 2,
+        prompt: "Later the team adds an A record, www.example.com, pointing at 203.0.113.25. What does that record do?",
+        options: [
+          { id: "a", label: "It maps the name to that IPv4 address, so people can use the name instead of the number." },
+          { id: "b", label: "It makes the name an alias of another name." },
+          { id: "c", label: "It says where email for the domain goes." },
+          { id: "d", label: "It opens port 22 on the server." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: an A record maps a name to an IPv4 address. A CNAME is the alias and an MX record is for mail. A DNS record never changes firewall rules.",
+      },
+      {
+        id: "json",
+        kind: "single",
+        lesson: 5,
+        prompt: "In the az vm show output, which value is the user name Jamal logs on as?",
+        options: [
+          { id: "a", label: "azureuser, the adminUsername inside osProfile" },
+          { id: "b", label: "vm-web-1, the name of the server" },
+          { id: "c", label: "uksouth, the location" },
+          { id: "d", label: "UbuntuServer, the offer" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: values sit inside objects, so you read osProfile and then adminUsername. Lesson 3 adds that the user name depends on the image, and the wrong one is a common cause of a refused login.",
+      },
+      {
+        id: "command",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which command is the correct connection example to put in the guide? Jamal has a key at ~/.ssh/cloud-lab.",
+        options: [
+          { id: "a", label: "ssh -i ~/.ssh/cloud-lab azureuser@203.0.113.25" },
+          { id: "b", label: "ssh -i ~/.ssh/cloud-lab azureuser@10.0.1.4" },
+          { id: "c", label: "mstsc /v:203.0.113.25" },
+          { id: "d", label: "ssh azureuser@198.51.100.7" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: the private key stays with Jamal, the user name comes from the image, and the address must be the public one. The private address and RDP's mstsc do not fit, and 198.51.100.7 is Jamal's own address, not the server's.",
+      },
+      {
+        id: "test",
+        kind: "single",
+        lesson: 3,
+        prompt: "After the new rule, Jamal runs Test-NetConnection -ComputerName 203.0.113.25 -Port 22 and sees TcpTestSucceeded: False. What should he check next?",
+        options: [
+          { id: "a", label: "The firewall rule, the server's public address and whether the server is running" },
+          { id: "b", label: "His SSH key and user name" },
+          { id: "c", label: "The JSON formatting of the output" },
+          { id: "d", label: "Nothing; False means the connection worked" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: False means the port does not answer at all, so look at the firewall (in the cloud group and on the server), the address and whether the server is running. Only when it is True do the user name and key come into play.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps of the connection guide in a sensible order.",
+        items: [
+          { id: "login", label: "Connect with ssh -i, the key, the user name and the public address" },
+          { id: "os", label: "Check the operating system to choose SSH or RDP" },
+          { id: "port", label: "Test that the port answers" },
+          { id: "addr", label: "Find the server's public address" },
+          { id: "rule", label: "Allow the port in the cloud firewall from his address only" },
+        ],
+        answer: ["os", "addr", "rule", "port", "login"],
+        explanation:
+          "Lesson 3: the first thing to check is the operating system, which gives the tool and the port. Then find the address, open that port narrowly, test it, and only then log on.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "cloud-pricing-and-billing-basics",
+    slug: "estimate-the-monthly-cost",
+    ticket: {
+      id: "REQ-3008",
+      title: "Estimate the Monthly Cost",
+      priority: "Normal",
+      from: "Tom Fischer, Project Manager",
+      request:
+        "Before I ask for budget: roughly what will this web app cost per month, and what could make that number go up? Please work out what the estimate must include, what to assume, and what the risks are.",
+      requirements: [
+        "Use the official pricing calculator.",
+        "Include compute, storage and bandwidth.",
+        "State your assumptions.",
+        "Name three cost risks.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Tom's message",
+        kind: "email",
+        body:
+          "Subject: Budget for the booking web app\n\nHi,\nThe team wants to host the booking web app in the cloud. It will run on one Linux server that is on all the time, with a database on its disk, nightly backups and a public address. We expect about 100 GB of downloads by visitors a month, though it could double after the launch. The team may drop the project after six months if it does not take off.\nThanks, Tom",
+      },
+      {
+        id: "design",
+        title: "Draft design from the developers",
+        kind: "table",
+        body:
+          "Part | Detail\nServer | 1 Linux virtual machine, 2 vCPUs, UK South\nOS disk and data disk | 128 GB SSD each\nBackup | Nightly, kept for 30 days\nPublic IP | 1 static address\nOutbound traffic | about 100 GB a month\nMonitoring | Basic metrics and logs",
+      },
+      {
+        id: "bill",
+        title: "Last month's bill for a similar test app (example figures)",
+        kind: "table",
+        body:
+          "Service | Share of the bill\nVirtual machines | 52%\nStorage (disks and backup) | 21%\nBandwidth (data out) | 9%\nPublic IP addresses | 5%\nLog storage | 13%",
+      },
+    ],
+    parts: [
+      {
+        id: "meters",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which parts of the draft design cost money and must appear in the estimate?",
+        options: [
+          { id: "vm", label: "The virtual machine's compute" },
+          { id: "disks", label: "The two disks" },
+          { id: "backup", label: "The nightly backup" },
+          { id: "ip", label: "The static public IP address" },
+          { id: "egress", label: "Outbound traffic to visitors" },
+          { id: "ingress", label: "Data that visitors upload to the app" },
+        ],
+        answer: ["vm", "disks", "backup", "ip", "egress"],
+        explanation:
+          "Lesson 1: a service has several meters, so the disks, backup, IP address and outbound traffic are billed separately from the VM. Data coming into the cloud is generally free.",
+      },
+      {
+        id: "hours",
+        kind: "single",
+        lesson: 4,
+        prompt: "The server runs all the time. How many hours a month should the estimate use for it?",
+        options: [
+          { id: "a", label: "About 730, the usual average month" },
+          { id: "b", label: "About 160, a working month" },
+          { id: "c", label: "About 24, one day" },
+          { id: "d", label: "Zero, because the free tier covers it" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: always-on estimates use about 730 hours a month. A free allowance only applies to listed services and sizes, so it cannot be assumed.",
+      },
+      {
+        id: "model",
+        kind: "single",
+        lesson: 2,
+        prompt: "The team may drop the project after six months. Which pricing option should the estimate start with?",
+        options: [
+          { id: "a", label: "Pay-as-you-go, because there is no commitment" },
+          { id: "b", label: "A three-year reservation, for the biggest discount" },
+          { id: "c", label: "Spot capacity, because it is the cheapest" },
+          { id: "d", label: "A free trial that renews each year" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a commitment is a bet, and you still pay if you stop using the resource. A new project that may be cancelled stays on pay-as-you-go. Spot can be evicted, which suits an interruptible batch job, not a booking site.",
+      },
+      {
+        id: "assumptions",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which of these belong in the written assumptions next to the estimate?",
+        options: [
+          { id: "region", label: "Region and operating system: UK South, Linux" },
+          { id: "size", label: "VM size and hours: 2 vCPUs, 730 hours a month" },
+          { id: "traffic", label: "Outbound traffic: about 100 GB a month" },
+          { id: "pay", label: "Pricing option: pay-as-you-go, no commitment" },
+          { id: "promise", label: "That the total is a guaranteed price" },
+        ],
+        answer: ["region", "size", "traffic", "pay"],
+        explanation:
+          "Lesson 4: the assumptions matter as much as the total, and the region, operating system, hours and traffic all change the price. The estimate is a forecast, never a promise.",
+      },
+      {
+        id: "table",
+        kind: "table",
+        lesson: 1,
+        prompt: "For each item in the design, pick the unit it is billed in.",
+        columns: ["Billed in"],
+        rows: [
+          { id: "vm", label: "Virtual machine compute", cells: [{ id: "vm-unit", column: "Billed in" }] },
+          { id: "disk", label: "Managed disks", cells: [{ id: "disk-unit", column: "Billed in" }] },
+          { id: "out", label: "Outbound traffic", cells: [{ id: "out-unit", column: "Billed in" }] },
+        ],
+        options: [
+          { id: "hours", label: "Hours the resource runs, at a rate set by its size" },
+          { id: "gbmonth", label: "Gigabytes provisioned per month" },
+          { id: "gbout", label: "Gigabytes sent out to the internet" },
+        ],
+        answer: { "vm-unit": "hours", "disk-unit": "gbmonth", "out-unit": "gbout" },
+        explanation:
+          "Lesson 1: compute is billed for the time a resource runs or is allocated, storage per gigabyte per month, and data transfer per gigabyte that leaves the cloud.",
+      },
+      {
+        id: "risks",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Tom asked what could make the bill rise. Which are real cost risks for this app?",
+        options: [
+          { id: "traffic", label: "Traffic doubles after the launch, so outbound data doubles" },
+          { id: "left", label: "A test server or disk is left running after the project ends" },
+          { id: "logs", label: "Log storage keeps growing with no limit" },
+          { id: "dealloc", label: "Deallocating the server when it is not needed" },
+          { id: "tags", label: "Resources with no owner tag, so nobody notices the charge" },
+        ],
+        answer: ["traffic", "left", "logs", "tags"],
+        explanation:
+          "Lessons 1, 3 and 5: growth in traffic, forgotten resources, unlimited logs and untagged resources all push the bill up unseen. Deallocating a VM that is not in use stops its compute charge, so it lowers cost.",
+      },
+      {
+        id: "first-look",
+        kind: "single",
+        lesson: 5,
+        prompt: "In the example bill, one line is far bigger than the rest. What is the best first step in Cost analysis?",
+        options: [
+          { id: "a", label: "Group by service to see the big items, then by resource group or tag to find the owner" },
+          { id: "b", label: "Look only at the monthly total" },
+          { id: "c", label: "Delete the smallest line first" },
+          { id: "d", label: "Wait for the next bill" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: group by service first, then by resource group or tag to see who owns it. Daily costs show the day something changed, and a total on its own hides the trend.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps of building and sharing the estimate in a sensible order.",
+        items: [
+          { id: "share", label: "Save the estimate and share it with the assumptions" },
+          { id: "compare", label: "Compare options, changing one thing at a time" },
+          { id: "list", label: "List every part of the design: compute, disks, backup, IP, traffic" },
+          { id: "enter", label: "Enter each part in the pricing calculator with honest usage" },
+          { id: "alert", label: "Suggest a budget alert for the real deployment" },
+        ],
+        answer: ["list", "enter", "compare", "share", "alert"],
+        explanation:
+          "Lessons 3 to 5: start from the full design, enter honest usage, change one thing at a time to compare, then share the estimate with its assumptions. A budget alert catches a surprise early once the app is live.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "microsoft-entra-id-tenants-users-and-groups",
+    slug: "onboard-the-new-starters",
+    ticket: {
+      id: "REQ-3010",
+      title: "Onboard the New Starters",
+      priority: "Normal",
+      from: "Grace Liu, HR Coordinator",
+      request:
+        "Five people start Monday and a contractor joins for a month. They need accounts and the right access to Finance apps. Work through the evidence and settle how you will set them up in Microsoft Entra ID.",
+      requirements: [
+        "Create five users.",
+        "Add them to the Finance group.",
+        "Invite the contractor as a guest.",
+        "Assign licenses.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Grace's message",
+        kind: "email",
+        body:
+          "Subject: Monday starters\n\nHi,\nFive people join Finance on Monday: Ana Silva, Ben Okoye, Chen Wei, Dara Cole and Eli Park. Sam Reyes from Fabrikam is a contractor for one month and only needs the Finance reporting app. Our domain is contoso.com. Everyone is based in the UK except Sam. Please make sure they can sign in and open Microsoft 365 on day one.\nThanks, Grace",
+      },
+      {
+        id: "tenant",
+        title: "Tenant details (example data)",
+        kind: "table",
+        body:
+          "Item | Value\nTenant initial domain | contoso.onmicrosoft.com\nVerified custom domain | contoso.com\nGroup | SG-Finance-Users (assigned membership, no owner)\nMicrosoft 365 licenses | 20 seats, 18 assigned\nEntra ID plan | P1",
+      },
+      {
+        id: "note",
+        title: "Your own notes",
+        kind: "note",
+        body:
+          "Check which tenant the CLI is signed in to before creating anything.\nSam has no account here: invite, do not create.\nSam's work ends in one month.",
+      },
+    ],
+    parts: [
+      {
+        id: "what-is-entra",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Before you start, which statements about Microsoft Entra ID are correct?",
+        options: [
+          { id: "tenant", label: "A tenant is one dedicated instance of Entra ID, identified by a tenant ID" },
+          { id: "rename", label: "It was called Azure Active Directory until it was renamed in 2023" },
+          { id: "roles", label: "Entra roles control the directory; Azure roles control Azure resources" },
+          { id: "gpo", label: "It has domain controllers and Group Policy like Windows Active Directory" },
+          { id: "same", label: "A Global Administrator automatically manages every Azure subscription resource" },
+        ],
+        answer: ["tenant", "rename", "roles"],
+        explanation:
+          "Lesson 1: Entra ID is a cloud identity service, not Active Directory moved to the cloud, and its roles are separate from Azure RBAC roles.",
+      },
+      {
+        id: "right-tenant",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which command shows the tenant and account the Azure CLI is signed in to?",
+        options: [
+          { id: "a", label: "az account show --query \"{tenant:tenantId, user:user.name}\" --output table" },
+          { id: "b", label: "az ad user list" },
+          { id: "c", label: "az group list" },
+          { id: "d", label: "az ad group create" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: confirm the tenant before creating or deleting identities, because administrators who work with several customers mix them up.",
+      },
+      {
+        id: "upn",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which user principal name is right for Ana Silva, using the verified domain?",
+        options: [
+          { id: "a", label: "ana.silva@contoso.com" },
+          { id: "b", label: "ana.silva@contoso.co" },
+          { id: "c", label: "ana silva" },
+          { id: "d", label: "ana.silva@fabrikam.example" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the UPN looks like an email address. A wrong domain is a common mistake and leaves the user unable to sign in.",
+      },
+      {
+        id: "user-properties",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which things should be set or done when you create each of the five users?",
+        options: [
+          { id: "usage", label: "Set usage location to United Kingdom so a license can be assigned" },
+          { id: "dept", label: "Fill in the department as Finance" },
+          { id: "temp", label: "Use a temporary password and require a change at first sign-in" },
+          { id: "chat", label: "Send the password to each person by chat" },
+          { id: "admin", label: "Give each of them an Entra administrator role in case they need it" },
+        ],
+        answer: ["usage", "dept", "temp"],
+        explanation:
+          "Lesson 2: usage location is needed before licensing, a temporary password must be changed at first sign-in and never sent by chat, and most staff should hold no Entra role.",
+      },
+      {
+        id: "create-command",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps for creating one user and checking the result in order.",
+        items: [
+          { id: "show", label: "Find the user by UPN with az ad user show to confirm the object ID" },
+          { id: "tenant", label: "Confirm you are in the right tenant" },
+          { id: "create", label: "Run az ad user create with the display name, UPN and a temporary password" },
+        ],
+        answer: ["tenant", "create", "show"],
+        explanation:
+          "Lesson 2: check the tenant first, create the account with a forced password change, then look it up by UPN to confirm it.",
+      },
+      {
+        id: "group-type",
+        kind: "table",
+        lesson: 3,
+        prompt: "Decide how each group should be set up for this job.",
+        columns: ["Choice"],
+        rows: [
+          { id: "type", label: "Group type for access to Finance apps", cells: [{ id: "type-c", column: "Choice" }] },
+          { id: "membership", label: "Membership for these five starters, since department may be blank at first", cells: [{ id: "membership-c", column: "Choice" }] },
+          { id: "owner", label: "The group currently has no owner", cells: [{ id: "owner-c", column: "Choice" }] },
+        ],
+        options: [
+          { id: "sec", label: "Security group" },
+          { id: "assigned", label: "Assigned: add the people yourself" },
+          { id: "setowner", label: "Set an owner so the group is not abandoned" },
+          { id: "m365", label: "Microsoft 365 group" },
+          { id: "ignore", label: "Leave it, owners are optional" },
+        ],
+        answer: { "type-c": "sec", "membership-c": "assigned", "owner-c": "setowner" },
+        explanation:
+          "Lesson 3: a security group grants access to apps. A dynamic rule that depends on a blank property silently drops people, so assigned membership is safe here. Every group should have an owner.",
+      },
+      {
+        id: "group-commands",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which commands add a user to SG-Finance-Users and check who is in it?",
+        options: [
+          { id: "add", label: "az ad group member add --group \"SG-Finance-Users\" --member-id <user-object-id>" },
+          { id: "list", label: "az ad group member list --group \"SG-Finance-Users\" --query \"[].displayName\" --output table" },
+          { id: "create", label: "az ad group create --display-name \"SG-Finance-Users\" (to add a member to an existing group)" },
+          { id: "user", label: "az ad user create (to add a member to a group)" },
+        ],
+        answer: ["add", "list"],
+        explanation:
+          "Lesson 3: member add puts a user in the group and member list shows who is there. Creating a group again does not add anyone.",
+      },
+      {
+        id: "dynamic",
+        kind: "single",
+        lesson: 3,
+        prompt: "Priya later asks to make Finance membership automatic. Which is the correct dynamic rule and requirement?",
+        options: [
+          { id: "a", label: "user.department -eq \"Finance\", and it needs Entra ID P1" },
+          { id: "b", label: "user.department -eq \"Finance\", and it works on the Free tier" },
+          { id: "c", label: "user.location -eq \"Finance\", and it needs no license" },
+          { id: "d", label: "Dynamic groups cannot use user properties" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: dynamic user groups use rules on properties such as department and need Entra ID P1. People with a blank department would fall out of the group.",
+      },
+      {
+        id: "guest",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Sam Reyes is from another organization. Which actions are right?",
+        options: [
+          { id: "invite", label: "Invite Sam as a guest with New-MgInvitation, so Sam signs in with their own account" },
+          { id: "accept", label: "Expect Sam to accept the invitation email before anything works" },
+          { id: "limit", label: "Add Sam only to the group for the Finance reporting app" },
+          { id: "create", label: "Create a full member account with a contoso.com password for Sam" },
+          { id: "all", label: "Add Sam to every Finance group so access never blocks them" },
+        ],
+        answer: ["invite", "accept", "limit"],
+        explanation:
+          "Lesson 4: a guest uses their own organization's sign-in, must accept the invitation, and has no access until granted. Give only what the project needs.",
+      },
+      {
+        id: "guest-end",
+        kind: "single",
+        lesson: 4,
+        prompt: "Sam leaves after one month. What should you do now so access really ends?",
+        options: [
+          { id: "a", label: "Note the end date and set an expiry or review date, so the guest is removed when the work ends" },
+          { id: "b", label: "Nothing: guest accounts expire by themselves" },
+          { id: "c", label: "Wait for Sam to ask for removal" },
+          { id: "d", label: "Keep the guest, because deleting guests breaks Finance" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: guests that are forgotten last for years. An end date, or an access review on P2, brings the access to a close.",
+      },
+      {
+        id: "guest-upn",
+        kind: "single",
+        lesson: 4,
+        prompt: "In the directory, which user principal name marks Sam as an external guest?",
+        options: [
+          { id: "a", label: "sam_fabrikam.example#EXT#@contoso.onmicrosoft.com" },
+          { id: "b", label: "sam@contoso.com" },
+          { id: "c", label: "sam.reyes" },
+          { id: "d", label: "sam@contoso.onmicrosoft.com" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: guests have a UPN containing #EXT#, which marks them as external.",
+      },
+      {
+        id: "license-seats",
+        kind: "single",
+        lesson: 5,
+        prompt: "The tenant has 20 Microsoft 365 seats with 18 assigned. How many can you give out Monday?",
+        options: [
+          { id: "a", label: "2 seats, so you must free 3 or buy more before all five employees are licensed" },
+          { id: "b", label: "20 seats, because assigned seats are shared" },
+          { id: "c", label: "5 seats, because every license is unlimited" },
+          { id: "d", label: "0 seats, because licenses are only for guests" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: each assigned user uses one seat. Running out is a common mistake that stops the next starter from working, and the leaver's old license should be removed to free a seat.",
+      },
+      {
+        id: "license-method",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which are good ways to license the five starters?",
+        options: [
+          { id: "group", label: "Assign the license to the Finance group (group-based licensing, which needs P1)" },
+          { id: "check", label: "Check the group's licensing page for errors such as a missing usage location or no free seats" },
+          { id: "usage", label: "Set usage location first" },
+          { id: "skip", label: "Skip licenses, since an account is enough to open Microsoft 365" },
+        ],
+        answer: ["group", "check", "usage"],
+        explanation:
+          "Lesson 5: licenses unlock the apps, not the account. Group-based licensing saves manual work, and removing someone from the group frees their seat.",
+      },
+      {
+        id: "domain-verify",
+        kind: "order",
+        lesson: 5,
+        prompt: "If contoso.com were not yet verified, put the steps for adding it in order.",
+        items: [
+          { id: "verify", label: "Select Verify once the DNS change has spread" },
+          { id: "txt", label: "Create the TXT record at the DNS host with the name and value Entra shows" },
+          { id: "add", label: "Add contoso.com under Custom domain names" },
+          { id: "upn", label: "Change user UPNs to the new domain and tell the users" },
+        ],
+        answer: ["add", "txt", "verify", "upn"],
+        explanation:
+          "Lesson 5: prove ownership with a TXT record, wait for DNS, verify, and only then move UPNs to the domain. Deleting the record later can break the verified status.",
+      },
+      {
+        id: "record",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which lines belong in the short record of access granted that Grace asked for?",
+        options: [
+          { id: "users", label: "Five named members in contoso.com, department Finance, usage location United Kingdom" },
+          { id: "grp", label: "Membership of SG-Finance-Users, which now has an owner" },
+          { id: "guest", label: "Sam Reyes as a guest with only the Finance reporting app, end date one month away" },
+          { id: "pw", label: "Each person's temporary password" },
+          { id: "lic", label: "Licenses assigned through the group, with seats checked" },
+        ],
+        answer: ["users", "grp", "guest", "lic"],
+        explanation:
+          "Lessons 2 to 5: the record shows who has what and until when. Passwords are never written down or sent in plain text.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "aws-iam-users-roles-and-policies",
+    slug: "lock-down-the-aws-root-account",
+    ticket: {
+      id: "INC-3012",
+      title: "Lock Down the AWS Account",
+      priority: "High",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "Developers are using the root login on our AWS account. Work through the evidence and settle how to secure root and replace daily use with least-privilege access.",
+      requirements: [
+        "Enable MFA on root.",
+        "Stop using root for daily work.",
+        "Create a role for developers.",
+        "Explain the policy you wrote.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Nina's message",
+        kind: "email",
+        body:
+          "Subject: Root login in use\n\nThe sign-in log shows the root user signing in most days, and a root access key was created last year. Developers need to look at storage and servers in the example account (111122223333) but must not change or delete anything. Production access is wanted for a contractor from another account (999988887777) for a few hours at a time. Please fix it today and write down how staff should sign in.\nThanks, Nina",
+      },
+      {
+        id: "summary",
+        title: "Account findings (example data)",
+        kind: "table",
+        body:
+          "Check | Result\nRoot MFA enabled | No\nRoot access keys | 1 active\nRoot sign-ins last 30 days | 22\nIAM users | ana.silva, ben.okoye (policies attached to each user)\nGroups | none",
+      },
+      {
+        id: "draft-policy",
+        title: "Draft developer policy (example)",
+        kind: "log",
+        body:
+          "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"s3:Get*\", \"s3:List*\", \"ec2:Describe*\"],\n      \"Resource\": \"*\"\n    }\n  ]\n}",
+      },
+      {
+        id: "note",
+        title: "Your own notes",
+        kind: "note",
+        body:
+          "Group to create: Developers.\nRole for the contractor: ContractorReadOnlyRole.\nAccount IDs are examples only.\nNo secrets or keys go in the procedure.",
+      },
+    ],
+    parts: [
+      {
+        id: "root-facts",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which statements about the root user are correct?",
+        options: [
+          { id: "all", label: "It has complete access to the account, and IAM policies cannot limit it" },
+          { id: "few", label: "It should be used only for the few tasks that need it, such as changing account settings" },
+          { id: "mfa", label: "It should have a strong unique password and multi-factor authentication" },
+          { id: "keys", label: "It should be given access keys so scripts can run as root" },
+          { id: "policy", label: "A deny policy attached to a group can stop it" },
+        ],
+        answer: ["all", "few", "mfa"],
+        explanation:
+          "Lesson 1: root is unrestricted, so keep it for rare tasks and protect it with MFA. Do not create access keys for it.",
+      },
+      {
+        id: "root-order",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the steps for securing the root user in the safest order.",
+        items: [
+          { id: "stop", label: "Tell developers to stop signing in as root" },
+          { id: "keys", label: "Delete the root access key" },
+          { id: "mfa", label: "Sign in as root once and turn on MFA" },
+          { id: "check", label: "Check the account summary shows root MFA enabled" },
+        ],
+        answer: ["mfa", "check", "keys", "stop"],
+        explanation:
+          "Lesson 1: protect root with MFA first and confirm it, remove its access keys, then move everyone to everyday identities.",
+      },
+      {
+        id: "check-mfa",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which command checks whether root has MFA enabled?",
+        options: [
+          { id: "a", label: "aws iam get-account-summary --query \"SummaryMap.AccountMFAEnabled\"" },
+          { id: "b", label: "aws sts get-caller-identity" },
+          { id: "c", label: "aws iam list-users" },
+          { id: "d", label: "aws iam create-user --user-name root" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the account summary reports AccountMFAEnabled. get-caller-identity only says who you are signed in as.",
+      },
+      {
+        id: "root-email",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which email address should be the root sign-in address?",
+        options: [
+          { id: "a", label: "A shared mailbox the company controls" },
+          { id: "b", label: "The personal email of the developer who opened the account" },
+          { id: "c", label: "Any address, since MFA protects it" },
+          { id: "d", label: "No address is needed for root" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: use a shared mailbox you control so a leaver does not take the account with them.",
+      },
+      {
+        id: "group-not-user",
+        kind: "single",
+        lesson: 1,
+        prompt: "Policies are attached to each IAM user. What is the better arrangement?",
+        options: [
+          { id: "a", label: "Put the users in a Developers group and attach the policy to the group" },
+          { id: "b", label: "Share one IAM user between all developers" },
+          { id: "c", label: "Put the Developers group inside an Admins group" },
+          { id: "d", label: "Attach AdministratorAccess to every user" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: attach permissions to groups. A group cannot contain another group, and a shared user means no action can be traced to a person.",
+      },
+      {
+        id: "policy-elements",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each part of the draft policy to the element that holds it.",
+        columns: ["Element"],
+        rows: [
+          { id: "r1", label: "Allow", cells: [{ id: "r1-c", column: "Element" }] },
+          { id: "r2", label: "s3:Get*, s3:List*, ec2:Describe*", cells: [{ id: "r2-c", column: "Element" }] },
+          { id: "r3", label: "2012-10-17", cells: [{ id: "r3-c", column: "Element" }] },
+        ],
+        options: [
+          { id: "effect", label: "Effect" },
+          { id: "action", label: "Action" },
+          { id: "version", label: "Version" },
+          { id: "resource", label: "Resource" },
+          { id: "principal", label: "Principal" },
+        ],
+        answer: { "r1-c": "effect", "r2-c": "action", "r3-c": "version" },
+        explanation:
+          "Lesson 2: Effect is Allow or Deny, Action lists the API operations, and Version is the policy language version.",
+      },
+      {
+        id: "draft-does",
+        kind: "multi",
+        lesson: 2,
+        prompt: "What does the draft developer policy let a member do, once attached to a group?",
+        options: [
+          { id: "get", label: "Read objects and list buckets in S3" },
+          { id: "desc", label: "Describe EC2 instances" },
+          { id: "del", label: "Delete objects in S3" },
+          { id: "stop", label: "Stop or terminate EC2 instances" },
+        ],
+        answer: ["get", "desc"],
+        explanation:
+          "Lesson 2: everything is denied by default, so only the wildcard Get, List and Describe actions are allowed. Nothing changes or deletes.",
+      },
+      {
+        id: "bad-policy",
+        kind: "single",
+        lesson: 2,
+        prompt: "A colleague suggests \"Action\": \"*\" and \"Resource\": \"*\" so it works first time. What is wrong with that?",
+        options: [
+          { id: "a", label: "It is full administrator access, far beyond what developers need" },
+          { id: "b", label: "It is not valid JSON" },
+          { id: "c", label: "It only works for the root user" },
+          { id: "d", label: "It cannot be attached to a group" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: that combination grants everything. Write the narrowest actions that do the job.",
+      },
+      {
+        id: "policy-kind",
+        kind: "single",
+        lesson: 2,
+        prompt: "The draft will be written once and attached to the Developers group, and reused later. Which kind of policy is it?",
+        options: [
+          { id: "a", label: "A customer managed policy" },
+          { id: "b", label: "An AWS managed policy" },
+          { id: "c", label: "An inline policy on one user" },
+          { id: "d", label: "A resource-based policy" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a policy you write and reuse is customer managed. AWS managed policies are written by AWS, and inline ones live inside one identity.",
+      },
+      {
+        id: "create-attach",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which pair of commands creates the policy from the file and attaches it to the group?",
+        options: [
+          { id: "a", label: "aws iam create-policy --policy-name DeveloperReadOnly --policy-document file://developer-readonly.json, then aws iam attach-group-policy --group-name Developers --policy-arn <policy-arn>" },
+          { id: "b", label: "aws iam create-group --group-name DeveloperReadOnly, then aws iam attach-user-policy" },
+          { id: "c", label: "aws sts assume-role --role-arn <arn>, then aws iam create-policy" },
+          { id: "d", label: "aws iam create-user --user-name Developers, then aws iam delete-policy" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: create-policy makes the document, and attach-group-policy gives it to every member of the group.",
+      },
+      {
+        id: "role-policies",
+        kind: "table",
+        lesson: 3,
+        prompt: "For the contractor's role, say which policy answers each question.",
+        columns: ["Policy"],
+        rows: [
+          { id: "q1", label: "Who may assume the role (the contractor's account)", cells: [{ id: "q1-c", column: "Policy" }] },
+          { id: "q2", label: "What the role can do once assumed", cells: [{ id: "q2-c", column: "Policy" }] },
+        ],
+        options: [
+          { id: "trust", label: "Trust policy" },
+          { id: "perm", label: "Permission policy" },
+          { id: "boundary", label: "Permission boundary" },
+          { id: "session", label: "Session policy" },
+        ],
+        answer: { "q1-c": "trust", "q2-c": "perm" },
+        explanation:
+          "Lesson 3: the trust policy says who may assume the role. The permission policies say what it can do.",
+      },
+      {
+        id: "role-why",
+        kind: "single",
+        lesson: 3,
+        prompt: "Why give the contractor a role instead of an IAM user with access keys?",
+        options: [
+          { id: "a", label: "Assuming a role gives temporary credentials that expire, so a leaked set stops working" },
+          { id: "b", label: "Roles have a permanent password that is easier to remember" },
+          { id: "c", label: "Roles cannot be limited in what they do" },
+          { id: "d", label: "Roles remove the need for a trust policy" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: STS issues short-lived credentials, which is safer than long-term keys.",
+      },
+      {
+        id: "assume-order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps for setting up and using the contractor role in order.",
+        items: [
+          { id: "assume", label: "The contractor assumes the role with aws sts assume-role" },
+          { id: "attach", label: "Attach the ReadOnlyAccess permission policy to the role" },
+          { id: "create", label: "Create the role with a trust policy for the contractor's account" },
+          { id: "who", label: "Confirm the identity with aws sts get-caller-identity" },
+        ],
+        answer: ["create", "attach", "assume", "who"],
+        explanation:
+          "Lesson 3: create the role with its trust policy, give it permissions, then assume it and check who you are.",
+      },
+      {
+        id: "trust-mistake",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which trust policy is the dangerous mistake for the contractor role?",
+        options: [
+          { id: "a", label: "A Principal of \"*\", so any account can assume the role" },
+          { id: "b", label: "A Principal naming only the contractor's account with sts:AssumeRole" },
+          { id: "c", label: "A role with a one-hour session" },
+          { id: "d", label: "A role with a permission policy attached" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a trust policy that lets any account assume the role is a common mistake. Name only who should be trusted.",
+      },
+      {
+        id: "deny-wins",
+        kind: "single",
+        lesson: 4,
+        prompt: "A developer's group policy allows s3:DeleteObject, but a security policy has an explicit deny on it. What happens when they try?",
+        options: [
+          { id: "a", label: "The request is refused, because an explicit deny always wins over any allow" },
+          { id: "b", label: "It succeeds, because the allow was written first" },
+          { id: "c", label: "It succeeds, because the group is more specific" },
+          { id: "d", label: "It succeeds if they add another allow" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: an explicit deny in any policy overrides every allow, so more allows will not fix it.",
+      },
+      {
+        id: "boundary",
+        kind: "single",
+        lesson: 4,
+        prompt: "A user has a policy allowing s3:* but a permission boundary allowing only s3:Get* and s3:List*. Which is true?",
+        options: [
+          { id: "a", label: "They can read and list but not delete, because only what both allow applies" },
+          { id: "b", label: "The boundary gives them extra permissions" },
+          { id: "c", label: "They can do everything in S3" },
+          { id: "d", label: "They can do nothing at all" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a boundary grants nothing. The identity gets only the permissions that both its policies and its boundary allow.",
+      },
+      {
+        id: "evaluation-order",
+        kind: "table",
+        lesson: 4,
+        prompt: "Say what outcome each situation gives.",
+        columns: ["Outcome"],
+        rows: [
+          { id: "s1", label: "No policy mentions the action", cells: [{ id: "s1-c", column: "Outcome" }] },
+          { id: "s2", label: "One policy allows it and another explicitly denies it", cells: [{ id: "s2-c", column: "Outcome" }] },
+          { id: "s3", label: "An identity policy allows it and nothing denies it", cells: [{ id: "s3-c", column: "Outcome" }] },
+        ],
+        options: [
+          { id: "implicit", label: "Refused (implicit deny)" },
+          { id: "explicit", label: "Refused (explicit deny)" },
+          { id: "allowed", label: "Allowed" },
+          { id: "partial", label: "Allowed only for the first hour" },
+        ],
+        answer: { "s1-c": "implicit", "s2-c": "explicit", "s3-c": "allowed" },
+        explanation:
+          "Lesson 4: every request starts as an implicit deny, an allow can override that, and an explicit deny beats every allow.",
+      },
+      {
+        id: "simulate",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which command tests whether ana.silva could delete an object, without changing anything?",
+        options: [
+          { id: "a", label: "aws iam simulate-principal-policy --policy-source-arn <user-arn> --action-names s3:DeleteObject --resource-arns <bucket-arn>/*" },
+          { id: "b", label: "aws s3 rm s3://example-bucket --recursive" },
+          { id: "c", label: "aws iam delete-user --user-name ana.silva" },
+          { id: "d", label: "aws iam attach-user-policy --user-name ana.silva --policy-arn <arn>" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: simulate-principal-policy tests a policy without risking real changes.",
+      },
+      {
+        id: "identity-center",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Why sign staff in through IAM Identity Center rather than creating an IAM user in every account?",
+        options: [
+          { id: "one", label: "One place manages access across all the accounts in the organization" },
+          { id: "temp", label: "People get temporary credentials through a role created for their permission set" },
+          { id: "leave", label: "Removing someone from the group removes their access everywhere" },
+          { id: "perm", label: "It gives every person permanent access keys" },
+          { id: "noadmin", label: "It means nobody needs a permission set" },
+        ],
+        answer: ["one", "temp", "leave"],
+        explanation:
+          "Lesson 5: Identity Center works with AWS Organizations, issues temporary credentials and makes leavers easy to close out.",
+      },
+      {
+        id: "permission-sets",
+        kind: "table",
+        lesson: 5,
+        prompt: "Choose the permission set to assign for each case.",
+        columns: ["Permission set"],
+        rows: [
+          { id: "p1", label: "Developers in the production account (look only)", cells: [{ id: "p1-c", column: "Permission set" }] },
+          { id: "p2", label: "Developers in the development account (build and test)", cells: [{ id: "p2-c", column: "Permission set" }] },
+        ],
+        options: [
+          { id: "ro", label: "Read-only" },
+          { id: "pu", label: "Power user" },
+          { id: "admin", label: "Administrator for everyone" },
+          { id: "none", label: "No permission set, use a shared IAM user" },
+        ],
+        answer: { "p1-c": "ro", "p2-c": "pu" },
+        explanation:
+          "Lesson 5: assign a user or group to an account with a permission set, matching the access to the account. Do not give everyone an administrator set.",
+      },
+      {
+        id: "sign-in-cli",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps a developer follows to use the command line through single sign-on in order.",
+        items: [
+          { id: "check", label: "Run aws sts get-caller-identity --profile dev-readonly" },
+          { id: "login", label: "Run aws sso login --profile dev-readonly" },
+          { id: "config", label: "Run aws configure sso" },
+        ],
+        answer: ["config", "login", "check"],
+        explanation:
+          "Lesson 5: set up the profile once, sign in, then confirm who you are.",
+      },
+      {
+        id: "procedure",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which lines belong in the short sign-in procedure Nina asked for?",
+        options: [
+          { id: "where", label: "Where to sign in: the AWS access portal" },
+          { id: "mfa", label: "Which MFA to use and who to ask when locked out" },
+          { id: "groups", label: "Who is in each group and why" },
+          { id: "breakglass", label: "How the break-glass sign-in is kept safe for when the identity provider is down" },
+          { id: "pw", label: "The root password and access keys" },
+        ],
+        answer: ["where", "mfa", "groups", "breakglass"],
+        explanation:
+          "Lesson 5: record where, how and who. Passwords and keys never belong in a procedure.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "multi-factor-authentication-and-conditional-access",
+    slug: "require-mfa-for-admins",
+    ticket: {
+      id: "CHG-3013",
+      title: "Require MFA for Administrators",
+      priority: "High",
+      from: "Hannah Brooks, Operations Director",
+      request:
+        "After the phishing attempt last week, I want every admin on MFA by Friday. What is the safest way to do that? Please design the policy, the emergency access plan and the rollout, and tell me what could go wrong.",
+      requirements: [
+        "Target administrator roles first.",
+        "Exclude two emergency accounts.",
+        "Test in report-only mode before enforcing.",
+        "Communicate the change before it happens.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Hannah's note",
+        kind: "email",
+        body:
+          "Subject: Last week's phishing email\n\nHi,\nOne of our admins typed her password into a fake Microsoft sign-in page. We caught it because she reported it, but the password worked from anywhere. I want MFA for all admins by Friday. I do not want us locked out of our own tenant on Friday afternoon, though, and the help desk is two people.\nThanks, Hannah",
+      },
+      {
+        id: "admins",
+        title: "Who needs protecting",
+        kind: "table",
+        body:
+          "Account | Role | Sign-in today\nana.silva | Global Administrator | Password only\nkofi.mensah | User Administrator | Password only\nleila.haddad | Helpdesk Administrator | Password only\nsvc-backup | Service account for nightly backup | Password in a script\nbreakglass1, breakglass2 | Not created yet | n/a",
+      },
+      {
+        id: "logs",
+        title: "Sign-in log excerpt (last 7 days)",
+        kind: "log",
+        body:
+          "Time (UTC)        User            Client app            Result\n02-12 03:14       ana.silva       Browser               Success\n02-12 03:21       ana.silva       Browser (unusual IP)  Success\n02-12 09:02       kofi.mensah     IMAP                  Success\n02-13 11:40       printer-scan    SMTP (legacy)         Success\n02-13 14:15       leila.haddad    Browser               Success\n\nTwo sign-ins used legacy protocols; one sign-in came from an address the company does not use.",
+      },
+    ],
+    parts: [
+      {
+        id: "why-mfa",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why did the fake sign-in page give the attacker a working sign-in?",
+        options: [
+          { id: "a", label: "A password alone is the only proof, and it works from anywhere in the world unless a second factor is checked" },
+          { id: "b", label: "The company's password was too short to be accepted" },
+          { id: "c", label: "Administrators cannot use MFA" },
+          { id: "d", label: "The sign-in page was not on the internet" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a phished password works from anywhere. MFA means the attacker also needs a second kind of proof, which is why administrators come first.",
+      },
+      {
+        id: "methods-order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Order the methods from strongest to weakest for the administrators.",
+        items: [
+          { id: "sms", label: "SMS text message code" },
+          { id: "fido", label: "FIDO2 security key" },
+          { id: "oath", label: "Time-based code from an OATH token" },
+          { id: "auth", label: "Authenticator app push with number matching" },
+        ],
+        answer: ["fido", "auth", "oath", "sms"],
+        explanation:
+          "Lesson 2: phishing-resistant methods such as FIDO2 keys are strongest, then Authenticator with number matching, then OATH codes that can still be phished, and SMS is weakest because of SIM swapping.",
+      },
+      {
+        id: "admin-method",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which choice best fits Hannah's three admins, given that the attack was phishing?",
+        options: [
+          { id: "a", label: "FIDO2 security keys, with a second registered method as a backup" },
+          { id: "b", label: "SMS codes only, because everyone has a phone" },
+          { id: "c", label: "One registered method per admin, to keep it simple" },
+          { id: "d", label: "No second factor for admins, with a longer password" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: administrators should move toward phishing-resistant methods, and users should register more than one method so a lost device does not lock them out.",
+      },
+      {
+        id: "policy-design",
+        kind: "table",
+        lesson: 3,
+        prompt: "Fill in the Conditional Access policy for administrators.",
+        columns: ["Setting"],
+        rows: [
+          { id: "r1", label: "Users (assignment)", cells: [{ id: "r1-c", column: "Setting" }] },
+          { id: "r2", label: "Exclude", cells: [{ id: "r2-c", column: "Setting" }] },
+          { id: "r3", label: "Grant control", cells: [{ id: "r3-c", column: "Setting" }] },
+          { id: "r4", label: "Policy state at first", cells: [{ id: "r4-c", column: "Setting" }] },
+        ],
+        options: [
+          { id: "roles", label: "The administrator directory roles" },
+          { id: "all", label: "All users, with no exclusions" },
+          { id: "bg", label: "The two emergency access accounts" },
+          { id: "mfa", label: "Require multifactor authentication" },
+          { id: "block", label: "Block access" },
+          { id: "report", label: "Report-only" },
+          { id: "on", label: "On" },
+        ],
+        answer: { "r1-c": "roles", "r2-c": "bg", "r3-c": "mfa", "r4-c": "report" },
+        explanation:
+          "Lesson 3: a policy has assignments and access controls. Target the roles, exclude the emergency accounts, require MFA, and start in report-only mode so you see the effect before enforcing.",
+      },
+      {
+        id: "legacy",
+        kind: "single",
+        lesson: 3,
+        prompt: "The log shows IMAP and SMTP sign-ins. What does that mean for the policy?",
+        options: [
+          { id: "a", label: "Legacy authentication cannot do MFA, so attackers use it to dodge MFA; check what depends on it, then block it with a policy" },
+          { id: "b", label: "MFA will work on IMAP once the policy is on" },
+          { id: "c", label: "Nothing, legacy sign-ins are always safe" },
+          { id: "d", label: "Delete the printer account immediately without checking" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: legacy protocols cannot answer an MFA prompt. Blocking them is valuable, but check the sign-in logs first so you do not break something the company relies on, such as the scanner.",
+      },
+      {
+        id: "emergency",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which are right for the two emergency access accounts?",
+        options: [
+          { id: "cloud", label: "Cloud-only accounts that are not tied to any person" },
+          { id: "excluded", label: "Excluded from the Conditional Access policies" },
+          { id: "long", label: "Long random passwords kept securely offline" },
+          { id: "alert", label: "Monitored, with an alert on any sign-in they make" },
+          { id: "daily", label: "Used by the admins for their daily work" },
+          { id: "synced", label: "Synced from the on-premises directory so staff know the password" },
+        ],
+        answer: ["cloud", "excluded", "long", "alert"],
+        explanation:
+          "Lesson 5: emergency accounts are the way back in if a policy goes wrong. They stay outside Conditional Access, are protected and watched, and are tested every few months, never used day to day.",
+      },
+      {
+        id: "service-account",
+        kind: "single",
+        lesson: 5,
+        prompt: "svc-backup runs a script and cannot answer an MFA prompt. What should the plan say?",
+        options: [
+          { id: "a", label: "Identify it before enforcement, because service accounts and automation that cannot answer a prompt will break if forgotten" },
+          { id: "b", label: "Ignore it; it will adapt" },
+          { id: "c", label: "Make it a Global Administrator so the policy covers it" },
+          { id: "d", label: "Turn off the policy for all administrators" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: forgetting service accounts and automation is a common cause of an outage. Find them during report-only mode and plan how each will be handled.",
+      },
+      {
+        id: "rollout",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the rollout steps in a safe order.",
+        items: [
+          { id: "enforce", label: "Enforce the policy for administrators who have registered their methods" },
+          { id: "announce", label: "Tell the admins what changes, when, why and who to ask for help" },
+          { id: "create-bg", label: "Create and test the two emergency accounts, and exclude them" },
+          { id: "report", label: "Create the policy in report-only mode and review the sign-in logs" },
+          { id: "register", label: "Run a registration campaign so each admin registers two methods" },
+        ],
+        answer: ["create-bg", "report", "announce", "register", "enforce"],
+        explanation:
+          "Lesson 5: secure a way back in first, test in report-only mode, communicate, get methods registered, and only then enforce, on a day when the help desk can cover it, with a rollback ready.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "service-principals-and-managed-identities",
+    slug: "remove-a-password-from-a-script",
+    ticket: {
+      id: "INC-3014",
+      title: "Remove a Password from a Script",
+      priority: "High",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "I found a password inside a deployment script on a shared drive. How do we stop doing this? Work out what is wrong, how the script should sign in instead, and what has to happen to the password that was exposed.",
+      requirements: [
+        "Use the evidence on this page: Nina's note, the script excerpt, the identity settings and the role list.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Nina's note",
+        kind: "email",
+        body:
+          "Subject: Password in deploy-nightly.ps1\n\nHi,\nWhile checking a shared drive I found deploy-nightly.ps1. It signs in to the storage account that holds the nightly exports with a password written in the file. The script runs on the virtual machine vm-export01 in Azure, and around 40 people can read that drive. The account is a normal service account used by two other jobs as well.\nNina",
+      },
+      {
+        id: "script",
+        title: "deploy-nightly.ps1 (excerpt)",
+        kind: "log",
+        body:
+          "$user = \"svc-exports@contoso.example\"\n$password = \"Winter2026!Exports\"\n$secure = ConvertTo-SecureString $password -AsPlainText -Force\n$cred = New-Object PSCredential($user, $secure)\nConnect-AzAccount -Credential $cred\n\n$ctx = New-AzStorageContext -StorageAccountName \"stexports01\" -UseConnectedAccount\nGet-AzStorageBlob -Container \"nightly\" -Context $ctx",
+      },
+      {
+        id: "identity",
+        title: "vm-export01 identity settings today",
+        kind: "table",
+        body:
+          "Setting | Value\nSystem-assigned managed identity | Off\nUser-assigned managed identities | None\nWhat the script does with storage | Reads blobs from container \"nightly\" in stexports01",
+      },
+      {
+        id: "roles",
+        title: "Roles the team could assign",
+        kind: "table",
+        body:
+          "Role | What it allows\nOwner | Everything, including assigning roles\nContributor | Create and manage all resources, but not assign roles\nStorage Blob Data Reader | Read and list blobs\nStorage Blob Data Contributor | Read, write and delete blobs",
+      },
+    ],
+    parts: [
+      {
+        id: "problem",
+        kind: "single",
+        lesson: 1,
+        prompt: "What is the main problem with the script, beyond it being untidy?",
+        options: [
+          { id: "a", label: "A hard-coded credential: anyone who could read the file has the password, so it must be treated as exposed." },
+          { id: "b", label: "PowerShell is the wrong language for storage jobs." },
+          { id: "c", label: "The script reads from storage instead of writing to it." },
+          { id: "d", label: "The password is too short, and a longer one would make the file safe." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a password written into a script is copied into backups, repositories and chat, and anyone who could read the file has it. A hard-coded password is a security incident, and a longer password in the same file changes nothing.",
+      },
+      {
+        id: "approaches",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the ways a workload can sign in in order of preference, best first.",
+        items: [
+          { id: "secret", label: "A secret stored in a vault and rotated" },
+          { id: "hardcoded", label: "A password written into the script" },
+          { id: "managed", label: "An identity the platform manages for it (a managed identity)" },
+          { id: "cert", label: "A certificate" },
+        ],
+        answer: ["managed", "cert", "secret", "hardcoded"],
+        explanation:
+          "Lesson 1: prefer an identity the platform manages, then a certificate, then a vaulted and rotated secret. A hard-coded credential is the weakest.",
+      },
+      {
+        id: "identitytype",
+        kind: "single",
+        lesson: 3,
+        prompt: "Only vm-export01 needs this access, and Azure should create, store and rotate the credentials. Which identity fits best?",
+        options: [
+          { id: "a", label: "A system-assigned managed identity on vm-export01." },
+          { id: "b", label: "A new client secret on the existing svc-exports account." },
+          { id: "c", label: "An app registration with a secret that never expires." },
+          { id: "d", label: "A shared user-assigned identity reused by every VM in the subscription." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a system-assigned managed identity is tied to one resource, is created and deleted with it, and has no password for anyone to find. A shared identity would give every VM the same wide access, and a secret that never expires is the problem again.",
+      },
+      {
+        id: "role",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the role to give the identity for each need. Grant only what the job requires.",
+        columns: ["Need", "Role"],
+        rows: [
+          { id: "read", label: "The script only reads blobs in stexports01", cells: [{ id: "read", column: "Role" }] },
+          { id: "write", label: "A different job must also upload and delete blobs in stexports01", cells: [{ id: "write", column: "Role" }] },
+        ],
+        options: [
+          { id: "owner", label: "Owner" },
+          { id: "contrib", label: "Contributor" },
+          { id: "reader", label: "Storage Blob Data Reader" },
+          { id: "blobcontrib", label: "Storage Blob Data Contributor" },
+        ],
+        answer: { read: "reader", write: "blobcontrib" },
+        explanation:
+          "Lesson 3: a managed identity has no access until you assign a role, and the role should be the narrowest that works. Reading blobs needs Storage Blob Data Reader; uploading and deleting needs Storage Blob Data Contributor. Owner and Contributor are far wider than either job needs.",
+      },
+      {
+        id: "afterchange",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Once the identity is enabled and the role is assigned, which changes make the script safe? Choose all that apply.",
+        options: [
+          { id: "remove", label: "Delete the password and credential lines, and sign in with Connect-AzAccount -Identity" },
+          { id: "scope", label: "Assign the role at the storage account, not the whole subscription" },
+          { id: "keep", label: "Leave the old password in a comment in case it is needed later" },
+          { id: "owner", label: "Make the identity an Owner so it never hits an authorization error" },
+        ],
+        answer: ["remove", "scope"],
+        explanation:
+          "Lesson 3: the script no longer needs a password, so remove it and sign in with the identity. Assign the role at the smallest scope that works. Role assignments can take a few minutes to apply, and a password left in a comment is still exposed.",
+      },
+      {
+        id: "rotate",
+        kind: "single",
+        lesson: 4,
+        prompt: "The old password for svc-exports is still valid and two other jobs use that account. What should happen to it?",
+        options: [
+          { id: "a", label: "Treat it as exposed: rotate it now, update the two other jobs to read the new value from a vault, and plan to move them to managed identities too." },
+          { id: "b", label: "Leave it, because the script no longer uses it." },
+          { id: "c", label: "Delete the old password's copy on the shared drive only." },
+          { id: "d", label: "Wait until the next scheduled rotation, since nobody has misused it yet." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: rotation happens on a schedule and immediately after any suspected exposure. Fixing the script is not enough while the old password still works. Update the dependent jobs so the rotation does not break them, and keep the new value in a vault, not in code.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "identity-and-access-fundamentals",
+    slug: "explain-the-access-model",
+    ticket: {
+      id: "REQ-3009",
+      title: "Explain the Access Model",
+      priority: "Normal",
+      from: "Priya Nair, Compliance Lead",
+      request:
+        "Auditors want to know how someone proves who they are and how we decide what they can do in our cloud apps. Please work through the evidence and settle the access model we will describe to them.",
+      requirements: [
+        "Separate authentication from authorization.",
+        "Explain least privilege with two examples.",
+        "Describe single sign-on.",
+        "Keep it audit-ready.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Priya's message",
+        kind: "email",
+        body:
+          "Subject: Audit next month\n\nHi,\nThe auditors will ask how staff sign in to our cloud apps and who can change things. A few items from the incident log worry me: a support technician has Contributor on the whole subscription, one shared admin account is used by the whole platform team, and people keep their old access when they change teams. Please help me describe what we do and what we should fix.\nThanks, Priya",
+      },
+      {
+        id: "log",
+        title: "Sign-in and access log excerpt (example data)",
+        kind: "log",
+        body:
+          "09:02 j.okafor  sign-in succeeded (password + authenticator prompt)\n09:03 j.okafor  open rg-shop-dev    ALLOWED (Reader)\n09:04 j.okafor  delete vm-shop-01   DENIED  (no permission)\n09:15 m.lopez   sign-in FAILED (wrong password)\n09:41 svc-deploy  token issued, expires in 1 hour\n10:20 platform-admin  delete rg-shop-test  ALLOWED (Owner, shared account)",
+      },
+      {
+        id: "roles",
+        title: "Current role assignments (example data)",
+        kind: "table",
+        body:
+          "Identity | Role | Scope\nSupport technician | Contributor | Whole subscription\nPlatform team (shared) | Owner | Whole subscription\nDeveloper group | Reader | rg-shop-dev\nFinance analyst | Reader | Whole subscription",
+      },
+    ],
+    parts: [
+      {
+        id: "authn-authz",
+        kind: "table",
+        lesson: 1,
+        prompt: "Look at the log. For each line, pick whether it shows authentication or authorization.",
+        columns: ["Layer"],
+        rows: [
+          { id: "ok", label: "09:02 j.okafor signs in with a password and an authenticator prompt", cells: [{ id: "ok-layer", column: "Layer" }] },
+          { id: "denied", label: "09:04 j.okafor is denied when deleting vm-shop-01", cells: [{ id: "denied-layer", column: "Layer" }] },
+          { id: "failed", label: "09:15 m.lopez fails to sign in with a wrong password", cells: [{ id: "failed-layer", column: "Layer" }] },
+        ],
+        options: [
+          { id: "authn", label: "Authentication: proving who you are" },
+          { id: "authz", label: "Authorization: deciding what you may do" },
+          { id: "acct", label: "Accounting: recording what was done" },
+        ],
+        answer: { "ok-layer": "authn", "denied-layer": "authz", "failed-layer": "authn" },
+        explanation:
+          "Lesson 1: signing in, or failing to, is authentication. j.okafor proved who they are but has only Reader, so the denied delete is authorization. Fix the two in different places.",
+      },
+      {
+        id: "accounting",
+        kind: "single",
+        lesson: 1,
+        prompt: "The log shows platform-admin deleting a resource group. Why is that a problem for the auditors?",
+        options: [
+          { id: "a", label: "A shared account means the record cannot say which person did it" },
+          { id: "b", label: "Deleting a resource group is never allowed" },
+          { id: "c", label: "Authorization always fails for shared accounts" },
+          { id: "d", label: "Owner cannot be recorded in logs" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: accounting records who did what and when. One account used by several people hides who acted, so each administrator needs their own identity.",
+      },
+      {
+        id: "mfa",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which of these count as two or more kinds of proof for multi-factor authentication?",
+        options: [
+          { id: "pw-phone", label: "A password plus a code from an authenticator app" },
+          { id: "pw-key", label: "A password plus a security key" },
+          { id: "pw-pin", label: "A password plus a second password" },
+          { id: "key-finger", label: "A security key plus a fingerprint" },
+        ],
+        answer: ["pw-phone", "pw-key", "key-finger"],
+        explanation:
+          "Lesson 1: MFA combines different kinds of proof: something you know, something you have and something you are. Two passwords are both something you know, so they are one kind.",
+      },
+      {
+        id: "least-privilege",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which changes to the role table apply least privilege?",
+        options: [
+          { id: "tech", label: "Give the support technician a role that only restarts virtual machines, on the one resource group they support" },
+          { id: "shared", label: "Replace the shared Owner account with a few named administrators" },
+          { id: "all-owner", label: "Make every developer Owner so nothing is blocked" },
+          { id: "finance", label: "Give the finance analyst Reader only on the resource groups they report on" },
+        ],
+        answer: ["tech", "shared", "finance"],
+        explanation:
+          "Lesson 2: least privilege means the narrowest role at the smallest scope, held by identities that can be told apart. Owner for everyone is the opposite.",
+      },
+      {
+        id: "scope-order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put these scopes in order from the widest to the narrowest.",
+        items: [
+          { id: "rg", label: "A resource group" },
+          { id: "resource", label: "A single resource" },
+          { id: "sub", label: "A subscription" },
+          { id: "mg", label: "A management group" },
+        ],
+        answer: ["mg", "sub", "rg", "resource"],
+        explanation:
+          "Lesson 2: a role assigned at a scope applies to everything below it. Assigning at the resource group is far safer than at the whole subscription.",
+      },
+      {
+        id: "separation",
+        kind: "single",
+        lesson: 2,
+        prompt: "Priya wants a separation of duties example for the auditors. Which one fits?",
+        options: [
+          { id: "a", label: "One team writes the code and another team approves the release to production" },
+          { id: "b", label: "One administrator both creates and approves every change" },
+          { id: "c", label: "Everyone shares one password and signs actions in a spreadsheet" },
+          { id: "d", label: "The Owner role is given to the whole team" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: separation of duties splits a sensitive task so that no single person, or stolen account, can complete it alone.",
+      },
+      {
+        id: "sso",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which statements correctly describe single sign-on for the auditors?",
+        options: [
+          { id: "idp", label: "Staff authenticate once to the identity provider, and each app trusts it" },
+          { id: "off", label: "Disabling one directory account cuts off every app that uses SSO" },
+          { id: "mfa-once", label: "MFA can be enforced in one place, at the identity provider" },
+          { id: "same-pw", label: "It means everyone uses the same password for every app" },
+          { id: "local", label: "Apps should keep local passwords as a back-up sign-in" },
+        ],
+        answer: ["idp", "off", "mfa-once"],
+        explanation:
+          "Lesson 3: SSO is one sign-in to a protected identity provider, not one shared password. Leftover local passwords are a back door that bypasses it.",
+      },
+      {
+        id: "tokens",
+        kind: "table",
+        lesson: 4,
+        prompt: "The log shows a token issued to svc-deploy. Match each term to what it does.",
+        columns: ["Meaning"],
+        rows: [
+          { id: "oauth", label: "OAuth 2.0", cells: [{ id: "oauth-m", column: "Meaning" }] },
+          { id: "oidc", label: "OpenID Connect", cells: [{ id: "oidc-m", column: "Meaning" }] },
+          { id: "refresh", label: "Refresh token", cells: [{ id: "refresh-m", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "authz", label: "Delegates limited access and issues access tokens (authorization)" },
+          { id: "authn", label: "Adds an ID token that says who signed in (authentication)" },
+          { id: "renew", label: "Gets a new access token without signing in again" },
+        ],
+        answer: { "oauth-m": "authz", "oidc-m": "authn", "refresh-m": "renew" },
+        explanation:
+          "Lesson 4: OAuth authorizes, OpenID Connect adds authentication on top, and a longer-lived refresh token fetches new short-lived access tokens.",
+      },
+      {
+        id: "token-handling",
+        kind: "single",
+        lesson: 4,
+        prompt: "A colleague wants to paste a working access token into the audit ticket to show how it looks. What should you advise?",
+        options: [
+          { id: "a", label: "Do not. A valid token is a credential, so show only the expiry time or a redacted example" },
+          { id: "b", label: "Go ahead, because tokens expire in an hour anyway" },
+          { id: "c", label: "Go ahead, because decoding it proves it is safe" },
+          { id: "d", label: "Paste it into a public chat so everyone can check it" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: anyone who holds a valid token can use it, so treat it like a password. The lesson's command prints only when the token expires.",
+      },
+      {
+        id: "perimeter",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Priya asks why identity matters more than the office firewall. Which points are right?",
+        options: [
+          { id: "internet", label: "Cloud apps are reached over the internet, so network location no longer proves trust" },
+          { id: "zt", label: "Zero Trust verifies every request, uses least privilege and assumes breach" },
+          { id: "ca", label: "Conditional Access can require MFA or block a sign-in from an unusual place" },
+          { id: "fw", label: "A firewall alone fully protects a cloud service" },
+          { id: "exempt", label: "Senior staff can safely be exempt from MFA" },
+        ],
+        answer: ["internet", "zt", "ca"],
+        explanation:
+          "Lesson 5: with remote work and cloud apps the perimeter is gone, so identity is the control point. The network is one layer, not the only one, and administrators get the strictest rules.",
+      },
+      {
+        id: "audit-fixes",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which fixes would you put in the audit-ready summary?",
+        options: [
+          { id: "named", label: "Replace the shared admin account with named accounts that use MFA" },
+          { id: "review", label: "Review role assignments regularly and remove access when people change teams" },
+          { id: "breakglass", label: "Keep two monitored emergency (break-glass) accounts so a policy mistake cannot lock everyone out" },
+          { id: "logs-off", label: "Turn logging off to save money" },
+          { id: "sub-contrib", label: "Keep Contributor at subscription scope for the support technician" },
+        ],
+        answer: ["named", "review", "breakglass"],
+        explanation:
+          "Lessons 1, 2 and 5: named identities give accounting, reviews stop permissions growing, and break-glass accounts prevent a lock-out. Logs are the evidence an investigation needs, and a subscription-wide Contributor breaks least privilege.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "azure-rbac-roles-and-scopes",
+    slug: "fix-excess-permissions",
+    ticket: {
+      id: "CHG-3011",
+      title: "Fix Excess Permissions",
+      priority: "High",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "Our security review found too many Owners on the Contoso subscription. Work through the evidence and settle how to reduce access without stopping anyone doing their job.",
+      requirements: [
+        "Remove unnecessary Owner assignments.",
+        "Use the narrowest scope that works.",
+        "Use groups, not individuals.",
+        "Record every change.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Marcus's message",
+        kind: "email",
+        body:
+          "Subject: Security review: Owners\n\nThe review found three people with Owner on the whole subscription. Ana deploys the finance web app and only works in the finance resource group. Ben restarts virtual machines for the help desk. Chen reviews spending and should not change anything. Please fix it, add the new access before you remove the old, and keep a record for the auditors.\nThanks, Marcus",
+      },
+      {
+        id: "assignments",
+        title: "Role assignments found (example data)",
+        kind: "table",
+        body:
+          "Who | Role | Scope\nAna Silva (user) | Owner | Subscription\nBen Okoye (user) | Owner | Subscription\nChen Wei (user) | Owner | Subscription\nSG-Auditors (group) | Reader | Subscription",
+      },
+      {
+        id: "note",
+        title: "Your own notes",
+        kind: "note",
+        body:
+          "Resource groups: rg-finance, rg-network-prod.\nGroups to create or reuse: SG-Finance-Deployers, SG-Helpdesk, SG-Finance-Managers.\nGive the new access first, then remove Owner.\nA ticket reference goes in every change.",
+      },
+    ],
+    parts: [
+      {
+        id: "rbac-parts",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which statements about Azure RBAC are correct?",
+        options: [
+          { id: "three", label: "A role assignment is made of a security principal, a role definition and a scope" },
+          { id: "additive", label: "If someone has two assignments, they get the combined permissions of both" },
+          { id: "groups", label: "A principal can be a group, so access can follow team membership" },
+          { id: "ga", label: "A Global Administrator automatically manages every subscription resource" },
+          { id: "deny", label: "A normal role assignment can deny access that another assignment grants" },
+        ],
+        answer: ["three", "additive", "groups"],
+        explanation:
+          "Lesson 1: RBAC is additive and has no deny in a normal assignment. Entra roles such as Global Administrator are separate from Azure roles.",
+      },
+      {
+        id: "list-owners",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which command finds every Owner on the subscription, as a first step?",
+        options: [
+          { id: "a", label: "az role assignment list --role \"Owner\" --scope /subscriptions/<subscription-id> --output table" },
+          { id: "b", label: "az role definition list --name \"Owner\"" },
+          { id: "c", label: "az ad user list" },
+          { id: "d", label: "az group list" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: role assignment list shows who holds a role at a scope. role definition list shows what the role allows, not who has it.",
+      },
+      {
+        id: "roles-table",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the narrowest built-in role that lets each person do their job.",
+        columns: ["Role"],
+        rows: [
+          { id: "ana", label: "Ana deploys and manages finance resources but should not give others access", cells: [{ id: "ana-c", column: "Role" }] },
+          { id: "ben", label: "Ben starts and restarts virtual machines only", cells: [{ id: "ben-c", column: "Role" }] },
+          { id: "chen", label: "Chen reviews spending and must change nothing", cells: [{ id: "chen-c", column: "Role" }] },
+        ],
+        options: [
+          { id: "contrib", label: "Contributor" },
+          { id: "vmc", label: "Virtual Machine Contributor" },
+          { id: "cmr", label: "Cost Management Reader" },
+          { id: "owner", label: "Owner" },
+          { id: "uaa", label: "User Access Administrator" },
+        ],
+        answer: { "ana-c": "contrib", "ben-c": "vmc", "chen-c": "cmr" },
+        explanation:
+          "Lesson 2: Contributor manages resources but cannot assign roles. A resource-specific role fits one job, and a reader role lets a manager review spending without changing anything.",
+      },
+      {
+        id: "why-not-owner",
+        kind: "single",
+        lesson: 2,
+        prompt: "Why is Owner on a whole subscription the wrong choice for Ana?",
+        options: [
+          { id: "a", label: "It includes the right to assign roles to anyone, and applies to everything in the subscription" },
+          { id: "b", label: "It cannot create resources" },
+          { id: "c", label: "It only works for groups" },
+          { id: "d", label: "It stops working after 90 days" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: Owner can grant itself and others anything, so the number of Owners should stay small.",
+      },
+      {
+        id: "scopes-order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the four levels of scope in order from broadest to narrowest.",
+        items: [
+          { id: "rg", label: "Resource group" },
+          { id: "res", label: "Resource" },
+          { id: "mg", label: "Management group" },
+          { id: "sub", label: "Subscription" },
+        ],
+        answer: ["mg", "sub", "rg", "res"],
+        explanation:
+          "Lesson 3: permissions inherit downward, so an assignment high up applies to everything below it.",
+      },
+      {
+        id: "scope-choice",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the narrowest scope that works for each new assignment.",
+        columns: ["Scope"],
+        rows: [
+          { id: "ana", label: "Ana's group deploying the finance app", cells: [{ id: "ana-s", column: "Scope" }] },
+          { id: "net", label: "A contractor's group building the production network", cells: [{ id: "net-s", column: "Scope" }] },
+          { id: "aud", label: "The auditors reading everything (already in place)", cells: [{ id: "aud-s", column: "Scope" }] },
+        ],
+        options: [
+          { id: "rgfin", label: "rg-finance resource group" },
+          { id: "subs", label: "Subscription" },
+          { id: "rgnet", label: "rg-network-prod resource group" },
+          { id: "one", label: "A single virtual machine" },
+        ],
+        answer: { "ana-s": "rgfin", "net-s": "rgnet", "aud-s": "subs" },
+        explanation:
+          "Lesson 3: Ana only works with the finance resources, so rg-finance is enough, and a network contractor needs only rg-network-prod. Auditors who must read everything are the case for a subscription-wide Reader.",
+      },
+      {
+        id: "inheritance",
+        kind: "single",
+        lesson: 3,
+        prompt: "You delete Ana's Contributor assignment on rg-finance, but she can still change resources there. What is the likely cause?",
+        options: [
+          { id: "a", label: "An assignment at a higher scope, such as her Owner on the subscription, still grants access" },
+          { id: "b", label: "The change has not been saved in the Activity log" },
+          { id: "c", label: "Inheritance can be switched off for one person" },
+          { id: "d", label: "Reader roles include write permissions" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: effective access is the union of every assignment at the scope and above, and inheritance cannot be turned off.",
+      },
+      {
+        id: "groups-not-people",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why assign the new roles to SG-Finance-Deployers and SG-Helpdesk rather than to Ana and Ben?",
+        options: [
+          { id: "a", label: "Access follows group membership as people join and leave, so assignments stay manageable" },
+          { id: "b", label: "Roles cannot be given to users at all" },
+          { id: "c", label: "Groups bypass the limit on scopes" },
+          { id: "d", label: "Groups make the assignment take effect instantly" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: prefer groups. Lesson 3 adds that fewer assignments also keeps you under the subscription limit.",
+      },
+      {
+        id: "assign-command",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which command gives the help desk group the Virtual Machine Contributor role on rg-finance?",
+        options: [
+          { id: "a", label: "az role assignment create --assignee-object-id <group-object-id> --assignee-principal-type Group --role \"Virtual Machine Contributor\" --scope /subscriptions/<subscription-id>/resourceGroups/rg-finance" },
+          { id: "b", label: "az role assignment delete --role \"Virtual Machine Contributor\"" },
+          { id: "c", label: "az role definition create --role-definition vm.json" },
+          { id: "d", label: "az ad group member add --group SG-Helpdesk --member-id <id>" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: assignment create takes a principal, a role and a scope. Using the group's object ID avoids confusion between groups with similar names.",
+      },
+      {
+        id: "change-order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the clean-up steps in the safest order.",
+        items: [
+          { id: "remove", label: "Remove the three Owner assignments on the subscription" },
+          { id: "add", label: "Create the new group assignments at rg-finance" },
+          { id: "test", label: "Wait a few minutes and check each person can still do their job" },
+          { id: "list", label: "List the current Owners and note them in the ticket" },
+        ],
+        answer: ["list", "add", "test", "remove"],
+        explanation:
+          "Lesson 4: add the narrower access first so nobody is locked out, allow time for changes to take effect, then remove the broad role.",
+      },
+      {
+        id: "who-can-assign",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which roles let you write role assignments at a scope?",
+        options: [
+          { id: "owner", label: "Owner" },
+          { id: "uaa", label: "User Access Administrator" },
+          { id: "rbacadmin", label: "Role Based Access Control Administrator" },
+          { id: "contrib", label: "Contributor" },
+          { id: "reader", label: "Reader" },
+        ],
+        answer: ["owner", "uaa", "rbacadmin"],
+        explanation:
+          "Lesson 4: Contributor manages resources but cannot assign roles. You must hold one of the access-managing roles at that scope or above.",
+      },
+      {
+        id: "custom-role",
+        kind: "single",
+        lesson: 5,
+        prompt: "Ben's team later needs to start, restart and deallocate virtual machines but not resize them, and no built-in role fits. What should you do?",
+        options: [
+          { id: "a", label: "Check the built-in roles first, then define a custom role listing only those actions, assignable at the subscription" },
+          { id: "b", label: "Give Ben Contributor so it always works" },
+          { id: "c", label: "Use NotActions to deny resizing while keeping Owner" },
+          { id: "d", label: "Create a deny assignment in the portal" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: create a custom role only when no built-in role fits. NotActions is not a deny, and normal users cannot create deny assignments.",
+      },
+      {
+        id: "locks",
+        kind: "single",
+        lesson: 5,
+        prompt: "Chen has Reader but a colleague says a resource could not be deleted even by an Owner. What explains this?",
+        options: [
+          { id: "a", label: "A CanNotDelete resource lock, which applies whatever someone's role says" },
+          { id: "b", label: "Owner cannot delete anything" },
+          { id: "c", label: "Reader overrides Owner" },
+          { id: "d", label: "Role changes always block deletion" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: locks and deny assignments are separate controls that can block someone whose role looks correct.",
+      },
+      {
+        id: "record",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which lines belong in the before-and-after record Marcus asked for?",
+        options: [
+          { id: "before", label: "Before: Ana, Ben and Chen each Owner on the subscription" },
+          { id: "after", label: "After: Contributor, Virtual Machine Contributor and Cost Management Reader to groups at their narrowest scopes" },
+          { id: "reason", label: "The ticket reference and why each person needs that access" },
+          { id: "removed", label: "The three Owner assignments removed, with the date" },
+          { id: "pw", label: "Each person's password" },
+        ],
+        answer: ["before", "after", "reason", "removed"],
+        explanation:
+          "Lessons 4 and 5: keep the principal, role, scope and reason for each change. Passwords never belong in a record.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "privileged-access-and-just-in-time-access",
+    slug: "replace-standing-admin-rights",
+    ticket: {
+      id: "CHG-3015",
+      title: "Replace Standing Admin Rights",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "Our auditors dislike permanent admin accounts. Can people get admin only when they need it? Work out what is wrong today, how each administrator should hold the role instead, which activation rules to set, and how we keep emergency access and clean up old access.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the current Global Administrator assignments, the proposed activation rules and the emergency access accounts.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Auditor finding on admin accounts\n\nHi,\nThe auditors found that five people hold Global Administrator all the time, and several of them use the same account for email and browsing. They want admin rights only when needed, a record of why, a second person approving the most powerful role, and a regular check that nobody keeps access they no longer need. We have the licences for Privileged Identity Management and access reviews.\nMarcus",
+      },
+      {
+        id: "assignments",
+        title: "Global Administrator assignments today",
+        kind: "table",
+        body:
+          "Person | Assignment | Daily use\nMarcus Webb (IT Manager) | Active, permanent | Everyday mailbox and admin work\nAnita Rao (Network lead) | Active, permanent | Mostly resets passwords\nTom Eze (Contractor, contract ended in March) | Active, permanent | Account still enabled\nLeah Kim (Security) | Active, permanent | Admin work only\nSam Ortiz (Helpdesk) | Active, permanent | Resets passwords all day",
+      },
+      {
+        id: "rules",
+        title: "Proposed role settings for Global Administrator",
+        kind: "table",
+        body:
+          "Setting | Draft value\nMaximum activation duration | 24 hours\nRequire justification | Off\nRequire MFA on activation | On\nRequire approval | Off\nApprovers | None chosen",
+      },
+      {
+        id: "emergency",
+        title: "Emergency access accounts today",
+        kind: "table",
+        body:
+          "Account | Type | Notes\nbg-admin-01@contoso.onmicrosoft.com | Cloud-only, Global Administrator | Phone number of Marcus is the only MFA method; never tested\nSecond emergency account | Does not exist | -",
+      },
+    ],
+    parts: [
+      {
+        id: "problem",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Looking at the assignments, which are real problems? Choose all that apply.",
+        options: [
+          { id: "standing", label: "Every holder has standing (always-on) Global Administrator access" },
+          { id: "former", label: "A contractor whose contract ended still holds the role" },
+          { id: "shared", label: "Marcus uses the same account for email and administration" },
+          { id: "leah", label: "Leah uses an account for admin work only" },
+          { id: "least", label: "Anita and Sam need only to reset passwords, which a smaller role covers" },
+        ],
+        answer: ["standing", "former", "shared", "least"],
+        explanation:
+          "Lesson 1: a privileged account is dangerous when it is stolen, and standing access makes it dangerous at any hour. Leftover access from role creep, a mixed everyday and admin account, and a role wider than the job needs are the problems to fix. A separate admin-only account, like Leah's, is the good practice.",
+      },
+      {
+        id: "assignmenttype",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the right assignment for each person once PIM is in place.",
+        columns: ["Person", "Assignment"],
+        rows: [
+          { id: "marcus", label: "Marcus and Leah, who sometimes need Global Administrator", cells: [{ id: "marcus", column: "Assignment" }] },
+          { id: "tom", label: "Tom Eze, the contractor whose contract has ended", cells: [{ id: "tom", column: "Assignment" }] },
+          { id: "sam", label: "Anita and Sam, who only reset passwords", cells: [{ id: "sam", column: "Assignment" }] },
+        ],
+        options: [
+          { id: "eligible", label: "Eligible Global Administrator" },
+          { id: "remove", label: "Remove the assignment" },
+          { id: "active", label: "Active, permanent Global Administrator" },
+          { id: "smaller", label: "Eligible for a smaller role such as Helpdesk Administrator" },
+        ],
+        answer: { marcus: "eligible", tom: "remove", sam: "smaller" },
+        explanation:
+          "Lesson 2: an eligible assignment lets a person request the role and lose it automatically, so nobody holds Global Administrator all day. Remove access that is no longer needed, and give people who only reset passwords a smaller role, which is least privilege. Do this by removing the old permanent assignment too, or the person still holds standing access.",
+      },
+      {
+        id: "rulesetup",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the value to set for Global Administrator in each row of the role settings.",
+        columns: ["Setting", "Value"],
+        rows: [
+          { id: "duration", label: "Maximum activation duration", cells: [{ id: "duration", column: "Value" }] },
+          { id: "justify", label: "Require justification and ticket information", cells: [{ id: "justify", column: "Value" }] },
+          { id: "approval", label: "Require approval to activate", cells: [{ id: "approval", column: "Value" }] },
+        ],
+        options: [
+          { id: "short", label: "A short time, such as 2 hours" },
+          { id: "max", label: "The longest allowed, 24 hours" },
+          { id: "on", label: "On" },
+          { id: "off", label: "Off" },
+        ],
+        answer: { duration: "short", justify: "on", approval: "on" },
+        explanation:
+          "Lesson 3: shorter is safer, and the longest duration brings standing access back. Justification and a ticket number let each activation be matched to a request, and approval by a second person is for the highest roles such as Global Administrator, which is exactly what the auditors asked for.",
+      },
+      {
+        id: "approvers",
+        kind: "single",
+        lesson: 3,
+        prompt: "Who should be chosen as approvers for Global Administrator activations?",
+        options: [
+          { id: "a", label: "Two reachable people who do not need to approve their own requests, such as the security lead and a second manager, so one absence does not block an outage fix." },
+          { id: "b", label: "Only Marcus, because he is the IT Manager." },
+          { id: "c", label: "Everyone who is eligible for the role, so they approve each other." },
+          { id: "d", label: "No approvers, so the request is approved automatically after a delay." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: approvers must be reachable, there should be a backup, and they should not be the people asking. One approver on holiday during an outage defeats the rule, and approvers who are themselves holders of the role being approved weaken it.",
+      },
+      {
+        id: "breakglass",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Looking at the emergency access accounts, which steps are right? Choose all that apply.",
+        options: [
+          { id: "second", label: "Create a second cloud-only emergency account, so one lost credential does not lock everyone out" },
+          { id: "mfa", label: "Give each account a phishing-resistant method, such as a FIDO2 key stored in a sealed place, instead of one person's phone" },
+          { id: "alert", label: "Alert on any sign-in by these accounts and test them regularly, recording each test" },
+          { id: "pim", label: "Make the emergency accounts eligible in PIM like everyone else" },
+          { id: "daily", label: "Use the accounts for routine admin work so they stay tested" },
+        ],
+        answer: ["second", "mfa", "alert"],
+        explanation:
+          "Lesson 5: keep at least two cloud-only emergency accounts with a permanent active Global Administrator assignment, protected by a method not tied to one person, monitored and tested. PIM itself depends on sign-in, so these are not eligible, and using them daily removes the warning that any sign-in should give.",
+      },
+      {
+        id: "review",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps of setting up a quarterly review of privileged roles in a sensible order.",
+        items: [
+          { id: "reviewers", label: "Choose reviewers, such as a security lead, and ask for a reason on each decision" },
+          { id: "scope", label: "Choose the scope: the privileged roles to review" },
+          { id: "schedule", label: "Set it to recur every 3 months with a duration to respond, and a default for no response" },
+          { id: "pilot", label: "Run a first review on one role to check reviewers understand it" },
+          { id: "verify", label: "After each review, check that denied users really lost access" },
+        ],
+        answer: ["scope", "reviewers", "schedule", "pilot", "verify"],
+        explanation:
+          "Lesson 4: decide what is reviewed and who reviews it, then set the schedule and the default for no response. Pilot on a small scope first, and close the loop by confirming that denied access was actually removed. Auto apply results helps, but you still check.",
+      },
+    ],
+  },
+];

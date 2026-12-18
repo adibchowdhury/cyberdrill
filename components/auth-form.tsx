@@ -82,6 +82,19 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       >
         {pending ? "Please wait…" : mode === "login" ? "Log in" : "Sign up"}
       </button>
+      {mode === "signup" ? (
+        <p className="text-xs leading-5 text-muted">
+          By creating an account you agree to the{" "}
+          <Link href="/terms" className="font-medium text-cyan-text underline outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="font-medium text-cyan-text underline outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent">
+            Privacy Policy
+          </Link>{" "}
+          and confirm you are at least 13.
+        </p>
+      ) : null}
       <p className="text-sm text-muted">
         {mode === "login" ? (
           <>

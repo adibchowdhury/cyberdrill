@@ -201,6 +201,8 @@ A **silent install** runs with no windows and no questions. It is the basis of e
 
 When the same install has to happen on 20 PCs, you stop doing it by hand. The goal is the same command, run the same way on each machine, with the result checked afterward.
 
+{{visual:deploy-in-waves}}
+
 ### Key ideas
 - The basic pattern is: **stage** the installer on the machine, **run** the silent install, **check** the exit code, and **verify** the installed version.
 - **PowerShell remoting** runs a command on other computers from your desk. `Invoke-Command` sends a script block to one or many machines at once. It must be enabled on the targets, and you need administrator rights on them. Remote administration is covered in its own module.

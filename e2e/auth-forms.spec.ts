@@ -70,6 +70,14 @@ test.describe("sign up form", () => {
     await expect(page.getByRole("link", { name: "Log in" }).last()).toHaveAttribute("href", "/login");
   });
 
+  test("tells people the Terms, Privacy Policy and 13+ rule apply", async ({ page }) => {
+    await page.goto("/signup");
+    await expect(page.getByText("confirm you are at least 13")).toBeVisible();
+    const notice = page.locator("form").getByText("By creating an account");
+    await expect(notice.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
+    await expect(notice.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
+  });
+
   test("browser validation requires a password of at least 8 characters", async ({ page }) => {
     await page.goto("/signup");
     const password = page.getByLabel("Password");

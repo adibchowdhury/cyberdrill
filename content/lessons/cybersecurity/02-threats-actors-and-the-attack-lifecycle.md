@@ -46,6 +46,8 @@ Most attacks are not one event but a sequence of steps. Describing that sequence
 - Real attacks do not always follow the order exactly, and modern intrusions often loop back, for example moving to a second system and repeating several stages. The Kill Chain is a way to think, not a rulebook.
 - The Kill Chain is centred on an attacker getting in from outside. It describes insider threats and some cloud attacks less well, which is one reason ATT&CK (next lesson) is also used.
 
+{{visual:kill-chain-breaks}}
+
 ### In practice
 - Map your controls to the stages. A mail filter works at Delivery, patching works at Exploitation, application allow-listing works at Installation, and egress filtering and DNS monitoring work at Command and Control.
 - Use the model when writing an incident summary: "The phishing email was delivered (stage 3), the user opened the attachment (stage 4), and our endpoint tool blocked the installer (stage 5)."

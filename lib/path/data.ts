@@ -49,11 +49,15 @@ export type Project = {
   brief?: ProjectBrief;
 };
 
+/** Free modules are open with a free account; Pro modules need CyberDrill Pro. */
+export type Tier = "free" | "pro";
+
 export type Module = {
   number: number;
   title: string;
   slug: string;
   topics: string[];
+  tier: Tier;
   status: "available" | "coming-soon";
   project: Project;
 };
@@ -152,6 +156,7 @@ type RawModule = {
   title: string;
   slug: string;
   topics?: string[];
+  tier?: string;
   project?: RawProject;
 };
 
@@ -195,6 +200,7 @@ function toModule(raw: RawModule): Module {
     title: raw.title,
     slug: raw.slug,
     topics: raw.topics ?? [],
+    tier: raw.tier === "free" ? "free" : "pro",
     status: project.status,
     project,
   };
@@ -352,12 +358,13 @@ export function lessonHref(pathSlug: string, projectSlug: string, lessonSlug: st
   return pathHref(pathSlug);
 }
 
-export function firstAvailableModule(pathSlug: string) {
+/** The first module with a working project; with freeOnly, the first one in a free module. */
+export function firstAvailableModule(pathSlug: string, freeOnly = false) {
   const curriculum = getCurriculum(pathSlug);
   if (!curriculum) return null;
   for (const phase of curriculum.phases) {
     for (const pathModule of phase.modules) {
-      if (pathModule.status === "available") return { phase, module: pathModule, project: pathModule.project };
+      if (pathModule.status === "available" && (!freeOnly || pathModule.tier === "free")) return { phase, module: pathModule, project: pathModule.project };
     }
   }
   return null;

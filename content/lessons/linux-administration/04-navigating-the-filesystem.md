@@ -63,6 +63,8 @@ man hier
 
 A **path** is the address of a file or directory. Every command that takes a file name needs one, and choosing between the two kinds of path is something you do dozens of times a day.
 
+{{visual:absolute-relative-paths}}
+
 ### Key ideas
 - An **absolute path** starts at the root directory and begins with `/`. It means the same thing wherever you are: `/var/log/syslog`.
 - A **relative path** does not start with `/`. It is read starting from your **current working directory**: from `/var`, the path `log/syslog` reaches the same file.

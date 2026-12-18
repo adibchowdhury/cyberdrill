@@ -8,8 +8,9 @@ import { isCurrent } from "@/components/layout/nav-state";
 
 const nav = [
   { href: "/path", label: "Learning paths" },
-  { href: "/projects", label: "Projects" },
+  { href: "/projects", label: "Projects", signedInOnly: true },
   { href: "/interview-academy", label: "Interview Academy" },
+  { href: "/pricing", label: "Pricing" },
   { href: "/workplace", label: "Workplace", beta: true },
 ] as const;
 
@@ -96,7 +97,7 @@ export function MobileMenu({
           </button>
         </div>
         <nav aria-label="Mobile" className="flex flex-col gap-1 p-3">
-          {nav.map((item) => {
+          {nav.filter((item) => email || !("signedInOnly" in item)).map((item) => {
             const current = isCurrent(pathname, item.href);
             return (
               <Link

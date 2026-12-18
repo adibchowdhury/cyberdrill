@@ -82,7 +82,7 @@ Every service runs as an account, and that account decides what the service can 
 - **LocalService**: limited local rights; anonymous on the network.
 - **NetworkService**: limited local rights; accesses the network as the computer account.
 - **Domain or local user accounts**: used when a service needs specific access, such as a database. Their passwords must be managed.
-- **Managed service accounts (gMSAs)**: domain accounts whose passwords Windows rotates automatically (covered in Module 47).
+- **Managed service accounts (gMSAs)**: domain accounts whose passwords Windows rotates automatically (covered in Module 51).
 - Many services also run with a **virtual service account** (NT SERVICE\name) for per-service permissions.
 
 ### In practice
@@ -107,6 +107,8 @@ Some services cannot run without others. These **dependencies** decide start ord
 - Other services may **depend on it**; stopping it stops them too (Windows asks before doing so).
 - If a dependency is disabled or fails, the dependent service fails with "The dependency service or group failed to start".
 - Dependencies are visible in the service's Properties > Dependencies tab.
+
+{{visual:service-dependencies-recovery}}
 
 ### In practice
 - PowerShell: `Get-Service -Name LanmanServer -DependentServices` and `Get-Service -Name LanmanServer -RequiredServices`.
