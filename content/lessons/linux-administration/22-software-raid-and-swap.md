@@ -268,3 +268,79 @@ sudo journalctl -k | grep -i 'out of memory'
 - **OOM killer**: the kernel feature that ends processes when memory runs out.
 - **Memory pressure**: a state where demand for memory is close to or above what is available.
 - **zram**: a compressed block device in RAM, often used as swap.
+
+## Lesson 6: Write-intent bitmaps, scrubbing and a degraded array at boot
+
+A mirror that is healthy today can hide a bad sector, resync for hours after a short outage, or refuse to start after a disk dies. This lesson covers the settings and habits that keep software RAID quick to recover and honest about its state.
+
+### Key ideas
+- A **write-intent bitmap** is a small map, stored with the array, of the regions that have recent writes. After a crash or after a member is briefly disconnected, md resyncs only the marked regions instead of the whole disk. A resync that would take hours takes seconds or minutes.
+- An **internal** bitmap lives on the member disks and is the usual choice. It costs a little write performance. Remove it with `--bitmap=none` if you are chasing every bit of write speed, but you then lose fast resync.
+- A **scrub** reads every block of every member and checks that the copies agree. It finds unreadable sectors early, while the other copy is still good, and the array can repair them from that copy.
+- Start a scrub through sysfs: write `check` to `/sys/block/md0/md/sync_action`. A `repair` request also rewrites mismatches, but with RAID 1 it cannot know which copy is right, so use `check` first and think before repairing.
+- After a check, `/sys/block/md0/md/mismatch_cnt` shows how many blocks differed. A small number on a mirror can come from swap or a file being rewritten at the time. A large or growing number is a warning sign for the disks, cable or controller.
+- Many distributions run a monthly check by timer or cron job (for example `mdcheck` or `checkarray`). Confirm it exists and is enabled rather than assuming.
+- A **degraded** array has lost a member but still serves data. Whether a degraded array starts at boot depends on the distribution and the RAID level. A missing disk can make boot wait or drop to an emergency prompt.
+- Record the array in the config file (`/etc/mdadm/mdadm.conf` on Debian and Ubuntu, `/etc/mdadm.conf` on RHEL-family systems) and rebuild the initramfs, so the array is assembled by name at boot.
+- For arrays that must come up even with a member missing, `mdadm --run` or `mdadm --assemble --run` starts a partial array on purpose. Use it deliberately, because it hides a failure you should fix.
+- Set up alerts. `mdadm --monitor` or a `MAILADDR` line in the config file sends mail on a failure event. Prove the alert works with `sudo mdadm --monitor --scan --test --oneshot`, which sends a test message for each array.
+- A mirror is not a backup. It copies mistakes and deletions to both disks instantly.
+
+### In practice
+- Look at array health, including the bitmap line:
+
+```bash
+cat /proc/mdstat
+sudo mdadm --detail /dev/md0
+```
+
+- Add an internal write-intent bitmap to an existing array:
+
+```bash
+sudo mdadm --grow --bitmap=internal /dev/md0
+```
+
+- Run a check and read the result when it finishes:
+
+```bash
+echo check | sudo tee /sys/block/md0/md/sync_action
+cat /proc/mdstat
+cat /sys/block/md0/md/mismatch_cnt
+```
+
+- Save the array definition and update the boot image (Debian and Ubuntu shown; RHEL-family systems use `/etc/mdadm.conf` and `dracut --force`):
+
+```bash
+sudo mdadm --detail --scan | sudo tee -a /etc/mdadm/mdadm.conf
+sudo update-initramfs -u
+```
+
+- A server dropped to an emergency prompt because an array did not assemble. Look at what is present, then start the array on purpose:
+
+```bash
+cat /proc/mdstat
+sudo mdadm --assemble --scan
+sudo mdadm --assemble --run /dev/md0 /dev/sdb1
+```
+
+- Send alerts to an address by adding this line to the config file, then restart the monitor service:
+
+```text
+MAILADDR admin@example.com
+```
+
+### Common mistakes
+- Never checking the array, so a bad sector on the surviving disk is found only during a rebuild, when it is too late.
+- Running `repair` on a mismatch without understanding which copy is correct.
+- Forgetting to save the array in `mdadm.conf` and rebuild the initramfs, so device names change or the array does not assemble at boot.
+- Forcing a degraded array to start and then not replacing the failed disk.
+- Removing the bitmap to gain speed, then waiting hours for every resync.
+- Treating RAID as a backup.
+
+### Key terms
+- **Write-intent bitmap**: a record of regions with recent writes that makes resyncs short.
+- **Scrub**: a full read and compare of every member to find errors early.
+- **`mismatch_cnt`**: the number of blocks that differed during the last check.
+- **Degraded array**: an array running with one or more members missing.
+- **`mdadm.conf`**: the file that lists arrays and alert settings for assembly at boot.
+- **Initramfs**: the early boot image that assembles the arrays before the root filesystem is mounted.
