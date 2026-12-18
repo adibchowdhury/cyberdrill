@@ -108,6 +108,8 @@ Get-ADUser -Filter 'ServicePrincipalName -like "*"' -Properties PasswordLastSet,
 
 Separating who can do what, and from where, stops one stolen password becoming a domain takeover.
 
+{{visual:admin-tier-walls}}
+
 ### Key ideas
 - **Tiered administration** (the "enterprise access model" in current Microsoft guidance) separates accounts and machines by sensitivity. A common simplification: **Tier 0** is the identity systems (DCs, AD CS, admin accounts); **Tier 1** is servers and applications; **Tier 2** is workstations and users. An account for one tier never signs in to a lower one.
 - The rule that matters most: **a Tier 0 credential must never be typed on a Tier 1 or 2 machine.** If it is, the credential can be stolen from that machine's memory.
