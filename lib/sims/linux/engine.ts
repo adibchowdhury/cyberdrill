@@ -3,6 +3,8 @@ import type { Result } from "./commands";
 import { EDITOR_COMMANDS, editorKey, openEditor } from "./editor";
 import { baseName, children, createNodes, lookup, permits, resolve } from "./fs";
 import { settleCrontab } from "./schedule";
+import { seedSystemd } from "./systemd";
+import { SHELL_PID, jobNotices, procsOf, startBackground } from "./procs";
 import { LINUX_STATE_VERSION } from "./types";
 import type { MachineState } from "./types";
 
@@ -11,7 +13,7 @@ export function createMachine(): MachineState {
   const hostname = "lab01";
   const home = `/home/${user}`;
   const exported = (value: string) => ({ value, exported: true });
-  return {
+  const machine: MachineState = {
     version: LINUX_STATE_VERSION,
     hostname,
     user,
@@ -43,6 +45,8 @@ export function createMachine(): MachineState {
     status: 0,
     ticket: { collapsed: false },
   };
+  seedSystemd(machine);
+  return machine;
 }
 
 export const prompt = (state: MachineState) => {
@@ -89,7 +93,13 @@ function split(line: string): Piece[] | string {
       break;
     } else if (depth === 0 && (ch === ";" || ch === "|" || ch === "&")) {
       if (ch === "&" && line[i + 1] !== "&") {
-        current += ch;
+        // 2>&1 and &> are redirections. A lone & ends the command and runs it in the background.
+        if (current.endsWith(">") || line[i + 1] === ">") {
+          current += ch;
+          continue;
+        }
+        flush();
+        pieces.push({ kind: "op", op: "&" });
         continue;
       }
       let op = ch;
@@ -197,6 +207,7 @@ function words(text: string): { words: string[]; redirects: Redirect[]; mergeErr
   push();
   if (pendingRedirect !== null) return "syntax error near unexpected token `newline'";
   void ({} as Word);
+  void procsOf;
   const mergeFirst = mergeAt >= 0 && redirects.slice(mergeAt).some((r) => r.fd === 1 || r.fd === 3);
   return { words: raw, redirects, mergeErr, mergeFirst };
 }
@@ -370,6 +381,8 @@ function expand(state: MachineState, rawWord: string, run: (line: string) => str
   const home = state.vars.HOME?.value ?? "";
   const lookupVar = (name: string) => {
     if (name === "?") return String(state.status);
+    if (name === "$") return String(SHELL_PID);
+    if (name === "!") return state.lastBackground === undefined ? "" : String(state.lastBackground);
     if (name === "0") return "bash";
     return state.vars[name]?.value ?? "";
   };
@@ -399,7 +412,7 @@ function expand(state: MachineState, rawWord: string, run: (line: string) => str
       const close = rawWord.indexOf("}", at);
       value = lookupVar(rawWord.slice(at + 2, close === -1 ? rawWord.length : close));
       end = close === -1 ? rawWord.length - 1 : close;
-    } else if (next === "?" || next === "0") {
+    } else if (next === "?" || next === "0" || next === "$" || next === "!") {
       value = lookupVar(next);
       end = at + 1;
     } else if (next && /[A-Za-z_]/.test(next)) {
@@ -445,7 +458,7 @@ function expand(state: MachineState, rawWord: string, run: (line: string) => str
 
 // ---- execution -----------------------------------------------------------------------------
 
-function simple(state: MachineState, text: string, stdin: string | null, piped = false): Result {
+function simple(state: MachineState, text: string, stdin: string | null, piped = false, background = false): Result {
   const parsed = words(text);
   if (typeof parsed === "string") return { out: "", err: `bash: ${parsed}\n`, code: 2 };
   const runSub = (line: string) => {
@@ -498,9 +511,12 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
       name = aliasWords[0] ?? name;
       args = [...aliasWords.slice(1), ...args];
     }
+    const sends = piped || targets.some((r) => r.fd === 1 || r.fd === 3);
     result = setup
       ? { out: "", err: setup, code: 1 }
-      : dispatch(state, name, args, input, piped || targets.some((r) => r.fd === 1 || r.fd === 3));
+      : background
+        ? startBackground(state, name, args, (n, a) => dispatch(state, n, a, input, sends))
+        : dispatch(state, name, args, input, sends);
     if (!setup) state.log.push({ line: [name, ...args].join(" "), code: result.code });
   }
   let out = result.out;
@@ -527,9 +543,9 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
   return { out, err, code: result.code };
 }
 
-const BUILTIN_ONLY = new Set(["umask", "cd", "export", "alias", "unalias", "history", "type", "command", "true", "false", "exit", "source", "clear", "echo", "pwd"]);
+const BUILTIN_ONLY = new Set(["umask", "cd", "export", "alias", "unalias", "history", "type", "command", "true", "false", "exit", "source", "clear", "echo", "pwd", "kill", "jobs", "fg", "bg", "disown"]);
 
-const SBIN_NAMES = ["useradd", "usermod", "userdel", "groupadd", "groupdel"];
+const SBIN_NAMES = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate"];
 
 /** Runs a command typed with a slash: a program by its full path, or a script the user may execute. */
 function runPath(state: MachineState, name: string, args: string[], stdin: string | null, piped: boolean): Result {
@@ -550,11 +566,11 @@ function runPath(state: MachineState, name: string, args: string[], stdin: strin
   child.aliases = {};
   child.shellName = "sh";
   const lines = found.node.content.split("\n").filter((line) => line.trim() && !line.trim().startsWith("#"));
-  return lines.length ? runLine(child, lines.join("; ")) : { out: "", err: "", code: 0 };
+  return lines.length ? execute(child, lines.join("; ")) : { out: "", err: "", code: 0 };
 }
 
 function dispatch(state: MachineState, name: string, args: string[], stdin: string | null, piped: boolean): Result {
-  const child = (target: MachineState, line: string) => runLine(target, line);
+  const child = (target: MachineState, line: string, input: string | null = null) => execute(target, line, input);
   const isBuiltin = BUILTIN_ONLY.has(name);
   if (name.includes("/")) return runPath(state, name, args, stdin, piped);
   if (!isBuiltin && !findProgram(state, name)) {
@@ -570,18 +586,14 @@ function dispatch(state: MachineState, name: string, args: string[], stdin: stri
   return result ?? { out: "", err: `${name}: command not found\n`, code: 127 };
 }
 
-function runLine(state: MachineState, line: string): Result {
-  return execute(state, line);
-}
-
-function execute(state: MachineState, line: string): Result {
+function execute(state: MachineState, line: string, stdin: string | null = null): Result {
   const pieces = split(line);
   if (typeof pieces === "string") return { out: "", err: `bash: ${pieces}\n`, code: 2 };
   let out = "";
   let err = "";
   let code = 0;
   let lastOp = ";";
-  let pipeIn: string | null = null;
+  let pipeIn: string | null = stdin;
   let index = 0;
   while (index < pieces.length) {
     const piece = pieces[index];
@@ -593,11 +605,12 @@ function execute(state: MachineState, line: string): Result {
     const skip = (lastOp === "&&" && code !== 0) || (lastOp === "||" && code === 0);
     if (!skip) {
       if (piece.text.trim() === "") {
+        if (nextOp === "&") return { out, err: err + "bash: syntax error near unexpected token `&'\n", code: 2 };
         if (nextOp === "|" || lastOp === "|") {
           return { out, err: err + "bash: syntax error near unexpected token `|'\n", code: 2 };
         }
       } else {
-        const result = simple(state, piece.text, pipeIn, nextOp === "|");
+        const result = simple(state, piece.text, pipeIn, nextOp === "|", nextOp === "&" && lastOp !== "|");
         err += result.err;
         code = result.code;
         state.status = code;
@@ -636,7 +649,8 @@ export function runCommand(previous: MachineState, line: string): RunOutput {
   if (pending) delete state.schedule!.notice;
   const result = execute(state, text);
   state.status = result.code;
-  return { state, output: pending + notice + result.out + result.err, code: result.code };
+  const finished = state.jobs?.length ? jobNotices(state) : "";
+  return { state, output: pending + notice + result.out + result.err + finished, code: result.code };
 }
 
 /** Applies one key typed inside the open editor and returns the new machine state. */

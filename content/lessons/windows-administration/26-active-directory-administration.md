@@ -302,3 +302,67 @@ Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly |
 - **-SearchBase**: the OU where a search starts.
 - **-WhatIf**: shows what a command would do without doing it.
 - **Export-Csv**: writes objects out as a CSV file.
+
+## Lesson 7: Stale object hygiene and Recycle Bin restores
+
+Directories grow dirty. People leave, laptops are replaced and test accounts are forgotten. Stale accounts are a security risk because nobody notices if one is misused. Cleaning them is routine work, and every clean-up needs a way back, because sooner or later something is deleted that should not have been.
+
+### Key ideas
+- A **stale object** is a user or computer account that has not been used for a long time. Define "long" in policy, such as 90 days for users and computers, and apply it the same way every time.
+- **LastLogonDate** comes from the `lastLogonTimestamp` attribute, which is replicated and updated only about every 14 days. It is good for finding accounts unused for months, but not for knowing exactly when someone last signed in.
+- Clean up in stages: **report, disable, move, then delete**. Disable the account first, move it to a quarantine OU, and delete it only after a retention period, so a mistake shows up as a complaint rather than a loss.
+- Record what you did: export the list, write the date and the reason into the account's `Description`, and keep the report.
+- The **Active Directory Recycle Bin** keeps deleted objects with all their attributes and group memberships, so they can be restored intact. Without it, a deleted object is a **tombstone** with most attributes stripped, and restoring it loses its group memberships.
+- The Recycle Bin is a forest-wide feature. Enabling it is **permanent**: it cannot be turned off. It needs the forest functional level of Windows Server 2008 R2 or later, and it protects only objects deleted after it was enabled.
+- A deleted object stays restorable for the **deleted object lifetime**, which defaults to 180 days, and is then recycled and can no longer be restored. Restore parents before children: an object cannot come back into an OU that is itself still deleted.
+- Turn on **Protect object from accidental deletion** for OUs. It is on by default for OUs made in the GUI, but not always for ones made with a script.
+
+### In practice
+- Find users and computers that have not signed in for 90 days:
+  ```powershell
+  Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly |
+    Select-Object Name, SamAccountName, LastLogonDate, Enabled
+  Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -ComputersOnly |
+    Select-Object Name, LastLogonDate, Enabled
+  ```
+- Preview, then disable and move the stale users to a quarantine OU, with a note in the description:
+  ```powershell
+  $quarantine = "OU=Quarantine,OU=Harborline,DC=harborline,DC=local"
+  $stale = Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly |
+    Where-Object Enabled
+  $stale | Export-Csv .\disabled-$(Get-Date -Format yyyyMMdd).csv -NoTypeInformation
+  $stale | Disable-ADAccount -WhatIf
+  $stale | ForEach-Object {
+    Set-ADUser $_ -Description "Disabled $(Get-Date -Format yyyy-MM-dd): inactive 90 days"
+    Disable-ADAccount $_
+    Move-ADObject $_.DistinguishedName -TargetPath $quarantine
+  }
+  ```
+- Enable the Recycle Bin once for the forest (permanent, so do it deliberately):
+  ```powershell
+  Enable-ADOptionalFeature 'Recycle Bin Feature' `
+    -Scope ForestOrConfigurationSet -Target 'harborline.local'
+  ```
+- Find a deleted user and restore it:
+  ```powershell
+  Get-ADObject -Filter 'isDeleted -eq $true -and objectClass -eq "user"' `
+    -IncludeDeletedObjects -Properties LastKnownParent |
+    Select-Object Name, LastKnownParent, ObjectGUID
+  Restore-ADObject -Identity '<ObjectGUID>'
+  ```
+  Use the `ObjectGUID` from the list, because deleted objects can share a name.
+- Check the restored account, then re-enable it if it was disabled, and ask the owner to confirm access before closing the ticket.
+
+### Common mistakes
+- Deleting stale accounts straight away, with no disabled stage and no export.
+- Treating `LastLogonDate` as exact and disabling an account that signed in 3 days ago.
+- Cleaning up service accounts and shared mailbox accounts that rarely sign in interactively but are still in use.
+- Enabling the Recycle Bin on a production forest without understanding that it cannot be undone.
+- Waiting until after a deletion to enable the Recycle Bin, when it can only help with later ones.
+
+### Key terms
+- **Stale object**: an account that has not been used within the policy period.
+- **lastLogonTimestamp**: the replicated sign-in time that `LastLogonDate` reads, accurate to about 14 days.
+- **Tombstone**: a deleted object with most of its attributes removed.
+- **Active Directory Recycle Bin**: the forest feature that keeps deleted objects fully restorable.
+- **Deleted object lifetime**: how long a deleted object can be restored, 180 days by default.

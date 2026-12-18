@@ -27,7 +27,7 @@
           "project": {
             "slug": "explain-the-cloud-to-the-board",
             "title": "Explain the Cloud to the Board",
-            "scenario": "A manager asks what moving to the cloud really means. Classify five services as IaaS, PaaS or SaaS and write a one-page explanation.",
+            "scenario": "The board wants to know what 'the cloud' means for the systems Contoso already runs in Azure. Sign in to the Contoso subscription, list what is deployed and classify each kind of resource as IaaS, PaaS or SaaS.",
             "status": "available",
             "lessons": [
               {
@@ -62,36 +62,37 @@
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Hannah Brooks, Operations Director",
-                "request": "The board keeps saying 'move to the cloud' but nobody can say what we would actually buy. Can you explain the service models using systems we already run?"
+                "request": "The board keeps saying 'move to the cloud' but nobody can say what we would actually buy. Contoso already has a subscription in Azure: can you list what is in it and tell us, for each kind of resource, whether we are buying IaaS, PaaS or SaaS?"
               },
               "requirements": [
-                "Cover IaaS, PaaS and SaaS",
-                "Use five of our current systems as examples",
-                "Plain language, no jargon",
-                "Recommend one model per system"
+                "List the resources with the Azure CLI or PowerShell",
+                "Classify every resource type you find (virtual machine, SQL database, storage account, virtual network) as IaaS, PaaS or SaaS",
+                "Say in one line who manages what for the virtual machine and for the SQL database",
+                "Save the table in a notes file"
               ],
               "tasks": [
                 {
-                  "title": "Classify each system as IaaS, PaaS or SaaS",
+                  "title": "Sign in and list everything in the Contoso-Prod subscription",
                   "lesson": 1
                 },
                 {
-                  "title": "Explain who manages what in each model",
+                  "title": "Classify each resource type as IaaS or PaaS",
                   "lesson": 2
                 },
                 {
-                  "title": "Describe public, private and hybrid cloud",
-                  "lesson": 3
+                  "title": "Note who manages what for a virtual machine and for a SQL database",
+                  "lesson": 2
                 },
                 {
-                  "title": "Explain pay-as-you-go to a non-technical reader",
+                  "title": "Explain pay-as-you-go in one sentence for the board",
                   "lesson": 5
                 }
               ],
               "apps": [
+                "cloud-console",
                 "notepad"
               ],
-              "deliverable": "A one-page explanation with a table classifying each system."
+              "deliverable": "A notes file with a table: resource type, model (IaaS, PaaS or SaaS), and who manages what."
             }
           }
         },
@@ -111,7 +112,7 @@
           "project": {
             "slug": "map-who-secures-what",
             "title": "Map Who Secures What",
-            "scenario": "A customer asks who is responsible if a database is breached. Draw the responsibility line for a VM, a managed database and a SaaS mailbox.",
+            "scenario": "Auditors ask which security duties stay with Contoso once data is in Azure. Inspect the production data resource group, protect it with the control that is the customer's duty, and write down the responsibility line.",
             "status": "available",
             "lessons": [
               {
@@ -146,26 +147,26 @@
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Priya Nair, Compliance Lead",
-                "request": "Our auditors want to know which security tasks stay with us once we move to the cloud. Please list them for a VM, a managed database and SaaS email."
+                "request": "Our auditors want to know which security tasks stay with us once we move to the cloud. Please show them what we run in the data resource group, protect it from accidental deletion, and list who is responsible for what."
               },
               "requirements": [
-                "Cover three service types",
-                "Name the provider's tasks and ours",
-                "Flag the tasks people commonly forget",
-                "Keep it to one page"
+                "List the resources in the data resource group (rg-data) and say which are VMs, PaaS or SaaS-like",
+                "Add a CanNotDelete lock to rg-data, because protecting our own data is the customer's duty",
+                "Write the provider's tasks and Contoso's tasks for the SQL server in a notes file",
+                "Flag the tasks people commonly forget"
               ],
               "tasks": [
                 {
-                  "title": "Draw the responsibility line for a virtual machine",
+                  "title": "List what is in the rg-data resource group",
                   "lesson": 1
                 },
                 {
-                  "title": "Draw it for a managed database",
-                  "lesson": 2
+                  "title": "Add a CanNotDelete lock to rg-data",
+                  "lesson": 3
                 },
                 {
-                  "title": "Draw it for SaaS email",
-                  "lesson": 3
+                  "title": "Write the provider's and the customer's tasks for the SQL server",
+                  "lesson": 4
                 },
                 {
                   "title": "List the tasks that always stay with the customer",
@@ -173,9 +174,10 @@
                 }
               ],
               "apps": [
+                "cloud-console",
                 "notepad"
               ],
-              "deliverable": "A responsibility table the auditors can use."
+              "deliverable": "A CanNotDelete lock on rg-data and a notes file with the responsibility table the auditors can use."
             }
           }
         },
@@ -195,7 +197,7 @@
           "project": {
             "slug": "set-up-the-first-subscriptions",
             "title": "Set Up the First Subscriptions",
-            "scenario": "A new company needs separate production and development environments. Design the account hierarchy and protect the root identity.",
+            "scenario": "Contoso has separate production and development subscriptions. Check the layout from the command line, work in the right subscription and protect the production web resource group.",
             "status": "available",
             "lessons": [
               {
@@ -235,37 +237,37 @@
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Marcus Webb, IT Manager",
-                "request": "We are starting in the cloud. How many subscriptions should we have, and how do we stop one person owning everything?"
+                "request": "We are starting in the cloud. Can you confirm how our subscriptions are laid out, make sure the production web group cannot be deleted by accident, and write the hierarchy up for the manager?"
               },
               "requirements": [
-                "Separate production from development",
-                "Describe the hierarchy",
-                "Protect the first administrator account",
-                "Explain the reasons"
+                "List the subscriptions and say which is production and which is development",
+                "Switch the CLI to Contoso-Prod before changing anything",
+                "Add a CanNotDelete lock to rg-web in production",
+                "Describe the tenant, subscription and resource group hierarchy and why production and development are split"
               ],
               "tasks": [
                 {
-                  "title": "Sketch the tenant, management group and subscription layout",
+                  "title": "List the subscriptions and identify production and development",
                   "lesson": 1
                 },
                 {
-                  "title": "Explain why production and development are split",
+                  "title": "Set the active subscription to Contoso-Prod",
                   "lesson": 2
                 },
                 {
-                  "title": "Secure the first administrator account",
-                  "lesson": 3
+                  "title": "Add a CanNotDelete lock to rg-web",
+                  "lesson": 5
                 },
                 {
                   "title": "Write the hierarchy up for the manager",
-                  "lesson": 5
+                  "lesson": 4
                 }
               ],
               "apps": [
                 "cloud-console",
                 "notepad"
               ],
-              "deliverable": "A hierarchy diagram description and a short setup checklist."
+              "deliverable": "A lock on rg-web in Contoso-Prod and a notes file describing the hierarchy and why it is split."
             }
           }
         },
@@ -285,7 +287,7 @@
           "project": {
             "slug": "choose-a-region-for-a-new-app",
             "title": "Choose a Region for a New App",
-            "scenario": "A UK retailer is launching a web app. Choose a region and zone layout that meets latency, cost and data-residency needs.",
+            "scenario": "Contoso is launching a shop for UK and Irish customers and must keep customer data in the UK or EU. Review which regions the existing resource groups use, then recommend a region and zone layout for the new app.",
             "status": "available",
             "lessons": [
               {
@@ -320,37 +322,37 @@
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Olivia Grant, Head of E-commerce",
-                "request": "We are launching a shop for UK and Irish customers. Where should we host it, and what happens if a data centre goes down?"
+                "request": "We are launching a shop for UK and Irish customers. Show me which regions our current resources sit in, tell me which region the new app should use, and what happens if a data centre goes down?"
               },
               "requirements": [
-                "Customer data must stay in the UK or EU",
-                "Survive one data centre failing",
-                "Low latency for UK customers",
-                "Document the trade-offs"
+                "List the resource groups and resources with their locations",
+                "Say which existing groups are in a UK region and which are not",
+                "Recommend one region for the new app with the reasons (latency, data residency, cost)",
+                "Say how the app is placed across availability zones and what happens in a zone outage"
               ],
               "tasks": [
                 {
-                  "title": "Compare candidate regions",
+                  "title": "List resource groups and resources with their locations",
                   "lesson": 1
                 },
                 {
-                  "title": "Choose a region and justify it",
+                  "title": "Identify which locations are in the UK and which are in the EU",
+                  "lesson": 1
+                },
+                {
+                  "title": "Recommend a region for the new app and justify it",
+                  "lesson": 4
+                },
+                {
+                  "title": "Describe the zone layout and a zone outage",
                   "lesson": 2
-                },
-                {
-                  "title": "Place the app across availability zones",
-                  "lesson": 3
-                },
-                {
-                  "title": "Describe what happens in a zone outage",
-                  "lesson": 5
                 }
               ],
               "apps": [
                 "cloud-console",
                 "notepad"
               ],
-              "deliverable": "A region recommendation with a zone layout."
+              "deliverable": "A notes file with the location audit, the region recommendation and the zone layout."
             }
           }
         },
@@ -370,7 +372,7 @@
           "project": {
             "slug": "connect-to-a-new-server",
             "title": "Connect to a New Server",
-            "scenario": "A developer cannot reach their new cloud server. Work out the address, port and tool they need and write them a short guide.",
+            "scenario": "A developer cannot get onto a server in Azure. Find the right virtual machine from the command line, work out how to connect to it and write the developer a short guide.",
             "status": "available",
             "lessons": [
               {
@@ -405,25 +407,25 @@
                 "type": "INC",
                 "priority": "Normal",
                 "requester": "Jamal Okafor, Developer",
-                "request": "I created a server in the cloud but I cannot get on it. I have an IP address and nothing else. What do I do?"
+                "request": "I created a server in the cloud but I cannot get on it. I only know it is one of the web servers. How do I connect?"
               },
               "requirements": [
+                "List the virtual machines in the web resource group and name the one the developer means",
+                "Say whether to connect with SSH or RDP, and which port the firewall must allow",
                 "Explain public and private addresses",
-                "Pick SSH or RDP correctly",
-                "Mention the firewall port",
                 "Include a working connection example"
               ],
               "tasks": [
                 {
-                  "title": "Identify the server's address and operating system",
+                  "title": "List the virtual machines in rg-web",
+                  "lesson": 4
+                },
+                {
+                  "title": "Identify the server and its operating system",
                   "lesson": 1
                 },
                 {
-                  "title": "Choose the right connection tool",
-                  "lesson": 2
-                },
-                {
-                  "title": "List the port that must be open",
+                  "title": "Choose SSH or RDP and name the port",
                   "lesson": 3
                 },
                 {
@@ -435,7 +437,7 @@
                 "cloud-console",
                 "notepad"
               ],
-              "deliverable": "A short connection guide for the developer."
+              "deliverable": "A notes file with a short connection guide for the developer."
             }
           }
         },
@@ -635,7 +637,7 @@
           "project": {
             "slug": "estimate-the-monthly-cost",
             "title": "Estimate the Monthly Cost",
-            "scenario": "A team wants to host a small web app. Estimate its monthly cost with the pricing calculator and explain what drives it.",
+            "scenario": "A team wants to host a small web app. Inventory what Contoso already runs, price it from the supplied price sheet and explain what drives the cost.",
             "status": "available",
             "lessons": [
               {
@@ -670,25 +672,25 @@
                 "type": "REQ",
                 "priority": "Normal",
                 "requester": "Tom Fischer, Project Manager",
-                "request": "Before I ask for budget: roughly what will this web app cost per month, and what could make that number go up?"
+                "request": "Before I ask for budget: roughly what will the web tier cost per month, and what could make that number go up?"
               },
               "requirements": [
-                "Use the official pricing calculator",
-                "Include compute, storage and bandwidth",
+                "List the web resource group's resources from the command line",
+                "Price each from the supplied price sheet (prices.txt) and add up the monthly total",
                 "State your assumptions",
                 "Name three cost risks"
               ],
               "tasks": [
                 {
-                  "title": "Choose the services and sizes",
+                  "title": "List the resources in rg-web",
                   "lesson": 1
                 },
                 {
-                  "title": "Build the estimate in the calculator",
-                  "lesson": 2
+                  "title": "Price each resource from the price sheet",
+                  "lesson": 4
                 },
                 {
-                  "title": "List the assumptions behind it",
+                  "title": "Write down the assumptions behind the total",
                   "lesson": 3
                 },
                 {
@@ -700,7 +702,7 @@
                 "cloud-console",
                 "notepad"
               ],
-              "deliverable": "A cost estimate with assumptions and risks."
+              "deliverable": "A notes file with the monthly estimate, assumptions and three cost risks."
             }
           }
         }
@@ -1349,7 +1351,7 @@
             "slug": "fix-a-user-who-cannot-sign-in",
             "title": "Fix a User Who Cannot Sign In to the Cloud",
             "scenario": "A user changed jobs on-premises, but the cloud account still has the old details. Find the sync issue and fix it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1439,7 +1441,7 @@
             "slug": "investigate-a-suspicious-sign-in",
             "title": "Investigate a Suspicious Sign-In",
             "scenario": "An alert shows a sign-in from another country. Check the logs and decide whether it is an attack.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1533,7 +1535,7 @@
             "slug": "choose-a-vm-size-for-a-workload",
             "title": "Choose a VM Size for a Workload",
             "scenario": "Three workloads need servers. Match each to a VM family and size, and justify the cost.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1703,7 +1705,7 @@
             "slug": "launch-a-linux-vm-with-ssh-keys",
             "title": "Launch a Linux VM with SSH Keys",
             "scenario": "A developer needs a Linux server for a test. Deploy it with key-based access only.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1793,7 +1795,7 @@
             "slug": "add-disk-space-to-a-vm",
             "title": "Add Disk Space to a VM",
             "scenario": "A server's data disk is almost full. Expand it safely without data loss and take a snapshot first.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
