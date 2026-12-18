@@ -1,5 +1,7 @@
 export const HQ_REPO = "adibchowdhury/cyberdrill";
 export const HQ_REPORTS_BRANCH = "agent-reports";
+/** The switch every agent reads before it does anything: `state: off` makes each scheduled run stop at once. */
+export const AGENT_SWITCH_PATH = "agent-reports/schedules.md";
 export const HQ_TIME_ZONE = "America/Chicago";
 
 export type AgentId =
