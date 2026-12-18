@@ -17,6 +17,8 @@ export type FsNode =
 
 export type Variable = { value: string; exported: boolean };
 
+export type ServiceState = { description: string; exec: string; active: boolean; /** ISO time of the last start. */ since: string; pid: number; events: string[] };
+
 export type CommandRecord = { line: string; code: number };
 
 export type Ticket = { collapsed: boolean; completedAt?: string };
@@ -51,6 +53,10 @@ export type EditorSession = {
   search: string;
   backward: boolean;
   exitAfter?: boolean;
+  /** Set by `visudo`: the file is checked as sudoers text before it is written. */
+  visudo?: boolean;
+  /** The user the editor writes as, when it was started through sudo. */
+  asUser?: string;
   sub?: { pattern: string; replace: string; global: boolean; last: number; row: number; col: number; done: number; rows: number; lastRow: number; length?: number };
 };
 
@@ -72,6 +78,10 @@ export type MachineState = {
   /** Exit status of the last command ($?). */
   status: number;
   ticket: Ticket;
+  /** Shells opened with su or sudo -i, newest last, so `exit` returns to the one before. */
+  shells?: { user: string; cwd: string; home: string }[];
+  /** Services systemctl knows about, by unit name. */
+  services?: Record<string, ServiceState>;
   /** The editor the learner is inside, when one is open. */
   editor?: EditorSession;
 };

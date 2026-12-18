@@ -273,18 +273,18 @@ test("absolute and relative paths, . and .., cd - and realpath", () => {
 });
 
 test("find walks the live tree with name, type, size and depth tests", () => {
-  assert.equal(out('find /etc -name "sshd_config"'), "/etc/ssh/sshd_config\n");
-  assert.equal(out("find /etc -iname SSHD_CONFIG"), "/etc/ssh/sshd_config\n");
+  assert.equal(out('sudo find /etc -name "sshd_config"'), "/etc/ssh/sshd_config\n");
+  assert.equal(out("sudo find /etc -iname SSHD_CONFIG"), "/etc/ssh/sshd_config\n");
   assert.equal(out('find /var -type d -name "www"'), "/var/www\n");
   assert.equal(out("find /var /srv -type d -name html"), "/var/www/html\n");
   assert.equal(out('find /etc/ssh -name "*.conf"'), "");
   assert.equal(out('find /etc/apache2 -name "*.conf" -type f'), "/etc/apache2/apache2.conf\n/etc/apache2/sites-available/000-default.conf\n");
-  assert.equal(out("find /etc -maxdepth 1 -type d"), "/etc\n/etc/apache2\n/etc/default\n/etc/skel\n/etc/ssh\n");
-  assert.equal(out("find /etc -size +1M"), "");
+  assert.equal(out("find /etc -maxdepth 1 -type d"), "/etc\n/etc/apache2\n/etc/default\n/etc/skel\n/etc/ssh\n/etc/sudoers.d\n");
+  assert.equal(out("sudo find /etc -size +1M"), "");
   assert.equal(out("find . -maxdepth 1 -name .profile"), "./.profile\n");
   assert.equal(out("find /nope"), "find: ‘/nope’: No such file or directory\n");
-  assert.equal(out("find /etc -frob"), "find: unknown predicate `-frob'\n");
-  assert.equal(out("find /etc -name"), "find: missing argument to `-name'\n");
+  assert.equal(out("sudo find /etc -frob"), "find: unknown predicate `-frob'\n");
+  assert.equal(out("sudo find /etc -name"), "find: missing argument to `-name'\n");
 });
 
 test("find reports Permission denied for unreadable directories and exits 1", () => {
@@ -1249,7 +1249,7 @@ test("accounts: userdel keeps the home directory unless -r is given", () => {
 });
 
 test("accounts: sudo rules", () => {
-  assert.equal(out("sudo"), "usage: sudo [-h | -K | -k | -V]\nusage: sudo COMMAND [ARG ...]\n");
+  assert.match(out("sudo"), /^usage: sudo -h \| -K \| -k \| -V\nusage: sudo -v /);
   assert.equal(out("sudo frobnicate"), "sudo: frobnicate: command not found\n");
   assert.equal(out("sudo whoami"), "root\n");
   assert.equal(out("whoami", run(["sudo whoami"]).state), "student\n");
@@ -1634,6 +1634,191 @@ test("web stack project: the common mistakes do not count", () => {
   assert.equal(list("dpkg-query -W nginx nginx-common prometheus-node-exporter bash > installed-packages.txt"), false);
   assert.equal(list("echo 'nginx latest' > installed-packages.txt"), false);
   assert.equal(list("dpkg -l 'nginx*' 'prometheus-node-exporter' > installed-packages.txt"), true);
+});
+
+// ---- Module 12: sudo and privilege management --------------------------------------------------
+
+const sudoProject = findLinuxProject("linux-administration", "sudo-and-privilege-management", "delegate-limited-admin-rights-to-support-staff");
+const sudoStart = () => startingMachine(sudoProject);
+const sudoStatus = (state: MachineState) => sudoProject!.tasks.map((task) => task.check(state));
+const RULE = "Cmnd_Alias WEB_RESTART = /usr/bin/systemctl restart nginx, \\<CR>/usr/bin/journalctl -u nginx --no-pager<CR>%support ALL=(root) WEB_RESTART<CR>";
+/** Writes a drop-in file through visudo the way the lesson does: open, type, save, leave. */
+const visudoWrite = (state: MachineState, name: string, text: string) => {
+  const opened = run([`sudo visudo -f /etc/sudoers.d/${name}`], state).state;
+  return keys(opened, `${text}<C-o><CR><C-x>`);
+};
+const SUDO_FIXED = () => visudoWrite(sudoStart(), "support", RULE);
+
+test("the default sudoers file: root and the sudo group, drop-ins included", () => {
+  const base = createMachine();
+  assert.equal(out("cat /etc/sudoers"), "cat: /etc/sudoers: Permission denied\n");
+  assert.match(out("sudo grep -v '^#' /etc/sudoers | grep -v '^$'", base), /^Defaults\tenv_reset\n/);
+  assert.match(out("sudo grep sudo /etc/sudoers", base), /%sudo\tALL=\(ALL:ALL\) ALL/);
+  assert.match(out("ls -l /etc/sudoers", base), /^-r--r----- 1 root +root +\d+ Dec 16 08:30 \/etc\/sudoers\n$/);
+  assert.match(out("sudo ls -l /etc/sudoers /etc/sudoers.d", base), /-r--r----- 1 root +root .* \/etc\/sudoers\n/);
+  assert.equal(out("sudo visudo -c", base), "/etc/sudoers: parsed OK\n/etc/sudoers.d/README: parsed OK\n");
+  assert.equal(out("visudo -c", base), "visudo: /etc/sudoers: Permission denied\n");
+  assert.equal(out("sudo -l", base), "Matching Defaults entries for student on lab01:\n    env_reset, mail_badpass, secure_path=/usr/local/sbin\\:/usr/local/bin\\:/usr/sbin\\:/usr/bin\\:/sbin\\:/bin\\:/snap/bin, use_pty\n\nUser student may run the following commands on lab01:\n    (ALL : ALL) ALL\n");
+});
+
+test("a machine saved before the sudo module still lets an administrator use sudo", () => {
+  const old = createMachine();
+  for (const path of ["/etc/sudoers", "/etc/sudoers.d", "/etc/sudoers.d/README"]) delete old.nodes[path];
+  const loaded = parseLinux(serializeLinux(old))!;
+  assert.equal(out("sudo whoami", loaded), "root\n");
+});
+
+test("sudo refuses users who are not in sudoers and logs it", () => {
+  const base = sudoStart();
+  const as = (line: string, state = base) => run([`sudo -u guest ${line}`], state);
+  // guest has no sudo rights at all.
+  const refused = run(["sudo -u guest sudo ls /root"], base);
+  assert.equal(refused.out, "guest is not in the sudoers file.\n");
+  assert.equal(refused.code, 1);
+  assert.match(out("grep 'sudo:' /var/log/auth.log", refused.state), /sudo: {5}guest : user NOT in sudoers ; TTY=pts\/0 ; PWD=\/home\/student ; USER=root ; COMMAND=\/usr\/bin\/ls \/root\n/);
+  assert.equal(out("sudo -u guest sudo -l", base), "User guest is not allowed to run sudo on lab01.\n");
+  void as;
+});
+
+test("visudo: refuses a broken file, installs a good one with mode 0440", () => {
+  const base = sudoStart();
+  const opened = run(["sudo visudo -f /etc/sudoers.d/support"], base).state;
+  assert.equal(opened.editor?.visudo, true);
+  assert.equal(opened.editor?.asUser, "root");
+  // A rule with a relative command is a syntax error, and nothing is installed.
+  const broken = keys(opened, "%support ALL=(root) systemctl restart nginx<C-o><CR>");
+  assert.match(broken.editor!.message, /syntax error near line 1; not installed/);
+  assert.equal(broken.nodes["/etc/sudoers.d/support"], undefined);
+  // A rule that uses an alias nobody defined is refused as well.
+  const alias = keys(opened, "%support ALL=(root) WEB<C-o><CR>");
+  assert.match(alias.editor!.message, /Alias "WEB" referenced but not defined, line 1/);
+  // A good file is written, and visudo makes it 0440 root:root.
+  const good = SUDO_FIXED();
+  assert.equal(good.editor, undefined);
+  assert.match(out("sudo ls -l /etc/sudoers.d/support", good), /^-r--r----- 1 root +root /);
+  assert.equal(out("sudo visudo -c", good), "/etc/sudoers: parsed OK\n/etc/sudoers.d/README: parsed OK\n/etc/sudoers.d/support: parsed OK\n");
+  // Without sudo the editor is not allowed to open the file.
+  assert.equal(out("visudo -f /etc/sudoers.d/x", good), "visudo: /etc/sudoers.d/x: Permission denied\n");
+});
+
+test("sudo -l -U lists a user's rights and the last matching rule wins", () => {
+  const good = SUDO_FIXED();
+  assert.equal(out("sudo -l -U dana", good), "Matching Defaults entries for dana on lab01:\n    env_reset, mail_badpass, secure_path=/usr/local/sbin\\:/usr/local/bin\\:/usr/sbin\\:/usr/bin\\:/sbin\\:/bin\\:/snap/bin, use_pty\n\nUser dana may run the following commands on lab01:\n    (root) /usr/bin/systemctl restart nginx, /usr/bin/journalctl -u nginx --no-pager\n");
+  assert.equal(out("sudo -l -U guest", good), "User guest is not allowed to run sudo on lab01.\n");
+  assert.equal(out("sudo -l -U dana /usr/bin/systemctl restart nginx", good), "/usr/bin/systemctl restart nginx\n");
+  assert.equal(run(["sudo -l -U dana /usr/bin/systemctl restart ssh"], good).code, 1);
+  // A broad rule placed after the restricted one overrides it, because the last match wins.
+  const wide = visudoWrite(good, "zz-wide", "%support ALL=(ALL) ALL<CR>");
+  assert.match(out("sudo -l -U omar", wide), /\(ALL\) ALL\n$/);
+  assert.equal(run(["sudo -l -U dana /usr/bin/systemctl restart ssh"], wide).code, 0);
+  // A file name with a dot is ignored by sudo.
+  const dotted = visudoWrite(sudoStart(), "support.conf", RULE);
+  assert.equal(out("sudo -l -U dana", dotted), "User dana is not allowed to run sudo on lab01.\n");
+  assert.equal(out("sudo visudo -c", dotted), "/etc/sudoers: parsed OK\n/etc/sudoers.d/README: parsed OK\n");
+});
+
+test("su and exit: root switches to a user, sudo -i opens a root shell", () => {
+  const base = sudoStart();
+  const asDana = run(["sudo su - dana"], base).state;
+  assert.equal(prompt(asDana), "dana@lab01:~$");
+  assert.equal(out("whoami", asDana), "dana\n");
+  assert.equal(out("pwd", asDana), "/home/dana\n");
+  assert.equal(prompt(run(["exit"], asDana).state), "student@lab01:~$");
+  // A non-root user cannot su without a password.
+  const failed = run(["su - dana"], base);
+  assert.equal(failed.out, "su: Authentication failure\n");
+  assert.equal(failed.code, 1);
+  assert.equal(out("sudo su - nobody1", base), "su: user nobody1 does not exist or the user entry does not contain all the required fields\n");
+  assert.equal(out("sudo su - sshd", base), "This account is currently not available.\n");
+  const root = run(["sudo -i"], base).state;
+  assert.equal(prompt(root), "root@lab01:~#");
+  assert.equal(out("pwd", root), "/root\n");
+  assert.equal(prompt(run(["exit"], root).state), "student@lab01:~$");
+});
+
+test("a support member can run only the delegated commands, and every attempt is logged", () => {
+  const good = SUDO_FIXED();
+  const dana = run(["sudo su - dana"], good).state;
+  assert.equal(out("sudo -l", dana).includes("(root) /usr/bin/systemctl restart nginx"), true);
+  const restarted = run(["sudo systemctl restart nginx"], dana);
+  assert.equal(restarted.out, "");
+  assert.equal(restarted.code, 0);
+  const refused = run(["sudo systemctl restart ssh"], restarted.state);
+  assert.equal(refused.out, "Sorry, user dana is not allowed to execute '/usr/bin/systemctl restart ssh' as root on lab01.\n");
+  assert.equal(refused.code, 1);
+  assert.equal(run(["sudo systemctl stop nginx"], restarted.state).code, 1);
+  assert.equal(run(["sudo cat /etc/shadow"], restarted.state).code, 1);
+  assert.equal(run(["sudo -u student id"], restarted.state).code, 1);
+  // Without sudo the service cannot be restarted.
+  assert.equal(out("systemctl restart nginx", dana), "Failed to restart nginx.service: Interactive authentication required.\nSee system logs and 'systemctl status nginx.service' for details.\n");
+  assert.equal(out("sudo journalctl -u nginx --no-pager", restarted.state).includes("Started nginx.service"), true);
+  const student = run(["exit"], refused.state).state;
+  const log = out("cat /var/log/auth.log", student);
+  assert.match(log, /sudo: {5}dana : TTY=pts\/0 ; PWD=\/home\/dana ; USER=root ; COMMAND=\/usr\/bin\/systemctl restart nginx\n/);
+  assert.match(log, /sudo: {5}dana : command not allowed ; TTY=pts\/0 ; PWD=\/home\/dana ; USER=root ; COMMAND=\/usr\/bin\/systemctl restart ssh\n/);
+  assert.match(log, /pam_unix\(sudo:session\): session opened for user root\(uid=0\) by dana\(uid=1001\)\n/);
+  // dana is not in adm, so the log is not hers to read, and journalctl says why.
+  assert.equal(out("cat /var/log/auth.log", dana), "cat: /var/log/auth.log: Permission denied\n");
+  assert.match(out("journalctl _COMM=sudo --no-pager", dana), /^Hint: You are currently not seeing messages from other users and the system\./);
+  // The student reads it through the journal in the journal's own format.
+  assert.match(out("journalctl _COMM=sudo --no-pager", student), /^Dec 16 08:\d\d:\d\d lab01 sudo\[\d+\]: {5}dana : TTY=pts\/0 ; /m);
+  assert.equal(out("sudo -u guest sudo systemctl restart nginx", good), "guest is not in the sudoers file.\n");
+});
+
+test("the delegation project is completed by the real steps, and not by shortcuts", () => {
+  const base = sudoStart();
+  assert.deepEqual(sudoStatus(base), [false, false, false, false]);
+  const reviewed = run(["sudo -l"], base).state;
+  assert.deepEqual(sudoStatus(reviewed), [true, false, false, false]);
+  const good = visudoWrite(reviewed, "support", RULE);
+  assert.deepEqual(sudoStatus(good), [true, true, false, false]);
+  const tested = run(["sudo -u dana sudo systemctl restart nginx", "sudo -u dana sudo systemctl restart ssh"], good).state;
+  assert.deepEqual(sudoStatus(tested), [true, true, true, false]);
+  const done = run(["sudo grep 'sudo:' /var/log/auth.log | tail -5"], tested).state;
+  assert.deepEqual(sudoStatus(done), [true, true, true, true]);
+  // The state survives a reload.
+  const reloaded = parseLinux(serializeLinux(done))!;
+  assert.deepEqual(sudoStatus(reloaded), [true, true, true, true]);
+});
+
+test("the delegation project rejects the common mistakes", () => {
+  const base = run(["sudo -l"], sudoStart()).state;
+  // Giving the group ALL, or a wildcard, is not "only the named commands".
+  assert.equal(sudoStatus(visudoWrite(base, "support", "%support ALL=(ALL) ALL<CR>"))[1], false);
+  assert.equal(sudoStatus(visudoWrite(base, "support", "%support ALL=(root) /usr/bin/systemctl *<CR>"))[1], false);
+  assert.equal(sudoStatus(visudoWrite(base, "support", "%support ALL=(root) /usr/bin/systemctl restart nginx<CR>"))[1], false);
+  // Editors and pagers hand out a root shell.
+  assert.equal(sudoStatus(visudoWrite(base, "support", `${RULE}%support ALL=(root) /usr/bin/less<CR>`))[1], false);
+  // A rule for a user name instead of the group does not reach omar.
+  assert.equal(sudoStatus(visudoWrite(base, "support", RULE.replace("%support", "dana")))[1], false);
+  // A drop-in file with a dot in its name is ignored, so the rule does not exist.
+  assert.equal(sudoStatus(visudoWrite(base, "support.conf", RULE))[1], false);
+  // Editing /etc/sudoers itself instead of using a drop-in file fails the ticket.
+  const direct = run(["sudo sh -c 'echo \"%support ALL=(root) /usr/bin/systemctl restart nginx\" >> /etc/sudoers'"], base).state;
+  assert.equal(sudoStatus(direct)[1], false);
+  // A wrong mode on the drop-in file is caught.
+  const loose = run(["sudo chmod 644 /etc/sudoers.d/support"], visudoWrite(base, "support", RULE)).state;
+  assert.equal(sudoStatus(loose)[1], false);
+  assert.match(out("sudo visudo -c", loose), /visudo: \/etc\/sudoers\.d\/support: bad permissions, should be mode 0440\n/);
+  // Testing as the administrator proves nothing: only a support member's attempts count.
+  const asAdmin = run(["sudo systemctl restart nginx", "sudo systemctl restart ssh"], visudoWrite(base, "support", RULE)).state;
+  assert.equal(sudoStatus(asAdmin)[2], false);
+  // Reading the log before any refused attempt does not complete the last task.
+  assert.equal(sudoStatus(run(["sudo grep 'sudo:' /var/log/auth.log"], base).state)[3], false);
+});
+
+test("systemctl: status, restart and permissions", () => {
+  const base = sudoStart();
+  assert.match(out("systemctl status nginx --no-pager", base), /^● nginx\.service - A high performance web server and a reverse proxy server\n[^]*\n {5}Active: active \(running\) since Sun 2026-12-13 08:30:00 UTC; 3 days ago\n/);
+  assert.equal(out("systemctl status nope", base), "Unit nope.service could not be found.\n");
+  assert.equal(run(["systemctl status nope"], base).code, 4);
+  assert.equal(out("sudo systemctl restart nope", base), "Failed to restart nope.service: Unit nope.service not found.\n");
+  const stopped = run(["sudo systemctl stop nginx"], base);
+  assert.equal(out("systemctl is-active nginx", stopped.state), "inactive\n");
+  assert.equal(run(["systemctl is-active nginx"], stopped.state).code, 3);
+  assert.match(out("systemctl status nginx", stopped.state), /Active: inactive \(dead\)/);
+  assert.equal(out("systemctl is-active nginx", run(["sudo systemctl start nginx"], stopped.state).state), "active\n");
+  assert.equal(out("journalctl -u nope --no-pager", base), "-- No entries --\n");
 });
 
 // ---- special permissions, umask and ACLs -----------------------------------------------------
