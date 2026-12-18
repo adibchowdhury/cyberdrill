@@ -200,3 +200,85 @@ Playbook: Suspicious sign-in (summary)
 - **False positive rate**: the share of a rule's alerts that turn out to be harmless.
 - **Tuning**: adjusting a detection rule to reduce noise without losing real detections.
 - **Automation**: using software to carry out routine response steps without manual work.
+
+## Lesson 6: Writing the escalation note
+
+When an alert is real, or you cannot rule it out, the next person has to pick it up without starting again. The escalation note is the handover. A good one saves the responder the first twenty minutes of the incident.
+
+### Key ideas
+- Write for a reader who is tired, busy and has not seen your screen. They should understand the situation from the first two lines and be able to act from the rest.
+- Put the **conclusion first**: what you think is happening, how sure you are, and what you need from them. For example, "Probable compromised account, medium confidence, please review for containment."
+- Then give the **evidence**: the alert name and ID, the user and host, the times (with time zone, ideally UTC), the source address, and the log lines or queries that support each claim. Link to the ticket and the raw events rather than pasting pages of output.
+- Separate **facts from judgement**. "The sign-in came from an address in a country the user has never used" is a fact. "The user is probably travelling" is a guess. Label guesses as guesses.
+- Record **what you checked and what you ruled out**, including the checks that found nothing. It stops the next analyst repeating them and shows the limits of your search.
+- State **what has and has not been done**. If you have not contacted the user, reset the password or isolated the host, say so. Never leave the reader to assume a containment step happened.
+- Say **how urgent it is and why**: an admin account or a domain controller, active data movement, or a spreading pattern changes the priority. Follow your organisation's severity scale.
+- Keep sensitive data to what the reader needs. Do not paste passwords, full message bodies or personal data into a ticket that many people can read.
+
+### In practice
+- A structure that works for most alerts:
+
+```text
+SUMMARY: Probable compromised account (medium confidence). Needs Tier 2 review and likely containment.
+ALERT: "Impossible travel" ALR-20418, raised 2026-12-18 02:14 UTC
+WHO/WHERE: j.ortega, laptop LT-0412 (normal), sign-in from 203.0.113.50 (new country)
+EVIDENCE:
+  - 02:09 UTC sign-in success from 203.0.113.50; previous sign-in 01:20 UTC from the office
+  - 02:11 UTC new inbox rule created forwarding to an external address
+  - No MFA prompt recorded for the 02:09 sign-in
+CHECKED / RULED OUT: user is not on leave; address not in the VPN range; no malware alerts on LT-0412
+NOT DONE: user not contacted; password and sessions not reset
+RECOMMEND: revoke sessions, reset password, review mailbox rules and recent file access
+```
+
+- Before you submit, read the note as if you were the receiver. Could they act on it without asking you a question?
+- Use the same note layout every time, so the team learns where to look for each item.
+- When you hand over at the end of a shift, add what you were about to do next.
+
+### Common mistakes
+- Writing "please investigate" with no evidence, so the receiver starts from zero.
+- Mixing facts and guesses, so the guess is quoted later as if it were proven.
+- Leaving out the checks that found nothing.
+- Pasting raw logs with no explanation of which lines matter.
+- Giving times with no time zone, which causes errors when teams work in different regions.
+
+### Key terms
+- **Escalation note**: the written handover that passes an alert to the next tier or responder.
+- **Confidence**: how sure you are of a conclusion, stated openly (for example low, medium or high).
+- **Fact versus judgement**: what the data shows versus what you infer from it.
+- **Containment**: actions that stop an incident spreading, such as isolating a host or resetting a password.
+
+## Lesson 7: SOC metrics that mislead
+
+Lesson 5 introduced the usual SOC measures. Numbers are easy to collect and easy to misuse. A dashboard can look healthy while the team is missing attacks, so you need to know how each measure can be gamed or misread.
+
+### Key ideas
+- **Goodhart's law** says that when a measure becomes a target, it stops being a good measure. If analysts are judged on closing alerts fast, they learn to close alerts fast, not to investigate well.
+- **Averages hide the tail.** A mean time to respond of two hours can hide one incident that took three days. Use the **median** and a high percentile (such as the 90th), and look at the slowest cases individually.
+- **Alert volume is not workload.** Ten thousand alerts a day with one hundred analyst-minutes of real work behind them looks like a crisis. Ten alerts that each need a day does not. Count the time spent, not only the number of alerts.
+- **A low false positive rate can be a warning sign.** If a rule is tuned so tightly that it never fires, the rate is excellent and the detection is useless. Pair false positive rates with a measure of coverage, such as how many ATT&CK techniques you can detect and how often you test them.
+- **Detection numbers need a denominator.** "We detected 40 phishing emails" means little without knowing how many arrived and how many were reported by users instead of tools.
+- **Time to detect only counts what you found.** Incidents you never detected are missing from the data, so the measure always looks better than the truth. Exercises, red team and purple team tests, and attacks simulated in a test environment (such as scripted tests that run known techniques against your own systems with permission) show what the numbers leave out.
+- **Closing is not the same as resolving.** Tickets closed as "benign" without a reason, or reopened later, flatter the closure numbers. Track reopen rates and sample closed tickets for review.
+- Compare like with like. A rise in escalations could mean worse security, better detection or a new log source. Note changes (new rules, new data sources, staffing) beside the chart.
+- Choose measures that drive the behaviour you want, and review them often. Use a small set, explain what each one is for and who reads it.
+
+### In practice
+- Take last month's figure for mean time to respond, then pull the median, the 90th percentile and the five slowest tickets. Compare what each tells you.
+- Pick one metric your SOC reports and write down how someone could make it look better without improving security. Then add a counter-measure, such as a quality review of closed tickets.
+- Ask of every chart: what decision would this change, and who makes it? Remove charts that nobody acts on.
+- For a rule with a very low alert count, check that it can still fire: run a test event that should trigger it and confirm the alert appears.
+- Report the confidence and the limits with every number. "Detection time improved by 20% on the 62 incidents we found; we cannot measure the ones we did not" is more honest than a headline figure alone.
+
+### Common mistakes
+- Setting a target for a metric, then rewarding people for hitting it.
+- Reporting a mean when the data has a few very long cases.
+- Treating "no alerts" or "no incidents" as proof of security.
+- Comparing teams or analysts using numbers that depend on the mix of alerts they were given.
+- Letting a dashboard grow until nobody can say what each number is for.
+
+### Key terms
+- **Goodhart's law**: a measure that becomes a target stops being a reliable measure.
+- **Median and percentile**: summaries that show typical and worst-case values better than a mean.
+- **Coverage**: how much of the attacker behaviour you care about your detections can see.
+- **Reopen rate**: the share of closed tickets that are later reopened, a sign of closing too early.
