@@ -268,3 +268,64 @@ The `/ms` value is in bytes, so `536870912` is 512 MB.
 - **Correlation**: matching related events from different logs or event IDs to build the story.
 - **Log retention**: how long events are kept before being overwritten.
 - **Evidence**: data kept, unchanged, in support of a finding.
+
+## Lesson 6: The event IDs every admin should know
+
+The Security log holds hundreds of event IDs, but a small set answers most day-to-day questions. This lesson is a reference you can come back to: what each event means, which log it is in, and which audit subcategory must be enabled for it to exist.
+
+### Key ideas
+- **An event ID only appears if its audit subcategory is on.** Most of the events below need **Success**, **Failure** or both turned on in Advanced Audit Policy (Lesson 1). If an event is missing, check the policy before you assume nothing happened.
+- **Sign-in events.** **4624** is a successful logon and **4625** is a failed one. Both record a **Logon Type** (for example 2 interactive, 3 network, 10 remote interactive). **4634** and **4647** are logoff events. **4648** means someone signed in with explicitly supplied credentials. **4672** means a sign-in was given sensitive privileges, which marks an administrator-level session.
+- **Account and group changes.** **4720** account created, **4722** enabled, **4725** disabled, **4726** deleted, **4723** and **4724** password change and password reset attempts, **4740** account locked out. **4728**, **4732** and **4756** mean a member was added to a security-enabled global, local or universal group. Watch these for privileged groups such as Domain Admins.
+- **Kerberos and NTLM on domain controllers.** **4768** is a Kerberos ticket-granting ticket request, **4769** is a service ticket request, **4771** is a failed Kerberos pre-authentication, and **4776** is an NTLM credential validation.
+- **Changes to the system.** **4688** is a new process (it shows the command line only if you also enable "Include command line in process creation events"). **4697** and **7045** record a service being installed (7045 is in the **System** log). **4698** is a scheduled task created. **4719** means the audit policy itself was changed.
+- **Directory changes.** **5136** is a directory service object being modified, and needs "Audit Directory Service Changes" and a SACL on the object.
+- **Evidence tampering.** **1102** in the Security log and **104** in the System log mean a log was cleared. These deserve an alert every time.
+- **Context beats a single ID.** One 4625 is a typo. Fifty 4625s from one address in a minute is a guessing attempt. Always read the event together with the ones around it.
+
+### In practice
+- Count the main sign-in outcomes in the last day on a server:
+
+```powershell
+Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4624, 4625; StartTime = (Get-Date).AddDays(-1) } |
+    Group-Object Id | Select-Object Name, Count
+```
+
+- List recent changes to privileged group membership (run on a domain controller):
+
+```powershell
+Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4728, 4732, 4756; StartTime = (Get-Date).AddDays(-7) } |
+    Select-Object TimeCreated, Id, Message | Format-List
+```
+
+- Check whether anyone has cleared the logs:
+
+```powershell
+Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 1102 } -MaxEvents 5 -ErrorAction SilentlyContinue
+Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 104 } -MaxEvents 5 -ErrorAction SilentlyContinue
+```
+
+- Turn on command-line logging for event 4688 and confirm the audit subcategory:
+
+```cmd
+auditpol /set /subcategory:"Process Creation" /success:enable
+reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1 /f
+auditpol /get /subcategory:"Process Creation"
+```
+
+In a real domain, set these through Group Policy rather than on one machine at a time.
+
+- Build a short cheat sheet for your team: event ID, meaning, log, the audit subcategory that creates it, and what you do when you see it.
+
+### Common mistakes
+- Searching for an event ID that was never enabled and concluding the activity did not happen.
+- Treating one event as proof. A 4624 on its own says an account signed in, not that anything was wrong.
+- Reading only the member server's log for a domain account. Domain sign-ins and Kerberos events (4768, 4769) are logged on the **domain controllers**.
+- Alerting on every 4625. Failed sign-ins are normal background noise, so alert on patterns such as many failures followed by a success.
+- Forgetting that 4688 has no command line unless that setting is enabled.
+
+### Key terms
+- **Event ID**: the number that identifies a type of event within a log.
+- **Logon Type**: the field in 4624 and 4625 that says how the sign-in happened, such as interactive, network or remote desktop.
+- **Audit subcategory**: a single setting in Advanced Audit Policy that controls whether a group of events is written.
+- **Privileged group**: a group such as Domain Admins whose members can change almost anything, so changes to it are always worth reviewing.
