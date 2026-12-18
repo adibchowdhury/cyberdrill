@@ -1,7 +1,7 @@
 import { createUser, readDb, writeDb } from "../accounts";
-import { addService } from "../admin";
 import { CLOCK } from "../fs";
 import { AUTH_LOG, DEFAULT_SUDOERS, decide, dropIns, parseSudoers } from "../sudoers";
+import { addService } from "../systemd";
 import type { MachineState } from "../types";
 import type { LinuxProject } from "./types";
 
@@ -39,7 +39,7 @@ function seed(state: MachineState) {
   state.nodes["/etc/nginx"] = { type: "dir", owner: "root", group: "root", mode: 0o755, mtime: now };
   state.nodes["/etc/nginx/nginx.conf"] = { type: "file", owner: "root", group: "root", mode: 0o644, mtime: now, content: "user www-data;\nworker_processes auto;\npid /run/nginx.pid;\n\nevents {\n\tworker_connections 768;\n}\n\nhttp {\n\tinclude /etc/nginx/mime.types;\n\taccess_log /var/log/nginx/access.log;\n\terror_log /var/log/nginx/error.log;\n}\n" };
   state.nodes["/usr/sbin/nginx"] = { type: "file", owner: "root", group: "root", mode: 0o755, mtime: now, content: "\u007fELF" };
-  addService(state, SERVICE, "A high performance web server and a reverse proxy server", "nginx: master process /usr/sbin/nginx -g daemon on; master_process on;", 1206);
+  addService(state, SERVICE, "A high performance web server and a reverse proxy server", "/usr/sbin/nginx -g 'daemon on; master_process on;'", 1206);
 }
 
 const authLog = (state: MachineState) => {
@@ -76,7 +76,7 @@ const tried = (state: MachineState) => {
   const names = MEMBERS.join("|");
   const allowed = lines.some((l) => new RegExp(`sudo:\\s+(${names}) : TTY=\\S+ ; PWD=\\S+ ; USER=root ; COMMAND=/usr/bin/systemctl restart nginx$`).test(l));
   const refused = lines.some((l) => new RegExp(`sudo:\\s+(${names}) : command not allowed ;`).test(l));
-  return allowed && refused && !!state.services?.["nginx.service"]?.events.some((e) => e.includes("Started nginx.service"));
+  return allowed && refused && !!state.systemd?.journal["nginx.service"]?.some((e) => e.includes("Started nginx.service"));
 };
 
 function logsRead(state: MachineState) {

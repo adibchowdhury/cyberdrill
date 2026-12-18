@@ -1,13 +1,13 @@
 /**
  * Privilege commands the Linux "sudo and privilege management" module teaches: sudo (with the sudoers policy),
- * su, visudo, and the small slice of systemctl and journalctl the delegation project needs.
+ * su, visudo, and the slice of journalctl the delegation project needs. systemctl lives in systemd.ts.
  */
 import { groupsOf, readDb } from "./accounts";
 import { fail, findProgram, ok, parse } from "./commands";
 import type { Ctx, Result } from "./commands";
 import { CLOCK, lookup, resolve } from "./fs";
 import { AUTH_LOG, SUDOERS, checkText, decide, listing, logAuth, logSudo, parseSudoers, rulesFor } from "./sudoers";
-import type { MachineState, ServiceState } from "./types";
+import type { MachineState } from "./types";
 
 const SUDO_USAGE = "usage: sudo -h | -K | -k | -V\nusage: sudo -v [-ABkNnS] [-g group] [-h host] [-p prompt] [-u user]\nusage: sudo -l [-ABkNnS] [-g group] [-h host] [-p prompt] [-U user] [-u user] [command [arg ...]]\nusage: sudo [-ABbEHnPS] [-C num] [-D directory] [-g group] [-h host] [-p prompt] [-R directory] [-T timeout] [-u user] [VAR=value] [-i | -s] [<command>]\nusage: sudo -e [-ABkNnS] [-C num] [-D directory] [-g group] [-h host] [-p prompt] [-R directory] [-T timeout] [-u user] file ...\n";
 
@@ -248,81 +248,13 @@ export function visudoProblem(path: string, text: string): string | null {
   return first.message === "syntax error" ? `syntax error near line ${first.line}` : `${first.message}, line ${first.line}`;
 }
 
-// ---- systemctl and journalctl ---------------------------------------------------------------
+// ---- journalctl ---------------------------------------------------------------------------------
 
 const JOURNAL_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const two = (n: number) => String(n).padStart(2, "0");
 const journalStamp = (date: Date) => `${JOURNAL_MONTHS[date.getUTCMonth()]} ${String(date.getUTCDate()).padStart(2, " ")} ${two(date.getUTCHours())}:${two(date.getUTCMinutes())}:${two(date.getUTCSeconds())}`;
-const statusStamp = (date: Date) => `${DAYS[date.getUTCDay()]} ${date.getUTCFullYear()}-${two(date.getUTCMonth() + 1)}-${two(date.getUTCDate())} ${two(date.getUTCHours())}:${two(date.getUTCMinutes())}:${two(date.getUTCSeconds())} UTC`;
-
-function ago(since: Date) {
-  const seconds = Math.max(0, Math.floor((CLOCK.getTime() - since.getTime()) / 1000));
-  if (seconds < 60) return `${seconds}s`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}min ${seconds % 60}s`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}min`;
-  return `${Math.floor(seconds / 86400)} days`;
-}
-
-/** The services a fresh machine runs. Projects add their own through `addService`. */
-export function defaultServices(): Record<string, ServiceState> {
-  return { "ssh.service": { description: "OpenBSD Secure Shell server", exec: "sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups", active: true, since: new Date(CLOCK.getTime() - 3 * 86400_000).toISOString(), pid: 812, events: [] } };
-}
-
-export function addService(state: MachineState, unit: string, description: string, exec: string, pid: number) {
-  (state.services ??= defaultServices())[`${unit}.service`] = { description, exec, active: true, since: new Date(CLOCK.getTime() - 3 * 86400_000).toISOString(), pid, events: [] };
-}
 
 const unitName = (name: string) => (name.includes(".") ? name : `${name}.service`);
-
-function systemctlStatus(state: MachineState, unit: string, service: ServiceState) {
-  const since = new Date(service.since);
-  const active = service.active ? `active (running) since ${statusStamp(since)}; ${ago(since)} ago` : `inactive (dead) since ${statusStamp(since)}; ${ago(since)} ago`;
-  const lines = [
-    `${service.active ? "●" : "○"} ${unit} - ${service.description}`,
-    `     Loaded: loaded (/usr/lib/systemd/system/${unit}; enabled; preset: enabled)`,
-    `     Active: ${active}`,
-  ];
-  if (service.active) lines.push(`   Main PID: ${service.pid} (${service.exec.split(":")[0]})`, `     CGroup: /system.slice/${unit}`, `             └─${service.pid} "${service.exec}"`);
-  return `${lines.join("\n")}\n`;
-}
-
-/** systemctl status|start|stop|restart|is-active UNIT: enough of systemd for the delegation project. */
-export function runSystemctl(ctx: Ctx, args: string[]): Result {
-  const { state } = ctx;
-  const services = (state.services ??= defaultServices());
-  const operands = args.filter((a) => !a.startsWith("-"));
-  const [verb, name] = operands;
-  if (!verb) return fail("Too few arguments.\n", 1);
-  if (!["status", "start", "stop", "restart", "is-active", "is-enabled"].includes(verb)) return fail(`Unknown command verb '${verb}'.\n`, 1);
-  if (!name) return fail(verb === "status" ? "" : "Too few arguments.\n", verb === "status" ? 0 : 1);
-  const unit = unitName(name);
-  const service = services[unit];
-  if (verb === "status") {
-    if (!service) return fail(`Unit ${unit} could not be found.\n`, 4);
-    return { out: systemctlStatus(state, unit, service), err: "", code: service.active ? 0 : 3 };
-  }
-  if (verb === "is-active") return { out: `${service?.active ? "active" : "inactive"}\n`, err: "", code: service?.active ? 0 : 3 };
-  if (verb === "is-enabled") return service ? ok("enabled\n") : fail("Failed to get unit file state for " + unit + ": No such file or directory\n", 1);
-  if (state.user !== "root") return fail(`Failed to ${verb} ${unit}: Interactive authentication required.\nSee system logs and 'systemctl status ${unit}' for details.\n`, 1);
-  if (!service) return fail(`Failed to ${verb} ${unit}: Unit ${unit} not found.\n`, 5);
-  const stamp = journalStamp(CLOCK);
-  const log = (text: string) => service.events.push(`${stamp} ${state.hostname} systemd[1]: ${text}`);
-  if (verb === "stop" || verb === "restart") {
-    log(`Stopping ${unit} - ${service.description}...`);
-    log(`${unit}: Deactivated successfully.`);
-    log(`Stopped ${unit} - ${service.description}.`);
-    service.active = false;
-  }
-  if (verb === "start" || verb === "restart") {
-    log(`Starting ${unit} - ${service.description}...`);
-    log(`Started ${unit} - ${service.description}.`);
-    service.active = true;
-    service.pid += 41;
-  }
-  service.since = CLOCK.toISOString();
-  return ok();
-}
 
 /** journalctl [-u UNIT] [_COMM=NAME] [--no-pager] [-n N]: reads the entries the simulated services and sudo wrote. */
 export function runJournalctl(ctx: Ctx, args: string[]): Result {
@@ -349,7 +281,8 @@ export function runJournalctl(ctx: Ctx, args: string[]): Result {
     return { out: `${quiet ? "" : "Hint: You are currently not seeing messages from other users and the system.\n      Users in groups 'adm', 'systemd-journal' can see all messages.\n      Pass -q to turn off this notice.\n"}No journal files were opened due to insufficient permissions.\n`, err: "", code: 1 };
   }
   let rows: string[] = [];
-  if (unit) rows = state.services?.[unit]?.events ?? [];
+  // systemd keeps a unit's messages without their prefix; lines starting @PID came from the service's own process.
+  if (unit) rows = (state.systemd?.journal[unit] ?? []).map((entry) => (/^@\d+:/.test(entry) ? entry.replace(/^@(\d+):(.*)$/, `${journalStamp(CLOCK)} ${state.hostname} ${unit.replace(/\.service$/, "")}[$1]: $2`) : `${journalStamp(CLOCK)} ${state.hostname} systemd[1]: ${entry}`));
   if (comm === "sudo" || (!unit && !comm)) {
     const log = state.nodes[AUTH_LOG];
     const text = log?.type === "file" ? log.content : "";

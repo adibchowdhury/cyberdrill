@@ -3,8 +3,9 @@ import { cp, diff, mv, rmdir } from "./files";
 import { cut, grep, sort, tee, uniq, wc } from "./text";
 import { PROC_COMMANDS, loadAverage, runProcCommand } from "./procs";
 import { runChage, runGetent, runGpasswd, runGroupadd, runGroupdel, runGroups, runId, runPasswd, runUseradd, runUserdel, runUsermod, unreadable } from "./accounts";
-import { leaveShell, runJournalctl, runSu, runSudo, runSystemctl, runVisudo } from "./admin";
+import { leaveShell, runJournalctl, runSu, runSudo, runVisudo } from "./admin";
 import { openEditor } from "./editor";
+import { runSystemctl, runSystemdAnalyze } from "./systemd";
 import { runApropos, runMan, runWhatis } from "./manual";
 import { runApt, runAptCache, runAptMark, runDpkg, runDpkgQuery } from "./packages";
 import { runGetfacl, runSetfacl } from "./acl";
@@ -25,7 +26,7 @@ export const BUILTINS = ["umask", "cd", "pwd", "echo", "type", "export", "alias"
 export const PROGRAMS = [
   "ls", "cat", "whoami", "id", "hostname", "hostnamectl", "date", "uname", "uptime", "who", "nproc", "which", "printenv", "env",
   "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "whatis", "apropos", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis", "nano", "vim", "vi", "view", "sort", "uniq", "cut", "tee",
-  "sudo", "su", "systemctl", "journalctl", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl", "setfacl",
+  "sudo", "su", "systemctl", "systemd-analyze", "journalctl", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl", "setfacl",
   "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
   "ps", "top", "pgrep", "pkill", "killall", "kill", "nice", "renice", "sleep", "nohup", "ionice",
 ];
@@ -912,6 +913,10 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return runSetfacl(state, args);
     case "umask":
       return runUmask(state, args);
+    case "systemctl":
+      return runSystemctl(state, args);
+    case "systemd-analyze":
+      return runSystemdAnalyze(state, args);
     case "sudo":
       return runSudo(ctx, args);
     case "apt":
@@ -929,8 +934,6 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return runSu(ctx, args);
     case "visudo":
       return runVisudo(ctx, args, openEditor);
-    case "systemctl":
-      return runSystemctl(ctx, args);
     case "journalctl":
       return runJournalctl(ctx, args);
     case "hostname":

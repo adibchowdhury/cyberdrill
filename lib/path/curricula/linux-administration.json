@@ -1239,7 +1239,7 @@
             "slug": "run-an-internal-app-as-a-service",
             "title": "Run an Internal App as a Service",
             "scenario": "A small app is started by hand after every reboot. Make it a proper service.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

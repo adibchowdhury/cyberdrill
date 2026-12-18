@@ -279,7 +279,7 @@ test("find walks the live tree with name, type, size and depth tests", () => {
   assert.equal(out("find /var /srv -type d -name html"), "/var/www/html\n");
   assert.equal(out('find /etc/ssh -name "*.conf"'), "");
   assert.equal(out('find /etc/apache2 -name "*.conf" -type f'), "/etc/apache2/apache2.conf\n/etc/apache2/sites-available/000-default.conf\n");
-  assert.equal(out("find /etc -maxdepth 1 -type d"), "/etc\n/etc/apache2\n/etc/default\n/etc/skel\n/etc/ssh\n/etc/sudoers.d\n");
+  assert.equal(out("find /etc -maxdepth 1 -type d"), "/etc\n/etc/apache2\n/etc/default\n/etc/skel\n/etc/ssh\n/etc/sudoers.d\n/etc/systemd\n");
   assert.equal(out("sudo find /etc -size +1M"), "");
   assert.equal(out("find . -maxdepth 1 -name .profile"), "./.profile\n");
   assert.equal(out("find /nope"), "find: ‘/nope’: No such file or directory\n");
@@ -1809,7 +1809,8 @@ test("the delegation project rejects the common mistakes", () => {
 
 test("systemctl: status, restart and permissions", () => {
   const base = sudoStart();
-  assert.match(out("systemctl status nginx --no-pager", base), /^● nginx\.service - A high performance web server and a reverse proxy server\n[^]*\n {5}Active: active \(running\) since Sun 2026-12-13 08:30:00 UTC; 3 days ago\n/);
+  assert.match(out("systemctl status nginx --no-pager", base), /^● nginx\.service - A high performance web server and a reverse proxy server\n[^]*\n {5}Active: active \(running\) since /);
+  assert.match(out("systemctl status nginx --no-pager", base), /Main PID: 1206 \(nginx\)/);
   assert.equal(out("systemctl status nope", base), "Unit nope.service could not be found.\n");
   assert.equal(run(["systemctl status nope"], base).code, 4);
   assert.equal(out("sudo systemctl restart nope", base), "Failed to restart nope.service: Unit nope.service not found.\n");
@@ -2186,6 +2187,224 @@ test("Stop a Runaway Process: the mistakes the lessons warn about", () => {
   // Killing the parent shell script reparents what is left, and a zombie goes away with its parent.
   const parent = run(["sudo kill -9 3151"], start);
   assert.equal(out("ps -eo pid,stat | grep ' Z'", parent.state), "");
+});
+
+// ---- Module 15: services with systemd ---------------------------------------------------------
+
+const svcProject = findLinuxProject("linux-administration", "services-with-systemd", "run-an-internal-app-as-a-service");
+const svcStart = () => startingMachine(svcProject);
+const svcStatus = (state: MachineState) => svcProject!.tasks.map((task) => task.check(state));
+const UNIT_PATH = "/etc/systemd/system/inventory.service";
+const GOOD_UNIT = ["[Unit]", "Description=Internal inventory web app", "After=network-online.target", "Wants=network-online.target", "", "[Service]", "Type=simple", "User=inventory", "Group=inventory", "WorkingDirectory=/opt/inventory", "ExecStart=/opt/inventory/bin/inventory --port 8080", "Restart=on-failure", "RestartSec=5", "", "[Install]", "WantedBy=multi-user.target"];
+const ACCOUNT_CMD = "sudo useradd --system --shell /usr/sbin/nologin --home-dir /opt/inventory inventory";
+
+/** Writes a unit file the way a learner does: sudo nano, type, save, exit. */
+function writeUnit(state: MachineState, lines: string[]) {
+  let current = run([`sudo nano ${UNIT_PATH}`], state).state;
+  current = keys(current, `${lines.join("<CR>")}<CR><C-o><CR><C-x>`);
+  assert.equal(current.editor, undefined);
+  return current;
+}
+
+test("systemd: the server starts with services running, and systemctl reads them", () => {
+  const state = createMachine();
+  assert.equal(out("systemctl is-active ssh"), "active\n");
+  assert.equal(out("systemctl is-enabled ssh"), "enabled\n");
+  assert.equal(out("systemctl is-active sshd"), "active\n", "sshd is an alias of ssh on Ubuntu");
+  assert.equal(out("systemctl is-enabled systemd-journald"), "static\n");
+  assert.equal(out("systemctl is-active nosuch"), "inactive\n");
+  assert.equal(run(["systemctl is-active nosuch"]).code, 3);
+  assert.equal(out("systemctl is-enabled nosuch"), "Failed to get unit file state for nosuch.service: No such file or directory\n");
+  assert.equal(out("systemctl get-default"), "multi-user.target\n");
+  assert.match(out("systemctl --version"), /^systemd 255 /);
+  assert.match(out("systemctl cat ssh"), /^# \/usr\/lib\/systemd\/system\/ssh\.service\n\[Unit\]\nDescription=OpenBSD Secure Shell server/);
+  assert.equal(out("systemctl show -p FragmentPath --value ssh.service"), "/usr/lib/systemd/system/ssh.service\n");
+  assert.equal(out("systemctl show -p MainPID --value ssh"), "812\n");
+  assert.equal(run(["systemctl cat nosuch"]).out, "No files found for nosuch.service.\n");
+  assert.match(out("systemctl status ssh"), /^● ssh\.service - OpenBSD Secure Shell server\n     Loaded: loaded \(\/usr\/lib\/systemd\/system\/ssh\.service; enabled; preset: enabled\)\n     Active: active \(running\)/);
+  assert.equal(run(["systemctl status nosuch"]).code, 4);
+  assert.equal(out("systemctl status nosuch"), "Unit nosuch.service could not be found.\n");
+  assert.equal(out("systemctl --failed"), "  UNIT LOAD ACTIVE SUB DESCRIPTION\n0 loaded units listed.\n");
+  assert.match(out("systemctl list-unit-files --type=service --state=enabled"), /^UNIT FILE +STATE +PRESET\ncron\.service +enabled +enabled\n/);
+  assert.equal(state.systemd?.active["ssh.service"], "active");
+});
+
+test("systemd: changing a service needs root, and start, stop and restart work", () => {
+  const denied = run(["systemctl stop cron"]);
+  assert.equal(denied.code, 1);
+  assert.equal(denied.out, "Failed to stop cron.service: Interactive authentication required.\nSee system logs and 'systemctl status cron.service' for details.\n");
+  assert.equal(out("systemctl is-active cron", denied.state), "active\n");
+  const stopped = run(["sudo systemctl stop cron"]);
+  assert.equal(stopped.out, "");
+  assert.equal(out("systemctl is-active cron", stopped.state), "inactive\n");
+  assert.match(out("systemctl status cron", stopped.state), /^○ cron\.service[\s\S]*Active: inactive \(dead\)/);
+  assert.equal(run(["systemctl status cron"], stopped.state).code, 3);
+  const started = run(["sudo systemctl start cron"], stopped.state).state;
+  assert.equal(out("systemctl is-active cron", started), "active\n");
+  const pid = out("systemctl show -p MainPID --value cron", started);
+  const again = run(["sudo systemctl restart cron"], started).state;
+  assert.notEqual(out("systemctl show -p MainPID --value cron", again), pid, "a restart gives the service a new process");
+  assert.equal(run(["sudo systemctl start nosuch"]).out, "Failed to start nosuch.service: Unit nosuch.service not found.\n");
+  assert.equal(run(["sudo systemctl start nosuch"]).code, 5);
+  assert.match(run(["sudo systemctl reload cron"]).out, /Job type reload is not applicable for unit cron\.service/);
+  assert.equal(run(["sudo systemctl reload ssh"]).code, 0);
+  assert.equal(run(["sudo systemctl reload-or-restart cron"]).code, 0);
+});
+
+test("systemd: enable, disable and mask are links in /etc/systemd/system", () => {
+  const off = run(["sudo systemctl disable --now cups"]);
+  assert.equal(off.out, 'Removed "/etc/systemd/system/multi-user.target.wants/cups.service".\n');
+  assert.equal(out("systemctl is-enabled cups", off.state), "disabled\n");
+  assert.equal(out("systemctl is-active cups", off.state), "inactive\n");
+  assert.equal(run(["systemctl is-enabled cups"], off.state).code, 1);
+  const on = run(["sudo systemctl enable cups"], off.state);
+  assert.equal(on.out, "Created symlink /etc/systemd/system/multi-user.target.wants/cups.service → /usr/lib/systemd/system/cups.service.\n");
+  assert.equal(out("systemctl is-active cups", on.state), "inactive\n", "enable alone does not start the service");
+  const both = run(["sudo systemctl enable --now cups"], off.state).state;
+  assert.equal(out("systemctl is-active cups", both), "active\n");
+  const masked = run(["sudo systemctl mask --now cups"]);
+  assert.equal(masked.out, "Created symlink /etc/systemd/system/cups.service → /dev/null.\n");
+  assert.equal(out("systemctl is-enabled cups", masked.state), "masked\n");
+  assert.equal(out("systemctl is-active cups", masked.state), "inactive\n");
+  assert.equal(run(["sudo systemctl start cups"], masked.state).out, "Failed to start cups.service: Unit cups.service is masked.\n");
+  const unmasked = run(["sudo systemctl unmask cups"], masked.state);
+  assert.equal(unmasked.out, 'Removed "/etc/systemd/system/cups.service".\n');
+  assert.equal(out("systemctl is-enabled cups", unmasked.state), "enabled\n");
+  assert.equal(run(["systemctl enable cups"]).out, "Failed to enable unit: Interactive authentication required.\n");
+  assert.equal(run(["sudo systemctl enable nosuch"]).out, "Failed to enable unit: Unit file nosuch.service does not exist.\n");
+  assert.match(run(["sudo systemctl enable systemd-journald"]).out, /^The unit files have no installation config/);
+  assert.equal(out("systemctl set-default graphical.target").includes("Failed"), true, "set-default needs root");
+  assert.equal(out("systemctl get-default", run(["sudo systemctl set-default graphical.target"]).state), "graphical.target\n");
+});
+
+test("systemd: a new unit loads on first use, and a change on disk needs daemon-reload", () => {
+  const base = run([ACCOUNT_CMD], svcStart()).state;
+  let state = writeUnit(base, GOOD_UNIT);
+  const node = state.nodes[UNIT_PATH];
+  assert.equal(node?.type, "file");
+  assert.equal(node?.owner, "root");
+  assert.equal(node?.mode, 0o644);
+  state = run(["sudo systemctl enable --now inventory"], state).state;
+  assert.equal(out("systemctl is-active inventory", state), "active\n");
+  assert.match(out("systemctl status inventory", state), /Loaded: loaded \(\/etc\/systemd\/system\/inventory\.service; enabled; preset: enabled\)\n     Active: active \(running\) since[\s\S]*Main PID: \d+ \(inventory\)[\s\S]*CGroup: \/system\.slice\/inventory\.service\n +└─\d+ \/opt\/inventory\/bin\/inventory --port 8080\n\nDec 16 08:30:00 lab01 systemd\[1\]: Started inventory\.service - Internal inventory web app\.\n$/);
+  // Edit the file: systemd warns until daemon-reload is run.
+  state = writeUnit(state, GOOD_UNIT.map((line) => (line === "RestartSec=5" ? "RestartSec=10" : line)));
+  const warned = run(["systemctl status inventory"], state);
+  assert.match(warned.out, /^Warning: The unit file, source configuration file or drop-ins of inventory\.service changed on disk\. Run 'systemctl daemon-reload' to reload units\.\n/);
+  assert.equal(run(["systemctl daemon-reload"], state).out, "Failed to reload daemon: Interactive authentication required.\n");
+  state = run(["sudo systemctl daemon-reload"], state).state;
+  assert.doesNotMatch(out("systemctl status inventory", state), /Warning/);
+});
+
+test("systemd: a unit that cannot run fails the way systemd reports it", () => {
+  const base = run([ACCOUNT_CMD], svcStart()).state;
+  // The wrong path to the program.
+  let state = writeUnit(base, GOOD_UNIT.map((line) => line.replace("/opt/inventory/bin/inventory", "/opt/inventory/inventory")));
+  let result = run(["sudo systemctl start inventory"], state);
+  assert.equal(result.code, 1);
+  assert.equal(result.out, 'Job for inventory.service failed because the control process exited with error code.\nSee "systemctl status inventory.service" and "journalctl -xeu inventory.service" for details.\n');
+  const status = out("systemctl status inventory", result.state);
+  assert.match(status, /^× inventory\.service[\s\S]*Active: failed \(Result: exit-code\)[\s\S]*status=203\/EXEC/);
+  assert.match(status, /Unable to locate executable '\/opt\/inventory\/inventory': No such file or directory/);
+  assert.match(out("systemctl --failed", result.state), /● inventory\.service loaded failed failed Internal inventory web app/);
+  assert.equal(out("systemctl is-failed inventory", result.state), "failed\n");
+  const cleared = run(["sudo systemctl reset-failed"], result.state).state;
+  assert.equal(out("systemctl is-failed inventory", cleared), "inactive\n");
+  // A user that does not exist.
+  state = writeUnit(base, GOOD_UNIT.map((line) => (line === "User=inventory" ? "User=invntory" : line)));
+  result = run(["sudo systemctl start inventory"], state);
+  assert.equal(result.code, 1);
+  assert.match(out("systemctl status inventory", result.state), /status=217\/USER/);
+  // A relative path in ExecStart.
+  state = writeUnit(base, GOOD_UNIT.map((line) => line.replace("/opt/inventory/bin/inventory", "inventory")));
+  result = run(["sudo systemctl start inventory"], state);
+  assert.equal(result.out, "Failed to start inventory.service: Unit inventory.service has a bad unit file setting.\nSee system logs and 'systemctl status inventory.service' for details.\n");
+  // A Requires= dependency that does not exist.
+  state = writeUnit(base, GOOD_UNIT.map((line) => (line === "Wants=network-online.target" ? "Requires=postgresql.service" : line)));
+  assert.equal(run(["sudo systemctl start inventory"], state).out, "A dependency job for inventory.service failed. See 'journalctl -xe' for details.\n");
+});
+
+test("systemd-analyze verify reports unit file mistakes", () => {
+  const base = run([ACCOUNT_CMD], svcStart()).state;
+  const good = writeUnit(base, GOOD_UNIT);
+  const clean = run(["systemd-analyze verify /etc/systemd/system/inventory.service"], good);
+  assert.equal(clean.out, "");
+  assert.equal(clean.code, 0);
+  const typo = writeUnit(base, GOOD_UNIT.map((line) => (line === "Restart=on-failure" ? "Restart=on-failure\nRestrt=always" : line)));
+  const bad = run(["systemd-analyze verify /etc/systemd/system/inventory.service"], typo);
+  assert.equal(bad.code, 1);
+  assert.match(bad.out, /inventory\.service:13: Unknown key name 'Restrt' in section 'Service', ignoring\./);
+  const missing = writeUnit(base, GOOD_UNIT.map((line) => line.replace("/opt/inventory/bin/inventory", "/opt/inventory/bin/inventry")));
+  assert.match(run(["systemd-analyze verify /etc/systemd/system/inventory.service"], missing).out, /inventory\.service: Command \/opt\/inventory\/bin\/inventry is not executable: No such file or directory/);
+  const relative = writeUnit(base, GOOD_UNIT.map((line) => line.replace("/opt/inventory/bin/inventory", "bin/inventory")));
+  assert.match(run(["systemd-analyze verify /etc/systemd/system/inventory.service"], relative).out, /Neither a valid executable name nor an absolute path: bin\/inventory/);
+  assert.equal(run(["systemd-analyze verify /etc/systemd/system/nope.service"]).code, 1);
+  assert.equal(run(["systemd-analyze blame"]).code, 1);
+});
+
+test("useradd --system makes a system account", () => {
+  const state = run([ACCOUNT_CMD]).state;
+  assert.equal(out("getent passwd inventory", state), "inventory:x:999:999::/opt/inventory:/usr/sbin/nologin\n");
+  assert.equal(state.nodes["/opt/inventory"], undefined, "a system account gets no home directory unless -m is used");
+  assert.equal(out("getent group inventory", state), "inventory:x:999:\n");
+  const second = run(["sudo useradd -r -s /bin/false worker2"], state).state;
+  assert.equal(out("getent passwd worker2", second), "worker2:x:998:998::/home/worker2:/bin/false\n");
+  assert.match(run(["sudo useradd --nonsense x"]).out, /unrecognized option/);
+});
+
+test("services project: completing it end to end, and the state survives a reload", () => {
+  assert.ok(svcProject);
+  let state = svcStart();
+  assert.deepEqual(svcStatus(state), [false, false, false, false, false, false, false, false]);
+  state = run(["systemctl cat ssh.service"], state).state;
+  state = run([ACCOUNT_CMD], state).state;
+  state = writeUnit(state, GOOD_UNIT);
+  assert.deepEqual(svcStatus(state).slice(0, 4), [true, true, true, true]);
+  state = run(["systemd-analyze verify /etc/systemd/system/inventory.service", "sudo systemctl daemon-reload", "sudo systemctl start inventory"], state).state;
+  assert.deepEqual(svcStatus(state), [true, true, true, true, true, true, false, false]);
+  state = run(["sudo systemctl enable inventory"], state).state;
+  assert.equal(svcStatus(state)[6], true);
+  assert.equal(svcStatus(state)[7], false, "the status check is still to do");
+  state = run(["systemctl status inventory"], state).state;
+  assert.deepEqual(svcStatus(state), [true, true, true, true, true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(state))!;
+  assert.deepEqual(svcStatus(reloaded), [true, true, true, true, true, true, true, true]);
+  assert.equal(out("systemctl is-active inventory", reloaded), "active\n");
+});
+
+test("services project: the common mistakes do not count", () => {
+  const withAccount = run([ACCOUNT_CMD], svcStart()).state;
+  // A normal account that can log in is not a service account.
+  assert.equal(svcStatus(run(["sudo useradd -m inventory"], svcStart()).state)[1], false);
+  // No User= means the service would run as root.
+  const asRoot = writeUnit(withAccount, GOOD_UNIT.filter((line) => !line.startsWith("User=") && !line.startsWith("Group=")));
+  assert.equal(svcStatus(asRoot)[2], false);
+  // Restart=no, and an unwanted target, do not make a service that restarts or starts at boot.
+  assert.equal(svcStatus(writeUnit(withAccount, GOOD_UNIT.map((line) => (line === "Restart=on-failure" ? "Restart=no" : line))))[3], false);
+  assert.equal(svcStatus(writeUnit(withAccount, GOOD_UNIT.map((line) => (line === "WantedBy=multi-user.target" ? "WantedBy=graphical.target" : line))))[3], false);
+  // A unit file with a typo does not pass the file check.
+  assert.equal(svcStatus(writeUnit(withAccount, GOOD_UNIT.map((line) => (line === "Restart=on-failure" ? "Restart=on-failure\nRestrt=always" : line))))[2], false);
+  // Starting without root, or starting a unit that failed, is not running.
+  const written = writeUnit(withAccount, GOOD_UNIT);
+  assert.equal(svcStatus(run(["systemctl start inventory"], written).state)[5], false);
+  // The unit changed after it was started and loaded: running is not complete until daemon-reload.
+  const started = run(["sudo systemctl start inventory"], written).state;
+  assert.equal(svcStatus(started)[5], true);
+  const edited = writeUnit(started, GOOD_UNIT.map((line) => (line === "RestartSec=5" ? "RestartSec=9" : line)));
+  assert.equal(svcStatus(edited)[5], false);
+  // Starting is not enabling, and enabling is not starting.
+  assert.equal(svcStatus(started)[6], false);
+  const enabledOnly = run(["sudo systemctl enable inventory"], written).state;
+  assert.equal(svcStatus(enabledOnly)[6], true);
+  assert.equal(svcStatus(enabledOnly)[5], false);
+  // Masking or stopping another service ends with the last check failing.
+  const done = run(["sudo systemctl enable --now inventory", "systemctl status inventory"], written).state;
+  assert.equal(svcStatus(done)[7], true);
+  assert.equal(svcStatus(run(["sudo systemctl stop cron"], done).state)[7], false);
+  assert.equal(svcStatus(run(["sudo systemctl disable ssh"], done).state)[7], false);
+  // A failed service anywhere also fails it.
+  const wrong = writeUnit(withAccount, GOOD_UNIT.map((line) => line.replace("/opt/inventory/bin/inventory", "/opt/inventory/inventory")));
+  assert.equal(svcStatus(run(["sudo systemctl enable --now inventory", "systemctl status inventory"], wrong).state)[7], false);
 });
 
 console.log(`linux simulator: ${passed} tests passed`);

@@ -2,6 +2,7 @@ import { runBuiltinOrProgram, findProgram, writeFile } from "./commands";
 import type { Result } from "./commands";
 import { EDITOR_COMMANDS, editorKey, openEditor } from "./editor";
 import { baseName, children, createNodes, lookup, resolve } from "./fs";
+import { seedSystemd } from "./systemd";
 import { SHELL_PID, jobNotices, procsOf, startBackground } from "./procs";
 import { LINUX_STATE_VERSION } from "./types";
 import type { MachineState } from "./types";
@@ -11,7 +12,7 @@ export function createMachine(): MachineState {
   const hostname = "lab01";
   const home = `/home/${user}`;
   const exported = (value: string) => ({ value, exported: true });
-  return {
+  const machine: MachineState = {
     version: LINUX_STATE_VERSION,
     hostname,
     user,
@@ -43,6 +44,8 @@ export function createMachine(): MachineState {
     status: 0,
     ticket: { collapsed: false },
   };
+  seedSystemd(machine);
+  return machine;
 }
 
 export const prompt = (state: MachineState) => {
