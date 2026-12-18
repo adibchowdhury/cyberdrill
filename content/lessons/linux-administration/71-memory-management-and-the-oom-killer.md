@@ -6,6 +6,8 @@ At 03:12 a Java service vanishes and the journal says "killed". This module expl
 
 "Free memory is almost zero" sounds alarming and usually is not. Linux uses spare RAM to cache disk data, and gives it back when programs need it. You have to separate memory that can be reclaimed from memory that cannot.
 
+{{visual:memory-cache-oom}}
+
 ### Key ideas
 - **Anonymous memory** belongs to programs: heap, stack and other pages with no file behind them. It can only be freed by the program, or written to swap.
 - **Page cache** holds file contents read from or written to disk. Clean cache pages can be dropped instantly and re-read later, so they count as reclaimable.
