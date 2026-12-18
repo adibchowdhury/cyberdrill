@@ -60,6 +60,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "longest-prefix-match": load(() => import("./longest-prefix-match").then((mod) => mod.LongestPrefixMatch)),
   "bgp-inbound-outbound": load(() => import("./bgp-inbound-outbound").then((mod) => mod.BgpInboundOutbound)),
   "hub-firewall-routing": load(() => import("./hub-firewall-routing").then((mod) => mod.HubFirewallRouting)),
+  "wifi-roaming-80211r": load(() => import("./wifi-roaming-80211r").then((mod) => mod.WifiRoaming80211r)),
   "traceroute-ttl": load(() => import("./traceroute-ttl").then((mod) => mod.TracerouteTtl)),
   "ipv6-shortener": load(() => import("./ipv6-shortener").then((mod) => mod.Ipv6Shortener)),
   "ipv6-address-types": load(() => import("./ipv6-address-types").then((mod) => mod.Ipv6AddressTypes)),
