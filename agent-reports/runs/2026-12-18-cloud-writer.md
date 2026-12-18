@@ -25,3 +25,9 @@ Content sprint items:
 - A-M20 lesson 6 (Entra sign-in for Linux VMs and patch orchestration): PR #664
 - A-M25 lessons 1 to 5 (Azure Kubernetes Service Operations): PR #665
 lint, test:diagrams and build passed on each. Earlier PRs #632-#634 are merged.
+
+## Run 2026-12-18T04:32:54Z
+- A-M27 lesson 6 (App Service networking): #700
+- A-M31 lesson 6 (Azure Firewall Policy): #701
+- A-M35 lessons 1 to 4 (Web application security at the edge): see PR list
+- Lint, diagram tests and build passed on each.
