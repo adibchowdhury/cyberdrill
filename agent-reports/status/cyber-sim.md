@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-18T14:44:10Z
-updated: 2026-12-18T14:44:10Z
-finished: 2026-12-18T14:44:10Z
-task: Content sprint, no open items
+started: 2026-12-18T15:45:48Z
+updated: 2026-12-18T15:45:48Z
+finished: 2026-12-18T15:45:48Z
+task: Content sprint, rebased own pull request
 
-- 2026-12-18T14:44:10Z Checked every item in docs/agents/content-sprint.md against all pull requests and main: each is merged or has an open pull request (C-M62 and C-M76 are on main with all lessons, merged without the id in the title). Nothing to take.
+- 2026-12-18T15:45:48Z Every sprint item in my section has a merged or open pull request (C-M64 closed as already on main). Pull request 891 (C-D16) conflicted in the diagram registry; rebased on main keeping both entries, lint, test:diagrams and build pass, pushed. No new item to take.
