@@ -182,3 +182,44 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4728,4732,4756} -MaxEvent
 - **Baseline**: a record of normal, used to spot change.
 - **Event ID**: the number that identifies the type of Windows event.
 - **GPO**: a Group Policy Object, a bundle of settings applied to computers or users.
+
+## Lesson 6: Protecting AD from ransomware operators
+
+Most ransomware attacks on companies do not end with one infected laptop. They end with the attacker controlling the directory and using it to reach every machine at once.
+
+### Key ideas
+- A typical **human-operated ransomware** intrusion follows the same path: initial access (a phished user, an exposed remote service or a stolen password), discovery of the domain, theft of credentials, movement to a domain admin account, destruction or encryption of backups, and finally mass encryption. The directory is the stage where the attack is won or lost.
+- Domain admin rights let an attacker push software to every domain-joined computer. Operators commonly do it with **Group Policy** (a startup script or scheduled task in a new or edited GPO) or with a remote administration tool that runs on many hosts in a short time. If a GPO can reach everything, so can the malware.
+- **Break the path to domain admin.** The tiering and admin account rules from lesson 4 are the main defence: admin accounts that never sign in to workstations leave no domain admin credentials for an attacker to steal. Keep Domain Admins small, use **Protected Users** for privileged accounts and remove old accounts and unconstrained delegation (lesson 3).
+- **Stop one stolen local password from working everywhere.** If every computer shares the same local administrator password, one compromised machine opens all of them. **Windows LAPS** (Local Administrator Password Solution, built into current Windows versions) sets a unique, regularly changed local administrator password per computer and stores it in the directory.
+- **Limit what a compromised account can change.** Restrict who can create, link and edit GPOs, and limit who can write to the `SYSVOL` share. Treat a new GPO or a changed GPO link at the domain root or on a computer container as a high-priority alert.
+- **Protect the backups the attacker will look for.** Operators try to delete backups, snapshots and the backup software itself before encrypting. Keep at least one copy **offline or immutable**, keep backup servers off the normal domain admin path, use separate accounts with multi-factor authentication for the backup system, and protect the backup console as Tier 0 (module 65).
+- **Plan for losing the directory.** Back up domain controllers regularly (a system state backup of at least two domain controllers, including one holding the FSMO roles), store backups where the domain cannot reach them and **test a restore**. Recovering a whole forest is a documented, long procedure (Microsoft publishes an Active Directory forest recovery guide), and part of it is resetting the `krbtgt` account password twice. Practise it before you need it (modules 66 and 73).
+- **Detect the early and late steps.** Early signs: a burst of directory queries from a workstation, new admin group members, a service ticket spike, a non-DC asking for replication. Late signs, when you still have minutes: shadow copies being deleted, security tools being stopped on many hosts, a new scheduled task or script pushed by Group Policy, and a sudden rush of file renames or SMB connections to many servers.
+- **Reduce the blast radius.** Patch domain controllers first, disable legacy protocols such as SMBv1 and NTLM where you can, keep the domain controllers' own firewall rules tight and segment the network (module 22) so one infected host cannot reach every server.
+
+### In practice
+- Check how many accounts are in the groups that matter and compare with your baseline:
+```powershell
+'Domain Admins','Enterprise Admins','Schema Admins','Administrators' | ForEach-Object {
+  Get-ADGroupMember -Identity $_ -Recursive | Select-Object @{n='Group';e={$using:_}}, SamAccountName
+}
+```
+- Check which computers have a LAPS password stored (the `msLAPS-Password` and `msLAPS-EncryptedPassword` attributes for Windows LAPS, `ms-Mcs-AdmPwd` for legacy LAPS), and find those that do not, so you can enrol them. Confirm the attribute names for your schema version in Microsoft's documentation.
+- Alert on directory changes that ransomware prepares. Event ID 5137 (a directory object was created) and 5136 (an object was modified) can show a GPO being created or edited when Directory Service Changes auditing is on; event 4728 and 4756 show a member added to a security group.
+- Run a tabletop exercise (module 77): "Our domain controllers are encrypted at 02:00 on Saturday. Who can restore them, from which backup, and how long will it take?" Write down the gaps.
+
+### Common mistakes
+- Keeping domain controller backups on a share or server that domain admin can reach, so one stolen admin account deletes both the directory and its backups.
+- Taking backups but never testing an Active Directory restore.
+- Treating a GPO change as ordinary admin work and not alerting on it.
+- Joining backup servers to the production domain and managing them with everyday domain admin accounts.
+- Restoring a domain controller from a backup taken after the attacker was already inside, which brings the attacker back.
+
+### Key terms
+- **Human-operated ransomware**: an attack where people break in, explore the network and prepare before releasing the encryption.
+- **Windows LAPS**: the Windows feature that gives each computer its own regularly changed local administrator password.
+- **Protected Users**: a security group whose members get stronger protections, such as no NTLM and no cached credentials.
+- **Immutable backup**: a copy that cannot be changed or deleted for a set time, even by an administrator.
+- **System state backup**: a backup of a domain controller that includes the directory database and `SYSVOL`.
+- **Forest recovery**: rebuilding Active Directory after every domain controller is lost or untrusted.
