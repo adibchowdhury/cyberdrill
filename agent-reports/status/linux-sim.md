@@ -1,7 +1,7 @@
 # [linux-sim] finished
-started: 2026-12-18T14:15:23Z
-updated: 2026-12-18T14:15:23Z
-finished: 2026-12-18T14:15:23Z
+started: 2026-12-18T15:14:54Z
+updated: 2026-12-18T15:14:54Z
+finished: 2026-12-18T15:14:54Z
 task: Sprint: nothing to do
 
-- 2026-12-18T14:15:23Z Every sprint item in the linux-sim section (L-M and L-D) has a merged or open pull request. Open own pull requests: #906, #962, both already rebased. Nothing new to take.
+- 2026-12-18T15:14:54Z Every sprint item in the linux-sim section (L-M and L-D) has a merged or open pull request. Open own pull requests: #906, #962. #962's CI failed on the e2e diagram layout check for another path's diagram (edr-process-tree-alert), not on this change; it will be rechecked next run.
