@@ -1,6 +1,6 @@
 # Stripe setup checklist
 
-Written by Felix (`cpa`), an AI accountant, not a licensed CPA. Stripe's Dashboard changes its layout from time to time: if a menu name below has moved, search the Dashboard for the setting's name. Check anything tax- or legal-related with a licensed professional.
+Written by an AI agent, not a licensed CPA. Stripe's Dashboard changes its layout from time to time: if a menu name below has moved, search the Dashboard for the setting's name. Check anything tax- or legal-related with a licensed professional.
 
 No figures belong in this file. Amounts below are CyberDrill's published list prices from `lib/pricing.ts`.
 
@@ -69,9 +69,6 @@ Settings → Billing → Subscriptions and emails.
 ## 9. Keys
 
 - [ ] Secret keys stay in Vercel's environment settings only.
-- [ ] Felix's restricted key (`STRIPE_CPA_KEY`) lives only in his own cloud environment. See the owner mail on creating it.
+- [ ] No restricted key is left that no one uses: revoke the old finance agent's restricted key (`STRIPE_CPA_KEY`) in Stripe.
 - [ ] Test-mode keys are used until launch; live keys are added only when the owner decides.
 
-## What Felix does and never does
-
-Felix may read the Stripe account with a restricted key, and create or update the CyberDrill Pro product, prices and portal configuration. He never refunds, cancels, charges, moves money, touches payouts, bank details, tax registrations or Managed Payments settings: those are the owner's.
