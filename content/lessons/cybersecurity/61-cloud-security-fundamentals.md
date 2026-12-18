@@ -140,3 +140,50 @@ Attackers target the cloud's own features. Knowing the patterns tells you what t
 - **Metadata service**: a local service that gives an instance its identity and credentials.
 - **Cryptojacking**: using stolen compute to mine cryptocurrency.
 - **Exfiltration**: copying data out of an environment without permission.
+
+## Lesson 6: Public storage exposure and metadata service abuse
+
+Two cloud problems show up again and again in breach reports: storage that anyone on the internet can read, and a server's own credentials being handed to whoever can make it send a request. Both are easy to check for and cheap to fix, so defenders should look for them before an attacker does.
+
+### Key ideas
+- **Public storage exposure** means a bucket or container allows anonymous reads, or reads by any signed-in cloud user. It is almost always a settings mistake, not a hack: someone shared a link, copied a permissive policy or tested something and forgot it.
+- Each provider has a layered switch to stop it. On AWS, **S3 Block Public Access** can be set on the account and on each bucket, and new buckets have it on by default. On Azure, the storage account setting **Allow Blob anonymous access** (and each container's public access level) controls it. On Google Cloud, **public access prevention** blocks `allUsers` and `allAuthenticatedUsers` grants.
+- The **instance metadata service (IMDS)** is a link-local web service at `169.254.169.254` that a virtual machine can query for facts about itself, including temporary credentials for the role attached to it. Only the instance itself should be able to reach it.
+- **Metadata service abuse** happens when an attacker gets a vulnerable application on the server to make a request for them, a flaw called **server-side request forgery (SSRF)**. If the metadata service answers simple requests, the attacker receives the role's credentials and can use them from anywhere. The 2019 Capital One breach is the best-known example.
+- **IMDSv2** on AWS closes the easy route. The caller must first send a `PUT` request to get a session token, then send that token on every request. Simple SSRF flaws and open proxies usually cannot do this. Azure and Google Cloud require a fixed header (`Metadata: true` and `Metadata-Flavor: Google`) as a lighter guard.
+- The blast radius depends on the role's permissions. A role that can only read one queue is a small loss. A role with `*` permissions is a full account compromise.
+
+### In practice
+- Check a bucket and turn on the protections on your own account:
+  ```bash
+  aws s3api get-bucket-policy-status --bucket example-reports
+  aws s3api get-public-access-block --bucket example-reports
+  aws s3api put-public-access-block --bucket example-reports \
+    --public-access-block-configuration \
+    BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+  ```
+  The first command reports `"IsPublic": true` or `false`. For Azure, `az storage account update --name examplestore --resource-group rg-example --allow-blob-public-access false` turns anonymous access off for the account.
+- Require IMDSv2 on an instance you own, then confirm that the old style of request is refused:
+  ```bash
+  aws ec2 modify-instance-metadata-options --instance-id i-0123456789abcdef0 \
+    --http-tokens required --http-endpoint enabled
+  curl -s -o /dev/null -w "%{http_code}\n" http://169.254.169.254/latest/meta-data/
+  ```
+  Run the `curl` on the instance. A `401` means a request without a token no longer works.
+- Watch for the signs of misuse. AWS GuardDuty has a finding for instance credentials used from outside AWS (`UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration.OutsideAWS`). Turn on object-level (data event) logging for sensitive buckets, because CloudTrail does not record object reads by default.
+- Give each server role only the access the application needs, and use account-wide tools such as IAM Access Analyzer or your posture tool (lesson 4) to list every public resource.
+
+### Common mistakes
+- Fixing one bucket and not setting the account-level block, so the next new bucket repeats the mistake.
+- Treating "private" as a label on a bucket's name or folder instead of checking the policy and access settings.
+- Leaving IMDSv1 enabled on older instances "because something might break", with no test to find out what.
+- Putting secrets in user data or instance tags, where anything with metadata access can read them.
+- Having no object-level logging, so after a public exposure nobody can say what was downloaded.
+
+### Key terms
+- **Block Public Access**: S3 settings that override any policy or ACL that would make data public.
+- **Anonymous access**: reading a resource without signing in.
+- **IMDS**: the instance metadata service, reachable only from the instance at `169.254.169.254`.
+- **IMDSv2**: the session-token version of the AWS metadata service.
+- **SSRF**: a flaw that lets an attacker make a server send requests on their behalf.
+- **Blast radius**: how much an attacker can reach with one stolen credential.
