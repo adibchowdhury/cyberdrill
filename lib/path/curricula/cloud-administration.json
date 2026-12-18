@@ -1351,7 +1351,7 @@
             "slug": "fix-a-user-who-cannot-sign-in",
             "title": "Fix a User Who Cannot Sign In to the Cloud",
             "scenario": "A user changed jobs on-premises, but the cloud account still has the old details. Find the sync issue and fix it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
