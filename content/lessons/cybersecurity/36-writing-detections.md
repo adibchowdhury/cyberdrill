@@ -223,3 +223,63 @@ Owner:       Security team lead         Next review: 2027-03-17
 - **Detection as code**: managing rules as version-controlled files with review.
 - **Rule documentation**: a record of a rule's purpose, logic, tests and response steps.
 - **Retire**: remove a rule that no longer gives value.
+
+## Lesson 6: Detecting password spraying in cloud identity logs
+
+Brute force hammers one account with many passwords. **Password spraying** does the opposite: an attacker tries one or two common passwords against many accounts, then waits, so no single account fails often enough to lock. The thresholds from lesson 2 that count failures per user miss it completely. Cloud identity providers such as Microsoft Entra ID log every sign-in, so you can detect it by counting differently.
+
+### Key ideas
+- **Change what you count.** A per-user failure count stays low in a spray. Count the number of *distinct accounts* that fail from one source (or one network range) in a time window.
+- **Pick the right failure.** Sign-in logs record a result code for each attempt. In Entra ID, `50126` means invalid username or password, `50034` means the user does not exist, and `50053` means the account is locked. A spray often produces many `50126` results and some `50034` results, because attackers guess names too. Check the current codes in Microsoft's documentation before you rely on them.
+- **Success after spraying is the real alarm.** One valid password among many failures means an account may now be compromised. Join failures and a later success from the same source, and give that alert a higher priority.
+- **Sources change.** Attackers rotate addresses or use cloud hosting and anonymising services. Group by IP address, but also look at user agent, country and the app being targeted, and treat a pattern across several sources as one campaign.
+- **Slow sprays need long windows.** A spray spread over hours or days slips under a five-minute rule. Run a second, slower rule over 24 hours with a lower threshold.
+- **Know your noise.** Many users behind one office network address, a misconfigured mail client or a service account with an expired password can look like a spray. Allow-list known egress addresses with a recorded reason, as lesson 5 describes.
+
+### In practice
+- A KQL starting point for Microsoft Sentinel, using the `SigninLogs` table. It looks for one source address failing against many different accounts in an hour:
+
+```kusto
+SigninLogs
+| where TimeGenerated > ago(1h)
+| where ResultType in ("50126", "50034")
+| summarize
+    DistinctUsers = dcount(UserPrincipalName),
+    Attempts = count(),
+    Apps = make_set(AppDisplayName, 5)
+    by IPAddress
+| where DistinctUsers >= 10
+| order by DistinctUsers desc
+```
+
+- To raise priority when a spray succeeds, collect the addresses from the query above and look for successful sign-ins (`ResultType == "0"`) from the same address afterwards:
+
+```kusto
+let sprayers = SigninLogs
+| where TimeGenerated > ago(1h)
+| where ResultType in ("50126", "50034")
+| summarize DistinctUsers = dcount(UserPrincipalName) by IPAddress
+| where DistinctUsers >= 10
+| project IPAddress;
+SigninLogs
+| where TimeGenerated > ago(1h)
+| where ResultType == "0"
+| where IPAddress in (sprayers)
+| project TimeGenerated, UserPrincipalName, IPAddress, AppDisplayName
+```
+
+- Test it the way lesson 5 describes: run it over historical logs to see how often it fires, then confirm it fires on sample data. Only generate failed sign-ins against a test tenant you own or are authorised to use.
+- Response for a hit with a success: confirm with the user, revoke their sessions, reset the password, check recent activity and mailbox rules, and make sure multifactor authentication is required. Block or rate-limit the source address if that is possible.
+- The best long-term defence is not a rule. Multifactor authentication, blocking legacy authentication, banned-password lists and smart lockout all make a spray far less likely to succeed, and the rule tells you when someone is trying.
+
+### Common mistakes
+- Reusing a per-user brute-force threshold, which a spray stays under by design.
+- Alerting only on failures and ignoring the success that follows, which is the event that matters most.
+- Building the rule with a single short window, so slow sprays over days are never seen.
+- Allow-listing a whole country or cloud provider range to quiet the alerts, which also hides real attacks.
+
+### Key terms
+- **Password spraying**: trying a few common passwords against many accounts to avoid lockouts.
+- **Distinct count**: the number of different values, here different accounts, seen in a window.
+- **Sign-in log**: the identity provider's record of each authentication attempt, with its result code.
+- **Smart lockout**: a feature that locks out a sign-in source after repeated failures while letting the real user continue.
