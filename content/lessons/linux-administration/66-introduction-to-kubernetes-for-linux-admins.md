@@ -259,3 +259,82 @@ kubectl run tmp --rm -it --image=busybox:1.36 --restart=Never -- wget -qO- http:
 - **ImagePullBackOff**: the node cannot pull the container image.
 - **Endpoints**: the pod addresses that currently back a service.
 - **OOMKilled**: the kernel ended the container for exceeding its memory limit.
+
+## Lesson 6: Node-level troubleshooting with kubelet, crictl and evictions
+
+Sometimes the fault is not in the pod but on the node that runs it. The node is an ordinary Linux server, so the tools you already know apply: `systemctl`, `journalctl`, `df` and `free`. Two Kubernetes-specific pieces matter here: the kubelet, which is the agent that starts and watches the pods on a node, and `crictl`, a command-line client for the container runtime.
+
+### Key ideas
+- The **kubelet** runs on every node as a systemd service. It talks to the API server, tells the container runtime (such as containerd or CRI-O) to start containers, runs probes and reports the node's status.
+- A node shows `NotReady` when the kubelet stops reporting or reports that something it needs is broken. Typical causes are a stopped kubelet, a stopped or failing container runtime, a network plugin that is not ready, or a full disk.
+- `crictl` talks to the runtime directly, using the Container Runtime Interface. It works even when the API server cannot be reached, which makes it useful when you are logged in to a broken node. It is a debugging tool and does not manage the cluster.
+- **Node pressure.** The kubelet watches resources on its node and sets conditions such as `MemoryPressure`, `DiskPressure` and `PIDPressure`. When a resource runs low, it **evicts** pods to protect the node. An evicted pod is terminated and shows the status `Evicted`.
+- Eviction triggers on **signals** such as `memory.available`, `nodefs.available` and `imagefs.available`. The kubelet has default hard thresholds (for example, less than 100Mi of memory available, or less than 10% free on the node's file system), which you can change in its configuration.
+- Pods have a **quality of service class** that depends on their requests and limits: `Guaranteed`, `Burstable` or `BestEffort`. Pods that use more than they requested, and pods with no requests at all, are evicted before pods that stay within what they asked for.
+- Evicting a pod is not the same as the kernel's out-of-memory killer. An `OOMKilled` container was ended by the kernel because it hit its own memory limit. An `Evicted` pod was removed by the kubelet because the whole node was running short.
+
+### In practice
+- Start from the cluster side, then log in to the node:
+
+```bash
+kubectl get nodes
+kubectl describe node worker-1
+```
+
+In the `describe` output, read the `Conditions` table and the `Events` at the bottom. A line such as `DiskPressure True` points you straight at the cause.
+
+- On the node, treat the kubelet like any other service:
+
+```bash
+systemctl status kubelet
+journalctl -u kubelet --since "30 minutes ago" --no-pager
+systemctl status containerd
+```
+
+- If the runtime is the problem, check it with `crictl`. It needs to know the runtime socket, which you can pass with `--runtime-endpoint` or store in `/etc/crictl.yaml`:
+
+```bash
+sudo crictl --runtime-endpoint unix:///run/containerd/containerd.sock ps
+sudo crictl pods
+sudo crictl logs <container-id>
+sudo crictl images
+```
+
+- Check the resources that cause pressure:
+
+```bash
+free -h
+df -h /var/lib/kubelet /var/lib/containerd
+df -i /var/lib/kubelet
+```
+
+- Find evicted pods and read why they were removed. The pod keeps its record until it is deleted, and its `Message` field names the signal:
+
+```bash
+kubectl get pods -A --field-selector=status.phase=Failed
+kubectl describe pod web-5d8f7c6b9-abcde
+```
+
+- To work on a node safely, **cordon** it so nothing new is scheduled there, then **drain** it so its pods move elsewhere:
+
+```bash
+kubectl cordon worker-1
+kubectl drain worker-1 --ignore-daemonsets --delete-emptydir-data
+kubectl uncordon worker-1
+```
+
+- Fix the cause, not the symptom. Free disk space, add memory, or set realistic `requests` and `limits` in the manifests so the scheduler places pods on nodes that can hold them.
+
+### Common mistakes
+- Treating `Evicted` pods as application bugs. Look at the node's conditions first.
+- Deleting the evicted pods without finding out what filled the disk or used the memory. The pressure returns and the next pods are evicted.
+- Running `crictl` without permission or without a runtime endpoint, then concluding that the runtime is broken. The error is about the connection, not the containers.
+- Running `kubectl drain` without `--ignore-daemonsets`. The command refuses to continue because daemon set pods cannot be moved.
+- Using `kubectl drain` on a single-node lab or on the only node that can run a workload, then wondering why pods stay `Pending`.
+
+### Key terms
+- **kubelet**: the node agent that starts the pods assigned to its node and reports their health.
+- **crictl**: a command-line client for container runtimes that implement the Container Runtime Interface.
+- **Eviction**: the kubelet ending pods to reclaim resources when the node is under pressure.
+- **Node condition**: a status such as `Ready`, `MemoryPressure` or `DiskPressure` reported for a node.
+- **Cordon and drain**: marking a node unschedulable, then moving its pods to other nodes.
