@@ -188,3 +188,71 @@ PIM, MFA and Conditional Access all depend on the cloud sign-in working. If a ba
 - **Cloud-only account**: an account that exists only in the cloud directory, not synced from on-premises.
 - **Runbook**: a written step-by-step procedure for a known situation.
 - **Root user (AWS)**: the account owner identity with unrestricted access to an AWS account.
+
+## Lesson 6: PIM for groups and Azure resources
+
+Lesson 2 used PIM for Microsoft Entra roles. The same just-in-time idea also covers two other things: membership of groups, and roles on Azure resources. Knowing which one you are looking at keeps you from protecting the wrong layer.
+
+### Key ideas
+- PIM manages three kinds of assignment: **Microsoft Entra roles** (directory roles such as Global Administrator), **Azure resources** (Azure RBAC roles on a management group, subscription, resource group or resource) and **groups** (membership or ownership of a role-assignable or security group).
+- **PIM for Groups** (also called privileged access groups) lets a person be an **eligible** member or owner of a group and activate that membership when needed. The group can in turn hold Entra roles, Azure roles or access to an app, so one activation can grant several permissions at once.
+- Using a group as the middleman means you set the approval rules, time limit and justification requirements **once on the group**, instead of repeating them for each role.
+- To give a group Entra directory roles, create it as a **role-assignable group**. This option can only be chosen when the group is created.
+- For **Azure resources**, you first **discover** and onboard a subscription or management group in PIM. After that, you can make an Azure RBAC assignment eligible instead of permanent, for example Owner on a production subscription.
+- Role settings are separate for each role and scope. Typical settings are the maximum activation duration, whether justification, a ticket number, MFA or approval is required, and who is notified.
+- Activation is time-bound. When the time runs out, the permission is removed without anyone having to remember.
+- PIM needs **Microsoft Entra ID P2** or Microsoft Entra ID Governance licensing. Check Microsoft's current licensing page before you promise it to a customer.
+- AWS has a similar pattern but not one feature: engineers sign in with low-privilege roles and **assume** a more powerful IAM role for a limited session (the session length is set on the role, and tools such as IAM Identity Center permission sets can enforce it).
+
+### In practice
+- A team needs occasional Contributor access to a production subscription. Create a group `grp-prod-contributors`, assign it Contributor on the subscription as a permanent role, then in PIM for Groups make the engineers **eligible** members. They activate for a few hours, with a justification, when they need it.
+- To make a direct Azure role eligible, open the subscription in the Azure portal, then Access control (IAM), then Role assignments, and add an assignment of type **Eligible**. You can also manage this from Privileged Identity Management in the Entra admin center.
+- Check what is happening with the PIM audit history, and watch for people who activate every day. Those roles may need to be permanent for that group, or the task may need a different design.
+
+### Common mistakes
+- Protecting Entra roles with PIM and leaving permanent **Owner** on subscriptions, which is just as powerful.
+- Creating a normal group and later finding it cannot hold directory roles because it was not created as role-assignable.
+- Making someone eligible and permanently active in the same role, which defeats the point.
+- Setting a 24-hour maximum activation for a task that takes ten minutes.
+
+### Key terms
+- **PIM for Groups**: just-in-time, eligible membership or ownership of a group.
+- **Role-assignable group**: a group that can be assigned Microsoft Entra directory roles.
+- **Eligible assignment**: a role or membership the person can activate when needed.
+- **Active assignment**: a role or membership that applies now, either permanently or until it expires.
+
+## Lesson 7: Entra roles and Azure roles side by side
+
+New cloud administrators often mix up two role systems that sound alike. They are separate, they protect different things, and PIM can manage both. Understanding the split explains many "I am Global Administrator but cannot see the subscription" tickets.
+
+### Key ideas
+- **Microsoft Entra roles** control the **directory**: users, groups, applications, Conditional Access, domains and tenant settings. Examples are Global Administrator, User Administrator and Application Administrator.
+- **Azure RBAC roles** control **Azure resources**: virtual machines, storage accounts, networks and so on. Examples are Owner, Contributor and Reader. They are assigned at a scope (management group, subscription, resource group or resource) and inherited downward.
+- The two systems are **independent**. A Global Administrator does not automatically get access to subscriptions. A Global Administrator can **elevate access** (a switch in the Entra admin center properties) to be given User Access Administrator at the root scope, which is a deliberate, logged action for emergencies. Turn it back off afterwards.
+- Different tools show different assignments. Entra roles appear under Roles and administrators in Entra. Azure roles appear under Access control (IAM) on the resource.
+- Least privilege means choosing the **narrowest role at the narrowest scope**. For Entra, prefer roles like Helpdesk Administrator or Groups Administrator over Global Administrator. For Azure, prefer Reader or a specific role over Owner.
+- **Owner** and **User Access Administrator** can grant access to others, so treat them like privileged directory roles.
+- Both systems can be made just-in-time with PIM, with separate eligible assignments and separate settings for each.
+- AWS combines both ideas differently. IAM controls who can use the account, and IAM policies control what they can do to resources, with no separate directory-versus-resource split inside one account.
+
+### In practice
+- A new engineer asks for "admin on everything". Ask what they need to do. Resetting passwords needs an Entra role such as Helpdesk Administrator. Restarting a VM needs an Azure role such as Virtual Machine Contributor on that resource group.
+- Check a user in both places. In Entra, open the user, then Assigned roles. In Azure, open the subscription, then Access control (IAM), then Check access, and enter the user's name.
+- Review the permanent assignments of both kinds quarterly (see lesson 4) and move the strong ones to eligible.
+
+```bash
+# List Azure role assignments for a user at a scope
+az role assignment list --assignee user@contoso.com --scope /subscriptions/<subscription-id> --output table
+```
+
+### Common mistakes
+- Assuming a Global Administrator can manage every subscription.
+- Giving Owner on a subscription to solve a problem that needed a narrow role on one resource group.
+- Leaving the elevated-access switch turned on after an emergency.
+- Reviewing only one of the two role systems, so powerful assignments in the other go unnoticed.
+
+### Key terms
+- **Microsoft Entra role**: a role that controls tenant directory tasks.
+- **Azure RBAC role**: a role that controls actions on Azure resources at a scope.
+- **Scope**: the level at which a role applies, and from which it is inherited.
+- **Elevate access**: a logged, temporary way for a Global Administrator to gain User Access Administrator at the root scope.
