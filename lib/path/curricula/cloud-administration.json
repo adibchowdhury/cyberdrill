@@ -1488,7 +1488,7 @@
             "slug": "choose-a-vm-size-for-a-workload",
             "title": "Choose a VM Size for a Workload",
             "scenario": "Three workloads need servers. Match each to a VM family and size, and justify the cost.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
