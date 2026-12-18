@@ -2873,4 +2873,193 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "identity-governance-and-monitoring",
+    slug: "investigate-a-suspicious-sign-in",
+    ticket: {
+      id: "INC-3017",
+      title: "Investigate a Suspicious Sign-In",
+      priority: "High",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "We got a risky sign-in alert for the finance director, Dana Reyes. Was that really her? Please work through the logs the way we agreed, decide whether the account is compromised, and tell me the safe actions in the right order. I will file your answers as the incident note.",
+      requirements: [
+        "Use the evidence on this page: Nina's alert, Dana's sign-in log, her usual pattern, the audit log and Dana's reply.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "alert",
+        title: "Nina's alert",
+        kind: "email",
+        body:
+          "Subject: Identity Protection alert, dana@contoso.com\n\nHi,\nIdentity Protection flagged dana@contoso.com as a risky user (medium) with an atypical travel detection this morning (UTC). She is our finance director and signs off payments this week, so please do not lock her out unless we are sure. I have messaged her on her office phone, not by email.\nThanks, Nina",
+      },
+      {
+        id: "signins",
+        title: "Dana's sign-ins this morning (UTC)",
+        kind: "table",
+        body:
+          "Time | IP address | Country | Device OS | App | Error code\n08:52 | 198.51.100.10 | United States | Windows | Outlook | 50126\n08:53 | 198.51.100.10 | United States | Windows | Outlook | 0\n09:00 | 198.51.100.10 | United States | Windows | Microsoft Teams | 0\n09:38 | 203.0.113.77 | Brazil | Linux | Azure portal | 50074\n09:40 | 203.0.113.77 | Brazil | Linux | Azure portal | 0",
+      },
+      {
+        id: "baseline",
+        title: "Dana's usual pattern over the last 30 days",
+        kind: "table",
+        body:
+          "Measure | Usual value\nCountries | United States only\nIP addresses | 198.51.100.10 (office) and 198.51.100.44 (home)\nDevice | One Windows laptop\nApps | Outlook, Microsoft Teams, SharePoint\nAzure portal sign-ins | None\nFailed sign-ins | About one a month, a mistyped password",
+      },
+      {
+        id: "audit",
+        title: "Audit log for Dana's account after 09:40 (UTC)",
+        kind: "log",
+        body:
+          "Time   Activity                                    Initiated by            Detail\n09:44  User registered security info                 dana@contoso.com        Authenticator app on a new device\n09:47  Consent to application                       dana@contoso.com        App \"MailSync Pro\", permission to read mail\n10:05  Add member to group                          it-admin@contoso.com    Dana's colleague added to Finance Reports, ticket HD-2291",
+      },
+      {
+        id: "reply",
+        title: "Dana's reply by phone",
+        kind: "note",
+        body:
+          "Dana says she has been in the Chicago office all morning, she has never used a Linux machine, and she did not approve any sign-in prompt. She received no MFA request she recognises.",
+      },
+    ],
+    parts: [
+      {
+        id: "which-log",
+        kind: "table",
+        lesson: 1,
+        prompt: "Nina asks two kinds of question. Which log answers each one?",
+        columns: ["Question", "Log"],
+        rows: [
+          { id: "who", label: "Which IP address did Dana sign in from at 09:40?", cells: [{ id: "who", column: "Log" }] },
+          { id: "changed", label: "Who registered a new authenticator app on her account?", cells: [{ id: "changed", column: "Log" }] },
+          { id: "consent", label: "Who consented to the MailSync Pro app?", cells: [{ id: "consent", column: "Log" }] },
+        ],
+        options: [
+          { id: "signin", label: "Sign-in log" },
+          { id: "audit", label: "Audit log" },
+          { id: "risky", label: "Risky users report" },
+        ],
+        answer: { who: "signin", changed: "audit", consent: "audit" },
+        explanation:
+          "Lesson 1: sign-in logs record who signed in, from where and with what result; audit logs record changes to the directory and who made them. You need both to investigate anything.",
+      },
+      {
+        id: "codes",
+        kind: "table",
+        lesson: 1,
+        prompt: "Read the Error code column. What does each value mean?",
+        columns: ["Row", "Meaning"],
+        rows: [
+          { id: "typo", label: "08:52, code 50126", cells: [{ id: "typo", column: "Meaning" }] },
+          { id: "ok", label: "09:40, code 0", cells: [{ id: "ok", column: "Meaning" }] },
+          { id: "mfa", label: "09:38, code 50074", cells: [{ id: "mfa", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "pw", label: "Wrong username or password" },
+          { id: "success", label: "The sign-in succeeded" },
+          { id: "mfareq", label: "Multifactor authentication was required (not yet completed)" },
+          { id: "ca", label: "Blocked by Conditional Access" },
+        ],
+        answer: { typo: "pw", ok: "success", mfa: "mfareq" },
+        explanation:
+          "Lesson 1: error code 0 is success, 50126 is a wrong username or password, and 50074 or 50076 means MFA was required or not completed. Most failed sign-ins are typos, so the 08:52 row on its own is nothing to worry about, and it matches Dana's usual one-a-month mistype. The 09:38 row followed by a success at 09:40 shows MFA was then satisfied.",
+      },
+      {
+        id: "detection",
+        kind: "single",
+        lesson: 2,
+        prompt: "Dana signed in from the Chicago office at 09:00 and from Brazil at 09:40. Which Identity Protection detection is that?",
+        options: [
+          { id: "a", label: "Atypical travel: two sign-ins too far apart for the time between them" },
+          { id: "b", label: "Leaked credentials: her password was found in a breach dump" },
+          { id: "c", label: "Anonymous IP address: the sign-in came from Tor" },
+          { id: "d", label: "Password spray: many accounts tried with one password" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: atypical travel flags sign-ins from places a person could not reach in the time between them. It is a signal, not proof: travellers and VPN users can trigger it, so you check the device and IP address before deciding.",
+      },
+      {
+        id: "baseline-diff",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Compare the 09:40 sign-in with Dana's usual pattern. Which differences are evidence against it being genuine? Choose all that apply.",
+        options: [
+          { id: "country", label: "A country she has never signed in from" },
+          { id: "device", label: "A Linux device when she only uses one Windows laptop" },
+          { id: "app", label: "The Azure portal, which she has never used" },
+          { id: "typo", label: "A single wrong-password sign-in at 08:52 from her office IP address" },
+          { id: "teams", label: "Microsoft Teams sign-in at 09:00 from her office IP address" },
+        ],
+        answer: ["country", "device", "app"],
+        explanation:
+          "Lesson 5: compare to the baseline. A new country alone is weak evidence, but a new country, a new device and an app she never uses together are strong evidence. The mistyped password from her usual office address and the Teams sign-in match her normal pattern.",
+      },
+      {
+        id: "audit-footprints",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Check what happened after the suspicious sign-in. Which audit log entries are part of the incident and need undoing? Choose all that apply.",
+        options: [
+          { id: "mfa", label: "09:44, new authenticator app registered on a new device" },
+          { id: "consent", label: "09:47, consent to the MailSync Pro app" },
+          { id: "group", label: "10:05, a colleague added to Finance Reports by IT under ticket HD-2291" },
+        ],
+        answer: ["mfa", "consent"],
+        explanation:
+          "Lesson 5: after a suspicious sign-in, look in the audit log for new MFA methods, consent to new apps, role changes and password resets. An attacker-registered authenticator lets them sign back in, and the app consent can keep reading mail. The group change was made by IT for a ticket and is unrelated.",
+      },
+      {
+        id: "decision",
+        kind: "single",
+        lesson: 2,
+        prompt: "Dana was in Chicago, has no Linux machine and approved nothing. What should Nina do with the risky user in Identity Protection?",
+        options: [
+          { id: "a", label: "Confirm the user as compromised, then contain the account" },
+          { id: "b", label: "Dismiss the risk, because only a medium flag was raised" },
+          { id: "c", label: "Confirm the sign-in as safe, because the code was 0 (success)" },
+          { id: "d", label: "Close it as a false positive without further action, because Dana is a senior user" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2 and lesson 5: the evidence is strong (new country, new device, an unusual app, MFA passed on a device Dana does not own, and changes made afterwards, confirmed by Dana). Confirming compromised raises the user to high risk and teaches the system. A successful sign-in only shows the attacker got in, and dismissing a real compromise leaves it open.",
+      },
+      {
+        id: "contain",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the actions in a sensible order for Dana's account.",
+        items: [
+          { id: "note", label: "Write the incident note with the evidence, the decision and the actions" },
+          { id: "revoke", label: "Revoke her sign-in sessions so existing tokens stop working" },
+          { id: "audit", label: "Review the audit trail and remove the MailSync Pro consent" },
+          { id: "reset", label: "Require a password reset" },
+          { id: "mfa", label: "Remove the unknown authenticator app from her authentication methods" },
+          { id: "ask", label: "Ask Dana through a known channel whether she was travelling" },
+        ],
+        answer: ["ask", "reset", "revoke", "mfa", "audit", "note"],
+        explanation:
+          "Lesson 5: ask the user first (Nina already phoned, not emailed, the possibly compromised mailbox), then contain: reset the password and revoke sessions, because a reset alone leaves stolen tokens working, then check and remove attacker-added MFA methods and review what the account did. Record everything in the incident note so the next person can see why.",
+      },
+      {
+        id: "governance",
+        kind: "single",
+        lesson: 4,
+        prompt: "Nina also wants contractors who work on Finance Reports to have access that ends on its own and is rechecked. Which design fits?",
+        options: [
+          { id: "a", label: "An access package with an approval step and an expiry date, plus a recurring access review where no response removes access" },
+          { id: "b", label: "Add each contractor to the group permanently and review it once at launch" },
+          { id: "c", label: "An access review where no response keeps access, so ignored reviews change nothing" },
+          { id: "d", label: "One access package for everything Finance uses, with no expiry" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 3 and 4: an access package bundles the access, needs an approver and expires automatically, and a recurring access review catches anything that goes stale. Setting no response to keep access, never expiring access, or making packages too wide are the common mistakes the lessons warn about.",
+      },
+    ],
+  },
 ];
