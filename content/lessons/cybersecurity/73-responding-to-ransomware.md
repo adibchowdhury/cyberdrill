@@ -120,9 +120,9 @@ A ransomware incident is a business crisis as well as a technical one. Decisions
 
 Recovery is a rebuild in a safe order, not a restore of everything at once. Backups are only useful if they are intact and the attacker is gone.
 
-In the diagram, ransomware encrypts the file shares and tries to delete the backups, the immutable offsite copy refuses, and a clean restore flows back from it.
+In the diagram, a clean backup is restored into an isolated network in priority order: identity, then the core application, then file shares, and staff reconnect last.
 
-{{visual:ransomware-immutable-backup}}
+{{visual:restore-priority-order}}
 
 ### Key ideas
 - Before restoring, make sure the attacker no longer has access. Restoring into an environment where they still hold credentials just gets you encrypted again. Eradication steps from module 67 come first: reset credentials, remove persistence, and close the entry point.
