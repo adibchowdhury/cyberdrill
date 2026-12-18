@@ -1,7 +1,7 @@
 # [security] finished
-started: 2026-12-18T12:49:00Z
-updated: 2026-12-18T12:49:00Z
-finished: 2026-12-18T12:49:00Z
+started: 2026-12-18T13:47:34Z
+updated: 2026-12-18T13:47:34Z
+finished: 2026-12-18T13:47:34Z
 task: Content sprint, picking items
 
-- 2026-12-18T12:49:00Z Nothing to do: every sprint item in all paths already has a pull request (checked all lesson items against main and all diagram ids against pull request titles)
+- 2026-12-18T13:47:34Z Nothing to do: every item in the security sprint section is on main or has a pull request (C-M62 is on main)
