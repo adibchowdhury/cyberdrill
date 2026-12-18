@@ -19,3 +19,9 @@ health: green - main (b00d53b) CI "Lint, test and build" green and Vercel status
 health: green - content sprint run; no audits or live-site checks (sprint replaces them); last full check at 01:55 was green.
 - Sprint items done: N-M08 (#642), N-M19 (#643), N-M22 (#644), each lesson 6; lint, test:diagrams and build pass.
 - Unsure: vendor defaults (ECMP max paths, PVST+/MST interop) noted as platform-dependent in the PRs.
+
+# [site-health] 2026-12-18 did work
+started: 2026-12-18T03:55:53Z
+finished: 2026-12-18T04:00:32Z
+health: green (sprint run, so only a light check: latest main commit CI still pending, nothing red; live-site checks skipped during the content sprint)
+- Sprint items done: N-M27 (#679), N-M30 (#680), N-M34 (#681). lint, test:diagrams and build pass.
