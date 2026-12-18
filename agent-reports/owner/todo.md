@@ -1,5 +1,5 @@
 # The owner's to-do
-updated: 2026-12-17T23:04:23Z
+updated: 2026-12-18T00:04:31Z
 
 ## Your to-do
 - [ ] Set up a Resend email sender so cancellation emails go out — Recommended: PR #582 sends the cancellation confirmation the pricing FAQ promises, but it stays off until two settings exist. Create a free Resend account, verify your sending domain, make a sending-only API key, then in Vercel add RESEND_API_KEY and EMAIL_FROM and redeploy; tell Hannah when done. Needs your domain first, so it can wait until you buy it (full steps in the linked mail) (agent-reports/mail/2026-12-17-accounts-ux-email-sender.md)
