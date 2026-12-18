@@ -231,3 +231,65 @@ aws ec2 create-snapshot --volume-id vol-0123456789abcdef0 \
 - **Terminated**: an instance that is deleted and cannot be recovered.
 - **Snapshot**: a point-in-time copy of a volume.
 - **Spot instance**: spare capacity sold at a lower price that the provider can reclaim.
+
+## Lesson 6: Instance metadata, IAM roles and rescuing an unbootable cloud VM
+
+Every cloud instance can ask a local service who it is and what it may do, and that same service can leak secrets if you are careless. When an instance will not boot, you cannot log in, so you fix its disk from another instance.
+
+### Key ideas
+- The **instance metadata service** (IMDS) answers on the link-local address `169.254.169.254`, reachable only from inside the instance. It returns the instance ID, region, network settings, user data and, when a role is attached, temporary credentials.
+- An **instance role** (AWS IAM role, Azure managed identity) gives the instance its own permissions, so no access keys are stored on disk. The credentials are short-lived and rotate automatically.
+- AWS offers IMDSv1 (a plain GET) and IMDSv2, which needs a session token obtained with a PUT request first. IMDSv2 defeats many server-side request forgery (SSRF) attacks, where a flaw in a web application tricks the server into fetching a URL for an attacker. Require IMDSv2 on new instances.
+- Azure's metadata service needs the header `Metadata: true` and rejects requests that carry a forwarding header. Google Cloud needs `Metadata-Flavor: Google`.
+- Give a role only the permissions the workload needs. An instance that can do everything turns one application bug into an account compromise.
+- An instance that fails at boot, often from a bad `/etc/fstab` line or a broken kernel update, cannot be reached with SSH. The standard rescue is to stop it, attach its root disk to a healthy instance as a second disk, repair the files, and put the disk back.
+- Some providers also offer a serial console, which shows boot messages and can give a login prompt without networking.
+
+### In practice
+- Read metadata on AWS with IMDSv2:
+
+```bash
+TOKEN=$(curl -s -X PUT http://169.254.169.254/latest/api/token \
+  -H "X-aws-ec2-metadata-token-ttl-seconds: 300")
+curl -s -H "X-aws-ec2-metadata-token: $TOKEN" \
+  http://169.254.169.254/latest/meta-data/instance-id
+```
+
+- Read instance details on Azure:
+
+```bash
+curl -s -H "Metadata: true" \
+  "http://169.254.169.254/metadata/instance?api-version=2021-02-01"
+```
+
+- Require IMDSv2 and limit the hop count so containers on the instance cannot reach it (replace the placeholder ID):
+
+```bash
+aws ec2 modify-instance-metadata-options --instance-id i-0123456789abcdef0 \
+  --http-tokens required --http-put-response-hop-limit 1
+```
+
+- Rescue an unbootable VM: stop it, detach the root volume, attach it to a rescue instance, then on the rescue instance:
+
+```bash
+lsblk
+sudo mount /dev/xvdf1 /mnt
+sudo nano /mnt/etc/fstab     # add nofail to a bad non-root entry
+sudo umount /mnt
+```
+
+Then detach the volume, reattach it to the original instance as its root device, and start it. Device names differ by instance type.
+
+### Common mistakes
+- Storing long-lived access keys on an instance that could use a role.
+- Leaving IMDSv1 enabled on an instance that runs a web application that fetches URLs.
+- Attaching a role with broad permissions "to make it work".
+- Mounting a cloned root volume on a rescue instance that has the same filesystem UUID, so the mount fails or the wrong disk is touched. Check with `lsblk -f`.
+- Forgetting `nofail` on data disks in `/etc/fstab`, so a missing disk stops the boot.
+
+### Key terms
+- **IMDS**: the metadata service at `169.254.169.254`.
+- **Instance role / managed identity**: permissions attached to an instance instead of stored keys.
+- **IMDSv2**: the AWS token-based version of the metadata service.
+- **SSRF**: tricking a server into making requests for an attacker.
+- **Rescue instance**: a healthy instance used to repair another instance's disk.
