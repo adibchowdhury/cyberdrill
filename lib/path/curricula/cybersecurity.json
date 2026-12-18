@@ -1118,6 +1118,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Tuning, false positives and coverage gaps"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Attack Surface Reduction rules and application control with WDAC and AppLocker"
               }
             ],
             "brief": {
@@ -1160,6 +1165,53 @@
         },
         {
           "number": 15,
+          "title": "EDR Operations and Response at Scale",
+          "slug": "edr-operations-and-response-at-scale",
+          "topics": [
+            "EDR architecture",
+            "advanced hunting",
+            "live response",
+            "custom detections and exclusions",
+            "sensor coverage"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-edr-coverage-gaps-and-exclusions",
+            "title": "Fix EDR Coverage Gaps and Risky Exclusions",
+            "scenario": "The EDR console shows 40 servers with no sensor and an exclusion that covers a whole drive. Find the gaps, tighten the exclusion and run a remote collection on one suspect host.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "EDR architecture: sensors, cloud analytics and tamper protection"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Querying fleet telemetry with advanced hunting"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Live response: collecting artefacts remotely"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Writing custom detections and exclusions safely"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Measuring and fixing sensor coverage gaps"
+              }
+            ]
+          }
+        },
+        {
+          "number": 16,
           "title": "Secure Configuration Management",
           "slug": "secure-configuration-management",
           "topics": [
@@ -1242,7 +1294,7 @@
           }
         },
         {
-          "number": 16,
+          "number": 17,
           "title": "Mobile and Removable Device Security",
           "slug": "mobile-and-removable-device-security",
           "topics": [
@@ -1329,7 +1381,7 @@
           }
         },
         {
-          "number": 17,
+          "number": 18,
           "title": "Email and Phishing Defence",
           "slug": "email-and-phishing-defence",
           "topics": [
@@ -1345,7 +1397,7 @@
             "slug": "investigate-a-reported-phish",
             "title": "Investigate a Reported Phish",
             "scenario": "Three staff report the same suspicious email. Analyse its headers and links, then block the sender and warn others.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1371,6 +1423,16 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Handling and reporting a phishing email"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Business email compromise and invoice fraud"
+              },
+              {
+                "number": 7,
+                "slug": "lesson-7",
+                "title": "Adversary-in-the-middle phishing kits and phishing-resistant MFA"
               }
             ],
             "brief": {
@@ -1412,7 +1474,7 @@
           }
         },
         {
-          "number": 18,
+          "number": 19,
           "title": "Endpoint Logging with Sysmon and auditd",
           "slug": "endpoint-logging-with-sysmon-and-auditd",
           "topics": [
@@ -1428,7 +1490,7 @@
             "slug": "turn-on-useful-endpoint-logs",
             "title": "Turn On Useful Endpoint Logs",
             "scenario": "Investigators lacked process and login logs after an incident. Enable Sysmon and auditd with a sensible configuration.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1454,6 +1516,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Forwarding endpoint logs centrally"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Tuning a Sysmon configuration"
               }
             ],
             "brief": {
@@ -1508,7 +1575,7 @@
       "icon": "Network",
       "modules": [
         {
-          "number": 19,
+          "number": 20,
           "title": "Firewalls",
           "slug": "network-firewalls-for-defenders",
           "topics": [
@@ -1524,7 +1591,7 @@
             "slug": "review-a-firewall-rule-set",
             "title": "Review a Firewall Rule Set",
             "scenario": "The perimeter firewall has 400 rules nobody understands. Review it, remove risky rules and write a cleaner policy.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1591,7 +1658,7 @@
           }
         },
         {
-          "number": 20,
+          "number": 21,
           "title": "Intrusion Detection and Prevention",
           "slug": "ids-and-ips-for-defenders",
           "topics": [
@@ -1674,7 +1741,7 @@
           }
         },
         {
-          "number": 21,
+          "number": 22,
           "title": "Network Segmentation and Zero Trust",
           "slug": "network-segmentation-and-zero-trust",
           "topics": [
@@ -1690,7 +1757,7 @@
             "slug": "segment-a-flat-network",
             "title": "Segment a Flat Network",
             "scenario": "Every device sits on one flat network. Design segments so one infected laptop cannot reach the servers.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1716,6 +1783,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Microsegmentation and east-west controls"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Identity-aware proxies and ZTNA replacing VPNs"
               }
             ],
             "brief": {
@@ -1757,7 +1829,7 @@
           }
         },
         {
-          "number": 22,
+          "number": 23,
           "title": "VPNs and Remote Access",
           "slug": "vpns-and-remote-access",
           "topics": [
@@ -1840,7 +1912,7 @@
           }
         },
         {
-          "number": 23,
+          "number": 24,
           "title": "Secure Network Protocols and DNS Security",
           "slug": "secure-network-protocols-and-dns-security",
           "topics": [
@@ -1923,7 +1995,7 @@
           }
         },
         {
-          "number": 24,
+          "number": 25,
           "title": "Wireless Security",
           "slug": "wi-fi-defence",
           "topics": [
@@ -2006,7 +2078,7 @@
           }
         },
         {
-          "number": 25,
+          "number": 26,
           "title": "Network Traffic Analysis",
           "slug": "network-traffic-analysis",
           "topics": [
@@ -2048,6 +2120,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Spotting beaconing, scans and large transfers"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "DNS tunnelling and DoH detection"
               }
             ],
             "brief": {
@@ -2089,7 +2166,54 @@
           }
         },
         {
-          "number": 26,
+          "number": 27,
+          "title": "Network Security Monitoring with Zeek and Suricata",
+          "slug": "network-security-monitoring-with-zeek-and-suricata",
+          "topics": [
+            "Zeek logs",
+            "JA3 and JA4 fingerprints",
+            "beaconing detection",
+            "encrypted traffic analysis",
+            "NSM pivots"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "find-the-beacon-in-the-zeek-logs",
+            "title": "Find the Beacon in the Zeek Logs",
+            "scenario": "Analyse conn and dns logs to find a host calling out every 60 seconds with jitter, and show the evidence.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Zeek logs: conn, dns, http, ssl and files"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "JA3, JA4 and TLS fingerprinting"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Detecting C2 beaconing statistically"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Encrypted traffic analysis without decryption"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Building NSM queries and pivots"
+              }
+            ]
+          }
+        },
+        {
+          "number": 28,
           "title": "Web Proxies and Denial-of-Service Defence",
           "slug": "web-proxies-and-denial-of-service-defence",
           "topics": [
@@ -2176,7 +2300,7 @@
           }
         },
         {
-          "number": 27,
+          "number": 29,
           "title": "IoT, OT and Embedded Device Security",
           "slug": "iot-ot-and-embedded-device-security",
           "topics": [
@@ -2264,7 +2388,7 @@
       "icon": "Activity",
       "modules": [
         {
-          "number": 28,
+          "number": 30,
           "title": "Logging Fundamentals",
           "slug": "logging-fundamentals",
           "topics": [
@@ -2306,6 +2430,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Protecting log integrity"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Log pipelines and cost"
               }
             ],
             "brief": {
@@ -2347,7 +2476,7 @@
           }
         },
         {
-          "number": 29,
+          "number": 31,
           "title": "Windows Event Logs",
           "slug": "windows-security-logs",
           "topics": [
@@ -2430,7 +2559,54 @@
           }
         },
         {
-          "number": 30,
+          "number": 32,
+          "title": "Windows Attack Telemetry Deep Dive",
+          "slug": "windows-attack-telemetry-deep-dive",
+          "topics": [
+            "process lineage",
+            "credential access signals",
+            "lateral movement telemetry",
+            "persistence telemetry",
+            "living-off-the-land binaries"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "trace-the-process-tree-from-a-macro-alert",
+            "title": "Trace the Process Tree from a Macro Alert",
+            "scenario": "An EDR alert shows Word spawning an encoded PowerShell command. Walk the tree, decode the command, find the network connection and scope other hosts.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Process lineage and command-line analysis"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Credential access signals: LSASS access and Kerberos events"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Lateral movement telemetry: logon types, service installs and WMI"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Persistence telemetry: scheduled tasks, Run keys and WMI subscriptions"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Living-off-the-land binaries: admin use or abuse"
+              }
+            ]
+          }
+        },
+        {
+          "number": 33,
           "title": "Linux and Application Logs",
           "slug": "linux-and-application-logs",
           "topics": [
@@ -2513,7 +2689,7 @@
           }
         },
         {
-          "number": 31,
+          "number": 34,
           "title": "SIEM Fundamentals",
           "slug": "siem-fundamentals",
           "topics": [
@@ -2555,6 +2731,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Onboarding a new log source"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Data models and schemas: ECS, OCSF and ASIM"
               }
             ],
             "brief": {
@@ -2596,7 +2777,54 @@
           }
         },
         {
-          "number": 32,
+          "number": 35,
+          "title": "Query Languages in Depth: KQL and SPL",
+          "slug": "query-languages-in-depth-kql-and-spl",
+          "topics": [
+            "KQL",
+            "SPL",
+            "joins and lookups",
+            "regex field extraction",
+            "query cost"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "answer-five-questions-from-the-logs",
+            "title": "Answer Five Questions from the Logs",
+            "scenario": "A manager sends five questions about last week's activity. Write KQL or SPL queries against the sample data to answer each one and keep the queries cheap.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Tables, pipes and filters in KQL"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "SPL search, stats, eval and transaction"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Joins, lookups and time bucketing"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Parsing messy fields with regex and extraction"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Query performance and cost"
+              }
+            ]
+          }
+        },
+        {
+          "number": 36,
           "title": "Writing Detections",
           "slug": "writing-detections",
           "topics": [
@@ -2638,6 +2866,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Testing, tuning and documenting rules"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Detecting password spraying in cloud identity logs"
               }
             ],
             "brief": {
@@ -2683,7 +2916,54 @@
           }
         },
         {
-          "number": 33,
+          "number": 37,
+          "title": "Detection Engineering as Code",
+          "slug": "detection-engineering-as-code",
+          "topics": [
+            "detection lifecycle",
+            "Sigma in depth",
+            "detections in Git",
+            "testing with replayed telemetry",
+            "detection quality metrics"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "convert-a-sigma-rule-and-prove-it-fires",
+            "title": "Convert a Sigma Rule and Prove It Fires",
+            "scenario": "Given a Sigma rule for suspicious PowerShell, map its fields to the SIEM schema, test it on replayed events and record the true and false positives.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The detection lifecycle and backlog"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Sigma in depth: modifiers, correlation rules and conversion"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Detections in Git: review, CI tests and versioning"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Testing with replayed telemetry and atomic tests"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Measuring detection quality: precision, coverage and time to detect"
+              }
+            ]
+          }
+        },
+        {
+          "number": 38,
           "title": "Threat Intelligence",
           "slug": "threat-intelligence",
           "topics": [
@@ -2725,6 +3005,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Turning intelligence into detections and hunts"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Vetting intelligence feeds"
               }
             ],
             "brief": {
@@ -2766,7 +3051,54 @@
           }
         },
         {
-          "number": 34,
+          "number": 39,
+          "title": "Cyber Threat Intelligence Analysis",
+          "slug": "cyber-threat-intelligence-analysis",
+          "topics": [
+            "intelligence requirements",
+            "analytic techniques",
+            "estimative language",
+            "adversary clusters",
+            "intel reporting"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "write-an-intelligence-brief-on-a-new-campaign",
+            "title": "Write an Intelligence Brief on a New Campaign",
+            "scenario": "Leadership asks whether a newly reported campaign affects the company. Analyse the raw reporting, state your confidence and write a short brief with recommended actions.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Intelligence requirements and stakeholders"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Analytic techniques: ACH and the Diamond Model"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Confidence and estimative language"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Tracking adversary clusters"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Writing strategic and tactical intelligence reports"
+              }
+            ]
+          }
+        },
+        {
+          "number": 40,
           "title": "MITRE ATT&CK for Defenders",
           "slug": "mitre-attandck-for-defenders",
           "topics": [
@@ -2853,7 +3185,54 @@
           }
         },
         {
-          "number": 35,
+          "number": 41,
+          "title": "Purple Teaming and Adversary Emulation",
+          "slug": "purple-teaming-and-adversary-emulation",
+          "topics": [
+            "purple team planning",
+            "emulation plans",
+            "atomic tests",
+            "detected, logged or missed",
+            "detection backlog"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "run-a-purple-team-exercise-on-a-threat-group",
+            "title": "Run a Purple Team Exercise on a Threat Group",
+            "scenario": "Pick a threat group's top techniques, run atomic tests in the lab, record whether each was detected, logged or missed, and hand the gaps to the detection team.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Planning a purple team exercise"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Emulation plans from threat intelligence"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Running atomic tests in a lab you own"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Recording results: detected, logged or missed"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Turning gaps into a detection backlog"
+              }
+            ]
+          }
+        },
+        {
+          "number": 42,
           "title": "Alert Triage and the SOC Workflow",
           "slug": "alert-triage-and-the-soc-workflow",
           "topics": [
@@ -2895,6 +3274,16 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Playbooks and metrics"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Writing the escalation note"
+              },
+              {
+                "number": 7,
+                "slug": "lesson-7",
+                "title": "SOC metrics that mislead"
               }
             ],
             "brief": {
@@ -2936,7 +3325,7 @@
           }
         },
         {
-          "number": 36,
+          "number": 43,
           "title": "Threat Hunting Basics",
           "slug": "threat-hunting-basics",
           "topics": [
@@ -2978,6 +3367,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Documenting hunts and converting them to detections"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Stack counting and long-tail analysis"
               }
             ],
             "brief": {
@@ -3019,7 +3413,7 @@
           }
         },
         {
-          "number": 37,
+          "number": 44,
           "title": "Security Automation and SOAR",
           "slug": "security-automation-and-soar",
           "topics": [
@@ -3061,6 +3455,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Measuring automation: time saved and mean time to respond"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Case management design"
               }
             ],
             "brief": {
@@ -3098,7 +3497,7 @@
           }
         },
         {
-          "number": 38,
+          "number": 45,
           "title": "Scripting for Security Analysts",
           "slug": "scripting-for-security-analysts",
           "topics": [
@@ -3175,6 +3574,53 @@
               "deliverable": "A written script plan with patterns and thresholds."
             }
           }
+        },
+        {
+          "number": 46,
+          "title": "Python for Security Automation",
+          "slug": "python-for-security-automation",
+          "topics": [
+            "REST APIs",
+            "JSON enrichment",
+            "testing scripts",
+            "secrets and rate limits",
+            "packaging for SOAR"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "build-an-alert-enrichment-script",
+            "title": "Build an Alert Enrichment Script",
+            "scenario": "Analysts waste time looking up each alert's IP and user by hand. Write a tested script that enriches alerts from a reputation API and the directory, without leaking keys.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Calling REST APIs safely"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Parsing JSON and enriching alerts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Writing a small enrichment tool with tests"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Handling secrets and rate limits"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Packaging scripts for SOAR"
+              }
+            ]
+          }
         }
       ]
     },
@@ -3186,7 +3632,7 @@
       "icon": "Settings",
       "modules": [
         {
-          "number": 39,
+          "number": 47,
           "title": "Vulnerability Management Lifecycle",
           "slug": "vulnerability-management-lifecycle",
           "topics": [
@@ -3228,6 +3674,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Metrics and exceptions"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Vulnerability management at scale"
               }
             ],
             "brief": {
@@ -3269,7 +3720,7 @@
           }
         },
         {
-          "number": 40,
+          "number": 48,
           "title": "Vulnerability Scanning",
           "slug": "vulnerability-scanning",
           "topics": [
@@ -3352,7 +3803,7 @@
           }
         },
         {
-          "number": 41,
+          "number": 49,
           "title": "CVE, CVSS and Risk-Based Prioritisation",
           "slug": "cve-cvss-and-risk-based-prioritisation",
           "topics": [
@@ -3394,6 +3845,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Building a ranked remediation list"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "CVSS v4.0 and SSVC decision trees"
               }
             ],
             "brief": {
@@ -3439,7 +3895,7 @@
           }
         },
         {
-          "number": 42,
+          "number": 50,
           "title": "Web Application Security for Defenders",
           "slug": "web-application-security-for-defenders",
           "topics": [
@@ -3481,6 +3937,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Testing your own applications safely"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "API security and the OWASP API Top 10"
               }
             ],
             "brief": {
@@ -3522,7 +3983,7 @@
           }
         },
         {
-          "number": 43,
+          "number": 51,
           "title": "Secure Software Development",
           "slug": "secure-software-development",
           "topics": [
@@ -3564,6 +4025,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Fitting security into CI/CD"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Security champions programs and fixing findings at developer speed"
               }
             ],
             "brief": {
@@ -3609,7 +4075,7 @@
           }
         },
         {
-          "number": 44,
+          "number": 52,
           "title": "Web Application Defences",
           "slug": "web-application-defences",
           "topics": [
@@ -3696,7 +4162,7 @@
           }
         },
         {
-          "number": 45,
+          "number": 53,
           "title": "Penetration Testing from the Defender's Side",
           "slug": "penetration-testing-from-the-defender-s-side",
           "topics": [
@@ -3783,7 +4249,7 @@
           }
         },
         {
-          "number": 46,
+          "number": 54,
           "title": "Secrets, Dependencies and the Supply Chain",
           "slug": "secrets-dependencies-and-the-supply-chain",
           "topics": [
@@ -3825,6 +4291,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Protecting build pipelines and package sources"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Build provenance and signing"
               }
             ],
             "brief": {
@@ -3879,7 +4350,7 @@
       "icon": "Cloud",
       "modules": [
         {
-          "number": 47,
+          "number": 55,
           "title": "Directory and Active Directory Security",
           "slug": "directory-and-active-directory-security",
           "topics": [
@@ -3921,6 +4392,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Auditing and monitoring Active Directory"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Protecting AD from ransomware operators"
               }
             ],
             "brief": {
@@ -3962,7 +4438,54 @@
           }
         },
         {
-          "number": 48,
+          "number": 56,
+          "title": "Identity Threat Detection and Response for Entra ID and Hybrid",
+          "slug": "identity-threat-detection-and-response",
+          "topics": [
+            "Entra ID logs",
+            "Conditional Access",
+            "token theft",
+            "OAuth consent abuse",
+            "hybrid identity risks"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "respond-to-a-suspicious-entra-sign-in",
+            "title": "Respond to a Suspicious Entra Sign-in",
+            "scenario": "An impossible-travel sign-in is followed by a new inbox forwarding rule and a new MFA method. Revoke sessions, remove the persistence and write the timeline.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Entra ID sign-in and audit logs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Conditional Access design and break-glass accounts"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Token theft, adversary-in-the-middle phishing and session hijack defences"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "OAuth consent abuse and app registrations"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Hybrid risks: Entra Connect, AD FS and protecting the sync server"
+              }
+            ]
+          }
+        },
+        {
+          "number": 57,
           "title": "Privileged Access Management",
           "slug": "privileged-access-management",
           "topics": [
@@ -4049,7 +4572,54 @@
           }
         },
         {
-          "number": 49,
+          "number": 58,
+          "title": "Active Directory Attack Paths and Tiering in Practice",
+          "slug": "active-directory-attack-paths-and-tiering",
+          "topics": [
+            "Kerberoasting",
+            "delegation abuse",
+            "AD CS misconfigurations",
+            "attack path graphs",
+            "enterprise access model"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "break-the-shortest-path-to-domain-admin",
+            "title": "Break the Shortest Path to Domain Admin",
+            "scenario": "An attack path graph shows a regular user reaching Domain Admin in four hops. Remove the weakest links without breaking the business.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Kerberoasting and AS-REP roasting: detection and gMSA mitigation"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Delegation abuse and how to fix it"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "AD CS misconfigurations and how to audit them"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Attack path graphs for defenders"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "The enterprise access model, tier 0 and PAWs"
+              }
+            ]
+          }
+        },
+        {
+          "number": 59,
           "title": "Data Classification and Loss Prevention",
           "slug": "data-classification-and-loss-prevention",
           "topics": [
@@ -4136,7 +4706,7 @@
           }
         },
         {
-          "number": 50,
+          "number": 60,
           "title": "Encryption and Key Management",
           "slug": "encryption-and-key-management",
           "topics": [
@@ -4223,7 +4793,7 @@
           }
         },
         {
-          "number": 51,
+          "number": 61,
           "title": "Cloud Security Fundamentals",
           "slug": "cloud-security-fundamentals",
           "topics": [
@@ -4265,6 +4835,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Cloud-specific threats"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Public storage exposure and metadata service abuse"
               }
             ],
             "brief": {
@@ -4306,7 +4881,7 @@
           }
         },
         {
-          "number": 52,
+          "number": 62,
           "title": "Cloud Identity and Monitoring",
           "slug": "cloud-identity-and-monitoring",
           "topics": [
@@ -4393,7 +4968,54 @@
           }
         },
         {
-          "number": 53,
+          "number": 63,
+          "title": "Cloud Security Posture and Architecture",
+          "slug": "cloud-security-posture-and-architecture",
+          "topics": [
+            "CSPM and CNAPP",
+            "policy as code",
+            "landing zones",
+            "IaC scanning",
+            "cross-account access"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "add-guardrails-to-a-new-cloud-landing-zone",
+            "title": "Add Guardrails to a New Cloud Landing Zone",
+            "scenario": "Teams are about to onboard to a new cloud account. Define the guardrails, scan the infrastructure templates and block the risky patterns before launch.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "CSPM and CNAPP: what they find"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Policy as code with Azure Policy, SCPs and OPA"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Secure landing zones and guardrails"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Infrastructure-as-code scanning"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Cross-account access and the confused deputy problem"
+              }
+            ]
+          }
+        },
+        {
+          "number": 64,
           "title": "Container and Kubernetes Security",
           "slug": "container-and-kubernetes-security",
           "topics": [
@@ -4476,7 +5098,7 @@
           }
         },
         {
-          "number": 54,
+          "number": 65,
           "title": "Backup, Resilience and Recovery Security",
           "slug": "backup-resilience-and-recovery-security",
           "topics": [
@@ -4572,7 +5194,7 @@
       "icon": "Route",
       "modules": [
         {
-          "number": 55,
+          "number": 66,
           "title": "The Incident Response Lifecycle",
           "slug": "the-incident-response-lifecycle",
           "topics": [
@@ -4614,6 +5236,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Writing and testing the plan"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "NIST SP 800-61 Rev. 3 and CSF 2.0"
               }
             ],
             "brief": {
@@ -4659,7 +5286,7 @@
           }
         },
         {
-          "number": 56,
+          "number": 67,
           "title": "Containment, Eradication and Recovery",
           "slug": "containment-eradication-and-recovery",
           "topics": [
@@ -4701,6 +5328,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Recovery and returning to normal"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Containing an identity compromise"
               }
             ],
             "brief": {
@@ -4746,7 +5378,54 @@
           }
         },
         {
-          "number": 57,
+          "number": 68,
+          "title": "Cloud Incident Response and Forensics",
+          "slug": "cloud-incident-response-and-forensics",
+          "topics": [
+            "cloud log sources",
+            "access key compromise",
+            "cloud containment",
+            "cloud evidence",
+            "cloud IR playbooks"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "respond-to-a-leaked-cloud-access-key",
+            "title": "Respond to a Leaked Cloud Access Key",
+            "scenario": "A key committed to a public repository was used to list storage and create a user. Trace the audit events, revoke the key and check what else was created.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Cloud log sources: CloudTrail, Azure Activity, Entra and GCP audit logs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Investigating access key compromise"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Containment in the cloud: revoking sessions, quarantining roles and snapshotting disks"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Evidence collection and chain of custody in the cloud"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Cloud IR playbooks and permissions to set up in advance"
+              }
+            ]
+          }
+        },
+        {
+          "number": 69,
           "title": "Digital Forensics Basics",
           "slug": "digital-forensics-basics",
           "topics": [
@@ -4788,6 +5467,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Hashing and verifying evidence"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Triage collection versus full disk imaging"
               }
             ],
             "brief": {
@@ -4833,7 +5517,101 @@
           }
         },
         {
-          "number": 58,
+          "number": 70,
+          "title": "Digital Forensics: Windows Artefacts",
+          "slug": "digital-forensics-windows-artefacts",
+          "topics": [
+            "execution evidence",
+            "registry user activity",
+            "NTFS artefacts",
+            "browser and shortcut artefacts",
+            "super-timelines"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "build-a-timeline-from-windows-artefacts",
+            "title": "Build a Timeline from Windows Artefacts",
+            "scenario": "From parsed Prefetch, Amcache, MFT and event log extracts, reconstruct when an attacker tool was dropped and run.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Execution evidence: Prefetch, Amcache and ShimCache"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Registry hives and user activity"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "NTFS: the MFT, USN journal and timestomping"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Browser, LNK and Jump List artefacts"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Super-timelines with Plaso and Timeline Explorer"
+              }
+            ]
+          }
+        },
+        {
+          "number": 71,
+          "title": "Memory Forensics",
+          "slug": "memory-forensics",
+          "topics": [
+            "volatile evidence",
+            "memory acquisition",
+            "Volatility 3",
+            "process injection",
+            "IOCs from memory"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "find-the-injected-process-in-a-memory-image",
+            "title": "Find the Injected Process in a Memory Image",
+            "scenario": "Using simulated Volatility output, identify a hollowed process and extract its C2 address.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "What lives only in memory"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Acquisition tools and pitfalls"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Volatility 3: processes, network, handles and injected code"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Spotting process hollowing and injection"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Turning memory findings into IOCs"
+              }
+            ]
+          }
+        },
+        {
+          "number": 72,
           "title": "Malware Triage and Safe Analysis",
           "slug": "malware-triage-and-safe-analysis",
           "topics": [
@@ -4875,6 +5653,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Writing the triage report and indicators"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "YARA rules: writing, testing and deploying"
               }
             ],
             "brief": {
@@ -4920,7 +5703,7 @@
           }
         },
         {
-          "number": 59,
+          "number": 73,
           "title": "Responding to Ransomware",
           "slug": "responding-to-ransomware",
           "topics": [
@@ -5007,7 +5790,54 @@
           }
         },
         {
-          "number": 60,
+          "number": 74,
+          "title": "Incident Command and Crisis Management",
+          "slug": "incident-command-and-crisis-management",
+          "topics": [
+            "incident commander role",
+            "running the bridge",
+            "legal privilege",
+            "breach notification",
+            "crisis communication"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "lead-the-incident-bridge",
+            "title": "Lead the Incident Bridge",
+            "scenario": "As incident commander, set the cadence, assign roles, log decisions and brief executives while new information keeps arriving.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The incident commander role and ICS-style structure"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Running the bridge: cadence, scribe and decision log"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Legal privilege, insurers and outside counsel"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Regulatory and breach notification timelines"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Stakeholder and customer communication under pressure"
+              }
+            ]
+          }
+        },
+        {
+          "number": 75,
           "title": "Business Continuity and Disaster Recovery",
           "slug": "business-continuity-and-disaster-recovery",
           "topics": [
@@ -5094,7 +5924,7 @@
           }
         },
         {
-          "number": 61,
+          "number": 76,
           "title": "Forensic Timelines and Reporting",
           "slug": "forensic-timelines-and-reporting",
           "topics": [
@@ -5181,7 +6011,7 @@
           }
         },
         {
-          "number": 62,
+          "number": 77,
           "title": "Tabletop Exercises and Lessons Learned",
           "slug": "tabletop-exercises-and-lessons-learned",
           "topics": [
@@ -5277,7 +6107,7 @@
       "icon": "ClipboardList",
       "modules": [
         {
-          "number": 63,
+          "number": 78,
           "title": "Risk Assessment and Management",
           "slug": "risk-assessment-and-management",
           "topics": [
@@ -5364,7 +6194,7 @@
           }
         },
         {
-          "number": 64,
+          "number": 79,
           "title": "Compliance and Regulations",
           "slug": "compliance-and-regulations",
           "topics": [
@@ -5406,6 +6236,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Collecting audit evidence"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Mapping one control to many frameworks"
               }
             ],
             "brief": {
@@ -5451,7 +6286,7 @@
           }
         },
         {
-          "number": 65,
+          "number": 80,
           "title": "Security Awareness and Culture",
           "slug": "security-awareness-and-culture",
           "topics": [
@@ -5538,7 +6373,7 @@
           }
         },
         {
-          "number": 66,
+          "number": 81,
           "title": "Third-Party and Vendor Risk",
           "slug": "third-party-and-vendor-risk",
           "topics": [
@@ -5625,7 +6460,7 @@
           }
         },
         {
-          "number": 67,
+          "number": 82,
           "title": "Security Communication and Reporting",
           "slug": "security-communication-and-reporting",
           "topics": [
@@ -5667,6 +6502,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Presenting and answering questions"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Writing the one-page executive incident summary"
               }
             ],
             "brief": {
@@ -5712,7 +6552,54 @@
           }
         },
         {
-          "number": 68,
+          "number": 83,
+          "title": "Security Program Leadership and Metrics",
+          "slug": "security-program-leadership-and-metrics",
+          "topics": [
+            "security roadmap",
+            "business cases",
+            "maturity models",
+            "team health",
+            "audit, legal and board"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "build-a-three-year-security-roadmap",
+            "title": "Build a Three-Year Security Roadmap",
+            "scenario": "The new CISO needs a prioritised roadmap with a business case for the first year. Assess the current maturity, pick the initiatives and justify them.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Building a security roadmap"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Budget and business cases"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Maturity models and measuring progress"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Hiring and running a team, and on-call health"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Working with audit, legal and the board"
+              }
+            ]
+          }
+        },
+        {
+          "number": 84,
           "title": "Cybersecurity Careers and Certification",
           "slug": "cybersecurity-careers-and-certification",
           "topics": [
@@ -5796,6 +6683,53 @@
               ],
               "deliverable": "A career plan with portfolio list and study plan."
             }
+          }
+        },
+        {
+          "number": 85,
+          "title": "Security Architecture and Zero Trust Design",
+          "slug": "security-architecture-and-zero-trust-design",
+          "topics": [
+            "architecture reviews",
+            "zero trust reference models",
+            "system threat modelling",
+            "control trade-offs",
+            "security patterns"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "review-an-architecture-design",
+            "title": "Review an Architecture Design",
+            "scenario": "A data-flow diagram for a new SaaS feature must be threat-modelled with STRIDE and given required controls before it is approved.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Architecture reviews and design documents"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Zero trust reference models applied"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Threat modelling a whole system with data-flow diagrams"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Choosing controls and documenting trade-offs"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Security patterns for SaaS, identity and remote work"
+              }
+            ]
           }
         }
       ]

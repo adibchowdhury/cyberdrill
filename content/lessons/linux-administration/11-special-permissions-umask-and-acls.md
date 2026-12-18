@@ -262,3 +262,73 @@ sudo find /tmp /home /var/www -type f -perm /6000 2>/dev/null
 - **Capabilities**: fine-grained privileges that can be given to a program instead of full root.
 - **Package owner**: the package that installed a file, found with `dpkg -S` or `rpm -qf`.
 - **Audit**: a planned check that the system matches what you expect.
+
+## Lesson 6: File capabilities with getcap and setcap
+
+Root is really a bundle of separate powers: binding low ports, changing file owners, loading kernel modules, and more. Linux **capabilities** split that bundle into pieces, so a program can be given just the one it needs instead of the whole of root through setuid.
+
+### Key ideas
+- The kernel groups root's powers into named capabilities. Examples: `CAP_NET_BIND_SERVICE` (listen on a port below 1024), `CAP_NET_RAW` (raw sockets, as `ping` historically needed), `CAP_CHOWN` (change any file's owner) and `CAP_DAC_OVERRIDE` (ignore file permission checks). `man 7 capabilities` lists them all.
+- A **file capability** is stored on the executable itself, in an extended attribute named `security.capability`. When anyone runs the file, the new process receives those capabilities and nothing else. No setuid bit is involved and the process does not become root.
+- `setcap` sets them and `getcap` reads them. Both come from the `libcap2-bin` package on Debian and Ubuntu and from `libcap` on the Red Hat family. A minimal install may need it added.
+- A capability set is written as `name=flags`. The flags that matter now: `p` (**permitted**, the capability may be used), `e` (**effective**, it is switched on when the program starts) and `i` (inheritable, rarely needed). `cap_net_bind_service=ep` is the common choice for a server that must listen on port 80 or 443.
+- `getcap -r / 2>/dev/null` lists every file with a capability. This is the companion to the setuid audit in lesson 5: a file that quietly holds `cap_setuid` or `cap_dac_override` can be as dangerous as a setuid-root program.
+- Capabilities attach to compiled programs. They have no effect on shell or Python scripts run through an interpreter, so do not try to use `setcap` on a script.
+- The attribute is easy to lose. Writing to the file clears it, and copies, backups and archives drop it unless they preserve extended attributes (`cp -a`, `rsync -X`, `tar --xattrs`). A package upgrade replaces the file and normally sets its capabilities again from the package.
+- A filesystem mounted `nosuid` ignores file capabilities as well as the setuid bit.
+- Pick the narrowest capability that works. `CAP_SYS_ADMIN` is a catch-all that covers a huge range of operations and is close to giving the program root. Treat any request for it as a red flag.
+- For a service started by systemd, prefer granting capabilities in the unit file, with `AmbientCapabilities=` and `CapabilityBoundingSet=`, over `setcap` on a binary. The setting then lives in a reviewed configuration file instead of hidden on one file.
+
+### In practice
+- Let a custom web service listen on port 443 without running it as root:
+
+```bash
+sudo setcap 'cap_net_bind_service=+ep' /usr/local/bin/inventory-api
+getcap /usr/local/bin/inventory-api
+```
+
+The output looks like `/usr/local/bin/inventory-api cap_net_bind_service=ep`. Older versions of libcap print it as `cap_net_bind_service+ep`; both mean the same thing.
+
+- Remove the capability when it is no longer needed:
+
+```bash
+sudo setcap -r /usr/local/bin/inventory-api
+```
+
+- Audit the whole system and save the result as a baseline, as you did for setuid files:
+
+```bash
+sudo getcap -r / 2>/dev/null | sort > /root/caps-baseline.txt
+sudo getcap -r / 2>/dev/null | sort | diff /root/caps-baseline.txt -
+```
+
+- See what a running process actually holds:
+
+```bash
+getpcaps $(pidof inventory-api)
+grep Cap /proc/$(pidof inventory-api)/status
+```
+
+`CapEff` in `/proc/<pid>/status` is the effective set, shown as a hexadecimal mask. `capsh --decode=<mask>` turns it into names.
+
+- Check whether a capability survived a copy:
+
+```bash
+cp /usr/local/bin/inventory-api /tmp/inventory-api.copy
+getcap /tmp/inventory-api.copy       # prints nothing: the capability was not copied
+sudo cp --preserve=xattr /usr/local/bin/inventory-api /tmp/inventory-api.copy
+```
+
+### Common mistakes
+- Giving a program `cap_sys_admin` or a long list of capabilities "to make it work" instead of finding the one it needs.
+- Using `setcap` on a script and wondering why nothing changes.
+- Forgetting the `e` flag, so the capability is permitted but never switched on and the program still fails with "permission denied".
+- Losing the capability after a rebuild, restore or copy, and not having it written down anywhere.
+- Auditing only setuid files and never looking at `getcap -r`.
+
+### Key terms
+- **Capability**: one named piece of root's power, such as `CAP_NET_BIND_SERVICE`.
+- **File capability**: a capability stored on an executable file that its process receives when it runs.
+- **Permitted / effective**: the capabilities a process may use, and the ones switched on now.
+- **getcap / setcap**: the commands that read and set file capabilities.
+- **security.capability**: the extended attribute that holds a file's capabilities.
