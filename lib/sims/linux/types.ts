@@ -1,12 +1,23 @@
 /** Plain, serializable state of the simulated Linux server. Changed only through `engine.ts`. */
 export const LINUX_STATE_VERSION = 1;
 
+/** The default ACL of a directory: what new entries inside it start with. */
+export type DefaultAcl = { user: number; group: number; other: number; users: Record<string, number>; groups: Record<string, number>; mask?: number };
+
+/**
+ * POSIX ACL entries beyond the nine mode bits. While named users or groups are listed, the group digit of the mode
+ * is the mask and `groupObj` holds the permissions of the owning group itself.
+ */
+export type Acl = { groupObj: number; users: Record<string, number>; groups: Record<string, number>; mask: number; def?: DefaultAcl };
+
 export type FsNode =
-  | { type: "dir"; owner: string; group: string; mode: number; mtime: string }
-  | { type: "file"; owner: string; group: string; mode: number; mtime: string; content: string; /** Shared by hard links to the same file. */ inode?: number }
+  | { type: "dir"; owner: string; group: string; mode: number; mtime: string; acl?: Acl }
+  | { type: "file"; owner: string; group: string; mode: number; mtime: string; content: string; /** Shared by hard links to the same file. */ inode?: number; acl?: Acl }
   | { type: "link"; owner: string; group: string; mode: number; mtime: string; target: string };
 
 export type Variable = { value: string; exported: boolean };
+
+export type ServiceState = { description: string; exec: string; active: boolean; /** ISO time of the last start. */ since: string; pid: number; events: string[] };
 
 export type CommandRecord = { line: string; code: number };
 
@@ -42,6 +53,10 @@ export type EditorSession = {
   search: string;
   backward: boolean;
   exitAfter?: boolean;
+  /** Set by `visudo`: the file is checked as sudoers text before it is written. */
+  visudo?: boolean;
+  /** The user the editor writes as, when it was started through sudo. */
+  asUser?: string;
   sub?: { pattern: string; replace: string; global: boolean; last: number; row: number; col: number; done: number; rows: number; lastRow: number; length?: number };
 };
 
@@ -50,6 +65,8 @@ export type MachineState = {
   hostname: string;
   user: string;
   cwd: string;
+  /** The shell's umask. Missing means the default, 022. */
+  umask?: number;
   /** Absolute path -> node. */
   nodes: Record<string, FsNode>;
   vars: Record<string, Variable>;
@@ -61,6 +78,10 @@ export type MachineState = {
   /** Exit status of the last command ($?). */
   status: number;
   ticket: Ticket;
+  /** Shells opened with su or sudo -i, newest last, so `exit` returns to the one before. */
+  shells?: { user: string; cwd: string; home: string }[];
+  /** Services systemctl knows about, by unit name. */
+  services?: Record<string, ServiceState>;
   /** The editor the learner is inside, when one is open. */
   editor?: EditorSession;
 };

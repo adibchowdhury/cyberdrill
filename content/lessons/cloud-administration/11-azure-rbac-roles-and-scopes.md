@@ -235,3 +235,53 @@ az role definition list --custom-role-only true --output table
 - **AssignableScopes**: the scopes where a custom role can be assigned.
 - **Deny assignment**: a block created by Azure features that overrides role assignments.
 - **Resource lock**: a setting that prevents a resource being deleted or changed.
+
+
+## Lesson 6: Control plane and data plane roles
+
+Every Azure service has two layers of operations. The **control plane** manages the resource itself: create it, resize it, delete it. The **data plane** works with what is inside it: read a blob, send a queue message, read a secret. Azure RBAC covers both, but a role usually grants one layer or the other, and mixing them up is one of the most common causes of "I am the Owner but I cannot open the file".
+
+### Key ideas
+- Control plane requests go to Azure Resource Manager, the same management endpoint the portal, the CLI and templates use. Data plane requests go to the service's own endpoint, for example a storage account's blob endpoint or a key vault's address.
+- A role definition lists control plane permissions under `Actions` and `NotActions`, and data plane permissions under `DataActions` and `NotDataActions`.
+- **Owner**, **Contributor** and **Reader** are control plane roles. Contributor can create and delete a storage account, but it does not by itself include permission to read the blobs in it through Microsoft Entra authorisation.
+- Data plane roles are named for the job. Examples: **Storage Blob Data Reader**, **Storage Blob Data Contributor**, **Storage Queue Data Message Sender** and, for Key Vault when it uses Azure RBAC, **Key Vault Secrets User** and **Key Vault Administrator**.
+- A person with a control plane role can often give themselves data access in other ways. A user who can list a storage account's access keys can read all its data with the key, which is why **Contributor** on a storage account deserves care.
+- Some services have their own access model alongside RBAC. A Key Vault can use Azure RBAC or the older **access policies**; a storage account can accept account keys and shared access signatures as well as Entra authorisation. Check which model a resource uses before you assign roles.
+- Scopes and inheritance work the same for both layers. A data role assigned at a resource group applies to every storage account in it.
+- Assign data roles as narrowly as the task allows: one container or one vault is better than a whole subscription.
+
+### In practice
+- A developer is Contributor on a resource group and can create a storage account, but the portal shows "You do not have permission to list the data" when they open a container. The fix is to assign **Storage Blob Data Contributor** at the storage account or container scope.
+- An application's managed identity needs to read secrets. Assign **Key Vault Secrets User** on that one vault, not Contributor on the subscription.
+- Look at what a role allows before you assign it:
+
+```bash
+az role definition list --name "Storage Blob Data Reader" \
+  --query "[0].{actions:permissions[0].actions, dataActions:permissions[0].dataActions}"
+```
+
+- Assign a data role at the narrowest useful scope:
+
+```bash
+az role assignment create \
+  --assignee <user-or-principal-object-id> \
+  --role "Storage Blob Data Reader" \
+  --scope <storage-account-resource-id>
+```
+
+- After assigning a role, allow a few minutes for it to take effect before you decide it did not work.
+
+### Common mistakes
+- Granting Owner or Contributor to fix a data access error. It either does not fix it or grants far more than needed.
+- Forgetting that a role assigned in the control plane layer says nothing about data, and the other way round.
+- Assigning a data role at subscription scope for convenience, so every storage account and vault below it opens to that person.
+- Assuming a Key Vault uses RBAC when it is set to access policies, so the new role assignment has no effect.
+- Leaving account keys enabled and shared, which bypass the role assignments you carefully made.
+
+### Key terms
+- **Control plane**: the management layer used to create, configure and delete resources.
+- **Data plane**: the layer used to work with the data inside a resource.
+- **Actions / DataActions**: the control plane and data plane permissions a role definition lists.
+- **Storage Blob Data Reader**: a built-in data plane role that allows reading blobs and containers.
+- **Access policy**: the older Key Vault permission model that sits beside Azure RBAC.

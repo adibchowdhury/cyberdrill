@@ -138,3 +138,41 @@ You will read firewall rules, logs and captures every day. Recognizing common po
 ### Key terms
 - **Well-known port**: a standard service port below 1024.
 - **Secure variant**: the encrypted version of a protocol (HTTPS, LDAPS, IMAPS, SFTP).
+
+
+## Lesson 6: TCP in depth: windows, MSS, SACK and slow start
+
+The three-way handshake only opens a conversation. What decides how fast a TCP transfer runs is a set of rules about how much data may be in flight, how big each segment is and how the sender reacts to loss. Knowing them lets you tell a slow link from a slow connection.
+
+### Key ideas
+- **Receive window**: each side advertises how many bytes it can accept before it must wait for an acknowledgment. The sender never has more unacknowledged data in flight than this. Window scaling (negotiated in the handshake) lets the window grow past 64 KB, which fast, long links need.
+- **Congestion window (cwnd)**: a limit the sender keeps for itself, based on what it believes the network can carry. The sender uses the smaller of the receive window and the congestion window.
+- **Slow start**: a new connection begins with a small congestion window, often about 10 segments on modern systems, and roughly doubles it every round trip while acknowledgments arrive. Growth stops at a threshold or on loss, and then **congestion avoidance** grows the window more gently.
+- **Reaction to loss**: when segments are lost, TCP shrinks its congestion window and sends less. This is how TCP backs off on a congested path, and it is why even 1 percent packet loss can cut throughput sharply on a long link.
+- **MSS (maximum segment size)**: the largest amount of TCP payload a host will accept in one segment. Each side announces its MSS in the SYN. On Ethernet with a 1500-byte MTU, the usual MSS for IPv4 is 1460 bytes (1500 minus 20 bytes of IP header and 20 bytes of TCP header).
+- **SACK (selective acknowledgment)**: lets the receiver say exactly which ranges of data arrived, so the sender resends only what is missing instead of everything after the first gap.
+- **Bandwidth-delay product**: link speed multiplied by round-trip time is how much data must be in flight to fill the link. A 1 Gbps path with a 50 ms round trip needs about 6 MB in flight, so a 64 KB window caps throughput far below the link speed.
+
+### In practice
+- A transfer that starts slowly and speeds up is normal: that is slow start. Very short connections never leave slow start, which is one reason a high-latency link feels slow for small web requests even when bandwidth is plentiful.
+- In a packet capture, look at the SYN options to see the MSS, window scale and whether SACK is permitted, then at the "window size" and retransmission flags in later packets to see where a transfer stalls.
+- Tunnels such as VPNs add headers, so full-size packets can exceed the path MTU. Lowering the MSS on the tunnel interface avoids fragmentation or dropped packets. On Cisco IOS this is done with the interface command `ip tcp adjust-mss 1360`, where the right value depends on the tunnel overhead.
+- Check what a Linux host uses with:
+
+```bash
+ss -ti
+sysctl net.ipv4.tcp_sack net.ipv4.tcp_window_scaling
+```
+
+### Common mistakes
+- Blaming bandwidth when the real limit is the window size, the round-trip time or packet loss.
+- Blocking all ICMP, which breaks path MTU discovery and leaves large TCP transfers hanging after the handshake works.
+- Assuming a speed test with many parallel connections represents what one connection can achieve.
+
+### Key terms
+- **Receive window**: the amount of data a receiver is willing to accept before sending an acknowledgment.
+- **Congestion window**: the sender's own limit on data in flight, based on network conditions.
+- **Slow start**: the early phase of a connection in which the congestion window grows quickly.
+- **MSS**: the largest TCP payload per segment, announced in the SYN.
+- **SACK**: selective acknowledgment of the data ranges that arrived.
+- **Bandwidth-delay product**: link speed times round-trip time, the data needed in flight to fill a link.

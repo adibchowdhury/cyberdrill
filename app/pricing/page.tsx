@@ -148,7 +148,7 @@ export default function PricingPage({ searchParams }: { searchParams: Promise<{ 
             <Link href="/terms" className={`underline hover:text-foreground ${focusRing}`}>
               Terms
             </Link>
-            .
+            , which include binding individual arbitration and a class-action waiver (you can opt out within 30 days; see section 10).
           </p>
           <SubscribeButtons />
           <p className="mt-3 text-xs leading-5 text-muted">
