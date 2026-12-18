@@ -214,3 +214,48 @@ Sometimes a full image is more than you need. A laptop arrives with Windows alre
 - **Windows Configuration Designer**: the tool that builds provisioning packages.
 - **OOBE**: the first-run setup screens, where a package can be applied.
 - **Autopilot**: Microsoft's cloud service for setting up new devices without imaging.
+
+## Lesson 6: MDT status and its replacements
+
+Many deployment guides, and many existing deployments, are built on the **Microsoft Deployment Toolkit (MDT)**. It is free, it wraps WDS, DISM and Sysprep in task sequences, and for years it was the standard way to build and deploy a company image. Microsoft has since deprecated it, so you need to recognize it in an environment you inherit and know what to move to.
+
+### Key ideas
+- **MDT** adds **task sequences** and a **deployment share** on top of the tools in this module: a task sequence is an ordered list of steps (partition the disk, apply an image, join the domain, install applications, apply drivers) that runs during setup.
+- It supports **lite touch** deployments (a technician starts the process, then it runs mostly unattended) and a fully automated **zero touch** mode when paired with Configuration Manager.
+- Microsoft has deprecated MDT: it receives no new features and, to the best of this lesson's knowledge, no further updates or support. Existing MDT builds keep working for now, but new Windows releases and new ADK versions can break them over time. Check Microsoft Learn for the current status before you rely on it.
+- The ADK components MDT depends on (Windows PE, the deployment tools) are still supported. The thing that is going away is the MDT layer on top.
+- The same is true of the older WDS-based flow: Microsoft has announced changes to WDS, so check current guidance before building something new on it.
+- Current options depend on how the company manages devices:
+  - **Windows Autopilot** with **Microsoft Intune**: the device is registered to your organization, and a new laptop is set up straight from the box over the internet with no image. This is the usual cloud-first choice.
+  - **Microsoft Configuration Manager** (operating system deployment): task sequences, boot images and drivers managed centrally. It is the on-premises successor to MDT for larger organizations.
+  - **Provisioning packages** (lesson 5) for small or remote deployments.
+  - A **plain image** applied with DISM, from your own scripts, for small fleets or labs.
+- The trend is to **configure a clean Windows install** (with policy, apps and settings delivered after first sign-in) rather than to maintain a heavy custom image. Fewer images means less work per Windows release.
+
+### In practice
+- Recognize an MDT deployment share: a shared folder, often called `DeploymentShare$`, with `Applications`, `Operating Systems`, `Task Sequences` and `Control` folders. The `Control` folder holds `CustomSettings.ini` and `Bootstrap.ini`.
+- Before migrating, list what the task sequences actually do: which image, which drivers, which applications, which domain join and naming rules. Write each step down. That list is your migration plan.
+- Map each step to its replacement. Typical examples: applications move to Intune or Configuration Manager; drivers move to Windows Update or a driver package; naming and domain join become an Autopilot profile or a policy.
+- Keep the old MDT server running until the new process has deployed real devices. Pilot with a few laptops first.
+- Check which Windows PE version the old boot images use, and whether it can start the Windows version you plan to deploy:
+
+```powershell
+dism /Get-WimInfo /WimFile:"D:\DeploymentShare$\Boot\LiteTouchPE_x64.wim"
+```
+
+(Adjust the path to your own share.)
+
+### Common mistakes
+- Starting a brand new deployment project on MDT because a tutorial recommended it.
+- Deleting the old deployment share before the replacement has been proven.
+- Moving the image across unchanged, instead of questioning what really needs to be in it.
+- Choosing Autopilot or Configuration Manager without checking the licensing and management tools the company already has.
+- Never updating the boot image, so new laptops with new network and storage hardware fail to start it.
+
+### Key terms
+- **MDT (Microsoft Deployment Toolkit)**: the deprecated toolkit that adds task sequences and a deployment share to Windows deployment.
+- **Task sequence**: an ordered list of deployment steps.
+- **Deployment share**: the MDT folder holding images, drivers, applications and settings.
+- **Lite touch / zero touch**: deployment that needs a little hands-on work or none.
+- **Windows Autopilot**: Microsoft's cloud service for setting up new devices without a custom image.
+- **Configuration Manager**: Microsoft's on-premises management product, which includes operating system deployment.
