@@ -142,6 +142,8 @@ Get-CATemplate
 
 **Enrollment** is the process of requesting a certificate and installing it with its private key. You can do it by hand for one server, or let Group Policy do it for every computer.
 
+{{visual:offline-root-issuing-ca}}
+
 ### Key ideas
 - A request has two parts. The requester creates a key pair and sends the CA the public key and the details it wants. The CA checks the template and permissions, signs, and returns the certificate. The private key never leaves the requester.
 - Manual enrollment uses the **Certificates** console (`certlm.msc` for a computer, `certmgr.msc` for a user), the `certreq` tool, or PowerShell's `Get-Certificate`.
