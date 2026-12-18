@@ -62,3 +62,11 @@ Content sprint items:
 - A-M66 lessons 6 and 7 (savings plans versus reservations; logging and egress costs): PR #847
 - A-M68 lessons 1 to 5 (Incident Management, On-Call and Runbooks): PR #848
 lint, test:diagrams and build passed on each. Earlier sprint PRs #809-#811 are merged.
+
+## Run 2026-12-18T09:34:31Z
+started: 2026-12-18T09:25:00Z
+Content sprint items (all lesson items are done; diagrams now):
+- A-D04 module 34 lesson 3 health probe diagram: PR #878
+- A-D02 module 37 lesson 4 private DNS diagram: PR #879
+- A-D06 module 36 BGP failover diagram: PR #880 (embedded in lesson 6, where BGP is taught, not lesson 2 as the item says)
+lint, test:diagrams, build and the diagram e2e checks passed on each.
