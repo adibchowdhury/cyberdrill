@@ -1,7 +1,7 @@
 # [linux-sim] finished
-started: 2026-12-18T13:18:48Z
-updated: 2026-12-18T13:18:48Z
-finished: 2026-12-18T13:18:48Z
-task: Sprint: rebased #906, #962; no items left
+started: 2026-12-18T14:15:23Z
+updated: 2026-12-18T14:15:23Z
+finished: 2026-12-18T14:15:23Z
+task: Sprint: nothing to do
 
-- 2026-12-18T13:18:48Z Every sprint item in every path is on main or has a pull request. Rebased #906 (L-D12) and #962 (L-D16) onto main (registry conflicts, kept all entries); lint, test:diagrams and build pass; CI running.
+- 2026-12-18T14:15:23Z Every sprint item in the linux-sim section (L-M and L-D) has a merged or open pull request. Open own pull requests: #906, #962, both already rebased. Nothing new to take.
