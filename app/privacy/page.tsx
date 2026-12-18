@@ -77,7 +77,7 @@ export default function PrivacyPage() {
 
       <Section id="use" title="3. How we use it">
         <ul className="list-disc space-y-2 pl-5">
-          <li>To create and secure your account, sign you in, and send account emails such as confirmation and password reset.</li>
+          <li>To create and secure your account, sign you in, and send account emails such as confirmation and password reset, and to email you a confirmation when you cancel a subscription.</li>
           <li>To provide the service: unlock the lessons and projects your plan includes and save your progress.</li>
           <li>To take payment and manage your subscription, through Stripe.</li>
           <li>To answer your questions, and to keep the site secure and working.</li>
@@ -99,6 +99,10 @@ export default function PrivacyPage() {
             <strong>Stripe</strong> processes subscription payments. For {PRO_PLAN.name}, Stripe Managed Payments is the seller of record: it collects and
             remits sales tax or VAT, and handles payment fraud checks and disputes. Stripe is responsible for the payment details it collects under its own
             privacy policy.
+          </li>
+          <li>
+            <strong>Resend</strong> delivers the email we send when you cancel a subscription. It receives your email address and the message, and handles them
+            only to deliver it.
           </li>
           <li>
             <strong>Vercel</strong> hosts the website and receives the technical data described above when your browser requests a page.

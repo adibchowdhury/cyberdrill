@@ -1,3 +1,5 @@
+import { CLOCK } from "./fs";
+import { DEFAULT_SUDOERS, SUDOERS_README } from "./sudoers";
 import { LINUX_STATE_VERSION } from "./types";
 import type { MachineState } from "./types";
 
@@ -12,6 +14,13 @@ export function acceptSavedLinux(value: unknown): MachineState | null {
   if (state.version !== LINUX_STATE_VERSION) return null;
   if (typeof state.hostname !== "string" || typeof state.cwd !== "string") return null;
   if (!state.nodes || !state.vars || !Array.isArray(state.history) || !Array.isArray(state.log) || !state.ticket) return null;
+  // Machines saved before the sudo module have no sudoers policy: give them the stock one so sudo keeps working.
+  if (!state.nodes["/etc/sudoers"]) {
+    const mtime = CLOCK.toISOString();
+    state.nodes["/etc/sudoers"] = { type: "file", owner: "root", group: "root", mode: 0o440, mtime, content: DEFAULT_SUDOERS };
+    state.nodes["/etc/sudoers.d"] ??= { type: "dir", owner: "root", group: "root", mode: 0o750, mtime };
+    state.nodes["/etc/sudoers.d/README"] ??= { type: "file", owner: "root", group: "root", mode: 0o440, mtime, content: SUDOERS_README };
+  }
   return state;
 }
 
