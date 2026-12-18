@@ -183,3 +183,46 @@ DeviceNetworkEvents
 - **Retrospective search**: looking back through stored logs for newly learned indicators.
 - **Lead**: a finding that needs investigation before anyone calls it an incident.
 - **Relevance**: how closely a piece of intelligence applies to your own systems and sector.
+
+## Lesson 6: Vetting intelligence feeds
+
+Intelligence feeds range from carefully analysed reports to raw lists of addresses scraped from honeypots. Loading a poor feed into your tools creates noise, wastes analyst time and can block legitimate services. Vetting a feed before you trust it is as important as collecting it.
+
+### Key ideas
+- Ask where the data comes from. A feed built from a vendor's own incident work or a trusted sector sharing group (such as an ISAC) differs from one that republishes other feeds with no checking. Prefer sources that say how they collected the data and who reviews it.
+- Admiralty-style ratings help you record trust. The **Admiralty system** (used in NATO intelligence and described in the US Army field manual FM 2-22.3) rates the **source's reliability** with a letter, A to F, and the **information's credibility** with a number, 1 to 6, so a rating such as B2 means a usually reliable source and probably true information. Use any consistent scale your team agrees on, and record it with each report.
+- Judge a feed on four qualities: **accuracy** (are the indicators correct?), **timeliness** (how soon after the activity does it appear, and are old entries removed?), **relevance** (does it cover your sector, software and region?) and **context** (does each entry say what it is, when it was seen and how confident the source is?).
+- Check **age and expiry**. Addresses are reused, and cloud and shared-hosting infrastructure changes owners quickly. A list with no first-seen date or expiry date will fill with stale entries.
+- Watch for **false-positive sources**. Content delivery networks, large cloud providers, public DNS resolvers and well-known software update servers sometimes appear in raw feeds. Blocking them can break normal business traffic.
+- **Test before you trust**. Run a new feed in a monitoring-only mode and measure how many matches are real, how many are benign and how many are unexplained, before it can block anything. Keep the figures so you can compare feeds.
+- Check the **licence and sharing terms**. Some feeds forbid redistribution or commercial use, and many carry a TLP label (lesson 4). Do not pass a feed or its contents to others against its terms.
+- Feeds can be wrong on purpose. An attacker who learns that you block anything on a list may try to get a legitimate address listed. Treat bulk lists as leads and keep a human check on any action that can interrupt the business.
+
+### In practice
+- Score a candidate feed against a short checklist and keep the answers in one place:
+
+| Question | What good looks like |
+|---|---|
+| Who produces it, and how? | Named source, described method |
+| How fresh is it? | First-seen and last-seen on each entry, old entries expire |
+| How relevant is it? | Covers your sector, region or software |
+| How often is it wrong? | Measured against your own logs |
+| What are the terms? | Licence and TLP label recorded |
+
+- Trial it in detect-only mode for a few weeks. In Microsoft Sentinel you can load indicators from a TAXII server or a CSV into the threat intelligence table and query matches, and in Splunk or MISP you can import a feed and tag it as untested.
+- Take a sample of 20 entries and check each one by hand against a second source: is the address still hosting that service, is the domain still registered to the same party, and does it appear in a list of known benign services?
+- Count the matches and sort them: confirmed malicious, benign, unknown. If most matches are benign, the feed is noisy for you, and you should remove it or lower its priority.
+- Record a review date for every feed, and drop any feed that has not earned its place after a quarter.
+
+### Common mistakes
+- Loading a free feed straight into blocking rules because the name sounds authoritative.
+- Counting the number of indicators as a measure of quality. More entries often means more noise.
+- Never removing old entries, so the list grows stale and false positives climb.
+- Trusting one source for a decision that interrupts the business, with no second check.
+- Ignoring the licence, then sharing paid or restricted data with partners.
+
+### Key terms
+- **Feed**: a regularly updated stream of indicators or reports from a provider.
+- **Reliability and credibility**: the two ratings in the Admiralty system, for the source and for the information.
+- **Detect-only mode**: running a rule or feed so that it logs matches but takes no blocking action.
+- **ISAC**: an Information Sharing and Analysis Center, a sector group that shares threat information among members.
