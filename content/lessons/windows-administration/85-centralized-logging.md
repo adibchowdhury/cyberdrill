@@ -6,6 +6,8 @@ Every Windows server keeps its own event logs, and those logs are only useful if
 
 Windows Event Forwarding (WEF) is built into Windows and costs nothing extra. Source computers send selected events to a **collector** server, so one place holds the events from many machines.
 
+{{visual:event-collector-to-siem}}
+
 ### Key ideas
 - A **subscription** on the collector describes which events to collect and from which computers. The collector runs the **Windows Event Collector** service (`wecsvc`).
 - In a **source-initiated** subscription, the source computers contact the collector. Group Policy tells them where it is, so new machines join without any change on the collector. This is the usual choice for many computers.
