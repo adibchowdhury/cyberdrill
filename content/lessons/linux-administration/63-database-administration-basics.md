@@ -258,3 +258,79 @@ sudo -u postgres psql -c 'SHOW shared_buffers;'
 - **Buffer pool**: the memory a database uses to cache data pages.
 - **Connection pool**: a small set of reused connections shared by an application.
 - **Slow query log**: a log of queries that took longer than a chosen time.
+
+## Lesson 6: Replication basics and point-in-time recovery
+
+A nightly dump can only bring you back to last night. Replication keeps a second copy of the database up to date, and point-in-time recovery (PITR) lets you rewind to just before a mistake, such as a `DROP TABLE` run at 14:32. They solve different problems, so most production databases use both.
+
+### Key ideas
+- **Replication** sends every change from a **primary** to one or more **replicas** (standbys). It protects against a failed server and lets replicas serve read-only queries. It does not protect against a bad `DELETE`, because the mistake is copied to the replica within moments. Replication is not a backup.
+- PostgreSQL ships its **write-ahead log** (WAL), the record of every change, to the standby. This is **streaming replication**. The primary needs a role with the `REPLICATION` attribute, an entry for it in `pg_hba.conf`, and enough `max_wal_senders`. `wal_level = replica` is already the default in current releases.
+- A standby starts from a copy of the primary's data directory taken with `pg_basebackup`. The `-R` option writes `primary_conninfo` into `postgresql.auto.conf` and creates an empty `standby.signal` file, which tells PostgreSQL to start as a standby.
+- MariaDB replicates through the **binary log**. The primary needs `log_bin` enabled and a unique `server_id`. The replica gets its own `server_id`, is pointed at the primary with `CHANGE MASTER TO`, and is started with `START SLAVE` (MariaDB 10.5 and later also accept the `REPLICA` spellings).
+- **Point-in-time recovery** needs two things: a **base backup** and an unbroken series of change logs from that backup onward (archived WAL files in PostgreSQL, binary logs in MariaDB). You restore the base backup, then replay the logs and stop at a chosen moment.
+- PostgreSQL archives WAL with `archive_mode = on` and an `archive_command` that copies each finished segment somewhere safe. To recover, you set `restore_command` to fetch segments back, set a target such as `recovery_target_time`, and create a `recovery.signal` file before starting the server.
+- Test the recovery, not just the backup. A base backup with a gap in its archived logs restores only as far as the gap.
+
+### In practice
+- Prepare a PostgreSQL primary for a standby (names are examples; use a strong password from a secret store):
+
+```bash
+sudo -u postgres psql -c "CREATE ROLE replicator WITH REPLICATION LOGIN PASSWORD 'change-me';"
+# /etc/postgresql/16/main/pg_hba.conf  (Debian and Ubuntu path; the version number varies)
+# host  replication  replicator  10.0.0.12/32  scram-sha-256
+sudo systemctl reload postgresql
+```
+
+- Build the standby on the second server, with PostgreSQL stopped and its data directory empty (Debian and Ubuntu use `pg_basebackup` through the `postgres` user):
+
+```bash
+sudo -u postgres pg_basebackup -h 10.0.0.11 -U replicator \
+  -D /var/lib/postgresql/16/main -R -P
+sudo systemctl start postgresql
+```
+
+- Check replication from the primary and the standby:
+
+```bash
+sudo -u postgres psql -c 'SELECT client_addr, state, sent_lsn, replay_lsn FROM pg_stat_replication;'
+sudo -u postgres psql -c 'SELECT pg_is_in_recovery();'   # t on the standby
+```
+
+- Turn on WAL archiving for PITR in `postgresql.conf`, then restart. Real systems usually use a tool such as pgBackRest or WAL-G rather than a bare `cp`, but the idea is the same:
+
+```ini
+archive_mode = on
+archive_command = 'test ! -f /backup/wal/%f && cp %p /backup/wal/%f'
+```
+
+- Recover to a moment just before the mistake. With the server stopped and a restored base backup in the data directory, add these to `postgresql.conf` (or `postgresql.auto.conf`), create the signal file and start:
+
+```bash
+# restore_command = 'cp /backup/wal/%f "%p"'
+# recovery_target_time = '2026-12-18 14:31:00'
+sudo -u postgres touch /var/lib/postgresql/16/main/recovery.signal
+sudo systemctl start postgresql
+```
+
+PostgreSQL replays WAL up to the target and then pauses by default. Check that the data is what you expect, then run `SELECT pg_wal_replay_resume();` to finish recovery and open the database for writes.
+
+- MariaDB equivalent: restore the last full backup, then replay the binary logs up to the chosen time:
+
+```bash
+sudo mariadb-binlog --stop-datetime="2026-12-18 14:31:00" /var/lib/mysql/mysql-bin.000012 | sudo mariadb
+```
+
+### Common mistakes
+- Treating a replica as a backup. A dropped table disappears from the replica a moment after the primary.
+- Turning on WAL archiving or the binary log but never checking that the files arrive, or never deleting old ones until the disk fills.
+- Never testing a PITR restore until the day it is needed, then finding a gap in the archive.
+- Putting the replication password in a world-readable file, or allowing `replication` connections from every address in `pg_hba.conf`.
+- Promoting a standby without making sure the old primary is stopped, which leaves two servers accepting writes.
+
+### Key terms
+- **Replication**: continuously copying changes from a primary database server to one or more replicas.
+- **WAL (write-ahead log)**: PostgreSQL's record of every change, used for crash recovery, replication and PITR.
+- **Binary log**: MariaDB's record of data changes, used for replication and point-in-time recovery.
+- **Base backup**: a full copy of the data directory that PITR starts from.
+- **PITR (point-in-time recovery)**: restoring a base backup and replaying logs up to a chosen moment.
