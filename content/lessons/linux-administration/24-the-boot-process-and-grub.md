@@ -255,3 +255,72 @@ update-grub
 - **Rescue mode**: a single-user system with the basics running.
 - **Emergency mode**: a minimal shell with the root filesystem read-only.
 - **chroot**: running commands with another directory as the root, used to repair an installed system from a live disk.
+
+## Lesson 6: Secure Boot, shim and signed kernel modules
+
+On most modern servers the firmware will only run boot code it trusts. Secure Boot extends that trust from the firmware through the bootloader and kernel, and it affects what you can load into the kernel afterwards.
+
+### Key ideas
+- **Secure Boot** is a UEFI feature. The firmware holds a database of trusted keys and refuses to run boot code that is not signed by one of them. Its aim is to stop malicious code running before the operating system starts.
+- Most Linux distributions use a small first-stage loader called **shim**, signed by a key that the firmware already trusts (commonly a Microsoft key). Shim then checks that GRUB and the kernel are signed by the distribution's key, or by a key the owner enrolled.
+- The chain is: firmware, shim, GRUB, kernel, then kernel modules. Each stage checks the next.
+- The **MOK** (Machine Owner Key) list is a set of extra keys that shim trusts. The owner can enrol their own key, which is how third-party and self-built modules are allowed.
+- Enrolling a key needs someone present at the console. The `mokutil` command queues the request, and the next boot shows a blue **MokManager** screen where a one-time password you set is confirmed.
+- With Secure Boot on, the kernel normally runs in **lockdown** mode. Lockdown blocks things that could alter the running kernel, such as loading unsigned modules, writing to `/dev/mem` and some debugging interfaces.
+- A kernel module that is not signed with a trusted key will fail to load. This commonly affects out-of-tree drivers such as some GPU, storage or virtualization modules, built locally by DKMS.
+- To use such a module you can sign it with your own key and enrol that key in the MOK list, or disable Secure Boot. Do not disable it casually: it removes a protection that your organisation or compliance rules may require.
+- Secure Boot has a revocation list (`dbx`) for compromised boot code. Updating firmware and the `shim` and `grub2` packages keeps it current, and an old installation medium can stop booting after such an update.
+- Secure Boot protects what boots. It does not encrypt the disk or protect running programs, so it is one layer next to disk encryption, patching and access control.
+
+### In practice
+- Check whether Secure Boot is on and whether lockdown is active:
+
+```bash
+mokutil --sb-state
+cat /sys/kernel/security/lockdown
+```
+
+- List the keys already enrolled and read a module's signature details:
+
+```bash
+mokutil --list-enrolled
+modinfo -F signer vboxdrv
+modinfo -F sig_hashalgo vboxdrv
+```
+
+- Recognise a refused module in the kernel log:
+
+```bash
+sudo dmesg | grep -i -E 'module verification|key was rejected|lockdown'
+```
+
+- Enrol a signing key for a locally built module. This queues the key and asks you to set a one-time password; the key is accepted at the next boot on the console:
+
+```bash
+sudo mokutil --import /root/module-signing.der
+sudo reboot
+```
+
+- Check the enrolment after reboot:
+
+```bash
+mokutil --test-key /root/module-signing.der
+```
+
+- On a server you can only reach over the network, plan this ahead. Enrolment needs the console, so use a virtual console, iLO or iDRAC style remote console, or a cloud serial console.
+
+### Common mistakes
+- Disabling Secure Boot to make one driver load, without considering the security or compliance cost.
+- Starting a MOK enrolment on a remote server with no console access, so the request waits at an unreachable screen.
+- Losing the private signing key, or leaving it on the server it protects. Keep it on a separate, protected system.
+- Forgetting that a kernel update means the DKMS module must be rebuilt and signed again.
+- Assuming a "key was rejected" error is a broken module when it is a missing signature.
+- Treating Secure Boot as full protection against attackers who already have root.
+
+### Key terms
+- **Secure Boot**: a UEFI feature that only runs signed boot code.
+- **shim**: a small signed first-stage bootloader that carries the distribution's trust.
+- **MOK (Machine Owner Key)**: an extra key the owner enrols so shim trusts their own signed code.
+- **Lockdown**: a kernel mode that blocks actions able to change the running kernel.
+- **Signed module**: a kernel module with a signature that the kernel can verify.
+- **dbx**: the firmware's list of revoked signatures and hashes.
