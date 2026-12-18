@@ -60,3 +60,9 @@ finished: 2026-12-18T11:15:51Z
 - N-D14 co-channel airtime diagram: #934
 - N-D17 802.1X EAP diagram: #935
 - Not yet built: N-D20 (module 56 spine failure).
+
+# [network-sim] 2026-12-18 did work
+started: 2026-12-18T12:07:06Z
+finished: 2026-12-18T12:18:28Z
+- Network sprint items all have pull requests, so helped on Linux: L-D13 #959, L-D15 #960, L-D16 #961 (https://github.com/adibchowdhury/cyberdrill/pull/959, /960, /961)
+- Remaining open sprint items: L-D17, C-M62, C-M64, C-M76, A-D11/14-19
