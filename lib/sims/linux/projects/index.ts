@@ -7,12 +7,14 @@ import { findTheNoisiestHostsInALog } from "./find-the-noisiest-hosts-in-a-log";
 import { organiseASharedProjectFolder } from "./organise-a-shared-project-folder";
 import { learnAnUnfamiliarToolFromItsDocumentation } from "./learn-an-unfamiliar-tool-from-its-documentation";
 import { onboardAndOffboardStaffAccounts } from "./onboard-and-offboard-staff-accounts";
+import { buildACollaborationFolderWithInheritance } from "./build-a-collaboration-folder-with-inheritance";
 import { secureASharedTeamDirectory } from "./secure-a-shared-team-directory";
 import { installAndMaintainTheWebStack } from "./install-and-maintain-the-web-stack";
+import { delegateLimitedAdminRightsToSupportStaff } from "./delegate-limited-admin-rights-to-support-staff";
 import { stopARunawayProcess } from "./stop-a-runaway-process";
 import type { LinuxProject } from "./types";
 
-export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, stopARunawayProcess];
+export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess];
 
 export function findLinuxProject(path: string, module: string, project: string) {
   if (path !== "linux-administration") return null;

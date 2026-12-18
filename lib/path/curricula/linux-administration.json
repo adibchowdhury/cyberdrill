@@ -883,7 +883,7 @@
             "slug": "build-a-collaboration-folder-with-inheritance",
             "title": "Build a Collaboration Folder With Inheritance",
             "scenario": "A project folder must give new files to the team automatically.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -972,7 +972,7 @@
             "slug": "delegate-limited-admin-rights-to-support-staff",
             "title": "Delegate Limited Admin Rights to Support Staff",
             "scenario": "The help desk needs to restart one service without full root.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -2,248 +2,211 @@
 
 ## Lesson 1: Scopes
 
-Every device on a network needs an IP address, a subnet mask and usually a gateway and DNS servers. Typing those into hundreds of machines is slow and error-prone, so the **Dynamic Host Configuration Protocol (DHCP)** hands them out automatically. On Windows Server, the **DHCP Server role** does this job. The first thing you create on it is a **scope**.
+Every device on a network needs an IP address, and typing one into hundreds of machines is slow and error-prone. **DHCP** (Dynamic Host Configuration Protocol) hands addresses out automatically. On Windows Server the DHCP Server role does this, and the unit you manage is the **scope**: a range of addresses for one subnet.
 
 ### Key ideas
-- A **scope** is a range of IP addresses for one subnet that the server may lend to clients. It has a name, a start and end address, a subnet mask and a lease duration. One scope serves one subnet.
-- A client without an address talks in four steps, often called **DORA**: **Discover** (a broadcast asking for a server), **Offer** (a server proposes an address), **Request** (the client asks for that address) and **Acknowledge** (the server confirms). Because the first message is a broadcast, a server only hears clients on its own subnet unless a **relay agent** (an IP helper on the router) forwards the request.
-- In an Active Directory domain, a DHCP server must be **authorized** before it will hand out addresses. This stops someone plugging in a rogue DHCP server. A server that is not a domain member does not need authorization in the same way, but it should not be added to a production network without a plan.
-- A scope is created **inactive** or **active**. A scope hands out nothing until it is active.
-- The range you give a scope is the **pool**. Keep the addresses of routers, servers and other static devices outside the pool, or protect them with exclusions (Lesson 3).
+- A **scope** defines a start address, an end address, a subnet mask and a lease duration for one subnet. One scope serves one subnet.
+- The server only gives out addresses from the pool you define. Anything in the subnet outside the pool, such as the router and servers with fixed addresses, is left alone.
+- Clients find a server with a broadcast, so a DHCP server only hears clients on its own subnet. For other subnets, a router or switch must act as a **DHCP relay agent** and forward the requests to the server.
+- In an Active Directory domain, a DHCP server must be **authorized** in AD before it will lease addresses. This stops someone plugging in an unauthorized server and handing out wrong settings. Authorization needs an account with the right permission, such as Enterprise Admins.
+- A new scope is **inactive** until you activate it. A scope that was created but never activated is a common reason clients get no address.
+- Install the role from Server Manager (**Add Roles and Features > DHCP Server**), or with PowerShell.
 
 ### In practice
-- Install the role and its management tools, then authorize the server in Active Directory (run from an account with the rights to do so):
-
-```powershell
-Install-WindowsFeature DHCP -IncludeManagementTools
-Add-DhcpServerInDC -DnsName "HQ-DC01.harborline.local" -IPAddress 10.20.30.10
-Get-DhcpServerInDC
-```
-
-- On a server that was set up through Server Manager, finish the **post-install configuration**, which creates the local `DHCP Administrators` and `DHCP Users` groups. From PowerShell:
-
-```powershell
-Add-DhcpServerSecurityGroup
-Restart-Service DHCPServer
-```
-
-- Create the scope for the new floor and check it:
-
-```powershell
-Add-DhcpServerv4Scope -Name "Floor3" `
-    -StartRange 10.20.33.100 -EndRange 10.20.33.250 `
-    -SubnetMask 255.255.255.0 -State Active
-Get-DhcpServerv4Scope
-```
-
-- The same job is in the **DHCP** console (`dhcpmgmt.msc`): right-click **IPv4**, choose **New Scope**, and follow the wizard.
+- Install the role, authorize the server in Active Directory:
+  ```powershell
+  Install-WindowsFeature DHCP -IncludeManagementTools
+  Add-DhcpServerInDC -DnsName HQ-DC01.harborline.local -IPAddress 10.20.30.10
+  Get-DhcpServerInDC
+  ```
+- Create and activate a scope for the third floor:
+  ```powershell
+  Add-DhcpServerv4Scope -Name "Floor3" -StartRange 10.20.33.100 -EndRange 10.20.33.250 -SubnetMask 255.255.255.0 -State Active
+  Get-DhcpServerv4Scope
+  ```
+- See how full a scope is:
+  ```powershell
+  Get-DhcpServerv4ScopeStatistics -ScopeId 10.20.33.0
+  ```
+- Open the console with `dhcpmgmt.msc` to see scopes, leases and options in one tree.
 
 ### Common mistakes
-- Creating a scope and forgetting to activate it, then wondering why clients self-assign addresses.
-- Putting the router's address or a server's static address inside the pool with no exclusion, so the server hands it to a second device.
-- Forgetting the relay agent when the clients are on a different subnet from the DHCP server.
-- Making the pool exactly as big as the number of devices. Leave spare addresses for growth and guests.
+- Making the pool too small. If every address is leased, new devices get nothing. Plan for growth and for phones, tablets and guests.
+- Overlapping scopes on two servers without a failover plan, which can hand out the same address twice.
+- Forgetting to authorize the server, or forgetting the relay on other subnets.
+- Putting servers with fixed addresses inside the pool without excluding them.
 
 ### Key terms
-- **DHCP**: the protocol that gives clients an address and settings automatically.
-- **Scope**: a range of addresses for one subnet, plus its settings.
-- **DORA**: Discover, Offer, Request, Acknowledge.
-- **Authorization**: the step that lets a DHCP server in a domain hand out addresses.
-- **Relay agent**: a router feature that forwards client broadcasts to a DHCP server on another subnet.
+- **DHCP**: the protocol and service that gives out IP settings automatically.
+- **Scope**: the range of addresses and settings for one subnet.
+- **Authorization**: registering a DHCP server in Active Directory so it may serve clients.
+- **Relay agent**: a device that forwards DHCP broadcasts to a server on another subnet.
 
 ## Lesson 2: Leases
 
-DHCP does not give an address away forever. It **leases** it: the client may use the address for a set time, and must renew to keep it. Leases let the server take addresses back from devices that have left, so the pool does not run dry.
+DHCP does not give an address away for ever. It **leases** it for a set time, then the client must renew or give it up. Understanding the lease cycle explains most DHCP behaviour you will see on a help desk.
 
 ### Key ideas
-- A **lease** is a time-limited loan of an address. The default lease on a Windows DHCP scope is **8 days**.
-- A client tries to **renew** at **50%** of the lease time by asking the server that gave it the lease. If that fails, it tries to **rebind** with any DHCP server at **87.5%**. If the lease expires, the client must stop using the address and start again with Discover.
-- **Short leases** suit places where devices come and go, such as guest Wi-Fi: addresses return to the pool quickly. **Long leases** suit stable wired networks, where devices stay put and you want fewer renewals.
-- If a client cannot get an address at all, Windows gives itself an **APIPA** address in `169.254.0.0/16`. Seeing a `169.254.x.x` address on a PC usually means it could not reach a DHCP server.
-- The server records leases in its database. An **expired** lease stays in the list for a time before the address is reused, which helps the server remember who last had it.
+- A new client goes through four steps, often called **DORA**: **Discover** (a broadcast asking for a server), **Offer** (a server proposes an address), **Request** (the client accepts one offer), **Acknowledge** (the server confirms the lease).
+- The lease has a duration. The default for a Windows DHCP scope is 8 days, which suits an office of fixed desktops. Use shorter leases, such as hours, for guest Wi-Fi where devices come and go.
+- At **50 percent** of the lease the client tries to renew with the server that gave it the address. At about **87.5 percent** it tries any server. If the lease ends with no renewal, the client must stop using the address.
+- A client with no lease and no server reachable gives itself an address in `169.254.0.0/16` (APIPA). Seeing one means DHCP did not answer.
+- A lease is stored on the server as an active lease record, with the client's MAC address, hostname and expiry time.
+- You can delete a lease on the server. The client keeps using its address until it next renews, so delete it and also release and renew on the client.
 
 ### In practice
-- Set a lease length when you create the scope, or change it later:
-
-```powershell
-Set-DhcpServerv4Scope -ScopeId 10.20.33.0 -LeaseDuration 8.00:00:00
-```
-
-- The format is `days.hours:minutes:seconds`, so `0.04:00:00` is four hours.
-- See who has what, and how many addresses are free:
-
-```powershell
-Get-DhcpServerv4Lease -ScopeId 10.20.33.0
-Get-DhcpServerv4ScopeStatistics -ScopeId 10.20.33.0
-```
-
-- On a client, ask for a fresh lease, and look at the result:
-
-```cmd
-ipconfig /release
-ipconfig /renew
-ipconfig /all
-```
-
-- `ipconfig /all` shows the DHCP server address, when the lease was obtained and when it expires.
+- On a client, see the lease and refresh it:
+  ```powershell
+  ipconfig /all
+  ipconfig /release
+  ipconfig /renew
+  ```
+  The `/all` output shows the DHCP server, **Lease Obtained** and **Lease Expires**.
+- On the server, list active leases and find one by name:
+  ```powershell
+  Get-DhcpServerv4Lease -ScopeId 10.20.33.0
+  Get-DhcpServerv4Lease -ScopeId 10.20.33.0 | Where-Object HostName -like "*PC04*"
+  ```
+- Remove a lease that should not exist:
+  ```powershell
+  Remove-DhcpServerv4Lease -ScopeId 10.20.33.0 -IPAddress 10.20.33.120
+  ```
+- Change a scope's lease time:
+  ```powershell
+  Set-DhcpServerv4Scope -ScopeId 10.20.33.0 -LeaseDuration (New-TimeSpan -Hours 8)
+  ```
 
 ### Common mistakes
-- Using a long lease on a busy guest network, so addresses run out even though few devices are connected.
-- Using a very short lease everywhere, which makes constant renewal traffic and leaves clients stranded if the server is down for an hour.
-- Reading a `169.254.x.x` address as a DHCP server that is "giving bad addresses". It means the client did not get an answer at all.
-- Deleting a lease and expecting the client to drop the address at once. The client keeps using it until it next renews or is restarted.
+- Setting very long leases on a network with many short-lived devices, so the pool fills with addresses nobody uses.
+- Setting very short leases for no reason, which adds traffic and makes outages hit sooner.
+- Fixing a "no address" problem by giving the client a static address, when the real fault is the scope, relay or cable.
+- Forgetting that deleting a lease on the server does not change the client.
 
 ### Key terms
-- **Lease**: a time-limited loan of an IP address to a client.
-- **Renew and rebind**: the client's attempts, at 50% and 87.5% of the lease, to keep its address.
-- **APIPA**: the `169.254.0.0/16` address a Windows client gives itself when DHCP fails.
-- **Lease duration**: how long a lease lasts before the client must renew.
+- **Lease**: the time-limited right to use an address.
+- **DORA**: Discover, Offer, Request, Acknowledge, the four DHCP messages.
+- **Renewal**: the client asking to keep its address before the lease ends.
+- **APIPA**: the automatic `169.254.x.x` address used when DHCP fails.
 
 ## Lesson 3: Reservations and exclusions
 
-Some devices need the same address every time, and some addresses must never be handed out. **Exclusions** and **reservations** cover those two cases without turning off DHCP for the device.
+Some addresses must be predictable, such as printers and network devices. DHCP has two tools for this. A **reservation** ties one address to one device. An **exclusion** removes a block of addresses from the pool so DHCP never gives them out.
 
 ### Key ideas
-- An **exclusion range** is a block of addresses inside the scope that the server will not lend. Use it for devices with static addresses that fall inside the pool's range.
-- A **reservation** ties one IP address to one client, identified by its **MAC address**. The client still uses DHCP and receives its options, but always gets the same address.
-- A reservation is easier to manage than a static address typed on the device. If you change the DNS servers or the gateway, the device picks it up from DHCP, and the address plan stays in one place.
-- Reservations suit printers, network scanners and anything other devices find by address. Servers and network equipment are often given static addresses instead, and kept outside the pool.
-- A reservation's address must belong to the scope's subnet. A reservation in a **failover** relationship replicates to the partner (Lesson 5).
+- A **reservation** links an IP address to a device's **MAC address**. The device still uses DHCP, but it gets the same address every time. It also keeps the device's settings, such as DNS and gateway, managed in one place.
+- An **exclusion** is a range inside the scope that the server will not lease. Use it for devices that have a fixed address typed in by hand, such as servers, switches or a static printer.
+- The difference: a reservation is for a device that uses DHCP, an exclusion is for addresses DHCP must stay away from.
+- Prefer reservations over typing static addresses on printers. If the network changes, you edit the reservation and not the device.
+- A reservation address should be inside the scope's range, and not inside an exclusion.
+- Record every reservation with a name and description, such as the device's room or asset tag, so the next administrator understands it.
 
 ### In practice
-- Exclude the addresses you want to keep for yourself:
-
-```powershell
-Add-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 `
-    -StartRange 10.20.33.100 -EndRange 10.20.33.110
-```
-
-- Reserve an address for a printer. The client ID is the printer's MAC address:
-
-```powershell
-Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 `
-    -IPAddress 10.20.33.120 -ClientId "00-11-22-33-44-55" `
-    -Name "PRN-F3-01" -Description "Floor 3 printer"
-Get-DhcpServerv4Reservation -ScopeId 10.20.33.0
-```
-
-- Find a device's MAC address from a lease you already have:
-
-```powershell
-Get-DhcpServerv4Lease -ScopeId 10.20.33.0 | Select-Object IPAddress, ClientId, HostName
-```
-
-- If the printer already holds a normal lease, it keeps that address until it renews. Power-cycle it or renew its lease to get the reserved one.
+- Exclude the first addresses in the third-floor scope, so they stay free for fixed devices:
+  ```powershell
+  Add-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.100 -EndRange 10.20.33.110
+  Get-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0
+  ```
+- Reserve addresses for printers. Find the printer's MAC address on its label or its configuration page:
+  ```powershell
+  Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.120 -ClientId "00-1A-2B-3C-4D-5E" -Name "F3-PRN01" -Description "Floor 3 printer"
+  Get-DhcpServerv4Reservation -ScopeId 10.20.33.0
+  ```
+- After adding a reservation, restart the printer or renew its lease so it takes the reserved address.
 
 ### Common mistakes
-- Typing the MAC address wrongly. The reservation then never matches and the printer gets a normal address.
-- Reserving an address that another device already uses through a static setting.
-- Forgetting exclusions for static devices inside the pool range, which creates duplicate-address conflicts.
-- Using the device's IP address as its identity. A reservation is matched on the MAC address.
+- Typing a MAC address wrongly, so the reservation never matches the device.
+- Reserving an address that another device already has leased, causing a conflict until that lease expires.
+- Using a static address inside the pool without an exclusion, so DHCP may hand the same address to someone else.
+- Reserving by a Wi-Fi MAC address when the device uses a different one on the cable. A device can have several MAC addresses.
 
 ### Key terms
-- **Exclusion range**: addresses inside a scope that the server will not lend.
-- **Reservation**: a permanent match of one IP address to one MAC address.
-- **Client ID**: the value the reservation matches on, normally the MAC address.
+- **Reservation**: a fixed address for one MAC address, given through DHCP.
+- **Exclusion**: a range DHCP does not lease.
+- **MAC address**: the hardware address of a network adapter.
 - **Address conflict**: two devices using the same address.
 
 ## Lesson 4: DHCP options
 
-An address alone is not enough for a client to work. It also needs to know where the router is, which DNS servers to ask and which domain it belongs to. DHCP carries these as **options**, sent along with the lease.
+A lease gives a client more than an address. **Options** carry the rest of the settings: the default gateway, the DNS servers, the DNS suffix and others. Setting options correctly is what makes a new device work with no hand configuration.
 
 ### Key ideas
-- An option has a number and a value. The common ones are **003 Router** (default gateway), **006 DNS Servers** and **015 DNS Domain Name**. Others include **044/046** for WINS, and **066/067** for network boot.
-- Options can be set at several levels: **server** (all scopes), **scope** (one subnet), **policy** (clients that match a rule) and **reservation** (one client). If the same option is set in more than one place, the **more specific level wins**: reservation over policy over scope over server.
-- Because every subnet has a different router, **003 Router** is almost always set per scope. DNS servers and the domain name are often the same everywhere, so they suit the server level.
-- Options only affect clients when they get or renew a lease. Changing an option does not push it to a client mid-lease: clients pick the new value at their next renewal.
-- A **DHCP policy** matches clients by things such as vendor class, user class or MAC address range, and gives those clients different options or a different range.
+- Options are identified by numbers. The ones you set most often: **003 Router** (default gateway), **006 DNS Servers**, **015 DNS Domain Name** (the connection-specific suffix).
+- Options can be set at several levels: the **server**, the **scope**, a **reservation**, or a **policy**. A more specific level overrides a more general one. Set shared values, such as DNS servers, at server level, and per-subnet values, such as the router, at scope level.
+- The router (gateway) is always set per scope, because each subnet has its own gateway.
+- Windows clients that are domain-joined need the DNS servers to be the domain's DNS servers, so they can find domain controllers. Public DNS addresses on a domain-joined client are a classic fault.
+- Changing an option does not change devices that already have a lease. They pick up the new value when they renew, or after `ipconfig /renew`.
+- DHCP can register clients' names in DNS for you, using a DHCP service account for DNS credentials. Check the **DNS** tab in the scope properties if names are not updating.
+- Option 066 and 067 are used for network boot and PXE. They matter for deployment, covered later in the path.
 
 ### In practice
-- Set the options for the new floor on the scope:
-
-```powershell
-Set-DhcpServerv4OptionValue -ScopeId 10.20.33.0 `
-    -Router 10.20.33.1 `
-    -DnsServer 10.20.30.10,10.20.30.11 `
-    -DnsDomain harborline.local
-Get-DhcpServerv4OptionValue -ScopeId 10.20.33.0
-```
-
-- Set an option for every scope on the server by leaving out `-ScopeId`:
-
-```powershell
-Set-DhcpServerv4OptionValue -DnsServer 10.20.30.10,10.20.30.11
-```
-
-- Check on a client that it received them:
-
-```cmd
-ipconfig /all
-```
-
-- Look for **Default Gateway**, **DNS Servers** and **Connection-specific DNS Suffix**. A client that can reach local devices but not the internet is often missing its router option.
+- Set the options for the third-floor scope:
+  ```powershell
+  Set-DhcpServerv4OptionValue -ScopeId 10.20.33.0 -Router 10.20.33.1 -DnsServer 10.20.30.10,10.20.30.11 -DnsDomain harborline.local
+  Get-DhcpServerv4OptionValue -ScopeId 10.20.33.0
+  ```
+- Set a value for the whole server, which applies to every scope that does not override it:
+  ```powershell
+  Set-DhcpServerv4OptionValue -DnsServer 10.20.30.10,10.20.30.11 -DnsDomain harborline.local
+  ```
+- Check on a client that the options arrived:
+  ```powershell
+  ipconfig /renew
+  Get-NetIPConfiguration
+  ```
+  Look for the correct gateway, DNS servers and DNS suffix.
 
 ### Common mistakes
-- Setting the right options on the server level and then finding a scope-level value hiding them.
-- Pointing clients at DNS servers that do not hold the domain's records, so domain sign-in fails even though the network is up.
-- Forgetting that an option change reaches clients only at renewal. Test with `ipconfig /renew`.
-- Giving every scope the same router address. A router is on the same subnet as its clients.
+- Forgetting the router option, so clients can talk locally but not leave the subnet.
+- Setting the wrong DNS servers on one scope, so only that floor cannot sign in to the domain.
+- Expecting existing clients to change at once after an option edit.
+- Using a different router address than the one on the actual router interface.
 
 ### Key terms
-- **DHCP option**: a numbered setting sent to the client with its lease.
-- **Option 003, 006, 015**: router, DNS servers and DNS domain name.
-- **Option level**: server, scope, policy or reservation, where the most specific wins.
-- **DHCP policy**: a rule that gives matching clients different settings.
+- **DHCP option**: an extra setting, such as the gateway or DNS server, sent with a lease.
+- **Option 003**: the default gateway (router).
+- **Option 006**: the DNS server addresses.
+- **Option 015**: the DNS domain name given to the client.
 
 ## Lesson 5: DHCP failover
 
-If the only DHCP server stops, clients keep their addresses until their leases run out, then fall back to `169.254.x.x` addresses and lose the network. Production networks therefore run two DHCP servers. **DHCP failover**, built into Windows Server 2012 and later, lets two servers share one scope.
+If the only DHCP server is down, no new device gets an address and existing clients lose theirs when their leases end. **DHCP failover** lets two Windows Server DHCP servers share a scope, so the service keeps running when one of them fails.
 
 ### Key ideas
-- In a **failover relationship** two servers hold the same scope, lease data and settings. They keep each other up to date over the network.
-- **Load balance** mode: both servers answer clients, by default 50% each, and either one takes over fully if the other fails. Use it when both servers are in the same place.
-- **Hot standby** mode: one **active** server answers every client, and a **standby** server takes over only if the active one fails. A small share of the pool, **5% by default**, is reserved for the standby so it can offer new leases right away. Use it for a branch office with a backup at head office.
-- Failover is for **IPv4** scopes. An older option, **split scope**, divides one subnet's range between two independent servers, but nothing keeps them in sync.
-- The two servers authenticate each other with a **shared secret**, and the relationship uses a **maximum client lead time** (MCLT, 1 hour by default) that controls how far ahead one server may extend a lease without telling the partner.
-- Scope changes made on one server must be copied across with a **replication** step, or they will not exist on the partner.
+- Failover (Windows Server 2012 and later) links two servers as **partners**. They replicate scope settings and lease information, so either can answer.
+- **Load-balance mode** (active-active): both servers answer clients, normally splitting the work 50/50. If one goes down, the other takes over all of it.
+- **Hot standby mode** (active-passive): one server is active and the other only takes over if the active server is unreachable. This suits a remote site with a standby server at head office.
+- The **maximum client lead time** (MCLT) sets how long the surviving server waits before taking over the whole address range.
+- A **shared secret** can be set so that the two servers authenticate each other.
+- Failover protects the service from a server outage. It does not protect against a bad scope or option, which replicates to both servers, so changes still need care.
+- The older "split scope" method (80/20 of the range on two servers) works without failover but needs manual care. Failover is the preferred approach.
+- Back up DHCP regularly. `Backup-DhcpServer` saves the configuration.
 
 ### In practice
-- Create a load-balance failover for the scope with a partner server:
-
-```powershell
-Add-DhcpServerv4Failover -ComputerName "HQ-DC01" `
-    -PartnerServer "HQ-DC02" -Name "Floor3-Failover" `
-    -ScopeId 10.20.33.0 -LoadBalancePercent 50 `
-    -SharedSecret "UseALongRandomSecret"
-```
-
-- For hot standby, give a server role and a reserve share instead:
-
-```powershell
-Add-DhcpServerv4Failover -ComputerName "HQ-DC01" `
-    -PartnerServer "HQ-DC02" -Name "Floor3-Standby" `
-    -ScopeId 10.20.33.0 -ServerRole Active -ReservePercent 5 `
-    -SharedSecret "UseALongRandomSecret"
-```
-
-- Look at the relationship, and push settings you changed to the partner:
-
-```powershell
-Get-DhcpServerv4Failover
-Invoke-DhcpServerv4FailoverReplication -ComputerName "HQ-DC01" -ScopeId 10.20.33.0
-```
-
-- The partner server must be installed and authorized as a DHCP server before you create the relationship. The two servers talk on TCP port 647, so a firewall between them must allow it.
+- Configure load-balance failover between the two servers for the third-floor scope:
+  ```powershell
+  Add-DhcpServerv4Failover -ComputerName HQ-DC01 -PartnerServer HQ-DC02 -Name "HQ-DC01-HQ-DC02" -ScopeId 10.20.33.0 -LoadBalancePercent 50 -SharedSecret "<choose-a-secret>"
+  Get-DhcpServerv4Failover
+  ```
+  Use your own value for the shared secret, and do not store it in notes or scripts.
+- Check that the partner has the scope and the leases:
+  ```powershell
+  Get-DhcpServerv4Scope -ComputerName HQ-DC02
+  Invoke-DhcpServerv4FailoverReplication -ComputerName HQ-DC01 -ScopeId 10.20.33.0
+  ```
+- Back up the configuration:
+  ```powershell
+  Backup-DhcpServer -Path D:\Backup\DHCP
+  ```
+- Test it in a lab: stop the DHCP Server service on one server (`Stop-Service DHCPServer`), release and renew a client, then confirm the client still gets an address from the partner.
 
 ### Common mistakes
-- Setting up failover and then editing options on only one server, and never replicating.
-- Choosing hot standby for two servers in the same room, which leaves one idle for no reason.
-- Leaving the two servers' clocks out of step. Failover depends on both servers agreeing on the time.
-- Treating failover as a backup. It does not protect the server's configuration from a bad change: replication copies the mistake too.
+- Assuming failover is working without checking the partner state and a test client.
+- Editing options on one server and not checking that they replicated.
+- Choosing hot standby for a site where both servers should share the work, or the other way round.
+- Leaving old, unauthorized or duplicate DHCP servers on the network, such as a small office router handing out its own addresses.
 
 ### Key terms
-- **DHCP failover**: two servers sharing one scope so clients keep getting addresses if one fails.
-- **Load balance**: both servers answer clients, by default half each.
-- **Hot standby**: one active server and one standby that takes over on failure.
-- **MCLT**: the maximum time one server may extend a lease beyond what its partner knows about.
-- **Split scope**: an older method that divides a range between two unsynchronised servers.
+- **DHCP failover**: two servers sharing one scope so service continues if one fails.
+- **Load-balance mode**: both servers answer clients.
+- **Hot standby mode**: one server answers and the other waits.
+- **Partner**: the other server in a failover relationship.
