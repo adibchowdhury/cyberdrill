@@ -82,7 +82,7 @@ Every service runs as an account, and that account decides what the service can 
 - **LocalService**: limited local rights; anonymous on the network.
 - **NetworkService**: limited local rights; accesses the network as the computer account.
 - **Domain or local user accounts**: used when a service needs specific access, such as a database. Their passwords must be managed.
-- **Managed service accounts (gMSAs)**: domain accounts whose passwords Windows rotates automatically (covered in Module 47).
+- **Managed service accounts (gMSAs)**: domain accounts whose passwords Windows rotates automatically (covered in Module 51).
 - Many services also run with a **virtual service account** (NT SERVICE\name) for per-service permissions.
 
 ### In practice

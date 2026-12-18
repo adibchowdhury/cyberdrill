@@ -9,7 +9,7 @@
 - Remote Desktop is **off by default** on Windows. Turning it on opens a connection that anyone with a valid account and network access can try to use, so enable it deliberately.
 - **Network Level Authentication (NLA)** makes the user prove who they are before the server builds a full desktop session. It saves server resources and blocks many attacks on the sign-in screen. Leave it on.
 - Who may connect: members of **Administrators** and **Remote Desktop Users**. Give access by adding people to the group, not by sharing the Administrator password.
-- Windows Server allows **two simultaneous administrative sessions** without extra licensing. More users than that need the Remote Desktop Services role and licences (Module 33).
+- Windows Server allows **two simultaneous administrative sessions** without extra licensing. More users than that need the Remote Desktop Services role and licences (Module 35).
 - Never publish port 3389 straight to the internet. Reach servers through a VPN or a Remote Desktop Gateway.
 
 ### In practice
