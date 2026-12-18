@@ -120,5 +120,6 @@ export const visualRegistry: Record<string, ComponentType> = {
   "gpo-precedence": load(() => import("./gpo-precedence").then((mod) => mod.GpoPrecedence)),
   "switch-snooping-dai": load(() => import("./switch-snooping-dai").then((mod) => mod.SwitchSnoopingDai)),
   "ospf-lsa-types-areas": load(() => import("./ospf-lsa-types-areas").then((mod) => mod.OspfLsaTypesAreas)),
+  "offline-root-issuing-ca": load(() => import("./offline-root-issuing-ca").then((mod) => mod.OfflineRootIssuingCa)),
   "dhcp-failover-partner": load(() => import("./dhcp-failover-partner").then((mod) => mod.DhcpFailoverPartner)),
 };
