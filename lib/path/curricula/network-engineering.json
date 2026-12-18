@@ -650,7 +650,7 @@
             "slug": "take-over-an-undocumented-router",
             "title": "Take Over an Undocumented Router",
             "scenario": "You inherited a router nobody documented. Get access, read its configuration, back it up and document it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
