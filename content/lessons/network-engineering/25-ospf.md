@@ -309,3 +309,65 @@ R1# show ip route ospf
 - **ExStart**: the state where routers decide who leads the database exchange.
 - **MTU mismatch**: interfaces at the two ends disagree on the largest packet size.
 - **`mtu-ignore`**: a command that skips the MTU check in database exchange, usually hiding the real problem.
+
+## Lesson 7: OSPF network types and MTU mismatch
+
+OSPF behaves differently depending on the **network type** of each interface, and two routers must agree on it. An **MTU mismatch** is a separate fault with a recognisable signature.
+
+### Key ideas
+- The network type tells OSPF how to find neighbors and whether to elect a DR and BDR. The main types are:
+  - **Broadcast**: the default on Ethernet. Hellos go to the multicast address `224.0.0.5`, and a DR and BDR are elected. Default timers are Hello 10 seconds and Dead 40 seconds.
+  - **Point-to-point**: the default on serial links running HDLC or PPP. There is no election. Timers are Hello 10 and Dead 40.
+  - **Non-broadcast (NBMA)**: for networks that cannot broadcast, such as old Frame Relay. A DR is elected, neighbors must be configured by hand, and the default timers are Hello 30 and Dead 120.
+  - **Point-to-multipoint**: treats the network as a set of point-to-point links. There is no election. The default timers are Hello 30 and Dead 120.
+- OSPF also treats a **loopback** interface specially: it advertises the address as a `/32` host route, whatever mask is configured, unless you set the type to point-to-point.
+- Two routers on one Ethernet link, with nothing else attached, gain nothing from a DR election. Setting `ip ospf network point-to-point` on both ends skips the election and brings the adjacency up faster. Both ends must be changed.
+- A **network type mismatch** is a fault. If the types give different Hello and Dead timers (for example broadcast at 10/40 on one side and point-to-multipoint at 30/120 on the other), the routers ignore each other's Hellos and no neighbor forms. If the timers happen to match (broadcast against point-to-point), the neighbors may still reach Full but disagree on how the link is described, so some routes can be missing or wrong. Always compare the type on both ends.
+- Each **database description (DBD)** packet carries the sender's **interface MTU**. A router that receives a DBD advertising a larger MTU than its own interface can accept rejects it (RFC 2328, section 10.6). The two routers never finish the database exchange.
+- The signature is a neighbor that keeps cycling through **ExStart** and **Exchange** and never reaches Full. `show ip ospf neighbor` shows the state, and the logs may show the adjacency going down with "too many retransmissions".
+- OSPF uses the interface's **IP MTU**. On Cisco IOS that is the value set by the `ip mtu` command, which defaults to the interface MTU. A tunnel, a jumbo-frame interface or a VLAN on a provider link are common reasons for two ends to differ (see module 3, lesson 6).
+
+### In practice
+- Check the network type, timers and state of one interface:
+
+```text
+R1# show ip ospf interface GigabitEthernet0/0
+GigabitEthernet0/0 is up, line protocol is up
+  Internet Address 10.1.1.1/30, Area 0
+  Process ID 1, Router ID 192.0.2.1, Network Type BROADCAST, Cost: 1
+  Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5
+```
+
+- Change a two-router Ethernet link to point-to-point on both routers:
+
+```text
+R1(config)# interface GigabitEthernet0/0
+R1(config-if)# ip ospf network point-to-point
+```
+
+- Diagnose an MTU mismatch by comparing the MTU on both ends:
+
+```text
+R1# show ip ospf neighbor
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+192.0.2.2         1   EXSTART/DR      00:00:36    10.1.1.2        GigabitEthernet0/0
+R1# show interfaces GigabitEthernet0/0 | include MTU
+R2# show interfaces GigabitEthernet0/0 | include MTU
+```
+
+- To see the exact message, `debug ip ospf adj` reports "Nbr ... has larger interface MTU" on the router with the smaller MTU. Turn debugging off with `undebug all` as soon as you have the answer.
+- Fix the mismatch by making both ends the same, using the interface MTU or `ip mtu`. The interface command `ip ospf mtu-ignore` turns the check off. It lets the adjacency form, but traffic larger than the smaller MTU will still be dropped or fragmented, so use it only as a short-term measure.
+
+### Common mistakes
+- Changing the network type on one router only, which creates a mismatch instead of fixing one.
+- Treating a neighbor stuck in ExStart as a Hello or authentication problem. Those faults stop a neighbor before this state.
+- Hiding an MTU mismatch with `ip ospf mtu-ignore` and not fixing the cause.
+- Assuming a loopback advertises its configured mask. OSPF advertises `/32` unless the type is changed.
+- Using broadcast on every link by default and never considering point-to-point for two-router links.
+
+### Key terms
+- **Network type**: the OSPF interface setting that decides how neighbors are found and whether a DR is elected.
+- **Point-to-point (OSPF)**: a network type with no DR and BDR, used for links between exactly two routers.
+- **Non-broadcast multi-access (NBMA)**: a network type for multi-access networks that cannot broadcast, where neighbors are configured by hand.
+- **DBD**: the database description packet, which lists LSAs during the exchange and carries the sender's interface MTU.
+- **`ip ospf mtu-ignore`**: an interface command that disables the MTU check in database exchange.
