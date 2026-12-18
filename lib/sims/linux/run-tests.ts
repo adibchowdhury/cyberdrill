@@ -1634,6 +1634,8 @@ test("web stack project: the common mistakes do not count", () => {
   assert.equal(list("dpkg-query -W nginx nginx-common prometheus-node-exporter bash > installed-packages.txt"), false);
   assert.equal(list("echo 'nginx latest' > installed-packages.txt"), false);
   assert.equal(list("dpkg -l 'nginx*' 'prometheus-node-exporter' > installed-packages.txt"), true);
+});
+
 const schedProject = findLinuxProject("linux-administration", "scheduling-tasks", "automate-a-nightly-cleanup-and-report");
 const schedStart = () => startingMachine(schedProject);
 const schedStatus = (state: MachineState) => schedProject!.tasks.map((task) => task.check(state));
