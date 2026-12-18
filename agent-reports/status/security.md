@@ -1,8 +1,7 @@
 # [security] finished
-started: 2026-12-18T10:47:38Z
-updated: 2026-12-18T11:07:13Z
-finished: 2026-12-18T11:07:13Z
-task: Content sprint W-D05, W-D08, W-D11 (Windows diagrams)
+started: 2026-12-18T11:46:00Z
+updated: 2026-12-18T12:05:00Z
+finished: 2026-12-18T12:05:00Z
+task: Content sprint N-D20, L-D07, L-D09 (diagrams)
 
-- 2026-12-18T10:47:38Z Started the run; all security and Cybersecurity sprint items already have pull requests
-- 2026-12-18T11:07:13Z Opened #924 (W-D05), #927 (W-D08), #929 (W-D11)
+- 2026-12-18T12:05:00Z Opened #951 (N-D20), #952 (L-D07), #953 (L-D09)
