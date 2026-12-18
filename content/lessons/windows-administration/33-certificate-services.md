@@ -197,6 +197,10 @@ Get-ChildItem Cert:\LocalMachine\My | Format-Table Subject, NotAfter, Thumbprint
 
 A certificate has an end date, but sometimes it has to stop being trusted sooner: the private key was stolen, the server was retired, or the certificate was issued by mistake. **Revocation** is how a CA announces that.
 
+In the diagram, a server gets its certificate from an issuing CA whose root stays offline, then a client checks the CRL or OCSP responder before it trusts the certificate.
+
+{{visual:pki-issue-and-revoke}}
+
 ### Key ideas
 - A CA revokes a certificate by adding its serial number to a **certificate revocation list (CRL)**: a signed list that the CA publishes at regular intervals.
 - A **delta CRL** lists only changes since the last full CRL, so clients download less.
