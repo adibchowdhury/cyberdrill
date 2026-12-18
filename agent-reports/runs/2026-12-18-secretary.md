@@ -18,3 +18,13 @@ started: 2026-12-18T04:03:59Z
 finished: 2026-12-18T04:10:55Z
 - Content sprint run (sprint replaces the usual duties): N-M28 lessons 7 and 8 (#685), N-M31 lessons 1 to 5 (#686), N-M35 lesson 6 (#687).
 - Earlier sprint PRs #648 to #650 are merged.
+
+# [secretary] 2026-12-18 did work
+started: 2026-12-18T08:03:50Z
+finished: 2026-12-18T08:11:02Z
+- Content sprint run: all secretary lesson items (N-M12 to N-M76) are merged; moved on to diagrams.
+- N-D03 spanning tree diagram: PR #830
+- N-D06 DHCP snooping and ARP inspection diagram: PR #832
+- N-D09 OSPF LSA types and stub area diagram: PR #834
+- Each passes lint, test:diagrams, build and the diagram layout e2e at 1280 and 375 px.
+- Under the sprint the normal secretary duties (risky merges, triage) are paused.
