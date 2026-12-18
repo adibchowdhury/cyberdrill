@@ -56,6 +56,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "sdwan-failover": load(() => import("./sdwan-failover").then((mod) => mod.SdwanFailover)),
   "vlan-tagging": load(() => import("./vlan-tagging").then((mod) => mod.VlanTagging)),
   "lb-health-probe": load(() => import("./lb-health-probe").then((mod) => mod.LbHealthProbe)),
+  "private-dns-privatelink": load(() => import("./private-dns-privatelink").then((mod) => mod.PrivateDnsPrivatelink)),
   "bundle-hashing": load(() => import("./bundle-hashing").then((mod) => mod.BundleHashing)),
   "longest-prefix-match": load(() => import("./longest-prefix-match").then((mod) => mod.LongestPrefixMatch)),
   "bgp-inbound-outbound": load(() => import("./bgp-inbound-outbound").then((mod) => mod.BgpInboundOutbound)),
