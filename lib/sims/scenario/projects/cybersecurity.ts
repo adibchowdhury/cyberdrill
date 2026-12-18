@@ -1927,4 +1927,202 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "windows-security-logs",
+    slug: "investigate-failed-logons",
+    ticket: {
+      id: "INC-4029",
+      title: "Investigate Failed Logons",
+      priority: "Normal",
+      from: "Sam Okafor, Service Desk",
+      request:
+        "Overnight there were many failed logons on the file server FS01. Find out which accounts and sources were involved, and whether any logon succeeded.",
+      requirements: [
+        "Use the evidence on this page: Sam's note, the Security log extract and the firewall excerpt.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sam's note",
+        kind: "email",
+        body:
+          "Subject: Lots of failed logons on FS01 overnight\n\nHi,\nThe monitoring dashboard showed a burst of failed logons on the file server FS01 around 02:00 UTC on 2026-12-17. FS01 is reachable from the internet for remote administration. Its Security log is still at the default 20 MB size and the oldest event it holds is from 2026-12-16 21:40 UTC. I have not changed anything on the server. Can you tell me which accounts and sources were involved, and whether anyone got in?\nThanks, Sam",
+      },
+      {
+        id: "events",
+        title: "FS01 Security log extract (times in UTC, fields read from the event XML)",
+        kind: "table",
+        body:
+          "Time | Event ID | Account | Logon type | Source address | Status / Sub status\n2026-12-16 22:05:11 | 4625 | j.patel | 2 | - | 0xC000006D / 0xC000006A\n2026-12-17 01:58:12 | 4625 | admin | 3 | 198.51.100.23 | 0xC000006D / 0xC0000064\n2026-12-17 01:58:14 | 4625 | administrator | 3 | 198.51.100.23 | 0xC000006D / 0xC0000064\n2026-12-17 01:58:16 | 4625 | backup | 3 | 198.51.100.23 | 0xC000006D / 0xC0000064\n2026-12-17 01:58:19 | 4625 | m.rossi | 3 | 198.51.100.23 | 0xC000006D / 0xC000006A\n2026-12-17 01:58:21 | 4625 | t.nguyen | 3 | 198.51.100.23 | 0xC000006D / 0xC000006A\n2026-12-17 01:58:24 | 4625 | a.khan | 3 | 198.51.100.23 | 0xC000006D / 0xC000006A\n2026-12-17 02:30:41 | 4625 | m.rossi | 3 | 198.51.100.23 | 0xC000006D / 0xC000006A\n2026-12-17 02:30:43 | 4625 | t.nguyen | 3 | 198.51.100.23 | 0xC000006D / 0xC000006A\n2026-12-17 02:30:45 | 4625 | a.khan | 3 | 198.51.100.23 | 0xC000006D / 0xC000006A\n2026-12-17 03:12:44 | 4624 | a.khan | 3 | 198.51.100.23 | -\n2026-12-17 03:12:46 | 4624 | a.khan | 10 | 198.51.100.23 | -",
+      },
+      {
+        id: "firewall",
+        title: "Edge firewall excerpt for FS01 (192.168.10.5), times in UTC",
+        kind: "log",
+        body:
+          "2026-12-17 01:58:10 ALLOW SRC=198.51.100.23 DST=192.168.10.5 PROTO=TCP DPT=3389\n2026-12-17 02:30:39 ALLOW SRC=198.51.100.23 DST=192.168.10.5 PROTO=TCP DPT=3389\n2026-12-17 03:12:42 ALLOW SRC=198.51.100.23 DST=192.168.10.5 PROTO=TCP DPT=3389",
+      },
+    ],
+    parts: [
+      {
+        id: "which-log",
+        kind: "single",
+        lesson: 1,
+        prompt: "Sam wants to know who tried to log on. Which log do you open first?",
+        options: [
+          { id: "app", label: "Application, because the file server is an application host" },
+          { id: "sec", label: "Security, because logons and failed logons are audit events" },
+          { id: "sys", label: "System, because it records everything the server does" },
+          { id: "ps", label: "Microsoft-Windows-PowerShell/Operational, because every logon starts PowerShell" },
+        ],
+        answer: "sec",
+        explanation:
+          "Lesson 1: the Security log holds the audit events, including logons. Looking only in Application and concluding \"nothing logged\" is a listed mistake. Say \"Security 4625\", not just \"4625\", because an event ID means something only with its log.",
+      },
+      {
+        id: "event-ids",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each event to what it records.",
+        columns: ["Event", "Meaning"],
+        rows: [
+          { id: "e4624", label: "Security 4624", cells: [{ id: "e4624", column: "Meaning" }] },
+          { id: "e4625", label: "Security 4625", cells: [{ id: "e4625", column: "Meaning" }] },
+          { id: "e4740", label: "Security 4740", cells: [{ id: "e4740", column: "Meaning" }] },
+          { id: "e1102", label: "Security 1102", cells: [{ id: "e1102", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "ok", label: "An account logged on successfully" },
+          { id: "fail", label: "An account failed to log on" },
+          { id: "lock", label: "An account was locked out" },
+          { id: "clear", label: "The Security log was cleared" },
+          { id: "created", label: "A user account was created" },
+        ],
+        answer: { e4624: "ok", e4625: "fail", e4740: "lock", e1102: "clear" },
+        explanation:
+          "Lesson 2: 4624 and 4625 are successful and failed logons, 4740 is a lockout and 1102 means the Security log was cleared, which is rarely routine. 4720 is the event for a created account.",
+      },
+      {
+        id: "substatus",
+        kind: "table",
+        lesson: 2,
+        prompt: "Read the Sub status codes in the extract. What does each one tell you about the account?",
+        columns: ["Sub status", "Meaning"],
+        rows: [
+          { id: "s64", label: "0xC0000064", cells: [{ id: "s64", column: "Meaning" }] },
+          { id: "s6a", label: "0xC000006A", cells: [{ id: "s6a", column: "Meaning" }] },
+          { id: "s234", label: "0xC0000234", cells: [{ id: "s234", column: "Meaning" }] },
+          { id: "s72", label: "0xC0000072", cells: [{ id: "s72", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "nouser", label: "The user name does not exist" },
+          { id: "badpw", label: "The user name exists but the password is wrong" },
+          { id: "locked", label: "The account is locked out" },
+          { id: "disabled", label: "The account is disabled" },
+          { id: "expired", label: "The logon time has expired" },
+        ],
+        answer: { s64: "nouser", s6a: "badpw", s234: "locked", s72: "disabled" },
+        explanation:
+          "Lesson 2: 0xC000006D is the general logon failure and the sub status gives the reason. In the extract, admin, administrator and backup do not exist, while m.rossi, t.nguyen and a.khan exist and had a wrong password.",
+      },
+      {
+        id: "type3",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The firewall shows the attacker connecting to port 3389 (Remote Desktop), yet the failed logons are logon type 3, not 10. What is the most likely reason?",
+        options: [
+          { id: "a", label: "The attacker used a file share, not Remote Desktop" },
+          { id: "b", label: "Network Level Authentication authenticates before the session starts, so failed Remote Desktop attempts are logged as type 3" },
+          { id: "c", label: "Type 3 means the password was sent in clear text" },
+          { id: "d", label: "The log is wrong and should be ignored" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: with Network Level Authentication on, failed Remote Desktop attempts appear as logon type 3 because authentication happens before a session is created. Filtering only on type 10 would miss them. Type 8, not 3, is the clear-text network logon.",
+      },
+      {
+        id: "pattern",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "No single account has more than two failures, yet one source has nine. Which pattern does this match, and how should you count it?",
+        options: [
+          { id: "a", label: "Brute force against one account; count failures per account" },
+          { id: "b", label: "Password spraying, a few attempts across many accounts from one source; count per source as well as per account" },
+          { id: "c", label: "Normal mistyped passwords; ignore it" },
+          { id: "d", label: "An account lockout storm caused by a stale saved password on a phone" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: spraying tries one or a few passwords across many accounts, so counting per account hides it. The same source address across nine failures against six names, in two rounds, is the pattern. A stale phone password would fail one account repeatedly, not several from an internet address.",
+      },
+      {
+        id: "findings",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which findings does the extract support? Choose all that apply.",
+        options: [
+          { id: "source", label: "Nine failures came from one outside address, 198.51.100.23" },
+          { id: "guess", label: "admin, administrator and backup do not exist on this server, so those were guessed names" },
+          { id: "success", label: "a.khan logged on successfully from the same address after the failures" },
+          { id: "patel", label: "j.patel's single failure from the console is the same attack" },
+          { id: "none", label: "No account was affected because the failures were type 3" },
+        ],
+        answer: ["source", "guess", "success"],
+        explanation:
+          "Lessons 2 and 3: the sub status codes show which names do not exist, the source address links the failures, and the 4624 events for a.khan from the same address are the success after failures you most want to catch. j.patel's one failure was at the console (type 2) with no source, which is an ordinary mistyped password.",
+      },
+      {
+        id: "after",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "a.khan's account signed in at 03:12 UTC. To find what the intruder ran next, which records do you check, and what must be on for them to exist?",
+        options: [
+          { id: "a", label: "Security 4688 process creation events and PowerShell 4104 script block events, matched by Logon ID. Command lines and script block logging must have been enabled beforehand" },
+          { id: "b", label: "Security 4688 events, which always include the command line by default" },
+          { id: "c", label: "Nothing can be found, because Windows does not record what runs after a logon" },
+          { id: "d", label: "Security 4625 events, because they list each command typed" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: 4688 records new processes but shows the command line only if that policy is enabled, and 4104 records PowerShell code only if script block logging is on. Both are off or limited by default, so they must be enabled before an incident. The Logon ID from the 4624 ties the later events to that session.",
+      },
+      {
+        id: "method",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which query best finds the failed and successful logons in the 01:00 to 05:00 UTC window on 17 December?",
+        options: [
+          { id: "a", label: "Get-WinEvent -LogName Security | Where-Object Id -eq 4625" },
+          { id: "b", label: "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624,4625; StartTime='2026-12-17T01:00:00'; EndTime='2026-12-17T05:00:00'}" },
+          { id: "c", label: "Clear the Security log, wait, and read what appears" },
+          { id: "d", label: "Open Event Viewer and scroll the whole Security log by eye" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: -FilterHashtable filters on the server side, so it is much faster than reading everything and filtering with Where-Object, and a set time window is part of a repeatable query. Clearing a log you are investigating destroys evidence.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the investigation in the order you would do it, starting before you change anything on FS01.",
+        items: [
+          { id: "note", label: "Write the note: events, accounts, sources, outcome, the exact queries, and what the logs could not show" },
+          { id: "filter", label: "Filter the copy for 4624 and 4625 events and count them per account and per source" },
+          { id: "window", label: "Set the time window in UTC, around the burst reported at about 02:00" },
+          { id: "success", label: "Look for a 4624 from the same source and account, and read its logon type" },
+          { id: "export", label: "Export the Security log to an .evtx evidence copy with wevtutil epl" },
+        ],
+        answer: ["export", "window", "filter", "success", "note"],
+        explanation:
+          "Lesson 5: export an evidence copy first, because the log is at its default 20 MB and a full log overwrites its oldest events. Then set the window in UTC, filter, follow the success and write the note, recording the exact queries so someone else can repeat them.",
+      },
+    ],
+  },
 ];
