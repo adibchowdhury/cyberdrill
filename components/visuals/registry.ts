@@ -107,6 +107,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "driver-store-rollback": load(() => import("./driver-store-rollback").then((mod) => mod.DriverStoreRollback)),
   "absolute-relative-paths": load(() => import("./absolute-relative-paths").then((mod) => mod.AbsoluteRelativePaths)),
   "boot-chain": load(() => import("./boot-chain").then((mod) => mod.BootChain)),
+  "linux-boot-stages": load(() => import("./linux-boot-stages").then((mod) => mod.LinuxBootStages)),
   "install-partitions": load(() => import("./install-partitions").then((mod) => mod.InstallPartitions)),
   "memory-cache-oom": load(() => import("./memory-cache-oom").then((mod) => mod.MemoryCacheOom)),
   "linux-lab-layout": load(() => import("./linux-lab-layout").then((mod) => mod.LinuxLabLayout)),
