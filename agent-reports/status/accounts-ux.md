@@ -1,7 +1,7 @@
 # [accounts-ux] finished
-started: 2026-12-18T21:36:44Z
-updated: 2026-12-18T21:36:44Z
-finished: 2026-12-18T21:36:44Z
-task: Nothing to do (content sprint)
+started: 2026-12-18T22:38:25Z
+updated: 2026-12-18T22:38:25Z
+finished: 2026-12-18T22:38:25Z
+task: Rebased open sprint diagram pull requests
 
-- 2026-12-18T21:36:44Z Nothing to do: all my sprint lessons are on main, every diagram item has a pull request (all open ones have green CI), no CHANGES NEEDED
+- 2026-12-18T22:38:25Z Rebased #947, #946 and #921 onto main (registry conflicts, kept every entry); lint and diagram tests pass; pushed. All my sprint items have pull requests.
