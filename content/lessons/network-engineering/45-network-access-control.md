@@ -225,3 +225,62 @@ Removing `authentication open` later moves the port to closed mode, so make that
 - **Low-impact mode**: limited access before authentication, wider access after.
 - **Failover**: switching to a backup server when the first does not answer.
 - **Rollback**: returning to the previous working configuration.
+
+## Lesson 6: Dynamic VLAN and downloadable ACL assignment
+
+Once a device is authenticated, NAC can decide where it lands. Instead of configuring a fixed VLAN on every access port, the RADIUS server tells the switch which VLAN or ACL to apply for that user or device. The same port can put a laptop in the staff VLAN, a printer in the printer VLAN and an unknown device in a guest VLAN.
+
+### Key ideas
+- **Dynamic VLAN assignment.** The RADIUS Access-Accept message carries attributes that name a VLAN. The three standard ones are `Tunnel-Type = VLAN (13)`, `Tunnel-Medium-Type = 802 (6)` and `Tunnel-Private-Group-ID = <VLAN ID or name>`.
+- **Policy decides the VLAN.** The RADIUS or NAC server chooses the value from your rules, for example directory group, device type or posture result.
+- **The VLAN must exist on the switch.** If the switch does not have the VLAN the server returned, authorization fails or the port falls back to a default, depending on the platform.
+- **Downloadable ACLs (dACLs).** The server can also send an access list that the switch applies to that session, for example a short list that lets a non-compliant device reach only the remediation server. On Cisco switches this uses a vendor-specific attribute, and the switch must be configured to request and accept it.
+- **Named ACLs.** A simpler alternative is for the server to return the name of an ACL that already exists on the switch, using the `Filter-Id` attribute or a vendor attribute. The switch must have that ACL configured.
+- **Other methods.** Some designs use security group tags (SGTs) instead of VLANs and ACLs to apply policy. This lesson covers the VLAN and ACL methods.
+- **Fallback VLANs.** Switches can place a device in a specific VLAN when it fails authentication, or when the RADIUS server is unreachable, so you can decide the outcome in advance.
+- **Address changes.** When a device moves to a different VLAN after authentication, it must get an address for that VLAN. A device that keeps its old address will not work in the new VLAN.
+
+### In practice
+A switch needs to be told to accept authorization from the RADIUS server. A common Cisco IOS sketch (syntax varies between platforms and versions, so check your documentation):
+
+```text
+aaa new-model
+aaa authentication dot1x default group radius
+aaa authorization network default group radius
+!
+vlan 20
+ name STAFF
+vlan 30
+ name PRINTERS
+```
+
+The server's Access-Accept for a staff laptop might carry:
+
+```text
+Tunnel-Type             = VLAN
+Tunnel-Medium-Type      = 802
+Tunnel-Private-Group-ID = 20
+```
+
+To see what a port was given, use:
+
+```text
+show authentication sessions interface GigabitEthernet1/0/5 details
+```
+
+The output shows the authentication method, the user or MAC address, and the VLAN and ACL applied. When a user lands in the wrong VLAN, compare this output with the policy that matched on the RADIUS server.
+
+### Common mistakes
+- Returning a VLAN ID that does not exist on the access switch.
+- Using a VLAN name on the server and a different name on the switch.
+- Forgetting that a client must renew its address after a VLAN change.
+- Writing a dACL that blocks DNS or DHCP, so the device cannot even start to remediate.
+- Making one huge policy instead of a few clear ones, so no one can tell why a device landed where it did.
+- Not testing the fallback behaviour when the RADIUS server is unreachable.
+
+### Key terms
+- **Dynamic VLAN assignment**: the authentication server telling the switch which VLAN to use for a session.
+- **Tunnel-Private-Group-ID**: the RADIUS attribute that carries the VLAN ID or name.
+- **dACL**: an access list sent by the authentication server and applied to a session on the switch.
+- **Filter-Id**: a RADIUS attribute naming an ACL already configured on the switch.
+- **Fallback VLAN**: the VLAN used when authentication fails or the server is unreachable.
