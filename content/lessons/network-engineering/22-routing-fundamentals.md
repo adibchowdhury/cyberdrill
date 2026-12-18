@@ -90,6 +90,8 @@ S        10.2.5.0/24 [1/0] via 10.1.1.3
 
 When more than one route matches a destination, the router always picks the most specific one.
 
+{{visual:longest-prefix-match}}
+
 ### Key ideas
 - A route matches when the destination address falls inside its prefix. The router chooses the matching route with the **longest prefix length** (the largest mask). This rule comes first, before administrative distance or metric.
 - A /32 beats a /24, which beats a /16, which beats the default route 0.0.0.0/0. The default route matches everything but loses to anything more specific.
