@@ -6,6 +6,10 @@ Modern software is mostly other people's code, held together by credentials. A l
 
 A secret is only secret while few people can read it, and code travels further than anyone expects.
 
+In the diagram, a leaked access key is used from an unknown address, each call lands in the audit log, and revoking the key stops the next attempt.
+
+{{visual:leaked-key-audit-trail}}
+
 ### Key ideas
 - A **secret** is a credential that grants access: an API key, database password, private key, access token or signing key. Anyone holding it can act as the owner.
 - Most leaks are mistakes, not break-ins. Common routes are a key **hard-coded** in source and committed, a `.env` or configuration file committed by accident, credentials in a chat message, ticket or wiki page, and secrets printed in build logs.
