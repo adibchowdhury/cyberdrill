@@ -59,7 +59,8 @@ function whereNow(id: AgentId, status: AgentStatus, data: HqData, now: number) {
   if (ready.length) {
     return `${ready.map((pr) => `#${pr.number}`).join(", ")} passed review; Grace or Hannah merges ${ready.length === 1 ? "it" : "them"} soon.`;
   }
-  if (status.state === "retired") return "Retired: it no longer runs. Its work moved to the web engineer.";
+  if (status.state === "retired") return "Retired: it no longer runs. Its work moved to other agents.";
+  if (status.state === "paused") return agentInfo(id).paused ?? "Paused: its schedule is off.";
   const hour = new Date(now).toLocaleString("en-US", { timeZone: HQ_TIME_ZONE, hour: "numeric", hourCycle: "h23" });
   const night = Number(hour) >= 22 || Number(hour) < 6;
   return night
@@ -382,6 +383,7 @@ const STATE_DOT: Record<AgentStatus["state"], string> = {
   waiting: "bg-zinc-400",
   failed: "bg-red-500",
   missed: "bg-amber-500",
+  paused: "bg-zinc-500",
   retired: "bg-zinc-600",
 };
 

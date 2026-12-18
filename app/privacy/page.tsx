@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/journey/page-header";
 import { PRO_PLAN } from "@/lib/pricing";
+import { OPERATOR, SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -38,6 +39,13 @@ export default function PrivacyPage() {
           <li>Card details are handled by our payment provider, Stripe. They never reach CyberDrill&apos;s own servers.</li>
           <li>CyberDrill is not for children under 13, and we do not knowingly collect their information.</li>
         </ul>
+        <p>
+          CyberDrill is run by {OPERATOR.description}, who is responsible for your personal information. For any privacy question or request, email{" "}
+          <a href={supportMailto("Privacy request")} className={link}>
+            {SUPPORT_EMAIL}
+          </a>
+          .
+        </p>
       </Section>
 
       <Section id="collect" title="2. What we collect">
@@ -52,7 +60,7 @@ export default function PrivacyPage() {
             follows you between devices.
           </li>
           <li>
-            <strong>Payment and subscription details</strong> (once {PRO_PLAN.name} opens). Stripe collects your card or other payment details, billing
+            <strong>Payment and subscription details</strong> (if you subscribe to {PRO_PLAN.name}). Stripe collects your card or other payment details, billing
             details and tax information at checkout. We receive from Stripe your plan, the subscription&apos;s status and renewal date, and a customer
             reference. We do not receive or store your full card number.
           </li>
@@ -157,11 +165,15 @@ export default function PrivacyPage() {
             your browser data.
           </li>
           <li>
-            To use any other right, or if you cannot use the Account page, send us a request through the{" "}
+            To use any other right, or if you cannot use the Account page, email{" "}
+            <a href={supportMailto("Privacy request")} className={link}>
+              {SUPPORT_EMAIL}
+            </a>{" "}
+            from the address on your account (see also the{" "}
             <Link href="/contact" className={link}>
               contact page
             </Link>
-            .
+            ).
           </li>
           <li>We do not sell personal information and do not use it for automated decisions with legal effects.</li>
         </ul>
@@ -170,7 +182,11 @@ export default function PrivacyPage() {
       <Section id="children" title="8. Children">
         <p>
           CyberDrill is not directed at children under 13, and you must be at least 13 to create an account. If you believe a child under 13 has given us
-          personal information, tell us and we will delete it.
+          personal information, email{" "}
+          <a href={supportMailto("Child account")} className={link}>
+            {SUPPORT_EMAIL}
+          </a>{" "}
+          and we will delete it.
         </p>
       </Section>
 

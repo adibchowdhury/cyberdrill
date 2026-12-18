@@ -1,7 +1,10 @@
-import { BOOT, CLOCK, baseName, canRead, canWriteDir, children, inodeOf, linkCount, lookup, modeString, normalize, parentOf, readFile, resolve, size } from "./fs";
+import { BOOT, CLOCK, baseName, blockedAt, canRead, canWriteDir, children, inodeOf, linkCount, lookup, modeString, newEntry, normalize, parentOf, permits, readFile, resolve, size, stickyBlocks } from "./fs";
 import { cp, diff, mv, rmdir } from "./files";
 import { cut, grep, sort, tee, uniq, wc } from "./text";
+import { maySudo, readDb, runChage, runGetent, runGpasswd, runGroupadd, runGroupdel, runGroups, runId, runPasswd, runUseradd, runUserdel, runUsermod, unreadable } from "./accounts";
 import { runApropos, runMan, runWhatis } from "./manual";
+import { runApt, runAptCache, runAptMark, runDpkg, runDpkgQuery } from "./packages";
+import { idOf, runChgrp, runChmod, runChown, runGetfacl, runNamei, runStat, runUmask } from "./perms";
 import type { FsNode, MachineState } from "./types";
 
 export type Result = { out: string; err: string; code: number };
@@ -14,15 +17,20 @@ export const KERNEL = "6.8.0-45-generic";
 const KERNEL_VERSION = "#45-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug 30 12:02:04 UTC 2024";
 const SEARCH_DIR = "/usr/bin";
 
-export const BUILTINS = ["cd", "pwd", "echo", "type", "export", "alias", "history", "command", "true", "false", "exit", "unalias", "source", "clear"];
+export const BUILTINS = ["umask", "cd", "pwd", "echo", "type", "export", "alias", "history", "command", "true", "false", "exit", "unalias", "source", "clear"];
 export const PROGRAMS = [
   "ls", "cat", "whoami", "id", "hostname", "hostnamectl", "date", "uname", "uptime", "who", "nproc", "which", "printenv", "env",
   "mkdir", "touch", "head", "tail", "wc", "grep", "egrep", "fgrep", "tr", "bash", "sh", "cp", "rm", "ssh", "man", "whatis", "apropos", "less", "tty", "ln", "mv", "rmdir", "diff", "find", "tree", "realpath", "readlink", "whereis", "nano", "vim", "vi", "view", "sort", "uniq", "cut", "tee",
+  "sudo", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
+  "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
 ];
+/** Administration commands that live in /usr/sbin. */
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel"];
 
 export function findProgram(state: MachineState, name: string) {
-  if (!PROGRAMS.includes(name)) return null;
   const dirs = (state.vars.PATH?.value ?? "").split(":");
+  if (SBIN_PROGRAMS.includes(name)) return dirs.includes("/usr/sbin") ? `/usr/sbin/${name}` : null;
+  if (!PROGRAMS.includes(name)) return null;
   for (const dir of dirs) {
     if (dir === SEARCH_DIR) return `${SEARCH_DIR}/${name}`;
     if (dir === "/bin") return `/bin/${name}`;
@@ -142,15 +150,37 @@ function hostnamectl(state: MachineState): Result {
   return ok(rows.map(([k, v]) => `${k}: ${v}`).join("\n") + "\n");
 }
 
-function id(state: MachineState, args: string[]): Result {
-  const { flags, operands } = parse(args);
-  const bad = badFlag("id", flags, ["u", "g", "G", "n", "un"]);
-  if (bad) return bad;
-  const name = operands[0] ?? state.user;
-  if (name !== state.user && name !== "root") return fail(`id: '${name}': no such user\n`);
-  if (name === "root") return ok("uid=0(root) gid=0(root) groups=0(root)\n");
-  if (flags.has("u")) return ok(flags.has("n") ? `${name}\n` : "1000\n");
-  return ok(`uid=1000(${name}) gid=1000(${name}) groups=1000(${name}),4(adm),27(sudo),100(users)\n`);
+/** sudo [-u USER] COMMAND: runs one command as root (or as USER) for members of the sudo group. The password prompt is not simulated. */
+function sudo(ctx: Ctx, args: string[]): Result {
+  const { state } = ctx;
+  if (!args.length) return fail("usage: sudo [-h | -K | -k | -V]\nusage: sudo COMMAND [ARG ...]\n", 1);
+  let target = "root";
+  let words = args;
+  if (words[0] === "-u" || words[0] === "--user") {
+    if (words.length < 2) return fail("sudo: option requires an argument -- 'u'\nusage: sudo [-h | -K | -k | -V]\n", 1);
+    target = words[1];
+    words = words.slice(2);
+  } else if (words[0].startsWith("--user=")) {
+    target = words[0].slice("--user=".length);
+    words = words.slice(1);
+  } else if (words[0].startsWith("-")) return fail(`sudo: unsupported option '${words[0]}' in this simulator\n`, 1);
+  if (!maySudo(state)) return fail(`${state.user} is not in the sudoers file.\n`, 1);
+  const account = readDb(state).passwd.find((u) => u.name === target);
+  if (!account) return fail(`sudo: unknown user ${target}\nsudo: error initializing audit plugin sudoers_audit\n`, 1);
+  if (!words.length) return fail("usage: sudo [-h | -K | -k | -V]\nusage: sudo COMMAND [ARG ...]\n", 1);
+  const [cmd, ...rest] = words;
+  if (!findProgram(state, cmd) && !["echo", "pwd", "true", "false"].includes(cmd)) return fail(`sudo: ${cmd}: command not found\n`, 1);
+  const quote = (word: string) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`);
+  const before = state.user;
+  const home = state.vars.HOME;
+  state.user = target;
+  state.vars.HOME = { value: account.home, exported: home?.exported ?? true };
+  try {
+    return ctx.runChild(state, [cmd, ...rest].map(quote).join(" "));
+  } finally {
+    state.user = before;
+    if (home) state.vars.HOME = home;
+  }
 }
 
 function humanSize(bytes: number) {
@@ -166,7 +196,7 @@ function humanSize(bytes: number) {
   return `${rounded >= 10 ? Math.ceil(value) : rounded.toFixed(1)}${units[unit]}`;
 }
 
-type LsOptions = { long: boolean; classify: boolean; human: boolean; inode: boolean };
+type LsOptions = { long: boolean; classify: boolean; human: boolean; inode: boolean; numeric: boolean };
 
 function lsLine(state: MachineState, path: string, node: FsNode, name: string, opts: LsOptions) {
   let label = name;
@@ -183,17 +213,20 @@ function lsLine(state: MachineState, path: string, node: FsNode, name: string, o
   const arrow = node.type === "link" ? ` -> ${node.target}` : "";
   const bytes = size(node);
   const shown = opts.human ? humanSize(bytes) : String(bytes);
-  return `${prefix}${modeString(node)} ${linkCount(state, path, node)} ${node.owner.padEnd(7)} ${node.group.padEnd(7)} ${pad(shown, 5)} ${when} ${label}${arrow}`;
+  const owner = opts.numeric ? String(idOf(state, "user", node.owner)) : node.owner;
+  const group = opts.numeric ? String(idOf(state, "group", node.group)) : node.group;
+  return `${prefix}${modeString(node)} ${linkCount(state, path, node)} ${owner.padEnd(7)} ${group.padEnd(7)} ${pad(shown, 5)} ${when} ${label}${arrow}`;
 }
 
 function ls(state: MachineState, args: string[], piped = false): Result {
   const { flags, operands } = parse(args);
-  const bad = badFlag("ls", flags, ["l", "a", "all", "F", "C", "1", "h", "human-readable", "color", "d", "A", "R", "recursive", "i", "inode", "t"]);
+  const bad = badFlag("ls", flags, ["l", "a", "all", "F", "C", "1", "h", "human-readable", "color", "d", "A", "R", "recursive", "i", "inode", "t", "n", "numeric-uid-gid"]);
   if (bad) return bad;
-  const long = flags.has("l");
+  const numeric = flags.has("n") || flags.has("numeric-uid-gid");
+  const long = flags.has("l") || numeric;
   const dots = flags.has("a") || flags.has("all");
   const all = dots || flags.has("A");
-  const opts: LsOptions = { long, classify: flags.has("F"), human: flags.has("h") || flags.has("human-readable"), inode: flags.has("i") || flags.has("inode") };
+  const opts: LsOptions = { long, classify: flags.has("F"), human: flags.has("h") || flags.has("human-readable"), inode: flags.has("i") || flags.has("inode"), numeric };
   const recursive = flags.has("R") || flags.has("recursive");
   const oneLine = long || flags.has("1") || piped;
   // ls sorts its operands too, in the same order it sorts names.
@@ -211,11 +244,18 @@ function ls(state: MachineState, args: string[], piped = false): Result {
     if (header) out += `${display}:\n`;
     const names = children(state, dirPath).map((p) => ({ path: p, name: baseName(p) }));
     const shown = names.filter((entry) => all || !entry.name.startsWith("."));
-    const rows = shown.map((entry) => lsLine(state, entry.path, state.nodes[entry.path], entry.name, opts));
+    // Without execute permission on the directory, ls can list the names but cannot read each entry's details.
+    const noDetails = long && !permits(state, dirNode, 1);
+    const rows = shown.map((entry) => {
+      if (!noDetails) return lsLine(state, entry.path, state.nodes[entry.path], entry.name, opts);
+      err += `ls: cannot access '${display === "/" ? "" : display}/${entry.name}': Permission denied\n`;
+      code = 2;
+      return `-????????? ? ?       ?           ? ?            ? ${entry.name}`;
+    });
     if (dots) {
       rows.unshift(...[".", ".."].map((n) => lsLine(state, dirPath, dirNode, n, opts)));
     }
-    if (long) out += `total ${Math.max(0, Math.ceil(rows.length * 4))}\n`;
+    if (long) out += `total ${noDetails ? 0 : Math.max(0, Math.ceil(rows.length * 4))}\n`;
     out += rows.length ? (oneLine ? rows.join("\n") : rows.join("  ")) + "\n" : "";
     if (recursive) {
       for (const entry of shown) {
@@ -234,6 +274,11 @@ function ls(state: MachineState, args: string[], piped = false): Result {
     const path = resolve(state, target);
     const raw = state.nodes[path];
     const found = lookup(state, path);
+    if (blockedAt(state, path)) {
+      err += `ls: cannot access '${target}': Permission denied\n`;
+      code = 2;
+      continue;
+    }
     if (!raw || !found) {
       err += `ls: cannot access '${target}': No such file or directory\n`;
       code = 2;
@@ -264,11 +309,17 @@ function cat(state: MachineState, args: string[], stdin: string | null): Result 
   let code = 0;
   for (const name of operands) {
     const found = lookup(state, resolve(state, name));
-    if (!found) {
+    if (blockedAt(state, resolve(state, name))) {
+      err += `cat: ${name}: Permission denied\n`;
+      code = 1;
+    } else if (!found) {
       err += `cat: ${name}: No such file or directory\n`;
       code = 1;
     } else if (found.node.type === "dir") {
       err += `cat: ${name}: Is a directory\n`;
+      code = 1;
+    } else if (found.node.type === "file" && unreadable(state, found.path)) {
+      err += `cat: ${name}: Permission denied\n`;
       code = 1;
     } else if (found.node.type === "file") out += found.node.content;
   }
@@ -315,7 +366,15 @@ function make(state: MachineState, cmd: "mkdir" | "touch", args: string[]): Resu
     const existing = state.nodes[path];
     const now = CLOCK.toISOString();
     if (cmd === "touch") {
+      if (blockedAt(state, path)) {
+        err += `touch: cannot touch '${name}': Permission denied\n`;
+        continue;
+      }
       if (existing) {
+        if (existing.type === "file" && !permits(state, existing, 2) && state.user !== existing.owner) {
+          err += `touch: cannot touch '${name}': Permission denied\n`;
+          continue;
+        }
         if (existing.type === "file") existing.mtime = now;
         continue;
       }
@@ -327,7 +386,10 @@ function make(state: MachineState, cmd: "mkdir" | "touch", args: string[]): Resu
         err += `touch: cannot touch '${name}': Permission denied\n`;
         continue;
       }
-      state.nodes[path] = { type: "file", owner: state.user, group: state.user, mode: 0o644, mtime: now, content: "" };
+      {
+        const entry = newEntry(state, state.nodes[parentOf(path)], "other");
+        state.nodes[path] = { type: "file", owner: entry.owner, group: entry.group, mode: 0o644, mtime: now, content: "" };
+      }
       continue;
     }
     if (existing && !flags.has("p")) {
@@ -344,7 +406,7 @@ function make(state: MachineState, cmd: "mkdir" | "touch", args: string[]): Resu
       err += `mkdir: cannot create directory '${name}': No such file or directory\n`;
       continue;
     }
-    if (!canWriteDir(state, state.nodes[parentOf(chain[0])] ?? state.nodes["/"])) {
+    if (blockedAt(state, path) || !canWriteDir(state, state.nodes[parentOf(chain[0])] ?? state.nodes["/"])) {
       err += `mkdir: cannot create directory '${name}': Permission denied\n`;
       continue;
     }
@@ -355,7 +417,8 @@ function make(state: MachineState, cmd: "mkdir" | "touch", args: string[]): Resu
       shown = shown.includes("/") ? shown.slice(0, shown.lastIndexOf("/")) : shown;
     }
     chain.forEach((dir, index) => {
-      state.nodes[dir] = { type: "dir", owner: state.user, group: state.user, mode: 0o755, mtime: now };
+      const entry = newEntry(state, state.nodes[parentOf(dir)], "dir");
+      state.nodes[dir] = { type: "dir", owner: entry.owner, group: entry.group, mode: 0o755 | entry.extra, mtime: now };
       if (flags.has("v") || flags.has("verbose")) out += `mkdir: created directory '${shownNames[index]}'\n`;
     });
   }
@@ -371,9 +434,9 @@ export function writeFile(state: MachineState, name: string, text: string, appen
   if (!found && state.nodes[parentOf(path)]?.type !== "dir") return `bash: ${name}: No such file or directory\n`;
   const target = found?.path ?? path;
   const node = state.nodes[target];
+  if (blockedAt(state, target)) return `bash: ${name}: Permission denied\n`;
   if (node && node.type === "file") {
-    const mine = node.owner === state.user ? node.mode & 0o200 : node.mode & 0o002;
-    if (!mine) return `bash: ${name}: Permission denied\n`;
+    if (!permits(state, node, 2)) return `bash: ${name}: Permission denied\n`;
     node.content = append ? node.content + text : text;
     node.mtime = CLOCK.toISOString();
     // Hard links are names for one file: every name sees the new data.
@@ -387,9 +450,9 @@ export function writeFile(state: MachineState, name: string, text: string, appen
     }
   } else {
     const dir = state.nodes[parentOf(target)];
-    const allowed = dir && (dir.owner === state.user ? dir.mode & 0o200 : dir.mode & 0o002);
-    if (!allowed) return `bash: ${name}: Permission denied\n`;
-    state.nodes[target] = { type: "file", owner: state.user, group: state.user, mode: 0o644, mtime: CLOCK.toISOString(), content: text };
+    if (!dir || !canWriteDir(state, dir)) return `bash: ${name}: Permission denied\n`;
+    const entry = newEntry(state, dir, "other");
+    state.nodes[target] = { type: "file", owner: entry.owner, group: entry.group, mode: 0o644, mtime: CLOCK.toISOString(), content: text };
   }
   return null;
 }
@@ -446,7 +509,7 @@ function ln(state: MachineState, args: string[]): Result {
       delete state.nodes[linkPath];
     }
     if (symbolic) {
-      state.nodes[linkPath] = { type: "link", owner: state.user, group: state.user, mode: 0o777, mtime: CLOCK.toISOString(), target: source };
+      state.nodes[linkPath] = { type: "link", owner: newEntry(state, parent, "other").owner, group: newEntry(state, parent, "other").group, mode: 0o777, mtime: CLOCK.toISOString(), target: source };
       continue;
     }
     const sourcePath = resolve(state, source);
@@ -503,8 +566,12 @@ function rm(state: MachineState, args: string[]): Result {
       continue;
     }
     const parent = state.nodes[parentOf(path)];
-    if (path === "/" || (parent && !canWriteDir(state, parent))) {
+    if (path === "/" || blockedAt(state, path) || (parent && !canWriteDir(state, parent))) {
       err += `rm: cannot remove '${name}': Permission denied\n`;
+      continue;
+    }
+    if (stickyBlocks(state, parent, node)) {
+      err += `rm: cannot remove '${name}': Operation not permitted\n`;
       continue;
     }
     if (flags.has("i") && !force) {
@@ -583,7 +650,14 @@ function globToRegExp(pattern: string, insensitive: boolean) {
 }
 
 /** Runs `find` against the machine. Exported so project checks can replay what the learner searched for. */
+/** find without -exec, for project checks that replay a command. */
 export function runFind(state: MachineState, args: string[]): Result {
+  return findWith({ state, stdin: null, runChild: () => fail("find: -exec is not available here\n") }, args);
+}
+
+function findWith(ctx: Ctx, args: string[]): Result {
+  const { state } = ctx;
+  const execs: { words: string[]; batch: boolean }[] = [];
   const starts: string[] = [];
   let index = 0;
   while (index < args.length && !args[index].startsWith("-") && args[index] !== "!" && args[index] !== "(") starts.push(args[index++]);
@@ -592,10 +666,36 @@ export function runFind(state: MachineState, args: string[]): Result {
   let maxDepth = Number.POSITIVE_INFINITY;
   let minDepth = 0;
   const needs = (name: string): string | null => (args[index + 1] === undefined ? `find: missing argument to \`${name}'\n` : null);
+  let negate = false;
   while (index < args.length) {
     const arg = args[index];
     const missing = needs(arg);
+    const testsBefore = tests.length;
     switch (arg) {
+      case "!":
+      case "-not":
+        negate = !negate;
+        index += 1;
+        continue;
+      case "-group": {
+        if (missing) return fail(missing);
+        const group = args[index + 1];
+        tests.push((_path, node) => node.group === group);
+        index += 2;
+        break;
+      }
+      case "-perm": {
+        if (missing) return fail(missing);
+        const match = /^([-/]?)([0-7]{1,4})$/.exec(args[index + 1]);
+        if (!match) return fail(`find: Invalid mode '${args[index + 1]}'\n`);
+        const wanted = Number.parseInt(match[2], 8);
+        tests.push((_path, node) => {
+          const mode = node.mode & 0o7777;
+          return match[1] === "-" ? (mode & wanted) === wanted : match[1] === "/" ? (mode & wanted) !== 0 : mode === wanted;
+        });
+        index += 2;
+        break;
+      }
       case "-name":
       case "-iname": {
         if (missing) return fail(missing);
@@ -669,20 +769,38 @@ export function runFind(state: MachineState, args: string[]): Result {
       case "-print":
         index += 1;
         break;
-      case "-exec":
+      case "-exec": {
+        const words: string[] = [];
+        let at = index + 1;
+        while (at < args.length && args[at] !== ";" && !(args[at] === "+" && words[words.length - 1] === "{}")) words.push(args[at++]);
+        if (at >= args.length) return fail("find: missing argument to `-exec'\n");
+        if (!words.length) return fail("find: missing argument to `-exec'\n");
+        execs.push({ words, batch: args[at] === "+" });
+        index = at + 1;
+        break;
+      }
       case "-delete":
       case "-ok":
         return fail(`find: the ${arg} action is not available in this simulator\n`);
       default:
         return fail(arg.startsWith("-") ? `find: unknown predicate \`${arg}'\n` : `find: paths must precede expression: \`${arg}'\n`);
     }
+    if (negate && tests.length > testsBefore) {
+      const last = tests.pop()!;
+      tests.push((path, node, depth) => !last(path, node, depth));
+      negate = false;
+    }
   }
   let out = "";
   let err = "";
+  const matched: string[] = [];
   const walk = (display: string, path: string, depth: number) => {
     const node = state.nodes[path];
     if (!node) return;
-    if (depth >= minDepth && tests.every((test) => test(path, node, depth))) out += `${display}\n`;
+    if (depth >= minDepth && tests.every((test) => test(path, node, depth))) {
+      if (execs.length) matched.push(display);
+      else out += `${display}\n`;
+    }
     if (node.type !== "dir" || depth >= maxDepth) return;
     if (!canRead(state, node)) {
       err += `find: ‘${display}’: Permission denied\n`;
@@ -695,7 +813,19 @@ export function runFind(state: MachineState, args: string[]): Result {
     if (!state.nodes[path]) err += `find: ‘${start}’: No such file or directory\n`;
     else walk(start, path, 0);
   }
-  return { out, err, code: err ? 1 : 0 };
+  let code = err ? 1 : 0;
+  const quote = (word: string) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`);
+  for (const exec of execs) {
+    const runs = exec.batch ? (matched.length ? [matched] : []) : matched.map((one) => [one]);
+    for (const names of runs) {
+      const words = exec.words.flatMap((word) => (word === "{}" ? names : [word]));
+      const result = ctx.runChild(state, words.map(quote).join(" "));
+      out += result.out;
+      err += result.err;
+      if (result.code !== 0 && exec.batch) code = 1;
+    }
+  }
+  return { out, err, code };
 }
 
 function tree(state: MachineState, args: string[]): Result {
@@ -753,7 +883,54 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "whoami":
       return ok(`${state.user}\n`);
     case "id":
-      return id(state, args);
+      return runId(state, args);
+    case "groups":
+      return runGroups(state, args);
+    case "getent":
+      return runGetent(state, args);
+    case "useradd":
+      return runUseradd(state, args);
+    case "usermod":
+      return runUsermod(state, args);
+    case "userdel":
+      return runUserdel(state, args);
+    case "groupadd":
+      return runGroupadd(state, args);
+    case "groupdel":
+      return runGroupdel(state, args);
+    case "gpasswd":
+      return runGpasswd(state, args);
+    case "passwd":
+      return runPasswd(state, args);
+    case "chage":
+      return runChage(state, args);
+    case "chmod":
+      return runChmod(state, args);
+    case "chown":
+      return runChown(state, args);
+    case "chgrp":
+      return runChgrp(state, args);
+    case "stat":
+      return runStat(state, args);
+    case "namei":
+      return runNamei(state, args);
+    case "getfacl":
+      return runGetfacl(state, args);
+    case "umask":
+      return runUmask(args);
+    case "sudo":
+      return sudo(ctx, args);
+    case "apt":
+    case "apt-get":
+      return runApt(state, args, name);
+    case "apt-cache":
+      return runAptCache(state, args);
+    case "apt-mark":
+      return runAptMark(state, args);
+    case "dpkg":
+      return runDpkg(state, args);
+    case "dpkg-query":
+      return runDpkgQuery(state, args);
     case "hostname":
       return ok(`${state.hostname}\n`);
     case "hostnamectl":
@@ -811,7 +988,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
     case "rm":
       return rm(state, args);
     case "find":
-      return runFind(state, args);
+      return findWith(ctx, args);
     case "tree":
       return tree(state, args);
     case "realpath":
@@ -836,8 +1013,10 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       const target = args[0] ?? "~";
       const path = target === "-" ? state.vars.OLDPWD?.value ?? state.cwd : resolve(state, target);
       const found = lookup(state, path);
+      if (blockedAt(state, path)) return fail(`bash: cd: ${target}: Permission denied\n`);
       if (!found) return fail(`bash: cd: ${target}: No such file or directory\n`);
       if (found.node.type !== "dir") return fail(`bash: cd: ${target}: Not a directory\n`);
+      if (!permits(state, found.node, 1)) return fail(`bash: cd: ${target}: Permission denied\n`);
       state.vars.OLDPWD = { value: state.cwd, exported: true };
       // Like bash, keep the path the learner used (a symbolic link's name) as the working directory.
       const logical = target === "-" ? path : normalize(target.startsWith("/") ? target : target === "~" || target.startsWith("~/") ? path : `${state.cwd}/${target}`);

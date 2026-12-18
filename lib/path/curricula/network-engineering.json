@@ -147,6 +147,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Duplex, speed and autonegotiation"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "MTU, jumbo frames and baby giants"
               }
             ]
           }
@@ -385,6 +390,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Common ports every engineer knows"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "TCP in depth: windows, MSS, SACK and slow start"
               }
             ]
           }
@@ -510,7 +520,7 @@
             "slug": "publish-an-internal-server-safely",
             "title": "Publish an Internal Server Safely",
             "scenario": "A web server must be reachable from the internet while everything else stays private. Configure the address translation.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -556,7 +566,7 @@
             "slug": "set-up-central-logging-and-time",
             "title": "Set Up Central Logging and Time",
             "scenario": "Device logs have wrong timestamps and live only on each device. Centralize logging and fix the time.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -582,6 +592,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Build a management network"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "PTP and time accuracy"
               }
             ]
           }
@@ -603,7 +618,7 @@
             "slug": "diagnose-a-website-that-will-not-load",
             "title": "Diagnose a Website That Will Not Load",
             "scenario": "Users can reach the server but the website fails. Work through the protocols to find the cause.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -650,7 +665,7 @@
             "slug": "take-over-an-undocumented-router",
             "title": "Take Over an Undocumented Router",
             "scenario": "You inherited a router nobody documented. Get access, read its configuration, back it up and document it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -732,6 +747,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Save and verify the configuration"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Switch stacking and chassis redundancy"
               }
             ]
           }
@@ -920,6 +940,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "PortFast, BPDU Guard and root protection"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "MST and multi-vendor spanning tree"
               }
             ]
           }
@@ -966,6 +991,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Troubleshoot bundle mismatches"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Multi-chassis link aggregation"
               }
             ]
           }
@@ -1013,6 +1043,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Secure unused ports"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "IPv6 first-hop security"
               }
             ]
           }
@@ -1068,6 +1103,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Directly connected and local routes"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "ECMP and CEF"
               }
             ]
           }
@@ -1114,6 +1154,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Troubleshoot static routing"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Static routes with IP SLA tracking"
               }
             ]
           }
@@ -1212,6 +1257,11 @@
                 "number": 6,
                 "slug": "lesson-6",
                 "title": "Troubleshoot OSPF neighbors"
+              },
+              {
+                "number": 7,
+                "slug": "lesson-7",
+                "title": "OSPF network types and MTU mismatch"
               }
             ]
           }
@@ -1265,6 +1315,52 @@
         },
         {
           "number": 27,
+          "title": "EIGRP and IS-IS Awareness",
+          "slug": "eigrp-and-is-is-awareness",
+          "topics": [
+            "EIGRP DUAL",
+            "EIGRP stub and summarization",
+            "IS-IS levels",
+            "IS-IS in SP and fabrics"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "read-an-inherited-eigrp-network",
+            "title": "Take Over an Inherited EIGRP Network",
+            "scenario": "A newly acquired site runs EIGRP and nobody has documentation. Map the topology, find the successors and plan the move to OSPF.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "EIGRP DUAL, successors and feasibility"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "EIGRP stub and summarization"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "IS-IS levels, NETs and TLVs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Where IS-IS shows up"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Migrating off EIGRP"
+              }
+            ]
+          }
+        },
+        {
+          "number": 28,
           "title": "BGP Fundamentals",
           "slug": "bgp-fundamentals",
           "topics": [
@@ -1311,12 +1407,69 @@
                 "number": 6,
                 "slug": "lesson-6",
                 "title": "Troubleshoot BGP sessions"
+              },
+              {
+                "number": 7,
+                "slug": "lesson-7",
+                "title": "BGP best-path selection step by step"
+              },
+              {
+                "number": 8,
+                "slug": "lesson-8",
+                "title": "Filter what you advertise"
               }
             ]
           }
         },
         {
-          "number": 28,
+          "number": 29,
+          "title": "Advanced BGP: Policy and Scale",
+          "slug": "advanced-bgp-policy-and-scale",
+          "topics": [
+            "route reflectors",
+            "communities",
+            "multihoming",
+            "prefix hygiene",
+            "BGP convergence"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "stop-leaking-customer-routes-to-the-transit-provider",
+            "title": "We Are Leaking Customer Routes to Our Transit Provider",
+            "scenario": "The transit provider has complained that the company is advertising customer prefixes it does not own. Write prefix lists and route maps so only the company's own aggregates go out.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Route reflectors and confederations"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Communities, large communities and provider policy"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Multihoming designs and provider-independent space"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Prefix hygiene with max-prefix, bogon filters and RPKI"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "BGP convergence with BFD, timers and graceful restart"
+              }
+            ]
+          }
+        },
+        {
+          "number": 30,
           "title": "Route Control and Redistribution",
           "slug": "route-control-and-redistribution",
           "topics": [
@@ -1357,12 +1510,63 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Avoid redistribution loops"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Policy-based routing"
               }
             ]
           }
         },
         {
-          "number": 29,
+          "number": 31,
+          "title": "VRFs and Path Isolation",
+          "slug": "vrfs-and-path-isolation",
+          "topics": [
+            "VRF-lite",
+            "route leaking",
+            "management VRF",
+            "VRF-aware services"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "connect-an-acquired-company-with-overlapping-addresses",
+            "title": "Acquired Company Overlaps Our 10.20.0.0/16",
+            "scenario": "An acquired company uses the same 10.20.0.0/16 range as headquarters. Use VRFs and NAT to connect the two networks until one can be renumbered.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "VRF-lite and per-VRF routing tables"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Route leaking between VRFs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Management VRF"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "VRF-aware services such as DHCP relay, NTP and syslog"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot a ping that uses the wrong table"
+              }
+            ]
+          }
+        },
+        {
+          "number": 32,
           "title": "First Hop Redundancy",
           "slug": "first-hop-redundancy",
           "topics": [
@@ -1408,7 +1612,7 @@
           }
         },
         {
-          "number": 30,
+          "number": 33,
           "title": "IPv6 Routing",
           "slug": "ipv6-routing",
           "topics": [
@@ -1448,6 +1652,58 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Troubleshoot IPv6 routing"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "MP-BGP for IPv6 and the IPv6 internet edge"
+              }
+            ]
+          }
+        },
+        {
+          "number": 34,
+          "title": "IP Multicast",
+          "slug": "ip-multicast",
+          "topics": [
+            "IGMP",
+            "PIM sparse mode",
+            "rendezvous points",
+            "SSM",
+            "multicast troubleshooting"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-multicast-video-that-works-on-floor-2-only",
+            "title": "Multicast Video Works on Floor 2 Only",
+            "scenario": "Camera feeds play on floor 2 but not on floor 3. IGMP snooping has no querier on one VLAN, so find and fix it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "IGMP and IGMP snooping"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "PIM sparse mode and the RP"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Source-specific multicast"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Multicast in VXLAN and wireless"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Troubleshoot video that works on one floor only"
               }
             ]
           }
@@ -1462,7 +1718,7 @@
       "icon": "Wifi",
       "modules": [
         {
-          "number": 31,
+          "number": 35,
           "title": "Wireless Fundamentals",
           "slug": "wireless-fundamentals",
           "topics": [
@@ -1504,12 +1760,17 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Signal strength, noise and SNR"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Wi-Fi 6E and Wi-Fi 7"
               }
             ]
           }
         },
         {
-          "number": 32,
+          "number": 36,
           "title": "WLAN Architecture",
           "slug": "wlan-architecture",
           "topics": [
@@ -1556,7 +1817,7 @@
           }
         },
         {
-          "number": 33,
+          "number": 37,
           "title": "Wireless Security",
           "slug": "wireless-security",
           "topics": [
@@ -1603,7 +1864,7 @@
           }
         },
         {
-          "number": 34,
+          "number": 38,
           "title": "Site Surveys and Planning",
           "slug": "site-surveys-and-planning",
           "topics": [
@@ -1650,7 +1911,7 @@
           }
         },
         {
-          "number": 35,
+          "number": 39,
           "title": "Wireless Troubleshooting",
           "slug": "wireless-troubleshooting",
           "topics": [
@@ -1691,6 +1952,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Measure wireless performance"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Read a wireless packet capture"
               }
             ]
           }
@@ -1705,7 +1971,7 @@
       "icon": "ShieldCheck",
       "modules": [
         {
-          "number": 36,
+          "number": 40,
           "title": "Network Security Fundamentals",
           "slug": "network-security-fundamentals",
           "topics": [
@@ -1751,7 +2017,7 @@
           }
         },
         {
-          "number": 37,
+          "number": 41,
           "title": "Access Control Lists",
           "slug": "access-control-lists",
           "topics": [
@@ -1797,7 +2063,7 @@
           }
         },
         {
-          "number": 38,
+          "number": 42,
           "title": "Firewalls",
           "slug": "firewalls",
           "topics": [
@@ -1844,12 +2110,22 @@
                 "number": 6,
                 "slug": "lesson-6",
                 "title": "Review and clean up a rule base"
+              },
+              {
+                "number": 7,
+                "slug": "lesson-7",
+                "title": "Firewall high availability"
+              },
+              {
+                "number": 8,
+                "slug": "lesson-8",
+                "title": "App-ID, user-ID and TLS decryption"
               }
             ]
           }
         },
         {
-          "number": 39,
+          "number": 43,
           "title": "VPNs",
           "slug": "vpns",
           "topics": [
@@ -1890,12 +2166,64 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Troubleshoot VPN tunnels"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "IKEv2 negotiation step by step"
               }
             ]
           }
         },
         {
-          "number": 40,
+          "number": 44,
+          "title": "DMVPN and Overlay VPN Designs",
+          "slug": "dmvpn-and-overlay-vpn-designs",
+          "topics": [
+            "GRE",
+            "DMVPN phases",
+            "route-based VPN",
+            "BGP over IPsec",
+            "tunnel MTU"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-branches-that-cannot-reach-each-other-over-dmvpn",
+            "title": "Spoke-to-Spoke Traffic Hairpins Through the Hub",
+            "scenario": "Two branches talk to each other through the hub instead of directly, and large transfers stall. Fix the DMVPN phase and the tunnel MTU.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "GRE and GRE over IPsec"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "DMVPN phases"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Route-based vs policy-based VPN"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Routing over tunnels with BGP over IPsec"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "MTU, MSS and tunnel troubleshooting"
+              }
+            ]
+          }
+        },
+        {
+          "number": 45,
           "title": "Network Access Control",
           "slug": "network-access-control",
           "topics": [
@@ -1937,12 +2265,17 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Roll out NAC without outages"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Dynamic VLAN and downloadable ACL assignment"
               }
             ]
           }
         },
         {
-          "number": 41,
+          "number": 46,
           "title": "Segmentation and Zero Trust",
           "slug": "segmentation-and-zero-trust",
           "topics": [
@@ -1988,7 +2321,54 @@
           }
         },
         {
-          "number": 42,
+          "number": 47,
+          "title": "Network Security Architecture: SASE and Remote Access",
+          "slug": "network-security-architecture-sase-and-remote-access",
+          "topics": [
+            "ZTNA",
+            "secure web gateway",
+            "SASE and SSE",
+            "DNS security",
+            "VPN migration"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "migrate-remote-users-from-vpn-to-ztna",
+            "title": "Move the Remote Workforce Off the Legacy VPN",
+            "scenario": "The VPN concentrator is at end of life. Plan a phased move of remote users to a ZTNA service without locking anyone out.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "ZTNA vs VPN"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Secure web gateway and CASB"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "SASE and SSE architectures"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "DNS security and egress control"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Migrating a VPN user base"
+              }
+            ]
+          }
+        },
+        {
+          "number": 48,
           "title": "Intrusion Detection and Prevention",
           "slug": "intrusion-detection-and-prevention",
           "topics": [
@@ -2034,7 +2414,7 @@
           }
         },
         {
-          "number": 43,
+          "number": 49,
           "title": "Secure Network Device Management",
           "slug": "secure-network-device-management",
           "topics": [
@@ -2075,12 +2455,17 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Configuration auditing"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Config compliance and golden configs"
               }
             ]
           }
         },
         {
-          "number": 44,
+          "number": 50,
           "title": "Network Attacks and Mitigation",
           "slug": "network-attacks-and-mitigation",
           "topics": [
@@ -2122,6 +2507,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Detection and mitigation"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "BGP hijacks and route leaks"
               }
             ]
           }
@@ -2136,7 +2526,7 @@
       "icon": "Cloud",
       "modules": [
         {
-          "number": 45,
+          "number": 51,
           "title": "WAN Technologies",
           "slug": "wan-technologies",
           "topics": [
@@ -2183,7 +2573,54 @@
           }
         },
         {
-          "number": 46,
+          "number": 52,
+          "title": "MPLS and Provider Networks",
+          "slug": "mpls-and-provider-networks",
+          "topics": [
+            "MPLS labels",
+            "L3VPN",
+            "CE-PE routing",
+            "carrier Ethernet",
+            "provider SLAs"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "troubleshoot-a-carrier-mpls-circuit",
+            "title": "Branch Circuit Is Up but Routes Never Arrive From the Provider",
+            "scenario": "A new MPLS branch circuit shows up, but the branch prefixes never appear at headquarters. Work out what the provider hands off and fix the CE side routing.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Labels, LDP and the forwarding plane"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "MPLS L3VPN with RD, RT and VPNv4"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "CE-PE routing and what the provider sees"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "L2VPN and carrier Ethernet"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Read a provider handoff and SLA"
+              }
+            ]
+          }
+        },
+        {
+          "number": 53,
           "title": "SD-WAN",
           "slug": "sd-wan",
           "topics": [
@@ -2224,12 +2661,17 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Migrate to SD-WAN"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "SD-WAN troubleshooting"
               }
             ]
           }
         },
         {
-          "number": 47,
+          "number": 54,
           "title": "Quality of Service",
           "slug": "quality-of-service",
           "topics": [
@@ -2271,12 +2713,17 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Design an end-to-end QoS policy"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "QoS in the WAN and with providers"
               }
             ]
           }
         },
         {
-          "number": 48,
+          "number": 55,
           "title": "Voice and Video Networks",
           "slug": "voice-and-video-networks",
           "topics": [
@@ -2324,7 +2771,7 @@
           }
         },
         {
-          "number": 49,
+          "number": 56,
           "title": "Data Center Networking",
           "slug": "data-center-networking",
           "topics": [
@@ -2370,7 +2817,7 @@
           }
         },
         {
-          "number": 50,
+          "number": 57,
           "title": "Load Balancing",
           "slug": "load-balancing",
           "topics": [
@@ -2411,12 +2858,17 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "High availability for load balancers"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Global server load balancing and anycast"
               }
             ]
           }
         },
         {
-          "number": 51,
+          "number": 58,
           "title": "Network Virtualization",
           "slug": "network-virtualization",
           "topics": [
@@ -2462,7 +2914,100 @@
           }
         },
         {
-          "number": 52,
+          "number": 59,
+          "title": "VXLAN EVPN Fabrics",
+          "slug": "vxlan-evpn-fabrics",
+          "topics": [
+            "underlay design",
+            "EVPN route types",
+            "anycast gateway",
+            "symmetric IRB",
+            "multihoming and border leafs"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "fix-hosts-that-cannot-reach-each-other-across-racks",
+            "title": "Hosts in Rack 4 Can't Reach Hosts in Rack 9 on the Same VLAN",
+            "scenario": "One leaf is missing a VNI-to-VLAN mapping, so the type-2 routes never arrive. Find the missing mapping and restore reachability.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Underlay design with eBGP or OSPF, ECMP and MTU"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "EVPN route types 2, 3 and 5"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Distributed anycast gateway"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Symmetric IRB and L3VNIs"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Multihoming with ESI and border leafs"
+              }
+            ]
+          }
+        },
+        {
+          "number": 60,
+          "title": "Data Center Interconnect and Resiliency",
+          "slug": "data-center-interconnect-and-resiliency",
+          "topics": [
+            "active/active sites",
+            "DCI options",
+            "stretched L2",
+            "DR failover"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "test-the-disaster-recovery-network-failover",
+            "title": "Prove the Network Survives the Loss of the Primary Data Center",
+            "scenario": "Leadership wants evidence that the network fails over to the second site. Plan and run a failover test, then document what broke.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Active/active vs active/standby sites"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "DCI options: EVPN multi-site, dark fiber and DWDM awareness"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Stretching L2 and why to avoid it"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Disaster recovery network failover"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Test a site failover"
+              }
+            ]
+          }
+        },
+        {
+          "number": 61,
           "title": "Cloud Networking",
           "slug": "cloud-networking",
           "topics": [
@@ -2504,12 +3049,17 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Cloud load balancers and gateways"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Cloud route tables and effective routes"
               }
             ]
           }
         },
         {
-          "number": 53,
+          "number": 62,
           "title": "Hybrid Connectivity",
           "slug": "hybrid-connectivity",
           "topics": [
@@ -2552,6 +3102,53 @@
               }
             ]
           }
+        },
+        {
+          "number": 63,
+          "title": "Cloud Networking at Scale",
+          "slug": "cloud-networking-at-scale",
+          "topics": [
+            "transit designs",
+            "private endpoints",
+            "egress and NAT cost",
+            "multi-cloud",
+            "Kubernetes networking"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "consolidate-cloud-networks-behind-a-transit-hub",
+            "title": "Consolidate Fifteen Cloud Networks Behind a Transit Hub",
+            "scenario": "Teams built separate cloud networks that cannot reach shared services. Design a hub-and-spoke transit layout with controlled egress.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Hub-and-spoke and transit designs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Private endpoints and DNS in the cloud"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Egress, NAT gateways and cost"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Multi-cloud connectivity"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Kubernetes networking basics"
+              }
+            ]
+          }
         }
       ]
     },
@@ -2563,7 +3160,7 @@
       "icon": "Activity",
       "modules": [
         {
-          "number": 54,
+          "number": 64,
           "title": "Network Monitoring",
           "slug": "network-monitoring",
           "topics": [
@@ -2605,12 +3202,64 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Monitoring tools compared"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Baselining and capacity trending"
               }
             ]
           }
         },
         {
-          "number": 55,
+          "number": 65,
+          "title": "Network Observability and Streaming Telemetry",
+          "slug": "network-observability-and-streaming-telemetry",
+          "topics": [
+            "model-driven telemetry",
+            "flow analysis",
+            "synthetic monitoring",
+            "logs and SIEM",
+            "alert design"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "redesign-alerting-so-the-night-shift-can-sleep",
+            "title": "Redesign the Alerts That Page the Night Shift",
+            "scenario": "The on-call engineer gets hundreds of pages a week and still missed a real outage. Redesign the alerts so only actionable events page someone.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "SNMP limits and model-driven telemetry with gNMI and YANG"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Flow analysis at scale with NetFlow, IPFIX and sFlow"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Synthetic monitoring and SLAs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Logs to SIEM and correlation"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Alert design and on-call fatigue"
+              }
+            ]
+          }
+        },
+        {
+          "number": 66,
           "title": "Packet Analysis",
           "slug": "packet-analysis",
           "topics": [
@@ -2651,12 +3300,17 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Analyze DNS and HTTP in captures"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Where to capture traffic"
               }
             ]
           }
         },
         {
-          "number": 56,
+          "number": 67,
           "title": "Troubleshooting Methodology",
           "slug": "troubleshooting-methodology",
           "topics": [
@@ -2701,7 +3355,7 @@
           }
         },
         {
-          "number": 57,
+          "number": 68,
           "title": "Advanced Troubleshooting",
           "slug": "advanced-troubleshooting",
           "topics": [
@@ -2743,12 +3397,64 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Intermittent faults"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Microbursts and buffer drops"
               }
             ]
           }
         },
         {
-          "number": 58,
+          "number": 69,
+          "title": "Incident Leadership and Major Outages",
+          "slug": "incident-leadership-and-major-outages",
+          "topics": [
+            "incident command",
+            "executive communication",
+            "triage",
+            "carrier escalation",
+            "post-incident reviews"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "run-the-bridge-call-headquarters-is-down",
+            "title": "Run the Bridge Call: Headquarters Is Down",
+            "scenario": "Headquarters has lost connectivity and reports conflict. Lead the incident, open a carrier ticket and keep an executive updated until service is restored.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Incident command roles"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Communicating with executives and status pages"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Triage under pressure and stopping the bleeding"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Working with carriers and vendors"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Blameless post-incident reviews"
+              }
+            ]
+          }
+        },
+        {
+          "number": 70,
           "title": "Network Documentation",
           "slug": "network-documentation",
           "topics": [
@@ -2794,7 +3500,7 @@
           }
         },
         {
-          "number": 59,
+          "number": 71,
           "title": "Network Change Management",
           "slug": "network-change-management",
           "topics": [
@@ -2835,12 +3541,17 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Post-change verification"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Write a method of procedure"
               }
             ]
           }
         },
         {
-          "number": 60,
+          "number": 72,
           "title": "Network Automation with Python",
           "slug": "network-automation-with-python",
           "topics": [
@@ -2880,12 +3591,17 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Generate configurations from templates"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Netmiko, Nornir and structured output parsing"
               }
             ]
           }
         },
         {
-          "number": 61,
+          "number": 73,
           "title": "Infrastructure as Code and APIs",
           "slug": "infrastructure-as-code-and-apis",
           "topics": [
@@ -2927,12 +3643,64 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Continuous validation"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "YANG models and RESTCONF calls"
               }
             ]
           }
         },
         {
-          "number": 62,
+          "number": 74,
+          "title": "Network Source of Truth and CI/CD",
+          "slug": "network-source-of-truth-and-ci-cd",
+          "topics": [
+            "IPAM and DCIM",
+            "Jinja2 templating",
+            "Git review",
+            "pre-change validation",
+            "pipelines and rollback"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "turn-the-switch-audit-into-a-pipeline",
+            "title": "Turn the Switch Audit Into a Pipeline",
+            "scenario": "Generate switch configs from structured data, diff them against the running configs, and pass a validation check before the change is merged.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "IPAM and DCIM as a source of truth"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Jinja2 templating from data"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Git workflows, pull requests and peer review for configs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Pre-change validation with modelling and testing tools"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Pipelines and rollback"
+              }
+            ]
+          }
+        },
+        {
+          "number": 75,
           "title": "Network Design and Capacity Planning",
           "slug": "network-design-and-capacity-planning",
           "topics": [
@@ -2974,6 +3742,58 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Write a network design document"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Failure domain analysis"
+              }
+            ]
+          }
+        },
+        {
+          "number": 76,
+          "title": "The Senior Network Engineer",
+          "slug": "the-senior-network-engineer",
+          "topics": [
+            "design reviews",
+            "vendor evaluation",
+            "lifecycle planning",
+            "mentoring",
+            "senior interviews"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "write-the-design-review-for-a-core-refresh",
+            "title": "Write the Design Review for the Core Refresh",
+            "scenario": "Leadership asks for a recommendation on replacing the core switches. Write the design review, compare vendors and justify the lifecycle plan.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Writing design reviews and ADRs"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Vendor evaluation and RFPs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Lifecycle, end-of-life and refresh planning"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Mentoring and running a team's standards"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "The senior interview: design whiteboards and deep troubleshooting"
               }
             ]
           }

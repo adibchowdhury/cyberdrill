@@ -101,16 +101,58 @@ export function linkCount(state: MachineState, path: string, node: FsNode) {
   return 1;
 }
 
-/** Whether the current user can read (list) a directory. */
-export function canRead(state: MachineState, node: FsNode) {
-  if (state.user === "root") return true;
-  return node.owner === state.user ? (node.mode & 0o400) !== 0 : (node.mode & 0o004) !== 0;
+/** The names of every group a user belongs to: the primary group from /etc/passwd and each group that lists the user. */
+export function groupsOfUser(state: MachineState, user: string): string[] {
+  const rows = (path: string) => {
+    const node = state.nodes[path];
+    return node?.type === "file" ? node.content.split("\n").filter(Boolean).map((line) => line.split(":")) : [];
+  };
+  const primary = rows("/etc/passwd").find((fields) => fields[0] === user)?.[3];
+  return rows("/etc/group")
+    .filter((fields) => (primary !== undefined && fields[2] === primary) || (fields[3] ?? "").split(",").includes(user))
+    .map((fields) => fields[0]);
 }
 
-/** Whether the current user can create or remove entries in a directory. */
+/** Whether the current user holds a permission (4 read, 2 write, 1 execute) on a node. The owner class wins, then the group class, then other. */
+export function permits(state: MachineState, node: FsNode, bit: 4 | 2 | 1) {
+  if (state.user === "root") return bit !== 1 || node.type === "dir" || (node.mode & 0o111) !== 0;
+  const shift = node.owner === state.user ? 6 : groupsOfUser(state, state.user).includes(node.group) ? 3 : 0;
+  return ((node.mode >> shift) & bit) !== 0;
+}
+
+/** Whether the current user can read a file or list a directory. */
+export function canRead(state: MachineState, node: FsNode) {
+  return permits(state, node, 4);
+}
+
+/** Whether the current user can create or remove entries in a directory (write and execute on it). */
 export function canWriteDir(state: MachineState, node: FsNode) {
-  if (state.user === "root") return true;
-  return node.owner === state.user ? (node.mode & 0o200) !== 0 : (node.mode & 0o002) !== 0;
+  return permits(state, node, 2) && permits(state, node, 1);
+}
+
+/** The first directory on the way to a path that the current user may not enter (no execute permission), or null. */
+export function blockedAt(state: MachineState, path: string): string | null {
+  if (state.user === "root") return null;
+  const parts = normalize(path).split("/").filter(Boolean);
+  let current = "";
+  for (let i = 0; i < parts.length; i += 1) {
+    const dir = current || "/";
+    const node = state.nodes[dir];
+    if (node?.type === "dir" && !permits(state, node, 1)) return dir;
+    current += `/${parts[i]}`;
+  }
+  return null;
+}
+
+/** Owner, group and extra mode bits for a new entry: it takes the directory's group when the directory has the setgid bit. */
+export function newEntry(state: MachineState, parent: FsNode | undefined, type: "dir" | "other") {
+  const inherit = !!parent && (parent.mode & 0o2000) !== 0;
+  return { owner: state.user, group: inherit ? parent.group : state.user, extra: inherit && type === "dir" ? 0o2000 : 0 };
+}
+
+/** Whether the sticky bit on a directory stops the current user removing an entry. */
+export function stickyBlocks(state: MachineState, parent: FsNode | undefined, node: FsNode) {
+  return !!parent && (parent.mode & 0o1000) !== 0 && state.user !== "root" && node.owner !== state.user && parent.owner !== state.user;
 }
 
 export function readFile(state: MachineState, path: string) {
@@ -184,7 +226,16 @@ export function createNodes(user: string, hostname: string): Record<string, FsNo
     "/etc/hosts": file(`127.0.0.1 localhost\n127.0.1.1 ${hostname}\n`),
     "/etc/os-release": file(OS_RELEASE),
     "/etc/shells": file("# /etc/shells: valid login shells\n/bin/sh\n/usr/bin/bash\n/bin/bash\n/usr/bin/rbash\n/bin/rbash\n/usr/bin/dash\n/bin/dash\n"),
-    "/etc/passwd": file(`root:x:0:0:root:/root:/bin/bash\nsyslog:x:107:113::/nonexistent:/usr/sbin/nologin\n${user}:x:1000:1000:${user}:${home}:/bin/bash\n`),
+    "/etc/passwd": file(`root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\nsyslog:x:107:113::/nonexistent:/usr/sbin/nologin\nsshd:x:109:65534::/run/sshd:/usr/sbin/nologin\n${user}:x:1000:1000:${user}:${home}:/bin/bash\n`),
+    "/etc/shadow": { ...file(`root:*:20400:0:99999:7:::\ndaemon:*:20400:0:99999:7:::\nwww-data:*:20400:0:99999:7:::\nsyslog:*:20400:0:99999:7:::\nsshd:*:20400:0:99999:7:::\n${user}:$y$j9T$Qk3vA1xW0mTn5dLhR8eZz1$Hc7sUo2bYw4pNfG9iJrKxD6vE3tLqMa0ZyXcB5nV8uA:20400:0:99999:7:::\n`, "root", 0o640), group: "shadow" },
+    "/etc/group": file(`root:x:0:\ndaemon:x:1:\nadm:x:4:syslog,${user}\nsudo:x:27:${user}\nwww-data:x:33:\nshadow:x:42:\nusers:x:100:${user}\nsyslog:x:113:\nnogroup:x:65534:\n${user}:x:1000:\n`),
+    "/etc/login.defs": file("# /etc/login.defs - Configuration control definitions for the login package.\nHOME_MODE\t\t0750\nUMASK\t\t022\nPASS_MAX_DAYS\t99999\nPASS_MIN_DAYS\t0\nPASS_WARN_AGE\t7\nUID_MIN\t\t\t 1000\nUID_MAX\t\t\t60000\nSYS_UID_MIN\t\t  100\nSYS_UID_MAX\t\t  999\nGID_MIN\t\t\t 1000\nGID_MAX\t\t\t60000\nSYS_GID_MIN\t\t  100\nSYS_GID_MAX\t\t  999\nUSERGROUPS_ENAB yes\n"),
+    "/etc/default": dir(),
+    "/etc/default/useradd": file("# Default values for useradd(8)\n#\n# The SHELL variable specifies the default login shell on your\n# system.\n# Similar to DSHELL in adduser. However, we use \"sh\" here because\n# useradd is a low level utility and should be as general\n# as possible\nSHELL=/bin/sh\n#\n# The default group for users\n# 100=users on Debian systems\n# Same as USERS_GID in adduser\n# This argument is used when the -n flag is specified.\nGROUP=100\n#\n# The default home directory. Same as DHOME for adduser\nHOME=/home\n#\n# The number of days after a password expires until the account\n# is permanently disabled\nINACTIVE=-1\n#\n# The default expire date\nEXPIRE=\n#\n# The SKEL variable specifies the directory containing \"skeletal\" user\n# files; in other words, files such as a sample .profile that will be\n# copied to the new user's home directory when it is created.\nSKEL=/etc/skel\n#\n# Defines whether the mail spool should be created while\n# creating the account\nCREATE_MAIL_SPOOL=no\n"),
+    "/etc/skel": dir(),
+    "/etc/skel/.bash_logout": file("# ~/.bash_logout: executed by bash(1) when login shell exits.\n"),
+    "/etc/skel/.bashrc": file("# ~/.bashrc: executed by bash(1) for non-login shells.\nalias ll='ls -alF'\n"),
+    "/etc/skel/.profile": file("# ~/.profile: executed by the command interpreter for login shells.\n"),
     "/var/log/syslog": file("", "syslog", 0o640),
     "/var/log/auth.log": file("", "syslog", 0o640),
     "/var/log/dpkg.log": file("2026-12-13 04:19:10 startup archives unpack\n"),
@@ -194,7 +245,7 @@ export function createNodes(user: string, hostname: string): Record<string, FsNo
     [`${home}/.profile`]: file("# ~/.profile: executed by the command interpreter for login shells.\n", user),
   };
   for (const name of USR_BIN) nodes[`/usr/bin/${name}`] = file("\u007fELF", "root", 0o755);
-  for (const name of ["adduser", "fdisk", "ip", "useradd"]) nodes[`/usr/sbin/${name}`] = file("\u007fELF", "root", 0o755);
+  for (const name of ["adduser", "fdisk", "ip", "useradd", "usermod", "userdel", "groupadd", "groupdel"]) nodes[`/usr/sbin/${name}`] = file("\u007fELF", "root", 0o755);
   return nodes;
 }
 
@@ -202,6 +253,8 @@ const USR_BIN = [
   "apropos", "awk", "cut", "tee", "uniq", "bash", "cat", "cp", "date", "dd", "df", "diff", "dirname", "du", "env", "find", "grep", "head", "hostname", "id", "less", "ln",
   "ls", "man", "mkdir", "mv", "nproc", "printenv", "readlink", "realpath", "rm", "rmdir", "sed", "sh", "sort", "ssh", "tail", "touch", "tr",
   "tree", "tty", "uname", "uptime", "wc", "whatis", "whereis", "which", "who", "whoami",
+  "sudo", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
+  "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
 ];
 
 export const OS_RELEASE = `PRETTY_NAME="Ubuntu 24.04.1 LTS"

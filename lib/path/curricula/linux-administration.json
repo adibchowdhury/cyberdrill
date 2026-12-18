@@ -713,7 +713,7 @@
             "slug": "onboard-and-offboard-staff-accounts",
             "title": "Onboard and Offboard Staff Accounts",
             "scenario": "HR sends a joiner and a leaver. Create and disable the right accounts.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -798,7 +798,7 @@
             "slug": "secure-a-shared-team-directory",
             "title": "Secure a Shared Team Directory",
             "scenario": "Finance data is readable by everyone. Lock it down to the right group.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -909,6 +909,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Auditing for unexpected setuid files"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "File capabilities with getcap and setcap"
               }
             ],
             "brief": {
@@ -993,6 +998,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Reading sudo logs"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "sudo at scale: sudoers.d, hardening, I/O logging and SSSD rules"
               }
             ],
             "brief": {
@@ -1051,7 +1061,7 @@
             "slug": "install-and-maintain-the-web-stack",
             "title": "Install and Maintain the Web Stack",
             "scenario": "A new web server needs its packages installed and kept current.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
@@ -1077,6 +1087,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Searching, querying, holding and removing packages"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Building and signing your own packages and pinning versions"
               }
             ],
             "brief": {
@@ -1161,6 +1176,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Priorities with nice and renice"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Process states D and Z and reading /proc/<pid>/status"
               }
             ],
             "brief": {
@@ -1245,6 +1265,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Targets and dependencies"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Restart policies and why a service ends up failed"
               }
             ],
             "brief": {
@@ -1288,6 +1313,53 @@
         },
         {
           "number": 16,
+          "title": "systemd in Depth",
+          "slug": "systemd-in-depth",
+          "topics": [
+            "Unit types and socket activation",
+            "Ordering vs requirement",
+            "Drop-ins and vendor units",
+            "Service sandboxing",
+            "Boot analysis"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "stop-the-payroll-api-from-restarting-every-30-seconds",
+            "title": "Payroll API Restarts Every 30 Seconds",
+            "scenario": "A unit flaps because of a bad ExecStart path and a missing After=network-online.target. Fix it with a drop-in and prove it stays up.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Unit types and socket activation"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Ordering versus requirement and debugging cycles"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Drop-ins, systemctl cat and vendor units"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Sandboxing a service with systemd"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Boot analysis with systemd-analyze"
+              }
+            ]
+          }
+        },
+        {
+          "number": 17,
           "title": "Logging and Log Management",
           "slug": "logging-and-log-management",
           "topics": [
@@ -1330,6 +1402,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Forwarding logs to a central server"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Persistent journal, vacuuming and filtering under pressure"
               }
             ],
             "brief": {
@@ -1371,7 +1448,7 @@
           }
         },
         {
-          "number": 17,
+          "number": 18,
           "title": "Scheduling Tasks",
           "slug": "scheduling-tasks",
           "topics": [
@@ -1464,7 +1541,7 @@
       "icon": "Server",
       "modules": [
         {
-          "number": 18,
+          "number": 19,
           "title": "Disks and Partitions",
           "slug": "disks-and-partitions",
           "topics": [
@@ -1548,7 +1625,7 @@
           }
         },
         {
-          "number": 19,
+          "number": 20,
           "title": "Filesystems and Mounting",
           "slug": "filesystems-and-mounting",
           "topics": [
@@ -1591,6 +1668,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Checking and repairing: fsck and xfs_repair"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Mount options that matter and systemd mount units"
               }
             ],
             "brief": {
@@ -1632,7 +1714,7 @@
           }
         },
         {
-          "number": 20,
+          "number": 21,
           "title": "Logical Volume Management",
           "slug": "logical-volume-management",
           "topics": [
@@ -1675,6 +1757,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Snapshots with LVM"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Thin provisioning, LVM RAID and recovering a VG after a missing PV"
               }
             ],
             "brief": {
@@ -1717,7 +1804,7 @@
           }
         },
         {
-          "number": 21,
+          "number": 22,
           "title": "Software RAID and Swap",
           "slug": "software-raid-and-swap",
           "topics": [
@@ -1760,6 +1847,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Swappiness and when to add swap"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Write-intent bitmaps, scrubbing and a degraded array at boot"
               }
             ],
             "brief": {
@@ -1801,7 +1893,54 @@
           }
         },
         {
-          "number": 22,
+          "number": 23,
+          "title": "Network Storage: iSCSI, Multipath and NFS Tuning",
+          "slug": "network-storage-iscsi-multipath-nfs",
+          "topics": [
+            "iSCSI targets and initiators",
+            "Device-mapper multipath",
+            "NFSv4 and Kerberos",
+            "Hard vs soft mounts",
+            "Storage latency diagnosis"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "recover-nfs-clients-that-hang-on-ls",
+            "title": "NFS Clients Hang on ls",
+            "scenario": "A hard-mounted export's server went away and clients freeze on directory listings. Diagnose with mount, rpcinfo and showmount, then recover the clients.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "iSCSI targets and initiators"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Multipath and path failover"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "NFSv4 options, Kerberos and hard versus soft mounts"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Stratis, VDO and ZFS overview"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Diagnosing storage latency end to end"
+              }
+            ]
+          }
+        },
+        {
+          "number": 24,
           "title": "The Boot Process and GRUB",
           "slug": "the-boot-process-and-grub",
           "topics": [
@@ -1844,6 +1983,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Editing kernel parameters and rescue mode"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Secure Boot, shim and signed kernel modules"
               }
             ],
             "brief": {
@@ -1885,7 +2029,7 @@
           }
         },
         {
-          "number": 23,
+          "number": 25,
           "title": "Kernel Modules and Hardware",
           "slug": "kernel-modules-and-hardware",
           "topics": [
@@ -1969,7 +2113,54 @@
           }
         },
         {
-          "number": 24,
+          "number": 26,
+          "title": "Kernel Crash and Boot Debugging",
+          "slug": "kernel-crash-and-boot-debugging",
+          "topics": [
+            "Kernel panic and oops traces",
+            "kdump and crash",
+            "initramfs rebuilds",
+            "Serial console and emergency targets",
+            "Kernel parameters"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "capture-evidence-from-a-server-that-will-not-boot-after-patching",
+            "title": "Server Will Not Boot After Patching",
+            "scenario": "A server hangs after a kernel update. Boot into an emergency target, rebuild the initramfs and capture a crash dump for the vendor.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Reading a kernel panic, oops and soft lockup"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Configuring kdump and crash basics"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Rebuilding the initramfs and fixing missing-driver boots"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Serial console and emergency targets"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Kernel parameters and /proc/cmdline"
+              }
+            ]
+          }
+        },
+        {
+          "number": 27,
           "title": "Backups and Archives",
           "slug": "backups-and-archives",
           "topics": [
@@ -2053,7 +2244,7 @@
           }
         },
         {
-          "number": 25,
+          "number": 28,
           "title": "Storage Monitoring and Capacity",
           "slug": "storage-monitoring-and-capacity",
           "topics": [
@@ -2096,6 +2287,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Capacity planning basics"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "SMART and NVMe health and predicting failure"
               }
             ],
             "brief": {
@@ -2146,7 +2342,7 @@
       "icon": "Network",
       "modules": [
         {
-          "number": 26,
+          "number": 29,
           "title": "Network Configuration",
           "slug": "network-configuration",
           "topics": [
@@ -2189,6 +2385,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Persistent configuration and testing"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "systemd-networkd, MTU and proving a path MTU problem"
               }
             ],
             "brief": {
@@ -2230,7 +2431,7 @@
           }
         },
         {
-          "number": 27,
+          "number": 30,
           "title": "Name Resolution and Hostnames",
           "slug": "name-resolution-and-hostnames",
           "topics": [
@@ -2314,7 +2515,7 @@
           }
         },
         {
-          "number": 28,
+          "number": 31,
           "title": "Remote Administration with SSH",
           "slug": "remote-administration-with-ssh",
           "topics": [
@@ -2398,7 +2599,7 @@
           }
         },
         {
-          "number": 29,
+          "number": 32,
           "title": "SSH Keys and Hardening",
           "slug": "ssh-keys-and-hardening",
           "topics": [
@@ -2482,7 +2683,7 @@
           }
         },
         {
-          "number": 30,
+          "number": 33,
           "title": "Firewalls",
           "slug": "linux-firewalls",
           "topics": [
@@ -2525,6 +2726,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Testing rules safely"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Writing an nftables ruleset from scratch and how firewalld and ufw generate rules"
               }
             ],
             "brief": {
@@ -2566,7 +2772,54 @@
           }
         },
         {
-          "number": 31,
+          "number": 34,
+          "title": "Advanced Networking: Bonding, VLANs, Bridges and nftables",
+          "slug": "advanced-networking-bonding-vlans-bridges-nftables",
+          "topics": [
+            "Bonding and LACP",
+            "VLANs and bridges",
+            "Policy routing",
+            "nftables sets and NAT",
+            "Kernel network tuning"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "bond-two-nics-for-the-database-server",
+            "title": "Bond Two NICs for the Database Server",
+            "scenario": "Configure active-backup bonding with nmcli on a database server and prove failover by downing one link.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Bonding modes and teaming status"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "VLAN subinterfaces and Linux bridges"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Policy routing with ip rule and multiple tables"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "nftables in depth: tables, chains, sets and NAT"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Kernel network tuning, conntrack and ss -tin"
+              }
+            ]
+          }
+        },
+        {
+          "number": 35,
           "title": "DHCP and Time Synchronisation",
           "slug": "dhcp-and-time-synchronisation",
           "topics": [
@@ -2650,7 +2903,7 @@
           }
         },
         {
-          "number": 32,
+          "number": 36,
           "title": "Web Servers",
           "slug": "web-servers",
           "topics": [
@@ -2693,6 +2946,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Reading access and error logs"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Tuning workers and connections and reading 502 and 504 errors"
               }
             ],
             "brief": {
@@ -2734,7 +2992,7 @@
           }
         },
         {
-          "number": 33,
+          "number": 37,
           "title": "File Sharing with NFS and Samba",
           "slug": "file-sharing-with-nfs-and-samba",
           "topics": [
@@ -2818,7 +3076,7 @@
           }
         },
         {
-          "number": 34,
+          "number": 38,
           "title": "Network Troubleshooting",
           "slug": "linux-network-troubleshooting",
           "topics": [
@@ -2861,6 +3119,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Web and DNS tests with curl and dig"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Reading a TCP handshake, retransmits and resets in tcpdump"
               }
             ],
             "brief": {
@@ -2911,7 +3174,7 @@
       "icon": "ShieldCheck",
       "modules": [
         {
-          "number": 35,
+          "number": 39,
           "title": "Linux Security Fundamentals",
           "slug": "linux-security-fundamentals",
           "topics": [
@@ -2994,7 +3257,7 @@
           }
         },
         {
-          "number": 36,
+          "number": 40,
           "title": "SELinux",
           "slug": "selinux",
           "topics": [
@@ -3037,6 +3300,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Reading AVC denials"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Writing a custom policy module with audit2allow and container and NFS contexts"
               }
             ],
             "brief": {
@@ -3078,7 +3346,7 @@
           }
         },
         {
-          "number": 37,
+          "number": 41,
           "title": "AppArmor",
           "slug": "apparmor",
           "topics": [
@@ -3162,7 +3430,7 @@
           }
         },
         {
-          "number": 38,
+          "number": 42,
           "title": "Authentication, PAM and Password Policy",
           "slug": "authentication-pam-and-password-policy",
           "topics": [
@@ -3246,7 +3514,7 @@
           }
         },
         {
-          "number": 39,
+          "number": 43,
           "title": "Auditing and Intrusion Prevention",
           "slug": "auditing-and-intrusion-prevention",
           "topics": [
@@ -3289,6 +3557,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Reviewing and alerting"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Shipping audit logs off-host and basic Linux forensics triage"
               }
             ],
             "brief": {
@@ -3330,7 +3603,7 @@
           }
         },
         {
-          "number": 40,
+          "number": 44,
           "title": "Patch and Update Management",
           "slug": "patch-and-update-management",
           "topics": [
@@ -3414,7 +3687,54 @@
           }
         },
         {
-          "number": 41,
+          "number": 45,
+          "title": "Patching and Fleet Management at Scale",
+          "slug": "patching-and-fleet-management-at-scale",
+          "topics": [
+            "Staged rollouts",
+            "Local mirrors and content views",
+            "Live patching",
+            "Major version upgrades",
+            "Compliance reporting"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "roll-a-kernel-security-patch-to-200-servers",
+            "title": "Roll a Kernel Security Patch to 200 Servers",
+            "scenario": "Plan canary, wave and rollback steps for an urgent kernel patch, then check compliance reports for stragglers.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Staged rollouts with canaries and maintenance windows"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Local mirrors and content views"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Live patching and its limits"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Major version upgrades with Leapp and do-release-upgrade"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Reporting patch compliance across a fleet"
+              }
+            ]
+          }
+        },
+        {
+          "number": 46,
           "title": "Encryption and Certificates",
           "slug": "encryption-and-certificates",
           "topics": [
@@ -3457,6 +3777,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Key and certificate lifecycle"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Network-bound disk encryption, TPM2 unlock and an internal CA with mTLS"
               }
             ],
             "brief": {
@@ -3498,7 +3823,7 @@
           }
         },
         {
-          "number": 42,
+          "number": 47,
           "title": "Compliance and Hardening Benchmarks",
           "slug": "compliance-and-hardening-benchmarks",
           "topics": [
@@ -3591,7 +3916,7 @@
       "icon": "GitBranch",
       "modules": [
         {
-          "number": 43,
+          "number": 48,
           "title": "Bash Scripting Basics",
           "slug": "bash-scripting-basics",
           "topics": [
@@ -3675,7 +4000,7 @@
           }
         },
         {
-          "number": 44,
+          "number": 49,
           "title": "Conditionals and Loops",
           "slug": "conditionals-and-loops",
           "topics": [
@@ -3759,7 +4084,7 @@
           }
         },
         {
-          "number": 45,
+          "number": 50,
           "title": "Functions and Robust Scripts",
           "slug": "functions-and-robust-scripts",
           "topics": [
@@ -3843,7 +4168,7 @@
           }
         },
         {
-          "number": 46,
+          "number": 51,
           "title": "Regular Expressions, sed and awk",
           "slug": "regular-expressions-sed-and-awk",
           "topics": [
@@ -3927,7 +4252,7 @@
           }
         },
         {
-          "number": 47,
+          "number": 52,
           "title": "Python for Sysadmins",
           "slug": "python-for-sysadmins",
           "topics": [
@@ -3970,6 +4295,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Packaging a small tool"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "REST APIs, log parsing at scale and a tested CLI with argparse"
               }
             ],
             "brief": {
@@ -4011,7 +4341,7 @@
           }
         },
         {
-          "number": 48,
+          "number": 53,
           "title": "Git for Administrators",
           "slug": "git-for-administrators",
           "topics": [
@@ -4095,7 +4425,7 @@
           }
         },
         {
-          "number": 49,
+          "number": 54,
           "title": "Ansible Basics",
           "slug": "ansible-basics",
           "topics": [
@@ -4179,7 +4509,7 @@
           }
         },
         {
-          "number": 50,
+          "number": 55,
           "title": "Ansible Roles, Variables and Vault",
           "slug": "ansible-roles-variables-and-vault",
           "topics": [
@@ -4261,6 +4591,53 @@
               "deliverable": "A reusable role."
             }
           }
+        },
+        {
+          "number": 56,
+          "title": "Infrastructure as Code and Golden Images",
+          "slug": "infrastructure-as-code-and-golden-images",
+          "topics": [
+            "Immutable vs mutable servers",
+            "Packer and cloud-init",
+            "Terraform basics",
+            "Ansible in CI",
+            "GitOps change flow"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "build-a-golden-image-and-provision-hosts-from-it",
+            "title": "Build a Golden Image and Provision Hosts From It",
+            "scenario": "Hand-built servers have drifted apart. Build a hardened image with Packer and cloud-init and provision identical hosts from it.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Immutable versus mutable servers"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Building images with Packer and cloud-init"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Terraform basics for Linux hosts"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Ansible in CI with linting, Molecule and AWX"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "A GitOps-style change flow"
+              }
+            ]
+          }
         }
       ]
     },
@@ -4272,7 +4649,7 @@
       "icon": "Cloud",
       "modules": [
         {
-          "number": 51,
+          "number": 57,
           "title": "Centralised Authentication",
           "slug": "centralised-authentication",
           "topics": [
@@ -4356,7 +4733,7 @@
           }
         },
         {
-          "number": 52,
+          "number": 58,
           "title": "Containers with Podman and Docker",
           "slug": "containers-with-podman-and-docker",
           "topics": [
@@ -4399,6 +4776,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Rootless containers"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Quadlet: running Podman containers as systemd units"
               }
             ],
             "brief": {
@@ -4440,7 +4822,7 @@
           }
         },
         {
-          "number": 53,
+          "number": 59,
           "title": "Building Images and Compose",
           "slug": "building-images-and-compose",
           "topics": [
@@ -4524,7 +4906,54 @@
           }
         },
         {
-          "number": 54,
+          "number": 60,
+          "title": "Container Internals",
+          "slug": "container-internals",
+          "topics": [
+            "Namespaces",
+            "cgroup v2 controllers",
+            "Capabilities and seccomp",
+            "OverlayFS layers",
+            "Debugging from the host"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "debug-a-container-that-logs-nothing",
+            "title": "Debug a Container That Logs Nothing",
+            "scenario": "A container keeps exiting and docker logs is empty. Use nsenter, the cgroup and the host's view of the process to find the cause.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Namespaces with unshare, lsns and nsenter"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "cgroup v2 controllers behind containers"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Capabilities, seccomp and SELinux labels on containers"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "OverlayFS and image layers on disk"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Debugging a container from the host"
+              }
+            ]
+          }
+        },
+        {
+          "number": 61,
           "title": "Virtualisation with KVM",
           "slug": "virtualisation-with-kvm",
           "topics": [
@@ -4608,7 +5037,7 @@
           }
         },
         {
-          "number": 55,
+          "number": 62,
           "title": "Linux in the Cloud",
           "slug": "linux-in-the-cloud",
           "topics": [
@@ -4651,6 +5080,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Cost and lifecycle"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Instance metadata, IAM roles and rescuing an unbootable cloud VM"
               }
             ],
             "brief": {
@@ -4692,7 +5126,7 @@
           }
         },
         {
-          "number": 56,
+          "number": 63,
           "title": "Database Administration Basics",
           "slug": "database-administration-basics",
           "topics": [
@@ -4735,6 +5169,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Basic monitoring"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Replication basics and point-in-time recovery"
               }
             ],
             "brief": {
@@ -4776,7 +5215,7 @@
           }
         },
         {
-          "number": 57,
+          "number": 64,
           "title": "Reverse Proxies and Load Balancing",
           "slug": "reverse-proxies-and-load-balancing",
           "topics": [
@@ -4864,7 +5303,54 @@
           }
         },
         {
-          "number": 58,
+          "number": 65,
+          "title": "High Availability Clusters with Pacemaker",
+          "slug": "high-availability-clusters-with-pacemaker",
+          "topics": [
+            "Quorum and split brain",
+            "Fencing and STONITH",
+            "Corosync and pcs",
+            "Resources and constraints",
+            "Failover testing"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "build-an-ha-pair-for-the-file-service",
+            "title": "Build an HA Pair for the File Service",
+            "scenario": "Configure a two-node Pacemaker cluster with fencing, a floating IP and a filesystem resource, then test failover.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Cluster concepts: quorum, split brain and fencing"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Corosync and Pacemaker with pcs"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Resources, groups and constraints"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Floating IP and shared filesystem failover"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Testing failover and maintenance mode"
+              }
+            ]
+          }
+        },
+        {
+          "number": 66,
           "title": "Introduction to Kubernetes for Linux Admins",
           "slug": "introduction-to-kubernetes-for-linux-admins",
           "topics": [
@@ -4907,6 +5393,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Troubleshooting a pod"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Node-level troubleshooting with kubelet, crictl and evictions"
               }
             ],
             "brief": {
@@ -4957,7 +5448,7 @@
       "icon": "Activity",
       "modules": [
         {
-          "number": 59,
+          "number": 67,
           "title": "Performance Monitoring",
           "slug": "linux-performance-monitoring",
           "topics": [
@@ -5041,7 +5532,101 @@
           }
         },
         {
-          "number": 60,
+          "number": 68,
+          "title": "Process Internals and Tracing",
+          "slug": "process-internals-and-tracing",
+          "topics": [
+            "/proc/<pid>",
+            "strace",
+            "gdb and core dumps",
+            "Zombies and D-state",
+            "lsof and deleted files"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "diagnose-a-hung-binary-without-the-source-code",
+            "title": "Diagnose a Hung Binary Without the Source Code",
+            "scenario": "A vendor binary hangs on startup and support has no source. Use strace, /proc and lsof to find what it is waiting on.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "/proc/<pid>: status, fd, maps, limits and stack"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "System calls and strace for hangs and permission denied"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "ltrace, gdb attach and core dumps with coredumpctl"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Zombies, D-state processes and why kill -9 does not help"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Open files and deleted-but-open space with lsof"
+              }
+            ]
+          }
+        },
+        {
+          "number": 69,
+          "title": "Linux Performance Analysis: USE Method, perf and eBPF",
+          "slug": "linux-performance-analysis-use-perf-ebpf",
+          "topics": [
+            "USE method and 60-second triage",
+            "Pressure Stall Information",
+            "perf and flame graphs",
+            "bcc and bpftrace",
+            "Off-CPU and latency analysis"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "find-why-api-p99-latency-doubled-since-the-patch",
+            "title": "API p99 Latency Doubled Since the Patch",
+            "scenario": "Use USE-method output, PSI and a biolatency histogram to show that storage latency, not CPU, is the cause.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "The USE method and a 60-second triage checklist"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Pressure Stall Information and what some versus full mean"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "CPU profiling with perf and flame graphs"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "eBPF tools with bcc and bpftrace one-liners"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Off-CPU and latency analysis"
+              }
+            ]
+          }
+        },
+        {
+          "number": 70,
           "title": "Performance Tuning and Resource Limits",
           "slug": "performance-tuning-and-resource-limits",
           "topics": [
@@ -5125,7 +5710,54 @@
           }
         },
         {
-          "number": 61,
+          "number": 71,
+          "title": "Memory Management and the OOM Killer",
+          "slug": "memory-management-and-the-oom-killer",
+          "topics": [
+            "Page cache and anonymous memory",
+            "Overcommit and oom_score_adj",
+            "cgroup v2 memory limits",
+            "Huge pages",
+            "Swap and leak diagnosis"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "explain-why-the-java-service-was-killed-overnight",
+            "title": "Java Service Killed Overnight",
+            "scenario": "The journal shows an OOM kill under a cgroup MemoryMax. Decide whether to raise the limit or fix the heap setting.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "Page cache, anonymous memory and MemAvailable"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Overcommit, oom_score_adj and reading an OOM kill"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "cgroup v2 memory limits and systemd-oomd"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Huge pages and transparent huge pages"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "Swap, zswap and diagnosing memory leaks"
+              }
+            ]
+          }
+        },
+        {
+          "number": 72,
           "title": "Monitoring and Alerting",
           "slug": "monitoring-and-alerting",
           "topics": [
@@ -5168,6 +5800,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "On-call basics"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Symptom-based versus cause-based alerts and runbook links"
               }
             ],
             "brief": {
@@ -5209,7 +5846,54 @@
           }
         },
         {
-          "number": 62,
+          "number": 73,
+          "title": "Centralized Logging and Observability Stacks",
+          "slug": "centralized-logging-and-observability-stacks",
+          "topics": [
+            "journald persistence and forwarding",
+            "Log shipping",
+            "Prometheus and PromQL",
+            "Alertmanager routing",
+            "OpenTelemetry"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "build-a-central-log-and-alert-pipeline",
+            "title": "Build a Central Log and Alert Pipeline",
+            "scenario": "Ship logs from three servers to central storage and route a disk-full alert to the on-call channel with a runbook link.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "journald persistence, rate limits and forwarding"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Structured logs and shipping to Loki or OpenSearch"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Prometheus node_exporter, PromQL and recording rules"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Alertmanager routing and alert fatigue"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "OpenTelemetry at a high level"
+              }
+            ]
+          }
+        },
+        {
+          "number": 74,
           "title": "Troubleshooting Method and Recovery",
           "slug": "troubleshooting-method-and-recovery",
           "topics": [
@@ -5293,7 +5977,7 @@
           }
         },
         {
-          "number": 63,
+          "number": 75,
           "title": "Backup, Disaster Recovery and High Availability",
           "slug": "backup-disaster-recovery-and-high-availability",
           "topics": [
@@ -5336,6 +6020,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Runbooks"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "Backup immutability and database-consistent snapshots"
               }
             ],
             "brief": {
@@ -5377,7 +6066,54 @@
           }
         },
         {
-          "number": 64,
+          "number": 76,
+          "title": "SRE Practice: SLOs, Incident Response and Postmortems",
+          "slug": "sre-practice-slos-incident-response-postmortems",
+          "topics": [
+            "SLIs, SLOs and error budgets",
+            "Incident roles and severity",
+            "Live incident response",
+            "Blameless postmortems",
+            "On-call health"
+          ],
+          "launch": false,
+          "tier": "pro",
+          "project": {
+            "slug": "write-the-sev-2-outage-postmortem",
+            "title": "Sev-2 Outage Postmortem",
+            "scenario": "Given an incident timeline and logs, write the blameless postmortem with root cause and owned action items.",
+            "status": "coming-soon",
+            "lessons": [
+              {
+                "number": 1,
+                "slug": "lesson-1",
+                "title": "SLIs, SLOs and error budgets"
+              },
+              {
+                "number": 2,
+                "slug": "lesson-2",
+                "title": "Incident roles and severity levels"
+              },
+              {
+                "number": 3,
+                "slug": "lesson-3",
+                "title": "Running a live incident: mitigate first, then diagnose"
+              },
+              {
+                "number": 4,
+                "slug": "lesson-4",
+                "title": "Blameless postmortems with timelines and action items"
+              },
+              {
+                "number": 5,
+                "slug": "lesson-5",
+                "title": "On-call health: runbooks, handoffs and toil reduction"
+              }
+            ]
+          }
+        },
+        {
+          "number": 77,
           "title": "Documentation, Change Management and Tickets",
           "slug": "documentation-change-management-and-tickets",
           "topics": [
@@ -5465,7 +6201,7 @@
           }
         },
         {
-          "number": 65,
+          "number": 78,
           "title": "Capstone: Build and Operate a Production Server",
           "slug": "capstone-build-and-operate-a-production-server",
           "topics": [
@@ -5508,6 +6244,11 @@
                 "number": 5,
                 "slug": "lesson-5",
                 "title": "Handover documentation and certification map"
+              },
+              {
+                "number": 6,
+                "slug": "lesson-6",
+                "title": "A live game day: resolve an injected failure and write it up"
               }
             ],
             "brief": {

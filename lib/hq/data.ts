@@ -1,4 +1,4 @@
-import { AGENTS, CONTENT_AUTHORS, HQ_REPO, HQ_REPORTS_BRANCH, HQ_TIME_ZONE, REVIEWERS, agentInfo, isAgentId, type AgentId } from "@/lib/hq/agents";
+import { AGENTS, HQ_REPO, HQ_REPORTS_BRANCH, HQ_TIME_ZONE, agentInfo, isAgentId, type AgentId } from "@/lib/hq/agents";
 
 export type Outcome = "did work" | "nothing to do" | "failed" | "unknown";
 export type Verdict = "PASS" | "CHANGES NEEDED" | "unknown";
@@ -420,7 +420,8 @@ export async function loadHqData(): Promise<HqData> {
 
   const drafts = openPrs.map((pull) => {
     const author = agentFromTitle(pull.title);
-    const required: AgentId[] = author && CONTENT_AUTHORS.includes(author) ? [...REVIEWERS] : ["security", "qa-reviewer"];
+    // No review is required before merging: the manager merges on green CI.
+    const required: AgentId[] = [];
     const prReviews = reviews
       .filter((review) => review.pr === pull.number)
       .map((review) => ({
@@ -565,7 +566,7 @@ export function nextScheduled(hour: number, now: number, days?: number[], every?
 
 const RUN_WINDOW_MS = 45 * 60 * 1000;
 
-export type AgentState = "working" | "done" | "idle" | "failed" | "missed" | "waiting" | "retired";
+export type AgentState = "working" | "done" | "idle" | "failed" | "missed" | "waiting" | "paused" | "retired";
 
 export type AgentStatus = {
   state: AgentState;
@@ -574,20 +575,26 @@ export type AgentStatus = {
 };
 
 export function agentStatus(agent: AgentId, runs: RunLog[], now: number, live?: LiveStatus): AgentStatus {
-  const { hour, minute, days, since, every, retired } = agentInfo(agent);
+  const { hour, minute, days, since, every, retired, paused } = agentInfo(agent);
   const mine = runs.filter((run) => run.agent === agent).sort((a, b) => a.date.localeCompare(b.date));
   const lastRun = mine.at(-1) ?? null;
   if (retired !== undefined && now >= retired) return { state: "retired", lastRun, nextRun: Number.POSITIVE_INFINITY };
+  if (paused) return { state: "paused", lastRun, nextRun: Number.POSITIVE_INFINITY };
   const scheduled = lastScheduled(hour, now, days, every, minute);
   const nextRun = nextScheduled(hour, now, days, every, minute);
   const cycleDate = new Date(scheduled).toISOString().slice(0, 10);
   const thisCycle = mine.filter((run) => run.date >= cycleDate).at(-1) ?? null;
 
+  // Kept apart from `live`, which isLive narrows away below.
+  const ended: LiveStatus | undefined = live;
   let state: AgentState;
   if (isLive(live, now)) {
     state = "working";
   } else if (thisCycle) {
     state = thisCycle.outcome === "failed" ? "failed" : thisCycle.outcome === "did work" ? "done" : "idle";
+  } else if (ended && ended.state !== "working" && (ended.finished ?? ended.updated ?? 0) >= scheduled) {
+    // A run that did no work writes no run log, only its status file.
+    state = ended.state === "failed" ? "failed" : "idle";
   } else if (now - scheduled < RUN_WINDOW_MS && scheduled >= since) {
     state = "working";
   } else if (scheduled < since) {
@@ -605,6 +612,7 @@ export const STATE_LABEL: Record<AgentState, string> = {
   failed: "Last run failed",
   missed: "Missed its run",
   waiting: "Waiting for first run",
+  paused: "Paused",
   retired: "Retired",
 };
 
