@@ -208,3 +208,44 @@ ip addr show eth0 | grep 10.0.50.10
 - **Active-active**: both units serve.
 - **Failover**: moving service to the standby.
 - **Split brain**: both units believe they are active.
+
+## Lesson 6: Global server load balancing and anycast
+
+A local load balancer spreads traffic across servers in one site. Global server load balancing (GSLB) spreads it across sites, so users reach a healthy, nearby location and a whole site can fail without an outage.
+
+### Key ideas
+- **DNS-based GSLB.** The service name is answered by a smart DNS service. It returns the address of the best site for each query and stops returning a site that is down.
+- **Selection policies.** Common choices are nearest site (by the resolver's location or measured latency), weighted split, active-passive failover and round robin between healthy sites.
+- **Health checks across sites.** The GSLB probes each site's VIP, ideally with an application-level check, and removes a failed site from its answers.
+- **TTL limits failover speed.** Resolvers and clients cache answers for the record's time to live (TTL). A short TTL, such as 30 to 60 seconds, makes failover faster but raises DNS query volume. Some clients ignore low TTLs, so failover is never perfectly instant.
+- **Anycast.** The same IP prefix is announced from several sites using BGP. Routers send each client to the topologically closest announcement. If a site stops announcing the prefix, traffic shifts to the next closest site.
+- **Anycast suits stateless or short exchanges.** DNS and content delivery networks use it heavily. A long TCP session can break if routing changes mid-session and moves the client to another site, so designs for stateful services need care.
+- **Data and state.** Sending users to another site only helps if that site has the data. Replication between sites is part of the design.
+
+### In practice
+You can see a DNS-based GSLB at work by querying a name and noting the answer and the TTL:
+
+```bash
+dig +noall +answer www.example.com
+```
+
+The second column of each line is the remaining TTL in seconds. Query from two different networks and a GSLB may return different addresses. For anycast, many DNS providers publish a way to see which site answered. A traceroute to an anycast address from two regions normally ends at different physical locations:
+
+```bash
+traceroute 192.0.2.53
+```
+
+Before relying on failover, test it. Take one site's health check out of service in a maintenance window and measure how long clients take to move, including cached DNS answers.
+
+### Common mistakes
+- Setting a long TTL on a record that is meant to fail over, so clients keep using a dead site for minutes or hours.
+- Failing traffic over to a site that does not have current data or enough capacity for the extra load.
+- Health checks that only test whether the VIP answers, not whether the application works.
+- Using anycast for a long-lived stateful session without planning for routing changes.
+- Never rehearsing a site failure, so the first test is a real outage.
+
+### Key terms
+- **GSLB**: global server load balancing, directing users between sites.
+- **TTL**: how long a DNS answer may be cached.
+- **Anycast**: announcing one prefix from multiple sites so clients reach the nearest.
+- **Site failover**: moving users from a failed site to a healthy one.
