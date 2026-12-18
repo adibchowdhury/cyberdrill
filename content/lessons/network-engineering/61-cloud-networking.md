@@ -197,3 +197,45 @@ aws ec2 describe-subnets --filters Name=vpc-id,Values=vpc-0abc \
 - **Network load balancer**: a layer 4 balancer that routes by address and port.
 - **Internal load balancer**: a balancer with only private addresses.
 - **Listener**: the port and protocol a balancer accepts traffic on.
+
+## Lesson 6: Cloud route tables and effective routes
+
+Every cloud subnet uses a route table that decides where its traffic goes next. Most cloud connectivity problems are a route that is missing, or a different route winning than you expected.
+
+### Key ideas
+- **Routes are per subnet or per network.** A route table is attached to a subnet, or in some clouds to the whole network. Each route pairs a destination prefix with a next hop.
+- **Typical next hops.** Common targets are the local network, an internet gateway, a NAT gateway, a peering connection, a transit gateway or virtual network gateway, a VPN, and a virtual appliance such as a firewall.
+- **Longest prefix match.** As on any router, the most specific matching prefix wins. A /24 route beats a /16 route, which beats the default route 0.0.0.0/0.
+- **Local routes are automatic.** Traffic inside the virtual network is routed by a built-in route you usually cannot delete.
+- **System routes and your own routes.** Clouds add default routes, and routes learned from gateways. You add static routes. When prefixes tie, each cloud has its own rule for which source wins, so check the provider's documentation.
+- **Effective routes.** The route list a network interface or subnet actually uses is the merge of system, propagated and custom routes. Cloud portals and command line tools can display it, and it is the first thing to check when traffic goes the wrong way.
+- **Routing is not permission.** A route can exist while a security group or network ACL still blocks the traffic, and return traffic needs a route back too.
+- **Asymmetric paths.** Forcing outbound traffic through a firewall appliance with a custom route also requires the return path to come back through it, or the firewall drops the traffic.
+
+### In practice
+In AWS, you can list the routes in a subnet's route table with the CLI:
+
+```bash
+aws ec2 describe-route-tables --filters Name=association.subnet-id,Values=subnet-0123456789abcdef0
+```
+
+In Azure, you can view the effective routes of a network interface:
+
+```bash
+az network nic show-effective-route-table --resource-group lab-rg --name vm1-nic --output table
+```
+
+Read the output for the destination you care about, find the most specific prefix that matches, and check its next hop. If the next hop is `None` or a blackhole entry, traffic to that prefix is dropped.
+
+### Common mistakes
+- Adding a route in one subnet's table and forgetting the table used by the other end.
+- Overlapping address ranges between networks, which makes peering or VPN routes impossible to use.
+- Sending 0.0.0.0/0 to a firewall appliance without a return route, causing asymmetric traffic.
+- Assuming peering is transitive when most clouds require a transit service to connect more than two networks.
+- Debugging security groups first when the effective routes show the traffic never reaches the destination.
+
+### Key terms
+- **Route table**: the list of prefixes and next hops used by a subnet.
+- **Effective routes**: the final merged routes a resource actually uses.
+- **Longest prefix match**: the most specific route wins.
+- **Blackhole route**: a route whose traffic is dropped.
