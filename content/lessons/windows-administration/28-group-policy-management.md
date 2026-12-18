@@ -99,6 +99,8 @@ Invoke-GPUpdate -Computer ACC-PC07 -Force      # run from an admin PC
 
 Several GPOs often apply to one computer or user, and they sometimes disagree. Windows needs a fixed rule for which one wins, and so do you, or you cannot predict what a user will get.
 
+{{visual:gpo-precedence}}
+
 ### Key ideas
 - GPOs are processed in this order: **local**, **site**, **domain**, **OU** (often written **LSDOU**). Where two settings conflict, the one applied **last wins**. So an OU GPO beats a domain GPO.
 - Child OUs inherit policy from parent OUs. The GPO closest to the object, linked at the deepest OU, is processed last. Settings that do not conflict are **combined**.
