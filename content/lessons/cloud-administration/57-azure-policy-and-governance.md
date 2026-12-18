@@ -264,3 +264,130 @@ az policy state list --resource-group rg-shop-dev \
 - **Compliance percentage**: the share of evaluated resources that are compliant.
 - **Drift**: change over time that moves a resource out of compliance.
 - **Aggregator**: an AWS Config feature that collects compliance data from many accounts and regions.
+
+## Lesson 6: Policy exemptions, deployIfNotExists and policy as code
+
+Lesson 3 covered assigning a policy and remediating it. Real governance also needs a way to say "not this one, for now", rules that fix things automatically, and a way to manage the rules themselves safely.
+
+### Key ideas
+- An **exemption** excludes a resource, or a scope, from one policy assignment without removing the assignment for everyone else. It is a separate Azure resource, so it has an owner, a reason and a record.
+- An exemption has a **category**. **Waiver** means the resource does not meet the rule and the owner accepts that. **Mitigated** means the intent of the rule is met another way. Both are shown in the compliance report as exempt, not as compliant.
+- Always give an exemption an **expiry date** and a description that names the ticket and the reason. An exemption with no end date is a permanent hole that nobody reviews.
+- A **`deployIfNotExists`** effect checks a resource and, when a related resource is missing, deploys it. Examples are a diagnostic setting for every Key Vault or a monitoring agent for every VM.
+- A **`modify`** effect adds, replaces or removes properties on a resource, most often tags. It is the usual way to add a missing tag at creation.
+- Both effects run as a **managed identity** on the assignment. The policy definition lists the roles it needs in `roleDefinitionIds`, and the identity must hold them at the assignment scope, or the deployment fails with an authorization error.
+- These effects act on new and changed resources automatically. Resources that already existed are only fixed when you run a **remediation task** (lesson 3).
+- **Policy as code** means the definitions, initiatives, assignments and exemptions are files in Git, changed by pull request and deployed by a pipeline (module 55). You get review, history, a test stage and an easy rollback.
+- A safe rollout order is: test in a sandbox subscription, assign with `Audit` or `DoNotEnforce` mode, read the compliance results, and only then move to `Deny` or a remediating effect.
+- Keep exemptions in code as well, so each one is visible in review and its expiry date is in the file.
+
+### In practice
+- Create a time-limited exemption for one resource group. The IDs are examples:
+
+```bash
+az policy exemption create \
+  --name "ex-legacy-app-tls" \
+  --policy-assignment "/subscriptions/<sub-id>/providers/Microsoft.Authorization/policyAssignments/require-tls12" \
+  --scope "/subscriptions/<sub-id>/resourceGroups/rg-legacy-app" \
+  --exemption-category Waiver \
+  --expires-on "2027-03-31T00:00:00Z" \
+  --display-name "Legacy app TLS, ticket CHG-1042"
+```
+
+- Find every exemption that is about to expire, and make that a regular review:
+  1. In the portal, open Policy, then Authoring, then Exemptions.
+  2. Sort by expiry date.
+  3. For each one near its date, either fix the resource or renew the exemption with a new ticket.
+- Assign a `deployIfNotExists` policy and give it an identity. The assignment needs a location because it has a managed identity:
+
+```bash
+az policy assignment create \
+  --name "kv-diagnostics" \
+  --policy "<policy-definition-id>" \
+  --scope "/subscriptions/<sub-id>" \
+  --mi-system-assigned \
+  --location uksouth \
+  --role Contributor \
+  --identity-scope "/subscriptions/<sub-id>"
+```
+
+- Create a Key Vault that has no diagnostic setting, wait for evaluation, and check that the policy deployed one. Then run a remediation task for the vaults that already existed.
+- Lay out a policy repository like this, and let the pipeline deploy it in order:
+  1. `definitions/` for custom policy definitions.
+  2. `initiatives/` for the groups of definitions.
+  3. `assignments/` for where each one applies, with its enforcement mode.
+  4. `exemptions/` for each exemption with its expiry date.
+
+### Common mistakes
+- Granting an exemption with no expiry date and no ticket.
+- Exempting a whole subscription when only one resource needed it.
+- Assigning a `deployIfNotExists` policy without giving its identity the roles it needs, so every remediation fails.
+- Switching a new policy straight to `Deny` in production without an audit period, which blocks deployments that were working yesterday.
+- Editing policies in the portal while the repository says something different, so Git no longer describes what is enforced.
+
+### Key terms
+- **Exemption**: a record that excludes a resource or scope from an assignment, with a category and an optional expiry.
+- **Waiver**: an exemption category for a rule that is knowingly not met.
+- **Mitigated**: an exemption category for a rule whose intent is met another way.
+- **Policy as code**: managing policy definitions, assignments and exemptions as files in version control.
+
+## Lesson 7: Moving from Blueprints to template specs and deployment stacks
+
+Azure Blueprints was Microsoft's older way to package a set of governance resources and deploy them together. Microsoft has announced its retirement and points teams to two replacements. If you meet Blueprints in an existing environment, this lesson tells you what to use instead.
+
+### Key ideas
+- **Azure Blueprints** bundled role assignments, policy assignments, ARM templates and resource groups into a versioned package that could be assigned to a subscription and locked. Microsoft has announced that it is deprecated and retiring, so do not start new work on it.
+- Two services cover its main jobs. **Template specs** store a versioned template in Azure so others can deploy it. **Deployment stacks** manage a group of resources as one unit.
+- A **template spec** is an Azure resource that holds an ARM or Bicep template (Bicep compiles to ARM). You publish a **version**, give people permission to read it, and they deploy it by reference without needing access to the source repository.
+- Because a template spec is an ordinary Azure resource, Azure RBAC controls who can read and deploy it (module 11), and it can sit in a central subscription for the whole organization.
+- A **deployment stack** deploys a template and then remembers which resources it created. It can protect them with **deny settings**, so most people cannot change or delete them outside the stack, and it can clean up when you remove a resource from the template.
+- The stack's **action on unmanage** setting says what happens to a resource that is no longer in the template: detach it (leave it alone), delete the resource, or delete the resources and resource groups.
+- Deny settings have a mode: `denyDelete` blocks deletion, and `denyWriteAndDelete` blocks changes too. You can exclude named principals, so the pipeline identity can still manage the stack.
+- Together they cover the old pattern: the template spec holds the approved template, the stack deploys and protects it, and policy (lessons 2 and 3) keeps enforcing the rules. Role assignments and policy assignments go in the template as resources.
+- Migrating is a rebuild, not a button. Export what the blueprint assigned, express it in Bicep, publish it as a template spec, and deploy it as a stack in a test subscription before you touch the real ones.
+
+### In practice
+- Publish a template as a template spec version:
+
+```bash
+az ts create \
+  --name landing-zone-baseline \
+  --version 1.0 \
+  --resource-group rg-shared-templates \
+  --location uksouth \
+  --template-file main.bicep
+```
+
+- Deploy that version into a resource group:
+
+```bash
+az deployment group create \
+  --resource-group rg-workload-01 \
+  --template-spec "/subscriptions/<sub-id>/resourceGroups/rg-shared-templates/providers/Microsoft.Resources/templateSpecs/landing-zone-baseline/versions/1.0"
+```
+
+- Deploy a deployment stack with protection:
+
+```bash
+az stack group create \
+  --name stack-workload-01 \
+  --resource-group rg-workload-01 \
+  --template-file main.bicep \
+  --action-on-unmanage deleteAll \
+  --deny-settings-mode denyDelete
+```
+
+- Test it: try to delete one of the stack's resources in the portal and read the denial. Then remove a resource from the template, redeploy, and check that the stack removed it.
+- For a migration, list what each blueprint assigns, rebuild that as Bicep, run a what-if in a sandbox, and keep the old blueprint assignment until the stack matches it.
+
+### Common mistakes
+- Starting new governance work on Azure Blueprints because an old document says to.
+- Setting `deleteAll` on a stack without checking which resources the template contains, then losing a resource you meant to keep. Start with `detachAll` while you learn.
+- Locking resources with deny settings and forgetting to exclude the pipeline identity, so the pipeline cannot update its own stack.
+- Treating a template spec as a place for secrets. It holds the template, not the values, so pass secrets from Key Vault at deployment time.
+
+### Key terms
+- **Azure Blueprints**: the older packaged governance service, deprecated and being retired.
+- **Template spec**: a versioned template stored as an Azure resource and deployed by reference.
+- **Deployment stack**: a managed group of resources deployed from one template, with optional protection and clean-up.
+- **Deny settings**: stack rules that block deletion or changes to the stack's resources outside the stack.
