@@ -46,6 +46,10 @@ Runs come every hour, so a long run can still be going when the next one starts.
 
 The manager merges pull requests that pass every check (see "Merging"); the owner merges the rest. A builder with **ten or more open pull requests** of its own does not start new work: it fixes feedback and rebases those pull requests, then stops. If it fixed or rebased nothing, the run did no work: it notes `waiting on merges` in its status file and writes no run log (see "Run log"). This keeps unmerged work from piling up and conflicting.
 
+### Routine states are not news
+
+Being at the open pull request cap, having nothing to do, waiting on merges, and finding another run of yours still working are normal, expected states. Never mail the owner, add a to-do, file an urgent request or raise an alarm about them, and never describe them as a problem. When a run ends in one of them, its final summary is one plain line, for example `No new work: at the open pull request cap.` Only failures, security or legal exposure, and things only the owner can do reach the owner.
+
 ### How much to do in a run
 
 - **Builders** (the five curriculum developers, the five sim engineers, web engineer, accounts and UX) do up to **three tasks** a run, within the limit above. Fixing `CHANGES NEEDED` feedback on one of your pull requests counts as a task. After each task, go back to picking: requests first, then the backlog. Each task gets its own branch from `main` and its own pull request; never stack one task's branch on another's. Stop early when there is no work left, or if lint, tests or build fail in a way you cannot fix.
