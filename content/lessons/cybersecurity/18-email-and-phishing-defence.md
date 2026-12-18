@@ -310,6 +310,10 @@ Rules that forward outside the company or delete mail deserve a close look. Then
 
 Multi-factor authentication (MFA) stops most password theft, but some phishing kits are built to get around it. An adversary-in-the-middle (AiTM) kit sits between the victim and the real sign-in page. The victim types their password and approves their MFA prompt on the real service, and the kit captures the resulting session cookie or token. The attacker then uses that token without needing the password again.
 
+In the diagram, the victim signs in through a look-alike proxy, the proxy keeps the session token, and the attacker replays it from another address, so the sign-in log shows one session from two places.
+
+{{visual:aitm-token-replay}}
+
 ### Key ideas
 - **How it works:** the victim opens a link to the attacker's server, which acts as a reverse proxy to the real sign-in page. Everything looks genuine because it is relayed live. The proxy keeps the **session token** the service issues after sign-in.
 - **What MFA is weak here:** codes sent by SMS, one-time codes from an app, and push approvals can all be typed or approved on the fake page. Number-matching push helps but does not stop a relayed sign-in.

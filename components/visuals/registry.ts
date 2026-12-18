@@ -73,6 +73,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "brute-force-vs-spray": load(() => import("./brute-force-vs-spray").then((mod) => mod.BruteForceVsSpray)),
   "office-spawn-chain": load(() => import("./office-spawn-chain").then((mod) => mod.OfficeSpawnChain)),
   "phishing-proxy-fido2": load(() => import("./phishing-proxy-fido2").then((mod) => mod.PhishingProxyFido2)),
+  "aitm-token-replay": load(() => import("./aitm-token-replay").then((mod) => mod.AitmTokenReplay)),
   "flat-vs-segmented": load(() => import("./flat-vs-segmented").then((mod) => mod.FlatVsSegmented)),
   "ransomware-immutable-backup": load(() => import("./ransomware-immutable-backup").then((mod) => mod.RansomwareImmutableBackup)),
   "leaked-key-audit-trail": load(() => import("./leaked-key-audit-trail").then((mod) => mod.LeakedKeyAuditTrail)),
