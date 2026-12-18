@@ -153,3 +153,36 @@ A plan nobody has read or practised is only a document. The last step is writing
 - **Playbook**: a step-by-step procedure for one type of incident.
 - **Tabletop exercise**: a discussion-based practice run of a scenario.
 - **Review date**: the date the plan must next be checked and updated.
+
+## Lesson 6: NIST SP 800-61 Rev. 3 and CSF 2.0
+
+Many incident response plans are still written around the four phases of NIST SP 800-61 Revision 2. NIST published Revision 3 in 2025, and it changes how the guidance is organised. This lesson shows how the two fit together so you can read either one and update a plan without starting again.
+
+### Key ideas
+- **SP 800-61 Rev. 2** (2012) is the older guide. It describes four phases: preparation; detection and analysis; containment, eradication and recovery; and post-incident activity. Rev. 3 replaces it, so a plan that cites Rev. 2 should be updated to cite Rev. 3.
+- **SP 800-61 Rev. 3** presents incident response as one part of cybersecurity risk management and ties it to the **NIST Cybersecurity Framework (CSF) 2.0**. It is written as a community profile of CSF 2.0 rather than as a stand-alone phase list.
+- **CSF 2.0** has six functions: **Govern**, **Identify**, **Protect**, **Detect**, **Respond** and **Recover**. Govern is new in version 2.0 and covers strategy, roles, policy and oversight.
+- A rough mapping: Rev. 2 preparation is spread across Govern, Identify and Protect. Detection and analysis maps to Detect (and the analysis part of Respond). Containment, eradication and recovery maps to Respond and Recover. Post-incident activity becomes **improvement**, which Rev. 3 treats as continuous and applies to every function, not only to the end of an incident.
+- The activities do not disappear. You still prepare, detect, analyse, contain, remove the cause, restore and learn. What changes is the framing: incident response is connected to asset management, risk assessment, policy and supply chain work, not a separate silo.
+- Both documents are guidance, not law. Use them as a shared vocabulary and checklist, and adapt them to the organisation's size and the rules it must follow.
+
+### In practice
+- Take an existing plan with the four Rev. 2 phases and add a column that shows the matching CSF 2.0 function for each section. You do not need to rewrite the plan to start using the new language.
+- Check that **Govern** is covered: who owns the plan, who approves it, which policies and legal duties apply, and how incident results are reported to management.
+- Check that **Identify** and **Protect** support response: an up-to-date asset list, known critical systems, backups and access controls that make containment possible.
+- Add a standing improvement step. After each incident or exercise, record what to change, an owner and a date, and feed it back into the plan, tools and training.
+- When citing the guidance in the plan, name the document, revision and year, for example "NIST SP 800-61 Rev. 3 (2025)", so a reader knows which version applies.
+
+### Common mistakes
+- Thinking Rev. 3 makes the lifecycle you learned in this module wrong. The activities still apply; only the organisation and mapping changed.
+- Citing Revision 2 in a new plan without noting it has been replaced.
+- Treating "lessons learned" as a meeting at the end of a big incident. Improvement should also come from small incidents, exercises and near misses.
+- Ignoring Govern, so the plan has steps but no owner, approval or reporting line.
+- Copying framework language into the plan without saying who does what.
+
+### Key terms
+- **NIST SP 800-61**: NIST's guide to computer security incident handling. Revision 3 was published in 2025.
+- **CSF 2.0**: version 2.0 of the NIST Cybersecurity Framework, with six functions.
+- **Govern**: the CSF 2.0 function for strategy, roles, policy and oversight.
+- **Community profile**: a version of a framework tailored to one use, here incident response.
+- **Improvement**: the continuing practice of changing plans, tools and training based on what incidents and exercises show.
