@@ -1,7 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-18T07:43:07Z
-updated: 2026-12-18T07:49:12Z
-finished: 2026-12-18T07:49:12Z
-task: Content sprint: C-D01, C-D04
+# [cyber-sim] working
+started: 2026-12-18T08:44:18Z
+updated: 2026-12-18T08:44:18Z
+task: Content sprint C-D07: diagram for Cybersecurity module 14, lesson 3 (EDR process tree)
 
-- 2026-12-18T07:49:12Z Opened #819 (C-D01, existing diagram embedded in module 30), #821 (C-D04 new diagram)
+- 2026-12-18T08:44:18Z Started; C-M64 and C-M76 already on main, taking C-D07
