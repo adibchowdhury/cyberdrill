@@ -159,6 +159,8 @@ rsync -avz /srv/data/ admin@192.168.10.20:/srv/data/
 
 SSH can carry other traffic inside its encrypted channel and can reach machines that are not directly reachable.
 
+{{visual:ssh-key-exchange-tunnel}}
+
 ### Key ideas
 - **Local forwarding** (`-L`) opens a port on your machine and sends it through the server to a destination: `-L 8080:internal.example.com:80`. Browsing to `localhost:8080` then reaches that internal web server.
 - **Remote forwarding** (`-R`) does the reverse, opening a port on the server that connects back through your session. Use it with care, since it exposes your machine.
