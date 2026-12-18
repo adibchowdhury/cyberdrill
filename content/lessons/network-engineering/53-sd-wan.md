@@ -68,6 +68,8 @@ The name `controller.example.com` is a placeholder. A device that cannot resolve
 
 Application-aware routing means choosing a path for each application, using what the application needs and how each link is performing right now.
 
+{{visual:sdwan-failover}}
+
 ### Key ideas
 - **Identify the application.** The device recognises traffic by ports, addresses, names or deeper inspection. Encrypted traffic makes identification harder, so products often use a mix of methods.
 - **Measure the paths.** Edge devices send small probes through each tunnel and measure delay, jitter and loss. They compare the results with the thresholds the policy sets.
