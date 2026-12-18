@@ -10,7 +10,7 @@ A switch forwards frames inside one VLAN. It never moves a frame from one VLAN t
 - Each VLAN is one broadcast domain and, by convention, one IP subnet (Module 16). For example, VLAN 10 uses `10.10.10.0/24` and VLAN 30 uses `10.10.30.0/24`.
 - A host sends traffic to another subnet through its **default gateway** (Module 5). The gateway must have an interface in the host's own VLAN.
 - Moving a packet between VLANs is **inter-VLAN routing**. Something with a Layer 3 interface in each VLAN must do the routing: an external router or a Layer 3 switch.
-- Routing is also a chance to apply policy. Because every packet between VLANs passes through one routing point, you can filter it with an access control list (ACL, Module 37) instead of letting every department reach everything.
+- Routing is also a chance to apply policy. Because every packet between VLANs passes through one routing point, you can filter it with an access control list (ACL, Module 41) instead of letting every department reach everything.
 - Without routing, the VLANs are completely isolated from each other. That is what you want between a guest network and a server network, and not what you want between Finance and the file server.
 
 ### In practice
@@ -114,7 +114,7 @@ set interfaces irb unit 10 family inet address 10.10.10.1/24
 ```
 
 - Verify with `show ip interface brief` (look for `Vlan10` and `Vlan30` as up/up), `show ip route`, and `show vlan brief`.
-- To limit which VLANs can reach the server VLAN, apply an ACL to the SVI with `ip access-group <name> in` (Module 37). Place filters close to the traffic they control.
+- To limit which VLANs can reach the server VLAN, apply an ACL to the SVI with `ip access-group <name> in` (Module 41). Place filters close to the traffic they control.
 
 ### Common mistakes
 - Forgetting `ip routing`. The SVIs have addresses, but nothing is routed.
@@ -140,7 +140,7 @@ Routing only works if every host points at the right gateway for its own VLAN. A
 - If the DHCP server is in another VLAN, the routing device must relay requests with a **DHCP relay**, configured with `ip helper-address <server>` on the gateway interface (Module 10).
 - The gateway must be in the same subnet and VLAN as the host. A host in VLAN 10 using the VLAN 30 gateway cannot reach it directly.
 - A Layer 2 switch used only for management has its own default gateway too, set with `ip default-gateway` (Module 15). That is for the switch's own traffic, not for the PCs on it.
-- When more than one router is possible, a first-hop redundancy protocol (Module 29) lets several devices share one gateway address.
+- When more than one router is possible, a first-hop redundancy protocol (Module 32) lets several devices share one gateway address.
 
 ### In practice
 - A Windows host in VLAN 10 should show the VLAN 10 gateway:
@@ -174,7 +174,7 @@ SW1(config-if)# ip helper-address 10.10.30.10
 
 ## Lesson 5: Troubleshoot inter-VLAN routing
 
-Work from the host outward, one layer at a time, and test each step before moving to the next. The method is in Module 56.
+Work from the host outward, one layer at a time, and test each step before moving to the next. The method is in Module 67.
 
 ### Key ideas
 - Start at the host. Check its IP address, mask and default gateway are right for its VLAN.
