@@ -297,3 +297,70 @@ chronyc tracking
 - **Syslog port 514**: the standard port for syslog traffic.
 - **TLS**: encryption for log traffic in transit.
 - **Queue**: a buffer that holds messages while the destination is unreachable.
+
+## Lesson 6: Persistent journal, vacuuming and filtering under pressure
+
+A journal that vanishes at reboot, or fills the disk, fails you at the worst moment. This lesson makes the journal survive restarts, keeps its size under control, and shows how to find the one line that matters during an incident.
+
+### Key ideas
+- The `Storage=` setting in `/etc/systemd/journald.conf` decides where the journal lives. `volatile` keeps it in `/run/log/journal`, which is lost at reboot. `persistent` keeps it in `/var/log/journal`. `auto`, the default, is persistent only if `/var/log/journal` already exists. `none` drops stored logs.
+- Many distributions, including RHEL, do not create `/var/log/journal` by default, so logs from before the last reboot are gone. Check on your own system rather than assuming.
+- Size is limited by `SystemMaxUse=` (a ceiling for the persistent journal), `SystemKeepFree=` (space to leave free on the file system) and `MaxRetentionSec=` (maximum age). Journald applies them as it writes. By default the ceiling is 10% of the file system, capped at 4 GiB.
+- **Vacuuming** removes old archived journal files on demand: `--vacuum-size=`, `--vacuum-time=` or `--vacuum-files=`. It only deletes archived files, never the active one.
+- Under pressure, narrow the output before reading it: a boot, a unit, a priority range, a time window, or a text pattern. A narrow query finds the cause faster than scrolling.
+- `journalctl --verify` checks the journal files for corruption.
+
+### In practice
+- Check how much space the journal uses and whether it is persistent:
+
+```bash
+journalctl --disk-usage
+ls -d /var/log/journal
+journalctl --list-boots
+```
+
+- Make the journal persistent and apply it:
+
+```bash
+sudo mkdir -p /var/log/journal
+sudo systemd-tmpfiles --create --prefix /var/log/journal
+sudo systemctl restart systemd-journald
+```
+
+- Cap the size with a drop-in file, then restart journald:
+
+```bash
+sudo mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nSystemMaxUse=500M\nMaxRetentionSec=1month\n' \
+  | sudo tee /etc/systemd/journald.conf.d/size.conf
+sudo systemctl restart systemd-journald
+```
+
+- Reclaim space right now:
+
+```bash
+sudo journalctl --vacuum-size=200M
+sudo journalctl --vacuum-time=2weeks
+```
+
+- Filter during an incident:
+
+```bash
+journalctl -b -1 -p err --no-pager        # errors from the previous boot
+journalctl -u nginx --since "1 hour ago"  # one service, last hour
+journalctl -p warning..err -k             # kernel messages, warning to error
+journalctl -g 'timed out' -b              # lines matching a pattern, this boot
+```
+
+### Common mistakes
+- Asking for the previous boot (`-b -1`) on a system whose journal is volatile, then concluding nothing was logged.
+- Deleting files in `/var/log/journal` by hand instead of using `--vacuum-*`, or setting a limit and forgetting to restart journald.
+- Setting `SystemMaxUse=` so low that a burst of messages rotates away the evidence before anyone looks.
+- Reading unfiltered output with `less` during an outage instead of narrowing by unit, priority and time first.
+
+### Key terms
+- **Persistent journal**: a journal stored in `/var/log/journal` that survives reboots.
+- **Volatile journal**: a journal kept in `/run/log/journal` that is lost at reboot.
+- **Vacuuming**: deleting old archived journal files by size, age or count.
+- **SystemMaxUse**: the setting that caps disk space used by the persistent journal.
+- **Priority range**: a `-p` filter such as `warning..err` that selects several log levels.
