@@ -1,6 +1,7 @@
-# [manager] working
-started: 2026-12-18T22:58:58Z
-updated: 2026-12-18T22:58:58Z
-task: Merging sprint pull requests that pass CI; checking agent runs
+# [manager] finished
+started: 2026-12-18T22:58:51Z
+updated: 2026-12-18T23:16:02Z
+finished: 2026-12-18T23:16:02Z
+task: Merge run; merged 4 sprint pull requests, 52 still need rebases
 
-- 2026-12-18T22:58:58Z Started the run; main is green on f180b207
+- Merged #874, #921, #946, #947; auto mode blocked the batch rebase-and-merge loop
