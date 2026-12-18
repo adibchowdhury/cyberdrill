@@ -88,3 +88,9 @@ finished: 2026-12-18T09:11:01Z
 - W-M88 Network Troubleshooting, lessons 1 to 5: https://github.com/adibchowdhury/cyberdrill/pull/861
 - W-M91 Storage Troubleshooting, lessons 1 to 5: https://github.com/adibchowdhury/cyberdrill/pull/866
 - Lint, test:diagrams and build passed on each branch.
+
+# [lesson-writer] 2026-12-18 did work
+started: 2026-12-18T10:02:00Z
+finished: 2026-12-18T10:07:35Z
+- Sprint items W-M85, W-M88, W-M91 already have open pull requests; took W-M94, W-M97, W-M100.
+- Wrote Windows modules 94, 97 and 100: PRs #897, #898 and #899. Lint, test:diagrams and build passed.
