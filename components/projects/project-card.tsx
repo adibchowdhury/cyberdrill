@@ -20,7 +20,17 @@ function badgeClass(state: ProjectState) {
   return "bg-raised text-muted";
 }
 
-export function ProjectCard({ project, progress, loaded }: { project: CatalogProject; progress: ProjectState | null; loaded: boolean }) {
+export function ProjectCard({
+  project,
+  progress,
+  loaded,
+  showDetails,
+}: {
+  project: CatalogProject;
+  progress: ProjectState | null;
+  loaded: boolean;
+  showDetails: boolean;
+}) {
   const coming = project.status === "coming-soon";
   const state = progress ?? "not-started";
   const body = (
@@ -32,7 +42,7 @@ export function ProjectCard({ project, progress, loaded }: { project: CatalogPro
         Module {project.moduleNumber}: {project.moduleTitle}
       </p>
       <h2 className="mt-2 text-base font-semibold text-foreground">{project.title}</h2>
-      <p className="mt-2 line-clamp-3 min-h-[3.75rem] text-sm leading-5 text-muted">{project.scenario}</p>
+      {showDetails ? <p className="mt-2 line-clamp-3 min-h-[3.75rem] text-sm leading-5 text-muted">{project.scenario}</p> : null}
       <p className="mt-3 text-xs text-muted">{project.lessonCount} lessons</p>
       <div className="mt-auto flex items-center justify-between gap-3 pt-4">
         {coming ? (

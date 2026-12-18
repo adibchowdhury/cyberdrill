@@ -6,6 +6,7 @@ const PUBLIC_PAGES = [
   "/projects",
   "/learn",
   "/interview-academy",
+  "/pricing",
   "/workplace",
   "/about",
   "/contact",
@@ -39,8 +40,6 @@ test("unknown route shows the 404 page", async ({ page }) => {
 test("old routes redirect to current pages", async ({ page }) => {
   await page.goto("/careers");
   await expect(page).toHaveURL(/\/path$/);
-  await page.goto("/pricing");
-  await expect(page).toHaveURL(/\/$/);
   await page.goto("/interviews");
   await expect(page).toHaveURL(/\/interview-academy$/);
 });

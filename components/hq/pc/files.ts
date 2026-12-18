@@ -6,6 +6,7 @@ export type PcApp =
   | { app: "explorer"; path: string[] }
   | { app: "document"; title: string; markdown?: string; source?: string; link?: string }
   | { app: "command-center" }
+  | { app: "launch" }
   | { app: "calendar" }
   | { app: "mail" }
   | { app: "tasks" }
@@ -15,7 +16,7 @@ export type PcApp =
   | { app: "profile"; id: AgentId }
   | { app: "recycle" };
 
-export type PcIcon = "folder" | "doc" | "command" | "calendar" | "mail" | "tasks" | "chart" | "budget" | "org" | "person" | "recycle" | "log";
+export type PcIcon = "folder" | "doc" | "command" | "launch" | "calendar" | "mail" | "tasks" | "chart" | "budget" | "org" | "person" | "recycle" | "log";
 
 export type PcItem =
   | { kind: "folder"; name: string; children: PcItem[]; icon?: PcIcon }
@@ -72,7 +73,7 @@ export function buildDesktop(data: HqData | null): PcItem[] {
 
   const directory: PcItem[] = [
     { kind: "file", name: "Org chart", type: "Application", icon: "org", open: { app: "org-chart" } },
-    ...DEPARTMENTS.filter((department) => department.id !== "customer-success" && department.id !== "finance").map((department) => ({
+    ...DEPARTMENTS.filter((department) => AGENTS.some((agent) => agent.department === department.id)).map((department) => ({
       kind: "folder" as const,
       name: department.name,
       children: AGENTS.filter((agent) => agent.department === department.id).map((agent) => ({
@@ -98,6 +99,7 @@ export function buildDesktop(data: HqData | null): PcItem[] {
 
   return [
     { kind: "file", name: "Command Center", type: "Application", icon: "command", open: { app: "command-center" } },
+    { kind: "file", name: "Launch Progress", type: "Application", icon: "launch", open: { app: "launch" } },
     { kind: "folder", name: "Executive Briefings", children: briefings },
     { kind: "folder", name: "Employee Directory", children: directory },
     { kind: "file", name: "Company Calendar", type: "Application", icon: "calendar", open: { app: "calendar" } },

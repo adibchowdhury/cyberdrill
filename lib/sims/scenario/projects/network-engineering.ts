@@ -1,0 +1,1210 @@
+import type { ScenarioProject } from "../types";
+
+/** Scenario labs of the network-engineering path. */
+export const scenarioProjects: ScenarioProject[] = [
+  {
+    path: "network-engineering",
+    module: "how-networks-work",
+    slug: "map-how-data-moves-in-an-office",
+    ticket: {
+      id: "NET-1001",
+      title: "Map How Data Moves in an Office",
+      priority: "Normal",
+      from: "Marta Okafor, new Operations Manager",
+      request:
+        "I start on Monday and I keep hearing \"the network\" blamed for everything. Before I sit in my first outage call, please show me how an email gets from my desk to the internet, what each box on the way does, and what the numbers people quote actually mean.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the ping from her desk and the device list.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: Please explain the network to me\n\nHi,\nMy desktop is wired to a socket under my desk. When I press Send, the message goes to our mail service at 192.0.2.25, which our provider hosts. Last week a branch colleague told me the branch could still browse the web but could not open anything at headquarters, and someone else said we \"pay for 500 and only get 40\". I do not know what any of that means yet.\nThanks, Marta",
+      },
+      {
+        id: "ping",
+        title: "Ping from Marta's desktop",
+        kind: "log",
+        body:
+          "C:\\> ping 192.0.2.25\n\nReply from 192.0.2.25: bytes=32 time=24ms TTL=57\nReply from 192.0.2.25: bytes=32 time=23ms TTL=57\nReply from 192.0.2.25: bytes=32 time=26ms TTL=57\nReply from 192.0.2.25: bytes=32 time=24ms TTL=57",
+      },
+      {
+        id: "devices",
+        title: "Devices in the headquarters wiring cabinet",
+        kind: "table",
+        body:
+          "Device | Where it sits\nSW-HQ-1 | Connects every desk, printer and the file server\nGW-HQ | The default gateway for the office\nFW-HQ | Sits between the office and the provider line\nAP-HQ-1 | Gives Wi-Fi to laptops and phones\nONT-HQ | Where the provider's fiber line arrives",
+      },
+      {
+        id: "speed",
+        title: "Speed test and contract",
+        kind: "table",
+        body: "Item | Value\nInternet contract | 500 Mbps\nDownload shown by the browser | 40 MB per second\nFile size used | One 2 GB file",
+      },
+    ],
+    parts: [
+      {
+        id: "roles",
+        kind: "single",
+        lesson: 1,
+        prompt: "When Marta presses Send, which description is right?",
+        options: [
+          { id: "a", label: "Her desktop is the client asking for a service, and the mail service is the server providing it." },
+          { id: "b", label: "Her desktop is the server because it holds the message, and the mail service is the client." },
+          { id: "c", label: "Both are servers, because only servers send data." },
+          { id: "d", label: "Neither is a host, because the data passes through the network." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: clients request services and servers provide them. Both ends are hosts (endpoints) that send and receive data, and one device can even be both a client and a server.",
+      },
+      {
+        id: "path",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put these in the order Marta's email crosses them on its way out to the provider's line.",
+        items: [
+          { id: "router", label: "GW-HQ, the router that is her default gateway" },
+          { id: "ont", label: "ONT-HQ, where the provider's fiber arrives" },
+          { id: "pc", label: "Marta's desktop" },
+          { id: "switch", label: "SW-HQ-1, the switch her desk socket plugs into" },
+        ],
+        answer: ["pc", "switch", "router", "ont"],
+        explanation:
+          "Lesson 5: the desktop hands traffic to the switch that connects the LAN, the switch passes frames to the router that is the default gateway for anything off the network, and the router sends it towards the provider's line, which ends at the ONT.",
+      },
+      {
+        id: "devices",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each device in the cabinet to its job.",
+        columns: ["Device", "Its job"],
+        rows: [
+          { id: "sw", label: "SW-HQ-1 (switch)", cells: [{ id: "sw", column: "Its job" }] },
+          { id: "gw", label: "GW-HQ (router)", cells: [{ id: "gw", column: "Its job" }] },
+          { id: "fw", label: "FW-HQ (firewall)", cells: [{ id: "fw", column: "Its job" }] },
+          { id: "ap", label: "AP-HQ-1 (access point)", cells: [{ id: "ap", column: "Its job" }] },
+        ],
+        options: [
+          { id: "mac", label: "Forwards frames inside the LAN using MAC addresses" },
+          { id: "ip", label: "Forwards packets between networks using IP addresses" },
+          { id: "rules", label: "Filters traffic between networks according to security rules" },
+          { id: "wifi", label: "Connects Wi-Fi devices to the wired network" },
+        ],
+        answer: { sw: "mac", gw: "ip", fw: "rules", ap: "wifi" },
+        explanation:
+          "Lesson 5: a switch forwards frames by MAC address within a LAN, a router forwards packets by IP address between networks, a firewall filters by security rules, and an access point bridges Wi-Fi clients to the wired LAN.",
+      },
+      {
+        id: "labels",
+        kind: "label",
+        lesson: 2,
+        prompt: "Label the three numbered spots on this picture of the company's networks.",
+        diagram: {
+          title: "Headquarters and the branch, joined by a provider link, with the internet beyond",
+          nodes: [
+            { id: "hq", label: "HQ desks and server", x: 14, y: 40 },
+            { id: "branch", label: "Branch desks", x: 86, y: 40 },
+            { id: "cloud", label: "Websites and mail hosted by providers", x: 50, y: 85 },
+          ],
+          links: [
+            ["hq", "branch"],
+            ["hq", "cloud"],
+            ["branch", "cloud"],
+          ],
+          spots: [
+            { id: "s1", x: 14, y: 20 },
+            { id: "s2", x: 50, y: 40 },
+            { id: "s3", x: 50, y: 66 },
+          ],
+        },
+        options: [
+          { id: "lan", label: "A LAN: one location, owned and run by the company" },
+          { id: "wan", label: "A WAN link: connects two locations over a provider's circuit" },
+          { id: "internet", label: "The internet: the global network of networks" },
+          { id: "wlan", label: "A WLAN: a wireless LAN" },
+        ],
+        answer: { s1: "lan", s2: "wan", s3: "internet" },
+        explanation:
+          "Lesson 2: a LAN is a network in one location, a WAN joins LANs over long distances using provider links, and the internet is the largest WAN, a global network of networks. A WLAN is only a LAN built with Wi-Fi, and nothing in the picture is marked wireless.",
+      },
+      {
+        id: "branch",
+        kind: "single",
+        lesson: 2,
+        prompt: "The branch can browse the web but cannot reach anything at headquarters. Where do you look first?",
+        options: [
+          { id: "a", label: "The WAN link between the branch and headquarters, and the routing over it" },
+          { id: "b", label: "The branch internet connection, because web browsing is broken" },
+          { id: "c", label: "The cable under every branch desk" },
+          { id: "d", label: "Marta's desktop, because she reported it" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: when a branch cannot reach headquarters but can reach the internet, suspect the WAN link or the routing over it, not the LAN or the internet connection.",
+      },
+      {
+        id: "speed",
+        kind: "single",
+        lesson: 4,
+        prompt: "Marta pays for 500 Mbps and sees 40 MB per second. What is the right conclusion?",
+        options: [
+          { id: "a", label: "Normal: 40 MB/s is about 320 Mbps, and throughput is always lower than bandwidth." },
+          { id: "b", label: "A fault: 40 should be at least 500." },
+          { id: "c", label: "Normal, because megabytes and megabits are the same unit." },
+          { id: "d", label: "A latency problem, so the fix is to buy more bandwidth." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: networks are measured in bits and files in bytes, so divide megabits by 8 to compare. 40 MB/s is 320 Mbps. Throughput is what you actually get and is always below the bandwidth of the link, and more bandwidth never shortens a delay.",
+      },
+      {
+        id: "ping",
+        kind: "single",
+        lesson: 4,
+        prompt: "In the ping output, what does time=24ms tell you?",
+        options: [
+          { id: "a", label: "The round-trip time to the mail service: the latency, in milliseconds." },
+          { id: "b", label: "The bandwidth of the link, in milliseconds." },
+          { id: "c", label: "How long the message took to type." },
+          { id: "d", label: "The packet loss on the path." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: ping's time= value is the round-trip time in milliseconds, which is how engineers measure latency. Bandwidth is capacity in bits per second, and packet loss would show up as missing replies.",
+      },
+    ],
+  },
+  {
+    path: "network-engineering",
+    module: "subnetting",
+    slug: "subnet-a-growing-company",
+    ticket: {
+      id: "NET-1006",
+      title: "Subnet a Growing Company",
+      priority: "Normal",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "We are adding departments and the single flat network is full. Planning has given us one block, 10.60.0.0/24, for the new office. Please size a subnet for each department, place them in the block without overlaps, and sort out a support ticket that looks like an addressing problem.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the department needs and the support ticket.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: New office addressing\n\nHi,\nThe block for the new office is 10.60.0.0/24. Each department is listed below with the hosts it has today; please give each one a subnet that still fits it next year. One of the old VLANs uses the mask 255.255.255.240 and I do not know what that means. Also, the branch will get its own addresses later, and I have been told to keep them together so they can be advertised as one route.\nThanks, Marta",
+      },
+      {
+        id: "needs",
+        title: "Department needs",
+        kind: "table",
+        body:
+          "Subnet | Hosts today | Room for growth\nSales | 90 | up to 110\nEngineering | 45 | up to 55\nServers | 25 | up to 28\nPrinters and badge readers | 10 | up to 12\nRouter link to the data center | 2 | none",
+      },
+      {
+        id: "ticket",
+        title: "Support ticket 4412",
+        kind: "note",
+        body:
+          "A Sales laptop at 10.60.0.130/25 cannot reach the Sales printer at 10.60.0.100. Both are plugged into the same switch and both have link lights. Other laptops in the 10.60.0.128 range can reach each other.",
+      },
+      {
+        id: "branch",
+        title: "Branch address blocks reserved",
+        kind: "table",
+        body:
+          "Block | Planned use\n10.60.4.0/24 | Branch users\n10.60.5.0/24 | Branch servers\n10.60.6.0/24 | Branch Wi-Fi\n10.60.7.0/24 | Branch devices\n10.60.8.0/24 | Second branch users\n10.60.9.0/24 | Second branch servers\n10.60.10.0/24 | Second branch Wi-Fi\n10.60.11.0/24 | Second branch devices",
+      },
+    ],
+    parts: [
+      {
+        id: "mask",
+        kind: "single",
+        lesson: 1,
+        prompt: "What prefix length is the mask 255.255.255.240 that Marta mentions?",
+        options: [
+          { id: "p26", label: "/26" },
+          { id: "p27", label: "/27" },
+          { id: "p28", label: "/28" },
+          { id: "p29", label: "/29" },
+        ],
+        answer: "p28",
+        explanation:
+          "Lesson 1: the prefix length counts the 1 bits in the mask. 240 is 11110000 in the last octet, which is 4 ones, so 24 + 4 = /28 (16 addresses).",
+      },
+      {
+        id: "sizes",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the smallest prefix whose usable hosts fit each subnet, with the room for growth in the table.",
+        columns: ["Subnet", "Prefix"],
+        rows: [
+          { id: "sales", label: "Sales (up to 110 hosts)", cells: [{ id: "sales", column: "Prefix" }] },
+          { id: "eng", label: "Engineering (up to 55 hosts)", cells: [{ id: "eng", column: "Prefix" }] },
+          { id: "srv", label: "Servers (up to 28 hosts)", cells: [{ id: "srv", column: "Prefix" }] },
+          { id: "dev", label: "Printers and badge readers (up to 12 hosts)", cells: [{ id: "dev", column: "Prefix" }] },
+          { id: "link", label: "Router link (2 hosts)", cells: [{ id: "link", column: "Prefix" }] },
+        ],
+        options: [
+          { id: "p25", label: "/25 (126 usable hosts)" },
+          { id: "p26", label: "/26 (62 usable hosts)" },
+          { id: "p27", label: "/27 (30 usable hosts)" },
+          { id: "p28", label: "/28 (14 usable hosts)" },
+          { id: "p30", label: "/30 (2 usable hosts)" },
+        ],
+        answer: { sales: "p25", eng: "p26", srv: "p27", dev: "p28", link: "p30" },
+        explanation:
+          "Lesson 2: usable hosts are 2^(host bits) minus 2. 110 hosts needs 7 host bits (126 usable), a /25; 55 needs 6 (62), a /26; 28 needs 5 (30), a /27; 12 needs 4 (14), a /28; and a point-to-point router link uses a /30. Sizing to the growth figure, not today's headcount, keeps the plan from needing a redo next year.",
+      },
+      {
+        id: "split",
+        kind: "single",
+        lesson: 2,
+        prompt: "Marta asks what would happen if the /24 were split into equal /27 subnets. What do you tell her?",
+        options: [
+          { id: "a", label: "8 subnets, each with 30 usable hosts." },
+          { id: "b", label: "4 subnets, each with 62 usable hosts." },
+          { id: "c", label: "8 subnets, each with 32 usable hosts." },
+          { id: "d", label: "16 subnets, each with 14 usable hosts." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a /24 split into /27 subnets borrows 3 bits, so 2^3 = 8 subnets. That leaves 5 host bits, so 2^5 - 2 = 30 usable hosts each. Forgetting the minus 2 for the network and broadcast addresses gives the wrong 32.",
+      },
+      {
+        id: "range",
+        kind: "table",
+        lesson: 3,
+        prompt: "A new server has the address 10.60.0.141/26. Pick the address for each line of its subnet.",
+        columns: ["Line", "Address"],
+        rows: [
+          { id: "net", label: "Network address", cells: [{ id: "net", column: "Address" }] },
+          { id: "first", label: "First usable address", cells: [{ id: "first", column: "Address" }] },
+          { id: "last", label: "Last usable address", cells: [{ id: "last", column: "Address" }] },
+          { id: "bcast", label: "Broadcast address", cells: [{ id: "bcast", column: "Address" }] },
+        ],
+        options: [
+          { id: "a128", label: "10.60.0.128" },
+          { id: "a129", label: "10.60.0.129" },
+          { id: "a190", label: "10.60.0.190" },
+          { id: "a191", label: "10.60.0.191" },
+        ],
+        answer: { net: "a128", first: "a129", last: "a190", bcast: "a191" },
+        explanation:
+          "Lesson 3: a /26 has the mask .192, so the block size is 256 - 192 = 64 and subnets start at 0, 64, 128 and 192. 141 falls between 128 and 192, so the network is 10.60.0.128, the broadcast is one less than the next multiple (10.60.0.191), and the usable range is .129 to .190.",
+      },
+      {
+        id: "ticket",
+        kind: "single",
+        lesson: 6,
+        prompt: "Why can the laptop at 10.60.0.130/25 not reach the printer at 10.60.0.100, even on the same switch?",
+        options: [
+          { id: "a", label: "A /25 splits the block at .128, so .130 is in the .128 subnet and .100 is in the .0 subnet: different networks, so the traffic must go through a gateway." },
+          { id: "b", label: "The printer's cable is longer than 100 m." },
+          { id: "c", label: "10.60.0.100 is the broadcast address of the laptop's subnet." },
+          { id: "d", label: "A /25 can only hold hosts from .1 to .99." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: .130/25 is in the .128 subnet and .100 is in the .0 subnet, so they are on different networks and traffic between them has to go through the gateway. Sharing a switch does not put two hosts in the same subnet; their addresses and mask decide that. The broadcast address of the .128/25 subnet is .255, not .100.",
+      },
+      {
+        id: "placement",
+        kind: "table",
+        lesson: 4,
+        prompt: "Place the subnets inside 10.60.0.0/24, largest first, with no overlaps. Pick each subnet's network address.",
+        columns: ["Subnet", "Network address"],
+        rows: [
+          { id: "sales", label: "Sales (/25)", cells: [{ id: "sales", column: "Network address" }] },
+          { id: "eng", label: "Engineering (/26)", cells: [{ id: "eng", column: "Network address" }] },
+          { id: "srv", label: "Servers (/27)", cells: [{ id: "srv", column: "Network address" }] },
+          { id: "dev", label: "Printers and badge readers (/28)", cells: [{ id: "dev", column: "Network address" }] },
+          { id: "link", label: "Router link (/30)", cells: [{ id: "link", column: "Network address" }] },
+        ],
+        options: [
+          { id: "s0", label: "10.60.0.0/25" },
+          { id: "s128", label: "10.60.0.128/26" },
+          { id: "s192", label: "10.60.0.192/27" },
+          { id: "s224", label: "10.60.0.224/28" },
+          { id: "s240", label: "10.60.0.240/30" },
+          { id: "s100", label: "10.60.0.100/26" },
+        ],
+        answer: { sales: "s0", eng: "s128", srv: "s192", dev: "s224", link: "s240" },
+        explanation:
+          "Lesson 4: allocate the largest subnet first, start each subnet on a multiple of its own block size, and never overlap. The /25 takes .0 to .127, the /26 takes .128 to .191, the /27 takes .192 to .223, the /28 takes .224 to .239 and the /30 starts at .240. 10.60.0.100/26 is not a multiple of 64 and would overlap the Sales subnet.",
+      },
+      {
+        id: "draft",
+        kind: "single",
+        lesson: 4,
+        prompt: "A colleague's draft plan starts Engineering's /26 at 10.60.0.100. What is wrong with it?",
+        options: [
+          { id: "a", label: "A /26 must start on a multiple of 64 (0, 64, 128 or 192), and this one would also overlap Sales." },
+          { id: "b", label: "Nothing, because any address can start a subnet." },
+          { id: "c", label: "A /26 is too large for 45 hosts, so it should be a /24." },
+          { id: "d", label: "The subnets should be placed smallest first." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: each subnet must start on a multiple of its own block size, and starting a /26 at .100 is the lesson's own example of a common mistake. Overlapping subnets share addresses, which breaks routing. Allocating the largest subnets first is what keeps the plan tidy.",
+      },
+      {
+        id: "summary",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which set of reserved branch blocks can headquarters advertise as one summary route without pulling in addresses it does not own?",
+        options: [
+          { id: "a", label: "10.60.4.0/24, 10.60.5.0/24, 10.60.6.0/24 and 10.60.7.0/24, as 10.60.4.0/22" },
+          { id: "b", label: "10.60.5.0/24, 10.60.6.0/24, 10.60.7.0/24 and 10.60.8.0/24, as one route" },
+          { id: "c", label: "10.60.4.0/24, 10.60.5.0/24 and 10.60.7.0/24, as 10.60.4.0/22" },
+          { id: "d", label: "10.60.6.0/24, 10.60.7.0/24, 10.60.8.0/24 and 10.60.9.0/24, as one route" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: networks can be summarized when they are contiguous and line up on a power-of-two boundary. Four /24s starting at 4 share their first 22 bits, giving 10.60.4.0/22. Blocks 5 to 8 and 6 to 9 cross a boundary of four, and leaving out 10.60.6.0/24 would make the /22 cover a block that is not part of the plan, which can cause black holes.",
+      },
+      {
+        id: "summary2",
+        kind: "single",
+        lesson: 5,
+        prompt: "The second branch uses 10.60.8.0/24 to 10.60.11.0/24. What is its summary?",
+        options: [
+          { id: "a", label: "10.60.8.0/21" },
+          { id: "b", label: "10.60.8.0/22" },
+          { id: "c", label: "10.60.8.0/23" },
+          { id: "d", label: "10.60.8.0/24" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: four contiguous /24s summarize to a /22, because they share the first 22 bits (the third octet runs 8 to 11, a block of four starting on a multiple of four). Eight /24s would be needed for a /21.",
+      },
+      {
+        id: "masks",
+        kind: "table",
+        lesson: 6,
+        prompt: "Pick the last-octet mask value for each prefix, as an engineer memorizes them.",
+        columns: ["Prefix", "Last octet of the mask"],
+        rows: [
+          { id: "p26", label: "/26", cells: [{ id: "p26", column: "Last octet of the mask" }] },
+          { id: "p27", label: "/27", cells: [{ id: "p27", column: "Last octet of the mask" }] },
+          { id: "p28", label: "/28", cells: [{ id: "p28", column: "Last octet of the mask" }] },
+          { id: "p30", label: "/30", cells: [{ id: "p30", column: "Last octet of the mask" }] },
+        ],
+        options: [
+          { id: "m192", label: "192" },
+          { id: "m224", label: "224" },
+          { id: "m240", label: "240" },
+          { id: "m248", label: "248" },
+          { id: "m252", label: "252" },
+        ],
+        answer: { p26: "m192", p27: "m224", p28: "m240", p30: "m252" },
+        explanation:
+          "Lesson 6: memorize 128 (/25), 192 (/26), 224 (/27), 240 (/28), 248 (/29), 252 (/30), 254 (/31) and 255 (/32). 248 is /29, so it is the one left over here.",
+      },
+    ],
+  },
+  {
+    path: "network-engineering",
+    module: "physical-layer-and-cabling",
+    slug: "wire-a-new-office-floor",
+    ticket: {
+      id: "NET-1004",
+      title: "Wire a New Office Floor",
+      priority: "Normal",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "We are fitting out the second floor. It needs desks, IP phones, Wi-Fi access points and a few cameras, and a link back to the building next door. The installer has sent me measurements and a power list, and I cannot tell whether the plan is right. Please check the cabling, the fiber, the patching and the power before we sign it off.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the cable runs, the device power list and the fault report.",
+        "Complete all eleven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: Second floor cabling\n\nHi,\nThe installer's plan is below. New desks will need gigabit now, and we want the new Wi-Fi access points to be ready for 10 Gbps later. The floor's wiring room (IDF-2) has its own switch, SW-F2-1. Building B, 2 km away across the car park, needs a link back to our main room. Desk 21 was patched last week and feels slow.\nThanks, Marta",
+      },
+      {
+        id: "runs",
+        title: "Installer's measured runs (including patch cords)",
+        kind: "table",
+        body:
+          "Run | Goes to | Measured length\nR1 | Desk 3 | 48 m\nR2 | Desk 9 | 97 m\nR3 | Desk 17 | 108 m\nR4 | Access point AP-F2-2 | 86 m",
+      },
+      {
+        id: "power",
+        title: "Powered devices and SW-F2-1",
+        kind: "table",
+        body:
+          "Device | Count | Power it needs at the device\nIP phone | 12 | 5 W\nAccess point (AP-F2-1 to AP-F2-8) | 8 | 24 W\nPan-tilt camera | 4 | 45 W\n\nSW-F2-1 total PoE budget: 370 W",
+      },
+      {
+        id: "fault",
+        title: "Fault report for Desk 21",
+        kind: "log",
+        body:
+          "Port: SW-F2-1 port 21 (to Desk 21 through patch panel port 21)\nLink: up, negotiated 100 Mbps (the port and the PC both support 1 Gbps)\nCRC errors: rising every minute\nSwitch and PC: both replaced on Tuesday, no change\nOutlet label: \"F2-21\" on the wall plate only; the patch panel port and patch cord are not labeled",
+      },
+    ],
+    parts: [
+      {
+        id: "length",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which of the measured runs breaks the limit for twisted-pair Ethernet?",
+        options: [
+          { id: "r1", label: "R1, 48 m to Desk 3" },
+          { id: "r2", label: "R2, 97 m to Desk 9" },
+          { id: "r3", label: "R3, 108 m to Desk 17" },
+          { id: "r4", label: "R4, 86 m to AP-F2-2" },
+        ],
+        answer: "r3",
+        explanation:
+          "Lesson 1: twisted-pair Ethernet is limited to 100 meters per run (90 m permanent link plus patch cords). R3 is 108 m, so the link may come up but drop or slow down; it needs a shorter route or a closer wiring room. R2 is close but within the limit.",
+      },
+      {
+        id: "category",
+        kind: "single",
+        lesson: 1,
+        prompt: "The access points should be ready for 10 Gbps over runs up to 100 m. Which cable do you specify?",
+        options: [
+          { id: "cat5e", label: "Cat5e" },
+          { id: "cat6", label: "Cat6" },
+          { id: "cat6a", label: "Cat6a" },
+          { id: "cat8", label: "Cat8" },
+        ],
+        answer: "cat6a",
+        explanation:
+          "Lesson 1: Cat6a carries 10 Gbps at 100 m and is a good choice for new installations with access points. Cat5e tops out at 1 Gbps, Cat6 reaches 10 Gbps only to about 55 m, and Cat8 is limited to about 30 m and is meant for data centers.",
+      },
+      {
+        id: "ratings",
+        kind: "table",
+        lesson: 1,
+        prompt: "Choose the fire rating the cable needs in each place.",
+        columns: ["Where the cable runs", "Rating"],
+        rows: [
+          { id: "ceiling", label: "Above the ceiling tiles, in the air-handling space", cells: [{ id: "ceiling", column: "Rating" }] },
+          { id: "shaft", label: "Vertically between floors, up the riser shaft", cells: [{ id: "shaft", column: "Rating" }] },
+        ],
+        options: [
+          { id: "plenum", label: "Plenum-rated" },
+          { id: "riser", label: "Riser-rated" },
+          { id: "shielded", label: "Shielded (STP/FTP) only" },
+        ],
+        answer: { ceiling: "plenum", shaft: "riser" },
+        explanation:
+          "Lesson 1: cable through air-handling spaces must be plenum-rated for fire safety, and vertical runs between floors use riser-rated cable. Shielding protects against interference; it is not a fire rating.",
+      },
+      {
+        id: "backbone",
+        kind: "single",
+        lesson: 2,
+        prompt: "Building B is 2 km away. Which link do you plan?",
+        options: [
+          { id: "smf", label: "Single-mode fiber with single-mode transceivers at both ends" },
+          { id: "mmf", label: "Multimode fiber (OM4) with multimode transceivers at both ends" },
+          { id: "cat6a", label: "Cat6a copper, with a switch in the middle" },
+          { id: "mixed", label: "Single-mode fiber with a single-mode transceiver at one end and a multimode one at the other" },
+        ],
+        answer: "smf",
+        explanation:
+          "Lesson 2: single-mode fiber reaches many kilometers, while multimode is limited to a few hundred meters and copper to 100 m. Both ends need matching transceivers: the same type, wavelength and speed.",
+      },
+      {
+        id: "fiberchecks",
+        kind: "multi",
+        lesson: 2,
+        prompt: "After the installer connects the fiber, the link does not come up. Which checks does the lesson name? Choose all that apply.",
+        options: [
+          { id: "match", label: "The transceivers at both ends match in type, wavelength and speed" },
+          { id: "fibertype", label: "The fiber type matches the optics (single-mode with single-mode)" },
+          { id: "strands", label: "The strands are not swapped, so transmit connects to receive" },
+          { id: "cat", label: "The fiber is replaced with a higher category of copper" },
+          { id: "look", label: "Look into the transceiver to see whether a light is on" },
+        ],
+        answer: ["match", "fibertype", "strands"],
+        explanation:
+          "Lesson 2: check that the transceiver types match, that the fiber type matches the optics, and that the strands are not swapped. Copper categories do not apply to fiber, and you must never look into a fiber or transceiver end, because some optics use invisible laser light that can damage your eyes.",
+      },
+      {
+        id: "path",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put these in the order Desk 21's data crosses them, from the PC to the switch.",
+        items: [
+          { id: "switch", label: "SW-F2-1, the switch in IDF-2" },
+          { id: "cord", label: "Patch cord in the wiring room" },
+          { id: "outlet", label: "Wall outlet at the desk" },
+          { id: "panel", label: "Patch panel in IDF-2" },
+          { id: "perm", label: "Permanent cable in the walls" },
+        ],
+        answer: ["outlet", "perm", "panel", "cord", "switch"],
+        explanation:
+          "Lesson 3: structured cabling runs wall outlet, permanent cable in the walls, patch panel in the telecommunications room (IDF), patch cord, then the switch. That is why moving a user to another port usually means moving a patch cord rather than the cabling in the walls.",
+      },
+      {
+        id: "t568",
+        kind: "single",
+        lesson: 3,
+        prompt: "The installer terminated the Desk 21 outlet to T568A and the patch panel end to T568B. What is the problem and the fix?",
+        options: [
+          { id: "a", label: "The two ends use different standards, which makes an accidental crossover; terminate both ends to the same standard." },
+          { id: "b", label: "Nothing: T568A and T568B are interchangeable on one run." },
+          { id: "c", label: "The run is too long; replace it with fiber." },
+          { id: "d", label: "The connector must be changed from RJ45 to LC." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: use the same standard at both ends of a run (B is common in the US). Mixing T568A and T568B creates a crossover by accident. LC connectors are for fiber, not copper.",
+      },
+      {
+        id: "standards",
+        kind: "table",
+        lesson: 4,
+        prompt: "Choose the lowest PoE standard whose port power covers each device in the power list.",
+        columns: ["Device", "Standard"],
+        rows: [
+          { id: "phone", label: "IP phone (5 W)", cells: [{ id: "phone", column: "Standard" }] },
+          { id: "ap", label: "Access point (24 W)", cells: [{ id: "ap", column: "Standard" }] },
+          { id: "camera", label: "Pan-tilt camera (45 W)", cells: [{ id: "camera", column: "Standard" }] },
+        ],
+        options: [
+          { id: "af", label: "802.3af (PoE), up to 15.4 W" },
+          { id: "at", label: "802.3at (PoE+), up to 30 W" },
+          { id: "bt", label: "802.3bt (PoE++), up to 60 W or 90 W" },
+        ],
+        answer: { phone: "af", ap: "at", camera: "bt" },
+        explanation:
+          "Lesson 4: 802.3af supplies up to 15.4 W, 802.3at up to 30 W and 802.3bt up to 60 W (Type 3) or 90 W (Type 4). A high-power device plugged into a port of a lower standard may boot with reduced features or not at all.",
+      },
+      {
+        id: "budget",
+        kind: "single",
+        lesson: 4,
+        prompt: "SW-F2-1 has a 370 W PoE budget. If every access point and camera port supplies its standard's maximum for its device (30 W for each access point, 60 W for each camera), what is the risk?",
+        options: [
+          { id: "a", label: "The 8 access points and 4 cameras could need 480 W together, so some devices may not power up even though ports are free." },
+          { id: "b", label: "None: each port supports its device, so the switch total does not matter." },
+          { id: "c", label: "None: the budget is per port, not per switch." },
+          { id: "d", label: "The cameras will draw power from the access points." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a switch's PoE budget is shared across all its ports. 8 x 30 W plus 4 x 60 W is 480 W, more than 370 W, so devices may fail to power up with ports free. Compare each device's power class with the port's capability and the switch's remaining budget, and check usage with show power inline.",
+      },
+      {
+        id: "firststep",
+        kind: "single",
+        lesson: 5,
+        prompt: "Desk 21 negotiated 100 Mbps with rising CRC errors, and the switch and PC were already replaced. What do you do next?",
+        options: [
+          { id: "a", label: "Test the cable run with a certification tester, and replace it if it fails." },
+          { id: "b", label: "Replace the switch again, with a newer model." },
+          { id: "c", label: "Reinstall the PC's operating system." },
+          { id: "d", label: "Ask the provider for more bandwidth." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a link that negotiates 100 Mbps instead of 1 Gbps, or shows growing CRC errors, is a candidate for testing or replacement of the cable. Replacing switches and computers before testing the cable is a common mistake.",
+      },
+      {
+        id: "tools",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each job to the tool for it.",
+        columns: ["Job", "Tool"],
+        rows: [
+          { id: "trace", label: "Find which wall outlet the unlabeled patch cord in IDF-2 leads to", cells: [{ id: "trace", column: "Tool" }] },
+          { id: "cert", label: "Prove to Marta that the new run meets its Cat6a rating", cells: [{ id: "cert", column: "Tool" }] },
+          { id: "otdr", label: "Find where along the fiber to Building B the loss occurs", cells: [{ id: "otdr", column: "Tool" }] },
+          { id: "cont", label: "Check that every wire in a new patch cord is connected in the right order", cells: [{ id: "cont", column: "Tool" }] },
+        ],
+        options: [
+          { id: "toner", label: "Toner and probe" },
+          { id: "certifier", label: "Certification tester" },
+          { id: "otdrtool", label: "OTDR" },
+          { id: "continuity", label: "Continuity tester" },
+        ],
+        answer: { trace: "toner", cert: "certifier", otdr: "otdrtool", cont: "continuity" },
+        explanation:
+          "Lesson 5: toner and probe kits trace unlabeled cables, certification testers prove a run meets its category, an OTDR shows where loss occurs along a fiber, and continuity testers check wires are connected in the right order. Label both ends of every cable and every patch panel port so nobody needs to trace one again.",
+      },
+    ],
+  },
+  {
+    path: "network-engineering",
+    module: "ipv6-addressing",
+    slug: "plan-ipv6-for-a-branch-office",
+    ticket: {
+      id: "NET-1007",
+      title: "Plan IPv6 for a Branch Office",
+      priority: "Normal",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "Leadership wants the new branch ready for IPv6 before it opens. The provider has given us a prefix. Please check the plan, tell me what each kind of address is for, work out why the pilot laptop has no IPv6 connectivity, and make sure we do not open any security gaps while IPv4 and IPv6 run together.",
+      requirements: [
+        "Use the evidence on this page: the provider's note, the branch plan and the pilot laptop's output.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Provider's note",
+        kind: "email",
+        body:
+          "Subject: Your IPv6 prefix\n\nYour branch has been assigned 2001:db8:4a00::/48 (shown here with the documentation prefix). Staff, voice and guest VLANs are yours to carve up. Router Advertisements are not sent on any VLAN until you enable them on your gateway.",
+      },
+      {
+        id: "plan",
+        title: "Draft branch plan",
+        kind: "table",
+        body:
+          "VLAN | Purpose | Draft IPv6 subnet | Hosts\n10 | Staff | 2001:db8:4a10::/64 | about 40\n20 | Voice | 2001:db8:4a20::/64 | about 40\n30 | Guest Wi-Fi | 2001:db8:4a30::/120 | about 10",
+      },
+      {
+        id: "laptop",
+        title: "Pilot laptop on the staff VLAN",
+        kind: "log",
+        body:
+          "C:\\> ipconfig\n\nEthernet adapter Ethernet:\n\n   Connection-specific DNS Suffix  . :\n   Link-local IPv6 Address . . . . . : fe80::a1b2:c3d4:e5f6:1234%12\n   IPv4 Address. . . . . . . . . . . : 10.40.10.57\n   Subnet Mask . . . . . . . . . . . : 255.255.255.0\n   Default Gateway . . . . . . . . . : 10.40.10.1",
+      },
+      {
+        id: "addresses",
+        title: "Addresses seen in the branch's logs",
+        kind: "table",
+        body:
+          "Address\nfe80::a1b2:c3d4:e5f6:1234\n2001:db8:4a10::25\nfd12:3456:789a:1::10\nff02::2\n::1",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "Leadership asks why the branch will not need NAT on IPv6 to cope with a shortage of addresses. What is the right answer?",
+        options: [
+          { id: "a", label: "IPv6 addresses are 128 bits, so every device can have a globally unique address; protection comes from firewalls, not from hiding addresses." },
+          { id: "b", label: "IPv6 addresses are 32 bits, so there are more than enough for a branch." },
+          { id: "c", label: "IPv6 hides every device automatically, so no firewall is needed." },
+          { id: "d", label: "IPv6 uses broadcast instead, which shares addresses between devices." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: IPv6 addresses are 128 bits, giving about 3.4 × 10³⁸ addresses, so NAT is not needed to stretch a shortage. Security comes from firewalls, and IPv6 has no broadcast at all (it uses multicast).",
+      },
+      {
+        id: "shorten",
+        kind: "multi",
+        lesson: 2,
+        prompt: "The router interface for VLAN 10 is 2001:0db8:4a10:0000:0000:0000:0000:0001. Which of these are correct ways to write it? Choose all that apply.",
+        options: [
+          { id: "a", label: "2001:db8:4a10::1" },
+          { id: "b", label: "2001:db8:4a10:0:0:0:0:1" },
+          { id: "c", label: "2001:db8:4a1::1" },
+          { id: "d", label: "2001:db8::4a10::1" },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 2: drop leading zeros in each group, and replace one run of all-zero groups with ::. Both correct forms expand back to the original. The third drops a trailing zero from 4a10, which changes the value, and the fourth uses :: twice, which is ambiguous.",
+      },
+      {
+        id: "size",
+        kind: "single",
+        lesson: 2,
+        prompt: "The draft gives the guest VLAN a /120 because it has only about 10 hosts. What should the plan say?",
+        options: [
+          { id: "a", label: "Use a /64 for the guest VLAN like every other LAN; smaller subnets break automatic addressing." },
+          { id: "b", label: "Keep the /120 to save addresses; IPv6 addresses are scarce." },
+          { id: "c", label: "Use a /128 so each guest gets its own network." },
+          { id: "d", label: "Use a /8, because a bigger prefix length means a bigger network." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: almost all LAN subnets are /64, with the first 64 bits for the network and the last 64 for the interface. Subnetting a LAN smaller than /64 breaks automatic addressing, and there is no address shortage to save.",
+      },
+      {
+        id: "types",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each address from the logs to its type.",
+        columns: ["Type"],
+        rows: [
+          { id: "ll", label: "fe80::a1b2:c3d4:e5f6:1234", cells: [{ id: "ll", column: "Type" }] },
+          { id: "gl", label: "2001:db8:4a10::25", cells: [{ id: "gl", column: "Type" }] },
+          { id: "ul", label: "fd12:3456:789a:1::10", cells: [{ id: "ul", column: "Type" }] },
+          { id: "mc", label: "ff02::2", cells: [{ id: "mc", column: "Type" }] },
+          { id: "lo", label: "::1", cells: [{ id: "lo", column: "Type" }] },
+        ],
+        options: [
+          { id: "link", label: "Link-local: created automatically, valid only on the local link" },
+          { id: "global", label: "Global unicast: publicly routable" },
+          { id: "unique", label: "Unique local: private internal address" },
+          { id: "multi", label: "Multicast: here, all routers on the link" },
+          { id: "loop", label: "Loopback: this host itself" },
+        ],
+        answer: { ll: "link", gl: "global", ul: "unique", mc: "multi", lo: "loop" },
+        explanation:
+          "Lesson 3: fe80::/10 is link-local, 2000::/3 (addresses starting with 2 or 3) is global unicast, fc00::/7 (in practice fd00::/8) is unique local, ff00::/8 is multicast (ff02::2 is all routers), and ::1 is loopback. The 2001:db8 prefix is the documentation range, used here as a stand-in for a real global prefix.",
+      },
+      {
+        id: "laptop",
+        kind: "single",
+        lesson: 4,
+        prompt: "The pilot laptop shows only a link-local IPv6 address. What does that tell you, and where do you look first?",
+        options: [
+          { id: "a", label: "It is not receiving Router Advertisements, so it has no global IPv6 address; check the router's IPv6 configuration on the staff VLAN." },
+          { id: "b", label: "IPv6 is working end to end, because every fe80 address is routable." },
+          { id: "c", label: "The DHCPv6 server has run out of addresses, so reserve more." },
+          { id: "d", label: "The laptop's network adapter is faulty and must be replaced." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 3 and 4: a link-local address is normal on every adapter and is only valid on one link. If it is the only IPv6 address, the host has no global connectivity. Here the provider's note says no Router Advertisements are sent until the gateway is configured, so the router's IPv6 configuration on that VLAN is the first place to look.",
+      },
+      {
+        id: "slaac",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps in the order a staff laptop configures its address once the gateway sends Router Advertisements.",
+        items: [
+          { id: "combine", label: "The laptop combines the advertised /64 prefix with its own interface identifier" },
+          { id: "linklocal", label: "The laptop creates its link-local address on the interface" },
+          { id: "use", label: "The laptop uses the new global address, with the gateway from the advertisement" },
+          { id: "ra", label: "The router advertises the prefix, the default gateway and the configuration flags" },
+        ],
+        answer: ["linklocal", "ra", "combine", "use"],
+        explanation:
+          "Lesson 4: every interface makes its own link-local address first. The router's Router Advertisement carries the prefix, the gateway and the flags. With SLAAC the host builds its own address from that /64 prefix and its own identifier, and then uses it, with the gateway taken from the advertisement.",
+      },
+      {
+        id: "sources",
+        kind: "table",
+        lesson: 4,
+        prompt: "The branch will use SLAAC with stateless DHCPv6. Match each setting to where the laptop gets it.",
+        columns: ["Comes from"],
+        rows: [
+          { id: "addr", label: "Its global IPv6 address", cells: [{ id: "addr", column: "Comes from" }] },
+          { id: "gw", label: "Its default gateway", cells: [{ id: "gw", column: "Comes from" }] },
+          { id: "dns", label: "The DNS server addresses", cells: [{ id: "dns", column: "Comes from" }] },
+        ],
+        options: [
+          { id: "slaac", label: "SLAAC: the advertised prefix plus the host's own identifier" },
+          { id: "ra", label: "The Router Advertisement" },
+          { id: "dhcp", label: "The DHCPv6 server" },
+        ],
+        answer: { addr: "slaac", gw: "ra", dns: "dhcp" },
+        explanation:
+          "Lesson 4: with stateless DHCPv6 the address comes from SLAAC and extra information such as DNS servers comes from DHCPv6. The default gateway always comes from Router Advertisements, never from DHCPv6.",
+      },
+      {
+        id: "rollout",
+        kind: "multi",
+        lesson: 5,
+        prompt: "The branch will run IPv4 and IPv6 side by side. Which actions belong in a sound rollout? Choose all that apply.",
+        options: [
+          { id: "a", label: "Run dual stack on the branch VLANs" },
+          { id: "b", label: "Write IPv6 firewall rules, monitoring and logging to match the IPv4 ones" },
+          { id: "c", label: "Publish AAAA records only for services that really work over IPv6" },
+          { id: "d", label: "Disable IPv6 on the Windows laptops to avoid problems" },
+          { id: "e", label: "Leave the firewall as it is, since it already protects IPv4" },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: dual stack is the most common and simplest approach, and every IPv6 rollout needs equivalent firewall rules, monitoring and logging. A AAAA record for a service that does not work over IPv6 slows users down while clients fall back. Disabling IPv6 on Windows is not recommended, and an IPv4-only firewall policy leaves IPv6 unprotected.",
+      },
+    ],
+  },
+  {
+    path: "network-engineering",
+    module: "essential-protocols-and-ports",
+    slug: "document-what-the-firewall-must-allow",
+    ticket: {
+      id: "NET-1008",
+      title: "Document What the Firewall Must Allow",
+      priority: "Normal",
+      from: "Tomas Reyes, network engineer (firewall owner)",
+      request:
+        "Finance is rolling out a new timesheet application on APP-HQ01. It must talk to three servers, and the vendor's install sheet is vague. I will not open \"any\" for it. Work out exactly which protocols and ports the firewall request needs, and tell me what to do about the vendor's remote access ask.",
+      requirements: [
+        "Use the evidence on this page: the vendor's sheet, the test results and the server list.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "sheet",
+        title: "Vendor install sheet (excerpt)",
+        kind: "note",
+        body:
+          "Application server: APP-HQ01\n- Stores data in a PostgreSQL database (server: DB-HQ01).\n- Sends confirmation email by authenticated submission to the mail server (MAIL-HQ01).\n- Looks up names and keeps its clock correct using the domain controller (DC-HQ01).\n- Support: please allow RDP from our support address 203.0.113.50 directly to APP-HQ01 so we can help.\nPorts: \"allow all traffic between these servers to be safe\".",
+      },
+      {
+        id: "servers",
+        title: "Server list",
+        kind: "table",
+        body:
+          "Server | Address | Role\nAPP-HQ01 | 10.0.30.20 | New timesheet application\nDB-HQ01 | 10.0.20.10 | Database server\nMAIL-HQ01 | 10.0.20.25 | Internal mail server\nDC-HQ01 | 10.0.20.5 | Domain controller: DNS and time",
+      },
+      {
+        id: "tests",
+        title: "Connection tests from APP-HQ01 (summary)",
+        kind: "log",
+        body:
+          "Test | Result\nping MAIL-HQ01 | Replies\nTCP 587 to MAIL-HQ01 | Timed out\nTCP 5432 to DB-HQ01 | Connection refused\nTCP 443 to the vendor licence page | Handshake completes, then the page shows a certificate error",
+      },
+      {
+        id: "security",
+        title: "Security team note",
+        kind: "email",
+        body:
+          "Subject: Server VLAN hardening\n\nWe plan to block ICMP entirely to the server VLAN, since ping is only used by people who are lazy about testing real services. Please confirm that is fine.\n- Security",
+      },
+    ],
+    parts: [
+      {
+        id: "needs",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each thing the application needs to the protocol and port the firewall request must name.",
+        columns: ["Need", "Protocol and port"],
+        rows: [
+          { id: "db", label: "PostgreSQL database on DB-HQ01", cells: [{ id: "db", column: "Protocol and port" }] },
+          { id: "mail", label: "Authenticated email submission to MAIL-HQ01", cells: [{ id: "mail", column: "Protocol and port" }] },
+          { id: "time", label: "Clock synchronisation (NTP) with DC-HQ01", cells: [{ id: "time", column: "Protocol and port" }] },
+        ],
+        options: [
+          { id: "t5432", label: "TCP 5432" },
+          { id: "t587", label: "TCP 587" },
+          { id: "u123", label: "UDP 123" },
+          { id: "t1433", label: "TCP 1433" },
+          { id: "t110", label: "TCP 110" },
+        ],
+        answer: { db: "t5432", mail: "t587", time: "u123" },
+        explanation:
+          "Lesson 5: PostgreSQL listens on 5432 (1433 is Microsoft SQL Server), SMTP submission is 587 over TCP (110 is POP3, for reading mail), and NTP is UDP 123.",
+      },
+      {
+        id: "dns",
+        kind: "single",
+        lesson: 1,
+        prompt: "The application looks up names on DC-HQ01. Which DNS rule should the request ask for?",
+        options: [
+          { id: "a", label: "UDP 53 only, because DNS is a UDP protocol." },
+          { id: "b", label: "TCP 53 only, because TCP is more reliable." },
+          { id: "c", label: "Both UDP 53 and TCP 53." },
+          { id: "d", label: "UDP 67 and UDP 68." },
+        ],
+        answer: "c",
+        explanation:
+          "Lessons 1 and 5: DNS normally uses UDP 53 but switches to TCP 53 for large responses and zone transfers. Allowing only UDP causes odd, intermittent failures. Ports 67 and 68 are DHCP.",
+      },
+      {
+        id: "direction",
+        kind: "single",
+        lesson: 2,
+        prompt: "Tomas drafts the database rule. Which one is written the right way round?",
+        options: [
+          { id: "a", label: "From APP-HQ01 to DB-HQ01, destination TCP 5432." },
+          { id: "b", label: "From APP-HQ01 to DB-HQ01, destination TCP 49152 to 65535, because that is the port the app opens." },
+          { id: "c", label: "From DB-HQ01 to APP-HQ01, destination TCP 5432." },
+          { id: "d", label: "From APP-HQ01 to DB-HQ01, destination UDP 5432." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a server listens on its own port and a client connects to it, so the rule names the server's port (5432) as the destination. The client's ephemeral port is picked fresh for each connection and is not what you write rules for. The protocol must match too: this is TCP.",
+      },
+      {
+        id: "failures",
+        kind: "table",
+        lesson: 3,
+        prompt: "Read the connection tests. Pick the most likely cause for each result.",
+        columns: ["Test result", "Most likely cause"],
+        rows: [
+          { id: "timeout", label: "TCP 587 to MAIL-HQ01 times out, though ping replies", cells: [{ id: "timeout", column: "Most likely cause" }] },
+          { id: "refused", label: "TCP 5432 to DB-HQ01 is refused", cells: [{ id: "refused", column: "Most likely cause" }] },
+          { id: "cert", label: "TCP 443 handshake completes, then a certificate error appears", cells: [{ id: "cert", column: "Most likely cause" }] },
+        ],
+        options: [
+          { id: "drop", label: "Something is dropping the SYN, often a firewall" },
+          { id: "nolisten", label: "The host answered, but nothing is listening on that port" },
+          { id: "above", label: "A problem above the transport layer, such as TLS" },
+          { id: "down", label: "The host is powered off" },
+        ],
+        answer: { timeout: "drop", refused: "nolisten", cert: "above" },
+        explanation:
+          "Lesson 3: a SYN with no reply points to something dropping the traffic. A SYN answered with RST (connection refused) means the host is reachable but nothing listens on that port, so changing the firewall will not fix it. If the handshake completes and then it fails, look above the transport layer.",
+      },
+      {
+        id: "icmp",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Security wants to block all ICMP to the server VLAN. Select every statement that is correct.",
+        options: [
+          { id: "a", label: "A ping reply proves layer 3 connectivity to that address, and nothing more." },
+          { id: "b", label: "If a server does not answer ping, it is down." },
+          { id: "c", label: "Blocking all ICMP can break path MTU discovery, which relies on ICMP messages." },
+          { id: "d", label: "A server that does not answer ping can still be serving its port." },
+          { id: "e", label: "ICMP uses port 7 over TCP." },
+        ],
+        answer: ["a", "c", "d"],
+        explanation:
+          "Lesson 4: a reply shows only that the address is reachable at layer 3, many firewalls block ICMP so no reply does not mean the host is down, and blocking all ICMP can cause hard-to-diagnose MTU problems. ICMP has types, not ports.",
+      },
+      {
+        id: "handshake",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps in the order they happen when APP-HQ01 opens its first database connection.",
+        items: [
+          { id: "ack", label: "APP-HQ01 sends ACK, and the connection is established" },
+          { id: "query", label: "APP-HQ01 sends its first query" },
+          { id: "syn", label: "APP-HQ01 sends SYN to DB-HQ01 on TCP 5432" },
+          { id: "synack", label: "DB-HQ01 replies with SYN-ACK" },
+        ],
+        answer: ["syn", "synack", "ack", "query"],
+        explanation:
+          "Lesson 3: the client sends SYN, the server answers SYN-ACK, and the client confirms with ACK. Only then can data flow. This is why a rule must let the first SYN through in the client-to-server direction.",
+      },
+      {
+        id: "rdp",
+        kind: "single",
+        lesson: 5,
+        prompt: "The vendor asks for RDP from 203.0.113.50 directly to APP-HQ01 across the internet, and for \"all traffic\" between the servers. What goes in the reply?",
+        options: [
+          { id: "a", label: "Agree: it is only one address, so exposing RDP directly is fine." },
+          { id: "b", label: "Decline both. Exposing RDP (TCP 3389) directly to the internet is a serious risk, and the rules will list only the ports the application needs." },
+          { id: "c", label: "Agree, but open UDP 3389 instead of TCP 3389." },
+          { id: "d", label: "Decline RDP but open all ports to the vendor address instead." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: anything exposing 23, 445 or 3389 directly to the internet is a common and serious finding, and \"allow any port\" is the mistake of not identifying the ports needed. Build rules port by port from the application's real needs and document why each is open.",
+      },
+      {
+        id: "request",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Select every rule that belongs in the firewall request for APP-HQ01.",
+        options: [
+          { id: "a", label: "APP-HQ01 to DB-HQ01: TCP 5432" },
+          { id: "b", label: "APP-HQ01 to MAIL-HQ01: TCP 587" },
+          { id: "c", label: "APP-HQ01 to DC-HQ01: UDP 53 and TCP 53" },
+          { id: "d", label: "APP-HQ01 to DC-HQ01: UDP 123" },
+          { id: "e", label: "APP-HQ01 to DB-HQ01: TCP 49152 to 65535" },
+          { id: "f", label: "Any source to APP-HQ01: TCP 3389" },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lessons 1, 2 and 5: the request lists each real need as a protocol and a server-side port: the database, mail submission, DNS over both UDP and TCP, and NTP over UDP. Ephemeral ports are the client's side and need no rule of their own, and RDP from anywhere is the exposure Tomas refused.",
+      },
+    ],
+  },
+  {
+    path: "network-engineering",
+    module: "application-protocols",
+    slug: "diagnose-a-website-that-will-not-load",
+    ticket: {
+      id: "NET-13001",
+      title: "Diagnose a Website That Will Not Load",
+      priority: "High",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "The new staff portal (https://portal.corp.example) will not open for most of us. Ping works and the IT desk says the server is up, yet browsers show a certificate warning and curl gives an error. Hamid says it loads fine on his laptop. Please find the real cause with the evidence below, say what to fix, and while you are here, sort out the ports for the firewall request from the supplier and the phones.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the connection test, the curl and openssl output, and the firewall request.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: The portal will not open\n\nHi,\nSince the new portal went live this morning, I get a full-page warning that the connection is not private and I cannot continue without clicking through. The same happens on the kiosk in reception and on the guest tablet. Hamid in finance says the portal opens normally on his laptop, which is a few years old. The IT desk says the server answers ping.\nThanks, Marta",
+      },
+      {
+        id: "tnc",
+        title: "Connection test from Marta's PC",
+        kind: "log",
+        body:
+          "PS C:\\> Test-NetConnection portal.corp.example -Port 443\n\nComputerName     : portal.corp.example\nRemoteAddress    : 10.20.0.30\nRemotePort       : 443\nInterfaceAlias   : Ethernet\nSourceAddress    : 10.10.5.41\nTcpTestSucceeded : True",
+      },
+      {
+        id: "curl",
+        title: "curl -v from the kiosk",
+        kind: "log",
+        body:
+          "$ curl -v https://portal.corp.example\n* Host portal.corp.example:443 was resolved.\n* IPv4: 10.20.0.30\n*   Trying 10.20.0.30:443...\n* Connected to portal.corp.example (10.20.0.30) port 443\n* TLSv1.3 (OUT), TLS handshake, Client hello (1):\n* TLSv1.3 (IN), TLS handshake, Server hello (2):\n* TLSv1.3 (IN), TLS handshake, Certificate (11):\n* TLSv1.3 (OUT), TLS alert, unknown CA (560):\n* SSL certificate problem: unable to get local issuer certificate\n* closing connection\ncurl: (60) SSL certificate problem: unable to get local issuer certificate",
+      },
+      {
+        id: "openssl",
+        title: "What the server presents",
+        kind: "log",
+        body:
+          "$ echo | openssl s_client -connect portal.corp.example:443 -servername portal.corp.example\nCONNECTED(00000003)\ndepth=0 CN = portal.corp.example\nverify error:num=20:unable to get local issuer certificate\n---\nCertificate chain\n 0 s:CN = portal.corp.example\n   i:CN = Corp Issuing CA 1\n---\nVerification error: unable to get local issuer certificate\n\n$ ... | openssl x509 -noout -subject -issuer -dates -ext subjectAltName\nsubject=CN = portal.corp.example\nissuer=CN = Corp Issuing CA 1\nnotBefore=Dec 10 08:00:00 2026 GMT\nnotAfter=Mar 10 08:00:00 2027 GMT\nX509v3 Subject Alternative Name:\n    DNS:portal.corp.example\n\nToday is Dec 17 2026 and the kiosk's clock is correct. Hamid's laptop already trusts \"Corp Issuing CA 1\" because he installed it for the old intranet site.",
+      },
+      {
+        id: "firewall",
+        title: "Firewall change request",
+        kind: "table",
+        body:
+          "Request | Who needs it\nPhones read mail kept on the mail server, protected with TLS | Staff, from anywhere\nPhones send mail, upgraded to TLS with STARTTLS | Staff, from anywhere\nSupplier uploads files over one encrypted connection | One supplier\nStaff open shared folders on FILE1 | Office PCs\nAdministrator manages the portal server from home | One administrator",
+      },
+    ],
+    parts: [
+      {
+        id: "conclusion",
+        kind: "single",
+        lesson: 1,
+        prompt: "TcpTestSucceeded is True, but the browser still fails. What does that tell you?",
+        options: [
+          { id: "a", label: "The name resolved and TCP connected to port 443, so the network path is fine; the fault is higher up, in the TLS handshake or the web service." },
+          { id: "b", label: "The web application is healthy, because TCP connected." },
+          { id: "c", label: "The fault must be DNS, because browsers use names." },
+          { id: "d", label: "The switch port is down, because the browser cannot connect." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: TcpTestSucceeded True means TCP connected, which proves name resolution, routing and the port are fine, but says nothing about whether the web application is healthy. The curl output shows it failing later, so the network is not the problem.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the steps of a request to https://portal.corp.example in the order they happen.",
+        items: [
+          { id: "tls", label: "The TLS handshake, where the server's certificate is checked" },
+          { id: "http", label: "The HTTP request and the server's response" },
+          { id: "dns", label: "Resolving the name to an IP address" },
+          { id: "tcp", label: "Opening a TCP connection to port 443" },
+        ],
+        answer: ["dns", "tcp", "tls", "http"],
+        explanation:
+          "Lesson 1: the client resolves the name, opens a TCP connection, and for HTTPS completes the TLS handshake before any HTTP request is sent. The curl output stops during the handshake, so the page was never requested.",
+      },
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which cause fits all of the evidence, including that it works on Hamid's laptop?",
+        options: [
+          { id: "a", label: "The server sends only its own certificate and not the intermediate that links it to the root, so clients that do not already hold the intermediate cannot build the chain." },
+          { id: "b", label: "The certificate has expired." },
+          { id: "c", label: "The name in the address does not appear in the certificate's SAN list." },
+          { id: "d", label: "The kiosk's clock is badly wrong." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the chain shows only the server's own certificate and the error is \"unable to get local issuer certificate\". The dates are valid (Dec 10 to Mar 10), the SAN list contains portal.corp.example and the clock is correct, which rules out the other causes. Hamid's laptop already trusts the issuing CA, which is why it copes.",
+      },
+      {
+        id: "fix",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which two actions fix it properly for every client?",
+        options: [
+          { id: "a", label: "Install the intermediate certificate on the web server alongside the server certificate, so the full chain is sent." },
+          { id: "b", label: "Reload the web server so it starts serving the new chain." },
+          { id: "c", label: "Tell staff to click through the warning." },
+          { id: "d", label: "Move the portal to plain HTTP on port 80." },
+          { id: "e", label: "Open UDP 443 on the firewall." },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 2: the fix is to send the intermediate with the server certificate, and the web server must be reloaded to serve it. Clicking through a warning means the client could not verify who it is talking to, plain HTTP is unencrypted (Lesson 1), and the connection already reaches the server, so no firewall port is involved.",
+      },
+      {
+        id: "codes",
+        kind: "table",
+        lesson: 1,
+        prompt: "Once the certificate is fixed, Marta will see HTTP status codes. Match each code to what it tells you.",
+        columns: ["Status", "What it means"],
+        rows: [
+          { id: "r301", label: "301", cells: [{ id: "r301", column: "What it means" }] },
+          { id: "r404", label: "404", cells: [{ id: "r404", column: "What it means" }] },
+          { id: "r503", label: "503", cells: [{ id: "r503", column: "What it means" }] },
+          { id: "r200", label: "200", cells: [{ id: "r200", column: "What it means" }] },
+        ],
+        options: [
+          { id: "ok", label: "Success: the page was delivered" },
+          { id: "redirect", label: "Redirect: ask for another address" },
+          { id: "missing", label: "The server answered, but that path does not exist" },
+          { id: "down", label: "The server answered, but the service behind it is unavailable" },
+        ],
+        answer: { r301: "redirect", r404: "missing", r503: "down", r200: "ok" },
+        explanation:
+          "Lesson 1: 2xx is success, 3xx a redirect, 4xx a client error such as a missing path, and 5xx a server error. A 404 or 503 means the network path worked and something answered, so the fault is in the web or application tier.",
+      },
+      {
+        id: "ports",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the port for each item in the firewall request.",
+        columns: ["Request", "Port"],
+        rows: [
+          { id: "imap", label: "Phones read mail kept on the mail server, protected with TLS", cells: [{ id: "imap", column: "Port" }] },
+          { id: "submit", label: "Phones send mail, upgraded to TLS with STARTTLS", cells: [{ id: "submit", column: "Port" }] },
+          { id: "sftp", label: "Supplier uploads files over one encrypted connection", cells: [{ id: "sftp", column: "Port" }] },
+          { id: "smb", label: "Staff open shared folders on FILE1", cells: [{ id: "smb", column: "Port" }] },
+        ],
+        options: [
+          { id: "p22", label: "TCP 22" },
+          { id: "p25", label: "TCP 25" },
+          { id: "p110", label: "TCP 110" },
+          { id: "p445", label: "TCP 445" },
+          { id: "p587", label: "TCP 587" },
+          { id: "p993", label: "TCP 993" },
+        ],
+        answer: { imap: "p993", submit: "p587", sftp: "p22", smb: "p445" },
+        explanation:
+          "Lessons 3 and 4: IMAP with TLS is 993 (110 is POP3 without TLS), mail submission with STARTTLS is 587 (25 is for server-to-server delivery), SFTP runs inside SSH on 22, and SMB is 445.",
+      },
+      {
+        id: "exposure",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which of the requested services must not be opened to the internet?",
+        options: [
+          { id: "smb", label: "Staff open shared folders on FILE1 (SMB, TCP 445)" },
+          { id: "rdp", label: "Administrator manages the portal server from home (RDP, TCP 3389)" },
+          { id: "imap", label: "Phones read mail (IMAP with TLS, TCP 993)" },
+          { id: "sftp", label: "Supplier uploads files (SFTP, TCP 22)" },
+        ],
+        answer: ["smb", "rdp"],
+        explanation:
+          "Lessons 4 and 5: SMB is meant for the local network and TCP 445 must never be exposed to the internet, and RDP on 3389 must not be exposed directly either. Mail over TLS and SFTP are designed for use across the internet, though each still needs strong authentication.",
+      },
+      {
+        id: "remote",
+        kind: "single",
+        lesson: 5,
+        prompt: "How should the administrator reach the portal server from home?",
+        options: [
+          { id: "a", label: "Connect through a VPN or a gateway, then use RDP or SSH to the server." },
+          { id: "b", label: "Forward TCP 3389 from the internet to the server and rely on a strong password." },
+          { id: "c", label: "Use Telnet, because it is the simplest." },
+          { id: "d", label: "Leave remote access disabled and log in only from the office." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: RDP should be reached through a VPN or a gateway and not exposed directly to the internet, where remote access ports are among the most attacked. Telnet sends everything in clear text, and a strong password alone does not make an exposed port safe.",
+      },
+    ],
+  },
+];

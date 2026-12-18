@@ -124,6 +124,8 @@ When you install a driver, Windows copies the whole package into the **driver st
 
 A driver update can go wrong. Typical signs are a device that suddenly stops working, a blue screen, or slow performance right after an update. Windows keeps the previous driver so you can go back.
 
+{{visual:driver-store-rollback}}
+
 ### Key ideas
 - **Roll Back Driver** on a device's Driver tab restores the version that was installed before the last update. It is greyed out if there is no earlier version to go back to, and it goes back one step only.
 - Establish the timeline before changing anything: when did the problem start, and what changed that day? The device's Events tab and the Windows Update history both help.

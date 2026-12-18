@@ -1,0 +1,213 @@
+import assert from "node:assert/strict";
+import { checkPart, createScenarioState, isComplete, isCorrect, isProjectComplete, setAnswer, solvedCount } from "./engine";
+import { parseScenario, scenarioStorageKey, serializeScenario } from "./persistence";
+import { shuffleOptions } from "./shuffle";
+import { allScenarioProjects, findScenarioProject } from "./projects";
+import type { Answer, ScenarioPart, ScenarioProject } from "./types";
+
+let passed = 0;
+function test(name: string, body: () => void) {
+  try {
+    body();
+    passed += 1;
+  } catch (error) {
+    console.error(`FAIL ${name}`);
+    throw error;
+  }
+}
+
+const unique = (ids: string[]) => new Set(ids).size === ids.length;
+
+/** A wrong answer for a part: always different from the correct one and always complete. */
+function wrongAnswer(part: ScenarioPart): Answer {
+  switch (part.kind) {
+    case "single":
+      return part.options.find((option) => option.id !== part.answer)!.id;
+    case "multi":
+      return [part.options.find((option) => !part.answer.includes(option.id))!.id];
+    case "order":
+      return [...part.answer].reverse();
+    case "table":
+    case "label": {
+      const keys = Object.keys(part.answer);
+      const copy = { ...part.answer };
+      // Swap two cells' values.
+      [copy[keys[0]], copy[keys[1]]] = [copy[keys[1]], copy[keys[0]]];
+      return copy;
+    }
+  }
+}
+
+function solveAll(project: ScenarioProject, start = createScenarioState()) {
+  let state = start;
+  for (const part of project.parts) {
+    state = setAnswer(state, part.id, part.answer);
+    state = checkPart(project, state, part.id);
+  }
+  return state;
+}
+
+test("every path has a scenario projects file and the registry finds the first lab", () => {
+  assert.ok(findScenarioProject("network-engineering", "how-networks-work", "map-how-data-moves-in-an-office"));
+  assert.equal(findScenarioProject("network-engineering", "how-networks-work", "nope"), null);
+  assert.equal(findScenarioProject("linux-administration", "how-networks-work", "map-how-data-moves-in-an-office"), null);
+});
+
+for (const project of allScenarioProjects) {
+  const label = `${project.path}/${project.slug}`;
+
+  test(`${label}: the definition is well formed`, () => {
+    assert.ok(project.parts.length > 0);
+    assert.ok(unique(project.parts.map((part) => part.id)), "part ids are unique");
+    assert.ok(unique(project.evidence.map((item) => item.id)), "evidence ids are unique");
+    for (const part of project.parts) {
+      assert.ok(part.lesson >= 1 && part.explanation.length > 20 && part.prompt.length > 5, part.id);
+      if (part.kind === "single" || part.kind === "multi") {
+        assert.ok(unique(part.options.map((option) => option.id)), part.id);
+        const answers = part.kind === "single" ? [part.answer] : part.answer;
+        assert.ok(answers.length > 0 && answers.every((id) => part.options.some((option) => option.id === id)), part.id);
+        if (part.kind === "single") assert.ok(part.options.length >= 3, `${part.id} needs distractors`);
+      } else if (part.kind === "order") {
+        assert.ok(unique(part.items.map((item) => item.id)), part.id);
+        assert.deepEqual([...part.answer].sort(), part.items.map((item) => item.id).sort(), part.id);
+        assert.notDeepEqual(part.answer, part.items.map((item) => item.id), `${part.id} must not be shown already in order`);
+      } else {
+        assert.ok(unique(part.options.map((option) => option.id)), part.id);
+        const cells = part.kind === "table" ? part.rows.flatMap((row) => row.cells.map((cell) => cell.id)) : part.diagram.spots.map((spot) => spot.id);
+        assert.deepEqual(Object.keys(part.answer).sort(), [...cells].sort(), part.id);
+        assert.ok(Object.values(part.answer).every((id) => part.options.some((option) => option.id === id)), part.id);
+        assert.ok(Object.keys(part.answer).length >= 2, `${part.id} needs two cells to be checkable`);
+        assert.ok(part.options.length >= Object.keys(part.answer).length, part.id);
+      }
+    }
+  });
+
+  test(`${label}: a learner completing every part finishes the project`, () => {
+    let state = createScenarioState();
+    assert.equal(isProjectComplete(project, state), false);
+    for (const [index, part] of project.parts.entries()) {
+      state = setAnswer(state, part.id, part.answer);
+      assert.ok(isComplete(part, state.answers[part.id]));
+      state = checkPart(project, state, part.id);
+      assert.equal(state.solved[part.id], true);
+      assert.equal(solvedCount(project, state), index + 1);
+    }
+    assert.equal(isProjectComplete(project, state), true);
+  });
+
+  test(`${label}: wrong answers are not accepted and nothing is scored`, () => {
+    for (const part of project.parts) {
+      const wrong = wrongAnswer(part);
+      assert.equal(isCorrect(part, wrong), false, part.id);
+      let state = setAnswer(createScenarioState(), part.id, wrong);
+      state = checkPart(project, state, part.id);
+      assert.equal(state.solved[part.id], undefined, part.id);
+      assert.equal(state.wrong[part.id], true, part.id);
+      assert.equal(solvedCount(project, state), 0);
+      // Trying again with the right answer works, and clears the "not quite".
+      state = setAnswer(state, part.id, part.answer);
+      assert.equal(state.wrong[part.id], undefined);
+      state = checkPart(project, state, part.id);
+      assert.equal(state.solved[part.id], true);
+    }
+  });
+
+  test(`${label}: one wrong part keeps the project incomplete`, () => {
+    const last = project.parts[project.parts.length - 1];
+    const state = solveAll({ ...project, parts: project.parts.slice(0, -1) });
+    const almost = checkPart(project, setAnswer(state, last.id, wrongAnswer(last)), last.id);
+    assert.equal(isProjectComplete(project, almost), false);
+    assert.equal(solvedCount(project, almost), project.parts.length - 1);
+  });
+
+  test(`${label}: progress survives a reload`, () => {
+    const half = project.parts.slice(0, Math.ceil(project.parts.length / 2));
+    let state = solveAll({ ...project, parts: half });
+    const next = project.parts[half.length];
+    if (next) state = setAnswer(state, next.id, wrongAnswer(next));
+    const loaded = parseScenario(serializeScenario(state));
+    assert.deepEqual(loaded, state);
+    const finished = solveAll(project, loaded!);
+    assert.equal(isProjectComplete(project, finished), true);
+  });
+}
+
+test("a part can only be solved by checking, and incomplete answers are not checked", () => {
+  const project = allScenarioProjects[0];
+  const order = project.parts.find((part) => part.kind === "order")!;
+  assert.equal(order.kind, "order");
+  const partial = setAnswer(createScenarioState(), order.id, [order.answer[0], "", "", ""]);
+  assert.equal(isComplete(order, partial.answers[order.id]), false);
+  assert.deepEqual(checkPart(project, partial, order.id), partial);
+  // A repeated step is not a complete order.
+  assert.equal(isComplete(order, [order.answer[0], order.answer[0], order.answer[1], order.answer[2]]), false);
+  // Setting answers never marks anything solved.
+  const set = setAnswer(createScenarioState(), project.parts[0].id, (project.parts[0] as { answer: string }).answer);
+  assert.deepEqual(set.solved, {});
+});
+
+test("a solved part stays solved and cannot be changed", () => {
+  const project = allScenarioProjects[0];
+  const part = project.parts[0];
+  let state = solveAll({ ...project, parts: [part] });
+  state = setAnswer(state, part.id, wrongAnswer(part));
+  state = checkPart(project, state, part.id);
+  assert.equal(state.solved[part.id], true);
+  assert.equal(state.wrong[part.id], undefined);
+});
+
+test("multi-select needs exactly the right set, in any order", () => {
+  const part: ScenarioPart = { id: "m", kind: "multi", lesson: 1, prompt: "Pick", explanation: "Because of the lesson text.", options: [{ id: "a", label: "A" }, { id: "b", label: "B" }, { id: "c", label: "C" }], answer: ["a", "b"] };
+  assert.equal(isCorrect(part, ["b", "a"]), true);
+  assert.equal(isCorrect(part, ["a"]), false);
+  assert.equal(isCorrect(part, ["a", "b", "c"]), false);
+  assert.equal(isCorrect(part, ["a", "a"]), false);
+});
+
+test("saved state keys never share paths or learners, and bad saves are ignored", () => {
+  assert.notEqual(scenarioStorageKey("u1", "network-engineering", "p"), scenarioStorageKey("u1", "linux-administration", "p"));
+  assert.notEqual(scenarioStorageKey("u1", "network-engineering", "p"), scenarioStorageKey("u2", "network-engineering", "p"));
+  assert.equal(parseScenario(null), null);
+  assert.equal(parseScenario("not json"), null);
+  assert.equal(parseScenario(JSON.stringify({ version: 99, answers: {}, solved: {}, wrong: {} })), null);
+  assert.equal(parseScenario(JSON.stringify({ version: 1, answers: [], solved: {}, wrong: {} })), null);
+  const odd = parseScenario(JSON.stringify({ version: 1, answers: { a: 5, b: "x" }, solved: { a: true, b: "yes" }, wrong: {} }))!;
+  assert.deepEqual(odd.answers, { b: "x" });
+  assert.deepEqual(odd.solved, { a: true });
+});
+
+test("firewall lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("network-engineering", "essential-protocols-and-ports", "document-what-the-firewall-must-allow")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // UDP-only DNS, a rule on the client's ephemeral port, trusting ping, and "allow everything" are all wrong.
+  assert.equal(isCorrect(part("dns"), "a"), false);
+  assert.equal(isCorrect(part("direction"), "b"), false);
+  assert.equal(isCorrect(part("icmp"), ["a", "b", "c", "d"]), false);
+  assert.equal(isCorrect(part("rdp"), "d"), false);
+  assert.equal(isCorrect(part("request"), ["a", "b", "c", "d", "e", "f"]), false);
+  assert.equal(isCorrect(part("request"), ["a", "b", "c"]), false);
+  // Refused and timed out are different causes.
+  assert.equal(isCorrect(part("failures"), { timeout: "nolisten", refused: "drop", cert: "above" }), false);
+});
+
+test("option shuffle is stable, keeps every option, and does not change checking", () => {
+  for (const project of allScenarioProjects) {
+    for (const part of project.parts) {
+      if (part.kind !== "single" && part.kind !== "multi") continue;
+      const seed = `learner:${part.id}`;
+      const first = shuffleOptions(part.options, seed);
+      assert.deepEqual(first, shuffleOptions(part.options, seed), `${part.id} order changes between calls`);
+      assert.deepEqual([...first.map((o) => o.id)].sort(), [...part.options.map((o) => o.id)].sort());
+      // Checking uses ids, so the display order cannot matter.
+      assert.equal(isCorrect(part, part.answer), true);
+    }
+  }
+  const options = Array.from({ length: 8 }, (_, i) => ({ id: String(i), label: String(i) }));
+  assert.notDeepEqual(shuffleOptions(options, "a"), shuffleOptions(options, "b"));
+  const firstIds = new Set(Array.from({ length: 40 }, (_, i) => shuffleOptions(options, `seed${i}`)[0].id));
+  assert.ok(firstIds.size > 3, "the first position should vary with the seed");
+  assert.deepEqual(options.map((o) => o.id), ["0", "1", "2", "3", "4", "5", "6", "7"], "input is not mutated");
+});
+
+console.log(`scenario: ${passed} tests passed`);

@@ -58,6 +58,7 @@ const STATE_TONE: Record<AgentStatus["state"], string> = {
   waiting: "bg-[#8a8a8a]",
   failed: "bg-[#c42b1c]",
   missed: "bg-[#d97706]",
+  paused: "bg-[#a8a8a8]",
   retired: "bg-[#c8c8c8]",
 };
 
@@ -386,6 +387,19 @@ function messagesFrom(data: HqData | null): Message[] {
   const messages: Message[] = [];
   if (data.report) {
     messages.push({ key: "report", from: "Grace", to: "You", subject: `Daily report, ${data.report.date}`, date: data.report.date, folder: "To you", body: data.report.text, link: data.report.url });
+  }
+  for (const mail of data.mail ?? []) {
+    messages.push({
+      key: mail.url,
+      from: name(mail.from),
+      to: "You",
+      subject: mail.subject,
+      date: mail.sent,
+      folder: "To you",
+      body: mail.text,
+      link: mail.url,
+      tag: mail.open ? `${mail.urgent ? "Urgent: action needed" : "Action needed"}${mail.due ? `, due ${mail.due}` : ""}` : "Done",
+    });
   }
   for (const request of data.requests) {
     messages.push({

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { siteUrl } from "@/lib/site";
 import { Suspense } from "react";
 import { Bebas_Neue, Geist, Geist_Mono } from "next/font/google";
+import { ProgressSync } from "@/components/auth/progress-sync";
 import { HeaderFallback, HeaderSession } from "@/components/layout/header-actions";
 import { SiteChrome } from "@/components/layout/site-chrome";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           footer={<SiteFooter />}
         >
           {children}
+          <ProgressSync />
         </SiteChrome>
       </body>
     </html>

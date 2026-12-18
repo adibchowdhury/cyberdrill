@@ -104,6 +104,10 @@ A task runs as an account, which decides what it can access, just like a service
 
 When a scheduled task fails silently, its history and result codes tell you what happened. Reading them is how you verify automation actually ran.
 
+The diagram follows one run from trigger to recorded result.
+
+{{visual:task-trigger-to-result}}
+
 ### Key ideas
 - **Last Run Result** is the exit code: **0x0** means success; **0x1** often means the program returned a general error (frequently a script problem); **0x41301** means the task is currently running; **0x41303** means it has not run yet.
 - The **History** tab lists each step: triggered, action started, action completed, task completed. It must be turned on first: Task Scheduler > Action pane > Enable All Tasks History.

@@ -140,6 +140,8 @@ aws resourcegroupstaggingapi tag-resources \
 
 A **resource lock** stops a resource from being deleted or changed by accident, even by someone who has permission to do so.
 
+{{visual:locks-and-tags}}
+
 ### Key ideas
 - Azure has two lock levels. **CanNotDelete** lets people read and change a resource but not delete it (the portal calls this level **Delete**). **ReadOnly** lets people read it but not change or delete it.
 - A lock set on a subscription or resource group is inherited by every resource inside it. If locks conflict, the most restrictive one applies.

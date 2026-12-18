@@ -6,6 +6,8 @@
 
 Cloud computing means renting computing resources, such as servers, storage, databases and networking, over the internet from a provider, and paying for what you use instead of buying and running the hardware yourself. NIST (the US standards body) defines it by five essential characteristics, and these are the ones exam questions and interviewers repeat.
 
+{{visual:cloud-on-demand}}
+
 ### Key ideas
 - **On-demand self-service**: you create resources yourself, in minutes, through a web portal, a command line or an API. You do not raise a purchase order and wait weeks for a server.
 - **Broad network access**: resources are reached over the network from laptops, phones and other services.

@@ -6,6 +6,8 @@ Almost everything on a Linux server is configured with plain text files, and whe
 
 Servers are usually managed remotely, often over a slow link or from a recovery console. A **text editor** that runs inside the terminal works in all of those situations, while a graphical editor often does not.
 
+{{visual:safe-config-edit}}
+
 ### Key ideas
 - Most Linux configuration lives in **plain text files**, mostly under `/etc`. Changing how a service behaves usually means editing one of them.
 - A server often has no graphical desktop at all. Over SSH or a recovery console, a terminal editor is the only kind you can use.

@@ -101,6 +101,10 @@ ss -tunap
 
 The Domain Name System (DNS) turns names such as example.com into IP addresses. Almost every connection starts with a DNS lookup, so DNS logs show what machines tried to reach, even when the connection itself was blocked.
 
+In the diagram, laptop A makes one ordinary lookup, while laptop B asks for the same odd-looking name at regular intervals. A steady rhythm like that, called beaconing, is a pattern defenders look for in a resolver log.
+
+{{visual:dns-log-beacon}}
+
 ### Key ideas
 - A machine asks its configured **resolver**, which asks other servers if it does not already know the answer, and caches the result for the record's **TTL** (time to live).
 - Common **record types**: **A** (name to IPv4 address), **AAAA** (name to IPv6 address), **CNAME** (alias to another name), **MX** (mail servers), **NS** (the servers responsible for a zone), **TXT** (free text, used for email authentication and other checks) and **PTR** (address back to name, used for reverse lookups).

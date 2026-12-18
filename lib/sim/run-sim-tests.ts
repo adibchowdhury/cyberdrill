@@ -7,6 +7,20 @@ import { resolveConsoleCommand, computerNameError, decideIpv4, remoteDesktopActi
 import { acceptAdministratorPassword, WELCOME_TEXT, createWindowsServer2025 } from "./machines/windows-server-2025";
 import { findSimProject } from "./projects";
 import { createFileServer } from "./machines/file-server";
+import { createDomainController } from "./machines/domain-controller";
+import { createBranchOfficeServer } from "./machines/branch-office-server";
+import { createStaffDomainController } from "./machines/staff-domain-controller";
+import { createDhcpServer } from "./machines/dhcp-server";
+import { createDepartmentFileServer } from "./machines/department-file-server";
+import { createDnsFaultServer } from "./machines/dns-fault-server";
+import { createWorkstationPolicyServer } from "./machines/workstation-policy-server";
+import { createPrintFileServer } from "./machines/print-file-server";
+import { createPrintServer } from "./machines/print-server";
+import { createCertificateServer } from "./machines/certificate-server";
+import { createRdsServer } from "./machines/rds-server";
+import { createDeploymentServer } from "./machines/deployment-server";
+import { createTimeDriftDc } from "./machines/time-drift-dc";
+import { effectiveAccess } from "./sharing";
 import { createInventoryServer } from "./machines/inventory-server";
 import { createFrontDeskPc } from "./machines/front-desk-pc";
 import { createAccountingPc } from "./machines/accounting-pc";
@@ -16,12 +30,16 @@ import { createStorageServer } from "./machines/storage-server";
 import { accountsOf, isMember } from "./accounts";
 import { createItLaptop } from "./machines/it-laptop";
 import { reportOk } from "./projects/prepare-a-pc-for-windows-11";
+import { kernelModeOk } from "./projects/choose-the-right-windows-edition";
 import { applyFirmware, bootName, createFleet, verdictFor } from "./fleet";
 import { acceptSaved, createMemoryStore } from "./persistence";
 import { buildDemoTimeline, replayDemoScript } from "./demo-script";
 import { execPowerShell } from "./powershell";
 import { findService } from "./services";
 import type { FsNode, MachineState } from "./types";
+import { createBlankPc } from "./machines/blank-pc";
+import { BOOT_ENTRIES, bootFrom, chooseInstallType, chooseLanguage, deletePartition, finishOobe, installTo, newPartition, restartToBoot, CENTRAL } from "./setup";
+import type { SetupResult } from "./setup";
 import { createNewWorkstation } from "./machines/new-workstation";
 import { consoleContent, MACHINE_ENV_KEY, USER_ENV_KEY, MEMORY_KEY, CRASH_KEY, VISUAL_KEY, machinePath } from "./workstation";
 
@@ -2661,7 +2679,3231 @@ test("driver project common mistakes do not pass", () => {
   assert.equal(display.drivers?.devices[0].driver, "oem17.inf");
 });
 
+const SHARING_PROJECT = ["windows-administration", "core-systems-administration", "file-and-printer-sharing", "set-up-shared-files-and-printing"] as const;
+
+function sharingTasks(state: MachineState) {
+  const project = findSimProject(...SHARING_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const SHARE_STEPS = [
+  'New-SmbShare -Name Marketing -Path D:\\Marketing -ChangeAccess Marketing',
+  "icacls D:\\Marketing /grant Marketing:(OI)(CI)M",
+];
+const DRIVE_STEP = "net use M: \\\\HQ-FS01\\Marketing /persistent:yes";
+const PRINTER_STEPS = [
+  "Add-PrinterPort -Name IP_10.0.20.40 -PrinterHostAddress 10.0.20.40",
+  'Add-Printer -Name MKT-PRN01 -DriverName "Microsoft PCL6 Class Driver" -PortName IP_10.0.20.40',
+  "Set-Printer -Name MKT-PRN01 -Shared $true -ShareName MKT-PRN01",
+];
+const CONNECT_STEP = "Add-Printer -ConnectionName \\\\HQ-FS01\\MKT-PRN01";
+
+test("sharing project starts with nothing done", () => {
+  const state = createPrintFileServer();
+  assert.equal(state.hostname, "HQ-FS01");
+  assert.deepEqual(sharingTasks(state), { share: false, permissions: false, drive: false, printer: false, deploy: false });
+  assert.ok(findSimProject(...SHARING_PROJECT));
+  const shares = run(state, "ps", "Get-SmbShare").text;
+  assert.match(shares, /ADMIN\$\s+\*\s+C:\\Windows\s+Remote Admin/);
+  assert.match(shares, /D\$\s+\*\s+D:\\\s+Default share/);
+  assert.doesNotMatch(shares, /Marketing/);
+  assert.match(run(state, "ps", "Get-Printer").text, /Microsoft Print to PDF/);
+});
+
+test("learner completes the sharing project in PowerShell", () => {
+  let state = createPrintFileServer();
+  let out = run(state, "ps", SHARE_STEPS[0]);
+  assert.match(out.text, /Marketing\s+\*\s+D:\\Marketing/);
+  state = out.state;
+  assert.equal(sharingTasks(state).share, true);
+  assert.equal(sharingTasks(state).permissions, false);
+  assert.match(run(state, "ps", "Get-SmbShareAccess -Name Marketing").text, /Marketing\s+\*\s+HQ-FS01\\Marketing\s+Allow\s+Change/);
+  state = run(state, "cmd", SHARE_STEPS[1]).state;
+  assert.equal(sharingTasks(state).permissions, true);
+  out = run(state, "ps", "New-PSDrive -Name M -PSProvider FileSystem -Root \\\\HQ-FS01\\Marketing -Persist");
+  assert.match(out.text, /M\s+FileSystem\s+\\\\HQ-FS01\\Marketing/);
+  state = out.state;
+  assert.match(run(state, "ps", "Get-SmbMapping").text, /OK\s+M:\s+\\\\HQ-FS01\\Marketing/);
+  for (const line of PRINTER_STEPS) {
+    out = run(state, "ps", line);
+    assert.equal(out.text, "", line);
+    state = out.state;
+  }
+  assert.equal(sharingTasks(state).printer, true);
+  assert.equal(sharingTasks(state).deploy, false);
+  assert.match(run(state, "ps", "Get-Printer -Name MKT-PRN01").text, /MKT-PRN01\s+Local\s+Microsoft PCL6 Class Driver\s+IP_10.0.20.40\s+True/);
+  state = run(state, "ps", CONNECT_STEP).state;
+  assert.deepEqual(sharingTasks(state), { share: true, permissions: true, drive: true, printer: true, deploy: true });
+  assert.match(run(state, "ps", "Get-Printer").text, /\\\\HQ-FS01\\MKT-PRN01\s+\\\\HQ-FS01\s+Connection/);
+});
+
+test("learner completes the sharing project with net share and net use", () => {
+  let state = createPrintFileServer();
+  let out = run(state, "cmd", "net share Marketing=D:\\Marketing /GRANT:Marketing,CHANGE");
+  assert.match(out.text, /Marketing was shared successfully\./);
+  state = out.state;
+  assert.match(run(state, "cmd", "net share").text, /Marketing\s+D:\\Marketing/);
+  assert.match(run(state, "cmd", "net share Marketing").text, /Permission\s+HQ-FS01\\Marketing, CHANGE/);
+  state = run(state, "cmd", SHARE_STEPS[1]).state;
+  out = run(state, "cmd", DRIVE_STEP);
+  assert.match(out.text, /The command completed successfully\./);
+  state = out.state;
+  assert.match(run(state, "cmd", "net use").text, /OK\s+M:\s+\\\\HQ-FS01\\Marketing\s+Microsoft Windows Network/);
+  assert.equal(sharingTasks(state).drive, true);
+  assert.equal(sharingTasks(state).permissions, true);
+});
+
+test("share and NTFS permissions combine to the effective access", () => {
+  let state = runAll(createPrintFileServer(), SHARE_STEPS);
+  assert.deepEqual(effectiveAccess(state, "Marketing", "dana"), { read: true, write: true });
+  // Not in the share's access list: no access, even though the Users group can read the folder.
+  assert.deepEqual(effectiveAccess(state, "Marketing", "ivy"), { read: false, write: false });
+  // A Read share permission wins over NTFS Modify.
+  state = run(state, "ps", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Read -Force").state;
+  assert.deepEqual(effectiveAccess(state, "Marketing", "mei"), { read: true, write: false });
+  state = run(state, "ps", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Full -Force").state;
+  assert.equal(effectiveAccess(state, "Marketing", "mei").write, true);
+  // Full is more than the ticket asks for.
+  assert.equal(sharingTasks(state).permissions, false);
+  state = run(state, "ps", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Change -Force").state;
+  assert.equal(sharingTasks(state).permissions, true);
+});
+
+test("share commands report errors the way Windows does", () => {
+  const state = createPrintFileServer();
+  assert.match(run(state, "ps", "New-SmbShare -Name Marketing -Path D:\\Nope").text, /New-SmbShare : The system cannot find the path specified\./);
+  assert.match(run(state, "ps", "New-SmbShare -Name Marketing -Path D:\\Marketing -ChangeAccess Ghosts").text, /No mapping between account names and security IDs was done\./);
+  assert.match(run(state, "ps", "New-SmbShare -Path D:\\Marketing").text, /Name/);
+  assert.match(run(state, "ps", "Get-SmbShare -Name Marketing").text, /No MSFT_SmbShare objects found with property 'Name' equal to 'Marketing'/);
+  assert.match(run(state, "ps", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Change -Force").text, /No MSFT_SmbShare objects found/);
+  const shared = run(state, "ps", "New-SmbShare -Name Marketing -Path D:\\Marketing").state;
+  assert.match(run(shared, "ps", "New-SmbShare -Name marketing -Path D:\\Marketing").text, /The name has already been shared\./);
+  assert.match(run(shared, "cmd", "net share marketing=D:\\Marketing").text, /The name has already been shared\./);
+  assert.match(run(shared, "ps", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Edit -Force").text, /Unable to match the identifier name Edit/);
+  assert.match(run(shared, "cmd", "net use M: \\\\HQ-FS02\\Marketing").text, /System error 53 has occurred\.\s+The network path was not found\./);
+  assert.match(run(shared, "cmd", "net use M: \\\\HQ-FS01\\Sales").text, /System error 67 has occurred\.\s+The network name cannot be found\./);
+  assert.match(run(shared, "cmd", "net use D: \\\\HQ-FS01\\Marketing").text, /System error 85 has occurred/);
+  assert.match(run(shared, "ps", "New-PSDrive -Name M -PSProvider FileSystem -Root \\\\HQ-FS01\\Marketing").text, /M\s+FileSystem/);
+  assert.match(run(shared, "ps", "New-PSDrive -Name M -PSProvider FileSystem -Root D:\\Marketing -Persist").text, /the root must be a file system location on a remote computer/);
+});
+
+test("default new share lets Everyone read, which fails the ticket", () => {
+  let state = run(createPrintFileServer(), "ps", "New-SmbShare -Name Marketing -Path D:\\Marketing").state;
+  assert.match(run(state, "ps", "Get-SmbShareAccess -Name Marketing").text, /Everyone\s+Allow\s+Read/);
+  state = runAll(state, [SHARE_STEPS[1]]);
+  assert.equal(sharingTasks(state).permissions, false);
+  assert.deepEqual(effectiveAccess(state, "Marketing", "ivy"), { read: true, write: false });
+  state = run(state, "ps", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Change -Force").state;
+  assert.equal(sharingTasks(state).permissions, false);
+  state = run(state, "ps", "Revoke-SmbShareAccess -Name Marketing -AccountName Everyone -Force").state;
+  assert.equal(sharingTasks(state).permissions, true);
+});
+
+test("changing share permissions asks for confirmation unless forced", () => {
+  const state = run(createPrintFileServer(), "ps", "New-SmbShare -Name Marketing -Path D:\\Marketing").state;
+  const asked = ps(state, "C:\\", "Grant-SmbShareAccess -Name Marketing -AccountName Marketing -AccessRight Change");
+  assert.ok(asked.confirm);
+  assert.match(textOf(asked.lines), /Are you sure you want to perform this action\?/);
+  assert.equal(state.sharing?.shares[0].access.length, 1);
+  assert.ok(asked.confirm.action.type === "replace" && asked.confirm.action.state.sharing?.shares[0].access.some((entry) => entry.right === "Change"));
+  const removed = ps(state, "C:\\", "Remove-SmbShare -Name Marketing");
+  assert.ok(removed.confirm);
+  assert.equal(run(state, "ps", "Remove-SmbShare -Name Marketing -Force").state.sharing?.shares.length, 0);
+  assert.equal(run(state, "cmd", "net share Marketing /delete").state.sharing?.shares.length, 0);
+  assert.match(run(state, "cmd", "net share Marketing /delete").text, /Marketing was deleted successfully\./);
+});
+
+test("mapped drives and UNC paths open the shared folder", () => {
+  let state = runAll(createPrintFileServer(), [SHARE_STEPS[0], DRIVE_STEP]);
+  assert.match(run(state, "cmd", "dir M:\\").text, /Brand-guidelines\.pdf/);
+  assert.match(run(state, "ps", "Get-ChildItem M:\\").text, /Campaign-calendar\.xlsx/);
+  assert.match(run(state, "ps", "Get-ChildItem \\\\HQ-FS01\\Marketing").text, /Brand-guidelines\.pdf/);
+  assert.equal(run(state, "ps", "Test-Path M:\\Brand-guidelines.pdf").text, "True");
+  state = run(state, "cmd", "net use M: /delete").state;
+  assert.equal(state.sharing?.mappings.length, 0);
+  assert.match(run(state, "cmd", "net use").text, /There are no entries in the list\./);
+  assert.match(run(state, "cmd", "net use M: /delete").text, /System error 2250/);
+});
+
+test("sharing project common mistakes do not pass", () => {
+  const base = createPrintFileServer();
+  // A drive mapped without persistence does not come back at the next sign-in.
+  const temporary = runAll(base, [SHARE_STEPS[0], "net use M: \\\\HQ-FS01\\Marketing /persistent:no"]);
+  assert.equal(sharingTasks(temporary).drive, false);
+  const psTemporary = run(run(base, "ps", SHARE_STEPS[0]).state, "ps", "New-PSDrive -Name M -PSProvider FileSystem -Root \\\\HQ-FS01\\Marketing");
+  assert.equal(sharingTasks(psTemporary.state).drive, false);
+  // Drive letter M must be the one used.
+  const wrongLetter = runAll(base, [SHARE_STEPS[0], "net use Z: \\\\HQ-FS01\\Marketing"]);
+  assert.equal(sharingTasks(wrongLetter).drive, false);
+  // Sharing the wrong folder, or only setting NTFS, leaves tasks open.
+  assert.equal(sharingTasks(runAll(base, ["New-SmbShare -Name Marketing -Path D:\\Marketing\\x"])).share, false);
+  assert.equal(sharingTasks(runAll(base, [SHARE_STEPS[1]])).permissions, false);
+  // NTFS Full control is more than Modify.
+  const full = runAll(base, [SHARE_STEPS[0], "icacls D:\\Marketing /grant Marketing:(OI)(CI)F"]);
+  assert.equal(sharingTasks(full).permissions, false);
+  // A printer that is added but not shared, or on the wrong port, does not pass.
+  const unshared = runAll(base, PRINTER_STEPS.slice(0, 2));
+  assert.equal(sharingTasks(unshared).printer, false);
+  assert.match(run(unshared, "ps", CONNECT_STEP).text, /The printer name is invalid\./);
+  // Connecting needs a shared printer on this server.
+  assert.match(run(runAll(base, PRINTER_STEPS), "ps", "Add-Printer -ConnectionName \\\\HQ-FS02\\MKT-PRN01").text, /The network path was not found\./);
+  const wrongPort = runAll(base, ["Add-PrinterPort -Name IP_10.0.20.99 -PrinterHostAddress 10.0.20.99", 'Add-Printer -Name MKT-PRN01 -DriverName "Microsoft PCL6 Class Driver" -PortName IP_10.0.20.99 -Shared -ShareName MKT-PRN01']);
+  assert.equal(sharingTasks(wrongPort).printer, false);
+});
+
+test("printer commands list, share and remove printers", () => {
+  let state = createPrintFileServer();
+  assert.match(run(state, "ps", "Get-PrinterDriver").text, /Microsoft PCL6 Class Driver\s+Windows x64\s+4\s+Microsoft/);
+  assert.match(run(state, "ps", 'Add-Printer -Name MKT-PRN01 -DriverName "Contoso Laser" -PortName IP_10.0.20.40').text, /The specified driver does not exist in the driver store\./);
+  assert.match(run(state, "ps", 'Add-Printer -Name MKT-PRN01 -DriverName "Microsoft PCL6 Class Driver" -PortName IP_10.0.20.40').text, /The specified port does not exist\./);
+  state = run(state, "ps", PRINTER_STEPS[0]).state;
+  assert.match(run(state, "ps", "Get-PrinterPort").text, /IP_10\.0\.20\.40\s+10\.0\.20\.40\s+9100/);
+  assert.match(run(state, "ps", PRINTER_STEPS[0]).text, /The specified port already exists\./);
+  state = run(state, "ps", 'Add-Printer -Name MKT-PRN01 -DriverName "Microsoft PCL6 Class Driver" -PortName IP_10.0.20.40 -Location "2nd floor"').state;
+  assert.match(run(state, "ps", PRINTER_STEPS[1]).text, /The specified printer already exists\./);
+  state = run(state, "ps", "Set-Printer -Name MKT-PRN01 -Shared $true").state;
+  assert.equal(state.sharing?.printers.find((item) => item.name === "MKT-PRN01")?.shareName, "MKT-PRN01");
+  assert.match(run(state, "ps", "Get-Printer | Format-Table -AutoSize").text, /MKT-PRN01\s+Local/);
+  state = run(state, "ps", "Set-Printer -Name MKT-PRN01 -Shared $false").state;
+  assert.equal(state.sharing?.printers.find((item) => item.name === "MKT-PRN01")?.shared, false);
+  assert.match(run(state, "ps", "Set-Printer -Name Nope -Shared $true").text, /No MSFT_Printer objects found/);
+  state = run(state, "ps", "Remove-Printer -Name MKT-PRN01").state;
+  assert.doesNotMatch(run(state, "ps", "Get-Printer").text, /MKT-PRN01/);
+  assert.equal(findSimProject(...SHARING_PROJECT)?.machine.id, "print-file-server");
+});
+
+test("sharing commands do nothing special on other machines", () => {
+  const state = createFileServer();
+  assert.equal(state.sharing, undefined);
+  assert.match(run(state, "ps", "Get-SmbShare").text, /not recognized/i);
+});
+
+const DOMAIN_PROJECT = ["windows-administration", "windows-server-infrastructure", "active-directory-fundamentals", "build-the-company-s-first-domain"] as const;
+const DSRM = '(ConvertTo-SecureString "Dsrm!Pass2026" -AsPlainText -Force)';
+const PROMOTE = `Install-ADDSForest -DomainName harborline.local -DomainNetbiosName HARBORLINE -SafeModeAdministratorPassword ${DSRM} -InstallDns -Force`;
+
+function domainTasks(state: MachineState) {
+  const project = findSimProject(...DOMAIN_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+test("domain project starts with nothing done", () => {
+  const state = createDomainController();
+  assert.equal(state.hostname, "HQ-DC01");
+  assert.deepEqual(domainTasks(state), { role: false, dns: false, promote: false, join: false });
+  assert.equal(findSimProject(...DOMAIN_PROJECT)?.machine.id, "domain-controller");
+  assert.match(run(state, "ps", "Get-ADDomain").text, /not recognized/);
+});
+
+test("Install-ADDSForest only exists once the AD DS role is installed, and Get-AD cmdlets fail before promotion", () => {
+  let state = createDomainController();
+  assert.match(run(state, "ps", PROMOTE).text, /not recognized/);
+  state = run(state, "ps", "Install-WindowsFeature AD-Domain-Services -IncludeManagementTools").state;
+  assert.equal(domainTasks(state).role, true);
+  assert.match(run(state, "ps", "Get-ADDomain").text, /Unable to find a default server with Active Directory Web Services running/);
+  assert.match(run(state, "ps", "Get-ADComputer -Filter *").text, /Unable to find a default server/);
+});
+
+test("Install-ADDSForest rejects bad names and passwords", () => {
+  const state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services").state;
+  assert.match(run(state, "ps", `Install-ADDSForest -SafeModeAdministratorPassword ${DSRM} -Force`).text, /Missing an argument for parameter 'DomainName'/);
+  assert.match(run(state, "ps", `Install-ADDSForest -DomainName harborline -SafeModeAdministratorPassword ${DSRM} -Force`).text, /not a valid fully qualified DNS name/);
+  assert.match(run(state, "ps", `Install-ADDSForest -DomainName harborline.local -DomainNetbiosName THISNAMEISFAR2OLONG -SafeModeAdministratorPassword ${DSRM} -Force`).text, /NetBIOS domain name/);
+  assert.match(run(state, "ps", "Install-ADDSForest -DomainName harborline.local -Force").text, /SafeModeAdministratorPassword/);
+  assert.match(run(state, "ps", 'Install-ADDSForest -DomainName harborline.local -SafeModeAdministratorPassword (ConvertTo-SecureString "password" -AsPlainText -Force) -Force').text, /complexity requirements/);
+  assert.equal(domainTasks(state).promote, false);
+});
+
+test("promoting the domain controller creates the domain, DNS zones and restarts", () => {
+  let state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services -IncludeManagementTools").state;
+  const out = run(state, "ps", PROMOTE);
+  state = out.state;
+  assert.match(out.text, /A delegation for this DNS server cannot be created/);
+  assert.equal(state.domain, "harborline.local");
+  assert.equal(state.restarts, 1);
+  assert.equal(domainTasks(state).promote, true);
+  assert.match(run(state, "ps", "Get-ADDomain").text, /DNSRoot\s+: harborline\.local/);
+  assert.match(run(state, "ps", "Get-ADDomain").text, /NetBIOSName\s+: HARBORLINE/);
+  assert.match(run(state, "ps", "Get-ADForest").text, /RootDomain\s+: harborline\.local/);
+  assert.match(run(state, "ps", "Get-ADDomainController").text, /HostName\s+: hq-dc01\.harborline\.local/);
+  assert.match(run(state, "ps", "Get-DnsServerZone").text, /harborline\.local\s+Primary\s+False\s+True/);
+  assert.match(run(state, "ps", "Get-DnsServerZone").text, /_msdcs\.harborline\.local/);
+  assert.match(run(state, "ps", "Get-ADComputer -Filter *").text, /CN=HQ-DC01,OU=Domain Controllers,DC=harborline,DC=local/);
+  assert.match(run(state, "ps", PROMOTE).text, /already a domain controller/);
+});
+
+test("promotion without -Force asks first, and -InstallDns:$false leaves the domain without DNS", () => {
+  const state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services").state;
+  const asked = ps(state, "C:\\", PROMOTE.replace(" -InstallDns -Force", " -InstallDns"));
+  assert.ok(asked.confirm);
+  assert.match(asked.confirm.prompt, /configured as a domain controller/);
+  assert.equal(asked.state.directory?.forest, null);
+  const noDns = run(state, "ps", PROMOTE.replace("-InstallDns", "-InstallDns:$false")).state;
+  assert.equal(noDns.directory?.forest?.name, "harborline.local");
+  assert.equal(domainTasks(noDns).promote, false);
+  assert.match(run(noDns, "ps", "Get-DnsServerZone").text, /not recognized/);
+});
+
+test("clients use the domain controller for DNS once the learner sets it", () => {
+  let state = createDomainController();
+  const before = run(state, "ps", "Get-DnsClientServerAddress -CimSession HQ-FS01 -InterfaceAlias Ethernet -AddressFamily IPv4").text;
+  assert.match(before, /\{10\.20\.30\.1\}/);
+  assert.match(run(state, "ps", "Set-DnsClientServerAddress -CimSession HQ-FS01 -InterfaceAlias Wi-Fi -ServerAddresses 10.20.30.10").text, /No MSFT_NetIPInterface objects found/);
+  assert.match(run(state, "ps", "Set-DnsClientServerAddress -CimSession HQ-NOPE -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10").text, /cannot be found/);
+  state = run(state, "ps", "Set-DnsClientServerAddress -CimSession HQ-FS01 -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10").state;
+  assert.equal(domainTasks(state).dns, false);
+  state = run(state, "ps", "Set-DnsClientServerAddress -CimSession ACC-PC07 -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10").state;
+  assert.equal(domainTasks(state).dns, true);
+  assert.match(run(state, "ps", "Get-DnsClientServerAddress -CimSession ACC-PC07 -InterfaceAlias Ethernet").text, /\{10\.20\.30\.10\}/);
+});
+
+test("joining a computer fails until the domain exists and the client finds it through DNS", () => {
+  let state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services").state;
+  const JOIN = "Add-Computer -ComputerName HQ-FS01,ACC-PC07 -DomainName harborline.local -Credential HARBORLINE\\Administrator";
+  assert.match(run(state, "ps", JOIN).text, /Computer 'HQ-FS01' failed to join domain 'harborline.local' from its current workgroup 'WORKGROUP' with following error message: The specified domain either does not exist or could not be contacted\./);
+  state = run(state, "ps", PROMOTE).state;
+  // The domain exists now, but the clients still ask the router, which has never heard of it.
+  assert.match(run(state, "ps", JOIN).text, /could not be contacted/);
+  assert.equal(domainTasks(state).join, false);
+  state = run(state, "ps", "Set-DnsClientServerAddress -CimSession HQ-FS01,ACC-PC07 -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10").state;
+  assert.equal(domainTasks(state).dns, true);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName harborline.local").text, /Missing an argument for parameter 'Credential'/);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName harborline.local -Credential Administrator").text, /user name or password is incorrect/);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName corp.local -Credential HARBORLINE\\Administrator").text, /could not be contacted/);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-XX99 -DomainName harborline.local -Credential HARBORLINE\\Administrator").text, /RPC server is unavailable/);
+});
+
+test("learner completes the domain project in PowerShell", () => {
+  let state = createDomainController();
+  const steps = [
+    "Install-WindowsFeature AD-Domain-Services -IncludeManagementTools",
+    "Set-DnsClientServerAddress -CimSession HQ-FS01,ACC-PC07 -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10",
+    PROMOTE,
+  ];
+  for (const step of steps) state = run(state, "ps", step).state;
+  assert.deepEqual(domainTasks(state), { role: true, dns: true, promote: true, join: false });
+  state = run(state, "ps", '$pw = ConvertTo-SecureString "CyberDrill!2026" -AsPlainText -Force').state;
+  state = run(state, "ps", '$cred = New-Object System.Management.Automation.PSCredential("HARBORLINE\\Administrator", $pw)').state;
+  const joined = run(state, "ps", "Add-Computer -ComputerName HQ-FS01,ACC-PC07 -DomainName harborline.local -Credential $cred");
+  state = joined.state;
+  assert.match(joined.text, /changes will take effect after you restart the computer HQ-FS01/);
+  assert.match(joined.text, /restart the computer ACC-PC07/);
+  assert.equal(domainTasks(state).join, false);
+  assert.match(run(state, "ps", "Get-ADComputer -Filter *").text, /CN=HQ-FS01,CN=Computers,DC=harborline,DC=local/);
+  assert.match(run(state, "ps", "Get-ADComputer -Identity ACC-PC07").text, /Name\s+: ACC-PC07/);
+  assert.match(run(state, "ps", "Get-ADComputer -Identity NOBODY").text, /Cannot find an object with identity: 'NOBODY'/);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName harborline.local -Credential $cred").text, /already in that domain/);
+  state = run(state, "ps", "Restart-Computer -ComputerName HQ-FS01,ACC-PC07 -Force").state;
+  assert.deepEqual(domainTasks(state), { role: true, dns: true, promote: true, join: true });
+});
+
+test("Add-Computer -Restart joins and restarts in one step, and a wrong domain password is refused", () => {
+  let state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services").state;
+  state = run(state, "ps", "Set-DnsClientServerAddress -CimSession HQ-FS01,ACC-PC07 -InterfaceAlias Ethernet -ServerAddresses 10.20.30.10").state;
+  state = run(state, "ps", PROMOTE).state;
+  state = run(state, "ps", '$bad = ConvertTo-SecureString "wrong" -AsPlainText -Force').state;
+  state = run(state, "ps", '$cred = New-Object PSCredential("HARBORLINE\\Administrator", $bad)').state;
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName harborline.local -Credential $cred").text, /user name or password is incorrect/);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName HQ-FS01 -DomainName harborline.local -Credential $nope").text, /not a PSCredential/);
+  state = run(state, "ps", '$ok = ConvertTo-SecureString "CyberDrill!2026" -AsPlainText -Force').state;
+  state = run(state, "ps", '$good = New-Object PSCredential("administrator@harborline.local", $ok)').state;
+  state = run(state, "ps", "Add-Computer -ComputerName HQ-FS01,ACC-PC07 -DomainName harborline.local -Credential $good -Restart").state;
+  assert.equal(domainTasks(state).join, true);
+});
+
+test("domain commands do nothing special on other machines", () => {
+  const state = createFileServer();
+  assert.equal(state.directory, undefined);
+  assert.match(run(state, "ps", "Get-ADDomain").text, /not recognized/i);
+  assert.match(run(state, "ps", "Add-Computer -ComputerName X -DomainName a.b -Credential u").text, /Add-Computer|ComputerName/);
+});
+
+const STAFF_PROJECT = ["windows-administration", "windows-server-infrastructure", "active-directory-administration", "onboard-and-offboard-employees"] as const;
+const STAFF_PATH = "OU=Staff,OU=Harborline,DC=harborline,DC=local";
+const TEMP_PW = '(ConvertTo-SecureString "Welcome#2026" -AsPlainText -Force)';
+
+function staffTasks(state: MachineState) {
+  const project = findSimProject(...STAFF_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function hire(state: MachineState, sam: string, given: string, surname: string, department: string) {
+  return run(state, "ps", `New-ADUser -Name "${given} ${surname}" -GivenName ${given} -Surname ${surname} -SamAccountName ${sam} -UserPrincipalName ${sam}@harborline.local -Path "${STAFF_PATH}" -Department ${department} -AccountPassword ${TEMP_PW} -ChangePasswordAtLogon $true -Enabled $true`).state;
+}
+
+const DELEGATE = `dsacls "${STAFF_PATH}" /I:S /G "HARBORLINE\\HelpDesk:CA;Reset Password;user"`;
+
+test("onboarding project starts with nothing done on an existing domain", () => {
+  const state = createStaffDomainController();
+  assert.equal(state.hostname, "HQ-DC01");
+  assert.equal(findSimProject(...STAFF_PROJECT)?.machine.id, "staff-domain-controller");
+  assert.deepEqual(staffTasks(state), { "disabled-ou": false, users: false, groups: false, leaver: false, delegate: false });
+  assert.match(run(state, "ps", "Get-ADDomain").text, /DNSRoot\s+: harborline\.local/);
+  assert.match(run(state, "ps", `Get-ADUser -Filter * -SearchBase "${STAFF_PATH}"`).text, /SamAccountName\s+: tbrooks/);
+});
+
+test("Get-ADOrganizationalUnit and Get-ADGroup read the starting structure", () => {
+  const state = createStaffDomainController();
+  const ous = run(state, "ps", "Get-ADOrganizationalUnit -Filter *").text;
+  assert.match(ous, /DistinguishedName\s+: OU=Staff,OU=Harborline,DC=harborline,DC=local/);
+  assert.match(run(state, "ps", "Get-ADOrganizationalUnit -Filter 'Name -like \"Sta*\"'").text, /Name\s+: Staff/);
+  assert.match(run(state, "ps", "Get-ADOrganizationalUnit -Identity \"OU=Nope,DC=harborline,DC=local\"").text, /Cannot find an object with identity: 'OU=Nope,DC=harborline,DC=local'/);
+  assert.match(run(state, "ps", "Get-ADGroup -Identity Shipping").text, /GroupScope\s+: Global/);
+  assert.match(run(state, "ps", "Get-ADGroup -Filter *").text, /Name\s+: HelpDesk/);
+  assert.match(run(state, "ps", "Get-ADGroupMember -Identity Shipping").text, /SamAccountName\s+: tbrooks/);
+  assert.match(run(state, "ps", "Get-ADGroupMember -Identity Nope").text, /Cannot find an object with identity: 'Nope'/);
+});
+
+test("New-ADOrganizationalUnit creates the Disabled OU and rejects duplicates and missing parents", () => {
+  let state = createStaffDomainController();
+  assert.match(run(state, "ps", "New-ADOrganizationalUnit").text, /Missing an argument for parameter 'Name'/);
+  assert.match(run(state, "ps", 'New-ADOrganizationalUnit -Name Disabled -Path "OU=Nope,DC=harborline,DC=local"').text, /Directory object not found/);
+  assert.match(run(state, "ps", 'New-ADOrganizationalUnit -Name Staff -Path "OU=Harborline,DC=harborline,DC=local"').text, /name that is already in use/);
+  state = run(state, "ps", 'New-ADOrganizationalUnit -Name Disabled -Path "OU=Harborline,DC=harborline,DC=local" -ProtectedFromAccidentalDeletion $true').state;
+  assert.equal(staffTasks(state)["disabled-ou"], true);
+  assert.match(run(state, "ps", 'Get-ADOrganizationalUnit -Identity "OU=Disabled,OU=Harborline,DC=harborline,DC=local"').text, /ObjectClass\s+: organizationalUnit/);
+  // A top-level OU named Disabled is not the one the ticket asks for.
+  const wrong = run(createStaffDomainController(), "ps", 'New-ADOrganizationalUnit -Name Disabled').state;
+  assert.equal(staffTasks(wrong)["disabled-ou"], false);
+});
+
+test("New-ADUser creates accounts and enforces the domain's rules", () => {
+  let state = createStaffDomainController();
+  assert.match(run(state, "ps", "New-ADUser").text, /Missing an argument for parameter 'Name'/);
+  assert.match(run(state, "ps", `New-ADUser -Name "Amira Ali" -SamAccountName aali -Path "OU=Nope,DC=harborline,DC=local"`).text, /Directory object not found/);
+  assert.match(run(state, "ps", `New-ADUser -Name "Amira Ali" -SamAccountName aali -Path "${STAFF_PATH}" -AccountPassword (ConvertTo-SecureString "password" -AsPlainText -Force) -Enabled $true`).text, /does not meet the length, complexity, or history requirement/);
+  assert.match(run(state, "ps", `New-ADUser -Name "Amira Ali" -SamAccountName aali -Path "${STAFF_PATH}" -Enabled $true`).text, /server is unwilling to process the request/);
+  state = hire(state, "aali", "Amira", "Ali", "Finance");
+  assert.match(run(state, "ps", "Get-ADUser -Identity aali").text, /UserPrincipalName\s+: aali@harborline\.local/);
+  assert.match(run(state, "ps", "Get-ADUser -Identity aali").text, /DistinguishedName\s+: CN=Amira Ali,OU=Staff,OU=Harborline,DC=harborline,DC=local/);
+  assert.match(run(state, "ps", "Get-ADUser -Identity AALI").text, /Enabled\s+: True/);
+  assert.match(run(state, "ps", `New-ADUser -Name "Amira Ali" -SamAccountName aali -Path "${STAFF_PATH}"`).text, /The specified account already exists/);
+  assert.match(run(state, "ps", "Get-ADUser -Identity nobody").text, /Cannot find an object with identity: 'nobody' under: 'DC=harborline,DC=local'/);
+  // Without -Enabled $true and no password, the account is created disabled.
+  const bare = run(state, "ps", `New-ADUser -Name "Test User" -SamAccountName tuser -Path "${STAFF_PATH}"`).state;
+  assert.match(run(bare, "ps", "Get-ADUser -Identity tuser").text, /Enabled\s+: False/);
+  assert.equal(staffTasks(bare).users, false);
+});
+
+test("Get-ADUser filters, properties and SearchBase work", () => {
+  const state = createStaffDomainController();
+  assert.match(run(state, "ps", "Get-ADUser -Filter {Department -eq 'Finance'}").text, /SamAccountName\s+: jlee/);
+  assert.doesNotMatch(run(state, "ps", "Get-ADUser -Filter {Department -eq 'Finance'}").text, /tbrooks/);
+  assert.match(run(state, "ps", `Get-ADUser -Filter "SamAccountName -like 'm*' -and Enabled -eq 'True'"`).text, /mpatel/);
+  assert.match(run(state, "ps", "Get-ADUser -Filter {Department -eq}").text, /Error parsing query/);
+  const props = run(state, "ps", "Get-ADUser -Identity tbrooks -Properties MemberOf,Department").text;
+  assert.match(props, /MemberOf\s+: \{CN=Shipping,OU=Groups,OU=Harborline,DC=harborline,DC=local, CN=VPN-Users/);
+  assert.match(props, /Department\s+: Shipping/);
+  assert.doesNotMatch(run(state, "ps", "Get-ADUser -Identity tbrooks").text, /MemberOf/);
+  assert.match(run(state, "ps", `Get-ADUser -Filter * -SearchBase "OU=Groups,OU=Harborline,DC=harborline,DC=local"`).text, /^\s*$/);
+  assert.match(run(state, "ps", `Get-ADUser -Filter * -SearchBase "OU=Nope,DC=harborline,DC=local"`).text, /Directory object not found/);
+  assert.match(run(state, "ps", "Get-ADUser -Filter * | Select-Object Name,SamAccountName").text, /Tom Brooks\s+tbrooks/);
+  assert.match(run(state, "ps", "Get-ADUser -Filter * | Format-Table Name,Department").text, /Jana Lee\s+Finance/);
+});
+
+test("group membership: add, remove, duplicates and confirmations", () => {
+  let state = hire(createStaffDomainController(), "aali", "Amira", "Ali", "Finance");
+  assert.match(run(state, "ps", "Add-ADGroupMember -Identity Finance").text, /Missing an argument for parameter 'Members'/);
+  assert.match(run(state, "ps", "Add-ADGroupMember -Identity Nope -Members aali").text, /Cannot find an object with identity: 'Nope'/);
+  assert.match(run(state, "ps", "Add-ADGroupMember -Identity Finance -Members nobody").text, /Cannot find an object with identity: 'nobody'/);
+  state = run(state, "ps", "Add-ADGroupMember -Identity Finance -Members aali").state;
+  assert.match(run(state, "ps", "Get-ADGroupMember -Identity Finance").text, /SamAccountName\s+: aali/);
+  assert.match(run(state, "ps", "Add-ADGroupMember -Identity Finance -Members aali").text, /already a member of the group/);
+  const asked = ps(state, "C:\\", "Remove-ADGroupMember -Identity Finance -Members aali");
+  assert.ok(asked.confirm);
+  assert.match(asked.confirm.prompt, /Performing the operation "Set" on target "CN=Finance,OU=Groups,OU=Harborline,DC=harborline,DC=local"/);
+  assert.match(run(state, "ps", "Get-ADGroupMember -Identity Finance").text, /aali/);
+  assert.match(run(state, "ps", "Remove-ADGroupMember -Identity Shipping -Members aali -Confirm:$false").text, /not a member of the group/);
+  state = run(state, "ps", "Remove-ADGroupMember -Identity Finance -Members aali -Confirm:$false").state;
+  assert.doesNotMatch(run(state, "ps", "Get-ADGroupMember -Identity Finance").text, /aali/);
+  state = run(state, "ps", "Add-ADPrincipalGroupMembership -Identity aali -MemberOf Finance,Marketing").state;
+  assert.match(run(state, "ps", "Get-ADUser aali -Properties MemberOf").text, /CN=Finance.*CN=Marketing/);
+  state = run(state, "ps", "Remove-ADPrincipalGroupMembership -Identity aali -MemberOf Marketing -Confirm:$false").state;
+  assert.doesNotMatch(run(state, "ps", "Get-ADUser aali -Properties MemberOf").text, /Marketing/);
+});
+
+test("New-ADGroup validates scope and name", () => {
+  let state = createStaffDomainController();
+  assert.match(run(state, "ps", "New-ADGroup -Name Sales").text, /Missing an argument for parameter 'GroupScope'/);
+  assert.match(run(state, "ps", "New-ADGroup -Name Sales -GroupScope Planet").text, /does not belong to the set "DomainLocal,Global,Universal"/);
+  assert.match(run(state, "ps", "New-ADGroup -Name Finance -GroupScope Global").text, /The specified group already exists/);
+  state = run(state, "ps", 'New-ADGroup -Name Sales -GroupScope Global -GroupCategory Security -Path "OU=Groups,OU=Harborline,DC=harborline,DC=local"').state;
+  assert.match(run(state, "ps", "Get-ADGroup Sales").text, /DistinguishedName\s+: CN=Sales,OU=Groups,OU=Harborline/);
+});
+
+test("offboarding: disable, strip groups and move; Move-ADObject needs a distinguished name", () => {
+  let state = run(createStaffDomainController(), "ps", 'New-ADOrganizationalUnit -Name Disabled -Path "OU=Harborline,DC=harborline,DC=local"').state;
+  state = run(state, "ps", "Disable-ADAccount -Identity tbrooks").state;
+  assert.match(run(state, "ps", "Get-ADUser tbrooks").text, /Enabled\s+: False/);
+  assert.equal(staffTasks(state).leaver, false);
+  state = run(state, "ps", "Remove-ADPrincipalGroupMembership -Identity tbrooks -MemberOf Shipping,VPN-Users -Confirm:$false").state;
+  assert.equal(staffTasks(state).leaver, false);
+  assert.match(run(state, "ps", `Move-ADObject -Identity tbrooks -TargetPath "OU=Disabled,OU=Harborline,DC=harborline,DC=local"`).text, /Cannot find an object with identity: 'tbrooks'/);
+  assert.match(run(state, "ps", `Move-ADObject -Identity "CN=Tom Brooks,${STAFF_PATH}" -TargetPath "OU=Nope,DC=harborline,DC=local"`).text, /Directory object not found/);
+  state = run(state, "ps", `Move-ADObject -Identity "CN=Tom Brooks,${STAFF_PATH}" -TargetPath "OU=Disabled,OU=Harborline,DC=harborline,DC=local"`).state;
+  assert.equal(staffTasks(state).leaver, true);
+  assert.match(run(state, "ps", "Get-ADUser tbrooks").text, /DistinguishedName\s+: CN=Tom Brooks,OU=Disabled,OU=Harborline/);
+});
+
+test("offboarding through a pipeline, and deleting the leaver instead is wrong", () => {
+  let state = run(createStaffDomainController(), "ps", 'New-ADOrganizationalUnit -Name Disabled -Path "OU=Harborline,DC=harborline,DC=local"').state;
+  const gone = ps(state, "C:\\", "Remove-ADUser -Identity tbrooks");
+  assert.ok(gone.confirm);
+  assert.match(gone.confirm.prompt, /Performing the operation "Remove" on target "CN=Tom Brooks/);
+  const deleted = run(state, "ps", "Remove-ADUser -Identity tbrooks -Confirm:$false").state;
+  assert.match(run(deleted, "ps", "Get-ADUser tbrooks").text, /Cannot find an object/);
+  assert.equal(staffTasks(deleted).leaver, false);
+  state = run(state, "ps", `Get-ADUser -Filter {SamAccountName -eq 'tbrooks'} | Disable-ADAccount`).state;
+  state = run(state, "ps", `Get-ADUser -Identity tbrooks -Properties MemberOf | ForEach-Object { Remove-ADPrincipalGroupMembership -Identity $_.SamAccountName -MemberOf Shipping,VPN-Users -Confirm:$false }`).state;
+  state = run(state, "ps", `Get-ADUser -Identity tbrooks | Move-ADObject -TargetPath "OU=Disabled,OU=Harborline,DC=harborline,DC=local"`).state;
+  assert.equal(staffTasks(state).leaver, true);
+});
+
+test("bulk onboarding with a list and with Import-Csv", () => {
+  let state = createStaffDomainController();
+  const made = ps(state, "C:\\", `Set-Content -Path C:\\hires.csv -Value 'Name,Sam,Group','Amira Ali,aali,Finance','Bruno Garcia,bgarcia,Marketing','Chen Wu,cwu,Shipping'`);
+  state = made.state;
+  state = run(state, "ps", `Import-Csv C:\\hires.csv | ForEach-Object { New-ADUser -Name $_.Name -SamAccountName $_.Sam -Path "${STAFF_PATH}" -Department $_.Group -AccountPassword ${TEMP_PW} -Enabled $true; Add-ADGroupMember -Identity $_.Group -Members $_.Sam }`).state;
+  assert.deepEqual(staffTasks(state).users, true);
+  assert.equal(staffTasks(state).groups, true);
+  assert.match(run(state, "ps", "Get-ADGroupMember -Identity Marketing").text, /SamAccountName\s+: bgarcia/);
+  assert.match(run(state, "ps", "Import-Csv C:\\missing.csv | ForEach-Object { Get-ADUser $_.Sam }").text, /Cannot find path 'C:\\missing\.csv'/);
+  const listed = run(createStaffDomainController(), "ps", `"aali","bgarcia" | ForEach-Object { New-ADUser -Name $_ -SamAccountName $_ -Path "${STAFF_PATH}" }`).state;
+  assert.match(run(listed, "ps", "Get-ADUser -Identity bgarcia").text, /DistinguishedName\s+: CN=bgarcia,OU=Staff/);
+  assert.match(run(listed, "ps", "Get-ADUser -Filter * | Sort-Object Name").text, /not recognized/);
+});
+
+test("Set-ADUser, Enable-ADAccount and Set-ADAccountPassword", () => {
+  let state = hire(createStaffDomainController(), "aali", "Amira", "Ali", "Finance");
+  state = run(state, "ps", "Set-ADUser -Identity aali -Title Analyst -Department Accounting -Enabled $false").state;
+  assert.match(run(state, "ps", "Get-ADUser aali -Properties Title,Department").text, /Title\s+: Analyst/);
+  assert.match(run(state, "ps", "Get-ADUser aali").text, /Enabled\s+: False/);
+  state = run(state, "ps", "Enable-ADAccount -Identity aali").state;
+  assert.match(run(state, "ps", "Get-ADUser aali").text, /Enabled\s+: True/);
+  assert.match(run(state, "ps", "Set-ADAccountPassword -Identity aali -Reset").text, /Missing an argument for parameter 'NewPassword'/);
+  assert.match(run(state, "ps", 'Set-ADAccountPassword -Identity aali -Reset -NewPassword (ConvertTo-SecureString "weak" -AsPlainText -Force)').text, /does not meet the length, complexity/);
+  assert.equal(run(state, "ps", `Set-ADAccountPassword -Identity aali -Reset -NewPassword ${TEMP_PW}`).text, "");
+  assert.match(run(state, "ps", "Disable-ADAccount -Identity ghost").text, /Cannot find an object with identity: 'ghost'/);
+  assert.match(run(state, "ps", "Disable-ADAccount").text, /Missing an argument for parameter 'Identity'/);
+});
+
+test("password in a variable and the pipeline from Get-ADGroupMember", () => {
+  let state = createStaffDomainController();
+  state = run(state, "ps", '$pw = ConvertTo-SecureString "Welcome#2026" -AsPlainText -Force').state;
+  state = run(state, "ps", `New-ADUser -Name "Amira Ali" -SamAccountName aali -Path "${STAFF_PATH}" -AccountPassword $pw -Enabled $true`).state;
+  assert.match(run(state, "ps", "Get-ADUser aali").text, /Enabled\s+: True/);
+  assert.match(run(state, "ps", "Get-ADGroupMember -Identity Shipping | Select-Object Name,SamAccountName").text, /Tom Brooks\s+tbrooks/);
+});
+
+test("delegating password resets with dsacls", () => {
+  let state = createStaffDomainController();
+  assert.match(run(state, "ps", 'dsacls "OU=Nope,DC=harborline,DC=local" /G "HARBORLINE\\HelpDesk:CA;Reset Password;user"').text, /directory object was not found/);
+  assert.match(run(state, "ps", `dsacls "${STAFF_PATH}" /G "HARBORLINE\\Ghosts:CA;Reset Password;user"`).text, /Failed to resolve the principal/);
+  assert.match(run(state, "ps", `dsacls "${STAFF_PATH}" /G "HARBORLINE\\HelpDesk:ZZ"`).text, /Invalid permission/);
+  // Granted on the OU only, the right never reaches the users inside it.
+  const thisOnly = run(state, "ps", `dsacls "${STAFF_PATH}" /G "HARBORLINE\\HelpDesk:CA;Reset Password;user"`);
+  assert.match(thisOnly.text, /The command completed successfully/);
+  assert.equal(staffTasks(thisOnly.state).delegate, false);
+  state = run(state, "ps", DELEGATE).state;
+  assert.equal(staffTasks(state).delegate, true);
+  assert.match(run(state, "ps", `dsacls "${STAFF_PATH}"`).text, /HARBORLINE\\HelpDesk/);
+  assert.match(run(state, "ps", `dsacls "${STAFF_PATH}"`).text, /Reset Password/);
+  // Full control is far more than the ticket asks for.
+  const full = run(state, "ps", `dsacls "${STAFF_PATH}" /I:T /G "HARBORLINE\\HelpDesk:GA"`).state;
+  assert.equal(staffTasks(full).delegate, false);
+  const removed = run(full, "ps", `dsacls "${STAFF_PATH}" /R "HARBORLINE\\HelpDesk"`).state;
+  assert.equal(staffTasks(removed).delegate, false);
+  // The same command works from cmd.
+  const fromCmd = run(createStaffDomainController(), "cmd", DELEGATE);
+  assert.equal(staffTasks(fromCmd.state).delegate, true);
+  // In PowerShell an unquoted semicolon ends the command, so the grant has to be one quoted string.
+  const unquoted = run(createStaffDomainController(), "ps", `dsacls "${STAFF_PATH}" /I:S /G HARBORLINE\\HelpDesk:CA;"Reset Password";user`);
+  assert.equal(staffTasks(unquoted.state).delegate, false);
+});
+
+test("a learner completes the onboarding and offboarding ticket", () => {
+  let state = createStaffDomainController();
+  state = run(state, "ps", 'New-ADOrganizationalUnit -Name Disabled -Path "OU=Harborline,DC=harborline,DC=local"').state;
+  state = hire(state, "aali", "Amira", "Ali", "Finance");
+  state = hire(state, "bgarcia", "Bruno", "Garcia", "Marketing");
+  state = hire(state, "cwu", "Chen", "Wu", "Shipping");
+  assert.equal(staffTasks(state).users, true);
+  assert.equal(staffTasks(state).groups, false);
+  state = run(state, "ps", "Add-ADGroupMember -Identity Finance -Members aali; Add-ADGroupMember -Identity Marketing -Members bgarcia; Add-ADGroupMember -Identity Shipping -Members cwu").state;
+  assert.equal(staffTasks(state).groups, true);
+  // Putting a hire in a second group breaks the "only their department" check.
+  const extra = run(state, "ps", "Add-ADGroupMember -Identity VPN-Users -Members cwu").state;
+  assert.equal(staffTasks(extra).groups, false);
+  state = run(state, "ps", "Disable-ADAccount -Identity tbrooks").state;
+  state = run(state, "ps", "Remove-ADPrincipalGroupMembership -Identity tbrooks -MemberOf Shipping,VPN-Users -Confirm:$false").state;
+  state = run(state, "ps", `Move-ADObject -Identity "CN=Tom Brooks,${STAFF_PATH}" -TargetPath "OU=Disabled,OU=Harborline,DC=harborline,DC=local"`).state;
+  state = run(state, "ps", DELEGATE).state;
+  assert.deepEqual(staffTasks(state), { "disabled-ou": true, users: true, groups: true, leaver: true, delegate: true });
+});
+
+test("AD administration commands fail on a domain controller that has no domain yet", () => {
+  const state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services").state;
+  assert.match(run(state, "ps", "Get-ADUser -Filter *").text, /Unable to find a default server|not recognized/);
+  assert.match(run(createFileServer(), "ps", "Get-ADUser -Filter *").text, /not recognized/);
+  assert.equal(findSimProject(...STAFF_PROJECT)?.tasks.length, 5);
+});
+
+test("a freshly promoted domain starts with the built-in accounts and groups", () => {
+  let state = run(createDomainController(), "ps", "Install-WindowsFeature AD-Domain-Services").state;
+  state = run(state, "ps", PROMOTE).state;
+  assert.match(run(state, "ps", "Get-ADUser -Identity Administrator -Properties MemberOf").text, /CN=Domain Admins,CN=Users,DC=harborline,DC=local/);
+  state = run(state, "ps", 'New-ADUser -Name "Pat Doe" -SamAccountName pdoe -AccountPassword (ConvertTo-SecureString "Welcome#2026" -AsPlainText -Force) -Enabled $true').state;
+  assert.match(run(state, "ps", "Get-ADUser pdoe").text, /DistinguishedName\s+: CN=Pat Doe,CN=Users,DC=harborline,DC=local/);
+});
+
+const BRANCH_PROJECT = ["windows-administration", "windows-server-infrastructure", "advanced-active-directory", "add-a-branch-office-domain-controller"] as const;
+const BRANCH_PROMOTE = 'Install-ADDSDomainController -DomainName harborline.local -SiteName Denver -InstallDns -SafeModeAdministratorPassword (ConvertTo-SecureString "Dsrm#2026Pass" -AsPlainText -Force) -Force';
+
+function branchTasks(state: MachineState) {
+  const project = findSimProject(...BRANCH_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function branchSteps(state: MachineState, lines: string[]) {
+  let current = state;
+  for (const line of lines) current = run(current, "ps", line).state;
+  return current;
+}
+
+const BRANCH_SITE = ["New-ADReplicationSite -Name Denver", "New-ADReplicationSubnet -Name 10.40.0.0/24 -Site Denver"];
+const BRANCH_LINK = ["Set-ADReplicationSiteLink -Identity DEFAULTIPSITELINK -SitesIncluded @{Add='Denver'}"];
+const BRANCH_ROLE = ["Install-WindowsFeature AD-Domain-Services -IncludeManagementTools"];
+
+test("branch office project starts with the domain's single site and the FSMO roles at HQ", () => {
+  const state = createBranchOfficeServer();
+  assert.equal(findSimProject(...BRANCH_PROJECT)?.machine.id, "branch-office-server");
+  assert.equal(state.hostname, "BR-DC01");
+  assert.deepEqual(branchTasks(state), { "site-subnet": false, promote: false, "global-catalog": false, replication: false, fsmo: false, dcdiag: false });
+  assert.match(run(state, "ps", "Get-ADReplicationSite -Filter *").text, /Name\s+: Default-First-Site-Name/);
+  assert.match(run(state, "ps", "Get-ADReplicationSiteLink -Filter *").text, /Name\s+: DEFAULTIPSITELINK/);
+  assert.match(run(state, "ps", "Get-ADReplicationSubnet -Filter * | Select-Object Name,Site").text, /10\.20\.30\.0\/24/);
+  const roles = run(state, "cmd", "netdom query fsmo").text;
+  assert.match(roles, /Schema master\s+hq-dc01\.harborline\.local/);
+  assert.match(roles, /Infrastructure master\s+hq-dc01\.harborline\.local/);
+  assert.match(roles, /The command completed successfully\./);
+  assert.match(run(state, "ps", "Get-ADDomain").text, /PDCEmulator\s+: hq-dc01\.harborline\.local/);
+  assert.match(run(state, "ps", "Get-ADForest").text, /Sites\s+: \{Default-First-Site-Name\}/);
+  assert.match(run(state, "cmd", "nltest /dsgetsite").text, /ERROR_NO_SITENAME/);
+});
+
+test("New-ADReplicationSite and New-ADReplicationSubnet validate their input", () => {
+  let state = createBranchOfficeServer();
+  assert.match(run(state, "ps", "New-ADReplicationSite").text, /Missing an argument for parameter 'Name'/);
+  assert.match(run(state, "ps", "New-ADReplicationSite -Name default-first-site-name").text, /name that is already in use/);
+  assert.match(run(state, "ps", "New-ADReplicationSubnet -Name 10.40.0.0/24 -Site Denver").text, /Directory object not found/);
+  state = run(state, "ps", "New-ADReplicationSite -Name Denver").state;
+  assert.match(run(state, "ps", "Get-ADReplicationSite -Identity Denver").text, /DistinguishedName\s+: CN=Denver,CN=Sites,CN=Configuration,DC=harborline,DC=local/);
+  assert.match(run(state, "ps", "Get-ADReplicationSite -Identity Boulder").text, /Cannot find an object with identity: 'Boulder'/);
+  assert.match(run(state, "ps", "New-ADReplicationSubnet -Name 10.40.0.5/24 -Site Denver").text, /host bits set/);
+  assert.match(run(state, "ps", "New-ADReplicationSubnet -Name 10.40.0.0/40 -Site Denver").text, /subnet name is not valid/);
+  assert.match(run(state, "ps", "New-ADReplicationSubnet -Name 10.20.30.0/24 -Site Denver").text, /already in use/);
+  state = run(state, "ps", "New-ADReplicationSubnet -Name 10.40.0.0/24 -Site Denver").state;
+  assert.match(run(state, "ps", "Get-ADReplicationSubnet -Filter {Name -eq '10.40.0.0/24'}").text, /Site\s+: CN=Denver,CN=Sites/);
+  assert.equal(branchTasks(state)["site-subnet"], true);
+  assert.match(run(state, "cmd", "nltest /dsgetsite").text, /^Denver/);
+});
+
+test("site links: a new site is not linked until it is added, and bad links are refused", () => {
+  let state = branchSteps(createBranchOfficeServer(), BRANCH_SITE);
+  assert.match(run(state, "ps", "Set-ADReplicationSiteLink -Identity DEFAULTIPSITELINK -SitesIncluded @{Add='Boulder'}").text, /Directory object not found/);
+  assert.match(run(state, "ps", "Set-ADReplicationSiteLink -Identity NOPE -SitesIncluded @{Add='Denver'}").text, /Cannot find an object with identity: 'NOPE'/);
+  assert.match(run(state, "ps", "New-ADReplicationSiteLink -Name Solo -SitesIncluded Denver").text, /at least two sites/);
+  assert.match(run(state, "ps", "New-ADReplicationSiteLink -Name L -SitesIncluded Denver,Default-First-Site-Name -ReplicationFrequencyInMinutes 5").text, /between 15 and 10080/);
+  assert.match(run(state, "ps", "New-ADReplicationSiteLink -Name L -SitesIncluded Denver,Default-First-Site-Name -Cost 0").text, /Cost/);
+  state = run(state, "ps", "New-ADReplicationSiteLink -Name HQ-Denver -SitesIncluded Default-First-Site-Name,Denver -Cost 100 -ReplicationFrequencyInMinutes 15").state;
+  assert.match(run(state, "ps", "Get-ADReplicationSiteLink -Identity HQ-Denver").text, /ReplicationFrequencyInMinutes\s+: 15/);
+  assert.match(run(state, "ps", "New-ADReplicationSiteLink -Name HQ-Denver -SitesIncluded Default-First-Site-Name,Denver").text, /already in use/);
+  const edited = run(branchSteps(createBranchOfficeServer(), BRANCH_SITE), "ps", BRANCH_LINK[0]).state;
+  assert.match(run(edited, "ps", "Get-ADReplicationSiteLink -Filter * | Format-List Name,SitesIncluded").text, /SitesIncluded\s+: \{CN=Default-First-Site-Name.*CN=Denver/);
+});
+
+test("promoting BR-DC01 needs the role, DNS, a good domain and a strong restore password", () => {
+  let state = branchSteps(createBranchOfficeServer(), BRANCH_SITE);
+  assert.match(run(state, "ps", BRANCH_PROMOTE).text, /not recognized/);
+  state = run(state, "ps", BRANCH_ROLE[0]).state;
+  assert.match(run(state, "ps", "Install-ADDSDomainController -SafeModeAdministratorPassword x -Force").text, /Missing an argument for parameter 'DomainName'/);
+  assert.match(run(state, "ps", BRANCH_PROMOTE.replace("harborline.local", "contoso.com")).text, /either does not exist or could not be contacted/);
+  assert.match(run(state, "ps", "Install-ADDSDomainController -DomainName harborline.local -Force").text, /SafeModeAdministratorPassword/);
+  assert.match(run(state, "ps", BRANCH_PROMOTE.replace("Dsrm#2026Pass", "password")).text, /complexity requirements/);
+  assert.match(run(state, "ps", BRANCH_PROMOTE.replace("-SiteName Denver", "-SiteName Boulder")).text, /site name "Boulder" does not exist/);
+  const wrongDns = run(state, "ps", "Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 10.40.0.1").state;
+  assert.match(run(wrongDns, "ps", BRANCH_PROMOTE).text, /DNS client at 10\.20\.30\.10/);
+  const asked = ps(state, "C:\\", BRANCH_PROMOTE.replace(/ -Force$/, ""));
+  assert.ok(asked.confirm);
+  assert.equal(asked.state.topology?.dcs.length, 1);
+  assert.ok(!state.restarts);
+});
+
+test("a learner completes the branch office project", () => {
+  let state = branchSteps(createBranchOfficeServer(), [...BRANCH_SITE, ...BRANCH_LINK, ...BRANCH_ROLE]);
+  const promoted = run(state, "ps", BRANCH_PROMOTE);
+  state = promoted.state;
+  assert.equal(state.restarts, 1);
+  assert.match(run(state, "ps", BRANCH_PROMOTE).text, /already a domain controller/);
+  assert.match(run(state, "ps", "Get-ADDomainController -Filter * | Select-Object Name,Site,IsGlobalCatalog").text, /BR-DC01\s+Denver\s+True/);
+  assert.match(run(state, "ps", "Get-ADDomainController -Identity BR-DC01").text, /NTDSSettingsObjectDN\s+: CN=NTDS Settings,CN=BR-DC01,CN=Servers,CN=Denver,CN=Sites/);
+  assert.match(run(state, "ps", "Get-ADForest").text, /GlobalCatalogs\s+: \{hq-dc01\.harborline\.local, br-dc01\.harborline\.local\}/);
+  assert.match(run(state, "cmd", "nltest /dsgetsite").text, /^Denver/);
+  assert.match(run(state, "cmd", "nltest /dsgetdc:harborline.local").text, /Dc Site Name: Denver/);
+  assert.match(run(state, "cmd", "repadmin /replsummary").text, /BR-DC01\s+04m:12s\s+0 \/   1/);
+  assert.match(run(state, "cmd", "repadmin /showrepl").text, /Default-First-Site-Name\\HQ-DC01 via RPC/);
+  assert.match(run(state, "cmd", "repadmin /syncall /AdeP").text, /SyncAll terminated with no errors/);
+  const diag = run(state, "cmd", "dcdiag /s:BR-DC01 /a").text;
+  assert.match(diag, /Home Server = BR-DC01/);
+  assert.match(diag, /HQ-DC01 passed test Replications/);
+  assert.match(diag, /BR-DC01 passed test Replications/);
+  assert.doesNotMatch(diag, /failed test/);
+  assert.deepEqual(branchTasks(state), { "site-subnet": true, promote: true, "global-catalog": true, replication: true, fsmo: true, dcdiag: true });
+});
+
+test("common mistakes: no site link, promoting before the site exists, no Global Catalog, moved roles", () => {
+  // Site and subnet but no site link: the promotion works, replication does not.
+  let state = branchSteps(createBranchOfficeServer(), [...BRANCH_SITE, ...BRANCH_ROLE, BRANCH_PROMOTE]);
+  const tasks = branchTasks(state);
+  assert.equal(tasks.promote, true);
+  assert.equal(tasks.replication, false);
+  assert.equal(tasks.dcdiag, false);
+  assert.match(run(state, "cmd", "dcdiag /a").text, /BR-DC01 failed test Replications/);
+  assert.match(run(state, "cmd", "repadmin /showrepl").text, /no inbound neighbors/);
+  assert.match(run(state, "cmd", "repadmin /replsummary").text, /No inbound replication partners were found/);
+  assert.match(run(state, "cmd", "repadmin /syncall").text, /terminated with errors/);
+  state = branchSteps(state, BRANCH_LINK);
+  assert.deepEqual(branchTasks(state), { "site-subnet": true, promote: true, "global-catalog": true, replication: true, fsmo: true, dcdiag: true });
+
+  // Promoting before the site exists drops the server into the HQ site; Move-ADDirectoryServer fixes it.
+  const early = branchSteps(createBranchOfficeServer(), [...BRANCH_ROLE, BRANCH_PROMOTE.replace("-SiteName Denver ", "")]);
+  assert.match(run(early, "ps", "Get-ADDomainController -Identity BR-DC01 | Select-Object Name,Site").text, /BR-DC01\s+Default-First-Site-Name/);
+  assert.equal(branchTasks(early).promote, false);
+  assert.match(run(early, "cmd", "nltest /dsgetsite").text, /^Default-First-Site-Name/);
+  assert.match(run(early, "ps", "Move-ADDirectoryServer -Identity BR-DC01 -Site Denver").text, /Directory object not found/);
+  let fixed = branchSteps(early, [...BRANCH_SITE, ...BRANCH_LINK, "Move-ADDirectoryServer -Identity BR-DC01 -Site Denver"]);
+  assert.equal(branchTasks(fixed).promote, true);
+  assert.equal(branchTasks(fixed).replication, true);
+  assert.match(run(fixed, "ps", "Move-ADDirectoryServer -Identity NOPE -Site Denver").text, /Cannot find an object with identity: 'NOPE'/);
+
+  // -NoGlobalCatalog leaves the branch without one until the NTDS Settings options are set.
+  const nogc = branchSteps(createBranchOfficeServer(), [...BRANCH_SITE, ...BRANCH_LINK, ...BRANCH_ROLE, BRANCH_PROMOTE.replace(/ -Force$/, " -NoGlobalCatalog -Force")]);
+  assert.equal(branchTasks(nogc)["global-catalog"], false);
+  const ntds = "CN=NTDS Settings,CN=BR-DC01,CN=Servers,CN=Denver,CN=Sites,CN=Configuration,DC=harborline,DC=local";
+  assert.match(run(nogc, "ps", "Set-ADObject -Identity CN=Nope -Replace @{options='1'}").text, /Cannot find an object/);
+  fixed = run(nogc, "ps", `Set-ADObject -Identity "${ntds}" -Replace @{options='1'}`).state;
+  assert.equal(branchTasks(fixed)["global-catalog"], true);
+
+  // Moving a role away from HQ breaks the requirement; moving it back restores it.
+  const full = branchSteps(createBranchOfficeServer(), [...BRANCH_SITE, ...BRANCH_LINK, ...BRANCH_ROLE, BRANCH_PROMOTE]);
+  const askedMove = ps(full, "C:\\", "Move-ADDirectoryServerOperationMasterRole -Identity BR-DC01 -OperationMasterRole PDCEmulator");
+  assert.ok(askedMove.confirm);
+  assert.equal(branchTasks(full).fsmo, true);
+  const moved = run(full, "ps", "Move-ADDirectoryServerOperationMasterRole -Identity BR-DC01 -OperationMasterRole PDCEmulator,RIDMaster -Force").state;
+  assert.equal(branchTasks(moved).fsmo, false);
+  assert.match(run(moved, "cmd", "netdom query fsmo").text, /PDC\s+br-dc01\.harborline\.local/);
+  assert.match(run(moved, "ps", "Get-ADDomainController -Filter * | Format-List Name,OperationMasterRoles").text, /OperationMasterRoles : \{PDCEmulator, RIDMaster\}/);
+  assert.match(run(full, "ps", "Move-ADDirectoryServerOperationMasterRole -Identity BR-DC01 -OperationMasterRole Bogus -Force").text, /Cannot convert value "Bogus"/);
+  const back = run(moved, "ps", "Move-ADDirectoryServerOperationMasterRole -Identity HQ-DC01 -OperationMasterRole 0,1 -Force").state;
+  assert.equal(branchTasks(back).fsmo, true);
+});
+
+test("dcdiag and repadmin on a server that is not yet a domain controller", () => {
+  const state = createBranchOfficeServer();
+  assert.match(run(state, "cmd", "dcdiag").text, /not a domain controller/);
+  assert.match(run(state, "cmd", "dcdiag /s:HQ-DC01").text, /Home Server = HQ-DC01/);
+  assert.match(run(state, "cmd", "dcdiag /s:NOPE").text, /LDAP bind failed/);
+  assert.match(run(state, "cmd", "repadmin /replsummary").text, /HQ-DC01/);
+  assert.match(run(state, "cmd", "netdom query").text, /syntax/);
+  assert.match(run(state, "cmd", "nltest").text, /Usage: nltest/);
+});
+
+const GP_PROJECT = ["windows-administration", "windows-server-infrastructure", "group-policy-management", "standardize-workstations-with-group-policy"] as const;
+const GP_OU = "OU=Workstations,OU=Harborline,DC=harborline,DC=local";
+
+function gpTasks(state: MachineState) {
+  const project = findSimProject(...GP_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function gpSteps(state: MachineState, lines: string[]) {
+  let current = state;
+  for (const line of lines) current = run(current, "ps", line).state;
+  return current;
+}
+
+const GP_CREATE = ['New-GPO -Name "Workstation Baseline"', `New-GPLink -Name "Workstation Baseline" -Target "${GP_OU}"`];
+const GP_SETTINGS = [
+  'Set-GPPrefRegistryValue -Name "Workstation Baseline" -Context User -Key "HKCU\\Network\\S" -ValueName RemotePath -Type String -Value "\\\\HQ-FS01\\Shared"',
+  'Set-GPPrefRegistryValue -Name "Workstation Baseline" -Context User -Key "HKCU\\Printers\\Connections\\,,HQ-FS01,OFFICE-PRN01" -ValueName Provider -Type String -Value win32spl.dll',
+  'Set-GPRegistryValue -Name "Workstation Baseline" -Key "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" -ValueName InactivityTimeoutSecs -Type DWord -Value 600',
+];
+const GP_LOOPBACK = 'Set-GPRegistryValue -Name "Workstation Baseline" -Key "HKLM\\Software\\Policies\\Microsoft\\Windows\\System" -ValueName UserPolicyMode -Type DWord -Value 1';
+const GP_REFRESH = ["Invoke-GPUpdate -Computer ACC-PC07 -Force", "Invoke-GPUpdate -Computer SHP-PC03 -Force"];
+
+test("group policy project starts with two GPOs, three computers and nothing done", () => {
+  const state = createWorkstationPolicyServer();
+  assert.equal(findSimProject(...GP_PROJECT)?.machine.id, "workstation-policy-server");
+  assert.equal(state.hostname, "HQ-DC01");
+  assert.deepEqual(gpTasks(state), { create: false, link: false, drive: false, printer: false, lock: false, loopback: false, reach: false, verify: false });
+  const all = run(state, "ps", "Get-GPO -All").text;
+  assert.match(all, /DisplayName\s+: Default Domain Policy/);
+  assert.match(all, /DisplayName\s+: Legacy Desktop Policy/);
+  const before = run(state, "cmd", "gpresult /s ACC-PC07 /r").text;
+  assert.match(before, /RSOP data for HARBORLINE\\jlee on ACC-PC07 : Logging Mode/);
+  assert.match(before, /Legacy Desktop Policy/);
+  assert.doesNotMatch(before, /Workstation Baseline/);
+});
+
+test("New-GPO, New-GPLink and Get-GPInheritance", () => {
+  let state = createWorkstationPolicyServer();
+  const created = run(state, "ps", 'New-GPO -Name "Workstation Baseline" -Comment "Drives, printer, lock"');
+  assert.match(created.text, /DisplayName\s+: Workstation Baseline/);
+  assert.match(created.text, /GpoStatus\s+: AllSettingsEnabled/);
+  assert.match(created.text, /Id\s+: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/);
+  state = created.state;
+  assert.equal(gpTasks(state).create, true);
+  assert.equal(gpTasks(state).link, false);
+  assert.match(run(state, "ps", 'New-GPO -Name "workstation baseline"').text, /already exists/);
+  assert.match(run(state, "ps", "New-GPO").text, /Missing an argument for parameter 'Name'/);
+  assert.match(run(state, "ps", 'Get-GPO -Name "Nope"').text, /was not found/);
+  assert.match(run(state, "ps", 'New-GPLink -Name "Workstation Baseline" -Target "OU=Nope,DC=harborline,DC=local"').text, /was not found/);
+  assert.match(run(state, "ps", 'New-GPLink -Name "Nope" -Target "' + GP_OU + '"').text, /was not found/);
+  const linked = run(state, "ps", `New-GPLink -Name "Workstation Baseline" -Target "${GP_OU}" -LinkEnabled Yes`);
+  assert.match(linked.text, /Enabled\s+: True/);
+  assert.match(linked.text, /Order\s+: 1/);
+  assert.equal(gpTasks(linked.state).link, true);
+  assert.match(run(linked.state, "ps", `New-GPLink -Name "Workstation Baseline" -Target "${GP_OU}"`).text, /already linked/);
+  const inheritance = run(linked.state, "ps", `Get-GPInheritance -Target "${GP_OU}"`).text;
+  assert.match(inheritance, /GpoLinks\s+: \{Workstation Baseline\}/);
+  assert.match(inheritance, /InheritedGpoLinks\s+: \{Workstation Baseline, Legacy Desktop Policy, Default Domain Policy\}/);
+  // A disabled link does not count.
+  const off = run(linked.state, "ps", `Set-GPLink -Name "Workstation Baseline" -Target "${GP_OU}" -LinkEnabled No`).state;
+  assert.equal(gpTasks(off).link, false);
+  assert.equal(gpTasks(run(off, "ps", `Remove-GPLink -Name "Workstation Baseline" -Target "${GP_OU}"`).state).link, false);
+});
+
+test("Set-GPRegistryValue and Set-GPPrefRegistryValue validate their arguments", () => {
+  const state = run(createWorkstationPolicyServer(), "ps", 'New-GPO -Name "Workstation Baseline"').state;
+  assert.match(run(state, "ps", 'Set-GPRegistryValue -Name "Nope" -Key "HKLM\\Software\\X" -ValueName A -Type DWord -Value 1').text, /was not found/);
+  assert.match(run(state, "ps", 'Set-GPRegistryValue -Name "Workstation Baseline" -Key "HKLM\\Software\\X" -ValueName A -Type Bogus -Value 1').text, /does not belong to the set/);
+  assert.match(run(state, "ps", 'Set-GPRegistryValue -Name "Workstation Baseline" -Key "HKLM\\Software\\X" -ValueName A -Type DWord -Value ten').text, /Cannot convert value "ten"/);
+  assert.match(run(state, "ps", 'Set-GPRegistryValue -Name "Workstation Baseline" -Key "C:\\X" -ValueName A -Type DWord -Value 1').text, /is not valid/);
+  assert.match(run(state, "ps", 'Set-GPPrefRegistryValue -Name "Workstation Baseline" -Key "HKCU\\Network\\S" -ValueName RemotePath -Type String -Value x').text, /Missing an argument for parameter 'Context'/);
+  assert.match(run(state, "ps", 'Set-GPPrefRegistryValue -Name "Workstation Baseline" -Context Computer -Key "HKCU\\Network\\S" -ValueName RemotePath -Type String -Value x').text, /does not match the computer context/);
+  const set = run(state, "ps", 'Set-GPRegistryValue -Name "Workstation Baseline" -Key "HKEY_LOCAL_MACHINE\\Software\\Policies\\X" -ValueName A -Type DWord -Value 1');
+  assert.match(set.text, /ComputerVersion\s+: AD Version: 1, SysVol Version: 1/);
+  assert.match(set.text, /UserVersion\s+: AD Version: 0, SysVol Version: 0/);
+});
+
+test("a learner completes the group policy project", () => {
+  let state = gpSteps(createWorkstationPolicyServer(), [...GP_CREATE, ...GP_SETTINGS]);
+  let tasks = gpTasks(state);
+  assert.equal(tasks.create && tasks.link && tasks.drive && tasks.printer && tasks.lock, true);
+  // The drive and printer are user settings in a computer OU: without loopback they never arrive.
+  assert.equal(tasks.loopback, false);
+  assert.equal(tasks.reach, false);
+  state = run(state, "ps", GP_LOOPBACK).state;
+  tasks = gpTasks(state);
+  assert.equal(tasks.loopback, true);
+  assert.equal(tasks.reach, true);
+  assert.equal(tasks.verify, false);
+  // gpresult shows what the last refresh gave, so it still lacks the GPO before Invoke-GPUpdate.
+  assert.doesNotMatch(run(state, "cmd", "gpresult /s ACC-PC07 /r").text, /Workstation Baseline/);
+  assert.equal(gpTasks(run(state, "cmd", "gpresult /s ACC-PC07 /r").state).verify, false);
+  state = gpSteps(state, GP_REFRESH);
+  const report = run(state, "cmd", "gpresult /s ACC-PC07 /r");
+  assert.match(report.text, /COMPUTER SETTINGS/);
+  assert.match(report.text, /USER SETTINGS/);
+  assert.match(report.text, /CN=ACC-PC07,OU=Workstations,OU=Harborline,DC=harborline,DC=local/);
+  assert.match(report.text, /Applied Group Policy Objects\s+-+\s+Workstation Baseline\s+Default Domain Policy/);
+  assert.match(report.text, /Applied Group Policy Objects\s+-+\s+Workstation Baseline\s+Legacy Desktop Policy/);
+  assert.equal(gpTasks(report.state).verify, true);
+  const tbrooks = run(state, "cmd", "gpresult /s SHP-PC03 /scope user /r").text;
+  assert.match(tbrooks, /RSOP data for HARBORLINE\\tbrooks on SHP-PC03/);
+  assert.match(tbrooks, /Workstation Baseline/);
+  assert.doesNotMatch(tbrooks, /COMPUTER SETTINGS/);
+  assert.deepEqual(Object.values(gpTasks(report.state)).every(Boolean), true);
+});
+
+test("the secure screen saver also counts as the 10-minute lock", () => {
+  const key = '"HKCU\\Software\\Policies\\Microsoft\\Windows\\Control Panel\\Desktop"';
+  const saver = (name: string, type: string, value: string) => `Set-GPRegistryValue -Name "Workstation Baseline" -Key ${key} -ValueName ${name} -Type ${type} -Value ${value}`;
+  let state = gpSteps(createWorkstationPolicyServer(), [...GP_CREATE, GP_SETTINGS[0], GP_SETTINGS[1], GP_LOOPBACK, saver("ScreenSaveTimeOut", "String", "600")]);
+  assert.equal(gpTasks(state).lock, false);
+  state = gpSteps(state, [saver("ScreenSaveActive", "String", "1"), saver("ScreenSaverIsSecure", "String", "1")]);
+  assert.equal(gpTasks(state).lock, true);
+  assert.equal(gpTasks(state).reach, true);
+  // A wrong time (10 minutes typed as 10) does not count.
+  const wrong = gpSteps(createWorkstationPolicyServer(), [...GP_CREATE, GP_SETTINGS[2].replace("-Value 600", "-Value 10")]);
+  assert.equal(gpTasks(wrong).lock, false);
+});
+
+test("the user settings do not reach users without loopback, and the old policy wins until the new one is closer", () => {
+  const key = '"HKCU\\Software\\Policies\\Microsoft\\Windows\\Control Panel\\Desktop"';
+  const lines = ["ScreenSaveTimeOut|600", "ScreenSaveActive|1", "ScreenSaverIsSecure|1"].map((item) => {
+    const [name, value] = item.split("|");
+    return `Set-GPRegistryValue -Name "Workstation Baseline" -Key ${key} -ValueName ${name} -Type String -Value ${value}`;
+  });
+  const state = gpSteps(createWorkstationPolicyServer(), [...GP_CREATE, GP_SETTINGS[0], GP_SETTINGS[1], ...lines]);
+  assert.equal(gpTasks(state).reach, false);
+  // With loopback in Replace mode only the computer's OU chain supplies user settings. OU=Workstations sits under
+  // OU=Harborline, so the old policy still reaches the user that way, listed after the baseline that beats it.
+  const replace = run(gpSteps(state, GP_REFRESH), "ps", GP_LOOPBACK.replace("-Value 1", "-Value 2")).state;
+  assert.equal(gpTasks(replace).loopback, true);
+  assert.equal(gpTasks(replace).reach, true);
+  const replaced = gpSteps(replace, GP_REFRESH);
+  assert.match(run(replaced, "cmd", "gpresult /s ACC-PC07 /scope user /r").text, /Applied Group Policy Objects\s+-+\s+Workstation Baseline\s+Legacy Desktop Policy\s+The following/);
+  // With loopback in Merge mode both apply and the baseline, applied last, wins.
+  const merge = gpSteps(state, [GP_LOOPBACK, ...GP_REFRESH]);
+  const mergedText = run(merge, "cmd", "gpresult /s ACC-PC07 /scope user /r").text;
+  assert.match(mergedText, /Workstation Baseline\s+Legacy Desktop Policy/);
+  assert.equal(mergedText.split("Legacy Desktop Policy").length, 2);
+  assert.equal(gpTasks(merge).reach, true);
+});
+
+test("security filtering, enforced links and blocked inheritance change what reaches the workstations", () => {
+  const base = gpSteps(createWorkstationPolicyServer(), [...GP_CREATE, ...GP_SETTINGS, GP_LOOPBACK]);
+  assert.equal(gpTasks(base).reach, true);
+  // Filtering to a group that holds neither the computers nor the users keeps the GPO off both.
+  assert.match(run(base, "ps", 'Set-GPPermission -Name "Workstation Baseline" -TargetName Nobody -TargetType Group -PermissionLevel GpoApply').text, /could not be found/);
+  assert.match(run(base, "ps", 'Set-GPPermission -Name "Workstation Baseline" -TargetName Finance -TargetType Group -PermissionLevel Bogus').text, /does not belong to the set/);
+  const filtered = gpSteps(base, [
+    'Set-GPPermission -Name "Workstation Baseline" -TargetName "Authenticated Users" -TargetType Group -PermissionLevel None',
+    'Set-GPPermission -Name "Workstation Baseline" -TargetName Finance -TargetType Group -PermissionLevel GpoApply',
+    ...GP_REFRESH,
+  ]);
+  assert.equal(gpTasks(filtered).reach, false);
+  const out = run(filtered, "cmd", "gpresult /s ACC-PC07 /r").text;
+  assert.match(out, /Workstation Baseline\s+Filtering:\s+Denied \(Security\)/);
+  // Adding Domain Computers and the Finance group restores it for Finance staff, but tbrooks is in Shipping.
+  const partial = gpSteps(filtered, ['Set-GPPermission -Name "Workstation Baseline" -TargetName "Domain Computers" -TargetType Group -PermissionLevel GpoApply']);
+  assert.equal(gpTasks(partial).reach, false);
+  const fixed = gpSteps(partial, ['Set-GPPermission -Name "Workstation Baseline" -TargetName "Domain Users" -TargetType Group -PermissionLevel GpoApply']);
+  assert.equal(gpTasks(fixed).reach, true);
+  // GpoRead alone does not apply the policy.
+  const readOnly = run(base, "ps", 'Set-GPPermission -Name "Workstation Baseline" -TargetName "Authenticated Users" -TargetType Group -PermissionLevel GpoRead').state;
+  assert.equal(gpTasks(readOnly).reach, false);
+  // Blocking inheritance on OU=Workstations drops the old policy but not the baseline linked there.
+  const blocked = run(base, "ps", `Set-GPInheritance -Target "${GP_OU}" -IsBlocked Yes`);
+  assert.match(blocked.text, /GpoInheritanceBlocked\s+: Yes/);
+  assert.match(blocked.text, /InheritedGpoLinks\s+: \{Workstation Baseline\}/);
+  assert.equal(gpTasks(blocked.state).reach, true);
+  // An enforced link on a parent OU beats the baseline for the same setting.
+  const enforced = gpSteps(base, [
+    'Set-GPRegistryValue -Name "Legacy Desktop Policy" -Key "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System" -ValueName InactivityTimeoutSecs -Type DWord -Value 1800',
+    `Set-GPLink -Name "Legacy Desktop Policy" -Target "OU=Harborline,DC=harborline,DC=local" -Enforced Yes`,
+    `Set-GPInheritance -Target "${GP_OU}" -IsBlocked Yes`,
+  ]);
+  assert.equal(gpTasks(enforced).reach, false);
+  assert.match(run(enforced, "ps", `Get-GPInheritance -Target "${GP_OU}"`).text, /InheritedGpoLinks\s+: \{Legacy Desktop Policy, Workstation Baseline\}/);
+});
+
+test("gpupdate, Invoke-GPUpdate and gpresult errors", () => {
+  const state = gpSteps(createWorkstationPolicyServer(), [...GP_CREATE, ...GP_SETTINGS, GP_LOOPBACK]);
+  const local = run(state, "cmd", "gpupdate /force").text;
+  assert.match(local, /Updating policy\.\.\./);
+  assert.match(local, /Computer Policy update has completed successfully\./);
+  assert.match(local, /User Policy update has completed successfully\./);
+  assert.doesNotMatch(run(state, "cmd", "gpupdate /target:computer").text, /User Policy/);
+  assert.match(run(state, "cmd", "gpupdate /bogus").text, /Invalid Argument/);
+  // A local gpupdate refreshes the domain controller only, not the workstations.
+  assert.doesNotMatch(run(run(state, "cmd", "gpupdate /force").state, "cmd", "gpresult /s ACC-PC07 /r").text, /Workstation Baseline/);
+  assert.match(run(state, "ps", "Invoke-GPUpdate -Computer NOPE-PC -Force").text, /could not be reached/);
+  assert.match(run(state, "ps", "Invoke-GPUpdate -Computer ACC-PC07 -Target Bogus").text, /does not belong to the set/);
+  assert.match(run(state, "cmd", "gpresult /s NOPE-PC /r").text, /RPC server is unavailable/);
+  assert.match(run(state, "cmd", "gpresult /s ACC-PC07 /user nobody /r").text, /does not have RSOP data/);
+  assert.match(run(state, "cmd", "gpresult /bogus").text, /Invalid argument/);
+  // The domain controller's own report lists the Default Domain Policy.
+  assert.match(run(state, "cmd", "gpresult /r").text, /RSOP data for HARBORLINE\\Administrator on HQ-DC01/);
+  // The same commands work from PowerShell.
+  assert.match(run(state, "ps", "gpresult /s SHP-PC03 /scope computer /r").text, /COMPUTER SETTINGS/);
+  // Refreshing only the user side leaves the computer side as it was.
+  const userOnly = run(state, "ps", "Invoke-GPUpdate -Computer ACC-PC07 -Target User -Force").state;
+  const text = run(userOnly, "cmd", "gpresult /s ACC-PC07 /r").text;
+  assert.match(text, /USER SETTINGS[\s\S]*Workstation Baseline/);
+  assert.doesNotMatch(text.split("USER SETTINGS")[0], /Workstation Baseline/);
+});
+
+test("group policy cmdlets ignore other machines", () => {
+  assert.match(run(createWindowsServer2025(), "ps", "New-GPO -Name X").text, /not recognized/);
+});
+
+const DNS_PROJECT = ["windows-administration", "windows-server-infrastructure", "dns-administration", "fix-name-resolution-across-the-company"] as const;
+
+function dnsTasks(state: MachineState) {
+  const project = findSimProject(...DNS_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function dnsSteps(state: MachineState, lines: string[]) {
+  let current = state;
+  for (const line of lines) current = run(current, "ps", line).state;
+  return current;
+}
+
+const DNS_FIX_A = [
+  "Remove-DnsServerResourceRecord -ZoneName harborline.local -Name hq-app01 -RRType A -Force",
+  "Add-DnsServerResourceRecordA -ZoneName harborline.local -Name hq-app01 -IPv4Address 10.20.30.30",
+];
+const DNS_CNAME = 'Add-DnsServerResourceRecordCName -ZoneName harborline.local -Name intranet -HostNameAlias "hq-app01.harborline.local."';
+const DNS_REVERSE = 'Add-DnsServerPrimaryZone -NetworkId "10.20.30.0/24" -ReplicationScope Domain';
+const DNS_FORWARDERS = "Set-DnsServerForwarder -IPAddress 198.51.100.53, 198.51.100.54";
+const DNS_SECURE = ["Set-DnsServerPrimaryZone -Name harborline.local -DynamicUpdate Secure", "Set-DnsServerPrimaryZone -Name 30.20.10.in-addr.arpa -DynamicUpdate Secure"];
+
+test("dns project starts with a stale record, no alias, no reverse zone and no forwarders", () => {
+  const state = createDnsFaultServer();
+  assert.equal(findSimProject(...DNS_PROJECT)?.machine.id, "dns-fault-server");
+  assert.deepEqual(dnsTasks(state), { "a-record": false, cname: false, forwarders: false, reverse: false, secure: false, verify: false });
+  const zones = run(state, "ps", "Get-DnsServerZone").text;
+  assert.match(zones, /harborline\.local\s+Primary\s+False\s+True\s+False/);
+  assert.doesNotMatch(zones, /30\.20\.10/);
+  assert.match(run(state, "ps", "Get-DnsServerResourceRecord -ZoneName harborline.local -Name hq-app01").text, /hq-app01\s+A\s+1\s+0\s+01:00:00\s+10\.20\.30\.25/);
+  assert.match(run(state, "ps", "Get-DnsServerForwarder").text, /IPAddress\s+: \{\}/);
+  const stale = run(state, "cmd", "nslookup hq-app01").text;
+  assert.match(stale, /\*\*\* Can't find server name for address 10\.20\.30\.10: Non-existent domain/);
+  assert.match(stale, /Server:  UnKnown/);
+  assert.match(stale, /Name:    hq-app01\.harborline\.local\s+Address:  10\.20\.30\.25/);
+  assert.match(run(state, "cmd", "nslookup intranet").text, /can't find intranet: Non-existent domain/);
+});
+
+test("Get-DnsServerResourceRecord filters and validates", () => {
+  const state = createDnsFaultServer();
+  const all = run(state, "ps", "Get-DnsServerResourceRecord -ZoneName harborline.local").text;
+  assert.match(all, /HostName\s+RecordType\s+Type\s+Timestamp\s+TimeToLive\s+RecordData/);
+  assert.match(all, /@\s+NS\s+2/);
+  assert.match(all, /hq-fs01\s+A\s+1\s+0\s+01:00:00\s+10\.20\.30\.20/);
+  const onlyA = run(state, "ps", "Get-DnsServerResourceRecord harborline.local -RRType A").text;
+  assert.doesNotMatch(onlyA, /\sNS\s/);
+  assert.match(run(state, "ps", "Get-DnsServerResourceRecord -ZoneName harborline.local -Name nope").text, /The DNS name does not exist/);
+  assert.match(run(state, "ps", "Get-DnsServerResourceRecord -ZoneName nope.local").text, /Failed to get zone information for nope\.local/);
+  assert.match(run(state, "ps", "Get-DnsServerResourceRecord").text, /Missing an argument for parameter 'ZoneName'/);
+  assert.match(run(state, "ps", "Get-DnsServerResourceRecord -ZoneName harborline.local -RRType Bogus").text, /RRType/);
+  assert.match(run(state, "ps", "Get-DnsServerZone -Name harborline.local | Format-List").text, /DynamicUpdate\s+: None/);
+  assert.match(run(state, "ps", "Get-DnsServerZone -Name nope.local").text, /Failed to get zone information/);
+});
+
+test("adding a second A record leaves the stale address, so name resolution is still wrong", () => {
+  let state = run(createDnsFaultServer(), "ps", "Add-DnsServerResourceRecordA -ZoneName harborline.local -Name hq-app01 -IPv4Address 10.20.30.30").state;
+  assert.equal(dnsTasks(state)["a-record"], false);
+  const text = run(state, "cmd", "nslookup hq-app01").text;
+  assert.match(text, /Addresses:  10\.20\.30\.25\s+10\.20\.30\.30/);
+  state = run(state, "ps", "Remove-DnsServerResourceRecord -ZoneName harborline.local -Name hq-app01 -RRType A -RecordData 10.20.30.25 -Force").state;
+  assert.equal(dnsTasks(state)["a-record"], true);
+  assert.match(run(state, "cmd", "nslookup hq-app01.harborline.local").text, /Address:  10\.20\.30\.30/);
+});
+
+test("Remove-DnsServerResourceRecord asks to confirm unless -Force is given", () => {
+  const state = createDnsFaultServer();
+  const asked = ps(state, "C:\\", "Remove-DnsServerResourceRecord -ZoneName harborline.local -Name hq-app01 -RRType A");
+  assert.ok(asked.confirm);
+  assert.match(textOf(asked.lines), /Are you sure you want to perform this action/);
+  assert.equal(dnsTasks(asked.state)["a-record"], false);
+  assert.equal(run(reduce(asked.state, asked.confirm.action), "ps", "Get-DnsServerResourceRecord -ZoneName harborline.local -Name hq-app01 -RRType A").text.includes("10.20.30.25"), false);
+  assert.match(run(state, "ps", "Remove-DnsServerResourceRecord -ZoneName harborline.local -Name hq-app01").text, /Missing an argument for parameter 'RRType'/);
+  assert.match(run(state, "ps", "Remove-DnsServerResourceRecord -ZoneName harborline.local -Name ghost -RRType A -Force").text, /does not exist/);
+  assert.match(run(state, "ps", "Remove-DnsServerResourceRecord -Name hq-app01 -RRType A -Force").text, /Missing an argument for parameter 'ZoneName'/);
+});
+
+test("CNAME records: alias, collisions and bad targets", () => {
+  let state = dnsSteps(createDnsFaultServer(), DNS_FIX_A);
+  const created = run(state, "ps", DNS_CNAME);
+  assert.equal(textOf([created.text]).trim(), "");
+  state = created.state;
+  assert.equal(dnsTasks(state).cname, true);
+  const lookup = run(state, "cmd", "nslookup intranet").text;
+  assert.match(lookup, /Name:    hq-app01\.harborline\.local/);
+  assert.match(lookup, /Address:  10\.20\.30\.30/);
+  assert.match(lookup, /Aliases:  intranet\.harborline\.local/);
+  assert.match(run(state, "ps", DNS_CNAME).text, /already exists/);
+  // A CNAME cannot sit where another record already is.
+  assert.match(run(state, "ps", 'Add-DnsServerResourceRecordCName -ZoneName harborline.local -Name hq-fs01 -HostNameAlias "hq-app01.harborline.local."').text, /CNAME collision/);
+  assert.match(run(state, "ps", "Add-DnsServerResourceRecordA -ZoneName harborline.local -Name intranet -IPv4Address 10.20.30.31").text, /CNAME collision/);
+  assert.match(run(state, "ps", "Add-DnsServerResourceRecordCName -ZoneName harborline.local -Name intranet2").text, /Missing an argument for parameter 'HostNameAlias'/);
+  assert.match(run(state, "ps", "Add-DnsServerResourceRecordA -ZoneName harborline.local -Name x -IPv4Address 10.20.30").text, /invalid IP address/);
+  // An alias to a name that does not exist leaves the check failing.
+  const dangling = run(createDnsFaultServer(), "ps", 'Add-DnsServerResourceRecordCName -ZoneName harborline.local -Name intranet -HostNameAlias "hq-web01.harborline.local."').state;
+  assert.equal(dnsTasks(dangling).cname, false);
+  assert.match(run(dangling, "cmd", "nslookup intranet").text, /Non-existent domain/);
+  // An alias to the stale record still reaches the wrong address until the A record is fixed.
+  const early = run(createDnsFaultServer(), "ps", DNS_CNAME).state;
+  assert.equal(dnsTasks(early).cname, false);
+  assert.match(run(early, "cmd", "nslookup intranet").text, /Address:  10\.20\.30\.25/);
+});
+
+test("reverse zones: created from a network ID, AD-integrated, with PTR lookups", () => {
+  const state = createDnsFaultServer();
+  assert.match(run(state, "ps", 'Add-DnsServerPrimaryZone -NetworkId "10.20.30.0"').text, /NetworkId/);
+  assert.match(run(state, "ps", 'Add-DnsServerPrimaryZone -NetworkId "10.20.30.0/24"').text, /Parameter set cannot be resolved/);
+  assert.match(run(state, "ps", "Add-DnsServerPrimaryZone").text, /Missing an argument for parameter 'Name'/);
+  assert.match(run(state, "ps", 'Add-DnsServerPrimaryZone -NetworkId "10.20.30.0/24" -ReplicationScope Bogus').text, /does not belong to the set/);
+  const created = run(state, "ps", DNS_REVERSE).state;
+  assert.equal(dnsTasks(created).reverse, true);
+  assert.match(run(created, "ps", "Get-DnsServerZone").text, /30\.20\.10\.in-addr\.arpa\s+Primary\s+False\s+True\s+True/);
+  assert.match(run(created, "ps", DNS_REVERSE).text, /already exists/);
+  // The server still has no PTR record for its own address.
+  assert.match(run(created, "cmd", "nslookup hq-fs01").text, /Server:  UnKnown/);
+  const withPtr = dnsSteps(created, [
+    "Add-DnsServerResourceRecordPtr -ZoneName 30.20.10.in-addr.arpa -Name 10 -PtrDomainName hq-dc01.harborline.local",
+    "Add-DnsServerResourceRecordPtr -ZoneName 30.20.10.in-addr.arpa -Name 20 -PtrDomainName hq-fs01.harborline.local.",
+  ]);
+  assert.match(run(withPtr, "cmd", "nslookup hq-fs01").text, /^Server:  hq-dc01\.harborline\.local/m);
+  assert.match(run(withPtr, "cmd", "nslookup 10.20.30.20").text, /Name:    hq-fs01\.harborline\.local/);
+  assert.match(run(withPtr, "cmd", "nslookup 10.20.30.99").text, /can't find 10\.20\.30\.99: Non-existent domain/);
+  // Also by zone name.
+  assert.equal(dnsTasks(run(state, "ps", "Add-DnsServerPrimaryZone -Name 30.20.10.in-addr.arpa -ReplicationScope Forest").state).reverse, true);
+  // A file-backed reverse zone is not AD-integrated, and cannot use secure updates.
+  const file = run(state, "ps", 'Add-DnsServerPrimaryZone -NetworkId "10.20.30.0/24" -ZoneFile "30.20.10.in-addr.arpa.dns"').state;
+  assert.equal(dnsTasks(file).reverse, false);
+  assert.match(run(file, "ps", "Set-DnsServerPrimaryZone -Name 30.20.10.in-addr.arpa -DynamicUpdate Secure").text, /only for Active Directory-integrated zones/);
+  const removed = ps(file, "C:\\", "Remove-DnsServerZone -Name 30.20.10.in-addr.arpa");
+  assert.ok(removed.confirm);
+  assert.doesNotMatch(run(reduce(removed.state, removed.confirm.action), "ps", "Get-DnsServerZone").text, /30\.20\.10/);
+  assert.doesNotMatch(run(file, "ps", "Remove-DnsServerZone -Name 30.20.10.in-addr.arpa -Force").text, /Failed/);
+  assert.match(run(file, "ps", "Remove-DnsServerZone -Name nope -Force").text, /Failed to get zone information/);
+});
+
+test("forwarders: set, add, remove and validate", () => {
+  const state = createDnsFaultServer();
+  assert.match(run(state, "ps", "Set-DnsServerForwarder").text, /Missing an argument for parameter 'IPAddress'/);
+  assert.match(run(state, "ps", "Set-DnsServerForwarder -IPAddress 198.51.100").text, /invalid IP address/);
+  const set = run(state, "ps", DNS_FORWARDERS).state;
+  assert.equal(dnsTasks(set).forwarders, true);
+  assert.match(run(set, "ps", "Get-DnsServerForwarder").text, /IPAddress\s+: \{198\.51\.100\.53, 198\.51\.100\.54\}/);
+  // A wrong address is a mistake the check catches.
+  const wrong = run(state, "ps", "Set-DnsServerForwarder -IPAddress 198.51.100.53,8.8.8.8").state;
+  assert.equal(dnsTasks(wrong).forwarders, false);
+  assert.equal(dnsTasks(run(state, "ps", "Set-DnsServerForwarder -IPAddress 8.8.8.8").state).forwarders, false);
+  const added = run(run(state, "ps", "Add-DnsServerForwarder -IPAddress 198.51.100.53").state, "ps", "Add-DnsServerForwarder -IPAddress 198.51.100.54, 198.51.100.53").state;
+  assert.match(run(added, "ps", "Get-DnsServerForwarder").text, /\{198\.51\.100\.53, 198\.51\.100\.54\}/);
+  assert.match(run(state, "ps", "Remove-DnsServerForwarder -IPAddress 198.51.100.53 -Force").text, /not configured/);
+  const removed = run(set, "ps", "Remove-DnsServerForwarder -IPAddress 198.51.100.54 -Force").state;
+  assert.match(run(removed, "ps", "Get-DnsServerForwarder").text, /\{198\.51\.100\.53\}/);
+  assert.ok(ps(set, "C:\\", "Remove-DnsServerForwarder -IPAddress 198.51.100.54").confirm);
+  assert.ok(ps(state, "C:\\", "Clear-DnsServerCache").confirm);
+  assert.deepEqual(ps(state, "C:\\", "Clear-DnsServerCache -Force").lines, []);
+});
+
+test("secure dynamic updates need an AD-integrated zone and a valid mode", () => {
+  const state = createDnsFaultServer();
+  assert.match(run(state, "ps", "Set-DnsServerPrimaryZone -Name harborline.local -DynamicUpdate Everyone").text, /does not belong to the set/);
+  assert.match(run(state, "ps", "Set-DnsServerPrimaryZone -Name nope.local -DynamicUpdate Secure").text, /Failed to get zone information/);
+  assert.match(run(state, "ps", "Set-DnsServerPrimaryZone -DynamicUpdate Secure").text, /Missing an argument for parameter 'Name'/);
+  const one = run(state, "ps", DNS_SECURE[0]).state;
+  assert.match(run(one, "ps", "Get-DnsServerZone -Name harborline.local | Format-List").text, /DynamicUpdate\s+: Secure/);
+  assert.equal(dnsTasks(one).secure, false);
+  const loose = dnsSteps(createDnsFaultServer(), [DNS_REVERSE, "Set-DnsServerPrimaryZone -Name harborline.local -DynamicUpdate NonsecureAndSecure", DNS_SECURE[1]]);
+  assert.equal(dnsTasks(loose).secure, false);
+});
+
+test("a learner completes the dns project", () => {
+  let state = createDnsFaultServer();
+  state = dnsSteps(state, [...DNS_FIX_A, DNS_CNAME, DNS_REVERSE, DNS_FORWARDERS, ...DNS_SECURE]);
+  let tasks = dnsTasks(state);
+  assert.deepEqual(tasks, { "a-record": true, cname: true, forwarders: true, reverse: true, secure: true, verify: false });
+  // Checking only one name is not enough.
+  state = run(state, "cmd", "nslookup intranet").state;
+  assert.equal(dnsTasks(state).verify, false);
+  state = run(state, "ps", "nslookup hq-app01").state;
+  tasks = dnsTasks(state);
+  assert.equal(Object.values(tasks).every(Boolean), true);
+  // Names outside the company resolve as non-authoritative answers.
+  assert.match(run(state, "cmd", "nslookup www.example.com").text, /Non-authoritative answer:\s+Name:    www\.example\.com\s+Address:  93\.184\.216\.34/);
+  assert.match(run(state, "cmd", "nslookup nothing.example.org").text, /Non-existent domain/);
+});
+
+test("nslookup before the fix does not count as verification, and a later break undoes it", () => {
+  let state = dnsSteps(createDnsFaultServer(), [DNS_CNAME]);
+  state = run(run(state, "cmd", "nslookup intranet").state, "cmd", "nslookup hq-app01").state;
+  assert.equal(dnsTasks(state).verify, false);
+  const fixed = dnsSteps(createDnsFaultServer(), [...DNS_FIX_A, DNS_CNAME]);
+  const looked = run(run(fixed, "cmd", "nslookup intranet").state, "cmd", "nslookup hq-app01").state;
+  assert.equal(dnsTasks(looked).verify, true);
+  const broken = run(looked, "ps", "Remove-DnsServerResourceRecord -ZoneName harborline.local -Name intranet -RRType CNAME -Force").state;
+  assert.equal(dnsTasks(broken).verify, false);
+  // nslookup pointed at another server is not answered from this server's zones.
+  assert.doesNotMatch(run(createDnsFaultServer(), "cmd", "nslookup hq-app01 10.20.30.1").text, /Name:    hq-app01/);
+  assert.match(run(createDnsFaultServer(), "cmd", "nslookup").text, /Interactive nslookup is not supported/);
+});
+
+test("dns cmdlets ignore other machines", () => {
+  assert.match(run(createWindowsServer2025(), "ps", "Add-DnsServerForwarder -IPAddress 198.51.100.53").text, /not recognized/);
+});
+
+// ---------------------------------------------------------------- PowerShell scripts: Automate New-Hire Setup
+
+const HIRE_PROJECT = ["windows-administration", "core-systems-administration", "powershell-automation", "automate-new-hire-setup"] as const;
+
+const HIRE_SCRIPT = [
+  '[CmdletBinding(SupportsShouldProcess)]',
+  'param(',
+  '    [string]$CsvPath = "C:\\Scripts\\hires.csv",',
+  '    [string]$LogPath = "C:\\Logs\\new-hire.log",',
+  '    [string]$HomeRoot = "C:\\Homes"',
+  ')',
+  '',
+  'function Write-Log {',
+  '    param([string]$Message, [string]$Level = "INFO")',
+  '    $stamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"',
+  '    Add-Content -Path $LogPath -Value "$stamp [$Level] $Message" -WhatIf:$false',
+  '}',
+  '',
+  'function New-Hire {',
+  '    [CmdletBinding(SupportsShouldProcess)]',
+  '    param([string]$FullName, [string]$Username, [string]$Department)',
+  '    $password = ConvertTo-SecureString "Welcome#2026!" -AsPlainText -Force',
+  '    New-LocalUser -Name $Username -FullName $FullName -Password $password -ErrorAction Stop',
+  '    Add-LocalGroupMember -Group $Department -Member $Username -ErrorAction Stop',
+  '    $homePath = "$HomeRoot\\$Username"',
+  '    New-Item -ItemType Directory -Path "$HomeRoot\\$Username" -ErrorAction Stop',
+  '    if ($PSCmdlet.ShouldProcess($homePath, "Set permissions")) {',
+  '        icacls "$HomeRoot\\$Username" /inheritance:r /grant "${Username}:(OI)(CI)M" /grant "Administrators:(OI)(CI)F"',
+  '    }',
+  '    Write-Log "Created $Username in $Department"',
+  '}',
+  '',
+  'if (-not (Test-Path "C:\\Logs")) { New-Item -ItemType Directory -Path "C:\\Logs" -WhatIf:$false | Out-Null }',
+  '$hires = Import-Csv -Path $CsvPath',
+  'foreach ($row in $hires) {',
+  '    try {',
+  '        New-Hire -FullName $row.FullName -Username $row.Username -Department $row.Department',
+  '    }',
+  '    catch {',
+  '        Write-Log "ERROR for $($row.Username): $($_.Exception.Message)" "ERROR"',
+  '    }',
+  '}',
+];
+
+function hireMachine() {
+  const project = findSimProject(...HIRE_PROJECT);
+  assert.ok(project);
+  return { project: project!, state: project!.machine.create() };
+}
+
+function rolesMachine() {
+  const project = findSimProject("windows-administration", "windows-server-infrastructure", "server-roles-and-features", "prepare-a-server-for-its-new-roles");
+  assert.ok(project);
+  return { project: project!, state: project!.machine.create() };
+}
+
+function withScript(state: MachineState, lines: string[], path = "C:\\Scripts\\New-Hire.ps1") {
+  return applyFs(state, { type: "fs.write", path, cwd: "C:\\", content: lines.join("\r\n") }, "2026-12-05T12:00:00.000Z").state;
+}
+
+function psIn(state: MachineState, cwd: string, ...lines: string[]) {
+  let current = state;
+  const out: string[] = [];
+  for (const line of lines) {
+    const result = ps(current, cwd, line);
+    current = result.state;
+    out.push(...result.lines);
+  }
+  return { state: current, out };
+}
+
+function hireStates(state: MachineState) {
+  const { project } = hireMachine();
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function logOf(state: MachineState) {
+  return lookup(state.fs, "C:\\Logs\\new-hire.log").node?.content ?? "";
+}
+
+test("new-hire project is registered and starts with nothing done", () => {
+  const { project, state } = hireMachine();
+  assert.equal(project.ticket.id, "REQ-2020");
+  assert.equal(state.hostname, "HQ-FS02");
+  assert.equal(state.scripting?.policy, "Restricted");
+  assert.ok(Object.values(hireStates(state)).every((done) => !done));
+  assert.ok(lookup(state.fs, "C:\\Scripts\\hires.csv").node);
+});
+
+test("Get-ExecutionPolicy and Set-ExecutionPolicy", () => {
+  let { state } = hireMachine();
+  assert.deepEqual(ps(state, "C:\\", "Get-ExecutionPolicy").lines, ["Restricted"]);
+  const list = textOf(ps(state, "C:\\", "Get-ExecutionPolicy -List").lines);
+  assert.match(list, /LocalMachine Restricted/);
+  const bad = ps(state, "C:\\", "Set-ExecutionPolicy Sometimes").lines.join("\n");
+  assert.match(bad, /does not belong to the set/);
+  // Without -Force it asks first; answering yes applies it.
+  const asked = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned");
+  assert.ok(asked.confirm);
+  assert.match(textOf(asked.lines), /Execution Policy Change/);
+  assert.equal(ps(asked.state, "C:\\", "Get-ExecutionPolicy").lines[0], "Restricted");
+  state = ps(state, "C:\\", "Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope LocalMachine -Force").state;
+  assert.deepEqual(ps(state, "C:\\", "Get-ExecutionPolicy").lines, ["RemoteSigned"]);
+  assert.equal(hireStates(state).policy, false, "the script file does not exist yet");
+});
+
+test("a script cannot run while the execution policy is Restricted", () => {
+  let { state } = hireMachine();
+  state = withScript(state, ["Write-Host 'hello'"]);
+  const result = ps(state, "C:\\Scripts", ".\\New-Hire.ps1");
+  assert.match(result.lines[0], /cannot be loaded because running scripts is disabled on this system/);
+  assert.match(textOf(result.lines), /UnauthorizedAccess/);
+  state = ps(state, "C:\\", "Set-ExecutionPolicy AllSigned -Force").state;
+  assert.match(textOf(ps(state, "C:\\Scripts", ".\\New-Hire.ps1").lines), /not digitally signed/);
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  assert.deepEqual(ps(state, "C:\\Scripts", ".\\New-Hire.ps1").lines, ["hello"]);
+  assert.equal(hireStates(state).policy, true);
+});
+
+test("script interpreter: variables, functions, if, foreach, strings and try/catch", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  state = withScript(state, [
+    "param([string]$Name = 'World', [int]$Count = 2, [switch]$Loud)",
+    "function Say { param([string]$Text, [string]$Mark = '.') Write-Host \"$Text$Mark\" }",
+    "$total = 0",
+    "foreach ($n in 1..3) { $total += $n }",
+    "Say -Text \"Hello $Name\" -Mark '!'",
+    "Say 'positional'",
+    "if ($Loud) { Write-Host 'LOUD' } elseif ($Count -gt 5) { Write-Host 'big' } else { Write-Host 'quiet' }",
+    "try { throw 'boom' } catch { Write-Host \"caught: $($_.Exception.Message)\" } finally { Write-Host 'finally' }",
+    "Write-Host ('{0}-{1}' -f 'a', 'b')",
+    "$names = @('x','y') ; Write-Host ($names -join '+') ; Write-Host $names.Count",
+    "$stamp = Get-Date -Format 'yyyy-MM-dd'",
+    "Write-Host $stamp",
+  ], "C:\\Scripts\\demo.ps1");
+  const run = ps(state, "C:\\Scripts", ".\\demo.ps1 -Name Ana");
+  assert.deepEqual(run.lines, ["Hello Ana!", "positional.", "quiet", "caught: boom", "finally", "a-b", "x+y", "2", "2026-03-15"]);
+  assert.deepEqual(ps(state, "C:\\Scripts", ".\\demo.ps1 -Loud -Count 9").lines.slice(2, 3), ["LOUD"]);
+  assert.match(textOf(ps(state, "C:\\Scripts", ".\\demo.ps1 -Nope").lines), /A parameter cannot be found that matches parameter name 'Nope'/);
+});
+
+test("a script with a missing brace fails before anything runs", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  state = withScript(state, ["Write-Host 'before'", "foreach ($x in 1..2) {", "  Write-Host $x"]);
+  const result = ps(state, "C:\\Scripts", ".\\New-Hire.ps1");
+  assert.match(textOf(result.lines), /Missing closing '}' in statement block or type definition/);
+  assert.ok(!textOf(result.lines).includes("before"));
+});
+
+test("-WhatIf needs SupportsShouldProcess and previews without changing anything", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  state = withScript(state, ["New-LocalUser -Name temp1 -NoPassword"], "C:\\Scripts\\plain.ps1");
+  assert.match(textOf(ps(state, "C:\\Scripts", ".\\plain.ps1 -WhatIf").lines), /A parameter cannot be found that matches parameter name 'WhatIf'/);
+  state = withScript(state, ["[CmdletBinding(SupportsShouldProcess)]", "param()", "New-LocalUser -Name temp1 -NoPassword", "New-Item -ItemType Directory -Path C:\\Homes\\temp1"], "C:\\Scripts\\plain.ps1");
+  const preview = ps(state, "C:\\Scripts", ".\\plain.ps1 -WhatIf");
+  assert.match(textOf(preview.lines), /What if: Performing the operation "New-LocalUser" on target "temp1"/);
+  assert.match(textOf(preview.lines), /What if: Performing the operation "Create Directory" on target "Destination: C:\\Homes\\temp1"/);
+  assert.ok(!accountsOf(preview.state).users.some((user) => user.name === "temp1"));
+  assert.ok(!lookup(preview.state.fs, "C:\\Homes\\temp1").node);
+  assert.equal(preview.state.scripting?.whatIfRuns, 1);
+  const real = ps(state, "C:\\Scripts", ".\\plain.ps1");
+  assert.ok(accountsOf(real.state).users.some((user) => user.name === "temp1"));
+  assert.equal(real.state.scripting?.whatIfRuns, 0);
+});
+
+test("-WhatIf typed at the console previews instead of changing", () => {
+  const { state } = hireMachine();
+  const result = ps(state, "C:\\", "New-LocalUser -Name nobody -NoPassword -WhatIf");
+  assert.match(result.lines[0], /^What if: Performing the operation/);
+  assert.ok(!accountsOf(result.state).users.some((user) => user.name === "nobody"));
+});
+
+test("without -ErrorAction Stop a failing cmdlet is not caught", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  state = withScript(state, ["try { New-LocalUser -Name gwhite -NoPassword; Write-Host 'after' } catch { Write-Host 'caught' }"]);
+  const result = ps(state, "C:\\Scripts", ".\\New-Hire.ps1");
+  assert.match(textOf(result.lines), /New-LocalUser : User gwhite already exists/);
+  assert.ok(!textOf(result.lines).includes("caught"));
+  assert.ok(textOf(result.lines).includes("after"));
+  state = withScript(state, ["try { New-LocalUser -Name gwhite -NoPassword -ErrorAction Stop; Write-Host 'after' } catch { Write-Host \"caught: $($_.Exception.Message)\" }"]);
+  assert.deepEqual(ps(state, "C:\\Scripts", ".\\New-Hire.ps1").lines, ["caught: User gwhite already exists."]);
+  state = withScript(state, ["$ErrorActionPreference = 'Stop'", "try { New-LocalUser -Name gwhite -NoPassword } catch { Write-Host 'caught by preference' }"]);
+  assert.deepEqual(ps(state, "C:\\Scripts", ".\\New-Hire.ps1").lines, ["caught by preference"]);
+});
+
+test("Import-Csv in a script reads rows and reports a missing file", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  state = withScript(state, ["$rows = Import-Csv -Path C:\\Scripts\\hires.csv", "Write-Host $rows.Count", "Write-Host $rows[0].Username"]);
+  assert.deepEqual(ps(state, "C:\\Scripts", ".\\New-Hire.ps1").lines.slice(0, 1), ["6"]);
+  state = withScript(state, ["Import-Csv -Path C:\\Scripts\\missing.csv"]);
+  assert.match(textOf(ps(state, "C:\\Scripts", ".\\New-Hire.ps1").lines), /Import-Csv : Cannot find path 'C:\\Scripts\\missing.csv' because it does not exist/);
+});
+
+test("icacls takes several /grant switches and /inheritance:r together", () => {
+  let { state } = hireMachine();
+  state = psIn(state, "C:\\", "New-LocalUser -Name atorres -NoPassword", "New-Item -ItemType Directory -Path C:\\Homes\\atorres", 'icacls C:\\Homes\\atorres /inheritance:r /grant "atorres:(OI)(CI)M" /grant "Administrators:(OI)(CI)F"').state;
+  const listing = textOf(ps(state, "C:\\", "icacls C:\\Homes\\atorres").lines);
+  assert.match(listing, /atorres:\(OI\)\(CI\)\(M\)/);
+  assert.match(listing, /BUILTIN\\Administrators:\(OI\)\(CI\)\(F\)/);
+  assert.ok(!listing.includes("BUILTIN\\Users"));
+});
+
+test("a learner completes the new-hire project", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Scope LocalMachine -Force").state;
+  state = withScript(state, HIRE_SCRIPT);
+  const preview = ps(state, "C:\\Scripts", ".\\New-Hire.ps1 -WhatIf");
+  assert.match(textOf(preview.lines), /What if: Performing the operation "New-LocalUser" on target "atorres"/);
+  state = preview.state;
+  assert.equal(hireStates(state).loop, false, "the preview changes nothing");
+  assert.equal(hireStates(state).whatif, true);
+  state = ps(state, "C:\\Scripts", ".\\New-Hire.ps1").state;
+  const states = hireStates(state);
+  assert.deepEqual(states, { policy: true, functions: true, errors: true, loop: true, log: true, whatif: true });
+  const log = logOf(state);
+  assert.match(log, /ERROR for dpatel: Group Marketing was not found/);
+  assert.match(log, /ERROR for gwhite: User gwhite already exists/);
+  assert.ok(isMember(accountsOf(state), "Sales", "ebrooks"), "the row after the failures still ran");
+  // A new hire cannot open another hire's folder; the administrators can.
+  const home = lookup(state.fs, "C:\\Homes\\atorres").node as FsNode;
+  assert.equal(allows(state.fs, home, "bokoye", "Read"), false);
+  assert.equal(allows(state.fs, home, "atorres", "Modify"), true);
+});
+
+test("new-hire project common mistakes do not pass", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  // Leaving out /inheritance:r keeps every signed-in user able to read every home folder.
+  const open = HIRE_SCRIPT.map((line) => line.replace("/inheritance:r ", ""));
+  const loose = ps(withScript(state, open), "C:\\Scripts", ".\\New-Hire.ps1").state;
+  assert.equal(hireStates(loose).loop, false);
+  assert.equal(hireStates(loose).errors, true);
+  // Without -ErrorAction Stop the failing rows are never caught or logged as errors.
+  const quiet = HIRE_SCRIPT.map((line) => line.replace(/ -ErrorAction Stop/g, ""));
+  const uncaught = ps(withScript(state, quiet), "C:\\Scripts", ".\\New-Hire.ps1");
+  assert.equal(hireStates(uncaught.state).errors, false);
+  assert.match(textOf(uncaught.lines), /Add-LocalGroupMember : Group Marketing was not found/);
+  // A script that throws on the first bad row never reaches the later hires.
+  const stopping = withScript(state, ["$ErrorActionPreference = 'Stop'", "New-LocalUser -Name gwhite -NoPassword", "New-LocalUser -Name later -NoPassword"]);
+  const halted = ps(stopping, "C:\\Scripts", ".\\New-Hire.ps1");
+  assert.ok(!accountsOf(halted.state).users.some((user) => user.name === "later"));
+  // Logging into a folder that does not exist fails until the folder is made.
+  const noFolder = HIRE_SCRIPT.filter((line) => !line.startsWith("if (-not (Test-Path"));
+  const failing = ps(withScript(state, noFolder), "C:\\Scripts", ".\\New-Hire.ps1");
+  assert.match(textOf(failing.lines), /Add-Content : Cannot find path 'C:\\Logs' because it does not exist/);
+  assert.equal(hireStates(failing.state).log, false);
+  // No -WhatIf run, no credit for the preview.
+  assert.equal(hireStates(ps(withScript(state, HIRE_SCRIPT), "C:\\Scripts", ".\\New-Hire.ps1").state).whatif, false);
+});
+
+test("running the new-hire script twice reports the accounts that now exist", () => {
+  let { state } = hireMachine();
+  state = ps(state, "C:\\", "Set-ExecutionPolicy RemoteSigned -Force").state;
+  state = withScript(state, HIRE_SCRIPT);
+  state = ps(state, "C:\\Scripts", ".\\New-Hire.ps1").state;
+  state = ps(state, "C:\\Scripts", ".\\New-Hire.ps1").state;
+  assert.match(logOf(state), /ERROR for atorres: User atorres already exists/);
+  assert.equal(state.scripting?.runs, 2);
+});
+
+const DHCP_PROJECT = ["windows-administration", "windows-server-infrastructure", "dhcp-administration", "set-up-dhcp-for-a-new-floor"] as const;
+
+function dhcpTasks(state: MachineState) {
+  const project = findSimProject(...DHCP_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const DHCP_SCOPE = "Add-DhcpServerv4Scope -Name Floor3 -StartRange 10.20.33.100 -EndRange 10.20.33.250 -SubnetMask 255.255.255.0 -State Active";
+const DHCP_LEASE = "Set-DhcpServerv4Scope -ScopeId 10.20.33.0 -LeaseDuration 1.00:00:00";
+const DHCP_EXCLUDE = "Add-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.100 -EndRange 10.20.33.110";
+const DHCP_RESERVE = [
+  'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.120 -ClientId "00-11-22-33-44-55" -Name PRN-F3-01',
+  'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.121 -ClientId "00-11-22-33-44-56" -Name PRN-F3-02',
+  'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.122 -ClientId "00-11-22-33-44-57" -Name PRN-F3-03',
+];
+const DHCP_OPTIONS = "Set-DhcpServerv4OptionValue -ScopeId 10.20.33.0 -Router 10.20.33.1 -DnsServer 10.20.30.10,10.20.30.11 -DnsDomain harborline.local";
+const DHCP_FAILOVER = 'Add-DhcpServerv4Failover -ComputerName HQ-DC01 -PartnerServer HQ-DC02 -Name Floor3-Failover -ScopeId 10.20.33.0 -LoadBalancePercent 50 -SharedSecret "UseALongRandomSecret"';
+
+test("dhcp project starts on HQ-DC02 with no scope and nothing done", () => {
+  const state = createDhcpServer();
+  assert.equal(findSimProject(...DHCP_PROJECT)?.machine.id, "dhcp-server");
+  assert.equal(state.hostname, "HQ-DC02");
+  assert.deepEqual(dhcpTasks(state), { scope: false, lease: false, exclusions: false, options: false, failover: false });
+  assert.equal(run(state, "ps", "Get-DhcpServerv4Scope").text, "");
+  assert.match(run(state, "ps", "Get-DhcpServerInDC").text, /10\.20\.30\.11\s+HQ-DC02\.harborline\.local/);
+  assert.match(run(state, "ps", "Add-DhcpServerInDC").text, /already authorized/);
+});
+
+test("dhcp cmdlets ignore other machines", () => {
+  assert.match(run(createWindowsServer2025(), "ps", "Get-DhcpServerv4Scope").text, /not recognized/);
+});
+
+test("Add-DhcpServerv4Scope creates the scope and Get-DhcpServerv4Scope shows it", () => {
+  const state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  assert.equal(dhcpTasks(state).scope, true);
+  const shown = run(state, "ps", "Get-DhcpServerv4Scope").text;
+  assert.match(shown, /ScopeId\s+SubnetMask\s+Name\s+State\s+StartRange\s+EndRange\s+LeaseDuration/);
+  assert.match(shown, /10\.20\.33\.0\s+255\.255\.255\.0\s+Floor3\s+Active\s+10\.20\.33\.100\s+10\.20\.33\.250\s+8\.00:00:00/);
+  assert.match(run(state, "ps", "Get-DhcpServerv4Scope -ScopeId 10.20.33.0").text, /Floor3/);
+  assert.match(run(state, "ps", "Get-DhcpServerv4Scope -ScopeId 10.20.99.0").text, /scope does not exist/);
+  assert.equal(run(state, "ps", "Get-DhcpServerv4Lease -ScopeId 10.20.33.0").text, "");
+});
+
+test("Add-DhcpServerv4Scope rejects bad input and overlapping scopes", () => {
+  const state = createDhcpServer();
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -Name X -StartRange 10.20.33.100 -EndRange 10.20.33.250").text, /Missing an argument for parameter 'SubnetMask'/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -StartRange 10.20.33.100 -EndRange 10.20.33.250 -SubnetMask 255.255.255.0").text, /Missing an argument for parameter 'Name'/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -Name X -StartRange 10.20.33.300 -EndRange 10.20.33.250 -SubnetMask 255.255.255.0").text, /StartRange/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -Name X -StartRange 10.20.33.100 -EndRange 10.20.33.250 -SubnetMask 255.0.255.0").text, /not a valid subnet mask/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -Name X -StartRange 10.20.33.250 -EndRange 10.20.33.100 -SubnetMask 255.255.255.0").text, /lower than the end/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -Name X -StartRange 10.20.33.100 -EndRange 10.20.34.250 -SubnetMask 255.255.255.0").text, /same subnet/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Scope -Name X -StartRange 10.20.33.100 -EndRange 10.20.33.250 -SubnetMask 255.255.255.0 -LeaseDuration 8").text, /LeaseDuration/);
+  const made = run(state, "ps", DHCP_SCOPE).state;
+  assert.match(run(made, "ps", "Add-DhcpServerv4Scope -Name Again -StartRange 10.20.33.200 -EndRange 10.20.33.230 -SubnetMask 255.255.255.0").text, /conflicts with an existing scope/);
+});
+
+test("a scope left inactive or with the wrong range does not pass", () => {
+  const inactive = run(createDhcpServer(), "ps", `${DHCP_SCOPE.replace("-State Active", "-State Inactive")}`).state;
+  assert.equal(dhcpTasks(inactive).scope, false);
+  assert.match(run(inactive, "ps", "Get-DhcpServerv4Scope").text, /Inactive/);
+  const fixed = run(inactive, "ps", "Set-DhcpServerv4Scope -ScopeId 10.20.33.0 -State Active").state;
+  assert.equal(dhcpTasks(fixed).scope, true);
+  const wrong = run(createDhcpServer(), "ps", "Add-DhcpServerv4Scope -Name Floor3 -StartRange 10.20.33.1 -EndRange 10.20.33.250 -SubnetMask 255.255.255.0").state;
+  assert.equal(dhcpTasks(wrong).scope, false);
+  const wide = run(createDhcpServer(), "ps", "Add-DhcpServerv4Scope -Name Floor3 -StartRange 10.20.33.100 -EndRange 10.20.33.250 -SubnetMask 255.255.0.0").state;
+  assert.equal(dhcpTasks(wide).scope, false);
+  assert.equal(wide.dhcp?.scopes[0].id, "10.20.0.0");
+});
+
+test("Set-DhcpServerv4Scope sets the lease duration", () => {
+  let state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  assert.equal(dhcpTasks(state).lease, false);
+  assert.match(run(state, "ps", "Set-DhcpServerv4Scope -ScopeId 10.20.33.0 -LeaseDuration 1").text, /LeaseDuration/);
+  assert.match(run(state, "ps", "Set-DhcpServerv4Scope -LeaseDuration 1.00:00:00").text, /Missing an argument for parameter 'ScopeId'/);
+  assert.match(run(state, "ps", "Set-DhcpServerv4Scope -ScopeId 10.20.34.0 -LeaseDuration 1.00:00:00").text, /scope does not exist/);
+  state = run(state, "ps", "Set-DhcpServerv4Scope -ScopeId 10.20.33.0 -LeaseDuration 0.04:00:00").state;
+  assert.equal(dhcpTasks(state).lease, false);
+  state = run(state, "ps", DHCP_LEASE).state;
+  assert.equal(dhcpTasks(state).lease, true);
+  assert.match(run(state, "ps", "Get-DhcpServerv4Scope").text, /1\.00:00:00/);
+  assert.match(run(state, "ps", "Get-DhcpServerv4Scope | Select-Object Name").text, /without the pipeline/);
+});
+
+test("exclusion ranges must fall inside the scope and not overlap", () => {
+  let state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  assert.match(run(state, "ps", "Add-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.1 -EndRange 10.20.33.10").text, /not within the scope's address range/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.110 -EndRange 10.20.33.100").text, /lower than the end/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.100").text, /Missing an argument for parameter 'EndRange'/);
+  state = run(state, "ps", DHCP_EXCLUDE).state;
+  assert.match(run(state, "ps", "Get-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0").text, /10\.20\.33\.0\s+10\.20\.33\.100\s+10\.20\.33\.110/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.105 -EndRange 10.20.33.120").text, /overlaps/);
+  const stats = run(state, "ps", "Get-DhcpServerv4ScopeStatistics -ScopeId 10.20.33.0").text;
+  assert.match(stats, /10\.20\.33\.0\s+140\s+0\s+0\s+0/);
+  const removed = run(state, "ps", "Remove-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.100 -EndRange 10.20.33.110").state;
+  assert.equal(run(removed, "ps", "Get-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0").text, "");
+  assert.match(run(removed, "ps", "Remove-DhcpServerv4ExclusionRange -ScopeId 10.20.33.0 -StartRange 10.20.33.100 -EndRange 10.20.33.110").text, /does not exist/);
+});
+
+test("reservations take a MAC address, stay in the scope and cannot repeat", () => {
+  let state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  state = run(state, "ps", DHCP_RESERVE[0]).state;
+  const shown = run(state, "ps", "Get-DhcpServerv4Reservation -ScopeId 10.20.33.0").text;
+  assert.match(shown, /IPAddress\s+ScopeId\s+ClientId\s+Name\s+Type\s+Description/);
+  assert.match(shown, /10\.20\.33\.120\s+10\.20\.33\.0\s+00-11-22-33-44-55\s+PRN-F3-01\s+Dhcp/);
+  assert.match(run(state, "ps", "Get-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.120 | Format-List").text, /ClientId\s+: 00-11-22-33-44-55/);
+  assert.match(run(state, "ps", 'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.130 -ClientId "00-11-22-33-44"').text, /not a valid client ID/);
+  assert.match(run(state, "ps", 'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.34.5 -ClientId "00-11-22-33-44-99"').text, /not within the scope's address range/);
+  assert.match(run(state, "ps", 'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.120 -ClientId "00-11-22-33-44-99"').text, /already reserved/);
+  assert.match(run(state, "ps", 'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.130 -ClientId "00-11-22-33-44-55"').text, /already has a reservation/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.130").text, /Missing an argument for parameter 'ClientId'/);
+  // A MAC typed without dashes is stored the way Windows shows it.
+  const plain = run(state, "ps", 'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.121 -ClientId 001122334456 -Name PRN-F3-02').state;
+  assert.match(run(plain, "ps", "Get-DhcpServerv4Reservation -ScopeId 10.20.33.0").text, /00-11-22-33-44-56/);
+  assert.match(run(state, "ps", "Remove-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.99").text, /does not exist/);
+});
+
+test("the exclusions task needs the exclusion and all three printer reservations with the right MACs", () => {
+  let state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  state = run(state, "ps", DHCP_EXCLUDE).state;
+  assert.equal(dhcpTasks(state).exclusions, false);
+  state = run(state, "ps", DHCP_RESERVE[0]).state;
+  state = run(state, "ps", DHCP_RESERVE[1]).state;
+  assert.equal(dhcpTasks(state).exclusions, false);
+  // A mistyped MAC address reserves the address for the wrong device.
+  const wrong = run(state, "ps", 'Add-DhcpServerv4Reservation -ScopeId 10.20.33.0 -IPAddress 10.20.33.122 -ClientId "00-11-22-33-44-58"').state;
+  assert.equal(dhcpTasks(wrong).exclusions, false);
+  state = run(state, "ps", DHCP_RESERVE[2]).state;
+  assert.equal(dhcpTasks(state).exclusions, true);
+  assert.match(run(state, "ps", "Get-DhcpServerv4ScopeStatistics -ScopeId 10.20.33.0").text, /137\s+0\s+3\s+0/);
+  const noExclusion = DHCP_RESERVE.reduce((current, line) => run(current, "ps", line).state, run(createDhcpServer(), "ps", DHCP_SCOPE).state);
+  assert.equal(dhcpTasks(noExclusion).exclusions, false);
+});
+
+test("option values show the router, DNS servers and domain in order", () => {
+  let state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  assert.equal(run(state, "ps", "Get-DhcpServerv4OptionValue -ScopeId 10.20.33.0").text, "");
+  state = run(state, "ps", DHCP_OPTIONS).state;
+  assert.equal(dhcpTasks(state).options, true);
+  const shown = run(state, "ps", "Get-DhcpServerv4OptionValue -ScopeId 10.20.33.0").text;
+  assert.match(shown, /OptionId\s+Name\s+Type\s+Value/);
+  assert.match(shown, /3\s+Router\s+IPv4Address\s+\{10\.20\.33\.1\}/);
+  assert.match(shown, /6\s+DNS Servers\s+IPv4Address\s+\{10\.20\.30\.10, 10\.20\.30\.11\}/);
+  assert.match(shown, /15\s+DNS Domain Name\s+String\s+\{harborline\.local\}/);
+  const swapped = run(state, "ps", "Set-DhcpServerv4OptionValue -ScopeId 10.20.33.0 -DnsServer 10.20.30.11,10.20.30.10").state;
+  assert.equal(dhcpTasks(swapped).options, false);
+  const wrongRouter = run(state, "ps", "Set-DhcpServerv4OptionValue -ScopeId 10.20.33.0 -Router 10.20.30.1").state;
+  assert.equal(dhcpTasks(wrongRouter).options, false);
+  assert.match(run(state, "ps", "Set-DhcpServerv4OptionValue -ScopeId 10.20.33.0 -Router 10.20.33.999").text, /Router/);
+  assert.match(run(state, "ps", "Set-DhcpServerv4OptionValue -ScopeId 10.20.33.0").text, /at least one option/);
+  assert.match(run(state, "ps", "Set-DhcpServerv4OptionValue -ScopeId 10.20.40.0 -Router 10.20.40.1").text, /scope does not exist/);
+});
+
+test("failover needs the scope and an authorized partner, and defaults to load balance at 50 percent", () => {
+  const empty = createDhcpServer();
+  assert.match(run(empty, "ps", DHCP_FAILOVER).text, /scope does not exist/);
+  const state = run(empty, "ps", DHCP_SCOPE).state;
+  assert.match(run(state, "ps", DHCP_FAILOVER.replace("-PartnerServer HQ-DC02", "-PartnerServer HQ-DC09")).text, /could not be reached/);
+  assert.match(run(state, "ps", DHCP_FAILOVER.replace("-ComputerName HQ-DC01 ", "-ComputerName HQ-DC07 ")).text, /Failed to connect/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Failover -Name F -ScopeId 10.20.33.0").text, /Missing an argument for parameter 'PartnerServer'/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Failover -PartnerServer HQ-DC01 -ScopeId 10.20.33.0 -Name F -LoadBalancePercent 50 -ServerRole Active").text, /Parameter set cannot be resolved/);
+  assert.match(run(state, "ps", "Add-DhcpServerv4Failover -PartnerServer HQ-DC01 -ScopeId 10.20.33.0 -Name F -LoadBalancePercent 150").text, /out of range/);
+  const done = run(state, "ps", "Add-DhcpServerv4Failover -PartnerServer HQ-DC01 -ScopeId 10.20.33.0 -Name Floor3-Failover").state;
+  assert.equal(dhcpTasks(done).failover, true);
+  const shown = run(done, "ps", "Get-DhcpServerv4Failover").text;
+  assert.match(shown, /Name\s+: Floor3-Failover/);
+  assert.match(shown, /SecondaryServerName\s+: hq-dc01\.harborline\.local/);
+  assert.match(shown, /Mode\s+: LoadBalance/);
+  assert.match(shown, /LoadBalancePercent\s+: 50/);
+  assert.match(shown, /ScopeId\s+: \{10\.20\.33\.0\}/);
+  assert.match(run(done, "ps", "Add-DhcpServerv4Failover -PartnerServer HQ-DC01 -ScopeId 10.20.33.0 -Name Other").text, /already part of a failover relationship/);
+  assert.match(run(done, "ps", "Add-DhcpServerv4Failover -PartnerServer HQ-DC01 -ScopeId 10.20.33.0 -Name floor3-failover").text, /already exists/);
+  assert.match(run(done, "ps", "Get-DhcpServerv4Failover -Name Nope").text, /does not exist/);
+  assert.match(run(done, "ps", "Remove-DhcpServerv4Scope -ScopeId 10.20.33.0 -Force").text, /part of a failover relationship/);
+});
+
+test("the lesson's ComputerName and PartnerServer order also works, and hot standby does not pass", () => {
+  const state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  assert.equal(dhcpTasks(run(state, "ps", DHCP_FAILOVER).state).failover, true);
+  const standby = run(state, "ps", "Add-DhcpServerv4Failover -PartnerServer HQ-DC01 -ScopeId 10.20.33.0 -Name S -ServerRole Active -ReservePercent 5").state;
+  assert.equal(dhcpTasks(standby).failover, false);
+  const shown = run(standby, "ps", "Get-DhcpServerv4Failover").text;
+  assert.match(shown, /Mode\s+: HotStandby/);
+  assert.match(shown, /ReservePercent\s+: 5/);
+});
+
+test("changing the scope after failover must be replicated to the partner", () => {
+  let state = run(createDhcpServer(), "ps", DHCP_SCOPE).state;
+  state = run(state, "ps", DHCP_FAILOVER).state;
+  assert.equal(dhcpTasks(state).failover, true);
+  state = run(state, "ps", DHCP_OPTIONS).state;
+  assert.equal(dhcpTasks(state).failover, false);
+  assert.match(run(state, "ps", "Invoke-DhcpServerv4FailoverReplication -ScopeId 10.20.34.0").text, /no failover relationship/);
+  state = run(state, "ps", "Invoke-DhcpServerv4FailoverReplication -ComputerName HQ-DC01 -ScopeId 10.20.33.0 -Force").state;
+  assert.equal(dhcpTasks(state).failover, true);
+});
+
+test("a learner completes the DHCP project", () => {
+  let state = createDhcpServer();
+  for (const line of [DHCP_SCOPE, DHCP_LEASE, DHCP_EXCLUDE, ...DHCP_RESERVE, DHCP_OPTIONS, DHCP_FAILOVER]) state = run(state, "ps", line).state;
+  assert.deepEqual(dhcpTasks(state), { scope: true, lease: true, exclusions: true, options: true, failover: true });
+});
+
+test("Remove-DhcpServerv4Scope asks to confirm and cmdlet names are case-insensitive", () => {
+  const state = run(createDhcpServer(), "ps", "add-dhcpserverv4scope -name Floor3 -startrange 10.20.33.100 -endrange 10.20.33.250 -subnetmask 255.255.255.0").state;
+  assert.equal(dhcpTasks(state).scope, true);
+  const asked = ps(state, "C:\\", "Remove-DhcpServerv4Scope -ScopeId 10.20.33.0");
+  assert.ok(asked.confirm);
+  assert.match(textOf(asked.lines), /Are you sure you want to perform this action/);
+  assert.equal(reduce(asked.state, asked.confirm.action).dhcp?.scopes.length, 0);
+  assert.equal(run(state, "ps", "Remove-DhcpServerv4Scope -ScopeId 10.20.33.0 -Force").state.dhcp?.scopes.length, 0);
+});
+
+const FS_PROJECT = ["windows-administration", "windows-server-infrastructure", "file-server-administration", "build-a-departmental-file-server"] as const;
+
+function fsTasks(state: MachineState) {
+  const project = findSimProject(...FS_PROJECT);
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+const FS_PLAN = "Replicate the Finance folder D:\\Shares\\Finance.\nMembers: HQ-FS01 and BR-FS01.\nHQ-FS01 is the primary member for the first sync.\nCheck the backlog with Get-DfsrBacklog until it is empty.";
+
+function fsWritePlan(state: MachineState, content = FS_PLAN) {
+  return applyFs(state, { type: "fs.create", path: "C:\\IT\\dfsr-plan.txt", cwd: "C:\\", item: "file", content, channel: "explorer" }, now.toISOString()).state;
+}
+
+function fsShares(state: MachineState) {
+  let next = state;
+  for (const name of ["Finance", "Marketing", "Shipping"]) next = run(next, "ps", `New-SmbShare -Name ${name} -Path D:\\Shares\\${name} -ChangeAccess "HARBORLINE\\${name}-Modify"`).state;
+  return next;
+}
+
+function fsFeatures(state: MachineState) {
+  let next = state;
+  for (const name of ["FS-DFS-Namespace", "FS-Resource-Manager"]) next = reduce(next, { type: "feature.install", name });
+  return next;
+}
+
+function fsNamespace(state: MachineState) {
+  let next = state;
+  for (const line of [
+    "New-Item -Path D:\\DFSRoots\\Departments -ItemType Directory",
+    "New-SmbShare -Name Departments -Path D:\\DFSRoots\\Departments -FullAccess Everyone",
+    'New-DfsnRoot -Path "\\\\harborline.local\\Departments" -TargetPath "\\\\HQ-FS01\\Departments" -Type DomainV2',
+    ...["Finance", "Marketing", "Shipping"].map((name) => `New-DfsnFolder -Path "\\\\harborline.local\\Departments\\${name}" -TargetPath "\\\\HQ-FS01\\${name}"`),
+  ]) next = run(next, "ps", line).state;
+  return next;
+}
+
+const FS_QUOTA_LINES = [
+  '$warn = New-FsrmAction -Type Event -EventType Warning -Body "Quota 85% used on [Quota Path]"',
+  "$t85 = New-FsrmQuotaThreshold -Percentage 85 -Action $warn",
+  'New-FsrmQuotaTemplate -Name "Department 10 GB" -Size 10GB -Threshold $t85',
+  ...["Finance", "Marketing", "Shipping"].map((name) => `New-FsrmQuota -Path "D:\\Shares\\${name}" -Template "Department 10 GB"`),
+  'New-FsrmFileScreen -Path "D:\\Shares\\Marketing" -IncludeGroup "Executable Files" -Active',
+];
+
+function fsQuotas(state: MachineState) {
+  let next = state;
+  for (const line of FS_QUOTA_LINES) next = run(next, "ps", line).state;
+  return next;
+}
+
+const FS_ABE_LINES = [
+  ...["Finance", "Marketing", "Shipping"].map((name) => `Set-SmbShare -Name ${name} -FolderEnumerationMode AccessBased -Force`),
+  'Set-DfsnRoot -Path "\\\\harborline.local\\Departments" -EnableAccessBasedEnumeration $true',
+];
+
+test("the file server project starts with nothing done", () => {
+  const state = createDepartmentFileServer();
+  assert.deepEqual(fsTasks(state), { shares: false, namespace: false, replication: false, fsrm: false, abe: false });
+  assert.equal(state.hostname, "HQ-FS01");
+  assert.ok(lookup(state.fs, "D:\\Shares\\Marketing").node);
+});
+
+test("a learner completes the departmental file server project", () => {
+  let state = fsFeatures(fsShares(createDepartmentFileServer()));
+  state = fsNamespace(state);
+  state = fsQuotas(state);
+  for (const line of FS_ABE_LINES) state = run(state, "ps", line).state;
+  state = fsWritePlan(state);
+  assert.deepEqual(fsTasks(state), { shares: true, namespace: true, replication: true, fsrm: true, abe: true });
+});
+
+test("DFS and FSRM cmdlets need their role services", () => {
+  const state = fsShares(createDepartmentFileServer());
+  assert.match(run(state, "ps", 'New-DfsnRoot -Path "\\\\harborline.local\\Departments" -TargetPath "\\\\HQ-FS01\\Finance" -Type DomainV2').text, /not recognized/);
+  assert.match(run(state, "ps", "Get-FsrmQuota").text, /not recognized/);
+  const installed = fsFeatures(state);
+  assert.doesNotMatch(run(installed, "ps", "Get-FsrmQuota").text, /not recognized/);
+});
+
+test("New-DfsnRoot and New-DfsnFolder check the namespace, the domain and the target share", () => {
+  const state = fsFeatures(fsShares(createDepartmentFileServer()));
+  assert.match(run(state, "ps", 'New-DfsnRoot -Path "\\\\other.local\\Departments" -TargetPath "\\\\HQ-FS01\\Finance" -Type DomainV2').text, /could not be found/);
+  assert.match(run(state, "ps", 'New-DfsnRoot -Path "\\\\harborline.local\\Departments" -TargetPath "\\\\HQ-FS01\\Missing" -Type DomainV2').text, /does not exist/);
+  assert.match(run(state, "ps", 'New-DfsnRoot -Path "\\\\harborline.local\\Departments" -TargetPath "\\\\HQ-FS01\\Finance" -Type Wrong').text, /ValidateSet/);
+  assert.match(run(state, "ps", 'New-DfsnFolder -Path "\\\\harborline.local\\Departments\\Finance" -TargetPath "\\\\HQ-FS01\\Finance"').text, /does not exist\. Create it with New-DfsnRoot/);
+  const built = fsNamespace(state);
+  assert.match(run(built, "ps", 'New-DfsnRoot -Path "\\\\harborline.local\\Departments" -TargetPath "\\\\HQ-FS01\\Departments" -Type DomainV2').text, /already exists/);
+  assert.match(run(built, "ps", 'New-DfsnFolder -Path "\\\\harborline.local\\Departments\\Finance" -TargetPath "\\\\HQ-FS01\\Finance"').text, /already exists/);
+  assert.match(run(built, "ps", 'New-DfsnFolder -Path "\\\\harborline.local\\Departments\\Legal" -TargetPath "\\\\HQ-FS02\\Legal"').text, /Cannot reach the target server/);
+  const folders = run(built, "ps", 'Get-DfsnFolder -Path "\\\\harborline.local\\Departments\\*"').text;
+  assert.match(folders, /Departments\\Finance/);
+  assert.match(folders, /Departments\\Shipping/);
+  assert.match(run(built, "ps", 'Get-DfsnFolderTarget -Path "\\\\harborline.local\\Departments\\Finance"').text, /\\\\HQ-FS01\\Finance\s+Online/);
+  assert.match(run(built, "ps", "Get-DfsnRoot").text, /DomainV2/);
+});
+
+test("a namespace folder that points at the wrong share does not complete the namespace task", () => {
+  let state = fsFeatures(fsShares(createDepartmentFileServer()));
+  state = fsNamespace(state);
+  assert.equal(fsTasks(state).namespace, true);
+  state = run(state, "ps", 'Remove-DfsnFolder -Path "\\\\harborline.local\\Departments\\Shipping" -Force').state;
+  assert.equal(fsTasks(state).namespace, false);
+  state = run(state, "ps", 'New-DfsnFolder -Path "\\\\harborline.local\\Departments\\Shipping" -TargetPath "\\\\HQ-FS01\\Finance"').state;
+  assert.equal(fsTasks(state).namespace, false);
+});
+
+test("Set-DfsnRoot turns access-based enumeration on and off", () => {
+  let state = fsNamespace(fsFeatures(fsShares(createDepartmentFileServer())));
+  assert.match(run(state, "ps", 'Get-DfsnRoot -Path "\\\\harborline.local\\Departments" | Format-List').text, /EnableAccessBasedEnumeration : False/);
+  state = run(state, "ps", 'Set-DfsnRoot -Path "\\\\harborline.local\\Departments" -EnableAccessBasedEnumeration $true').state;
+  assert.match(run(state, "ps", 'Get-DfsnRoot -Path "\\\\harborline.local\\Departments" | Format-List').text, /EnableAccessBasedEnumeration : True/);
+  assert.match(run(state, "ps", 'Set-DfsnRoot -Path "\\\\harborline.local\\Nope" -EnableAccessBasedEnumeration $true').text, /Cannot find the namespace/);
+  assert.match(run(state, "ps", 'Set-DfsnRoot -Path "\\\\harborline.local\\Departments" -EnableAccessBasedEnumeration maybe').text, /Cannot convert value/);
+});
+
+test("the FSRM quota tasks need 10 GB, an 85% warning and the right paths", () => {
+  const state = fsFeatures(fsShares(createDepartmentFileServer()));
+  assert.equal(fsTasks(fsQuotas(state)).fsrm, true);
+  const out = run(fsQuotas(state), "ps", "Get-FsrmQuota -Path D:\\Shares\\Finance").text;
+  assert.match(out, /Size\s+: 10737418240/);
+  assert.match(out, /Template\s+: Department 10 GB/);
+  assert.match(out, /Percentage = 85/);
+
+  // The quota on the parent folder, not on each department, leaves the tasks undone.
+  const parent = run(run(state, "ps", FS_QUOTA_LINES[0]).state, "ps", FS_QUOTA_LINES[1]).state;
+  let wrong = run(parent, "ps", FS_QUOTA_LINES[2]).state;
+  wrong = run(wrong, "ps", 'New-FsrmQuota -Path "D:\\Shares" -Template "Department 10 GB"').state;
+  assert.equal(fsTasks(wrong).fsrm, false);
+
+  // A template with no warning threshold, or a soft limit, is not what was asked for.
+  const noWarning = run(state, "ps", 'New-FsrmQuotaTemplate -Name Plain -Size 10GB').state;
+  let plain = noWarning;
+  for (const name of ["Finance", "Marketing", "Shipping"]) plain = run(plain, "ps", `New-FsrmQuota -Path D:\\Shares\\${name} -Template Plain`).state;
+  plain = run(plain, "ps", 'New-FsrmFileScreen -Path D:\\Shares\\Marketing -IncludeGroup "Executable Files" -Active').state;
+  assert.equal(fsTasks(plain).fsrm, false);
+});
+
+test("a passive file screen or a screen on the wrong share does not block executables", () => {
+  let state = fsQuotas(fsFeatures(fsShares(createDepartmentFileServer())));
+  state = run(state, "ps", "Remove-FsrmFileScreen -Path D:\\Shares\\Marketing -Confirm:$false").state;
+  assert.equal(fsTasks(state).fsrm, false);
+  const passive = run(state, "ps", 'New-FsrmFileScreen -Path D:\\Shares\\Marketing -IncludeGroup "Executable Files"').state;
+  assert.equal(fsTasks(passive).fsrm, false);
+  assert.match(run(passive, "ps", "Get-FsrmFileScreen").text, /Active\s+: False/);
+  const wrongShare = run(state, "ps", 'New-FsrmFileScreen -Path D:\\Shares\\Finance -IncludeGroup "Executable Files" -Active').state;
+  assert.equal(fsTasks(wrongShare).fsrm, false);
+});
+
+test("FSRM cmdlets report bad sizes, missing paths, duplicates and unknown groups", () => {
+  const state = fsFeatures(fsShares(createDepartmentFileServer()));
+  assert.match(run(state, "ps", "New-FsrmQuotaTemplate -Name T -Size lots").text, /Cannot bind parameter 'Size'/);
+  assert.match(run(state, "ps", "New-FsrmQuotaTemplate -Size 10GB").text, /Name/);
+  assert.match(run(state, "ps", "New-FsrmQuota -Path D:\\Shares\\Nope -Size 1GB").text, /does not exist or is not a folder/);
+  assert.match(run(state, "ps", "New-FsrmQuota -Path D:\\Shares\\Finance -Template Missing").text, /does not exist/);
+  assert.match(run(state, "ps", "New-FsrmQuota -Path D:\\Shares\\Finance").text, /-Size/);
+  assert.match(run(state, "ps", "New-FsrmFileScreen -Path D:\\Shares\\Finance -IncludeGroup Nonsense -Active").text, /Get-FsrmFileGroup/);
+  assert.match(run(state, "ps", "New-FsrmAction -Type Event").text, /\$name = New-FsrmAction|Cannot|EventType|only useful/);
+  assert.match(run(state, "ps", "$a = New-FsrmAction -Type Event").text, /EventType/);
+  assert.match(run(state, "ps", "$t = New-FsrmQuotaThreshold -Percentage 85 -Action $nothing").text, /not a variable/);
+  assert.match(run(state, "ps", "$t = New-FsrmQuotaThreshold -Percentage lots").text, /Percentage/);
+  assert.match(run(state, "ps", "Get-FsrmFileGroup").text, /Executable Files\s+\{\*\.bat/);
+  const made = run(state, "ps", "New-FsrmQuota -Path D:\\Shares\\Finance -Size 5GB").state;
+  assert.match(run(made, "ps", "New-FsrmQuota -Path D:\\Shares\\Finance -Size 5GB").text, /already exists/);
+  const asked = ps(made, "C:\\", "Remove-FsrmQuota -Path D:\\Shares\\Finance");
+  assert.ok(asked.confirm);
+  assert.equal(reduce(asked.state, asked.confirm.action).fileServices?.quotas.length, 0);
+  assert.equal(run(made, "ps", "Remove-FsrmQuota -Path D:\\Shares\\Finance -Confirm:$false").state.fileServices?.quotas.length, 0);
+});
+
+test("access-based enumeration is set per share with Set-SmbShare or New-SmbShare and shown by Get-SmbShare", () => {
+  let state = fsShares(createDepartmentFileServer());
+  assert.match(run(state, "ps", "Get-SmbShare -Name Finance | Select-Object Name, FolderEnumerationMode").text, /Finance\s+Unrestricted/);
+  const asked = ps(state, "C:\\", "Set-SmbShare -Name Finance -FolderEnumerationMode AccessBased");
+  assert.ok(asked.confirm);
+  assert.equal(reduce(asked.state, asked.confirm.action).sharing?.shares.find((item) => item.name === "Finance")?.enumeration, "AccessBased");
+  state = run(state, "ps", "Set-SmbShare -Name Finance -FolderEnumerationMode AccessBased -Force").state;
+  assert.match(run(state, "ps", "Get-SmbShare -Name Finance | Select-Object Name, FolderEnumerationMode").text, /Finance\s+AccessBased/);
+  assert.match(run(state, "ps", "Get-SmbShare -Name Finance | Format-List Name, FolderEnumerationMode").text, /FolderEnumerationMode : AccessBased/);
+  assert.match(run(state, "ps", "Set-SmbShare -Name Finance -FolderEnumerationMode Hidden -Force").text, /Unable to match the identifier name Hidden/);
+  assert.match(run(state, "ps", "Set-SmbShare -Name Nope -FolderEnumerationMode AccessBased -Force").text, /No MSFT_SmbShare objects found/);
+  const created = run(createDepartmentFileServer(), "ps", "New-SmbShare -Name Shipping -Path D:\\Shares\\Shipping -FolderEnumerationMode AccessBased").state;
+  assert.equal(created.sharing?.shares[0].enumeration, "AccessBased");
+  assert.match(run(createDepartmentFileServer(), "ps", "New-SmbShare -Name Shipping -Path D:\\Shares\\Shipping -FolderEnumerationMode Nope").text, /Unable to match the identifier name Nope/);
+});
+
+test("access-based enumeration on the shares alone, or on the namespace alone, is not enough", () => {
+  let state = fsNamespace(fsFeatures(fsShares(createDepartmentFileServer())));
+  for (const line of FS_ABE_LINES.slice(0, 2)) state = run(state, "ps", line).state;
+  assert.equal(fsTasks(state).abe, false);
+  state = run(state, "ps", FS_ABE_LINES[3]).state;
+  assert.equal(fsTasks(state).abe, false);
+  state = run(state, "ps", "Set-SmbShare -Name Shipping -FolderEnumerationMode AccessBased -Force").state;
+  assert.equal(fsTasks(state).abe, true);
+  const namespaceOnly = run(fsNamespace(fsFeatures(fsShares(createDepartmentFileServer()))), "ps", FS_ABE_LINES[3]).state;
+  assert.equal(fsTasks(namespaceOnly).abe, false);
+});
+
+test("the replication plan needs the folder, two servers, the primary member and the backlog", () => {
+  const state = createDepartmentFileServer();
+  assert.equal(fsTasks(fsWritePlan(state)).replication, true);
+  assert.equal(fsTasks(fsWritePlan(state, "Replicate Finance.\nServers: HQ-FS01 only.\nPrimary: HQ-FS01.\nBacklog: check it.")).replication, false);
+  assert.equal(fsTasks(fsWritePlan(state, "Replicate Finance between HQ-FS01 and BR-FS01.\nUse DFS Replication.\nWatch it.\nLater.")).replication, false);
+  assert.equal(fsTasks(fsWritePlan(state, "HQ-FS01 BR-FS01 primary backlog Finance")).replication, false);
+});
+
+test("the file server's state survives a page reload", () => {
+  const state = fsQuotas(fsNamespace(fsFeatures(fsShares(createDepartmentFileServer()))));
+  const restored = JSON.parse(JSON.stringify(state)) as MachineState;
+  assert.equal(fsTasks(restored).fsrm, true);
+  assert.equal(fsTasks(restored).namespace, true);
+});
+
+const PS_PROJECT = ["windows-administration", "windows-server-infrastructure", "print-server-administration", "centralize-the-office-printers"] as const;
+
+function psTasks(state: MachineState) {
+  const project = findSimProject(...PS_PROJECT)!;
+  return taskStates(project, state);
+}
+
+function runLines(state: MachineState, lines: string[]) {
+  return lines.reduce((current, line) => run(current, "ps", line).state, state);
+}
+
+const PS_ROLE = ["Install-WindowsFeature -Name Print-Server -IncludeManagementTools"];
+const PS_PRINTERS = [
+  "Add-PrinterDriver -Name 'Microsoft PCL6 Class Driver'",
+  "Add-PrinterDriver -Name 'Microsoft PS Class Driver'",
+  "Add-PrinterPort -Name IP_10.20.30.31 -PrinterHostAddress 10.20.30.31",
+  "Add-PrinterPort -Name IP_10.20.30.32 -PrinterHostAddress 10.20.30.32",
+  "Add-PrinterPort -Name IP_10.20.30.33 -PrinterHostAddress 10.20.30.33",
+  "Add-Printer -Name OFFICE-PRN01 -DriverName 'Microsoft PCL6 Class Driver' -PortName IP_10.20.30.31 -Shared -ShareName OFFICE-PRN01",
+  "Add-Printer -Name MKT-PRN01 -DriverName 'Microsoft PS Class Driver' -PortName IP_10.20.30.32 -Shared -ShareName MKT-PRN01",
+  "Add-Printer -Name SHIP-PRN01 -DriverName 'Microsoft PCL6 Class Driver' -PortName IP_10.20.30.33 -Shared -ShareName SHIP-PRN01",
+];
+const PS_SPOOLER = ["sc.exe failure Spooler reset= 86400 actions= restart/60000/restart/60000/restart/60000"];
+function shippingSddl(state: MachineState) {
+  const group = state.directory!.objects!.groups.find((item) => item.name === "Shipping-Print")!;
+  return `G:SYD:(A;;LCSWSDRCWDWO;;;BA)(A;OIIO;RPWPSDRCWDWO;;;BA)(A;;SWRC;;;S-1-5-21-3623811015-3361044348-30300820-${group.rid})(A;CIIO;RC;;;CO)(A;OIIO;RPWPSDRCWDWO;;;CO)`;
+}
+const PS_DEPLOY = [
+  "New-GPO -Name 'Printers - Everyone'",
+  "New-GPO -Name 'Printers - Marketing'",
+  "New-GPO -Name 'Printers - Shipping'",
+  "Set-GPPrefRegistryValue -Name 'Printers - Everyone' -Key 'HKCU\\Printers\\Connections\\,,HQ-APP01,OFFICE-PRN01' -ValueName Server -Type String -Value HQ-APP01 -Context User -Action Create",
+  "Set-GPPrefRegistryValue -Name 'Printers - Marketing' -Key 'HKCU\\Printers\\Connections\\,,HQ-APP01,MKT-PRN01' -ValueName Server -Type String -Value HQ-APP01 -Context User -Action Create",
+  "Set-GPPrefRegistryValue -Name 'Printers - Shipping' -Key 'HKCU\\Printers\\Connections\\,,HQ-APP01,SHIP-PRN01' -ValueName Server -Type String -Value HQ-APP01 -Context User -Action Create",
+  "New-GPLink -Name 'Printers - Everyone' -Target 'OU=Harborline,DC=harborline,DC=local'",
+  "New-GPLink -Name 'Printers - Marketing' -Target 'OU=Marketing,OU=Harborline,DC=harborline,DC=local'",
+  "New-GPLink -Name 'Printers - Shipping' -Target 'OU=Shipping,OU=Harborline,DC=harborline,DC=local'",
+];
+
+test("print server project starts with nothing done on HQ-APP01", () => {
+  const state = createPrintServer();
+  assert.equal(state.hostname, "HQ-APP01");
+  assert.deepEqual(psTasks(state), { role: false, printers: false, spooler: false, permissions: false, deploy: false });
+  assert.doesNotMatch(run(state, "ps", "Get-Printer").text, /OFFICE-PRN01/);
+  assert.doesNotMatch(run(state, "ps", "Get-PrinterDriver").text, /PCL6/);
+});
+
+test("learner completes the print server project", () => {
+  let state = runLines(createPrintServer(), PS_ROLE);
+  assert.match(run(state, "ps", "Get-WindowsFeature Print-Server").text, /\[X\] Print Server/);
+  assert.equal(psTasks(state).role, true);
+  state = runLines(state, PS_PRINTERS);
+  assert.equal(psTasks(state).printers, true);
+  assert.match(run(state, "ps", "Get-Printer -Name MKT-PRN01").text, /MKT-PRN01\s+Local\s+Microsoft PS Class Driver\s+IP_10.20.30.32\s+True/);
+  state = runLines(state, PS_SPOOLER);
+  assert.equal(psTasks(state).spooler, true);
+  assert.match(run(state, "cmd", "sc.exe qfailure Spooler").text, /RESTART -- Delay = 60000 milliseconds/);
+  state = runLines(state, [`Set-Printer -Name SHIP-PRN01 -PermissionSDDL "${shippingSddl(state)}"`]);
+  assert.equal(psTasks(state).permissions, true);
+  assert.equal(psTasks(state).deploy, false);
+  state = runLines(state, PS_DEPLOY);
+  assert.deepEqual(psTasks(state), { role: true, printers: true, spooler: true, permissions: true, deploy: true });
+  assert.doesNotMatch(run(state, "ps", "gpresult /s MKT-PC02 /r").text, /Printers - Marketing/);
+  state = run(state, "ps", "Invoke-GPUpdate -Computer MKT-PC02 -Force").state;
+  assert.match(run(state, "ps", "gpresult /s MKT-PC02 /r").text, /Printers - Marketing/);
+});
+
+test("add-printerdriver adds only drivers that are in the driver store", () => {
+  const state = createPrintServer();
+  assert.match(run(state, "ps", "Add-PrinterDriver -Name 'Acme LaserJet 9000'").text, /does not exist in the driver store/);
+  assert.match(run(state, "ps", "Add-PrinterDriver").text, /Name/);
+  const added = run(state, "ps", "Add-PrinterDriver -Name 'microsoft pcl6 class driver'").state;
+  assert.match(run(added, "ps", "Get-PrinterDriver").text, /Microsoft PCL6 Class Driver/);
+  assert.equal(run(added, "ps", "Add-PrinterDriver -Name 'Microsoft PCL6 Class Driver'").state.sharing?.drivers.length, added.sharing?.drivers.length);
+});
+
+test("a printer cannot be added until its driver and port exist", () => {
+  const state = createPrintServer();
+  assert.match(run(state, "ps", "Add-Printer -Name SHIP-PRN01 -DriverName 'Microsoft PCL6 Class Driver' -PortName IP_10.20.30.33").text, /driver does not exist/);
+  const withDriver = run(state, "ps", "Add-PrinterDriver -Name 'Microsoft PCL6 Class Driver'").state;
+  assert.match(run(withDriver, "ps", "Add-Printer -Name SHIP-PRN01 -DriverName 'Microsoft PCL6 Class Driver' -PortName IP_10.20.30.33").text, /port does not exist/);
+});
+
+test("wrong driver, port address or missing share leave the printers task undone", () => {
+  const base = runLines(createPrintServer(), PS_ROLE);
+  const swap = (from: string, to: string) => runLines(base, PS_PRINTERS.map((line) => line.replace(from, to)));
+  assert.equal(psTasks(swap("-DriverName 'Microsoft PS Class Driver'", "-DriverName 'Microsoft PCL6 Class Driver'")).printers, false);
+  assert.equal(psTasks(swap("Add-PrinterPort -Name IP_10.20.30.33 -PrinterHostAddress 10.20.30.33", "Add-PrinterPort -Name IP_10.20.30.33 -PrinterHostAddress 10.20.30.99")).printers, false);
+  assert.equal(psTasks(runLines(base, PS_PRINTERS.map((line) => line.replace(" -Shared -ShareName SHIP-PRN01", "")))).printers, false);
+  assert.equal(psTasks(runLines(base, PS_PRINTERS.slice(0, 7))).printers, false);
+});
+
+test("printer permissions: the default lets Everyone print, and adding the group without removing Everyone is not enough", () => {
+  const state = runLines(createPrintServer(), [...PS_PRINTERS]);
+  assert.match(run(state, "ps", "(Get-Printer -Name SHIP-PRN01 -Full).PermissionSDDL").text, /\(A;;SWRC;;;WD\)/);
+  assert.match(run(state, "ps", "Get-Printer -Name SHIP-PRN01 -Full | Format-List Name, PermissionSDDL").text, /PermissionSDDL : G:SYD:/);
+  assert.equal(psTasks(state).permissions, false);
+  const group = state.directory!.objects!.groups.find((item) => item.name === "Shipping-Print")!;
+  const sid = `S-1-5-21-3623811015-3361044348-30300820-${group.rid}`;
+  assert.match(run(state, "ps", "Get-ADGroup Shipping-Print").text, new RegExp(sid));
+  const keepsEveryone = run(state, "ps", `Set-Printer -Name SHIP-PRN01 -PermissionSDDL "${shippingSddl(state)}(A;;SWRC;;;WD)"`).state;
+  assert.equal(psTasks(keepsEveryone).permissions, false);
+  const usersToo = run(state, "ps", `Set-Printer -Name SHIP-PRN01 -PermissionSDDL "${shippingSddl(state)}(A;;SWRC;;;AU)"`).state;
+  assert.equal(psTasks(usersToo).permissions, false);
+  const noGroup = run(state, "ps", `Set-Printer -Name SHIP-PRN01 -PermissionSDDL "G:SYD:(A;;LCSWSDRCWDWO;;;BA)"`).state;
+  assert.equal(psTasks(noGroup).permissions, false);
+  const done = run(state, "ps", `Set-Printer -Name SHIP-PRN01 -PermissionSDDL "${shippingSddl(state)}"`).state;
+  assert.equal(psTasks(done).permissions, true);
+  assert.match(run(done, "ps", "(Get-Printer -Name SHIP-PRN01 -Full).PermissionSDDL").text, new RegExp(sid));
+  assert.match(run(state, "ps", "Set-Printer -Name SHIP-PRN01 -PermissionSDDL nonsense").text, /security descriptor structure is invalid/);
+  assert.match(run(state, "ps", "(Get-Printer -Name Nope -Full).PermissionSDDL").text, /No MSFT_Printer objects found/);
+});
+
+test("the spooler needs restart on all three failures", () => {
+  const state = createPrintServer();
+  assert.equal(psTasks(state).spooler, false);
+  assert.equal(psTasks(runLines(state, ["sc.exe failure Spooler reset= 86400 actions= restart/60000/restart/60000/none/0"])).spooler, false);
+  assert.equal(psTasks(runLines(state, ["sc.exe failure Spooler reset= 86400 actions= restart/60000"])).spooler, false);
+  assert.equal(psTasks(runLines(state, PS_SPOOLER)).spooler, true);
+  assert.equal(psTasks(runLines(runLines(state, PS_SPOOLER), ["Set-Service Spooler -StartupType Disabled"])).spooler, false);
+});
+
+test("deployment by department: one GPO linked to the whole company, or to the wrong OU, fails", () => {
+  const base = runLines(createPrintServer(), []);
+  const everything = runLines(base, [
+    "New-GPO -Name All",
+    ...["OFFICE-PRN01", "MKT-PRN01", "SHIP-PRN01"].map((name) => `Set-GPPrefRegistryValue -Name All -Key 'HKCU\\Printers\\Connections\\,,HQ-APP01,${name}' -ValueName Server -Type String -Value HQ-APP01 -Context User -Action Create`),
+    "New-GPLink -Name All -Target 'OU=Harborline,DC=harborline,DC=local'",
+  ]);
+  assert.equal(psTasks(everything).deploy, false);
+  const swapped = runLines(base, PS_DEPLOY.map((line) => (line.includes("'Printers - Shipping' -Target") ? line.replace("OU=Shipping", "OU=Finance") : line)));
+  assert.equal(psTasks(swapped).deploy, false);
+  const unlinked = runLines(base, PS_DEPLOY.filter((line) => !line.includes("Marketing' -Target")));
+  assert.equal(psTasks(unlinked).deploy, false);
+  const wrongServer = runLines(base, PS_DEPLOY.map((line) => line.replace(/,,HQ-APP01,MKT-PRN01/, ",,HQ-FS01,MKT-PRN01")));
+  assert.equal(psTasks(wrongServer).deploy, false);
+  assert.equal(psTasks(runLines(base, PS_DEPLOY)).deploy, true);
+});
+
+test("the print server's state survives a page reload", () => {
+  const state = runLines(createPrintServer(), [...PS_ROLE, ...PS_PRINTERS, ...PS_SPOOLER, ...PS_DEPLOY]);
+  const restored = JSON.parse(JSON.stringify(state)) as MachineState;
+  assert.equal(psTasks(restored).printers, true);
+  assert.equal(psTasks(restored).deploy, true);
+});
+
+
+const TD_PROJECT = ["windows-administration", "windows-server-infrastructure", "time-synchronization", "fix-time-drift-breaking-logons"] as const;
+
+function tdTasks(state: MachineState) {
+  return taskStates(findSimProject(...TD_PROJECT)!, state);
+}
+
+const TD_PDC = ['w32tm /config /manualpeerlist:"pool.ntp.org,0x8" /syncfromflags:manual /reliable:yes /update', "w32tm /resync"];
+const TD_MEMBERS = [
+  "w32tm /config /computer:HQ-FS01 /syncfromflags:domhier /update",
+  "w32tm /resync /computer:HQ-FS01 /rediscover",
+  "w32tm /config /computer:ACC-PC07 /syncfromflags:domhier /update",
+  "w32tm /resync /computer:ACC-PC07 /rediscover",
+];
+
+test("time drift project starts broken: the PDC and its members disagree", () => {
+  const state = createTimeDriftDc();
+  assert.equal(state.hostname, "HQ-DC01");
+  assert.deepEqual(tdTasks(state), { diagnose: false, pdc: false, members: false, skew: false });
+  assert.equal(findSimProject(...TD_PROJECT)!.tasks.length, 4);
+});
+
+test("w32tm /query shows the source and status of this and other computers", () => {
+  const state = createTimeDriftDc();
+  assert.equal(run(state, "cmd", "w32tm /query /source").text.trim(), "Local CMOS Clock");
+  assert.match(run(state, "ps", "w32tm /query /status").text, /Source: Local CMOS Clock/);
+  assert.match(run(state, "ps", "w32tm /query /status").text, /Stratum: 1/);
+  assert.match(run(state, "cmd", "w32tm /query /source /computer:HQ-FS01").text, /timesrv\.old-office\.local,0x8/);
+  assert.match(run(state, "cmd", "w32tm /query /source /computer:ACC-PC07").text, /HQ-DC01\.harborline\.local/);
+  assert.match(run(state, "cmd", "w32tm /query /configuration").text, /Type: NT5DS/);
+  assert.match(run(state, "cmd", "w32tm /query /source /computer:NOPE").text, /RPC server is unavailable/);
+  assert.match(run(state, "cmd", "w32tm /bogus").text, /w32tm \[/);
+});
+
+test("w32tm /monitor and /stripchart show the offsets and tick the diagnosis", () => {
+  const state = createTimeDriftDc();
+  const monitor = run(state, "cmd", "w32tm /monitor");
+  assert.match(monitor.text, /HQ-DC01\.harborline\.local \*\*\* PDC \*\*\*/);
+  assert.match(monitor.text, /HQ-FS01\.harborline\.local\[10\.20\.30\.20:123\]/);
+  assert.match(monitor.text, /-1200\.0000000s|-1200\.0000000s offset/);
+  assert.equal(tdTasks(monitor.state).diagnose, true);
+  const chart = run(state, "ps", "w32tm /stripchart /computer:HQ-FS01 /samples:3 /dataonly");
+  assert.match(chart.text, /Tracking HQ-FS01/);
+  assert.equal(chart.text.split("\n").filter((line) => /, [+-]\d+\.\d{7}s$/.test(line)).length, 3);
+  assert.equal(tdTasks(chart.state).diagnose, true);
+  assert.match(run(state, "ps", "w32tm /stripchart /computer:nosuchhost.example /samples:1").text, /host not found/);
+});
+
+test("a learner fixes the PDC, the members and the skew", () => {
+  const state = runLines(createTimeDriftDc(), ["w32tm /monitor", ...TD_PDC, ...TD_MEMBERS]);
+  assert.deepEqual(tdTasks(state), { diagnose: true, pdc: true, members: true, skew: true });
+  assert.match(run(state, "cmd", "w32tm /query /source").text, /pool\.ntp\.org,0x8/);
+  assert.match(run(state, "cmd", "w32tm /query /source /computer:HQ-FS01").text, /HQ-DC01\.harborline\.local/);
+  assert.match(run(state, "cmd", "w32tm /monitor").text, /\+00\.0000000s offset/);
+  const restored = JSON.parse(JSON.stringify(state)) as MachineState;
+  assert.deepEqual(tdTasks(restored), { diagnose: true, pdc: true, members: true, skew: true });
+});
+
+test("time drift mistakes: syncing members before the PDC, wrong computer, missing /update and flags", () => {
+  const early = runLines(createTimeDriftDc(), [...TD_MEMBERS, ...TD_PDC]);
+  // The members copied the PDC's wrong clock before it was fixed, so a second resync is needed.
+  assert.equal(tdTasks(early).members, true);
+  assert.equal(tdTasks(early).skew, false);
+  assert.equal(tdTasks(runLines(early, TD_MEMBERS.filter((line) => line.includes("/resync")))).skew, true);
+  // Members given the pool directly are in sync with real time but are not on the hierarchy.
+  const direct = runLines(createTimeDriftDc(), [...TD_PDC, 'w32tm /config /computer:HQ-FS01 /manualpeerlist:"pool.ntp.org,0x8" /syncfromflags:manual /update', "w32tm /resync /computer:HQ-FS01", "w32tm /config /computer:ACC-PC07 /syncfromflags:domhier /update", "w32tm /resync /computer:ACC-PC07"]);
+  assert.equal(tdTasks(direct).members, false);
+  assert.equal(tdTasks(direct).skew, true);
+  // Configuring the PDC without /update changes the registry but not the running service.
+  const noUpdate = run(createTimeDriftDc(), "cmd", 'w32tm /config /manualpeerlist:"pool.ntp.org,0x8" /syncfromflags:manual /reliable:yes');
+  assert.equal(tdTasks(noUpdate.state).pdc, false);
+  assert.match(run(noUpdate.state, "cmd", "w32tm /query /configuration").text, /NtpServer: pool\.ntp\.org,0x8/);
+  assert.match(run(noUpdate.state, "cmd", "w32tm /query /source").text, /Local CMOS Clock/);
+  const restarted = run(noUpdate.state, "ps", "Restart-Service w32time");
+  assert.match(run(restarted.state, "cmd", "w32tm /query /source").text, /pool\.ntp\.org/);
+  // Forgetting /reliable:yes, or pointing at a server that does not answer, does not complete the task.
+  const unreliable = run(createTimeDriftDc(), "cmd", 'w32tm /config /manualpeerlist:"pool.ntp.org,0x8" /syncfromflags:manual /update');
+  assert.equal(tdTasks(unreliable.state).pdc, false);
+  const dead = runLines(createTimeDriftDc(), ['w32tm /config /manualpeerlist:"ntp.nowhere.local,0x8" /syncfromflags:manual /reliable:yes /update']);
+  assert.equal(tdTasks(dead).pdc, false);
+  assert.match(run(dead, "cmd", "w32tm /resync").text, /no time data was available/);
+  // A manual peer list without /syncfromflags:manual leaves the type alone.
+  const noFlag = run(createTimeDriftDc(), "cmd", 'w32tm /config /manualpeerlist:"pool.ntp.org,0x8" /reliable:yes /update');
+  assert.equal(tdTasks(noFlag.state).pdc, false);
+  assert.match(run(createTimeDriftDc(), "cmd", "w32tm /config /syncfromflags:bogus").text, /parameter is incorrect/);
+});
+
+test("w32tm needs the Windows Time service to be running on this computer", () => {
+  const stopped = run(createTimeDriftDc(), "ps", "Stop-Service w32time").state;
+  assert.match(run(stopped, "cmd", "w32tm /resync").text, /service has not been started/);
+  assert.match(run(stopped, "cmd", "w32tm /query /status").text, /service has not been started/);
+  assert.match(run(stopped, "cmd", "w32tm /resync /computer:HQ-FS01").text, /command completed successfully|no time data/);
+  const started = run(stopped, "ps", "Start-Service w32time").state;
+  assert.match(run(started, "cmd", "w32tm /resync").text, /command completed successfully/);
+});
+
+test("Get-Date on a drifting computer shows its clock, and it is right again after the fix", () => {
+  const state = createTimeDriftDc();
+  const wrong = run(state, "ps", "Get-Date").text;
+  const fixed = run(runLines(state, [...TD_PDC]), "ps", "Get-Date").text;
+  assert.notEqual(wrong, fixed);
+  assert.equal(fixed, run(createStaffDomainController(), "ps", "Get-Date").text);
+});
+
+const REMOTE_PROJECT = ["windows-administration", "core-systems-administration", "remote-administration", "manage-servers-without-leaving-your-desk"] as const;
+
+function remoteMachine() {
+  const project = findSimProject(...REMOTE_PROJECT);
+  assert.ok(project);
+  return { project, state: project.machine.create() };
+}
+
+const RD_KEY = "HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server";
+const NLA_PATH = `${RD_KEY}\\WinStations\\RDP-Tcp`;
+
+function enableRdp(state: MachineState) {
+  let next = psRun(state, `Set-ItemProperty -Path '${RD_KEY}' -Name fDenyTSConnections -Value 0`).state;
+  next = psRun(next, `Set-ItemProperty -Path '${NLA_PATH}' -Name UserAuthentication -Value 1`).state;
+  return psRun(next, 'Enable-NetFirewallRule -DisplayGroup "Remote Desktop"').state;
+}
+
+test("remote administration project starts with nothing done", () => {
+  const { project, state } = remoteMachine();
+  assert.equal(state.hostname, "HQ-FS01");
+  assert.deepEqual(softwareStates(project, state), { rdp: false, remoting: false, rsat: false, scope: false });
+  assert.equal(state.registry[NLA_PATH].UserAuthentication, 0);
+  assert.match(psRun(state, "Get-Service WinRM").text, /Stopped/);
+});
+
+test("Test-WSMan fails until remoting is enabled, then answers", () => {
+  const { state } = remoteMachine();
+  assert.match(psRun(state, "Test-WSMan -ComputerName localhost").text, /The client cannot connect to the destination specified in the request/);
+  const on = psRun(state, "Enable-PSRemoting -Force").state;
+  const answer = psRun(on, "Test-WSMan localhost").text;
+  assert.match(answer, /ProductVendor\s+: Microsoft Corporation/);
+  assert.match(answer, /wsmid/);
+});
+
+test("Enable-PSRemoting -Force starts WinRM automatically, opens its firewall group and is repeatable", () => {
+  const { project, state } = remoteMachine();
+  const result = psRun(state, "Enable-PSRemoting -Force");
+  assert.match(result.text, /WinRM service started\./);
+  assert.match(result.text, /Created a WinRM listener on HTTP:\/\/\*/);
+  assert.equal(softwareStates(project, result.state).remoting, true);
+  assert.match(psRun(result.state, "Get-Service WinRM").text, /Running/);
+  assert.match(psRun(result.state, 'Get-NetFirewallRule -DisplayGroup "Windows Remote Management"').text, /Enabled\s+: True/);
+  assert.match(psRun(result.state, "Enable-PSRemoting -Force").text, /already set up/);
+  // The original machine did not change.
+  assert.equal(softwareStates(project, state).remoting, false);
+});
+
+test("Enable-PSRemoting without -Force asks first and changes nothing until confirmed", () => {
+  const { project, state } = remoteMachine();
+  const asked = ps(state, "C:\\", "Enable-PSRemoting");
+  assert.ok(asked.confirm);
+  assert.match(textOf(asked.lines), /Do you want to continue\?/);
+  assert.equal(softwareStates(project, asked.state).remoting, false);
+  assert.equal(softwareStates(project, reduce(asked.state, asked.confirm.action)).remoting, true);
+});
+
+test("winrm quickconfig works from cmd and PowerShell, and -q skips the question", () => {
+  const { project, state } = remoteMachine();
+  const asked = cmd(state, "C:\\", "winrm quickconfig");
+  assert.ok(asked.confirm);
+  assert.match(textOf(asked.lines), /Make these changes \[y\/n\]\?/);
+  assert.equal(softwareStates(project, asked.state).remoting, false);
+  const quiet = cmd(state, "C:\\", "winrm quickconfig -q");
+  assert.equal(softwareStates(project, quiet.state).remoting, true);
+  assert.match(textOf(cmd(quiet.state, "C:\\", "winrm quickconfig").lines), /already set up for remote management/);
+  assert.equal(softwareStates(project, psRun(state, "winrm quickconfig -q").state).remoting, true);
+});
+
+test("remoting is not done when only the service runs or the firewall is closed", () => {
+  const { project, state } = remoteMachine();
+  const started = psRun(psRun(state, "Set-Service -Name WinRM -StartupType Automatic").state, "Start-Service WinRM").state;
+  assert.equal(softwareStates(project, started).remoting, false);
+  const open = psRun(started, 'Enable-NetFirewallRule -DisplayGroup "Windows Remote Management"').state;
+  assert.equal(softwareStates(project, open).remoting, false);
+});
+
+test("Remote Desktop needs the registry value, NLA and the firewall group", () => {
+  const { project, state } = remoteMachine();
+  assert.equal(softwareStates(project, enableRdp(state)).rdp, true);
+  const noNla = psRun(psRun(state, `Set-ItemProperty -Path '${RD_KEY}' -Name fDenyTSConnections -Value 0`).state, 'Enable-NetFirewallRule -DisplayGroup "Remote Desktop"').state;
+  assert.equal(softwareStates(project, noNla).rdp, false);
+  const noFirewall = psRun(psRun(state, `Set-ItemProperty -Path '${RD_KEY}' -Name fDenyTSConnections -Value 0`).state, `Set-ItemProperty -Path '${NLA_PATH}' -Name UserAuthentication -Value 1`).state;
+  assert.equal(softwareStates(project, noFirewall).rdp, false);
+});
+
+test("Set-NetFirewallRule limits a group to a subnet and Get-NetFirewallAddressFilter shows it", () => {
+  const { state } = remoteMachine();
+  assert.match(psRun(state, 'Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Get-NetFirewallAddressFilter').text, /RemoteAddress : Any/);
+  const scoped = psRun(state, 'Set-NetFirewallRule -DisplayGroup "remote desktop" -RemoteAddress 10.0.50.0/24');
+  assert.equal(scoped.text, "");
+  assert.match(psRun(scoped.state, 'Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Get-NetFirewallAddressFilter').text, /RemoteAddress : 10\.0\.50\.0\/255\.255\.255\.0/);
+  assert.match(psRun(state, 'Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress banana').text, /Invalid remote address/);
+  assert.match(psRun(state, 'Set-NetFirewallRule -DisplayGroup "Nope" -RemoteAddress Any').text, /No MSFT_NetFirewallRule objects found/);
+});
+
+test("a host address inside the subnet is stored as the subnet, and a wrong subnet fails the check", () => {
+  const { project, state } = remoteMachine();
+  let ready = enableRdp(psRun(state, "Enable-PSRemoting -Force").state);
+  ready = psRun(ready, "Install-WindowsFeature RSAT").state;
+  const wrong = psRun(psRun(ready, 'Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress 10.0.60.0/24').state, 'Set-NetFirewallRule -DisplayGroup "Windows Remote Management" -RemoteAddress 10.0.50.0/24').state;
+  assert.equal(softwareStates(project, wrong).scope, false);
+  const half = psRun(ready, 'Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress 10.0.50.0/24').state;
+  assert.equal(softwareStates(project, half).scope, false);
+  const done = psRun(psRun(ready, 'Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress 10.0.50.7/24').state, 'Set-NetFirewallRule -DisplayGroup "Windows Remote Management" -RemoteAddress 10.0.50.0/255.255.255.0').state;
+  assert.deepEqual(softwareStates(project, done), { rdp: true, remoting: true, rsat: true, scope: true });
+});
+
+test("scoping a rule group that is turned off does not count", () => {
+  const { project, state } = remoteMachine();
+  const scoped = psRun(psRun(state, 'Set-NetFirewallRule -DisplayGroup "Remote Desktop" -RemoteAddress 10.0.50.0/24').state, 'Set-NetFirewallRule -DisplayGroup "Windows Remote Management" -RemoteAddress 10.0.50.0/24').state;
+  assert.equal(softwareStates(project, scoped).scope, false);
+});
+
+test("remoting commands do nothing special on other machines", () => {
+  const state = createWindowsServer2025();
+  assert.match(psRun(state, "Enable-PSRemoting -Force").text, /not recognized/);
+  assert.match(psRun(state, "Test-WSMan localhost").text, /not recognized/);
+});
+
+test("RSAT installs through Install-WindowsFeature and is a task on its own", () => {
+  const { project, state } = remoteMachine();
+  const result = psRun(state, "Install-WindowsFeature RSAT");
+  assert.equal(softwareStates(project, result.state).rsat, true);
+  assert.equal(softwareStates(project, state).rsat, false);
+});
+
+function rolesStates(project: NonNullable<ReturnType<typeof findSimProject>>, state: MachineState) {
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function isInstalled(state: MachineState, name: string) {
+  return state.features.find((feature) => feature.name === name)?.installed;
+}
+
+test("the roles server starts with Print Server installed and nothing done", () => {
+  const { project, state } = rolesMachine();
+  assert.equal(state.hostname, "HQ-APP01");
+  assert.equal(project.ticket.access.password, project.machine.administratorPassword);
+  assert.equal(isInstalled(state, "Print-Server"), true);
+  assert.equal(isInstalled(state, "Web-Server"), false);
+  assert.deepEqual(rolesStates(project, state), { iis: false, files: false, tools: false, noextra: false, print: false, report: false });
+  assert.match(psRun(state, "Get-WindowsFeature Print-Server").text, /\[X\] Print Server\s+Print-Server\s+Installed/);
+});
+
+test("Install-WindowsFeature installs several names, default sub-features and optional tools", () => {
+  const { state } = rolesMachine();
+  const plain = psRun(state, "Install-WindowsFeature -Name Web-Server");
+  assert.match(plain.text, /Success\s+Restart Needed\s+Exit Code/);
+  assert.match(plain.text, /True\s+No\s+Success/);
+  assert.equal(isInstalled(plain.state, "Web-WebServer"), true);
+  assert.equal(isInstalled(plain.state, "Web-Default-Doc"), true);
+  // Management tools only come with -IncludeManagementTools.
+  assert.equal(isInstalled(plain.state, "Web-Mgmt-Console"), false);
+  const again = psRun(plain.state, "Install-WindowsFeature Web-Server");
+  assert.match(again.text, /NoChangeNeeded/);
+  const both = psRun(state, "Install-WindowsFeature Web-Server, FS-FileServer -IncludeManagementTools");
+  assert.equal(isInstalled(both.state, "Web-Mgmt-Console"), true);
+  assert.equal(isInstalled(both.state, "FS-FileServer"), true);
+  assert.equal(isInstalled(both.state, "File-Services"), true);
+  assert.equal(isInstalled(both.state, "Web-Server"), true);
+  const named = psRun(state, "Install-WindowsFeature -Name Web-Server,FS-FileServer");
+  assert.equal(isInstalled(named.state, "FS-FileServer"), true);
+  assert.equal(isInstalled(named.state, "Web-Server"), true);
+  // Names are not case sensitive.
+  assert.equal(isInstalled(psRun(state, "install-windowsfeature web-server").state, "Web-Server"), true);
+});
+
+test("a wrong feature name changes nothing", () => {
+  const { state } = rolesMachine();
+  const bad = psRun(state, "Install-WindowsFeature Web-Sever, FS-FileServer");
+  assert.match(bad.text, /ArgumentNotValid: The role, role service, or feature name is not valid: 'Web-Sever'/);
+  assert.equal(isInstalled(bad.state, "FS-FileServer"), false);
+  assert.match(psRun(state, "Install-WindowsFeature").text, /Name/);
+});
+
+test("Uninstall-WindowsFeature removes a role with what is under it and empty parents", () => {
+  const { state } = rolesMachine();
+  const removed = psRun(state, "Uninstall-WindowsFeature Print-Server");
+  assert.match(removed.text, /Uninstallation progress: 100%/);
+  assert.equal(isInstalled(removed.state, "Print-Server"), false);
+  assert.equal(isInstalled(removed.state, "Print-Services"), false);
+  const again = psRun(removed.state, "Uninstall-WindowsFeature Print-Server");
+  assert.match(again.text, /NoChangeNeeded/);
+  // Removing the IIS role removes its sub-features and management tools too.
+  const web = psRun(state, "Install-WindowsFeature Web-Server -IncludeManagementTools").state;
+  const gone = psRun(web, "Uninstall-WindowsFeature Web-Server").state;
+  for (const name of ["Web-Server", "Web-WebServer", "Web-Default-Doc", "Web-Mgmt-Tools", "Web-Mgmt-Console"]) assert.equal(isInstalled(gone, name), false, name);
+  // Removing only the tools keeps the web server.
+  const tools = psRun(web, "Uninstall-WindowsFeature Web-Mgmt-Tools").state;
+  assert.equal(isInstalled(tools, "Web-Mgmt-Console"), false);
+  assert.equal(isInstalled(tools, "Web-Server"), true);
+  // Removing one of two file role services keeps File and iSCSI Services.
+  const files = psRun(state, "Install-WindowsFeature FS-FileServer, FS-DFS-Namespace").state;
+  const one = psRun(files, "Uninstall-WindowsFeature FS-DFS-Namespace").state;
+  assert.equal(isInstalled(one, "FS-FileServer"), true);
+  assert.equal(isInstalled(one, "File-Services"), true);
+  assert.equal(isInstalled(psRun(one, "Uninstall-WindowsFeature FS-FileServer").state, "File-Services"), false);
+  assert.equal(isInstalled(psRun(one, "Uninstall-WindowsFeature FS-FileServer").state, "FileAndStorage-Services"), true);
+});
+
+test("Get-WindowsFeature works in a pipeline", () => {
+  const { state } = rolesMachine();
+  const web = psRun(state, "Install-WindowsFeature Web-Server -IncludeManagementTools").state;
+  const list = psRun(web, "Get-WindowsFeature | Where-Object Installed").text;
+  assert.match(list, /Display Name\s+Name\s+Install State/);
+  assert.match(list, /\[X\] Web Server \(IIS\)\s+Web-Server\s+Installed/);
+  assert.match(list, /IIS Management Console/);
+  assert.match(list, /Print Server/);
+  assert.doesNotMatch(list, /\[ \]/);
+  assert.doesNotMatch(psRun(web, "Get-WindowsFeature | Where-Object { $_.Installed -eq $true }").text, /DHCP/);
+  assert.match(psRun(web, "Get-WindowsFeature -Name Web-* | Where-Object Installed").text, /Default Document/);
+  assert.match(psRun(web, "Get-WindowsFeature | Where-Object Installed | Select-Object Name").text, /Web-Server/);
+  assert.match(psRun(web, "Get-WindowsFeature FS-FileServer").text, /\[ \] File Server/);
+});
+
+test("a learner completes the roles project", () => {
+  const { project, state: start } = rolesMachine();
+  let state = start;
+  const step = (line: string) => {
+    state = psRun(state, line).state;
+  };
+  step("Install-WindowsFeature -Name Web-Server -IncludeManagementTools");
+  assert.deepEqual(rolesStates(project, state), { iis: true, files: false, tools: true, noextra: false, print: false, report: false });
+  step("Install-WindowsFeature -Name FS-FileServer");
+  assert.equal(rolesStates(project, state).noextra, true);
+  step("Uninstall-WindowsFeature -Name Print-Server");
+  assert.equal(rolesStates(project, state).print, true);
+  step("Get-WindowsFeature | Where-Object Installed | Out-File C:\\IT\\installed-features.txt");
+  assert.deepEqual(rolesStates(project, state), { iis: true, files: true, tools: true, noextra: true, print: true, report: true });
+});
+
+test("roles project common mistakes do not pass", () => {
+  const { project, state } = rolesMachine();
+  // A report written before the Print Server role is removed lists it.
+  const everything = psRun(psRun(state, "Install-WindowsFeature Web-Server, FS-FileServer -IncludeManagementTools").state, "Get-WindowsFeature | Where-Object Installed | Out-File C:\\IT\\installed-features.txt").state;
+  assert.equal(rolesStates(project, everything).report, false);
+  // Without -IncludeManagementTools there is no IIS console.
+  const noTools = psRun(state, "Install-WindowsFeature Web-Server, FS-FileServer").state;
+  assert.equal(rolesStates(project, noTools).tools, false);
+  assert.equal(rolesStates(project, noTools).iis, true);
+  // An extra role fails "nothing extra".
+  const extra = psRun(noTools, "Install-WindowsFeature DHCP").state;
+  assert.equal(rolesStates(project, extra).noextra, false);
+  // Removing the role is not the same as installing the others.
+  const removedOnly = psRun(state, "Uninstall-WindowsFeature Print-Server").state;
+  assert.deepEqual(rolesStates(project, removedOnly), { iis: false, files: false, tools: false, noextra: false, print: true, report: false });
+  // The report has to list the management console, not just the roles.
+  const roles = psRun(noTools, "Get-WindowsFeature | Where-Object Installed | Out-File C:\\IT\\installed-features.txt").state;
+  assert.equal(rolesStates(project, roles).report, false);
+});
+
+const CS_PROJECT = ["windows-administration", "windows-server-infrastructure", "certificate-services", "issue-certificates-for-internal-services"] as const;
+
+function csTasks(state: MachineState) {
+  return taskStates(findSimProject(...CS_PROJECT)!, state);
+}
+
+const CS_ROLE = "Install-WindowsFeature -Name ADCS-Cert-Authority -IncludeManagementTools";
+const CS_CA = 'Install-AdcsCertificationAuthority -CAType EnterpriseRootCa -CACommonName "Harborline Root CA" -KeyLength 2048 -HashAlgorithmName SHA256 -ValidityPeriod Years -ValidityPeriodUnits 10 -Force';
+const CS_TEMPLATE = "Add-CATemplate -Name HarborlineWeb -Force";
+const CS_CERT = "Get-Certificate -Template HarborlineWeb -DnsName intranet.harborline.local -CertStoreLocation Cert:\\LocalMachine\\My";
+const CS_GPO = [
+  "New-GPO -Name 'Certificate Auto-Enrollment'",
+  "Set-GPRegistryValue -Name 'Certificate Auto-Enrollment' -Key 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Cryptography\\AutoEnrollment' -ValueName AEPolicy -Type DWord -Value 7",
+  "New-GPLink -Name 'Certificate Auto-Enrollment' -Target 'DC=harborline,DC=local'",
+];
+
+test("certificate project starts with nothing done on HQ-CA01", () => {
+  const state = createCertificateServer();
+  assert.equal(state.hostname, "HQ-CA01");
+  assert.deepEqual(csTasks(state), { ca: false, template: false, certificate: false, autoenroll: false, crl: false });
+  assert.equal(findSimProject(...CS_PROJECT)?.machine.id, "certificate-server");
+});
+
+test("the CA cmdlets do not exist until the role service is installed", () => {
+  const state = createCertificateServer();
+  assert.match(run(state, "ps", CS_CA).text, /not recognized as the name of a cmdlet/);
+  const installed = runLines(state, [CS_ROLE]);
+  assert.match(run(installed, "ps", "Install-AdcsCertificationAuthority").text, /Missing an argument for parameter 'CAType'/);
+  assert.match(run(installed, "ps", "Install-AdcsCertificationAuthority -CAType Bogus -Force").text, /does not belong to the set/);
+  assert.match(run(installed, "ps", "Install-AdcsCertificationAuthority -CAType EnterpriseRootCa -Force").text, /CACommonName/);
+});
+
+test("Install-AdcsCertificationAuthority configures the CA, asks for confirmation without -Force, and refuses a second CA", () => {
+  const installed = runLines(createCertificateServer(), [CS_ROLE]);
+  const asked = run(installed, "ps", 'Install-AdcsCertificationAuthority -CAType EnterpriseRootCa -CACommonName "Harborline Root CA"');
+  assert.match(asked.text, /Are you sure you want to perform this action/);
+  assert.equal(asked.state.pki!.ca, null);
+  const done = run(installed, "ps", CS_CA);
+  assert.match(done.text, /ErrorId ErrorString/);
+  assert.equal(done.state.pki!.ca!.name, "Harborline Root CA");
+  assert.equal(done.state.pki!.ca!.years, 10);
+  assert.match(run(done.state, "ps", CS_CA).text, /already installed/);
+  assert.deepEqual(csTasks(done.state), { ca: true, template: false, certificate: false, autoenroll: false, crl: false });
+});
+
+test("a Standalone CA or a wrong name does not finish the CA task, and a Standalone CA cannot issue templates", () => {
+  const installed = runLines(createCertificateServer(), [CS_ROLE]);
+  const standalone = runLines(installed, [CS_CA.replace("EnterpriseRootCa", "StandaloneRootCa")]);
+  assert.equal(csTasks(standalone).ca, false);
+  assert.match(run(standalone, "ps", CS_TEMPLATE).text, /Standalone CA/);
+  const renamed = runLines(installed, [CS_CA.replace("Harborline Root CA", "Root CA")]);
+  assert.equal(csTasks(renamed).ca, false);
+  assert.match(run(installed, "ps", CS_TEMPLATE).text, /certification authority is not installed/);
+});
+
+test("Add-CATemplate needs the template name, publishes it once and Remove-CATemplate takes it back", () => {
+  const ca = runLines(createCertificateServer(), [CS_ROLE, CS_CA]);
+  assert.match(run(ca, "ps", "Add-CATemplate -Name 'Harborline Web' -Force").text, /was not found/);
+  assert.match(run(ca, "ps", "Add-CATemplate -Name Nonsense -Force").text, /was not found/);
+  assert.match(run(ca, "ps", "Add-CATemplate -Name HarborlineWeb").text, /Are you sure you want to perform this action/);
+  const published = run(ca, "ps", CS_TEMPLATE).state;
+  assert.equal(csTasks(published).template, true);
+  assert.match(run(published, "ps", CS_TEMPLATE).text, /already issued/);
+  assert.match(run(published, "ps", "Get-CATemplate").text, /Name\s+: HarborlineWeb/);
+  assert.match(run(published, "cmd", "certutil -CATemplates").text, /HarborlineWeb: Harborline Web/);
+  const removed = run(published, "ps", "Remove-CATemplate -Name HarborlineWeb -Force").state;
+  assert.equal(csTasks(removed).template, false);
+});
+
+test("Get-Certificate fails until the template is issued, then puts the certificate in the store", () => {
+  const ca = runLines(createCertificateServer(), [CS_ROLE, CS_CA]);
+  assert.match(run(ca, "ps", CS_CERT).text, /does not issue the template "HarborlineWeb"/);
+  assert.match(run(createCertificateServer(), "ps", CS_CERT).text, /no Enterprise certification authority/);
+  const ready = runLines(ca, [CS_TEMPLATE]);
+  assert.match(run(ready, "ps", "Get-Certificate -Template HarborlineWeb -CertStoreLocation Cert:\\LocalMachine\\My").text, /request has no name/);
+  assert.match(run(ready, "ps", "Get-Certificate -Template HarborlineWeb -DnsName intranet.harborline.local").text, /Missing an argument for parameter 'CertStoreLocation'/);
+  assert.match(run(ready, "ps", "Get-Certificate -Template Missing -DnsName a.harborline.local -CertStoreLocation Cert:\\LocalMachine\\My").text, /does not exist in Active Directory/);
+  const issued = run(ready, "ps", CS_CERT);
+  assert.match(issued.text, /Status\s+Certificate/);
+  assert.match(issued.text, /Issued\s+[0-9A-F]{40}/);
+  assert.equal(csTasks(issued.state).certificate, true);
+  const store = run(issued.state, "ps", "Get-ChildItem Cert:\\LocalMachine\\My").text;
+  assert.match(store, /Thumbprint\s+Subject/);
+  assert.match(store, /CN=intranet\.harborline\.local/);
+  assert.match(run(issued.state, "ps", "Get-ChildItem Cert:\\LocalMachine\\My | Format-Table Subject, NotAfter, Thumbprint").text, /Subject\s+NotAfter\s+Thumbprint/);
+  assert.match(run(issued.state, "ps", "Get-ChildItem Cert:\\LocalMachine\\Root").text, /CN=Harborline Root CA, DC=harborline, DC=local/);
+  assert.equal(run(createCertificateServer(), "ps", "Get-ChildItem Cert:\\LocalMachine\\My").text, "");
+});
+
+test("a certificate for the wrong name or from the wrong template does not finish the certificate task", () => {
+  const ready = runLines(createCertificateServer(), [CS_ROLE, CS_CA, CS_TEMPLATE]);
+  const wrongName = runLines(ready, [CS_CERT.replace("intranet.harborline.local", "intranet.harborline.com")]);
+  assert.equal(csTasks(wrongName).certificate, false);
+  const machine = run(ready, "ps", "Get-Certificate -Template Machine -CertStoreLocation Cert:\\LocalMachine\\My");
+  assert.match(machine.text, /Issued/);
+  assert.match(textOf(ps(machine.state, "C:\\", "Get-ChildItem Cert:\\LocalMachine\\My").lines), /CN=hq-ca01\.harborline\.local/);
+  assert.equal(csTasks(machine.state).certificate, false);
+});
+
+test("auto-enrollment needs AEPolicy 7 in a GPO linked to the domain", () => {
+  const base = createCertificateServer();
+  const done = runLines(base, CS_GPO);
+  assert.equal(csTasks(done).autoenroll, true);
+  assert.equal(csTasks(runLines(base, CS_GPO.slice(0, 2))).autoenroll, false);
+  assert.equal(csTasks(runLines(base, [CS_GPO[0], CS_GPO[1].replace("-Value 7", "-Value 1"), CS_GPO[2]])).autoenroll, false);
+  assert.equal(csTasks(runLines(base, [CS_GPO[0], CS_GPO[1].replace("-Value 7", "-Value 32775"), CS_GPO[2]])).autoenroll, false);
+  assert.equal(csTasks(runLines(base, [CS_GPO[0], CS_GPO[1].replace("AEPolicy", "AEPolicyX"), CS_GPO[2]])).autoenroll, false);
+  assert.equal(csTasks(runLines(base, [CS_GPO[0], CS_GPO[1], CS_GPO[2].replace("DC=harborline,DC=local", "OU=Harborline,DC=harborline,DC=local")])).autoenroll, false);
+});
+
+test("certutil -ping and -CRL need a CA, and -CRL publishes the list", () => {
+  const empty = createCertificateServer();
+  assert.match(run(empty, "cmd", "certutil -ping").text, /FAILED/);
+  assert.match(run(empty, "cmd", "certutil -crl").text, /FAILED/);
+  assert.equal(csTasks(run(empty, "cmd", "certutil -crl").state).crl, false);
+  const ca = runLines(empty, [CS_ROLE, CS_CA]);
+  assert.match(run(ca, "cmd", "certutil -ping").text, /Server "Harborline Root CA" ICertRequest2 interface is alive/);
+  assert.match(run(ca, "ps", "certutil -ping").text, /command completed successfully/);
+  assert.equal(csTasks(ca).crl, false);
+  const published = run(ca, "cmd", "CertUtil -CRL");
+  assert.match(published.text, /-CRL command completed successfully/);
+  assert.equal(csTasks(published.state).crl, true);
+  assert.match(run(ca, "cmd", "certutil -dump x.cer").text, /not part of the simulation/);
+  assert.match(run(ca, "cmd", "certreq -new a.inf a.req").text, /certreq is not part of this simulation/);
+});
+
+test("a learner completes the certificate project", () => {
+  const state = runLines(createCertificateServer(), [CS_ROLE, CS_CA, CS_TEMPLATE, CS_CERT, ...CS_GPO]);
+  const published = run(state, "cmd", "certutil -crl").state;
+  assert.deepEqual(csTasks(published), { ca: true, template: true, certificate: true, autoenroll: true, crl: true });
+});
+
+test("the certificate server's state survives a page reload", () => {
+  const state = runLines(createCertificateServer(), [CS_ROLE, CS_CA, CS_TEMPLATE, CS_CERT]);
+  const restored = JSON.parse(JSON.stringify(state)) as MachineState;
+  assert.equal(csTasks(restored).certificate, true);
+  assert.equal(csTasks(restored).ca, true);
+});
+
+function editionTasks(state: MachineState) {
+  const project = findSimProject("windows-administration", "windows-foundations", "windows-architecture", "choose-the-right-windows-edition");
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function editionDoc(rows: string[]) {
+  let state = createItLaptop();
+  rows.forEach((row, index) => {
+    state = run(state, "ps", `${index ? "Add-Content" : "Set-Content"} C:\\IT\\edition-recommendation.txt '${row}'`).state;
+  });
+  return state;
+}
+
+const GOOD_EDITIONS = [
+  "Finance - Pro, because it needs BitLocker, domain join and Group Policy",
+  "Warehouse - Home, because the kiosk only runs a browser and Home is the lowest cost",
+  "Reception - Pro, because the shared PC must join the domain",
+  "Drivers run in kernel mode because they need direct hardware access, so a faulty driver can crash the system",
+  "Enterprise costs more and adds features we do not need",
+];
+
+test("edition project starts with nothing done", () => {
+  assert.deepEqual(editionTasks(createItLaptop()), { features: false, compare: false, recommend: false, kernel: false, document: false });
+});
+
+test("learner completes the edition project", () => {
+  assert.deepEqual(editionTasks(editionDoc(GOOD_EDITIONS)), { features: true, compare: true, recommend: true, kernel: true, document: true });
+  assert.equal(kernelModeOk(editionDoc(GOOD_EDITIONS)), true);
+});
+
+test("edition project: common mistakes are not accepted", () => {
+  const swap = (index: number, row: string) => GOOD_EDITIONS.map((line, i) => (i === index ? row : line));
+  // Home for Finance cannot join the domain or use BitLocker management.
+  const homeFinance = editionTasks(editionDoc(swap(0, "Finance - Home, because it needs BitLocker and a domain")));
+  assert.equal(homeFinance.recommend, false);
+  assert.equal(homeFinance.document, false);
+  // Home for Reception cannot join the domain.
+  assert.equal(editionTasks(editionDoc(swap(2, "Reception - Home, because the shared PC must join the domain"))).recommend, false);
+  // Enterprise for the kiosk pays for more than needed.
+  assert.equal(editionTasks(editionDoc(swap(1, "Warehouse - Enterprise, because it is a kiosk"))).recommend, false);
+  // A server edition is wrong for a PC.
+  assert.equal(editionTasks(editionDoc(swap(0, "Finance - Windows Server Datacenter because of BitLocker"))).recommend, false);
+  // Ruling an edition out does not count as recommending it.
+  assert.equal(editionTasks(editionDoc(swap(0, "Finance - Pro, not Home, because it needs BitLocker and domain join"))).document, true);
+  // No reason given for a department.
+  const noReason = editionTasks(editionDoc(swap(2, "Reception - Pro")));
+  assert.equal(noReason.recommend, true);
+  assert.equal(noReason.features, false);
+  assert.equal(noReason.document, false);
+  // Missing department, missing kernel-mode explanation, nothing saved.
+  assert.equal(editionTasks(editionDoc(GOOD_EDITIONS.slice(0, 1))).recommend, false);
+  assert.equal(editionTasks(editionDoc(GOOD_EDITIONS.filter((_, i) => i !== 3))).kernel, false);
+  assert.equal(editionTasks(editionDoc(["Drivers are in kernel mode"])).kernel, false);
+  assert.equal(editionTasks(editionDoc(GOOD_EDITIONS.filter((_, i) => i !== 4))).compare, false);
+});
+
+// Module 3 project: install Windows on a new workstation.
+const installProject = findSimProject("windows-administration", "windows-foundations", "windows-installation", "install-windows-on-a-new-workstation")!;
+function installTasks(state: MachineState) {
+  return Object.fromEntries(installProject.tasks.map((task) => [task.id, task.check(state)]));
+}
+function step(state: MachineState, result: SetupResult) {
+  return reduce(state, { type: "setup.set", setup: result.setup }, now.toISOString());
+}
+function installTo4(state: MachineState, edition = "Windows 11 Pro") {
+  let s = state;
+  s = step(s, bootFrom(s.setup!, "usb-uefi"));
+  s = step(s, chooseLanguage(s.setup!, "English (United States)", edition));
+  s = step(s, chooseInstallType(s.setup!, "custom"));
+  s = step(s, newPartition(s.setup!, 512 * 1024 - 1000 - 100 - 16));
+  s = step(s, installTo(s.setup!, 3));
+  return s;
+}
+const OOBE = { region: "United States", keyboard: "US", timeZone: CENTRAL, accountName: "lena", password: "Winter#2026" };
+
+test("install project: is registered and starts with Setup waiting at the boot menu", () => {
+  const state = createBlankPc();
+  assert.equal(state.setup?.stage, "boot");
+  assert.deepEqual(Object.values(installTasks(state)), [false, false, false, false, false]);
+});
+
+test("install project: a learner completing the project passes every task", () => {
+  let state = installTo4(createBlankPc());
+  assert.equal(state.setup?.stage, "oobe");
+  assert.deepEqual(state.setup?.partitions.map((part) => part.type), ["recovery", "efi", "msr", "primary"]);
+  assert.equal(installTasks(state).partition, true);
+  assert.equal(installTasks(state).oobe, false);
+  const finished = finishOobe(state.setup!, OOBE);
+  assert.equal(finished.error, null);
+  state = step(state, finished);
+  assert.equal(state.hostname, "DESKTOP-4K7QH2M");
+  assert.equal(state.osEdition, "Windows 11 Pro");
+  assert.equal(isMember(accountsOf(state), "Administrators", "lena"), true);
+  assert.equal(installTasks(state).rename, false);
+  const renamed = ps(state, "C:\\", "Rename-Computer -NewName ACC-PC07");
+  assert.equal(installTasks(renamed.state).rename, false, "the new name waits for a restart");
+  state = ps(renamed.state, "C:\\", "Restart-Computer -Force").state;
+  assert.equal(state.hostname, "ACC-PC07");
+  assert.deepEqual(Object.values(installTasks(state)), [true, true, true, true, true]);
+});
+
+test("install project: legacy BIOS boot cannot install Windows 11", () => {
+  const legacy = bootFrom(createBlankPc().setup!, "usb-legacy");
+  assert.equal(legacy.setup.stage, "blocked");
+  assert.match(legacy.setup.notice, /UEFI and Secure Boot/);
+  const state = step(createBlankPc(), legacy);
+  assert.equal(installTasks(state).media, false);
+  assert.equal(restartToBoot(legacy.setup).setup.stage, "boot");
+  assert.ok(bootFrom(createBlankPc().setup!, "disk").error);
+  assert.equal(BOOT_ENTRIES.length, 3);
+});
+
+test("install project: upgrade is not offered on a blank disk", () => {
+  let setup = bootFrom(createBlankPc().setup!, "usb-uefi").setup;
+  setup = chooseLanguage(setup, "English (United States)", "Windows 11 Pro").setup;
+  const upgrade = chooseInstallType(setup, "upgrade");
+  assert.match(upgrade.error ?? "", /Upgrade is not available/);
+  assert.equal(upgrade.setup.stage, "install-type");
+});
+
+test("install project: partitioning mistakes are caught", () => {
+  let setup = bootFrom(createBlankPc().setup!, "usb-uefi").setup;
+  setup = chooseInstallType(chooseLanguage(setup, "English (United States)", "Windows 11 Pro").setup, "custom").setup;
+  assert.ok(installTo(setup, 0).error, "nothing to install to on a blank disk");
+  assert.ok(newPartition(setup, 600 * 1024).error, "more than the disk holds");
+  const small = newPartition(setup, 40 * 1024).setup;
+  assert.match(installTo(small, 3).error ?? "", /too small/);
+  assert.match(installTo(small, 1).error ?? "", /System partition/);
+  assert.match(installTo(small, 0).error ?? "", /Recovery partition/);
+  // Deleting the extra partitions and starting again gives the default layout.
+  let again = small;
+  for (let i = 0; i < 4; i += 1) again = deletePartition(again, 0).setup;
+  assert.equal(again.partitions.length, 0);
+  const full = newPartition(again, 512 * 1024 - 1116).setup;
+  assert.equal(installTo(full, 3).error, null);
+});
+
+test("install project: installing to a small partition, or without Pro, does not complete the tasks", () => {
+  const home = installTo4(createBlankPc(), "Windows 11 Home");
+  assert.equal(installTasks(home).clean, false);
+  assert.match(finishOobe(home.setup!, OOBE).error ?? "", /Microsoft account/);
+  const state = installTo4(createBlankPc());
+  assert.ok(finishOobe(state.setup!, { ...OOBE, region: "" }).error);
+  assert.ok(finishOobe(state.setup!, { ...OOBE, password: "" }).error);
+  assert.ok(finishOobe(state.setup!, { ...OOBE, accountName: "" }).error);
+  const eastern = finishOobe(state.setup!, { ...OOBE, timeZone: "(UTC-05:00) Eastern Time (US & Canada)" });
+  assert.equal(installTasks(step(state, eastern)).oobe, false);
+  // The partition layout check fails when the disk was split in two.
+  const split = bootFrom(createBlankPc().setup!, "usb-uefi").setup;
+  let s = createBlankPc();
+  s = step(s, { setup: split, error: null });
+  s = step(s, chooseLanguage(s.setup!, "English (United States)", "Windows 11 Pro"));
+  s = step(s, chooseInstallType(s.setup!, "custom"));
+  s = step(s, newPartition(s.setup!, 100 * 1024));
+  s = step(s, newPartition(s.setup!, 100 * 1024));
+  s = step(s, installTo(s.setup!, 4));
+  assert.equal(installTasks(s).partition, false);
+});
+
+// ---------------------------------------------------------------- IIS (module 32)
+
+const IIS_PROJECT = ["windows-administration", "windows-server-infrastructure", "iis-administration", "host-the-company-intranet"] as const;
+
+function iisProject() {
+  const project = findSimProject(...IIS_PROJECT)!;
+  return { project, state: project.machine.create() };
+}
+
+function iisRun(state: MachineState, lines: string[]) {
+  let current = state;
+  let last = "";
+  for (const line of lines) {
+    const result = ps(current, "C:\\Users\\Administrator", line);
+    current = result.state;
+    last = textOf(result.lines);
+  }
+  return { state: current, text: last };
+}
+
+const IIS_INSTALL = ["Install-WindowsFeature Web-Server -IncludeManagementTools", "Install-WindowsFeature Web-Http-Redirect"];
+const IIS_SITE = [
+  "New-Item -ItemType Directory -Path C:\\inetpub\\intranet -Force",
+  'Set-Content -Path C:\\inetpub\\intranet\\index.html -Value "<h1>Harborline Intranet</h1>"',
+  'New-Website -Name "Intranet" -PhysicalPath "C:\\inetpub\\intranet" -Port 80 -HostHeader "intranet.harborline.local"',
+];
+const IIS_POOL = ['New-WebAppPool -Name "IntranetPool"', "Set-ItemProperty -Path IIS:\\AppPools\\IntranetPool -Name managedRuntimeVersion -Value ''", 'Set-ItemProperty -Path IIS:\\Sites\\Intranet -Name applicationPool -Value "IntranetPool"'];
+const IIS_HTTPS = [
+  '$cert = Get-ChildItem Cert:\\LocalMachine\\My | Where-Object Subject -like "*intranet*" | Sort-Object NotAfter | Select-Object -Last 1',
+  'New-WebBinding -Name "Intranet" -Protocol https -Port 443 -HostHeader "intranet.harborline.local" -SslFlags 1',
+  '(Get-WebBinding -Name "Intranet" -Protocol https).AddSslCertificate($cert.Thumbprint, "My")',
+];
+const IIS_REDIRECT = [
+  'Remove-WebBinding -Name "Intranet" -Protocol http -Port 80 -HostHeader "intranet.harborline.local"',
+  "New-Item -ItemType Directory -Path C:\\inetpub\\redirect -Force",
+  'New-Website -Name "Intranet-Redirect" -PhysicalPath "C:\\inetpub\\redirect" -Port 80 -HostHeader "intranet.harborline.local" -ApplicationPool DefaultAppPool',
+  'Set-WebConfigurationProperty -Filter system.webServer/httpRedirect -PSPath "IIS:\\Sites\\Intranet-Redirect" -Name enabled -Value $true',
+  'Set-WebConfigurationProperty -Filter system.webServer/httpRedirect -PSPath "IIS:\\Sites\\Intranet-Redirect" -Name destination -Value "https://intranet.harborline.local"',
+];
+const IIS_LOGS = ["New-Item -ItemType Directory -Path D:\\IISLogs -Force", 'Set-ItemProperty -Path IIS:\\Sites\\Intranet -Name logFile.directory -Value "D:\\IISLogs"'];
+const IIS_ALL = [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, ...IIS_HTTPS, ...IIS_REDIRECT, ...IIS_LOGS];
+const IIS_ATTACH = (thumbprint: string) => `(Get-WebBinding -Name Intranet -Protocol https).AddSslCertificate("${thumbprint}", "My")`;
+const IIS_REDIRECT_SELF = [
+  'Set-WebConfigurationProperty -Filter system.webServer/httpRedirect -PSPath "IIS:\\Sites\\Intranet" -Name enabled -Value $true',
+  'Set-WebConfigurationProperty -Filter system.webServer/httpRedirect -PSPath "IIS:\\Sites\\Intranet" -Name destination -Value "https://intranet.harborline.local"',
+];
+
+test("the intranet server starts with IIS not installed and every task open", () => {
+  const { project, state } = iisProject();
+  assert.equal(state.hostname, "HQ-APP01");
+  assert.deepEqual(softwareStates(project, state), { install: false, site: false, pool: false, https: false, redirect: false, logs: false });
+  assert.match(psRun(state, "New-Website -Name x -PhysicalPath C:\\x").text, /New-Website : The term 'New-Website' is not recognized/);
+  assert.match(psRun(state, "Get-Website").text, /The term 'Get-Website' is not recognized/);
+  assert.match(psRun(state, "Import-Module WebAdministration").text, /was not loaded/);
+});
+
+test("IIS cmdlets do nothing special on other machines", () => {
+  const state = createWindowsServer2025();
+  assert.match(psRun(state, "Get-Website").text, /not recognized/);
+  assert.match(psRun(state, "New-WebAppPool -Name x").text, /not recognized/);
+});
+
+test("after the install, Get-Website lists the Default Web Site", () => {
+  const { state } = iisProject();
+  const done = iisRun(state, [...IIS_INSTALL, "Import-Module WebAdministration"]);
+  assert.equal(done.text, "");
+  const listed = iisRun(done.state, ["Get-Website"]).text;
+  assert.match(listed, /Default Web Site\s+1\s+Started\s+%SystemDrive%\\inetpub\\wwwroot\s+http \*:80:/);
+  assert.match(iisRun(done.state, ["Get-Website | Select-Object Name, State"]).text, /Default Web Site\s+Started/);
+});
+
+test("New-Website creates a started site with its binding, and names are case-insensitive", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE]);
+  assert.match(made.text, /Intranet\s+2\s+Started\s+C:\\inetpub\\intranet\s+http \*:80:intranet\.harborline\.local/);
+  const bindings = iisRun(made.state, ["Get-WebBinding -Name intranet"]).text;
+  assert.match(bindings, /http\s+\*:80:intranet\.harborline\.local/);
+  const again = iisRun(made.state, ['New-Website -Name "INTRANET" -PhysicalPath C:\\inetpub\\intranet -Port 8080']);
+  assert.match(again.text, /Cannot add duplicate collection entry of type 'site'/);
+});
+
+test("a second site with the same binding cannot start", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE]);
+  const clash = iisRun(made.state, ['New-Website -Name "Clash" -PhysicalPath C:\\inetpub\\intranet -Port 80 -HostHeader "intranet.harborline.local"']);
+  assert.match(clash.text, /being used by another process/);
+  assert.match(iisRun(clash.state, ["Get-Website -Name Clash"]).text, /Clash\s+3\s+Stopped/);
+  assert.match(iisRun(clash.state, ["Start-Website -Name Clash"]).text, /being used by another process/);
+  const freed = iisRun(clash.state, ["Stop-Website -Name Intranet", "Start-Website -Name Clash", "Get-Website -Name Clash"]);
+  assert.match(freed.text, /Clash\s+3\s+Started/);
+  // A site with no host name on port 80 clashes with the Default Web Site's own binding.
+  const open = iisRun(made.state, ['New-Website -Name "Open" -PhysicalPath C:\\inetpub\\intranet -Port 80']);
+  assert.match(open.text, /being used by another process/);
+});
+
+test("New-WebBinding and Remove-WebBinding add and remove bindings, with errors for duplicates and missing ones", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE]);
+  const add = 'New-WebBinding -Name Intranet -Protocol http -Port 8080 -HostHeader "intranet.harborline.local"';
+  const added = iisRun(made.state, [add, "Get-WebBinding -Name Intranet"]);
+  assert.match(added.text, /\*:8080:intranet\.harborline\.local/);
+  assert.match(iisRun(added.state, [add]).text, /duplicate collection entry of type 'binding'/);
+  const removed = iisRun(added.state, ['Remove-WebBinding -Name Intranet -Protocol http -Port 8080 -HostHeader "intranet.harborline.local"', "Get-WebBinding -Name Intranet"]);
+  assert.doesNotMatch(removed.text, /8080/);
+  assert.match(iisRun(removed.state, ["Remove-WebBinding -Name Intranet -Protocol http -Port 9999"]).text, /Cannot find the binding/);
+  assert.match(iisRun(made.state, ["New-WebBinding -Name Nope -Protocol http -Port 81"]).text, /Cannot find the site 'Nope'/);
+});
+
+test("application pools: create, set the runtime, assign, list and control", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL]);
+  const iis = made.state.iis!;
+  assert.equal(iis.pools.find((pool) => pool.name === "IntranetPool")?.runtime, "");
+  assert.equal(iis.sites.find((site) => site.name === "Intranet")?.appPool, "IntranetPool");
+  assert.match(iisRun(made.state, ["Get-ChildItem IIS:\\AppPools"]).text, /IntranetPool\s+Started\s+Intranet/);
+  assert.match(iisRun(made.state, ["Get-WebAppPoolState -Name IntranetPool"]).text, /Value\s+-----\s+Started/);
+  const stopped = iisRun(made.state, ["Stop-WebAppPool -Name IntranetPool", "Get-WebAppPoolState -Name IntranetPool"]);
+  assert.match(stopped.text, /Stopped/);
+  assert.match(iisRun(stopped.state, ["Start-WebAppPool -Name IntranetPool", "Restart-WebAppPool -Name IntranetPool", "Get-WebAppPoolState -Name IntranetPool"]).text, /Started/);
+  assert.match(iisRun(made.state, ["New-WebAppPool -Name intranetpool"]).text, /duplicate collection entry/);
+  assert.match(iisRun(made.state, ["Get-WebAppPoolState -Name Nope"]).text, /Cannot find path 'IIS:\\AppPools\\Nope'/);
+  assert.match(iisRun(made.state, ["Set-ItemProperty -Path IIS:\\AppPools\\IntranetPool -Name managedRuntimeVersion -Value v9"]).text, /not valid/);
+});
+
+test("certificates in the personal store are listed and can be used in a pipeline", () => {
+  const { state } = iisProject();
+  const listed = iisRun(state, ["Get-ChildItem Cert:\\LocalMachine\\My"]).text;
+  assert.match(listed, /Thumbprint\s+Subject/);
+  assert.match(listed, /3F9A2C71B84D05E6A1C7D2F4098B3E6A5D1C8F70\s+CN=intranet\.harborline\.local/);
+  const newest = iisRun(state, ['Get-ChildItem Cert:\\LocalMachine\\My | Where-Object Subject -like "*intranet*" | Sort-Object NotAfter | Select-Object -Last 1']).text;
+  assert.match(newest, /3F9A2C71B84D05E6A1C7D2F4098B3E6A5D1C8F70/);
+  assert.doesNotMatch(newest, /7C41E0B5D93A28F6140BC7A9E52D8F3160B4A9C2/);
+  // The lesson's script block form, with the certificate's DNS name list.
+  const block = iisRun(state, ['$cert = Get-ChildItem Cert:\\LocalMachine\\My | Where-Object { $_.DnsNameList.Unicode -contains "intranet.harborline.local" } | Sort-Object NotAfter | Select-Object -Last 1', "$cert.Thumbprint"]);
+  assert.equal(block.text, "3F9A2C71B84D05E6A1C7D2F4098B3E6A5D1C8F70");
+});
+
+test("a site's ID is read with (Get-Website).Id", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE]);
+  assert.equal(iisRun(made.state, ['(Get-Website -Name "Intranet").Id']).text, "2");
+  assert.equal(iisRun(made.state, ['(Get-Website -Name "Intranet").State']).text, "Started");
+});
+
+test("AddSslCertificate attaches a certificate by variable or by thumbprint, and rejects an unknown one", () => {
+  const { state } = iisProject();
+  const base = iisRun(state, [...IIS_INSTALL, ...IIS_SITE, IIS_HTTPS[1]]);
+  const attached = iisRun(base.state, [IIS_HTTPS[0], IIS_HTTPS[2]]);
+  assert.equal(attached.text, "");
+  assert.equal(attached.state.iis!.sites[1].bindings.find((binding) => binding.protocol === "https")?.thumbprint, "3F9A2C71B84D05E6A1C7D2F4098B3E6A5D1C8F70");
+  const literal = iisRun(base.state, [IIS_ATTACH("b20d6f8a41c97e35d0a8b6c1f47293e5a80d1b64")]);
+  assert.equal(literal.state.iis!.sites[1].bindings.find((binding) => binding.protocol === "https")?.thumbprint, "B20D6F8A41C97E35D0A8B6C1F47293E5A80D1B64");
+  assert.match(iisRun(base.state, [IIS_ATTACH("00FF")]).text, /was not found in the computer's Personal store/);
+});
+
+test("Invoke-WebRequest reaches a site by name, and reports the failures a browser would see", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL]);
+  const ok = iisRun(made.state, ["Invoke-WebRequest -Uri http://intranet.harborline.local -UseBasicParsing | Select-Object StatusCode"]);
+  assert.match(ok.text, /200/);
+  assert.match(iisRun(made.state, ["Invoke-WebRequest -Uri http://nowhere.harborline.local -UseBasicParsing"]).text, /remote name could not be resolved/);
+  assert.match(iisRun(made.state, ["Invoke-WebRequest -Uri https://intranet.harborline.local -UseBasicParsing"]).text, /Unable to connect to the remote server/);
+  const stopped = iisRun(made.state, ["Stop-WebAppPool -Name IntranetPool", "Invoke-WebRequest -Uri http://intranet.harborline.local -UseBasicParsing"]);
+  assert.match(stopped.text, /\(503\) Server Unavailable/);
+  const empty = iisRun(made.state, ["Remove-Item C:\\inetpub\\intranet\\index.html", "Invoke-WebRequest -Uri http://intranet.harborline.local -UseBasicParsing"]);
+  assert.match(empty.text, /\(403\) Forbidden/);
+  const header = iisRun(made.state, ['Invoke-WebRequest -Uri http://10.20.30.50 -Headers @{ Host = "intranet.harborline.local" } -UseBasicParsing | Select-Object StatusCode']);
+  assert.match(header.text, /200/);
+});
+
+test("HTTPS only works with a certificate that names the host and has not expired", () => {
+  const { state } = iisProject();
+  const base = iisRun(state, [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, IIS_HTTPS[1]]);
+  const request = "Invoke-WebRequest -Uri https://intranet.harborline.local -UseBasicParsing | Select-Object StatusCode";
+  assert.match(iisRun(base.state, [request]).text, /Could not establish trust relationship/);
+  assert.match(iisRun(base.state, [IIS_HTTPS[0], IIS_HTTPS[2], request]).text, /200/);
+  assert.match(iisRun(base.state, [IIS_ATTACH("B20D6F8A41C97E35D0A8B6C1F47293E5A80D1B64"), request]).text, /Could not establish trust relationship/);
+  assert.match(iisRun(base.state, [IIS_ATTACH("7C41E0B5D93A28F6140BC7A9E52D8F3160B4A9C2"), request]).text, /Could not establish trust relationship/);
+});
+
+test("the HTTP redirect needs its role service, applies to a whole site, and loops on a site that has both bindings", () => {
+  const { state } = iisProject();
+  const noRedirect = iisRun(state, ["Install-WindowsFeature Web-Server", ...IIS_SITE, IIS_REDIRECT_SELF[0]]);
+  assert.match(noRedirect.text, /missing a section declaration/);
+  const withBoth = iisRun(state, [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, ...IIS_HTTPS, ...IIS_REDIRECT_SELF]);
+  assert.match(iisRun(withBoth.state, ["Invoke-WebRequest -Uri http://intranet.harborline.local -UseBasicParsing"]).text, /maximum redirection count has been exceeded/);
+  const read = iisRun(withBoth.state, ['Get-WebConfigurationProperty -Filter system.webServer/httpRedirect -PSPath "IIS:\\Sites\\Intranet" -Name destination']);
+  assert.equal(read.text, "https://intranet.harborline.local");
+});
+
+test("log settings are read and written on the site, and a bad period is refused", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE, ...IIS_LOGS, 'Set-ItemProperty -Path IIS:\\Sites\\Intranet -Name logFile.period -Value "hourly"']);
+  assert.equal(made.state.iis!.sites[1].logDirectory, "D:\\IISLogs");
+  assert.equal(made.state.iis!.sites[1].logPeriod, "Hourly");
+  assert.equal(iisRun(made.state, ["Get-ItemProperty IIS:\\Sites\\Intranet -Name logFile.directory"]).text, "D:\\IISLogs");
+  assert.match(iisRun(made.state, ['Set-ItemProperty -Path IIS:\\Sites\\Intranet -Name logFile.period -Value "Yearly"']).text, /does not fall within the expected range/);
+  assert.match(iisRun(made.state, ["Set-ItemProperty -Path IIS:\\Sites\\Nope -Name logFile.period -Value Daily"]).text, /Cannot find path/);
+});
+
+test("Remove-Website and iisreset", () => {
+  const { state } = iisProject();
+  const made = iisRun(state, [...IIS_INSTALL, ...IIS_SITE]);
+  assert.doesNotMatch(iisRun(made.state, ["Remove-Website -Name Intranet", "Get-Website"]).text, /Intranet/);
+  assert.match(iisRun(made.state, ["iisreset"]).text, /Internet services successfully restarted/);
+  assert.match(iisRun(state, ["iisreset"]).text, /not recognized/);
+});
+
+test("a learner completes the intranet project", () => {
+  const { project, state } = iisProject();
+  const done = iisRun(state, IIS_ALL);
+  assert.deepEqual(softwareStates(project, done.state), { install: true, site: true, pool: true, https: true, redirect: true, logs: true });
+  assert.match(iisRun(done.state, ["Invoke-WebRequest -Uri http://intranet.harborline.local -UseBasicParsing | Select-Object StatusCode"]).text, /200/);
+  assert.match(iisRun(done.state, ["Invoke-WebRequest -Uri https://intranet.harborline.local -UseBasicParsing | Select-Object StatusCode"]).text, /200/);
+});
+
+test("intranet project common mistakes do not pass", () => {
+  const { project, state } = iisProject();
+  const checks = (lines: string[]) => softwareStates(project, iisRun(state, lines).state);
+  const upToHttps = [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, ...IIS_HTTPS];
+  // A redirect turned on for the Intranet site itself loops, so the redirect and HTTPS tasks fail.
+  const loop = checks([...upToHttps, ...IIS_REDIRECT_SELF]);
+  assert.equal(loop.redirect, false);
+  assert.equal(loop.https, false);
+  // Leaving the HTTP binding on Intranet and creating the redirect site gives a binding conflict: the redirect site never starts.
+  assert.equal(checks([...upToHttps, ...IIS_REDIRECT.slice(1)]).redirect, false);
+  // HTTPS with the expired certificate, the computer's own certificate, or no certificate does not pass.
+  const bare = [...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, IIS_HTTPS[1]];
+  assert.equal(checks([...bare, IIS_ATTACH("7C41E0B5D93A28F6140BC7A9E52D8F3160B4A9C2")]).https, false);
+  assert.equal(checks([...bare, IIS_ATTACH("B20D6F8A41C97E35D0A8B6C1F47293E5A80D1B64")]).https, false);
+  assert.equal(checks(bare).https, false);
+  // Reusing the default pool, sharing IntranetPool, or leaving the pool stopped fails the pool task.
+  assert.equal(checks([...IIS_INSTALL, ...IIS_SITE]).pool, false);
+  assert.equal(checks([...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, "New-Website -Name Other -PhysicalPath C:\\inetpub\\intranet -Port 8081 -ApplicationPool IntranetPool"]).pool, false);
+  assert.equal(checks([...IIS_INSTALL, ...IIS_SITE, ...IIS_POOL, "Stop-WebAppPool -Name IntranetPool"]).pool, false);
+  // Logs: the setting without the folder, or the folder without the setting.
+  assert.equal(checks([...IIS_INSTALL, ...IIS_SITE, IIS_LOGS[1]]).logs, false);
+  assert.equal(checks([...IIS_INSTALL, ...IIS_SITE, IIS_LOGS[0]]).logs, false);
+  // A stopped site, or a site at the wrong folder, fails the site task.
+  assert.equal(checks([...IIS_INSTALL, ...IIS_SITE, "Stop-Website -Name Intranet"]).site, false);
+  const wrong = checks([...IIS_INSTALL, "New-Item -ItemType Directory -Path C:\\inetpub\\wrong -Force", "New-Website -Name Intranet -PhysicalPath C:\\inetpub\\wrong -Port 80 -HostHeader intranet.harborline.local"]);
+  assert.equal(wrong.site, false);
+  // Installing IIS alone finishes only the install task.
+  assert.deepEqual(checks(IIS_INSTALL), { install: true, site: false, pool: false, https: false, redirect: false, logs: false });
+});
+
+test("the IIS state survives a save and load", () => {
+  const { project, state } = iisProject();
+  const done = iisRun(state, IIS_ALL);
+  const reloaded = JSON.parse(JSON.stringify(done.state)) as MachineState;
+  assert.deepEqual(softwareStates(project, reloaded), { install: true, site: true, pool: true, https: true, redirect: true, logs: true });
+});
+
+// ---- module 34: Windows deployment ----------------------------------------------------------------------
+
+function deployTasks(state: MachineState) {
+  const project = findSimProject("windows-administration", "windows-server-infrastructure", "windows-deployment", "image-twenty-new-laptops");
+  assert.ok(project);
+  return Object.fromEntries(project.tasks.map((task) => [task.id, task.check(state)]));
+}
+
+function steps(state: MachineState, lines: Array<["ps" | "cmd", string]>) {
+  let current = state;
+  for (const [shell, line] of lines) current = run(current, shell, line).state;
+  return current;
+}
+
+const WDS_SETUP: Array<["ps" | "cmd", string]> = [
+  ["ps", "Install-WindowsFeature WDS -IncludeManagementTools"],
+  ["cmd", 'wdsutil /Initialize-Server /RemInst:"D:\\RemoteInstall"'],
+  ["ps", "Start-Service WDSServer"],
+  ["cmd", "wdsutil /Set-Server /AnswerClients:All"],
+  ["ps", 'Import-WdsBootImage -Path "E:\\sources\\boot.wim"'],
+];
+const SYSPREP: Array<["ps" | "cmd", string]> = [["cmd", "R:\\Windows\\System32\\Sysprep\\sysprep.exe /generalize /oobe /shutdown"]];
+const CAPTURE: Array<["ps" | "cmd", string]> = [["cmd", 'dism /Capture-Image /ImageFile:D:\\Images\\standard.wim /CaptureDir:R:\\ /Name:"HQ Standard" /Compress:max']];
+const SERVICE: Array<["ps" | "cmd", string]> = [
+  ["cmd", "mkdir C:\\Mount"],
+  ["cmd", "dism /Mount-Image /ImageFile:D:\\Images\\standard.wim /Index:1 /MountDir:C:\\Mount"],
+  ["cmd", "dism /Image:C:\\Mount /Add-Package /PackagePath:D:\\Updates\\windows11-kb5050009-x64.msu"],
+  ["cmd", "dism /Unmount-Image /MountDir:C:\\Mount /Commit"],
+];
+const IMPORT: Array<["ps" | "cmd", string]> = [["ps", 'Import-WdsInstallImage -Path "D:\\Images\\standard.wim" -ImageGroup "HQ Laptops"']];
+const BOOT_LAPTOP: Array<["ps" | "cmd", string]> = [["ps", "Start-VM -Name TEST-LT01"]];
+
+test("deployment project starts with nothing done", () => {
+  const state = createDeploymentServer();
+  assert.equal(state.hostname, "HQ-DEP01");
+  assert.deepEqual(deployTasks(state), { wds: false, boot: false, sysprep: false, capture: false, updates: false, deploy: false });
+});
+
+test("wdsutil needs the WDS role, an image store off C: and a running service", () => {
+  const bare = createDeploymentServer();
+  assert.match(run(bare, "cmd", 'wdsutil /Initialize-Server /RemInst:"D:\\RemoteInstall"').text, /not recognized/);
+  assert.match(run(bare, "ps", 'Import-WdsBootImage -Path "E:\\sources\\boot.wim"').text, /role is not installed/);
+  const installed = run(bare, "ps", "Install-WindowsFeature WDS -IncludeManagementTools").state;
+  assert.match(run(installed, "cmd", 'wdsutil /Initialize-Server /RemInst:"C:\\RemoteInstall"').text, /system volume/);
+  const initialized = run(installed, "cmd", 'wdsutil /Initialize-Server /RemInst:"D:\\RemoteInstall"');
+  assert.match(initialized.text, /Command completed successfully/);
+  assert.ok(lookup(initialized.state.fs, "D:\\RemoteInstall").node);
+  assert.match(run(initialized.state, "ps", 'Import-WdsBootImage -Path "E:\\sources\\boot.wim"').text, /not running/);
+  assert.match(run(initialized.state, "cmd", "wdsutil /Get-Server /Show:Config").text, /Do not respond to any client computers/);
+});
+
+test("WDS images: boot and install images go to the right cmdlet", () => {
+  let state = steps(createDeploymentServer(), WDS_SETUP);
+  assert.match(run(state, "ps", "Get-WdsBootImage").text, /Microsoft Windows PE \(x64\)/);
+  assert.match(run(state, "ps", 'Import-WdsInstallImage -Path "E:\\sources\\boot.wim"').text, /boot image/);
+  assert.match(run(state, "ps", 'Import-WdsBootImage -Path "E:\\sources\\install.wim"').text, /install image/);
+  assert.match(run(state, "ps", 'Import-WdsBootImage -Path "E:\\sources\\missing.wim"').text, /could not be found/);
+  state = run(state, "ps", 'Import-WdsInstallImage -Path "E:\\sources\\install.wim" -ImageGroup "Windows 11"').state;
+  assert.match(run(state, "ps", "Get-WdsInstallImage").text, /Windows 11 Pro[\s\S]*Windows 11 Enterprise/);
+  assert.equal(deployTasks(state).wds, true);
+  assert.equal(deployTasks(state).boot, true);
+});
+
+test("WDS task needs PXE answering and a running service", () => {
+  const noAnswer = steps(createDeploymentServer(), WDS_SETUP.filter((step) => !/AnswerClients/.test(step[1])));
+  assert.equal(deployTasks(noAnswer).wds, false);
+  const stopped = steps(createDeploymentServer(), WDS_SETUP.filter((step) => !/Start-Service/.test(step[1]) && !/Import/.test(step[1])));
+  assert.equal(deployTasks(stopped).wds, false);
+  assert.match(run(stopped, "cmd", "wdsutil /Set-Server /AnswerClients:Sometimes").text, /not a valid value/);
+});
+
+test("Sysprep runs on the reference disk only and needs its options", () => {
+  const state = createDeploymentServer();
+  assert.match(run(state, "cmd", "C:\\Windows\\System32\\Sysprep\\sysprep.exe /generalize /oobe /shutdown").text, /production server/);
+  assert.equal(deployTasks(state).sysprep, false);
+  assert.match(run(state, "cmd", "R:\\Windows\\System32\\Sysprep\\sysprep.exe /generalize").text, /mode and an exit action/);
+  const done = run(state, "cmd", SYSPREP[0][1]);
+  assert.match(done.text, /HQ-REF01 was generalized and shut down/);
+  assert.equal(deployTasks(done.state).sysprep, true);
+  const noGeneralize = steps(state, [["cmd", "R:\\Windows\\System32\\Sysprep\\sysprep.exe /oobe /shutdown"]]);
+  assert.equal(deployTasks(noGeneralize).sysprep, false);
+  const rebooted = steps(state, [["cmd", "R:\\Windows\\System32\\Sysprep\\sysprep.exe /generalize /oobe /reboot"]]);
+  assert.equal(deployTasks(rebooted).sysprep, false);
+});
+
+test("DISM captures an image and reads it back", () => {
+  const state = steps(createDeploymentServer(), SYSPREP);
+  const captured = run(state, "cmd", CAPTURE[0][1]);
+  assert.match(captured.text, /The operation completed successfully/);
+  assert.ok(lookup(captured.state.fs, "D:\\Images\\standard.wim").node);
+  assert.match(run(captured.state, "cmd", "dism /Get-ImageInfo /ImageFile:D:\\Images\\standard.wim").text, /Name : HQ Standard/);
+  assert.match(run(captured.state, "cmd", CAPTURE[0][1]).text, /The file exists/);
+  assert.match(run(state, "cmd", "dism /Capture-Image /ImageFile:D:\\Images\\x.wim /CaptureDir:R:\\").text, /\/Name option is required/);
+  assert.match(run(state, "cmd", "dism /Capture-Image /ImageFile:D:\\Nope\\x.wim /CaptureDir:R:\\ /Name:x").text, /cannot find the path/);
+  assert.match(run(state, "cmd", "dism /Get-ImageInfo /ImageFile:D:\\Images\\none.wim").text, /cannot find the file/);
+});
+
+test("DISM servicing: changes survive only with a commit", () => {
+  const base = steps(createDeploymentServer(), [...SYSPREP, ...CAPTURE]);
+  const index = (state: MachineState) => state.deploy!.wims["d:\\images\\standard.wim"].images[0];
+  const committed = steps(base, SERVICE);
+  assert.equal(index(committed).updates.length, 1);
+  const discarded = steps(base, [...SERVICE.slice(0, 3), ["cmd", "dism /Unmount-Image /MountDir:C:\\Mount /Discard"]]);
+  assert.equal(index(discarded).updates.length, 0);
+  assert.match(run(steps(base, SERVICE.slice(0, 3)), "cmd", "dism /Unmount-Image /MountDir:C:\\Mount").text, /\/Commit or \/Discard/);
+  assert.match(run(base, "cmd", "dism /Image:C:\\Mount /Add-Package /PackagePath:D:\\Updates\\windows11-kb5050009-x64.msu").text, /not mounted/);
+  const mounted = steps(base, SERVICE.slice(0, 2));
+  assert.match(run(mounted, "cmd", "dism /Image:C:\\Mount /Add-Package /PackagePath:D:\\Updates\\missing.msu").text, /cannot find the path/);
+  assert.match(run(mounted, "cmd", "dism /Mount-Image /ImageFile:D:\\Images\\standard.wim /Index:1 /MountDir:C:\\Mount").text, /already mounted/);
+  assert.match(run(base, "cmd", "dism /Mount-Image /ImageFile:D:\\Images\\standard.wim /Index:1 /MountDir:C:\\NoSuchFolder").text, /must exist/);
+  const driver = run(mounted, "cmd", "dism /Image:C:\\Mount /Add-Driver /Driver:D:\\Drivers /Recurse");
+  assert.match(driver.text, /successfully installed/);
+});
+
+test("PowerShell servicing cmdlets do the same work", () => {
+  const base = steps(createDeploymentServer(), [...SYSPREP, ...CAPTURE, ["cmd", "mkdir C:\\Mount"]]);
+  let state = run(base, "ps", "Mount-WindowsImage -ImagePath D:\\Images\\standard.wim -Index 1 -Path C:\\Mount").state;
+  state = run(state, "ps", "Add-WindowsPackage -Path C:\\Mount -PackagePath D:\\Updates\\windows11-kb5050009-x64.msu").state;
+  assert.match(run(state, "ps", "Dismount-WindowsImage -Path C:\\Mount").text, /-Save/);
+  state = run(state, "ps", "Dismount-WindowsImage -Path C:\\Mount -Save").state;
+  assert.equal(state.deploy!.wims["d:\\images\\standard.wim"].images[0].updates.length, 1);
+  assert.match(run(state, "ps", "Get-WindowsImage -ImagePath D:\\Images\\standard.wim").text, /HQ Standard/);
+});
+
+test("test laptop: PXE fails until WDS answers and has images", () => {
+  const none = run(createDeploymentServer(), "ps", BOOT_LAPTOP[0][1]);
+  assert.match(none.text, /PXE-E53/);
+  const noAnswer = steps(createDeploymentServer(), WDS_SETUP.slice(0, 3));
+  assert.match(run(noAnswer, "ps", BOOT_LAPTOP[0][1]).text, /not respond to any client/);
+  const noBoot = steps(createDeploymentServer(), WDS_SETUP.slice(0, 4));
+  assert.match(run(noBoot, "ps", BOOT_LAPTOP[0][1]).text, /no boot image/);
+  const noInstall = steps(createDeploymentServer(), WDS_SETUP);
+  assert.match(run(noInstall, "ps", BOOT_LAPTOP[0][1]).text, /no install images/);
+  assert.match(run(noInstall, "ps", "Start-VM -Name OTHER-VM").text, /unable to find/);
+});
+
+test("learner completes the deployment project", () => {
+  const state = steps(createDeploymentServer(), [...WDS_SETUP, ...SYSPREP, ...CAPTURE, ...SERVICE, ...IMPORT, ...BOOT_LAPTOP]);
+  assert.deepEqual(deployTasks(state), { wds: true, boot: true, sysprep: true, capture: true, updates: true, deploy: true });
+  const laptop = run(steps(createDeploymentServer(), [...WDS_SETUP, ...SYSPREP, ...CAPTURE, ...SERVICE, ...IMPORT]), "ps", BOOT_LAPTOP[0][1]);
+  assert.match(laptop.text, /Windows installed/);
+  assert.match(run(laptop.state, "ps", "Get-VM").text, /TEST-LT01\s+Running/);
+});
+
+test("deployment project: common mistakes are not accepted", () => {
+  // Captured without Sysprep: the image is not generalized and the laptop is warned.
+  const unsealed = steps(createDeploymentServer(), [...WDS_SETUP, ...CAPTURE, ...SERVICE, ...IMPORT]);
+  assert.equal(deployTasks(unsealed).capture, false);
+  const warned = run(unsealed, "ps", BOOT_LAPTOP[0][1]);
+  assert.match(warned.text, /not generalized/);
+  assert.equal(deployTasks(warned.state).deploy, false);
+  // Sysprep, then a restart boots Windows again before capture.
+  const rebooted = steps(createDeploymentServer(), [["cmd", "R:\\Windows\\System32\\Sysprep\\sysprep.exe /generalize /oobe /reboot"], ...WDS_SETUP, ...CAPTURE, ...IMPORT]);
+  assert.equal(deployTasks(rebooted).capture, false);
+  // Captured the server's own disk instead of the reference computer.
+  const wrongDisk = steps(createDeploymentServer(), [...WDS_SETUP, ["cmd", 'dism /Capture-Image /ImageFile:D:\\Images\\server.wim /CaptureDir:C:\\ /Name:"Server"'], ["ps", 'Import-WdsInstallImage -Path "D:\\Images\\server.wim"']]);
+  assert.equal(deployTasks(wrongDisk).capture, false);
+  // Unmounted with /Discard, so the update never reached the image.
+  const lost = steps(createDeploymentServer(), [...WDS_SETUP, ...SYSPREP, ...CAPTURE, ...SERVICE.slice(0, 3), ["cmd", "dism /Unmount-Image /MountDir:C:\\Mount /Discard"], ...IMPORT, ...BOOT_LAPTOP]);
+  assert.equal(deployTasks(lost).capture, true);
+  assert.equal(deployTasks(lost).updates, false);
+  assert.equal(deployTasks(lost).deploy, false);
+  // Imported the image before servicing it: WDS holds the old copy.
+  const stale = steps(createDeploymentServer(), [...WDS_SETUP, ...SYSPREP, ...CAPTURE, ...IMPORT, ...SERVICE, ...BOOT_LAPTOP]);
+  assert.equal(deployTasks(stale).updates, false);
+  // The stock install.wim alone installs, but without the standard apps and updates.
+  const stock = steps(createDeploymentServer(), [...WDS_SETUP, ["ps", 'Import-WdsInstallImage -Path "E:\\sources\\install.wim"'], ...BOOT_LAPTOP]);
+  assert.equal(deployTasks(stock).capture, false);
+  assert.equal(deployTasks(stock).deploy, false);
+});
+
 void Promise.all(pending).then(() => {
   if (process.exitCode) process.exit(process.exitCode);
   console.log(`${passed} tests passed`);
+});
+
+const RD_PROJECT = ["windows-administration", "windows-server-infrastructure", "remote-desktop-services", "give-remote-staff-a-desktop"] as const;
+
+function rdTasks(state: MachineState) {
+  return taskStates(findSimProject(...RD_PROJECT)!, state);
+}
+
+const RD_DEPLOY = "New-RDSessionDeployment -ConnectionBroker HQ-RDS01.harborline.local -WebAccessServer HQ-RDS01.harborline.local -SessionHost HQ-RDS01.harborline.local";
+const RD_COLLECTION = "New-RDSessionCollection -CollectionName RemoteDesktops -SessionHost HQ-RDS01.harborline.local -ConnectionBroker HQ-RDS01.harborline.local";
+const RD_GROUP = "Set-RDSessionCollectionConfiguration -CollectionName RemoteDesktops -UserGroup HARBORLINE\\RemoteStaff";
+const RD_GATEWAY = "Add-RDServer -Server HQ-GW01.harborline.local -Role RDS-GATEWAY -ConnectionBroker HQ-RDS01.harborline.local -GatewayExternalFqdn rds.harborline.com";
+const RD_GWCONFIG = "Set-RDDeploymentGatewayConfiguration -GatewayMode Custom -GatewayExternalFqdn rds.harborline.com -LogonMethod Password -UseCachedCredentials $true -BypassLocal $false -Force";
+const RD_CERT = "Set-RDCertificate -Role RDGateway -ImportPath C:\\Certs\\rds.harborline.com.pfx -Password (ConvertTo-SecureString 'x' -AsPlainText -Force) -ConnectionBroker HQ-RDS01.harborline.local -Force";
+const RD_LICROLE = "Add-RDServer -Server HQ-RDS01.harborline.local -Role RDS-LICENSING -ConnectionBroker HQ-RDS01.harborline.local";
+const RD_LICENSE = "Set-RDLicenseConfiguration -LicenseServer HQ-RDS01.harborline.local -Mode PerUser -ConnectionBroker HQ-RDS01.harborline.local -Force";
+const RD_TEST = "Test-NetConnection rds.harborline.com -Port 443";
+const RD_ALL = [RD_DEPLOY, RD_COLLECTION, RD_GROUP, RD_GATEWAY, RD_GWCONFIG, RD_CERT, RD_LICROLE, RD_LICENSE];
+
+test("the RDS project starts with nothing done on HQ-RDS01", () => {
+  const state = createRdsServer();
+  assert.equal(state.hostname, "HQ-RDS01");
+  assert.deepEqual(rdTasks(state), { deploy: false, collection: false, gateway: false, licensing: false, test: false });
+  assert.equal(findSimProject(...RD_PROJECT)?.machine.id, "rds-server");
+  assert.match(run(state, "ps", "Get-RDServer").text, /no Remote Desktop deployment/);
+});
+
+test("a learner who finishes the RDS project passes every task", () => {
+  const done = runLines(createRdsServer(), [...RD_ALL, RD_TEST]);
+  assert.deepEqual(rdTasks(done), { deploy: true, collection: true, gateway: true, licensing: true, test: true });
+  assert.match(run(done, "ps", "Get-RDServer").text, /Roles\s+: \{RDS-GATEWAY\}/);
+  assert.match(run(done, "ps", "Get-RDLicenseConfiguration").text, /Mode\s+: PerUser/);
+  assert.match(run(done, "ps", "Get-RDDeploymentGatewayConfiguration").text, /GatewayExternalFqdn\s+: rds\.harborline\.com/);
+  assert.match(run(done, "ps", "Get-RDSessionCollectionConfiguration -CollectionName RemoteDesktops -UserGroup").text, /\{HARBORLINE\\RemoteStaff\}/);
+});
+
+test("New-RDSessionDeployment needs every parameter, full names and known servers, and runs once", () => {
+  const state = createRdsServer();
+  assert.match(run(state, "ps", "New-RDSessionDeployment -WebAccessServer HQ-RDS01.harborline.local -SessionHost HQ-RDS01.harborline.local").text, /Missing an argument for parameter 'ConnectionBroker'/);
+  assert.match(run(state, "ps", RD_DEPLOY.replace(/HQ-RDS01\.harborline\.local/g, "HQ-RDS01")).text, /fully qualified/);
+  assert.match(run(state, "ps", RD_DEPLOY.replace("-SessionHost HQ-RDS01.harborline.local", "-SessionHost HQ-NOPE.harborline.local")).text, /could not be reached/);
+  const deployed = run(state, "ps", RD_DEPLOY);
+  assert.equal(deployed.text.trim(), "");
+  assert.match(run(deployed.state, "ps", RD_DEPLOY).text, /already exists/);
+  assert.match(run(deployed.state, "ps", "Get-RDServer").text, /Roles\s+: \{RDS-CONNECTION-BROKER, RDS-WEB-ACCESS, RDS-RD-SERVER\}/);
+  assert.equal(rdTasks(deployed.state).deploy, true);
+});
+
+test("putting the broker or session host on the wrong server does not finish the deploy task", () => {
+  const gw = runLines(createRdsServer(), [RD_DEPLOY.replace(/-SessionHost HQ-RDS01/, "-SessionHost HQ-GW01")]);
+  assert.equal(rdTasks(gw).deploy, false);
+  const wrongBroker = runLines(createRdsServer(), [RD_DEPLOY.replace("-ConnectionBroker HQ-RDS01", "-ConnectionBroker HQ-GW01")]);
+  assert.equal(rdTasks(wrongBroker).deploy, false);
+});
+
+test("RDS cmdlets other than New-RDSessionDeployment refuse to run without a deployment", () => {
+  const state = createRdsServer();
+  for (const line of [RD_COLLECTION, RD_GATEWAY, RD_LICENSE, RD_CERT]) assert.match(run(state, "ps", line).text, /no Remote Desktop deployment/);
+});
+
+test("a session collection needs a session host in the deployment and starts open to Domain Users", () => {
+  const deployed = runLines(createRdsServer(), [RD_DEPLOY]);
+  assert.match(run(deployed, "ps", RD_COLLECTION.replace("HQ-RDS01.harborline.local -Conn", "HQ-GW01.harborline.local -Conn")).text, /not a Remote Desktop Session Host/);
+  assert.match(run(deployed, "ps", "New-RDSessionCollection -CollectionName X -SessionHost HQ-RDS01.harborline.local").text, /ConnectionBroker/);
+  const made = runLines(deployed, [RD_COLLECTION]);
+  assert.match(run(made, "ps", RD_COLLECTION).text, /already exists/);
+  assert.match(run(made, "ps", "Get-RDSessionCollection").text, /CollectionName\s+: RemoteDesktops/);
+  assert.match(run(made, "ps", "Get-RDSessionCollectionConfiguration -CollectionName RemoteDesktops").text, /HARBORLINE\\Domain Users/);
+  assert.equal(rdTasks(made).collection, false);
+});
+
+test("only the RemoteStaff group finishes the collection task, and the group name must be DOMAIN\\Group and exist", () => {
+  const made = runLines(createRdsServer(), [RD_DEPLOY, RD_COLLECTION]);
+  assert.match(run(made, "ps", RD_GROUP.replace("HARBORLINE\\RemoteStaff", "RemoteStaff")).text, /DOMAIN\\GroupName/);
+  assert.match(run(made, "ps", RD_GROUP.replace("RemoteStaff", "Nobody")).text, /was not found in Active Directory/);
+  assert.match(run(made, "ps", RD_GROUP.replace("RemoteDesktops", "Nope")).text, /does not exist/);
+  assert.equal(rdTasks(runLines(made, [RD_GROUP.replace("RemoteStaff", "Finance")])).collection, false);
+  assert.equal(rdTasks(runLines(made, [RD_GROUP.replace("RemoteStaff", "'Domain Users'")])).collection, false);
+  assert.equal(rdTasks(runLines(made, [RD_GROUP])).collection, true);
+  const both = runLines(made, [RD_GROUP.replace("HARBORLINE\\RemoteStaff", "HARBORLINE\\RemoteStaff,HARBORLINE\\Finance")]);
+  assert.equal(rdTasks(both).collection, false);
+});
+
+test("Add-RDServer needs the external name for a gateway, a valid role and refuses duplicates", () => {
+  const deployed = runLines(createRdsServer(), [RD_DEPLOY]);
+  assert.match(run(deployed, "ps", RD_GATEWAY.replace(" -GatewayExternalFqdn rds.harborline.com", "")).text, /GatewayExternalFqdn parameter is required/);
+  assert.match(run(deployed, "ps", "Add-RDServer -Server HQ-GW01.harborline.local -Role Bogus").text, /does not belong to the set/);
+  assert.match(run(deployed, "ps", "Add-RDServer -Server HQ-GW01.harborline.local -Role RDS-RD-SERVER -GatewayExternalFqdn x.example.com").text, /RDS-GATEWAY role only/);
+  assert.match(run(deployed, "ps", "Add-RDServer -Server HQ-RDS01.harborline.local -Role RDS-WEB-ACCESS").text, /already has the role/);
+  const added = runLines(deployed, [RD_GATEWAY]);
+  assert.match(run(added, "ps", RD_GATEWAY).text, /already has the role RDS-GATEWAY/);
+  assert.match(run(added, "ps", "Get-RDServer").text, /HQ-GW01\.harborline\.local\s*\r?\n?Roles\s+: \{RDS-GATEWAY\}/);
+});
+
+test("the gateway task needs Custom mode, the public name and the external certificate", () => {
+  const added = runLines(createRdsServer(), [RD_DEPLOY, RD_GATEWAY]);
+  assert.equal(rdTasks(added).gateway, false);
+  const configured = runLines(added, [RD_GWCONFIG]);
+  assert.equal(rdTasks(configured).gateway, false);
+  const internal = runLines(configured, ["Set-RDCertificate -Role RDGateway -Thumbprint A83E55D1074B9C62F0E1D7A4B35C8E9926D01F7B -Force"]);
+  assert.equal(rdTasks(internal).gateway, false);
+  const external = runLines(configured, ["Set-RDCertificate -Role RDGateway -Thumbprint 6b1f0c2a9d44e8a7c3150f9b72d86e4a1c0f5d33 -Force"]);
+  assert.equal(rdTasks(external).gateway, true);
+  assert.match(run(external, "ps", "Get-RDCertificate").text, /Role\s+: RDGateway\s*\r?\n?Level\s+: Trusted\s*\r?\n?Subject\s+: rds\.harborline\.com/);
+  const wrongName = runLines(external, ["Set-RDDeploymentGatewayConfiguration -GatewayMode Custom -GatewayExternalFqdn gw.harborline.com -Force"]);
+  assert.equal(rdTasks(wrongName).gateway, false);
+  assert.equal(rdTasks(runLines(external, ["Set-RDDeploymentGatewayConfiguration -GatewayMode DoNotUse"])).gateway, false);
+});
+
+test("Set-RDCertificate and Set-RDDeploymentGatewayConfiguration validate their input", () => {
+  const added = runLines(createRdsServer(), [RD_DEPLOY]);
+  assert.match(run(added, "ps", "Set-RDCertificate -Role RDGateway -Thumbprint 6B1F0C2A9D44E8A7C3150F9B72D86E4A1C0F5D33").text, /no RD Gateway server/);
+  const gateway = runLines(added, [RD_GATEWAY]);
+  assert.match(run(gateway, "ps", "Set-RDCertificate -Role Bogus -Thumbprint 1").text, /does not belong to the set/);
+  assert.match(run(gateway, "ps", "Set-RDCertificate -Role RDGateway -Thumbprint 0000").text, /No certificate with the thumbprint/);
+  assert.match(run(gateway, "ps", "Set-RDCertificate -Role RDGateway -ImportPath C:\\Certs\\rds.harborline.com.pfx").text, /Missing an argument for parameter 'Password'/);
+  assert.match(run(gateway, "ps", "Set-RDCertificate -Role RDGateway -ImportPath C:\\Certs\\other.pfx -Password x").text, /Cannot find the certificate file/);
+  assert.match(run(gateway, "ps", "Set-RDCertificate -Role RDGateway").text, /Specify the certificate/);
+  assert.match(run(gateway, "ps", "Set-RDDeploymentGatewayConfiguration -GatewayMode Custom").text, /GatewayExternalFqdn is required/);
+  assert.match(run(gateway, "ps", "Set-RDDeploymentGatewayConfiguration -GatewayMode Bogus").text, /does not belong to the set/);
+  assert.match(run(added, "ps", "Set-RDDeploymentGatewayConfiguration -GatewayMode Custom -GatewayExternalFqdn rds.harborline.com").text, /no RD Gateway server/);
+});
+
+test("licensing needs the license role first, and per-device mode does not finish the task", () => {
+  const deployed = runLines(createRdsServer(), [RD_DEPLOY]);
+  assert.match(run(deployed, "ps", RD_LICENSE).text, /not a Remote Desktop license server/);
+  const role = runLines(deployed, [RD_LICROLE]);
+  assert.match(run(role, "ps", RD_LICENSE.replace("PerUser", "Bogus")).text, /does not belong to the set/);
+  assert.equal(rdTasks(runLines(role, [RD_LICENSE.replace("PerUser", "PerDevice")])).licensing, false);
+  assert.equal(rdTasks(role).licensing, false);
+  assert.equal(rdTasks(runLines(role, [RD_LICENSE])).licensing, true);
+  assert.match(run(createRdsServer(), "ps", "Get-RDLicenseConfiguration").text, /no Remote Desktop deployment/);
+});
+
+test("Test-NetConnection to the gateway fails until the certificate and Custom mode are set, then finishes the test task", () => {
+  const added = runLines(createRdsServer(), [RD_DEPLOY, RD_GATEWAY]);
+  const early = run(added, "ps", RD_TEST);
+  assert.match(early.text, /TcpTestSucceeded : False/);
+  assert.match(early.text, /WARNING: TCP connect/);
+  assert.equal(rdTasks(early.state).test, false);
+  const wrongCert = run(runLines(added, [RD_GWCONFIG, "Set-RDCertificate -Role RDGateway -Thumbprint A83E55D1074B9C62F0E1D7A4B35C8E9926D01F7B"]), "ps", RD_TEST);
+  assert.match(wrongCert.text, /not from a public certificate authority/);
+  assert.equal(rdTasks(wrongCert.state).test, false);
+  const ready = run(runLines(added, [RD_GWCONFIG, RD_CERT]), "ps", RD_TEST);
+  assert.match(ready.text, /TcpTestSucceeded : True/);
+  assert.equal(rdTasks(ready.state).test, true);
+});
+
+test("Test-NetConnection to other targets is left to the rest of the shell", () => {
+  const state = runLines(createRdsServer(), [RD_DEPLOY, RD_GATEWAY]);
+  assert.doesNotMatch(run(state, "ps", "Test-NetConnection rds.harborline.com -Port 80").text, /TcpTestSucceeded/);
+  assert.equal(rdTasks(run(state, "ps", "Test-NetConnection somewhere.example.com -Port 443").state).test, false);
 });

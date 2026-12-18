@@ -101,6 +101,8 @@ sudo journalctl -u ssh --since "1 hour ago" | grep "Failed password"
 
 MFA requires two or more different factors, so a stolen password alone is not enough. It blocks most credential attacks, but not all methods are equally strong, and attackers have adapted.
 
+{{visual:mfa-second-factor}}
+
 ### Key ideas
 - True MFA combines **different categories**: a password (know) plus a code from an authenticator app or a hardware key (have). Two passwords, or a password plus a security question, is still one factor type.
 - Common methods, from weaker to stronger: **SMS or voice codes** (can be intercepted or redirected by **SIM swapping**), **email codes**, **one-time codes** from an authenticator app (**TOTP**, time-based one-time passwords), **push notifications** with number matching, and **FIDO2 security keys or passkeys**.

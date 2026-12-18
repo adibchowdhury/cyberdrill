@@ -192,6 +192,8 @@ export type Process = {
 export type FirewallGroup = {
   displayGroup: string;
   enabled: boolean;
+  // Who the rules in the group accept connections from. Missing means Any.
+  remoteAddress?: string;
 };
 
 export type NotepadPayload = {
@@ -375,6 +377,26 @@ export type StoragePool = { name: string; diskNumbers: number[] };
 export type VirtualDisk = { name: string; pool: string; resiliency: "Simple" | "Mirror" | "Parity"; size: number; diskNumber: number };
 
 export type StorageState = { disks: SimDisk[]; pools: StoragePool[]; virtualDisks: VirtualDisk[] };
+export type SetupPartition = { type: "recovery" | "efi" | "msr" | "primary"; sizeMb: number; formatted: boolean; windows: boolean };
+
+// A PC whose disk is blank: the learner boots Windows Setup, partitions the disk and finishes first-run setup.
+export type SetupState = {
+  stage: "boot" | "blocked" | "language" | "install-type" | "disk" | "oobe" | "done";
+  bootMode: "UEFI" | "Legacy" | null;
+  notice: string;
+  language: string;
+  edition: string | null;
+  installType: "custom" | null;
+  partitions: SetupPartition[];
+  target: number | null;
+  region: string | null;
+  keyboard: string | null;
+  timeZone: string | null;
+  accountName: string | null;
+  password: string | null;
+  done: boolean;
+};
+
 export type BootDevice = "disk" | "usb" | "network";
 
 export type FleetPc = {
@@ -477,6 +499,353 @@ export type DriverState = {
 
 export type FirmwarePayload = { app: "firmware"; pc: string | null; tab: "main" | "boot" | "security" };
 
+export type SmbRight = "Full" | "Change" | "Read";
+
+export type SmbShare = {
+  name: string;
+  path: string;
+  description: string;
+  access: Array<{ account: string; right: SmbRight }>;
+  // Access-based enumeration: hide the items a user cannot read. Unrestricted when absent.
+  enumeration?: "Unrestricted" | "AccessBased";
+};
+
+export type PrinterEntry = {
+  name: string;
+  driver: string;
+  port: string;
+  shared: boolean;
+  shareName: string;
+  location: string;
+  // A connection to a printer shared by another computer, such as \\HQ-FS01\MKT-PRN01.
+  connection: boolean;
+  // The printer's security descriptor in SDDL form. Printers without one have the Windows default (Everyone can print).
+  sddl?: string;
+};
+
+// Shared folders, mapped drives and printers on a file and print server.
+export type SharingState = {
+  shares: SmbShare[];
+  mappings: Array<{ letter: string; remote: string; persistent: boolean }>;
+  printers: PrinterEntry[];
+  drivers: string[];
+  ports: Array<{ name: string; host: string }>;
+};
+
+// Active Directory on the first domain controller, and the other machines the learner manages from it.
+export type DirectoryClient = {
+  name: string;
+  address: string;
+  dns: string[];
+  // The workgroup the machine sits in until it joins.
+  workgroup: string;
+  // The computer account exists in the domain.
+  joined: boolean;
+  // Joined, but the machine has not restarted yet, so it is not a member in practice.
+  restartPending: boolean;
+};
+
+// What is inside the domain once it exists: organizational units, accounts, groups and delegations.
+export type AdUser = {
+  sam: string;
+  name: string;
+  given: string;
+  surname: string;
+  // The container it lives in, as a distinguished name.
+  parent: string;
+  enabled: boolean;
+  department: string;
+  title: string;
+  description: string;
+  upn: string;
+  // Names of the groups it belongs to (the implicit primary group Domain Users is not listed).
+  memberOf: string[];
+  mustChangePassword: boolean;
+  rid: number;
+};
+
+export type AdGroup = { name: string; parent: string; scope: string; category: string; rid: number };
+
+export type AdAce = {
+  principal: string;
+  // dsacls permission codes, such as CA (control access) or GA (generic all).
+  permissions: string[];
+  // The extended right or property named after the permission, such as Reset Password.
+  objectType: string;
+  // The kind of child object the entry applies to, such as user.
+  inheritedType: string;
+  // T: this object and everything below, S: everything below only, P: one level, none: this object only.
+  inherit: "T" | "S" | "P" | null;
+};
+
+export type AdObjects = {
+  ous: string[];
+  users: AdUser[];
+  groups: AdGroup[];
+  acls: Array<{ target: string; entries: AdAce[] }>;
+  nextRid: number;
+};
+
+// The Windows Time service on each computer of a domain. Offsets are seconds ahead of (+) or behind (-) the true time.
+// `config` is what is stored in the registry; `active` is what the running service is using (it reads the registry again after
+// w32tm /config /update or a service restart).
+export type TimeSource = { type: "NT5DS" | "NTP" | "AllSync" | "NoSync"; peers: string };
+export type TimeMachine = {
+  name: string;
+  ip: string;
+  role: "pdc" | "server" | "workstation";
+  offset: number;
+  config: TimeSource & { reliable: boolean };
+  active: TimeSource;
+  lastSync: string | null;
+};
+export type TimeState = { machines: TimeMachine[]; diagnosed: boolean };
+
+// The replication topology of an existing domain, seen from a server that is joining it as a new
+// domain controller: sites, subnets, site links, the domain controllers and who holds the FSMO roles.
+export type AdTopologyDc = { name: string; ip: string; site: string; gc: boolean };
+export type AdTopology = {
+  forest: string;
+  netbios: string;
+  sites: string[];
+  subnets: Array<{ cidr: string; site: string }>;
+  siteLinks: Array<{ name: string; sites: string[]; cost: number; interval: number }>;
+  dcs: AdTopologyDc[];
+  fsmo: Record<"SchemaMaster" | "DomainNamingMaster" | "PDCEmulator" | "RIDMaster" | "InfrastructureMaster", string>;
+  secrets: Record<string, string>;
+};
+
+export type DirectoryState = {
+  // The address of this server, which clients must use for DNS.
+  address: string;
+  // The local Administrator password, which becomes the domain Administrator password on promotion.
+  adminPassword: string;
+  // Set once Install-ADDSForest has run.
+  forest: { name: string; netbios: string; mode: string } | null;
+  zones: string[];
+  clients: DirectoryClient[];
+  // SecureString and credential variables the learner has created in this session.
+  secrets: Record<string, string>;
+  credentials: Record<string, { user: string; password: string }>;
+  // Created on first use once the forest exists, or seeded by a machine that starts already promoted.
+  objects?: AdObjects;
+};
+
+export type GpoSetting = {
+  side: "computer" | "user";
+  kind: "policy" | "preference";
+  // The registry key in short form, for example HKCU\Network\S.
+  key: string;
+  name: string;
+  type: string;
+  value: string;
+};
+
+export type GpoPermission = { trustee: string; level: "GpoApply" | "GpoRead" | "GpoEdit" | "GpoEditDeleteModifySecurity" };
+
+export type Gpo = {
+  name: string;
+  id: string;
+  comment: string;
+  created: string;
+  modified: string;
+  settings: GpoSetting[];
+  permissions: GpoPermission[];
+};
+
+export type GpoLink = { gpo: string; target: string; enabled: boolean; enforced: boolean; order: number };
+
+// What a computer last received from Group Policy; gpresult reports this, not the live configuration.
+export type GpoSnapshot = {
+  at: string;
+  computer: string[];
+  user: string[];
+  filteredComputer: string[];
+  filteredUser: string[];
+};
+
+export type GpoComputer = { name: string; dn: string; user: string; snapshot: GpoSnapshot | null };
+
+export type GpoState = {
+  gpos: Gpo[];
+  links: GpoLink[];
+  // Containers (domain or OU distinguished names) that block inheritance.
+  blocked: string[];
+  computers: GpoComputer[];
+  // GPO names that the learner has seen applied in a gpresult report.
+  verified: string[];
+};
+
+export type DnsRecord = { name: string; type: "A" | "CNAME" | "NS" | "PTR" | "SOA"; data: string; ttl: string };
+
+export type DnsZone = {
+  name: string;
+  reverse: boolean;
+  // Active Directory-integrated zones can use secure dynamic updates; file-backed zones cannot.
+  ds: boolean;
+  dynamicUpdate: "None" | "NonsecureAndSecure" | "Secure";
+  records: DnsRecord[];
+};
+
+export type DnsState = {
+  zones: DnsZone[];
+  forwarders: string[];
+  // Names the learner has looked up with nslookup and got the right answer for.
+  verified: string[];
+};
+
+export type DhcpScope = {
+  id: string;
+  name: string;
+  mask: string;
+  start: string;
+  end: string;
+  state: "Active" | "Inactive";
+  // days.hh:mm:ss, as PowerShell shows a TimeSpan.
+  lease: string;
+  exclusions: Array<{ start: string; end: string }>;
+  reservations: Array<{ ip: string; clientId: string; name: string; description: string }>;
+  router: string[];
+  dnsServers: string[];
+  dnsDomain: string;
+};
+
+export type DhcpFailover = {
+  name: string;
+  scopeIds: string[];
+  partner: string;
+  mode: "LoadBalance" | "HotStandby";
+  loadBalancePercent: number;
+  serverRole: "Active" | "Standby";
+  reservePercent: number;
+  // True when a scope in the relationship changed after the partner last received it.
+  dirty: boolean;
+};
+
+export type DhcpState = {
+  authorized: boolean;
+  scopes: DhcpScope[];
+  failovers: DhcpFailover[];
+};
+
+export type PkiTemplate = { name: string; displayName: string };
+
+export type PkiCertificate = {
+  serial: string;
+  thumbprint: string;
+  subject: string;
+  dns: string[];
+  template: string;
+  notAfter: string;
+  issuer: string;
+};
+
+// Remote Desktop Services on one deployment: its servers and their roles, the certificates the server holds and which
+// role each is bound to, the gateway settings, session collections with who may connect, and per-user or per-device licensing.
+export type RdsState = {
+  deployment: null | { broker: string; servers: Array<{ name: string; roles: string[] }> };
+  // Short names of the computers the deployment can reach.
+  knownServers: string[];
+  certificates: Array<{ thumbprint: string; subject: string; issuer: string; external: boolean }>;
+  bound: Array<{ role: string; thumbprint: string }>;
+  gateway: null | { server: string; externalFqdn: string; mode: "Custom" | "Automatic" | "DoNotUse"; logonMethod: string; useCachedCredentials: boolean; bypassLocal: boolean };
+  collections: Array<{ name: string; sessionHosts: string[]; userGroups: string[] }>;
+  licensing: null | { server: string; mode: "PerUser" | "PerDevice" | "NotConfigured" };
+  gatewayTested: boolean;
+};
+
+// Windows deployment on one server: Windows Deployment Services (image store, PXE answer policy, boot and install
+// images), the WIM files DISM can read, images mounted for servicing, the reference computer's disk and the test laptop.
+export type WimImage = {
+  index: number;
+  name: string;
+  // True when the image was captured from a computer that had been generalized with Sysprep (or came from Microsoft media).
+  generalized: boolean;
+  // The computer the image was captured from, or "Media" for Microsoft's own install.wim.
+  source: string;
+  apps: string[];
+  updates: string[];
+  drivers: string[];
+};
+export type DeployState = {
+  wds: {
+    initialized: boolean;
+    remInst: string;
+    answerClients: "None" | "Known" | "All";
+    bootImages: Array<{ name: string; file: string; architecture: string }>;
+    installImages: Array<{ name: string; group: string; file: string; image: WimImage }>;
+    groups: string[];
+  };
+  // Every WIM file the simulator knows, keyed by lower-case path. kind "boot" files are Windows PE, "install" files are Windows.
+  wims: Record<string, { path: string; kind: "boot" | "install"; images: WimImage[] }>;
+  // Images mounted with DISM or Mount-WindowsImage. `pending` holds changes made since the mount.
+  mounts: Array<{ wim: string; index: number; dir: string; pending: { updates: string[]; drivers: string[]; features: string[] } }>;
+  // The reference computer HQ-REF01, whose system disk is attached to this server as R:.
+  reference: { name: string; generalized: boolean; bootedSinceSysprep: boolean; apps: string[]; updates: string[] };
+  // The test laptop: null until it has been started over the network.
+  laptop: null | { name: string; deployed: null | { image: string; source: string; generalized: boolean; updates: string[]; apps: string[] }; lastError: string | null };
+};
+
+// Active Directory Certificate Services on one server: the certification authority once it is configured, the
+// templates that exist in the forest, the ones this CA issues, the certificates it has issued to this computer,
+// and whether a CRL has been published since the CA was installed.
+export type PkiState = {
+  ca: null | {
+    name: string;
+    type: "EnterpriseRootCa" | "EnterpriseSubordinateCa" | "StandaloneRootCa" | "StandaloneSubordinateCa";
+    keyLength: number;
+    hash: string;
+    years: number;
+    thumbprint: string;
+  };
+  templates: PkiTemplate[];
+  published: string[];
+  issued: PkiCertificate[];
+  crlPublished: boolean;
+};
+export type IisBinding = { protocol: "http" | "https"; address: string; port: number; hostHeader: string; sslFlags: number; thumbprint: string | null };
+
+export type IisSite = {
+  id: number;
+  name: string;
+  physicalPath: string;
+  state: "Started" | "Stopped";
+  appPool: string;
+  bindings: IisBinding[];
+  logDirectory: string;
+  logPeriod: string;
+  redirect: null | { enabled: boolean; destination: string };
+};
+
+export type IisPool = { name: string; state: "Started" | "Stopped"; runtime: "" | "v4.0" | "v2.0" };
+
+export type IisCertificate = { thumbprint: string; subject: string; dns: string[]; issuer: string; notAfter: string; expired: boolean };
+
+// Internet Information Services on one server: the sites, the application pools, the certificates in the computer's
+// Personal store, and the host names that resolve to this server (so Invoke-WebRequest can reach them).
+export type IisState = { sites: IisSite[]; pools: IisPool[]; certificates: IisCertificate[]; dnsNames: string[] };
+
+export type FsrmThreshold = { percentage: number; actions: string[] };
+
+export type FsrmTemplate = { name: string; size: number; softLimit: boolean; thresholds: FsrmThreshold[]; description: string };
+
+export type FsrmQuota = { path: string; template: string; size: number; softLimit: boolean; thresholds: FsrmThreshold[] };
+
+export type FsrmFileScreen = { path: string; includeGroups: string[]; active: boolean };
+
+// What New-FsrmAction and New-FsrmQuotaThreshold return, kept in a PowerShell variable until a cmdlet uses it.
+export type FsrmValue = { kind: "action"; text: string } | { kind: "threshold"; percentage: number; actions: string[] };
+
+// DFS Namespaces and File Server Resource Manager on a file server.
+export type FileServicesState = {
+  roots: Array<{ path: string; type: "DomainV2" | "Standalone"; targets: string[]; abe: boolean }>;
+  folders: Array<{ path: string; targets: string[] }>;
+  templates: FsrmTemplate[];
+  quotas: FsrmQuota[];
+  screens: FsrmFileScreen[];
+  values: Record<string, FsrmValue>;
+};
+
 export type MachineState = {
   version: number;
   hostname: string;
@@ -488,6 +857,10 @@ export type MachineState = {
   features: Feature[];
   registry: Record<string, Record<string, string | number>>;
   firewall: FirewallGroup[];
+  // Present on machines where the learner runs PowerShell scripts: the execution policy and what has been run.
+  scripting?: { policy: string; runs: number; whatIfRuns: number };
+  // Present on machines where WinRM (PowerShell remoting) has to be switched on by the learner.
+  remoting?: { listener: boolean };
   services: Service[];
   // Local accounts that exist on the machine and their passwords (only set for projects that need them).
   localAccounts?: Record<string, string>;
@@ -509,11 +882,13 @@ export type MachineState = {
   psVars?: Record<string, PsVariable>;
   storage?: StorageState;
   fleet?: FleetPc[];
+  setup?: SetupState;
   tasks?: ScheduledTask[];
   // The "All Tasks History" switch: the Task Scheduler operational log is off by default.
   taskHistory?: boolean;
   taskEvents?: TaskEvent[];
   software?: SoftwareState;
+  sharing?: SharingState;
   // Machines on a small office network: the addresses of the other devices that answer ping when this machine is on their subnet.
   lan?: {
     peers: string[];
@@ -527,6 +902,18 @@ export type MachineState = {
     sessions?: Array<{ foreign: string; port: number; localPort: number; pid: number }>;
   };
   drivers?: DriverState;
+  directory?: DirectoryState;
+  topology?: AdTopology;
+  time?: TimeState;
+  gpo?: GpoState;
+  dns?: DnsState;
+  dhcp?: DhcpState;
+  fileServices?: FileServicesState;
+  pki?: PkiState;
+  rds?: RdsState;
+  iis?: IisState;
+
+  deploy?: DeployState;
 };
 
 export type FsCreate = {
@@ -634,7 +1021,7 @@ export type Action =
     }
   | { type: "computer.pending"; name: string }
   | { type: "computer.restart" }
-  | { type: "feature.install"; name: string }
+  | { type: "feature.install"; name: string; tools?: boolean }
   | { type: "feature.uninstall"; name: string }
   | { type: "reg.set"; path: string; name: string; value: string | number; create?: boolean }
   | { type: "fw.set"; group: string; enabled: boolean }
@@ -652,6 +1039,7 @@ export type Action =
     }
   | { type: "pc.inspect"; id: string }
   | { type: "pc.firmware"; id: string; settings: FleetSettings }
+  | { type: "setup.set"; setup: SetupState }
   | { type: "proc.stop"; pid: number }
   | { type: "ui.open"; title: string; x: number; y: number; width: number; height: number; payload: WindowPayload }
   | { type: "ui.close"; id: string }

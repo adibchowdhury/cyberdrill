@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "@playwright/test";
+import { asViewer } from "./viewer";
+
+// Learning content needs an account: these pages are checked as a Pro account.
+test.use({ storageState: asViewer("pro") });
 
 // Opens every lesson that embeds a diagram, on desktop and on a phone, and checks the
 // layout rules in docs/agents/diagram-standard.md that need a browser:
@@ -50,8 +54,12 @@ for (const width of [1280, 375]) {
       await page.goto(url);
       const svg = page.locator("article figure svg").first();
       await expect(svg).toBeVisible();
+      // The server sends the desktop layout; after hydration the figure measures itself and swaps
+      // to the phone layout, and web fonts swap in too. Measure only once that has settled.
+      await page.waitForLoadState("load");
+      await page.evaluate(() => document.fonts.ready);
 
-      const result = await page.evaluate(() => {
+      const measure = () => page.evaluate(() => {
         const svg = document.querySelector("article figure svg")!;
         const box = (el: Element) => {
           const b = el.getBoundingClientRect();
@@ -83,8 +91,10 @@ for (const width of [1280, 375]) {
         };
       });
 
-      expect(result.scrolls, "the page scrolls sideways").toBe(false);
-      expect(result.problems).toEqual([]);
+      // Every label is always in the drawing (timed ones are only transparent), so a real problem
+      // shows on every measurement; waiting a few seconds only rides out the layout swap.
+      await expect.poll(async () => (await measure()).scrolls, { message: "the page scrolls sideways", timeout: 8000 }).toBe(false);
+      await expect.poll(async () => (await measure()).problems, { timeout: 8000 }).toEqual([]);
     });
   }
 }

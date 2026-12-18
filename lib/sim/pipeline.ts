@@ -1,3 +1,4 @@
+import { iisSource, isIisSource } from "./iis";
 import { applyFs, lookup, normalizePath, psFsError, readContent } from "./fs";
 import { padLeft, padRight, psTermError } from "./format";
 import { pnpDeviceRows, pnpEntityRows, signedDriverRows, windowsDriverRows } from "./drivers";
@@ -12,8 +13,11 @@ type Flow = { type: string; rows: Row[]; scalars?: PsScalar[] };
 type Outcome = { state: MachineState; lines: string[] };
 
 const GB = 1024 ** 3;
-const STAGES = new Set(["where-object", "where", "?", "select-object", "select", "sort-object", "sort", "export-csv", "convertto-csv", "format-table", "ft", "format-list", "fl", "measure-object", "measure", "foreach-object", "foreach", "%", "out-null", "import-csv"]);
+const STAGES = new Set(["where-object", "where", "?", "select-object", "select", "sort-object", "sort", "export-csv", "convertto-csv", "format-table", "ft", "format-list", "fl", "measure-object", "measure", "foreach-object", "foreach", "%", "out-null", "out-file", "import-csv"]);
 const SOURCES = new Set(["get-hotfix", "get-volume", "get-ciminstance", "gcim", "get-wmiobject", "gwmi", "get-computerinfo", "get-service", "get-package", "get-pnpdevice", "get-windowsdriver", "import-csv"]);
+// Get-WindowsFeature only starts a pipeline when something follows it; a lone call is answered by powershell.ts.
+const PIPE_ONLY_SOURCES = new Set(["get-windowsfeature"]);
+const FEATURE_TYPE = "Microsoft.Windows.ServerManager.Commands.Feature";
 const PIPE_LABELS: Record<string, string> = {
   "get-hotfix": "Get-HotFix",
   "get-volume": "Get-Volume",
@@ -21,11 +25,13 @@ const PIPE_LABELS: Record<string, string> = {
   "get-wmiobject": "Get-WmiObject",
   "get-computerinfo": "Get-ComputerInfo",
   "get-service": "Get-Service",
+  "get-windowsfeature": "Get-WindowsFeature",
   "get-package": "Get-Package",
   "get-pnpdevice": "Get-PnpDevice",
   "get-windowsdriver": "Get-WindowsDriver",
   "import-csv": "Import-Csv",
   "export-csv": "Export-Csv",
+  "out-file": "Out-File",
   "select-object": "Select-Object",
   "where-object": "Where-Object",
   "sort-object": "Sort-Object",
@@ -277,6 +283,8 @@ function propertyOf(value: unknown, name: string): PsScalar | undefined {
     return key ? ((value as Row)[key] as PsScalar) : null;
   }
   if (typeof value === "string" && name.toLowerCase() === "length") return value.length;
+  // A certificate's DnsNameList is a list of names with a Unicode form; rows hold the single name as text, so it is its own Unicode form.
+  if (typeof value === "string" && name.toLowerCase() === "unicode") return value;
   return null;
 }
 
@@ -634,6 +642,15 @@ function sourceRows(state: MachineState, name: string, args: Args): { type: stri
     if (!args.params.online) return "Get-WindowsDriver : Cannot process command because of one or more missing mandatory parameters: Online.";
     return { type: "Microsoft.Dism.Commands.BasicDriverObject", rows: windowsDriverRows(state) };
   }
+  if (name === "get-windowsfeature") {
+    const wanted = paramOf(args, ["name"], 0)?.map(unquote);
+    return {
+      type: FEATURE_TYPE,
+      rows: state.features
+        .filter((item) => !wanted || wanted.some((pattern) => likePattern(pattern).test(item.name) || likePattern(pattern).test(item.displayName)))
+        .map((item): Row => ({ Name: item.name, DisplayName: item.displayName, Installed: item.installed, InstallState: item.installed ? "Installed" : "Available", Depth: item.depth })),
+    };
+  }
   if (name === "get-service") {
     const wanted = paramOf(args, ["name"], 0)?.map(unquote);
     return {
@@ -724,9 +741,19 @@ function list(rows: Row[], columns: string[], view: boolean) {
   return lines;
 }
 
+function featureTable(rows: Row[]) {
+  const lines = ["", padRight("Display Name", 60) + padRight("Name", 28) + "Install State", padRight("------------", 60) + padRight("----", 28) + "-------------"];
+  for (const row of rows) {
+    const mark = `${" ".repeat(Number(row.Depth) * 4)}${row.Installed ? "[X]" : "[ ]"} ${text(row.DisplayName)}`;
+    lines.push((padRight(mark, 60) + padRight(text(row.Name), 28) + text(row.InstallState)).replace(/\s+$/, ""));
+  }
+  return lines;
+}
+
 function render(flow: Flow, as?: "table" | "list", columns?: string[]) {
   if (flow.scalars) return flow.scalars.map((item) => text(item));
   if (flow.rows.length === 0) return [];
+  if (flow.type === FEATURE_TYPE && !as && !columns) return featureTable(flow.rows);
   const view = defaultView(flow.rows);
   const chosen = columns ?? view ?? Object.keys(flow.rows[0]);
   const useTable = as ? as === "table" : view !== null || chosen.length <= 4;
@@ -771,6 +798,12 @@ function runStage(name: string, argText: string, flow: Flow, state: MachineState
       const args = readArgs(tokens, ["property", "value", "eq", "ne", "gt", "ge", "lt", "le", "like", "match"], ["not"]);
       const property = args.positional[0]?.[0] ?? args.params.property?.[0];
       const opToken = tokens.find((token) => /^-(eq|ne|gt|ge|lt|le|like|notlike|match|notmatch|contains)$/i.test(token));
+      if (property && !opToken && tokens.length === 1) {
+        const key = property.toLowerCase();
+        predicate = (item) => typeof item === "object" && item !== null && Object.entries(item).some(([name, value]) => name.toLowerCase() === key && truthy(value));
+        const kept = items.filter((item) => predicate(item));
+        return { flow: flow.scalars ? { ...flow, scalars: kept as PsScalar[] } : { ...flow, rows: kept as Row[] } };
+      }
       if (!property || !opToken) return `Where-Object : Cannot bind parameter 'FilterScript'. A script block or Property, operator and Value are required.`;
       const valueToken = tokens[tokens.indexOf(opToken) + 1] ?? "";
       predicate = (item) => truthy(evaluate(`$_.${property} ${opToken.toLowerCase()} ${valueToken}`, scopeFor(item)));
@@ -889,6 +922,24 @@ function runStage(name: string, argText: string, flow: Flow, state: MachineState
     return { flow, state: result.state, lines: [], done: true };
   }
 
+  if (name === "out-file") {
+    const args = readArgs(tokens, ["filepath", "path", "literalpath", "encoding", "width"], ["append", "force", "noclobber"]);
+    const target = paramOf(args, ["filepath", "path", "literalpath"], 0)?.[0];
+    if (!target) return "Out-File : Cannot bind argument to parameter 'FilePath' because it is null.";
+    const path = unquote(target);
+    const absolute = normalizePath(path, ctx.cwd);
+    if (args.params.noclobber && lookup(state.fs, absolute).node) return `Out-File : The file '${absolute}' already exists.`;
+    // The file holds what the console would have shown, without the blank line before and after a table.
+    const shown = render(flow);
+    const content = shown.filter((line, index) => line !== "" || (index > 0 && index < shown.length - 1)).join("\n");
+    const result = applyFs(state, { type: "fs.write", path, cwd: ctx.cwd, content, append: Boolean(args.params.append) }, ctx.now.toISOString());
+    if (result.error) {
+      if (result.error.code === "not-found") return `Out-File : Could not find a part of the path '${absolute}'.`;
+      return psFsError("Out-File", result.error);
+    }
+    return { flow, state: result.state, lines: [], done: true };
+  }
+
   if (name === "out-null") return { flow, lines: [], done: true };
   return `${label} : The term '${label}' is not supported in a pipeline here.`;
 }
@@ -934,7 +985,11 @@ function runFlow(state: MachineState, ctx: ShellContext, pipeline: string): { st
     const imported = importCsv(state, ctx, first.rest);
     if (typeof imported === "string") return imported;
     flow = imported.flow;
-  } else if (SOURCES.has(name)) {
+  } else if (state.iis && isIisSource(state, stages[0])) {
+    const source = iisSource(state, stages[0]);
+    if (typeof source === "string") return source;
+    flow = { type: source?.type ?? "System.Object", rows: source?.rows ?? [] };
+  } else if (SOURCES.has(name) || PIPE_ONLY_SOURCES.has(name)) {
     const source = sourceRows(state, name, readArgs(words(first.rest), ["id", "driveletter", "classname", "class", "name", "property", "friendlyname", "status"], ["online", "all", "presentonly"]));
     if (typeof source === "string") return source;
     flow = { type: source.type, rows: source.rows };

@@ -60,6 +60,13 @@ export function AccountDropdown({ email }: { email: string }) {
         >
           Dashboard
         </Link>
+        <Link
+          href="/account"
+          onClick={() => setOpen(false)}
+          className="inline-flex h-9 w-full items-center justify-start rounded-lg px-2 text-sm text-foreground outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          Account
+        </Link>
         <form action={signOut} className="mt-1">
           <button
             type="submit"
