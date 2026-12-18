@@ -270,3 +270,55 @@ aws ssm start-session --target i-0123456789abcdef0
 - **Azure Bastion:** a managed service for browser-based RDP and SSH with no public IP on the VM.
 - **Just-in-time access:** opening a management port for a named address for a short, approved period.
 - **Session Manager:** the AWS Systems Manager feature for shell access without inbound ports.
+
+
+## Lesson 6: Azure Firewall Policy and rule collections
+
+Lesson 5 introduced Azure Firewall and its rule types. In practice you rarely write rules on the firewall itself. You write them in a **Firewall Policy**, a separate resource that holds the rules and is then attached to one or more firewalls.
+
+### Key ideas
+- A **Firewall Policy** is the recommended way to manage Azure Firewall rules. Because it is its own resource, one policy can be associated with many firewalls, across regions and subscriptions, so the rules stay the same everywhere.
+- Policies can **inherit**. A central security team owns a **parent (base) policy** with rules every firewall must have. Each team's **child policy** inherits those rules and adds its own, but cannot override or remove what the parent set.
+- Inside a policy the rules are organised in three levels. **Rule collection groups** contain **rule collections**, and rule collections contain **rules**.
+- A rule collection has one type: **DNAT**, **Network** or **Application**, and one action: Allow or Deny (DNAT collections translate and allow). All the rules in a collection share its action.
+- Every group and every collection has a **priority** number, from 100 to 65,000. A lower number is processed first.
+- Processing order is: rule collection groups by priority, then within them DNAT collections first, then network collections, then application collections. Within each, by collection priority.
+- The first rule that matches decides, and processing stops. A network rule that matches a connection means application rules are never evaluated for it.
+- Anything that no rule allows is **denied by default**. There is no deny rule to write for the general case.
+- A policy has a tier (Basic, Standard or Premium) that must match the firewall it is attached to. Premium policies add TLS inspection, intrusion detection and prevention (IDPS) and URL filtering.
+- **IP groups** let you name a set of addresses once and use it in many rules. **FQDN tags**, such as the one for Windows Update, stand for a set of Microsoft-maintained destinations.
+- The policy decides what the firewall does, but traffic only reaches the firewall if your route tables send it there (module 32).
+
+### In practice
+- Create a policy and a rule collection group, then add a network rule collection that allows DNS to an internal resolver:
+
+```bash
+az network firewall policy create --resource-group rg-net --name fwp-hub --sku Standard
+
+az network firewall policy rule-collection-group create --resource-group rg-net \
+  --policy-name fwp-hub --name rcg-platform --priority 200
+
+az network firewall policy rule-collection-group collection add-filter-collection \
+  --resource-group rg-net --policy-name fwp-hub --rule-collection-group-name rcg-platform \
+  --name nrc-dns --collection-priority 100 --action Allow --rule-type NetworkRule \
+  --rule-name allow-dns --ip-protocols UDP TCP --source-addresses 10.30.0.0/16 \
+  --destination-addresses 10.0.0.4 --destination-ports 53
+```
+
+- Attach the policy to the firewall in the portal or with the firewall's `--firewall-policy` setting, and turn on diagnostic logs so you can see which rule matched.
+- When a connection is blocked, search the firewall logs for it and read the rule name. If no rule is named, nothing allowed it.
+- Plan priorities with gaps, such as 100, 200 and 300, so you can insert a collection later without renumbering.
+
+### Common mistakes
+- Writing rules on a firewall that uses a policy, or mixing the old classic rules with a policy and not knowing which applies.
+- Expecting an application rule to fire after a network rule already matched.
+- Using consecutive priority numbers, so a later rule has to be squeezed in by renumbering everything.
+- Putting a child team's exception in the parent policy, where it applies to every firewall.
+- Attaching a Premium policy to a Standard firewall, or turning on TLS inspection without distributing the certificate to clients.
+
+### Key terms
+- **Firewall Policy:** a separate resource holding Azure Firewall rules and settings, attached to one or more firewalls.
+- **Rule collection group:** the top-level container of rule collections in a policy, with a priority.
+- **Rule collection:** a set of rules of one type (DNAT, network or application) sharing an action and priority.
+- **Parent policy:** a policy whose rules child policies inherit and cannot override.
+- **IP group:** a named set of addresses reusable across rules.
