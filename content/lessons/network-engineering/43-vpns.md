@@ -203,3 +203,58 @@ If more detail is needed, use `debug crypto isakmp` and `debug crypto ipsec` bri
 - **MTU**: the largest packet a link can carry without fragmenting.
 - **MSS**: the largest TCP data segment a host will send in one packet.
 - **Dead peer detection**: a check that tells a device when the other end has stopped responding.
+
+## Lesson 6: IKEv2 negotiation step by step
+
+IKEv2 (RFC 7296) builds a working tunnel in four messages. Knowing what each message carries tells you which side failed and why, because every failure maps to a specific step.
+
+### Key ideas
+- **The first four messages come in two pairs.** `IKE_SA_INIT` is a request and a response. `IKE_AUTH` is a second request and response. After them, both peers have an IKE SA and the first child SA, which carries the data.
+- **`IKE_SA_INIT` is sent in the clear.** The initiator proposes algorithms (encryption, integrity, pseudo-random function and Diffie-Hellman group), sends its Diffie-Hellman public value and a random number (nonce). The responder picks one proposal, answers with its own value and nonce, and both sides compute shared keys. Everything after this message is encrypted.
+- **`IKE_AUTH` proves identity and sets up the child SA.** Each side sends its identity and an authentication payload, which is a signature or a value built from the pre-shared key. It also carries the child SA proposal and the **traffic selectors**, which say which source and destination addresses the tunnel will protect.
+- **Traffic selectors must overlap.** If the branch offers `10.2.0.0/16` to `10.1.0.0/16` and headquarters only allows `10.1.0.0/24`, the negotiation narrows or fails. Many vendors expect an exact match, so write both sides the same.
+- **Behind NAT, the ports change.** Both sides send NAT detection payloads in `IKE_SA_INIT`. If a NAT device is found, later messages move from UDP port 500 to UDP port 4500.
+- **Later exchanges maintain the tunnel.** `CREATE_CHILD_SA` rekeys an SA or adds another child SA. `INFORMATIONAL` carries liveness checks and deletes SAs. IKEv2 has no separate "phase" names, but many engineers still call the IKE SA phase 1 and the child SA phase 2.
+- **A failed step returns a notification.** The error names the reason, such as `NO_PROPOSAL_CHOSEN`, `INVALID_KE_PAYLOAD`, `AUTHENTICATION_FAILED` or `TS_UNACCEPTABLE`.
+
+### In practice
+A branch router at `198.51.100.2` cannot bring up a tunnel to headquarters at `203.0.113.2`. List the IKE SAs and the negotiated settings:
+
+```text
+show crypto ikev2 sa
+show crypto ikev2 sa detail
+show crypto ikev2 proposal
+```
+
+If no SA appears, the problem is in `IKE_SA_INIT`: check that UDP 500 reaches the peer and that both sides share at least one encryption, integrity and group combination. If an SA appears and then drops, read the error from `IKE_AUTH`. For a short, targeted look at the exchange:
+
+```text
+debug crypto ikev2 error
+debug crypto ikev2 internal
+```
+
+Match what you see to the step:
+
+| What you see | Failed step | Look at |
+|---|---|---|
+| No response at all | Before `IKE_SA_INIT` | Routing, firewall, ACL on UDP 500 and 4500 |
+| `NO_PROPOSAL_CHOSEN` | `IKE_SA_INIT` or the child SA in `IKE_AUTH` | Algorithms and groups on both sides |
+| `INVALID_KE_PAYLOAD` | `IKE_SA_INIT` | The Diffie-Hellman group, so both sides use the same one |
+| `AUTHENTICATION_FAILED` | `IKE_AUTH` | Pre-shared key, certificate and identity values |
+| `TS_UNACCEPTABLE` | `IKE_AUTH` | Traffic selectors, which should mirror each other |
+
+Turn debugging off with `undebug all` as soon as you have what you need.
+
+### Common mistakes
+- Treating "IKE is up" as "the tunnel works". The child SA and traffic selectors are separate checks.
+- Writing traffic selectors that do not mirror each other at both ends.
+- Opening UDP 500 on a firewall but not UDP 4500.
+- Fixing authentication when the real failure is a proposal mismatch in `IKE_SA_INIT`.
+- Reading only the initiator's log. The responder often logs the clearest reason.
+
+### Key terms
+- **`IKE_SA_INIT`**: the first exchange, which agrees on algorithms and creates shared keys.
+- **`IKE_AUTH`**: the second exchange, which proves identity and creates the first child SA.
+- **Nonce**: a random value each side sends so keys are fresh.
+- **Traffic selector**: the source and destination addresses a child SA protects.
+- **`CREATE_CHILD_SA`**: the exchange that rekeys an SA or adds a child SA.
