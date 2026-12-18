@@ -70,6 +70,8 @@ Next: check AP in room 2 for channel and utilization (lesson 4)
 
 Roaming is what a client does when it moves from one AP to another within the same network. When it fails, the symptom is a call that drops or freezes as someone walks, which is why this module's project is about it.
 
+{{visual:wifi-roaming-80211r}}
+
 ### Key ideas
 - **The client decides when to roam, not the network.** The AP and controller can help, but the device chooses to leave an AP and which one to join. Different devices and drivers use different thresholds, so one model of phone roams well and another does not on the same network.
 - **Sticky clients** hold on to a distant AP with a weak signal long after a much better AP is available. The usual cause is a client that only roams when the signal is very low, combined with APs set to high power so the old one still sounds fine to the client.
