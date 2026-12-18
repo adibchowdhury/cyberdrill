@@ -124,6 +124,10 @@ In the diagram, a clean backup is restored into an isolated network in priority 
 
 {{visual:restore-priority-order}}
 
+The second diagram shows why the immutable copy matters: the attack reaches the shares but not the locked copy, and the data comes back to a clean server after a hash check.
+
+{{visual:ransomware-spread-restore}}
+
 ### Key ideas
 - Before restoring, make sure the attacker no longer has access. Restoring into an environment where they still hold credentials just gets you encrypted again. Eradication steps from module 67 come first: reset credentials, remove persistence, and close the entry point.
 - Check the backups first. Many attackers target backups. A good backup is **offline, offsite or immutable** (it cannot be changed or deleted for a set period). The 3-2-1 rule from module 65 gives three copies, on two kinds of media, with one offsite.
