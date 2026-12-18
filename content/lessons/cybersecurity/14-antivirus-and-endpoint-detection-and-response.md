@@ -44,6 +44,10 @@ Get-MpThreatDetection | Select-Object ThreatID, ProcessName, InitialDetectionTim
 
 Antivirus asks "is this file bad?". EDR asks "what happened on this machine, and can I stop it?". It records activity continuously and gives analysts tools to investigate and respond.
 
+In the diagram, the agent on the laptop streams telemetry to the EDR cloud; when the analyst isolates the host, other traffic is blocked but the telemetry keeps flowing.
+
+{{visual:edr-isolate-host}}
+
 ### Key ideas
 - An **agent** (or sensor) on each endpoint records **telemetry**: process starts and their parent, command lines, network connections, file and registry changes, logons and loaded modules.
 - Telemetry goes to a central console, so an analyst can search across every machine at once, including for events that happened days earlier.
@@ -122,6 +126,10 @@ Next: isolate host, preserve evidence, notify incident lead
 ## Lesson 4: Isolating a host and collecting evidence
 
 When an alert is real, contain the damage first, then preserve what you need to understand it. Follow your organisation's incident response plan and escalate to the incident lead.
+
+The diagram shows what isolation does: the host loses its normal network paths but stays connected to the EDR service for investigation.
+
+{{visual:edr-isolate-host}}
 
 ### Key ideas
 - **Containment** stops spread. **Isolation** in an EDR console blocks the host's network traffic except to the EDR service, so you can still investigate it and the attacker cannot reach out or move sideways.
