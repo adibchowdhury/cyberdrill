@@ -1,8 +1,6 @@
-# [lesson-writer] finished
-started: 2026-12-17T23:03:54Z
-updated: 2026-12-17T23:07:14Z
-finished: 2026-12-17T23:07:14Z
-task: Wrote Windows module 58: Compliance Management
+# [lesson-writer] working
+started: 2026-12-18T00:04:14Z
+updated: 2026-12-18T00:04:14Z
+task: Writing Windows module 59: Microsoft Azure Fundamentals
 
-- 2026-12-17T23:07:14Z Picked planned module: "Windows module 58: Compliance Management" (no ideas, no feedback)
-- 2026-12-17T23:07:14Z Lint, test:sim, test:diagrams and build passed; opened PR #589
+- 2026-12-18T00:04:14Z Started the run; no ideas, no CHANGES NEEDED on a current head
