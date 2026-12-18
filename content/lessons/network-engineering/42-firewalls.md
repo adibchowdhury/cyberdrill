@@ -281,3 +281,100 @@ Record what you removed and why, so a missing rule can be restored quickly.
 - **Rule review**: a regular check that every rule is still needed and correctly written.
 - **Rollback**: returning to the last known good configuration.
 - **Change control**: the process of requesting, approving, making and recording a change.
+
+## Lesson 7: Firewall high availability
+
+A single firewall is a single point of failure: if it loses power or crashes, every network behind it is cut off. Firewall high availability (HA) pairs two firewalls so that one can take over when the other fails, ideally without users noticing.
+
+### Key ideas
+- **Active/standby.** One firewall passes traffic. The other waits, ready to take over. This is the simplest design and the easiest to troubleshoot.
+- **Active/active.** Both firewalls pass traffic, usually for different networks or contexts. It uses both devices, but each one must be able to carry the whole load if its partner fails, and the design is harder to reason about.
+- **Dedicated HA link.** The pair exchanges heartbeats ("I am alive") over a direct cable or a dedicated link, so a problem on a busy data network is not mistaken for a dead partner.
+- **State synchronization.** The active unit copies its session table to the standby. After a failover the standby already knows about existing connections, so established sessions such as downloads or SSH logins can carry on instead of being dropped and rebuilt.
+- **Configuration synchronization.** Most platforms copy configuration changes from one unit to the other so the pair does not drift apart. Always make changes on the unit the platform tells you to.
+- **Shared addresses.** Neighbouring devices point at a virtual IP address (and often a virtual MAC address) that moves to whichever unit is active, so hosts and routers do not need to change anything when a failover happens.
+- **Failover triggers.** A failover can start because the partner stops answering heartbeats, a monitored interface goes down, or a monitored path (for example, the next hop toward the internet) stops responding.
+- **Split brain.** If the pair loses its HA link while both units are healthy, each may decide the other is dead and both may go active. Two units claiming the same addresses cause duplicate IPs and broken traffic. Using more than one HA link and monitoring data interfaces as well as the HA link reduces the risk.
+- **Preempt or not.** Preemption lets the preferred unit take the active role back once it recovers. This can cause a second, unnecessary interruption, so many teams turn it off and fail back during a maintenance window.
+
+### In practice
+On a Cisco ASA, the current HA state is shown with:
+
+```text
+show failover
+```
+
+The output tells you which unit is active, whether the standby is ready, which interfaces are monitored and when the last failover happened. Other vendors have an equivalent command, such as `show high-availability state` on Palo Alto firewalls.
+
+A sensible HA routine looks like this:
+
+1. Confirm both units run the same software version and have the same licences.
+2. Check that the standby is healthy and its state is synchronized.
+3. In a maintenance window, trigger a manual failover and check that users, VPNs and key applications still work.
+4. Check the logs to see why and when any unplanned failover happened.
+5. Fail back, or leave the roles as they are, according to your design.
+
+Test failover before you need it. A pair that has never failed over in a test often fails over badly in a real outage.
+
+### Common mistakes
+- Buying a second firewall but never testing a failover.
+- Upgrading one unit and leaving the other on a different software version for weeks.
+- Using only one HA link, so a single cable fault can cause split brain.
+- Not monitoring the interfaces that matter, so the active unit loses its internet link and stays active.
+- Making configuration changes on the standby unit and having them overwritten at the next sync.
+- Assuming HA protects against a bad rule: both units share the same configuration, so a mistake is copied to both.
+
+### Key terms
+- **High availability (HA)**: running redundant devices so service continues when one fails.
+- **Failover**: the standby unit taking over the active role.
+- **Heartbeat**: a regular message that tells the partner a unit is alive.
+- **State synchronization**: copying the session table to the standby so existing connections survive a failover.
+- **Split brain**: both units believing they are active at the same time.
+
+## Lesson 8: App-ID, user-ID and TLS decryption
+
+Lesson 5 introduced next-generation firewall features. This lesson looks at three of them in more detail: recognizing applications, tying traffic to people, and looking inside encrypted traffic. The names "App-ID" and "User-ID" come from Palo Alto Networks; other vendors offer the same ideas under different names, such as application control and identity-based policy.
+
+### Key ideas
+- **Application identification.** Most traffic now uses ports 80 and 443, so a port number says little about what is really running. The firewall looks at protocol behaviour, signatures and, where it can see them, the contents of the traffic to name the application, for example a file-sharing service or a video call, and applies a rule to that name.
+- **Identity-based rules.** User identification maps an IP address to a person or group by reading information from a source such as Active Directory login events, a RADIUS or 802.1X session, a VPN login or a captive portal. A rule can then say "the Finance group may use this application" instead of "10.1.20.0/24 may use it".
+- **Why identity matters.** Addresses change as people move between desks, Wi-Fi and VPN. Logs that show a username are far easier to investigate than logs that show only an address.
+- **Why decrypt.** Most web traffic is encrypted with TLS. Without decryption, the firewall sees only the destination and a little metadata, so IPS, malware scanning and detailed application control are limited.
+- **Outbound decryption (forward proxy).** The firewall presents the client with a certificate it signs itself, while opening its own TLS session to the real server. Client devices must trust the firewall's signing certificate, usually by deploying it through a management tool such as group policy.
+- **Inbound decryption.** For traffic going to your own servers, the firewall can be given the server's private key or act as a proxy for the server, so it can inspect traffic from the internet. Protect that key carefully.
+- **Decide what not to decrypt.** Do not decrypt categories such as banking, health care and other private services unless your policy and local law allow it. Applications that use certificate pinning will fail when decrypted, so they need an exception.
+- **Cost and limits.** Decryption uses firewall processing power. Check the vendor's published decryption throughput, and be aware that newer protocol versions and features can limit what a firewall can inspect.
+- **Tell users.** Inspecting staff traffic has privacy and legal consequences. Decryption should be covered by a written policy, approved by the right people.
+
+### In practice
+A typical rollout:
+
+1. Turn on application identification in monitoring mode and read the logs to see what really crosses the firewall.
+2. Connect the firewall to your identity source and confirm that usernames appear in the traffic logs.
+3. Write rules in terms of applications and groups, and replace broad "allow any" rules one at a time.
+4. Deploy the firewall's decryption certificate to managed devices.
+5. Start decrypting a small, low-risk group of traffic, add exceptions for pinned applications and sensitive categories, and widen the scope as problems are fixed.
+
+A fictional example of an identity rule, written in plain language:
+
+```text
+Allow   group "Finance"   to   application "accounting-saas"   in zone OUTSIDE
+Deny    any user          to   application "peer-to-peer"      in zone OUTSIDE
+```
+
+The exact syntax differs from vendor to vendor, so use your platform's documentation for the real commands.
+
+### Common mistakes
+- Trusting an application name blindly and not reviewing the logs for traffic labelled "unknown".
+- Writing identity rules without checking that the user mapping is current, so rules fail for people who just logged in.
+- Turning on decryption for everyone at once and breaking applications.
+- Forgetting to deploy the firewall certificate to every device, so users see certificate warnings.
+- Decrypting sensitive categories without approval.
+- Never updating the application and threat signatures.
+
+### Key terms
+- **Application identification**: naming an application from its traffic behaviour, not its port.
+- **User identification**: linking an IP address to a user or group.
+- **TLS decryption**: opening encrypted traffic for inspection and re-encrypting it.
+- **Forward proxy**: decryption of outbound client traffic using a certificate the firewall signs.
+- **Certificate pinning**: an application accepting only a specific certificate, which breaks inspection.
