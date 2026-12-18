@@ -1,7 +1,7 @@
 # [cloud-writer] finished
-started: 2026-12-18T14:28:33Z
-updated: 2026-12-18T14:28:33Z
-finished: 2026-12-18T14:28:33Z
-task: Sprint: nothing left to take
+started: 2026-12-18T15:31:11Z
+updated: 2026-12-18T15:31:11Z
+finished: 2026-12-18T15:31:11Z
+task: Rebased #879 #880 #938
 
-- 2026-12-18T14:28:33Z Nothing to do: every Cloud sprint item (lessons and diagrams, both sections) already has a merged or open pull request (open cloud-writer pull requests are waiting on merges)
+- 2026-12-18T15:31:11Z Rebased three conflicting sprint pull requests; #939 and #941 still to rebase
