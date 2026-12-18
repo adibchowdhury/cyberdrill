@@ -204,3 +204,44 @@ Software and inventory tell you what is there. **Compliance settings** check tha
 - **Compliance evaluation**: the client's check against a baseline.
 - **Remediation**: automatically setting the value back to the required one.
 - **Non-compliant**: a device that failed at least one rule.
+
+## Lesson 6: Co-management with Intune
+
+Many organisations now manage the same Windows devices with both Configuration Manager and Microsoft Intune. **Co-management** is the supported way to do that: both tools manage one device, and you choose which tool is in charge of each kind of task.
+
+### Key ideas
+- A co-managed device has the **Configuration Manager client** and is also **enrolled in Intune**. It must be joined to Microsoft Entra ID, either hybrid joined (domain joined and registered with Entra ID) or Entra joined, depending on how it was set up.
+- Co-management is switched on in the Configuration Manager console, using the cloud attach settings. Intune licences are needed for the users or devices that are enrolled.
+- Work is split into **workloads**, such as compliance policies, resource access policies, device configuration, endpoint protection, Windows Update policies, Office Click-to-Run apps and client apps. For each workload you choose who is in charge: **Configuration Manager**, **Pilot Intune** or **Intune**.
+- **Pilot Intune** moves a workload to Intune for a pilot collection only. It lets you test with a few devices before moving everything.
+- A workload is owned by one tool at a time. Moving it does not delete the old tool's work, but the device follows the new owner's policy from then on.
+- **Tenant attach** is different. It uploads your Configuration Manager devices to the Intune admin center so you can see them there and run some actions remotely, without enrolling them in Intune.
+- Co-management is a path, not a deadline. Many teams stay co-managed for a long time, moving one workload at a time.
+- Devices away from the office need a way to reach Configuration Manager over the internet, such as a cloud management gateway or an internet-based setup, or they can only be managed by Intune.
+
+### In practice
+- Plan before you click. Write down, per workload, who owns it today and who should own it after. A common first move is **compliance policies**, then **Windows Update policies**, because they are easy to test and easy to move back.
+- In the console, open **Administration**, **Cloud Services**, **Co-management** and run the configuration wizard. Pick the **Pilot** collection first, such as `Pilot Intune Devices`, and leave every workload on Configuration Manager.
+- Move one workload slider to **Pilot Intune**, wait for the pilot devices to take the new policy, and check them in both consoles.
+- On a pilot device, confirm that it reports both management tools:
+
+```powershell
+dsregcmd /status | Select-String "AzureAdJoined|DomainJoined"
+Get-Service CcmExec
+```
+
+- After a clean pilot, move the slider to **Intune** for everyone, and record the date and the reason in your change log.
+
+### Common mistakes
+- Moving every workload to Intune on day one instead of one workload at a time with a pilot.
+- Leaving both tools with overlapping policies for the same setting, so the device gets conflicting results.
+- Forgetting that a laptop off the corporate network cannot reach an on-premises Configuration Manager site, so apps and updates stall.
+- Treating tenant attach and co-management as the same thing.
+- Not telling the help desk which tool now owns which workload, so they troubleshoot in the wrong console.
+
+### Key terms
+- **Co-management**: managing one Windows device with both Configuration Manager and Intune.
+- **Workload**: a group of management tasks, such as compliance policies, whose owner you can switch.
+- **Pilot Intune**: a setting that gives a workload to Intune for a pilot collection only.
+- **Tenant attach**: uploading Configuration Manager devices to the Intune admin center to see and act on them there.
+- **Hybrid joined**: joined to the on-premises domain and also registered with Microsoft Entra ID.
