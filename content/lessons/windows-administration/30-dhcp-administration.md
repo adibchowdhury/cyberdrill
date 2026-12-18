@@ -171,6 +171,8 @@ A lease gives a client more than an address. **Options** carry the rest of the s
 
 If the only DHCP server is down, no new device gets an address and existing clients lose theirs when their leases end. **DHCP failover** lets two Windows Server DHCP servers share a scope, so the service keeps running when one of them fails.
 
+{{visual:dhcp-failover-partner}}
+
 ### Key ideas
 - Failover (Windows Server 2012 and later) links two servers as **partners**. They replicate scope settings and lease information, so either can answer.
 - **Load-balance mode** (active-active): both servers answer clients, normally splitting the work 50/50. If one goes down, the other takes over all of it.
