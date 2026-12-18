@@ -195,3 +195,53 @@ Actions:     Enable audit policy on the 40 servers; new rule R-218 (new task by
 - **Negative result**: a hunt outcome in which nothing was found, recorded with its coverage.
 - **Allow-list**: known-good values excluded from a rule to cut false positives.
 - **Detection**: a rule or saved search that raises an alert when the behaviour appears.
+
+## Lesson 6: Stack counting and long-tail analysis
+
+Some hunts have no single indicator to search for. Instead you ask a different question: of everything this field contains across the estate, what is rare? **Stack counting**, also called frequency analysis or least-frequency-of-occurrence, answers that by counting how often each value appears and reading the bottom of the list.
+
+### Key ideas
+- **Count, sort, read the tail.** Group events by one field, such as process name, command line, service name, scheduled task path or parent-child process pair. Sort by count. Software that runs on every machine sits at the top. The **long tail** holds values seen on one or two hosts, and that is where unusual activity often shows up.
+- **Rare is not malicious.** Rare means different. A developer's build tool, a newly installed driver and a one-off admin script all land in the tail. The count tells you where to look, not what you found.
+- **Choose the field with the hypothesis.** For a hunt on scheduled task abuse, count task actions by the program they run, or by the folder it runs from. For a hunt on persistence, count autorun entries or new services. A good field has a limited number of normal values.
+- **Count hosts, not events.** One noisy machine can generate thousands of events for a single value. Count the number of *distinct hosts* per value, so a value on 1 host of 500 stands out and a loud common one does not.
+- **Stack on more than one field.** Counting the parent and child process together (for example `winword.exe` with `powershell.exe`) is more precise than counting either alone. Adding the user, the path or the signature status helps separate the harmless from the odd.
+- **Baseline and time matter.** Compare today's tail with last month's. A value that has always been rare on one server is probably its role. A value that is new this week on many hosts may be a software rollout, or a spreading intrusion.
+- **Attackers hide in the head too.** A malicious file named like a common one (such as `svchost.exe` run from a user folder) will not be rare by name. Stack on the full path, the signer or the hash as well as the name.
+
+### In practice
+- A KQL example for endpoint process events (the table and column names depend on your product, here Microsoft Defender's `DeviceProcessEvents`). It counts how many hosts ran each scheduled-task command in the last 30 days and lists the rarest:
+
+```kusto
+DeviceProcessEvents
+| where Timestamp > ago(30d)
+| where FileName =~ "schtasks.exe"
+| where ProcessCommandLine has "/create"
+| summarize Hosts = dcount(DeviceName), Runs = count() by ProcessCommandLine
+| where Hosts <= 2
+| order by Hosts asc, Runs desc
+```
+
+- The same idea in SPL, counting distinct hosts per parent and child pair:
+
+```text
+index=endpoint EventCode=1
+| stats dc(host) as hosts count by ParentImage Image
+| where hosts <= 2
+| sort hosts
+```
+
+- Work through the tail one value at a time: who ran it, from where, on which host, what happened before and after, and is it signed? Record each as expected, explained or needs escalation, as lesson 5 describes.
+- Turn confirmed benign tail values into an allow list so the next hunt starts with a shorter list, and turn a confirmed malicious pattern into a detection rule.
+
+### Common mistakes
+- Treating every rare value as an incident, which wastes time and teaches the team to distrust hunts.
+- Counting events rather than distinct hosts, so one chatty machine hides everything else.
+- Stacking on a field with millions of unique values, such as a full command line with timestamps in it, so every row is rare. Normalise or choose another field.
+- Ignoring the common values. Attackers who copy a popular name can hide at the top of the list.
+
+### Key terms
+- **Stack counting**: grouping events by a field and counting them to see what is common and what is rare.
+- **Long tail**: the many values that appear only a few times in a count.
+- **Least frequency of occurrence**: reviewing the rarest values first.
+- **Distinct count**: the number of different hosts or accounts that show a value.
