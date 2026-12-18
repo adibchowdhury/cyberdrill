@@ -57,6 +57,8 @@ SW1(config-if)# no shutdown
 
 A rogue DHCP server can hand out a wrong default gateway or DNS server and quietly redirect every client's traffic. DHCP snooping stops this by deciding which ports may send server replies.
 
+{{visual:switch-snooping-dai}}
+
 ### Key ideas
 - DHCP snooping classifies ports as **trusted** or **untrusted**. DHCP server messages (Offer, ACK, NAK) are allowed only from **trusted** ports, such as the uplink toward the real DHCP server. Server messages arriving on an untrusted port are dropped.
 - Access ports are untrusted by default once snooping is on. Uplinks and the port to the legitimate DHCP server must be set to trusted.
