@@ -258,3 +258,53 @@ A pipeline might run, on every pull request:
 - **Validation**: automatic checks that the network matches what is intended.
 - **CI/CD pipeline**: automation that tests and deploys changes when they are proposed.
 - **Intended state**: how the network should be, as recorded in the repository.
+
+## Lesson 6: YANG models and RESTCONF calls
+
+Lesson 2 introduced YANG and RESTCONF. This lesson reads a small model and shows how its structure turns into the URL and body of a RESTCONF call, so you can write requests instead of copying them.
+
+### Key ideas
+- **A YANG model is a tree.** A `container` groups related data, a `list` holds many entries identified by a `key`, and a `leaf` holds one value with a type, such as a string or a boolean (RFC 7950).
+- **Configuration and state are different.** Data marked `config true` can be changed. Data marked `config false` is read-only status, such as counters or the operational state of an interface.
+- **The model decides the URL.** A RESTCONF path is built from module and node names. `ietf-interfaces:interfaces/interface=GigabitEthernet1` means the `interface` list entry whose key is `GigabitEthernet1` in the `ietf-interfaces` module (RFC 8040).
+- **Methods keep their meaning.** `GET` reads. `PUT` replaces the target resource. `PATCH` merges the supplied data into it. `POST` creates a child resource. `DELETE` removes it.
+- **Content types matter.** RESTCONF uses `application/yang-data+json` or `application/yang-data+xml`, not plain `application/json`.
+- **Replace and merge are not the same.** A `PUT` of an interface with fewer fields can remove settings you left out. Use `PATCH` when you mean to change only some fields.
+- **Reply codes are specific.** `200` and `204` mean success, `201` means a resource was created, `400` means the request is malformed, `401` means authentication failed, `404` means the path does not exist and `409` means the request conflicts with current state.
+
+### In practice
+A trimmed view of the `ietf-interfaces` model, showing the shape and not every node:
+
+```text
+module: ietf-interfaces
+  +--rw interfaces
+     +--rw interface* [name]
+        +--rw name         string
+        +--rw description? string
+        +--rw type         identityref
+        +--rw enabled?     boolean
+```
+
+`rw` means writable, `*` marks a list, the name in brackets is the key, and `?` marks an optional leaf. Use a `PATCH` to change only the description (the address is a documentation address, and credentials come from variables):
+
+```bash
+curl -s -X PATCH -u "$USER:$PASS" \
+     -H "Content-Type: application/yang-data+json" \
+     -d '{"ietf-interfaces:interface": {"name": "GigabitEthernet1", "description": "Uplink to CORE-1"}}' \
+     https://192.0.2.10/restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet1
+```
+
+A `204 No Content` reply means the change was accepted. Read the interface back with a `GET` and compare it with what you intended. Platforms differ in which models and which nodes they support, so confirm in your vendor's documentation.
+
+### Common mistakes
+- Using `PUT` when `PATCH` was meant, and removing settings by leaving them out.
+- Sending the body without the module prefix, such as `interface` instead of `ietf-interfaces:interface`.
+- Forgetting the list key in the URL, so the request does not name one entry.
+- Trying to write a `config false` node.
+- Using `application/json` as the content type and getting a `415` error.
+
+### Key terms
+- **Container**: a YANG node that groups other nodes.
+- **List**: a YANG node holding many entries, each identified by a key.
+- **Leaf**: a YANG node that holds a single value.
+- **Merge**: adding or changing only the fields you send, which is what `PATCH` does.
