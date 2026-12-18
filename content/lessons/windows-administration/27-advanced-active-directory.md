@@ -252,3 +252,49 @@ w32tm /query /status
 - **SRV record**: the DNS record clients use to find a DC.
 - **SYSVOL / NETLOGON**: the shares that carry policy files and logon scripts.
 - **Time skew**: the difference between two clocks.
+
+## Lesson 6: Read-only domain controllers
+
+A small branch office often has a poor link to head office and no secure room for a server. A **read-only domain controller (RODC)** gives that office local sign-in and directory lookups while limiting the damage if the server is stolen or compromised.
+
+### Key ideas
+- An RODC holds a read-only copy of the Active Directory database. Changes cannot be made on it. Writable domain controllers send changes to it, and it never sends changes back.
+- By default, an RODC does **not store user or computer passwords**. When someone signs in, the RODC asks a writable domain controller to authenticate them, and only caches the password if policy allows.
+- The **Password Replication Policy (PRP)** decides which accounts may be cached on a given RODC. Two groups control it: **Allowed RODC Password Replication Group** (empty by default) and **Denied RODC Password Replication Group**, which holds privileged accounts and groups such as Domain Admins.
+- Each RODC has its own `krbtgt_<number>` account, so tickets issued by one RODC are not valid everywhere.
+- **Administrator role separation** lets you give a branch technician local admin rights on the RODC without making them a domain admin.
+- RODCs host a read-only copy of DNS, and a **filtered attribute set** can keep sensitive attributes off the RODC entirely.
+- If the link to a writable domain controller is down, users whose passwords are **not cached** cannot sign in at that site. Users with cached passwords can.
+
+### In practice
+- Stage an RODC from a writable DC, naming who administers it and which accounts may be cached:
+  ```powershell
+  Add-ADDSReadOnlyDomainControllerAccount -DomainControllerAccountName 'BRANCH-RODC1' `
+    -DomainName 'contoso.com' -SiteName 'Branch-Leeds' `
+    -DelegatedAdministratorAccountName 'CONTOSO\Branch-Admins' `
+    -AllowPasswordReplicationAccountName 'CONTOSO\Leeds-Users'
+  ```
+  The branch server is then promoted and attaches to that prepared account.
+- Review the policy for an RODC:
+  ```powershell
+  Get-ADDomainControllerPasswordReplicationPolicy -Identity 'BRANCH-RODC1' -Allowed
+  Get-ADDomainControllerPasswordReplicationPolicy -Identity 'BRANCH-RODC1' -Denied
+  ```
+- See which accounts have actually been cached, and which have signed in through it:
+  ```powershell
+  Get-ADDomainControllerPasswordReplicationPolicyUsage -Identity 'BRANCH-RODC1' -RevealedAccounts
+  Get-ADDomainControllerPasswordReplicationPolicyUsage -Identity 'BRANCH-RODC1' -AuthenticatedAccounts
+  ```
+- If an RODC is lost or stolen, delete its computer account in **Active Directory Users and Computers** and choose to **reset the passwords** of every account it had cached.
+
+### Common mistakes
+- Adding the whole domain to the Allowed group, which turns the RODC into a full copy of every password.
+- Forgetting that users not cached cannot sign in during a WAN outage.
+- Placing an RODC where a writable domain controller is already reachable and fast, gaining nothing.
+- Assuming an RODC cannot run other roles safely. Keep it limited to what the branch needs.
+
+### Key terms
+- **RODC**: a domain controller with a read-only copy of Active Directory.
+- **Password Replication Policy (PRP)**: the rules for which passwords an RODC may cache.
+- **Administrator role separation**: delegating local admin on an RODC without domain admin rights.
+- **Filtered attribute set**: attributes that are never replicated to RODCs.
