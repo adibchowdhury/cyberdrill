@@ -240,3 +240,62 @@ Set-DfsnRoot -Path "\\harborline.local\Departments" -EnableAccessBasedEnumeratio
 - **Access-based enumeration (ABE)**: hiding items a user cannot read from folder listings.
 - **FolderEnumerationMode**: the share setting that is `AccessBased` when ABE is on, `Unrestricted` when off.
 - **Enumeration**: listing the contents of a folder or share.
+
+## Lesson 6: Migrating shares with Storage Migration Service
+
+Old file servers eventually have to go. Copying shares by hand with Robocopy works, but the share settings, the permissions, the server name and the users' mapped drives all have to be fixed by hand afterwards. **Storage Migration Service** (SMS) is the built-in tool that moves a file server's data and identity to a newer server, so users keep opening the same `\\server\share` path after the move.
+
+### Key ideas
+- SMS works in three stages: **inventory** the source server, **transfer** the data to the destination, and **cut over** so the destination takes the source's identity.
+- It runs from an **orchestrator**, a Windows Server that runs the Storage Migration Service role. The orchestrator is usually managed from **Windows Admin Center**, which has a Storage Migration Service tool for creating and watching jobs.
+- Inventory reads the source's shares, their settings, the local users and groups, the network configuration and the files, so you can see what will move before anything is copied.
+- Transfer copies the files with their NTFS permissions, and recreates the SMB shares with their settings on the destination. It can be run more than once: later runs copy only what changed.
+- Cutover makes the destination take the **name and IP address** of the source. The source is renamed and given a different address, so it stops answering to the old name. Users, scripts, DFS targets and mapped drives need no change.
+- Plan the cutover for a quiet time. Run a transfer first, then a final transfer just before cutover so little data is left to copy while users are locked out of changes.
+- Both servers must be reachable from the orchestrator with an account that is an administrator on each. Windows Firewall on the source and destination must allow the SMS rules: file and printer sharing (SMB), the Netlogon service and Windows Management Instrumentation (WMI).
+- Check Microsoft Learn for the current list of supported source operating systems and for the supported destinations before you plan a migration. Linux Samba servers and some NAS devices can be sources, with fewer features than a Windows source.
+- A destination can be a physical server, a virtual machine, or a failover cluster. Keep the destination large enough for the data plus growth, and disk space on the destination is the first thing to check when a job fails.
+
+### In practice
+- Install the role on the orchestrator and the proxy feature on a Windows Server destination (the proxy speeds up transfers):
+
+```powershell
+Install-WindowsFeature -Name SMS -IncludeManagementTools
+Install-WindowsFeature -Name SMS-Proxy
+```
+
+- Allow the firewall rules the service needs on the source and destination, for example File and Printer Sharing:
+
+```powershell
+Enable-NetFirewallRule -DisplayGroup "File and Printer Sharing"
+```
+
+- In Windows Admin Center, connect to the orchestrator, open **Storage Migration Service**, and create a job:
+  1. Add the source server and sign in with an administrator account.
+  2. Run **Scan** (inventory) and review the shares and settings it found.
+  3. Add the destination server and map each source volume to a destination volume.
+  4. Run **Validate** to check the firewall, credentials and space, then **Start transfer**.
+  5. Review the transfer report: file counts, errors and anything skipped.
+  6. Run the transfer again to catch changes, then run the **cutover** and choose what the destination gets: name, IP address and domain membership.
+- After the cutover, check the result from a client:
+
+```powershell
+Get-SmbShare -CimSession HQ-FS02
+Test-Path \\hq-fs01\Finance
+```
+
+- Keep the old server powered on but isolated for a few weeks in case a file was missed, then retire it according to your change process.
+
+### Common mistakes
+- Skipping the validation step and finding out halfway through a transfer that the firewall blocks the connection or the destination is too small.
+- Cutting over without a final transfer, so changes made during the day are left on the old server.
+- Forgetting applications that point at the server's IP address in a config file rather than its name. Check these before cutover.
+- Assuming SMS migrates everything. Applications, scheduled tasks and services on the old server stay behind and have to be rebuilt.
+- Testing only as an administrator. Sign in as an ordinary user and confirm the shares and permissions behave the same.
+
+### Key terms
+- **Storage Migration Service (SMS)**: the Windows Server feature that inventories, copies and cuts over file servers.
+- **Orchestrator**: the server that runs the SMS service and coordinates a job.
+- **Inventory**: the first stage, which reads shares, settings and files on the source.
+- **Cutover**: the final stage, which moves the source's name and IP address to the destination.
+- **Proxy**: the SMS component on a destination server that handles the data transfer.
