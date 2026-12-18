@@ -1376,7 +1376,7 @@
             "slug": "investigate-failed-logins-and-control-log-growth",
             "title": "Investigate Failed Logins and Control Log Growth",
             "scenario": "Security wants failed logins reviewed and /var is filling.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

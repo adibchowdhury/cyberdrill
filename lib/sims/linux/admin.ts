@@ -1,12 +1,12 @@
 /**
  * Privilege commands the Linux "sudo and privilege management" module teaches: sudo (with the sudoers policy),
- * su, visudo, and the slice of journalctl the delegation project needs. systemctl lives in systemd.ts.
+ * su and visudo. systemctl lives in systemd.ts and journalctl in logs.ts.
  */
-import { groupsOf, readDb } from "./accounts";
+import { readDb } from "./accounts";
 import { fail, findProgram, ok, parse } from "./commands";
 import type { Ctx, Result } from "./commands";
-import { CLOCK, lookup, resolve } from "./fs";
-import { AUTH_LOG, SUDOERS, checkText, decide, listing, logAuth, logSudo, parseSudoers, rulesFor } from "./sudoers";
+import { lookup, resolve } from "./fs";
+import { SUDOERS, checkText, decide, listing, logAuth, logSudo, parseSudoers, rulesFor } from "./sudoers";
 import type { MachineState } from "./types";
 
 const SUDO_USAGE = "usage: sudo -h | -K | -k | -V\nusage: sudo -v [-ABkNnS] [-g group] [-h host] [-p prompt] [-u user]\nusage: sudo -l [-ABkNnS] [-g group] [-h host] [-p prompt] [-U user] [-u user] [command [arg ...]]\nusage: sudo [-ABbEHnPS] [-C num] [-D directory] [-g group] [-h host] [-p prompt] [-R directory] [-T timeout] [-u user] [VAR=value] [-i | -s] [<command>]\nusage: sudo -e [-ABkNnS] [-C num] [-D directory] [-g group] [-h host] [-p prompt] [-R directory] [-T timeout] [-u user] file ...\n";
@@ -132,7 +132,7 @@ export function runSudo(ctx: Ctx, args: string[]): Result {
       const before = state.user;
       state.user = target;
       try {
-        return ctx.runChild(state, words.join(" "));
+        return ctx.runChild(state, words.join(" "), ctx.stdin);
       } finally {
         state.user = before;
         closed();
@@ -153,7 +153,7 @@ export function runSudo(ctx: Ctx, args: string[]): Result {
   // sudoers sets umask 0022 by default and keeps the stricter of that and the caller's umask.
   state.umask = (umask ?? 0o022) | 0o022;
   try {
-    return ctx.runChild(state, [commandWords[0], ...commandWords.slice(1)].map(quote).join(" "));
+    return ctx.runChild(state, [commandWords[0], ...commandWords.slice(1)].map(quote).join(" "), ctx.stdin);
   } finally {
     if ((state.shells?.length ?? 0) > depth && state.shells) {
       // The command opened a shell (for example `sudo su - dana`): exit returns to the caller, not to root.
@@ -246,55 +246,4 @@ export function visudoProblem(path: string, text: string): string | null {
   const [first] = checkText(text, path);
   if (!first) return null;
   return first.message === "syntax error" ? `syntax error near line ${first.line}` : `${first.message}, line ${first.line}`;
-}
-
-// ---- journalctl ---------------------------------------------------------------------------------
-
-const JOURNAL_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const two = (n: number) => String(n).padStart(2, "0");
-const journalStamp = (date: Date) => `${JOURNAL_MONTHS[date.getUTCMonth()]} ${String(date.getUTCDate()).padStart(2, " ")} ${two(date.getUTCHours())}:${two(date.getUTCMinutes())}:${two(date.getUTCSeconds())}`;
-
-const unitName = (name: string) => (name.includes(".") ? name : `${name}.service`);
-
-/** journalctl [-u UNIT] [_COMM=NAME] [--no-pager] [-n N]: reads the entries the simulated services and sudo wrote. */
-export function runJournalctl(ctx: Ctx, args: string[]): Result {
-  const { state } = ctx;
-  let unit = "";
-  let comm = "";
-  let lines = Infinity;
-  let quiet = false;
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i];
-    if (arg === "-u" || arg === "--unit") unit = unitName(args[++i] ?? "");
-    else if (arg.startsWith("--unit=")) unit = unitName(arg.slice(7));
-    else if (arg.startsWith("_COMM=")) comm = arg.slice(6);
-    else if (arg === "-n" || arg === "--lines") lines = Number.parseInt(args[++i] ?? "10", 10);
-    else if (arg === "--since" || arg === "--until" || arg === "-p" || arg === "-S" || arg === "-U") i += 1;
-    else if (arg === "-q" || arg === "--quiet") quiet = true;
-    else if (arg.startsWith("-")) continue;
-    else return fail(`Failed to add match '${arg}': Invalid argument\nFailed to add filters: Invalid argument\n`, 1);
-  }
-  const db = readDb(state);
-  const account = db.passwd.find((u) => u.name === state.user);
-  const allowed = state.user === "root" || (!!account && groupsOf(db, account).some((g) => g.name === "adm" || g.name === "systemd-journal"));
-  if (!allowed) {
-    return { out: `${quiet ? "" : "Hint: You are currently not seeing messages from other users and the system.\n      Users in groups 'adm', 'systemd-journal' can see all messages.\n      Pass -q to turn off this notice.\n"}No journal files were opened due to insufficient permissions.\n`, err: "", code: 1 };
-  }
-  let rows: string[] = [];
-  // systemd keeps a unit's messages without their prefix; lines starting @PID came from the service's own process.
-  if (unit) rows = (state.systemd?.journal[unit] ?? []).map((entry) => (/^@\d+:/.test(entry) ? entry.replace(/^@(\d+):(.*)$/, `${journalStamp(CLOCK)} ${state.hostname} ${unit.replace(/\.service$/, "")}[$1]: $2`) : `${journalStamp(CLOCK)} ${state.hostname} systemd[1]: ${entry}`));
-  if (comm === "sudo" || (!unit && !comm)) {
-    const log = state.nodes[AUTH_LOG];
-    const text = log?.type === "file" ? log.content : "";
-    let pid = 2100;
-    for (const row of text.split("\n").filter(Boolean)) {
-      const match = /^(\S+) (\S+) (\w+): (.*)$/.exec(row);
-      if (!match || (comm && match[3] !== comm)) continue;
-      pid += 3;
-      rows.push(`${journalStamp(new Date(match[1]))} ${match[2]} ${match[3]}[${pid}]: ${match[4]}`);
-    }
-  }
-  if (comm && comm !== "sudo") rows = [];
-  if (!rows.length) return ok("-- No entries --\n");
-  return ok(`${rows.slice(Math.max(0, rows.length - lines)).join("\n")}\n`);
 }

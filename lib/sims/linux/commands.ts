@@ -1,9 +1,10 @@
 import { BOOT, CLOCK, baseName, blockedAt, canRead, canWriteDir, children, inodeOf, linkCount, lookup, hasExtendedAcl, modeString, newEntry, normalize, parentOf, permits, readFile, resolve, size, stickyBlocks } from "./fs";
 import { cp, diff, mv, rmdir } from "./files";
+import { runDu, runJournalctl, runLogger, runLogrotate, runTruncate } from "./logs";
 import { cut, grep, sort, tee, uniq, wc } from "./text";
 import { PROC_COMMANDS, loadAverage, runProcCommand } from "./procs";
 import { runChage, runGetent, runGpasswd, runGroupadd, runGroupdel, runGroups, runId, runPasswd, runUseradd, runUserdel, runUsermod, unreadable } from "./accounts";
-import { leaveShell, runJournalctl, runSu, runSudo, runVisudo } from "./admin";
+import { leaveShell, runSu, runSudo, runVisudo } from "./admin";
 import { openEditor } from "./editor";
 import { runSystemctl, runSystemdAnalyze } from "./systemd";
 import { runApropos, runMan, runWhatis } from "./manual";
@@ -13,7 +14,7 @@ import { idOf, runChgrp, runChmod, runChown, runNamei, runStat, runUmask } from 
 import type { FsNode, MachineState } from "./types";
 
 export type Result = { out: string; err: string; code: number };
-export type Ctx = { state: MachineState; stdin: string | null; /** True when stdout is a pipe or file, not the terminal. */ piped?: boolean; runChild: (state: MachineState, line: string) => Result };
+export type Ctx = { state: MachineState; stdin: string | null; /** True when stdout is a pipe or file, not the terminal. */ piped?: boolean; runChild: (state: MachineState, line: string, stdin?: string | null) => Result };
 
 export const ok = (out = ""): Result => ({ out, err: "", code: 0 });
 export const fail = (err: string, code = 1): Result => ({ out: "", err, code });
@@ -29,9 +30,10 @@ export const PROGRAMS = [
   "sudo", "su", "systemctl", "systemd-analyze", "journalctl", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl", "setfacl",
   "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
   "ps", "top", "pgrep", "pkill", "killall", "kill", "nice", "renice", "sleep", "nohup", "ionice",
+  "logger", "du", "truncate",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate"];
 
 export function findProgram(state: MachineState, name: string) {
   const dirs = (state.vars.PATH?.value ?? "").split(":");
@@ -193,7 +195,7 @@ function lsLine(state: MachineState, path: string, node: FsNode, name: string, o
 
 function ls(state: MachineState, args: string[], piped = false): Result {
   const { flags, operands } = parse(args);
-  const bad = badFlag("ls", flags, ["l", "a", "all", "F", "C", "1", "h", "human-readable", "color", "d", "A", "R", "recursive", "i", "inode", "t", "n", "numeric-uid-gid"]);
+  const bad = badFlag("ls", flags, ["l", "a", "all", "F", "C", "1", "h", "human-readable", "color", "d", "A", "R", "recursive", "i", "inode", "t", "n", "numeric-uid-gid", "S"]);
   if (bad) return bad;
   const numeric = flags.has("n") || flags.has("numeric-uid-gid");
   const long = flags.has("l") || numeric;
@@ -218,6 +220,7 @@ function ls(state: MachineState, args: string[], piped = false): Result {
     if (header) out += `${display}:\n`;
     const names = children(state, dirPath).map((p) => ({ path: p, name: baseName(p) }));
     const shown = names.filter((entry) => all || !entry.name.startsWith("."));
+    if (flags.has("S")) shown.sort((a, b) => size(state.nodes[b.path]) - size(state.nodes[a.path]));
     const opts: LsOptions = { ...baseOpts, aclColumn: shown.some((entry) => hasExtendedAcl(state.nodes[entry.path])) || (dots && (hasExtendedAcl(dirNode) || hasExtendedAcl(state.nodes[parentOf(dirPath)] ?? dirNode))) };
     // Without execute permission on the directory, ls can list the names but cannot read each entry's details.
     const noDetails = long && !permits(state, dirNode, 1);
@@ -413,6 +416,7 @@ export function writeFile(state: MachineState, name: string, text: string, appen
   if (node && node.type === "file") {
     if (!permits(state, node, 2)) return `bash: ${name}: Permission denied\n`;
     node.content = append ? node.content + text : text;
+    if (!append) delete node.bulk;
     node.mtime = CLOCK.toISOString();
     // Hard links are names for one file: every name sees the new data.
     if (node.inode !== undefined) {
@@ -930,12 +934,20 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return runDpkg(state, args);
     case "dpkg-query":
       return runDpkgQuery(state, args);
+    case "journalctl":
+      return runJournalctl(state, args);
+    case "logger":
+      return runLogger(state, args);
+    case "du":
+      return runDu(state, args);
+    case "truncate":
+      return runTruncate(state, args);
+    case "logrotate":
+      return runLogrotate(state, args);
     case "su":
       return runSu(ctx, args);
     case "visudo":
       return runVisudo(ctx, args, openEditor);
-    case "journalctl":
-      return runJournalctl(ctx, args);
     case "hostname":
       return ok(`${state.hostname}\n`);
     case "hostnamectl":

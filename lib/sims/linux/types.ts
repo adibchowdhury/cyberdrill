@@ -12,7 +12,7 @@ export type Acl = { groupObj: number; users: Record<string, number>; groups: Rec
 
 export type FsNode =
   | { type: "dir"; owner: string; group: string; mode: number; mtime: string; acl?: Acl }
-  | { type: "file"; owner: string; group: string; mode: number; mtime: string; content: string; /** Shared by hard links to the same file. */ inode?: number; acl?: Acl }
+  | { type: "file"; owner: string; group: string; mode: number; mtime: string; content: string; /** Bytes the file holds beyond its stored text, so a large log needs no large text. */ bulk?: number; /** Shared by hard links to the same file. */ inode?: number; acl?: Acl }
   | { type: "link"; owner: string; group: string; mode: number; mtime: string; target: string };
 
 export type Variable = { value: string; exported: boolean };
