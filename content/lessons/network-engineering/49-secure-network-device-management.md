@@ -309,3 +309,74 @@ The first command lists configurations that allow Telnet. The second lists the o
 - **Configuration audit**: a check of device settings against a standard.
 - **Syslog**: a standard protocol for sending log messages to a central server.
 - **Version control**: a system, such as Git, that keeps a history of file changes.
+
+## Lesson 6: Config compliance and golden configs
+
+Auditing finds problems once. Compliance checking keeps finding them. A golden config is the approved standard that every device of a given type is compared with, and a compliance check measures how far each device has drifted from it.
+
+### Key ideas
+- **A golden config is a template, not a full copy.** The management settings the whole network shares are the same on every device: SSH version, banner, AAA, logging and NTP servers, disabled services. Device-specific values, such as hostname and interface addresses, are variables filled in per device.
+- **Compliance rules are written as tests.** Each rule says what must be present (for example `ip ssh version 2`) or must be absent (for example `transport input telnet`). Each device then passes or fails each rule.
+- **Check the running configuration against the rules.** The running configuration is what the device does now. The startup configuration is what it will do after a reload. Both can differ, so check both, and treat a difference as a finding.
+- **Rules can be exact or by section.** A line-for-line match is simple. A section check, such as "every `line vty` block must contain `transport input ssh`", handles the fact that the order and surrounding lines differ between devices.
+- **Exceptions are recorded, not ignored.** A device that must break a rule, such as an old switch that cannot support SSH version 2, gets an exception with a reason, an owner and an expiry date. An undocumented failure is a finding. A documented exception is a managed risk.
+- **Store the golden config and the rules in version control.** Changes to the standard then go through review and have a history, like any other change.
+- **Remediation should be controlled.** Automatically pushing a fix to every failing device is fast but risky. Many teams fix low-risk findings automatically and send the rest through change management.
+- **Report trends, not only numbers.** The share of devices that pass each rule, tracked over time, shows whether hardening is improving or drifting.
+
+### In practice
+A team keeps this fragment in its golden config for access switches, written as a template. The text in double braces is a variable:
+
+```text
+hostname {{ hostname }}
+ip domain name example.net
+ip ssh version 2
+no ip http server
+no ip http secure-server
+service password-encryption
+logging host 192.0.2.50
+ntp server 192.0.2.10
+!
+line vty 0 15
+ transport input ssh
+ login local
+ exec-timeout 10 0
+```
+
+A compliance tool, or a simple script, pulls each device's running configuration from the backup server and tests it against rules. For one switch the result might read:
+
+```text
+sw-floor2   ip ssh version 2             PASS
+sw-floor2   no ip http server            FAIL  (found: ip http server)
+sw-floor2   logging host 192.0.2.50      PASS
+sw-floor2   transport input ssh (vty)    FAIL  (found: transport input all)
+```
+
+Two failures give the engineer a short, specific work list: turn off the HTTP server, and limit the VTY lines to SSH. The fix goes through the normal change process, and the next compliance run confirms it:
+
+```text
+configure terminal
+ no ip http server
+ line vty 0 15
+  transport input ssh
+ end
+copy running-config startup-config
+```
+
+Remember that `service password-encryption` only obscures the passwords it covers in the configuration with a weak reversible method. It is not strong protection. Strong password storage uses types such as `secret` for enable and local users, so a compliance rule should check for those too.
+
+### Common mistakes
+- Treating the golden config as a copy of one device and pasting it everywhere, including its addresses.
+- Checking only the running configuration and missing a startup configuration that undoes the fix at the next reload.
+- Writing rules that are so strict that every device fails, so nobody reads the report.
+- Granting exceptions without an owner or an expiry date.
+- Never updating the standard when the organization's policy or the software version changes.
+- Automatically pushing remediation to all devices without a test on one first.
+
+### Key terms
+- **Golden config**: the approved standard configuration a device type is built from.
+- **Compliance check**: a test of a device's configuration against a set of rules.
+- **Template**: a configuration with variables for the values that differ per device.
+- **Exception**: a documented, approved reason a device does not meet a rule.
+- **Remediation**: changing a device so it meets the rules.
+- **Configuration drift**: the gradual difference between a device and its standard.
