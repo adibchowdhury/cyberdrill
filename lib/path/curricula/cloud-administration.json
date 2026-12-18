@@ -1705,7 +1705,7 @@
             "slug": "launch-a-linux-vm-with-ssh-keys",
             "title": "Launch a Linux VM with SSH Keys",
             "scenario": "A developer needs a Linux server for a test. Deploy it with key-based access only.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
