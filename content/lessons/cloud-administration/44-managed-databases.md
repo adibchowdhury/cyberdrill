@@ -205,3 +205,62 @@ aws rds describe-db-instances --db-instance-identifier orders-db \
 - **Firewall rule**: an allow list of client IP addresses.
 - **Transparent data encryption (TDE)**: encryption of database files at rest.
 - **IAM database authentication**: signing in to RDS with an AWS identity token instead of a password.
+
+## Lesson 6: High availability, failover groups and Entra authentication for databases
+
+A managed database already handles patching, but it does not make your application survive an outage by itself. You choose how much redundancy to pay for, and you choose how applications prove who they are.
+
+### Key ideas
+- Start with two numbers from the business: **RTO** (how long the database may be down) and **RPO** (how much recent data may be lost). They decide the design.
+- **Zone redundancy** keeps copies of the database in more than one Availability Zone in the same region. A zone failure is handled by the service, and the connection name stays the same.
+- **Azure SQL failover groups** link a primary server and a secondary server in another region. They give two listener names, a read-write one (`<group>.database.windows.net`) and a read-only one (`<group>.secondary.database.windows.net`), so the application does not change its connection string after a failover. Copying to the secondary is asynchronous, so a forced failover can lose a little recent data.
+- A failover can be **planned** (data is synchronised first, no loss) or **forced** (the primary is gone, some loss is possible). You can set the policy to automatic, with a grace period, or to manual.
+- **Amazon RDS Multi-AZ** keeps a standby copy in another zone and fails over automatically, and the database endpoint name stays the same. A **read replica** is a separate copy for reading, and it can be promoted if you need it in another region.
+- A secondary region protects against a regional outage, but it also doubles the cost. The application, DNS and secrets must work in that region too, so rehearse it.
+- **Entra authentication** lets people and applications sign in to Azure SQL with their Entra identity instead of a SQL password. An application running with a managed identity gets a token and needs no password in its configuration. Set an Entra user or group as the server's admin, then create database users from external providers.
+- On AWS, **IAM database authentication** does the same job for supported RDS engines.
+
+### In practice
+- Create a failover group between two servers and test a planned failover:
+
+```bash
+az sql failover-group create --name fog-orders --resource-group rg-data \
+  --server sql-orders01 --partner-server sql-orders02 \
+  --add-db orders --failover-policy Manual
+az sql failover-group set-primary --name fog-orders --resource-group rg-data \
+  --server sql-orders02
+```
+
+- Set an Entra group as the SQL admin (this command group may be renamed in newer CLI versions, so check `az sql server --help`):
+
+```bash
+az sql server ad-admin create --resource-group rg-data --server-name sql-orders01 \
+  --display-name "SQL Admins" --object-id <group-object-id>
+```
+
+- Give a web app's managed identity access inside the database:
+
+```sql
+CREATE USER [app-orders-web] FROM EXTERNAL PROVIDER;
+ALTER ROLE db_datareader ADD MEMBER [app-orders-web];
+```
+
+- On RDS Multi-AZ, rehearse a failover and watch the events:
+
+```bash
+aws rds reboot-db-instance --db-instance-identifier orders-db --force-failover
+```
+
+### Common mistakes
+- Believing a backup is high availability. A restore takes time, and a failover group is faster.
+- Pointing the application at the primary server name instead of the failover group listener.
+- Never practising a failover, then finding at 2 a.m. that the application cannot reach the new primary.
+- Leaving a SQL password login enabled for the admin after moving to Entra authentication.
+- Forgetting that the secondary region needs its own firewall rules and private endpoints.
+
+### Key terms
+- **RTO / RPO**: the longest acceptable downtime, and the largest acceptable data loss.
+- **Failover group**: a set of databases that fail over together, with stable listener names.
+- **Multi-AZ**: an RDS option with a standby copy in a second zone.
+- **Managed identity**: an identity for an Azure resource, with no password to store.
+- **Contained database user**: a user defined inside the database, such as one created from Entra.
