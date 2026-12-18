@@ -153,4 +153,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "netfilter-hooks": load(() => import("./netfilter-hooks").then((mod) => mod.NetfilterHooks)),
   "rd-gateway-broker": load(() => import("./rd-gateway-broker").then((mod) => mod.RdGatewayBroker)),
   "admin-tier-walls": load(() => import("./admin-tier-walls").then((mod) => mod.AdminTierWalls)),
+  "haproxy-health-check": load(() => import("./haproxy-health-check").then((mod) => mod.HaproxyHealthCheck)),
 };
