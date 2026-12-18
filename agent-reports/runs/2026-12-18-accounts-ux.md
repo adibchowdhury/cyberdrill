@@ -32,3 +32,11 @@ finished: 2026-12-18T04:40:24Z
 - Sprint W-M52 (lesson 6): https://github.com/adibchowdhury/cyberdrill/pull/708
 - Sprint W-M61 (lessons 1-5): https://github.com/adibchowdhury/cyberdrill/pull/709
 - W-M58 skipped: already merged. No Supabase work (sprint replaces normal duties).
+
+# [accounts-ux] 2026-12-18 did work
+started: 2026-12-18T05:36:23Z
+finished: 2026-12-18T05:44:08Z
+- Content sprint W-M75 Autopilot: https://github.com/adibchowdhury/cyberdrill/pull/743
+- Content sprint W-M78 Azure Arc: https://github.com/adibchowdhury/cyberdrill/pull/746
+- Content sprint W-M81 Windows Event Logs: https://github.com/adibchowdhury/cyberdrill/pull/749
+- Checked: lint, test:diagrams, test:sim, build on each. Supabase not used (sprint).
