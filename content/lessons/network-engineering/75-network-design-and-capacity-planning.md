@@ -236,3 +236,53 @@ For each decision, a short record keeps the reasons: "Decision: two-tier design 
 - **Assumption**: something taken to be true that has not been confirmed.
 - **Decision record**: a short note of what was decided, why, and what was rejected.
 - **Rollback plan**: the steps that restore the previous state if a change fails.
+
+## Lesson 6: Failure domain analysis
+
+A failure domain is the set of things that stop working when one component fails. Failure domain analysis asks, for every component in the design, "what breaks if this goes wrong, and how many users notice?" It turns the redundancy from lesson 3 into numbers a manager can read.
+
+### Key ideas
+- **Every component has a blast radius.** A failed access port affects one device. A failed access switch affects everyone plugged into it. A failed core switch or firewall can affect the whole site. List each component and the users, services and sites behind it.
+- **Look for single points of failure.** A single point of failure (SPOF) is a component with no working alternative. Common ones are one firewall, one internet circuit, one DHCP or DNS server, one power feed, and one uplink between two switches.
+- **Shared fate hides inside redundancy.** Two links are not independent if they share a cable duct, a patch panel, a power circuit, a line card or the same provider's upstream. A backhoe cuts both. Two firewalls in one rack on one power strip share fate.
+- **Choose the size of each domain on purpose.** Smaller domains limit damage: separate VLANs and subnets contain broadcast storms, a routed access layer keeps spanning tree loops local, and separate sites keep an outage to one location. Smaller domains cost more to build and manage.
+- **Analyse the failure case, not only the normal case.** For each failure, ask what still works, what is degraded (for example, half the bandwidth), what is lost, and how long recovery takes: automatic failover in seconds, or a person with a spare in hours.
+- **Failures come in more than one kind.** Hardware, power, software bugs, misconfiguration, a bad change, an expired certificate or licence, and a flood of traffic all take things down. A change that goes wrong on both devices of a pair defeats the pair.
+- **Rank by impact and likelihood.** Fix the cheap, likely and damaging ones first. Accept the rest knowingly, and write the acceptance down with the owner's name.
+- **Test it.** A failover that has never been tried is a hope. Test in a maintenance window, record what happened, and repeat after major changes.
+
+### In practice
+A table for the office design, one row per failure, kept in the design document from lesson 5:
+
+```text
+Failure               Who is affected        Expected result              Recovery
+Access switch (1 of 6)  Up to 48 devices on a floor   Those users offline   Replace from spare, about 30 min
+One distribution uplink  Nobody                Half bandwidth, no outage    Replace optic, next business day
+Core switch A         Nobody (collapsed core pair)   Failover in seconds   Replace, planned window
+Both core switches    Whole site             Full outage                  Same power feed: SPOF, see below
+Internet circuit      All internet users     Outage until backup circuit  Automatic failover to LTE
+Power feed A          Core switch A, firewall A   Pair B carries load     None needed
+```
+
+The table shows a problem: both core switches and both firewalls are on one power circuit, so a single failure still takes everything down. The fix is to put each device of a pair on a different circuit, ideally on different UPS units. Tests on the running network confirm the design:
+
+```text
+show etherchannel summary
+show spanning-tree summary
+show standby brief
+show ip route 0.0.0.0
+```
+
+Shut down one uplink or pull one power cable in the maintenance window, run these again, and confirm the traffic moved and how long it took. Record the result next to the expected one in the table.
+
+### Common mistakes
+- Counting devices instead of independent paths, so "redundant" links share a conduit, a power circuit or a line card.
+- Analysing only hardware failure and forgetting a bad configuration change that reaches both devices of a pair.
+- Making the analysis once and never testing it, so the first real failover is the first test.
+- Building very large failure domains, such as one flat network for a whole site, because it was simpler at the start.
+
+### Key terms
+- **Failure domain**: the set of components, users and services affected when one component fails.
+- **Single point of failure (SPOF)**: a component whose failure stops a service because there is no alternative.
+- **Blast radius**: the extent of the damage from one failure or one bad change.
+- **Shared fate**: two components that look independent but fail together because of something they share.
