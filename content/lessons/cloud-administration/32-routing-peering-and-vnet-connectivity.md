@@ -262,3 +262,71 @@ Result: timeout, as designed. No peering between the networks.
 - **Reachability Analyzer:** the AWS tool that analyses a path between two endpoints.
 - **Flow logs:** records of the traffic that was accepted or rejected.
 - **Timeout:** no reply at all, which usually means routing or filtering rather than the application.
+
+## Lesson 6: Asymmetric routing and network virtual appliances
+
+A network virtual appliance (NVA) is a VM that runs a vendor's firewall, router or inspection software. Sending traffic through one is the usual way to add features that Azure Firewall does not cover, or to reuse a product the company already knows. It also introduces one of the most confusing routing problems: traffic that goes out through one path and comes back by another.
+
+### Key ideas
+- A route with the next hop type **Virtual appliance** sends traffic to the NVA's private IP address (lesson 2). The NVA's network interface needs **IP forwarding** enabled in Azure, and forwarding enabled inside the guest operating system.
+- Traffic that reaches the NVA from a peered network is "forwarded" traffic, so the peering on the side that receives it needs **allow forwarded traffic** turned on (lessons 3 and 4).
+- **Asymmetric routing** means the request and the reply take different paths. For example, a spoke VM reaches a server in another spoke through the hub firewall, but the server's reply goes straight back through a direct peering or a more specific route and never visits the firewall.
+- A stateful firewall remembers each connection from the first packet it sees. If it sees a reply without having seen the request, there is no connection to match, and it drops the packet. The symptom is a TCP connection that hangs after the first packet or fails to complete, while the route tests look fine in one direction.
+- The cause is almost always a route in one direction and not the other. Typical causes are a user-defined route on one subnet only, a peering or gateway route that is more specific than your `0.0.0.0/0` route, and a gateway that learns a route by BGP and wins over your route (lesson 1).
+- Fixes, from simplest to most involved: add the matching route in the return direction so both directions pass through the NVA; make the NVA change the source address of traffic (**source NAT**) so replies must come back to it; or remove the shortcut that bypasses it, such as a direct peering between spokes.
+- A single NVA is a single point of failure. For high availability, put two or more behind an **internal Standard Load Balancer** and use a **high availability ports** rule, which balances all ports and protocols, so the route's next hop is the load balancer's frontend IP. Run the NVAs in different availability zones (module 22).
+- The load balancer picks the same NVA for both directions of one flow if its health probe passes and the hashing is the same, but that is only guaranteed when traffic enters and leaves through the same frontend. Source NAT on the NVA is the simpler way to keep the flow on one instance. Follow the vendor's reference design.
+- **Azure Firewall** is a managed alternative with built-in high availability and no routing to set up on the appliance itself (module 31). Choose an NVA when you need a specific vendor feature, not because it looks familiar.
+- AWS has the same ideas. An appliance instance must have the **source/destination check** turned off to forward traffic, route tables send traffic to the instance or its network interface, and a **Gateway Load Balancer** distributes flows across a fleet of appliances while keeping both directions of a flow on the same one.
+
+### In practice
+- Turn on IP forwarding on the NVA's network interface and send a spoke's traffic to it:
+
+```bash
+az network nic update --resource-group rg-hub --name nic-nva01 --ip-forwarding true
+
+az network route-table route create --resource-group rg-spoke-a \
+  --route-table-name rt-spoke-a --name to-spoke-b \
+  --address-prefix 10.30.0.0/16 \
+  --next-hop-type VirtualAppliance --next-hop-ip-address 10.0.1.4
+```
+
+- Inside a Linux NVA, check that forwarding is on:
+
+```bash
+sysctl net.ipv4.ip_forward
+```
+
+- Prove a return path by checking both sides. Use effective routes on each source and next hop in each direction:
+
+```bash
+az network nic show-effective-route-table --resource-group rg-spoke-a --name nic-vm-a01 --output table
+az network nic show-effective-route-table --resource-group rg-spoke-b --name nic-vm-b01 --output table
+az network watcher show-next-hop --resource-group rg-spoke-b --vm vm-b01 \
+  --source-ip 10.30.1.4 --dest-ip 10.20.1.4
+```
+
+If the first shows the NVA as the next hop and the last shows `VNetPeering` or a gateway instead of the NVA, the return path bypasses the firewall.
+
+- Write a record for the ticket:
+
+```text
+Request path:  vm-a01 -> NVA (10.0.1.4) -> vm-b01   (UDR rt-spoke-a)
+Return path:   vm-b01 -> vm-a01 directly (peering)   <- asymmetric
+Evidence:      NVA logs show SYN, no SYN-ACK; effective routes on spoke B
+Fix:           add UDR on spoke B for 10.20.0.0/16 via 10.0.1.4; retest; keep the old state for rollback
+```
+
+### Common mistakes
+- Forgetting IP forwarding in Azure or in the guest operating system.
+- Creating a route to the NVA on one spoke only and expecting symmetrical traffic.
+- Leaving a direct peering between spokes after adding a firewall in the hub, so traffic can bypass it.
+- Using a single NVA for production and discovering the failure during an outage.
+- Testing only with `ping` or only from one side, which hides the half-open connections.
+
+### Key terms
+- **Network virtual appliance (NVA):** a VM that runs firewall, routing or inspection software.
+- **IP forwarding:** the setting that lets a VM pass on traffic not addressed to it.
+- **Asymmetric routing:** a request and its reply taking different paths.
+- **High availability ports:** a load balancer rule that balances all ports and protocols, used in front of NVAs.
+- **Source NAT:** changing the source address of traffic so replies return to the device that changed it.
