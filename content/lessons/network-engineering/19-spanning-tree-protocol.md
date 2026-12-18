@@ -207,3 +207,50 @@ SW1(config)# errdisable recovery interval 300
 - **Err-disabled**: a port state in which the switch has shut a port down because of a violation.
 - **Root Guard**: stops a port from letting a rogue switch become the root.
 - **Loop Guard**: prevents loops caused by a link that stops receiving BPDUs.
+
+
+## Lesson 6: MST and multi-vendor spanning tree
+
+Per-VLAN spanning tree works on small networks, but with hundreds of VLANs it wastes switch CPU and makes it hard to see which links carry what. Multiple Spanning Tree maps many VLANs onto a few trees, and it is the standard way to run spanning tree between different vendors.
+
+### Key ideas
+- **Per-VLAN spanning tree** runs a separate tree for every VLAN. Cisco's **PVST+** and **Rapid PVST+** do this. It allows load balancing, but the work grows with the number of VLANs.
+- **MST** (Multiple Spanning Tree, IEEE 802.1s, now part of 802.1Q) groups VLANs into **instances**. Each instance has its own tree, so a switch runs only a handful of trees however many VLANs exist.
+- Instance 0, the **IST** (internal spanning tree), always exists and carries every VLAN not mapped to another instance. It is also the instance that talks to the outside world.
+- For switches to share the same MST trees, three things must match exactly: the **region name**, the **revision number** and the **VLAN-to-instance mapping**. Switches that differ in any of these see each other as being in a different region.
+- Between regions, MST appears as a single virtual switch, and the **CST** (common spanning tree) connects the regions together.
+- MST is built on RSTP, so it converges as quickly as Rapid spanning tree.
+- Because MST is an IEEE standard, it is the usual choice when Cisco, Juniper, Arista and other vendors share a spanning tree domain. Cisco's PVST+ is proprietary, although other vendors often interoperate with it in limited ways, and that behaviour should be checked in the vendor documentation.
+
+### In practice
+- Configure MST on a Cisco switch with two instances so that odd and even VLANs use different root bridges:
+
+```
+SW1(config)# spanning-tree mode mst
+SW1(config)# spanning-tree mst configuration
+SW1(config-mst)# name CAMPUS1
+SW1(config-mst)# revision 1
+SW1(config-mst)# instance 1 vlan 10,30
+SW1(config-mst)# instance 2 vlan 20,40
+SW1(config-mst)# exit
+SW1(config)# spanning-tree mst 1 root primary
+SW1(config)# spanning-tree mst 2 root secondary
+```
+
+- Make the other core switch the opposite: primary for instance 2 and secondary for instance 1. Traffic from the two VLAN groups then uses different paths.
+- Check the result with `show spanning-tree mst configuration` and `show spanning-tree mst`. A boundary port in the output points to a neighbour in a different region, usually a sign of a mismatched name, revision or mapping.
+- Plan the VLAN-to-instance map once and apply it to every switch in the region. Changing it later causes a brief reconvergence across the region, so make the change in a maintenance window.
+- When connecting to a PVST+ network, MST interoperates at the boundary, but the MST region must be the root bridge for all VLANs or none, otherwise ports can be blocked as inconsistent. Plan the root placement before the migration.
+
+### Common mistakes
+- Using different region names or revision numbers on switches that should share a region, which silently splits the network into separate regions.
+- Forgetting to map a VLAN, so it ends up in instance 0 without anyone intending it.
+- Mixing PVST+ and MST without deciding where the root bridge belongs.
+- Treating MST as a separate protocol from RSTP. It uses the same port roles and fast convergence.
+
+### Key terms
+- **MST**: Multiple Spanning Tree, which maps many VLANs onto a few spanning tree instances.
+- **Instance**: one spanning tree that carries a group of VLANs.
+- **Region**: the set of switches sharing the same MST name, revision and VLAN mapping.
+- **IST**: instance 0, which carries unmapped VLANs and connects to other regions.
+- **PVST+**: Cisco's per-VLAN version of spanning tree.
