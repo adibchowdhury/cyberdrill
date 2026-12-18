@@ -59,6 +59,8 @@ Read the validation report in the warning and error sections first. A warning is
 
 A cluster must never split into two halves that each think they are in charge, because both could write to the same data. **Quorum** is the rule that prevents it: the cluster only runs while more than half of its **votes** can talk to each other. The group with the majority keeps running. The rest stops.
 
+{{visual:cluster-quorum-witness}}
+
 ### Key ideas
 - Each node has one vote. With three nodes, the cluster survives one failure, because two of three is a majority. With two nodes, losing one leaves one of two, which is not a majority, so a two-node cluster needs a third vote.
 - A **witness** supplies that extra vote. Common types are a **file share witness** (a small share on another server), a **disk witness** (a small shared disk) and a **cloud witness** (a blob in an Azure storage account). A cloud witness suits clusters with no third site.
