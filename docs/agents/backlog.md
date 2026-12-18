@@ -17,9 +17,9 @@ The target for the first paid version of CyberDrill, set by the owner on 2026-12
 
 **In the first version**
 - All five paths, each with its own curriculum developer:
-  - Windows Administration phases 1 to 3 (modules 1 to 35) and Network Engineering phases 1 and 2 (modules 1 to 14): every lesson written, with its diagrams, fact-checked.
+  - Windows Administration phases 1 to 3 (modules 1 to 37) and Network Engineering phases 1 and 2 (modules 1 to 14): every lesson written, with its diagrams, fact-checked.
   - Linux Administration, Cybersecurity and Cloud Administration: the curriculum designed and approved by the owner, then at least phase 1 written in full. Each developer keeps going into phase 2 if the pace allows.
-- A working simulation for every Windows project in modules 1 to 35 that can honestly be done in the simulated Windows Server (listed in the Simulator section).
+- A working simulation for every Windows project in modules 1 to 37 that can honestly be done in the simulated Windows Server (listed in the Simulator section).
 - Working projects for the launch modules of the other four paths, built by their simulator engineers (the Network, Linux, Cyber and Cloud simulator sections), as many as are ready by the content freeze. Any project that is not ready, or cannot honestly be simulated, stays a planned task with honest copy.
 - Everything after those phases, and the other paths, stays Coming Soon.
 - The launch modules are marked `"launch": true` in each curriculum JSON; the owner's Launch Progress app counts those (a path with none marked counts its phase 1). Keep the marks in step with this list.
@@ -116,21 +116,21 @@ Windows Administration, taken by Maya (`lesson-writer`). One module per item. Le
 - [x] Windows module 18: File & Printer Sharing (`windows-administration`, `18-file-and-printer-sharing.md`)
 - [x] Windows module 19: Remote Administration (`windows-administration`, `19-remote-administration.md`)
 - [x] Windows module 20: PowerShell Automation (`windows-administration`, `20-powershell-automation.md`)
-- [x] Windows module 21: Windows Server Deployment (`windows-administration`, `21-windows-server-deployment.md`)
-- [x] Windows module 22: Server Roles & Features (`windows-administration`, `22-server-roles-and-features.md`)
-- [ ] Windows module 23: Active Directory Fundamentals (`windows-administration`, `23-active-directory-fundamentals.md`)
-- [x] Windows module 24: Active Directory Administration (`windows-administration`, `24-active-directory-administration.md`)
-- [x] Windows module 25: Advanced Active Directory (`windows-administration`, `25-advanced-active-directory.md`)
-- [x] Windows module 26: Group Policy Management (`windows-administration`, `26-group-policy-management.md`)
-- [x] Windows module 27: DNS Administration (`windows-administration`, `27-dns-administration.md`)
-- [x] Windows module 28: DHCP Administration (`windows-administration`, `28-dhcp-administration.md`)
-- [x] Windows module 29: File Server Administration (`windows-administration`, `29-file-server-administration.md`)
-- [x] Windows module 30: Print Server Administration (`windows-administration`, `30-print-server-administration.md`)
-- [x] Windows module 31: Certificate Services (`windows-administration`, `31-certificate-services.md`)
-- [x] Windows module 32: IIS Administration (`windows-administration`, `32-iis-administration.md`)
-- [x] Windows module 33: Remote Desktop Services (`windows-administration`, `33-remote-desktop-services.md`)
-- [x] Windows module 34: Windows Deployment (`windows-administration`, `34-windows-deployment.md`)
-- [x] Windows module 35: Time Synchronization (`windows-administration`, `35-time-synchronization.md`)
+- [x] Windows module 22: Windows Server Deployment (`windows-administration`, `22-windows-server-deployment.md`)
+- [x] Windows module 23: Server Roles & Features (`windows-administration`, `23-server-roles-and-features.md`)
+- [ ] Windows module 25: Active Directory Fundamentals (`windows-administration`, `25-active-directory-fundamentals.md`)
+- [x] Windows module 26: Active Directory Administration (`windows-administration`, `26-active-directory-administration.md`)
+- [x] Windows module 27: Advanced Active Directory (`windows-administration`, `27-advanced-active-directory.md`)
+- [x] Windows module 28: Group Policy Management (`windows-administration`, `28-group-policy-management.md`)
+- [x] Windows module 29: DNS Administration (`windows-administration`, `29-dns-administration.md`)
+- [x] Windows module 30: DHCP Administration (`windows-administration`, `30-dhcp-administration.md`)
+- [x] Windows module 31: File Server Administration (`windows-administration`, `31-file-server-administration.md`)
+- [x] Windows module 32: Print Server Administration (`windows-administration`, `32-print-server-administration.md`)
+- [x] Windows module 33: Certificate Services (`windows-administration`, `33-certificate-services.md`)
+- [x] Windows module 34: IIS Administration (`windows-administration`, `34-iis-administration.md`)
+- [x] Windows module 35: Remote Desktop Services (`windows-administration`, `35-remote-desktop-services.md`)
+- [x] Windows module 36: Windows Deployment (`windows-administration`, `36-windows-deployment.md`)
+- [x] Windows module 37: Time Synchronization (`windows-administration`, `37-time-synchronization.md`)
 
 Everything above this line is in the launch. After it, continue with the next Windows modules in order.
 
@@ -199,22 +199,22 @@ Taken by security (Rosa): the security of the site's own code. Dependencies are 
 - [x] Windows module 18 project (Set Up Shared Files and Printing): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 19 project (Manage Servers Without Leaving Your Desk): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 20 project (Automate New-Hire Setup): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 22 project (Prepare a Server for Its New Roles): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 23 project (Build the Company's First Domain): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 24 project (Onboard and Offboard Employees): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 25 project (Add a Branch Office Domain Controller): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 26 project (Standardize Workstations With Group Policy): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 27 project (Fix Name Resolution Across the Company): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 28 project (Set Up DHCP for a New Floor): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 29 project (Build a Departmental File Server): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 30 project (Centralize the Office Printers): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 31 project (Issue Certificates for Internal Services): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 32 project (Host the Company Intranet): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 35 project (Fix Time Drift Breaking Logons): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 23 project (Prepare a Server for Its New Roles): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 25 project (Build the Company's First Domain): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 26 project (Onboard and Offboard Employees): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 27 project (Add a Branch Office Domain Controller): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 28 project (Standardize Workstations With Group Policy): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 29 project (Fix Name Resolution Across the Company): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 30 project (Set Up DHCP for a New Floor): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 31 project (Build a Departmental File Server): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 32 project (Centralize the Office Printers): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 33 project (Issue Certificates for Internal Services): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 34 project (Host the Company Intranet): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 37 project (Fix Time Drift Breaking Logons): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 1 project (Choose the Right Windows Edition): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 3 project (Install Windows on a New Workstation): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 33 project (Give Remote Staff a Desktop): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 34 project (Image Twenty New Laptops): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 35 project (Give Remote Staff a Desktop): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 36 project (Image Twenty New Laptops): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 
 All of these are in the launch. If a project cannot be done honestly in the simulator, say so in your run log and skip it; never fake a check.
 

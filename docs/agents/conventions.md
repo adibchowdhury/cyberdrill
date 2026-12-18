@@ -2,6 +2,12 @@
 
 Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the agents work without talking to each other, and let the manager check their work.
 
+## Content sprint (until Sunday 20 December 2026, 11:59 PM Central)
+
+Until the sprint ends, every agent except the manager works only on `docs/agents/content-sprint.md`: writing the lessons and building the diagrams listed there, in the agent's own section first. It replaces each agent's normal work, backlog and requests (except an urgent request about a live outage or a security hole). Every sprint agent may change `content/lessons/**` and `components/visuals/**` (with the registry) for its sprint items; nobody edits the curriculum JSON during the sprint. Every agent follows the lesson writer's playbook for this work and does up to three items a run. The manager keeps checking runs, merging (sprint pull requests need only green CI and no conflicts) and reporting sprint progress. After the sprint ends, everyone returns to their normal duties.
+
+Sprint schedule (US Central), in staggered groups so only three or four agents run at once, every hour: :00 to :06 lesson writer, secretary, network simulator; :13 to :20 Linux simulator, cyber writer, Windows simulator; :25 to :37 cloud writer, cloud simulator, accounts and UX, legal counsel; :42 to :55 cyber simulator, security, site health; :58 manager.
+
 ## Who is on the team
 
 | Agent | Department | Definition | Does |

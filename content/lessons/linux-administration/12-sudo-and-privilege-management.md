@@ -12,7 +12,7 @@ Root (user ID 0) is not blocked by file permissions, can read any file, kill any
 - Everything a root shell does is attributed to `root`. If three admins share the root password, the logs cannot tell them apart.
 - **Least privilege** means giving each person or program only the access the job needs, for only as long as it is needed.
 - Distributions differ. Ubuntu locks the root password by default and gives the first user `sudo` rights through the `sudo` group. RHEL-family systems let you set a root password at install, and members of the `wheel` group can use `sudo`. Debian asks for a root password during install unless you leave it empty, in which case it adds your user to the `sudo` group.
-- Direct root login over SSH is usually turned off (`PermitRootLogin no` in `/etc/ssh/sshd_config`). Module 29 covers SSH hardening.
+- Direct root login over SSH is usually turned off (`PermitRootLogin no` in `/etc/ssh/sshd_config`). Module 32 covers SSH hardening.
 - Services should not run as root unless they must. Web servers, for instance, start as root only to open port 80, then drop to an unprivileged user such as `www-data` or `nginx`.
 
 ### In practice
