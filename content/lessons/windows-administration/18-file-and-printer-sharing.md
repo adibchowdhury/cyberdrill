@@ -90,7 +90,7 @@ Typing a UNC path every time is slow. A **mapped network drive** gives a share a
 - A mapping links a **drive letter** to a UNC path. The letter is local to the user's sign-in session.
 - A mapping can be **persistent**, which means Windows tries to reconnect it at the next sign-in.
 - Mappings run as the signed-in user, so they use that user's permissions. A mapping made in a normal window is not visible from an elevated (administrator) window, because the two use separate sessions.
-- Do not map by hand for a whole team. In a domain, deploy mappings with **Group Policy Preferences** (Drive Maps) or a logon script, so everyone gets the same letters. Group Policy is covered in Module 26.
+- Do not map by hand for a whole team. In a domain, deploy mappings with **Group Policy Preferences** (Drive Maps) or a logon script, so everyone gets the same letters. Group Policy is covered in Module 28.
 - If the share name changes or the server moves, every mapping must change. Using a **DFS namespace** or a DNS alias helps, but plan it before you roll out mappings.
 
 ### In practice

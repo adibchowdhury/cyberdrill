@@ -254,6 +254,7 @@ const USR_BIN = [
   "ls", "man", "mkdir", "mv", "nproc", "printenv", "readlink", "realpath", "rm", "rmdir", "sed", "sh", "sort", "ssh", "tail", "touch", "tr",
   "tree", "tty", "uname", "uptime", "wc", "whatis", "whereis", "which", "who", "whoami",
   "sudo", "groups", "getent", "passwd", "chage", "gpasswd", "chmod", "chown", "chgrp", "stat", "namei", "getfacl",
+  "apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-query",
 ];
 
 export const OS_RELEASE = `PRETTY_NAME="Ubuntu 24.04.1 LTS"

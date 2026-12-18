@@ -17,9 +17,9 @@ The target for the first paid version of CyberDrill, set by the owner on 2026-12
 
 **In the first version**
 - All five paths, each with its own curriculum developer:
-  - Windows Administration phases 1 to 3 (modules 1 to 35) and Network Engineering phases 1 and 2 (modules 1 to 14): every lesson written, with its diagrams, fact-checked.
+  - Windows Administration phases 1 to 3 (modules 1 to 37) and Network Engineering phases 1 and 2 (modules 1 to 14): every lesson written, with its diagrams, fact-checked.
   - Linux Administration, Cybersecurity and Cloud Administration: the curriculum designed and approved by the owner, then at least phase 1 written in full. Each developer keeps going into phase 2 if the pace allows.
-- A working simulation for every Windows project in modules 1 to 35 that can honestly be done in the simulated Windows Server (listed in the Simulator section).
+- A working simulation for every Windows project in modules 1 to 37 that can honestly be done in the simulated Windows Server (listed in the Simulator section).
 - Working projects for the launch modules of the other four paths, built by their simulator engineers (the Network, Linux, Cyber and Cloud simulator sections), as many as are ready by the content freeze. Any project that is not ready, or cannot honestly be simulated, stays a planned task with honest copy.
 - Everything after those phases, and the other paths, stays Coming Soon.
 - The launch modules are marked `"launch": true` in each curriculum JSON; the owner's Launch Progress app counts those (a path with none marked counts its phase 1). Keep the marks in step with this list.
@@ -32,7 +32,7 @@ The target for the first paid version of CyberDrill, set by the owner on 2026-12
 
 When an item is ticked, end it with `(done YYYY-MM-DD)`. The owner's Launch Progress app forecasts the launch date from how fast these items get done.
 
-Everything the launch needs beyond the curricula and simulations. An item tagged with an agent id (`[accounts-ux]`, `[legal-counsel]`, `[cpa]`) is that agent's: only it takes the item. **Untagged items are the owner's manual setup** (accounts, keys, environment variables, dashboard settings): no agent takes them, and the secretary keeps them on the owner's to-do list with steps. Rosa and Nadia review the pull requests. Tick an item when its pull request is merged or the decision is made. The Launch Progress app counts this section.
+Everything the launch needs beyond the curricula and simulations. An item tagged with an agent id (`[accounts-ux]`, `[legal-counsel]`) is that agent's: only it takes the item. **Untagged items are the owner's manual setup** (accounts, keys, environment variables, dashboard settings): no agent takes them, and the secretary keeps them on the owner's to-do list with steps. Rosa and Nadia review the pull requests. Tick an item when its pull request is merged or the decision is made. The Launch Progress app counts this section.
 
 **Decisions (by Mon Jan 4)**
 - [x] Review and merge the Linux Administration, Cybersecurity and Cloud Administration curricula. (done 2026-12-16)
@@ -45,7 +45,6 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [x] Refunds: cancel anytime, no refunds; Pro stays active until the end of the period already paid (done 2026-12-16).
 - [x] Sales tax is added on top of the $9.99 and $99 prices where it applies (Stripe prices are tax-exclusive); Stripe Managed Payments collects it (done 2026-12-16).
 - [x] Open a separate Stripe account for CyberDrill under your existing Stripe login, activate it and turn on Managed Payments (done 2026-12-16; Stripe's "Get Stripe Verified" step is still optional and open).
-- [x] Create Felix's restricted Stripe test key and a separate cloud environment for him, with the key as a network secret for `api.stripe.com` (not an environment variable), and move Felix's schedule onto it (done 2026-12-16).
 - [x] In Vercel, add the Stripe test key for checkout, `STRIPE_SECRET_KEY` (done 2026-12-16).
 - [x] Stripe webhooks (sandbox for Preview, live for Production) to `/api/stripe/webhook`, with `STRIPE_WEBHOOK_SECRET` and `SUPABASE_SECRET_KEY` in Vercel (done 2026-12-16).
 
@@ -54,7 +53,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [x] Mark each module free or Pro in every curriculum (`"tier"`): phase 1 free, everything after it Pro. (done 2026-12-16)
 - [x] Sign-in gate: signed-out visitors cannot open path, module, lesson or project pages; they are sent to log in, then back. Only the public pages are in the sitemap. The /projects catalog shows them titles only. (done 2026-12-16)
 - [x] [accounts-ux] Checkout: from the pricing page to a paid subscription, using Stripe's hosted Checkout with Managed Payments. With test keys on the live site only the owner's accounts can check out. (done 2026-12-16 in the owner's session with Claude)
-- [x] [cpa] Create the CyberDrill Pro product, its monthly and yearly prices and the customer portal in Stripe test mode, matching `lib/pricing.ts`, and mail the owner the two price ids to add in Vercel as `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY`. (done 2026-12-16; the owner added both in Vercel)
+- [x] Create the CyberDrill Pro product, its monthly and yearly prices and the customer portal in Stripe test mode, matching `lib/pricing.ts`, and mail the owner the two price ids to add in Vercel as `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY`. (done 2026-12-16; the owner added both in Vercel)
 - [x] [accounts-ux] Subscription records: the Stripe webhook (`app/api/stripe/webhook`) keeps each account's plan, status and renewal date in `public.subscriptions`. (done 2026-12-16 in the owner's session with Claude)
 - [x] Paywall on paid lessons: a free account sees a Pro notice instead of the lesson; phase 1 stays open. Pro is decided in `lib/access.ts`. (done 2026-12-16)
 - [x] Paywall on paid simulations and projects. (done 2026-12-16)
@@ -93,6 +92,8 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 
 ## Finance
 
+Money matters go to the owner by mail.
+
 - [x] Write `docs/finance/stripe-setup.md`: a checklist of every Stripe setting CyberDrill needs (product, two prices, customer portal, emails, statement descriptor, Managed Payments, payouts), with where each is in the Stripe Dashboard. No figures.
 - [x] Mail the owner the steps to create a restricted Stripe key for the CPA, and to add it to the CPA's own cloud environment (never in the repository or in Vercel). (done 2026-12-16: the owner got these steps from Claude instead; the key is a network secret)
 - [x] Write `docs/finance/tax-calendar.md`: US estimated tax dates, the 1099-K, records to keep, and what to ask a licensed CPA. Mail reminders two weeks before each date. (done 2026-12-16)
@@ -115,27 +116,27 @@ Windows Administration, taken by Maya (`lesson-writer`). One module per item. Le
 - [x] Windows module 18: File & Printer Sharing (`windows-administration`, `18-file-and-printer-sharing.md`)
 - [x] Windows module 19: Remote Administration (`windows-administration`, `19-remote-administration.md`)
 - [x] Windows module 20: PowerShell Automation (`windows-administration`, `20-powershell-automation.md`)
-- [x] Windows module 21: Windows Server Deployment (`windows-administration`, `21-windows-server-deployment.md`)
-- [x] Windows module 22: Server Roles & Features (`windows-administration`, `22-server-roles-and-features.md`)
-- [ ] Windows module 23: Active Directory Fundamentals (`windows-administration`, `23-active-directory-fundamentals.md`)
-- [x] Windows module 24: Active Directory Administration (`windows-administration`, `24-active-directory-administration.md`)
-- [x] Windows module 25: Advanced Active Directory (`windows-administration`, `25-advanced-active-directory.md`)
-- [x] Windows module 26: Group Policy Management (`windows-administration`, `26-group-policy-management.md`)
-- [x] Windows module 27: DNS Administration (`windows-administration`, `27-dns-administration.md`)
-- [x] Windows module 28: DHCP Administration (`windows-administration`, `28-dhcp-administration.md`)
-- [x] Windows module 29: File Server Administration (`windows-administration`, `29-file-server-administration.md`)
-- [x] Windows module 30: Print Server Administration (`windows-administration`, `30-print-server-administration.md`)
-- [x] Windows module 31: Certificate Services (`windows-administration`, `31-certificate-services.md`)
-- [x] Windows module 32: IIS Administration (`windows-administration`, `32-iis-administration.md`)
-- [x] Windows module 33: Remote Desktop Services (`windows-administration`, `33-remote-desktop-services.md`)
-- [x] Windows module 34: Windows Deployment (`windows-administration`, `34-windows-deployment.md`)
-- [x] Windows module 35: Time Synchronization (`windows-administration`, `35-time-synchronization.md`)
+- [x] Windows module 22: Windows Server Deployment (`windows-administration`, `22-windows-server-deployment.md`)
+- [x] Windows module 23: Server Roles & Features (`windows-administration`, `23-server-roles-and-features.md`)
+- [ ] Windows module 25: Active Directory Fundamentals (`windows-administration`, `25-active-directory-fundamentals.md`)
+- [x] Windows module 26: Active Directory Administration (`windows-administration`, `26-active-directory-administration.md`)
+- [x] Windows module 27: Advanced Active Directory (`windows-administration`, `27-advanced-active-directory.md`)
+- [x] Windows module 28: Group Policy Management (`windows-administration`, `28-group-policy-management.md`)
+- [x] Windows module 29: DNS Administration (`windows-administration`, `29-dns-administration.md`)
+- [x] Windows module 30: DHCP Administration (`windows-administration`, `30-dhcp-administration.md`)
+- [x] Windows module 31: File Server Administration (`windows-administration`, `31-file-server-administration.md`)
+- [x] Windows module 32: Print Server Administration (`windows-administration`, `32-print-server-administration.md`)
+- [x] Windows module 33: Certificate Services (`windows-administration`, `33-certificate-services.md`)
+- [x] Windows module 34: IIS Administration (`windows-administration`, `34-iis-administration.md`)
+- [x] Windows module 35: Remote Desktop Services (`windows-administration`, `35-remote-desktop-services.md`)
+- [x] Windows module 36: Windows Deployment (`windows-administration`, `36-windows-deployment.md`)
+- [x] Windows module 37: Time Synchronization (`windows-administration`, `37-time-synchronization.md`)
 
 Everything above this line is in the launch. After it, continue with the next Windows modules in order.
 
 ## Network writer
 
-Network Engineering, taken by Diego (`network-writer`). One module per item.
+Network Engineering: all 62 modules are written. Fixes go to the lesson writer (Maya).
 
 - [x] Network module 9: DNS (`network-engineering`, `09-dns.md`)
 - [x] Network module 10: DHCP (`network-engineering`, `10-dhcp.md`)
@@ -148,9 +149,9 @@ Everything above this line is in the launch. After it, continue with the next Ne
 
 ## Linux writer
 
-Linux Administration, taken by Priya (`linux-writer`).
+Linux Administration: all 65 modules are written. Fixes go to the lesson writer (Maya).
 
-- [ ] Design the Linux Administration curriculum in `lib/path/curricula/linux-administration.json` (see "A new path" in `.claude/agents/linux-writer.md`). It is approved when merged.
+- [x] Design the Linux Administration curriculum in `lib/path/curricula/linux-administration.json`. (Done: merged.)
 
 After the curriculum is merged, write its modules in order, lowest number first. Phase 1 is in the launch, and finishing it makes the path live.
 
@@ -198,22 +199,22 @@ Taken by security (Rosa): the security of the site's own code. Dependencies are 
 - [x] Windows module 18 project (Set Up Shared Files and Printing): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 19 project (Manage Servers Without Leaving Your Desk): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 20 project (Automate New-Hire Setup): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 22 project (Prepare a Server for Its New Roles): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 23 project (Build the Company's First Domain): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 24 project (Onboard and Offboard Employees): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 25 project (Add a Branch Office Domain Controller): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 26 project (Standardize Workstations With Group Policy): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 27 project (Fix Name Resolution Across the Company): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 28 project (Set Up DHCP for a New Floor): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 29 project (Build a Departmental File Server): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 30 project (Centralize the Office Printers): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 31 project (Issue Certificates for Internal Services): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 32 project (Host the Company Intranet): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 35 project (Fix Time Drift Breaking Logons): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 23 project (Prepare a Server for Its New Roles): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 25 project (Build the Company's First Domain): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 26 project (Onboard and Offboard Employees): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 27 project (Add a Branch Office Domain Controller): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 28 project (Standardize Workstations With Group Policy): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 29 project (Fix Name Resolution Across the Company): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 30 project (Set Up DHCP for a New Floor): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 31 project (Build a Departmental File Server): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 32 project (Centralize the Office Printers): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 33 project (Issue Certificates for Internal Services): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 34 project (Host the Company Intranet): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 37 project (Fix Time Drift Breaking Logons): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 1 project (Choose the Right Windows Edition): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 - [x] Windows module 3 project (Install Windows on a New Workstation): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 33 project (Give Remote Staff a Desktop): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
-- [x] Windows module 34 project (Image Twenty New Laptops): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 35 project (Give Remote Staff a Desktop): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
+- [x] Windows module 36 project (Image Twenty New Laptops): a working simulation of the project brief in the curriculum JSON, checked by the ticket panel.
 
 All of these are in the launch. If a project cannot be done honestly in the simulator, say so in your run log and skip it; never fake a check.
 
@@ -252,11 +253,13 @@ After this, take the modules in order: the lowest-numbered module whose lessons 
 
 ## Web engineer
 
+Website fixes go to accounts and UX (Jordan); new features to the owner's sessions.
+
 - [x] Build the About page (`app/about/page.tsx`, now a placeholder) from the facts in `AGENTS.md` and `lib/home-content.ts`: what CyberDrill teaches and how (Learn, Practice, Projects). No invented team, history, numbers or testimonials.
 
 ## Visuals
 
-Each item is taken by the curriculum developer of its path (these three are Network Engineering, for `network-writer`). Every item follows `docs/agents/diagram-standard.md`; the reference is the Network module 1 lesson 1 diagram, "An office network at work". The owner and Claude are rebuilding the existing Network diagrams in this style; do not rebuild an existing diagram. Take only the new diagrams below. One pull request per item.
+Each item is taken by the curriculum developer of its path (these three are Network Engineering, now for `lesson-writer`). Every item follows `docs/agents/diagram-standard.md`; the reference is the Network module 1 lesson 1 diagram, "An office network at work". The owner and Claude are rebuilding the existing Network diagrams in this style; do not rebuild an existing diagram. Take only the new diagrams below. One pull request per item.
 
 - [x] DNS resolution: a query going from client to resolver, root, TLD and authoritative server (Network module 9).
 - [x] DHCP DORA exchange: Discover, Offer, Request, Acknowledge between a client and server (Network module 10).
@@ -264,7 +267,7 @@ Each item is taken by the curriculum developer of its path (these three are Netw
 
 ## Accessibility
 
-Taken by the web engineer, after the Web engineer section. In the launch.
+Taken by accounts and UX. In the launch.
 
 - [x] Audit and fix the homepage, `/path` and a path page.
 - [x] Audit and fix a lesson page, including embedded visuals.
@@ -273,7 +276,7 @@ Taken by the web engineer, after the Web engineer section. In the launch.
 
 ## SEO
 
-Taken by the web engineer, after the Accessibility section. In the launch.
+Taken by accounts and UX, after the Accessibility section. In the launch.
 
 - [x] Give every public page a unique, truthful title and description, and canonical URLs.
 - [x] Make `app/sitemap.ts` list every public page and published lesson; make sure `app/robots.ts` blocks account pages and `/hq`.
@@ -282,14 +285,14 @@ Taken by the web engineer, after the Accessibility section. In the launch.
 
 ## Performance
 
-Paused: no performance agent right now. The web engineer fixes slow pages when site health files a request.
+Paused: no performance agent right now. Accounts and UX fixes slow pages when site health files a request.
 
 - [ ] Measure every route's size and Lighthouse score locally and record a baseline in the pull request.
 - [ ] Load the 3D workplace and the simulator only when they are opened, so they do not slow other pages.
 
 ## Testing
 
-Taken by the web engineer (the end-to-end tester retired on 2026-12-15).
+Taken by accounts and UX.
 
 - [x] Set up Playwright with a smoke test that every public page loads without errors.
 - [x] Test opening a path, a module and a lesson, and that lesson progress saves.
