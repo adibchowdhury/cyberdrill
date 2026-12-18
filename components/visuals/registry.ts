@@ -77,6 +77,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "defence-in-depth": load(() => import("./defence-in-depth").then((mod) => mod.DefenceInDepth)),
   "dns-log-beacon": load(() => import("./dns-log-beacon").then((mod) => mod.DnsLogBeacon)),
   "netflow-beacon-timeline": load(() => import("./netflow-beacon-timeline").then((mod) => mod.NetflowBeaconTimeline)),
+  "order-of-volatility": load(() => import("./order-of-volatility").then((mod) => mod.OrderOfVolatility)),
   "log-sources-to-storage": load(() => import("./log-sources-to-storage").then((mod) => mod.LogSourcesToStorage)),
   "detection-ci-pipeline": load(() => import("./detection-ci-pipeline").then((mod) => mod.DetectionCiPipeline)),
   "log-collection-pipeline": load(() => import("./log-collection-pipeline").then((mod) => mod.LogCollectionPipeline)),
