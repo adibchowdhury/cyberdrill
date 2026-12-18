@@ -112,6 +112,10 @@ Some accounts can do anything, including turning off the controls that would cat
 
 If you cannot see what happened in the account, you cannot investigate or prove anything.
 
+In the diagram, a leaked access key is used from an unknown address, each call lands in the audit log with its source IP, and revoking the key stops the next attempt.
+
+{{visual:leaked-key-audit-trail}}
+
 ### Key ideas
 - Each provider records control-plane activity (the API calls that create, change and delete resources): **AWS CloudTrail**, the **Azure Activity Log** with Microsoft Entra sign-in and audit logs, and **Google Cloud Audit Logs**.
 - Management events are usually recorded by default for a short period. **Longer retention, data events and all regions** need to be set up on purpose. For example, a CloudTrail trail covering all regions sends logs to a storage bucket for long-term keeping.
