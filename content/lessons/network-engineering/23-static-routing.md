@@ -57,7 +57,7 @@ A default route is the "everything else" entry. It lets a router with a small ta
 - An IPv4 default route is the static route `0.0.0.0/0`. An IPv6 default route is `::/0`.
 - It has the shortest possible prefix, so longest prefix match uses it only when nothing more specific matches.
 - A **stub network** has one way out. A branch with one link to headquarters or the internet needs just its connected networks plus one default route.
-- Internet edge routers usually point a default route at the ISP. The ISP does not give you a table of every internet prefix unless you ask for a full BGP feed (Module 27).
+- Internet edge routers usually point a default route at the ISP. The ISP does not give you a table of every internet prefix unless you ask for a full BGP feed (Module 28).
 
 ### In practice
 - Send everything unknown to the ISP router:

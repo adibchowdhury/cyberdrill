@@ -88,7 +88,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           <Link href="/terms" className="font-medium text-cyan-text underline outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent">
             Terms
           </Link>{" "}
-          and{" "}
+          (which include binding individual arbitration and a class-action waiver; you can opt out within 30 days) and{" "}
           <Link href="/privacy" className="font-medium text-cyan-text underline outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent">
             Privacy Policy
           </Link>{" "}
