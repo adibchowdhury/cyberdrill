@@ -2556,4 +2556,149 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "containers-fundamentals",
+    slug: "run-a-container-instead-of-a-vm",
+    ticket: {
+      id: "REQ-3024",
+      title: "Run a Container Instead of a VM",
+      priority: "Normal",
+      from: "Jamal Okafor, Developer",
+      request:
+        "Our little API sits on a VM we barely use. Could it be a container instead? It needs to answer on HTTPS, and I would like to know what we give up and roughly what it saves.",
+      requirements: [
+        "Use the evidence on this page: Jamal's note, the API's details and the price sheet.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "The company is fictional. The prices are illustrative figures for this exercise, not real Azure prices.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Jamal's note",
+        kind: "email",
+        body:
+          "Subject: shop-api on a container?\n\nHi,\nshop-api runs on one VM that is on 24 hours a day, but real traffic is about 4 hours a day. It is a Linux app that keeps nothing on its own disk: orders go to the database. It must be reachable over HTTPS, and traffic can grow on busy days. We do not run Kubernetes and have nobody to look after a cluster. Thanks, Jamal",
+      },
+      {
+        id: "api",
+        title: "shop-api details",
+        kind: "table",
+        body:
+          "Item | Value\nCurrent host | vm-shop-api (Standard_B2s, Linux), patched by us\nSize needed | 0.5 vCPU and 1 GB\nImage | shop-api:1.4.2 built, not yet in a registry\nRegistry | none yet\nStartup after idle | A slow first answer is acceptable\nSecrets | Database password held today in a script",
+      },
+      {
+        id: "prices",
+        title: "Illustrative monthly price sheet",
+        kind: "table",
+        body:
+          "Item | Cost per month\nVM running 24 hours a day | 35\nContainer Apps, scale to zero, about 4 busy hours a day | 8\nContainer Instances, one container, always on | 30\nAKS, two nodes | 140\nAzure Container Registry, Basic | 5",
+      },
+    ],
+    parts: [
+      {
+        id: "service",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which service is the simplest one that meets Jamal's needs?",
+        options: [
+          { id: "a", label: "Azure Container Apps: HTTPS ingress and autoscale with no cluster to run" },
+          { id: "b", label: "Azure Kubernetes Service, because it is the most popular" },
+          { id: "c", label: "Azure Container Instances, because it has built-in HTTPS and autoscale" },
+          { id: "d", label: "Keep the VM and install Docker on it" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: choose the simplest service that meets the requirements. Container Apps gives HTTPS ingress and scaling without a cluster, and nobody here can look after one. Container Instances has no built-in HTTPS or autoscale (Lesson 3), and AKS is more work than one small app needs.",
+      },
+      {
+        id: "fit",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which facts make shop-api a good fit for a container? Choose all that apply.",
+        options: [
+          { id: "stateless", label: "It keeps nothing on its own disk, because orders go to the database" },
+          { id: "linux", label: "It is a Linux app, so a Linux container runs it" },
+          { id: "idle", label: "It is mostly idle, so it can scale down" },
+          { id: "kernel", label: "It needs a custom kernel module on the host" },
+          { id: "desktop", label: "It needs a full desktop to configure" },
+        ],
+        answer: ["stateless", "linux", "idle"],
+        explanation:
+          "Lesson 1: containers are ephemeral, so data belongs elsewhere, and a Linux container needs a Linux kernel. Needing a kernel feature or a full desktop is a reason to keep a VM.",
+      },
+      {
+        id: "registry",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the right choice for getting the image to the service.",
+        columns: ["Choice"],
+        rows: [
+          { id: "name", label: "Registry name", cells: [{ id: "name-v", column: "Choice" }] },
+          { id: "tag", label: "Image tag", cells: [{ id: "tag-v", column: "Choice" }] },
+          { id: "auth", label: "How the app pulls the image", cells: [{ id: "auth-v", column: "Choice" }] },
+        ],
+        options: [
+          { id: "n1", label: "acrshopdemo01 (unique, letters and numbers only)" },
+          { id: "n2", label: "acr-shop-demo (contains hyphens)" },
+          { id: "t1", label: "shop-api:1.4.2" },
+          { id: "t2", label: "shop-api:latest" },
+          { id: "a1", label: "A managed identity with the AcrPull role" },
+          { id: "a2", label: "The registry admin account password in the app settings" },
+        ],
+        answer: { "name-v": "n1", "tag-v": "t1", "auth-v": "a1" },
+        explanation:
+          "Lesson 2: a registry name is globally unique and letters and numbers only. Version tags allow a rollback where latest hides what runs. A managed identity with AcrPull avoids shared passwords.",
+      },
+      {
+        id: "secret",
+        kind: "single",
+        lesson: 3,
+        prompt: "Where should the database password go?",
+        options: [
+          { id: "a", label: "In Key Vault or the platform's secret store, passed to the app at run time" },
+          { id: "b", label: "Baked into the image so it always travels with the app" },
+          { id: "c", label: "In a plain environment variable in a deployment script kept in the repository" },
+          { id: "d", label: "Inside the container's own disk" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: keep secrets in Key Vault or the platform's secret store, never in the image or in plain scripts. Anyone who can pull an image can read what is inside it, and the container's own disk is lost on restart.",
+      },
+      {
+        id: "gives-up",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What does Jamal give up by leaving the VM? Choose all that apply.",
+        options: [
+          { id: "signin", label: "Signing in to the host and choosing its operating system" },
+          { id: "disk", label: "A persistent local disk" },
+          { id: "cold", label: "An instant first answer after the app has been idle" },
+          { id: "https", label: "HTTPS on the app" },
+          { id: "patch", label: "Host patching, which the provider does instead" },
+        ],
+        answer: ["signin", "disk", "cold"],
+        explanation:
+          "Lesson 5: a container service gives less control in return for less administration, so count sign-in, a persistent disk and the cold start after idle. HTTPS comes with ingress, and host patching becomes the provider's job.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps in order to get the container live.",
+        items: [
+          { id: "test", label: "Check the app answers over HTTPS before switching traffic" },
+          { id: "registry", label: "Create the registry" },
+          { id: "env", label: "Create the Container Apps environment" },
+          { id: "build", label: "Build and push the image with a version tag" },
+          { id: "app", label: "Create the container app with external ingress and scale 0 to 3" },
+          { id: "vm", label: "Only then retire the old VM" },
+        ],
+        answer: ["registry", "build", "env", "app", "test", "vm"],
+        explanation:
+          "Lessons 2, 3 and 5: the image needs a registry first, the environment holds the app, and traffic only moves after an HTTPS check. Deleting the old VM before testing leaves no way back.",
+      },
+    ],
+  },
 ];

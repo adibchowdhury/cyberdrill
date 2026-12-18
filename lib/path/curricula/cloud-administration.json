@@ -1998,7 +1998,7 @@
             "slug": "run-a-container-instead-of-a-vm",
             "title": "Run a Container Instead of a VM",
             "scenario": "A small API runs on a VM that is mostly idle. Move it to a container service and compare cost and effort.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
