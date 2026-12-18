@@ -140,7 +140,7 @@ const project = findLinuxProject("linux-administration", "the-shell-and-command-
 
 test("project is registered", () => {
   assert.ok(project);
-  assert.equal(linuxProjects.length, 8);
+  assert.ok(linuxProjects.length >= 9);
   assert.equal(findLinuxProject("linux-administration", "x", "y"), null);
   assert.equal(findLinuxProject("network-engineering", "the-shell-and-command-line", "gather-a-system-fact-sheet"), null);
 });
@@ -365,7 +365,7 @@ test("tree draws directories and limits depth", () => {
 test("which and whereis find commands, not files", () => {
   assert.equal(out("which find"), "/usr/bin/find\n");
   assert.equal(out("whereis ls"), "ls: /usr/bin/ls\n");
-  assert.equal(out("ls /usr/bin | head -n 2"), "apropos\nawk\n");
+  assert.equal(out("ls /usr/bin | head -n 2"), "apropos\napt\n");
 });
 
 test("completing the map project, step by step", () => {
@@ -1489,6 +1489,151 @@ test("permissions project: the common mistakes do not count", () => {
   // Without sudo nothing changes.
   const denied = run(["chgrp -R finance /srv/finance", "chmod -R o-rwx /srv/finance"], base);
   assert.deepEqual(permsStatus(denied.state).slice(1, 3), [false, false]);
+});
+
+// ---- Module 13: package management -------------------------------------------------------------
+
+const pkgProject = findLinuxProject("linux-administration", "package-management", "install-and-maintain-the-web-stack");
+const pkgStart = () => startingMachine(pkgProject);
+const pkgStatus = (state: MachineState) => pkgProject!.tasks.map((task) => task.check(state));
+const PKG_DONE = [
+  "sudo apt update",
+  "sudo apt install nginx prometheus-node-exporter",
+  "sudo apt purge apache2",
+  "sudo apt autoremove",
+  "dpkg-query -W -f='${Package} ${Version}\\n' nginx nginx-common prometheus-node-exporter > installed-packages.txt",
+];
+
+test("apt: nothing is found before apt update, and only root can change packages", () => {
+  const base = pkgStart();
+  assert.equal(run(["sudo apt install nginx"], base).out, "E: Unable to locate package nginx\n");
+  assert.equal(run(["sudo apt install nginx"], base).code, 100);
+  assert.match(out("apt update", base), /Permission denied[\s\S]*Unable to lock directory \/var\/lib\/apt\/lists\//);
+  const updated = run(["sudo apt update"], base);
+  assert.match(updated.out, /Get:1 http:\/\/security\.ubuntu\.com\/ubuntu noble-security InRelease/);
+  assert.match(updated.out, /1 package can be upgraded\. Run 'apt list --upgradable' to see it\./);
+  assert.match(run(["apt install nginx"], updated.state).out, /Could not open lock file \/var\/lib\/dpkg\/lock-frontend/);
+  assert.equal(run(["apt install nginx"], updated.state).code, 100);
+  // A second update finds the index current.
+  assert.match(out("sudo apt update", updated.state), /^Hit:1 /);
+});
+
+test("apt install: dependencies, simulation, and the second run", () => {
+  const updated = run(["sudo apt update"], pkgStart()).state;
+  const plan = out("sudo apt install -s nginx", updated);
+  assert.match(plan, /The following additional packages will be installed:\n  nginx-common\n/);
+  assert.match(plan, /The following NEW packages will be installed:\n  nginx nginx-common\n/);
+  assert.match(plan, /Inst nginx-common \(1\.24\.0-2ubuntu7\.1/);
+  // A simulation changes nothing.
+  assert.match(out("dpkg -l nginx", run(["sudo apt install -s nginx"], updated).state), /no packages found/);
+  const installed = run(["sudo apt install -y nginx"], updated);
+  assert.doesNotMatch(installed.out, /Do you want to continue/);
+  assert.match(installed.out, /Setting up nginx-common \(1\.24\.0-2ubuntu7\.1\) \.\.\./);
+  assert.equal(out("cat /etc/nginx/nginx.conf", installed.state).startsWith("user www-data;"), true);
+  assert.match(out("sudo apt install nginx", installed.state), /nginx is already the newest version \(1\.24\.0-2ubuntu7\.1\)\./);
+  assert.match(out("sudo apt install nosuchthing", installed.state), /^E: Unable to locate package nosuchthing\n$/);
+  // Installing nginx marks nginx-common as automatic and nginx as manual.
+  assert.equal(out("apt-mark showmanual | grep -c nginx", installed.state), "1\n");
+  assert.match(out("apt list --installed nginx*", installed.state), /nginx-common\/noble-updates 1\.24\.0-2ubuntu7\.1 all \[installed,automatic\]/);
+});
+
+test("apt remove keeps configuration, purge deletes it, autoremove takes the helpers", () => {
+  const base = run(["sudo apt update"], pkgStart()).state;
+  assert.equal(out("ls /etc/apache2", base).includes("apache2.conf"), true);
+  const removed = run(["sudo apt remove apache2"], base);
+  assert.match(removed.out, /The following packages were automatically installed and are no longer required:\n  apache2-bin apache2-data apache2-utils\nUse 'sudo apt autoremove' to remove them\./);
+  assert.match(out("dpkg -l apache2", removed.state), /^rc  apache2 /m);
+  assert.equal(out("ls /etc/apache2", removed.state).includes("apache2.conf"), true);
+  const purged = run(["sudo apt purge apache2"], removed.state);
+  assert.match(purged.out, /Purging configuration files for apache2/);
+  assert.equal(out("ls /etc/apache2", purged.state), "ls: cannot access '/etc/apache2': No such file or directory\n");
+  assert.equal(out("dpkg -l apache2", purged.state), "dpkg-query: no packages found matching apache2\n");
+  // Nothing is orphaned until the parent goes.
+  assert.match(out("sudo apt autoremove", base), /0 to remove/);
+  const tidy = run(["sudo apt autoremove"], purged.state);
+  assert.match(tidy.out, /The following packages will be REMOVED:\n  apache2-bin apache2-data apache2-utils\n/);
+  assert.match(out("dpkg -l 'apache2*'", tidy.state), /no packages found/);
+  // Packages the system needs cannot be removed.
+  assert.match(out("sudo apt remove sudo", base), /essential/);
+});
+
+test("dpkg and dpkg-query answer the questions the lesson asks", () => {
+  const state = run(["sudo apt update", "sudo apt install -y nginx"], pkgStart()).state;
+  assert.equal(out("dpkg -S /usr/sbin/nginx", state), "nginx: /usr/sbin/nginx\n");
+  assert.equal(out("dpkg -S /etc/nginx/nginx.conf", state), "nginx-common: /etc/nginx/nginx.conf\n");
+  assert.equal(run(["dpkg -S /etc/hostname"], state).code, 1);
+  assert.match(out("dpkg -L nginx", state), /^\/\.\n\/usr\n\/usr\/lib\n/);
+  assert.match(out("dpkg -L nginx", state), /\/usr\/sbin\/nginx\n/);
+  assert.equal(out("dpkg -L nosuchthing", state), "dpkg-query: package 'nosuchthing' is not installed\nUse dpkg --info (= dpkg-deb --info) to examine archive files.\n");
+  assert.equal(out("dpkg-query -W -f='${Package} ${Version}\\n' nginx", state), "nginx 1.24.0-2ubuntu7.1\n");
+  assert.equal(out("dpkg-query -W nginx", state), "nginx\t1.24.0-2ubuntu7.1\n");
+  assert.match(out("dpkg -l nginx", state), /^ii  nginx +1\.24\.0-2ubuntu7\.1 +amd64 +small, powerful, scalable web\/proxy server$/m);
+  const policy = out("apt-cache policy nginx", state);
+  assert.match(policy, /Installed: 1\.24\.0-2ubuntu7\.1\n  Candidate: 1\.24\.0-2ubuntu7\.1\n/);
+  assert.match(out("apt-cache policy nginx", run(["sudo apt update"], pkgStart()).state), /Installed: \(none\)/);
+  assert.match(out("apt show nginx", state), /^Package: nginx\nVersion: 1\.24\.0-2ubuntu7\.1\n/);
+  assert.match(out("apt search nginx", state), /nginx\/noble-updates 1\.24\.0-2ubuntu7\.1 amd64 \[installed\]\n  small, powerful/);
+  assert.match(out("apt depends nginx", state), /^nginx\n  Depends: nginx-common\n$/);
+  assert.match(out("which apt dpkg", state), /\/usr\/bin\/apt\n\/usr\/bin\/dpkg\n/);
+});
+
+test("apt-mark hold keeps a package from upgrading", () => {
+  const base = run(["sudo apt update"], pkgStart()).state;
+  assert.match(out("apt list --upgradable", base), /openssh-server\/noble-updates,noble-security 1:9\.6p1-3ubuntu13\.7 amd64 \[upgradable from: 1:9\.6p1-3ubuntu13\.5\]/);
+  const held = run(["sudo apt-mark hold openssh-server"], base);
+  assert.equal(held.out, "openssh-server set on hold.\n");
+  assert.equal(out("apt-mark showhold", held.state), "openssh-server\n");
+  assert.match(out("apt list --upgradable", held.state), /^Listing\.\.\. Done\n$/);
+  assert.match(out("dpkg -l openssh-server", held.state), /^hi  openssh-server/m);
+  assert.match(out("sudo apt upgrade", held.state), /0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded\./);
+  const released = run(["sudo apt-mark unhold openssh-server", "sudo apt upgrade -y"], held.state);
+  assert.match(released.out, /1 upgraded/);
+  assert.match(out("dpkg -l openssh-server", released.state), /1:9\.6p1-3ubuntu13\.7/);
+  assert.match(out("apt-mark hold nginx", base), /Permission denied/);
+});
+
+test("web stack project: starts with Apache and nothing done", () => {
+  const base = pkgStart();
+  assert.deepEqual(pkgStatus(base), [false, false, false, false]);
+  assert.equal(pkgProject!.ticket.id, "REQ-3013");
+  assert.equal(out("dpkg -l apache2", base).includes("ii  apache2"), true);
+});
+
+test("web stack project: a learner completing it passes every task and it survives a reload", () => {
+  const done = run(PKG_DONE, pkgStart()).state;
+  assert.deepEqual(pkgStatus(done), [true, true, true, true]);
+  assert.equal(out("cat installed-packages.txt", done), "nginx 1.24.0-2ubuntu7.1\nnginx-common 1.24.0-2ubuntu7.1\nprometheus-node-exporter 1.7.0-1ubuntu0.1\n");
+  const reloaded = parseLinux(serializeLinux(done));
+  assert.ok(reloaded);
+  assert.deepEqual(pkgStatus(reloaded!), [true, true, true, true]);
+  // The default dpkg-query output (a tab between name and version) is accepted too.
+  const tab = run([...PKG_DONE.slice(0, 4), "dpkg-query -W nginx nginx-common prometheus-node-exporter > installed-packages.txt"], pkgStart()).state;
+  assert.equal(pkgStatus(tab)[3], true);
+});
+
+test("web stack project: the common mistakes do not count", () => {
+  const base = pkgStart();
+  // Installing without updating fails; updating alone installs nothing.
+  assert.deepEqual(pkgStatus(run(["sudo apt install nginx"], base).state), [false, false, false, false]);
+  assert.deepEqual(pkgStatus(run(["sudo apt update"], base).state), [true, false, false, false]);
+  // Without sudo nothing changes, even apt update.
+  assert.deepEqual(pkgStatus(run(["apt update", "apt install nginx", "apt purge apache2"], base).state), [false, false, false, false]);
+  // remove alone leaves the configuration; purge alone leaves the helpers.
+  const stack = ["sudo apt update", "sudo apt install -y nginx prometheus-node-exporter"];
+  assert.equal(pkgStatus(run([...stack, "sudo apt remove -y apache2", "sudo apt autoremove -y"], base).state)[2], false);
+  assert.equal(pkgStatus(run([...stack, "sudo apt purge -y apache2"], base).state)[2], false);
+  assert.equal(pkgStatus(run([...stack, "sudo apt purge -y apache2", "sudo apt autoremove -y"], base).state)[2], true);
+  assert.equal(pkgStatus(run([...stack, "sudo apt remove -y --purge apache2", "sudo apt autoremove -y"], base).state)[2], true);
+  // Removing nginx to "tidy up" breaks the install.
+  const broken = run([...stack, "sudo apt purge -y apache2 nginx", "sudo apt autoremove -y"], base).state;
+  assert.equal(pkgStatus(broken)[1], false);
+  // Installing only nginx is not enough, and the list must name exactly the three packages with the right versions.
+  assert.equal(pkgStatus(run(["sudo apt update", "sudo apt install -y nginx"], base).state)[1], false);
+  const list = (line: string) => pkgStatus(run([...stack, line], base).state)[3];
+  assert.equal(list("dpkg-query -W nginx > installed-packages.txt"), false);
+  assert.equal(list("dpkg-query -W nginx nginx-common prometheus-node-exporter bash > installed-packages.txt"), false);
+  assert.equal(list("echo 'nginx latest' > installed-packages.txt"), false);
+  assert.equal(list("dpkg -l 'nginx*' 'prometheus-node-exporter' > installed-packages.txt"), true);
 });
 
 console.log(`linux simulator: ${passed} tests passed`);
