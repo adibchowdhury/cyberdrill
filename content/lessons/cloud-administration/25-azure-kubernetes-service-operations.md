@@ -6,6 +6,8 @@ Module 24 showed what containers and Kubernetes are. This module is about runnin
 
 A Kubernetes cluster has two halves: the part that decides what runs where, and the machines that run it. AKS manages the first half for you. Knowing the line between them tells you what to fix and what to raise with Microsoft.
 
+{{visual:aks-node-drain}}
+
 ### Key ideas
 - The **control plane** holds the Kubernetes API server, the scheduler, the controllers and **etcd**, the database of cluster state. In AKS, Azure runs and patches it. You do not see these machines and you do not log in to them.
 - **Worker nodes** are VMs that run your pods. They belong to you in the sense that they appear in your subscription, in an automatically created **node resource group** (named `MC_<resource-group>_<cluster>_<region>` by default), and you pay for them.
