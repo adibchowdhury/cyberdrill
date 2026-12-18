@@ -154,4 +154,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "rd-gateway-broker": load(() => import("./rd-gateway-broker").then((mod) => mod.RdGatewayBroker)),
   "admin-tier-walls": load(() => import("./admin-tier-walls").then((mod) => mod.AdminTierWalls)),
   "email-auth-checks": load(() => import("./email-auth-checks").then((mod) => mod.EmailAuthChecks)),
+  "live-migration-rounds": load(() => import("./live-migration-rounds").then((mod) => mod.LiveMigrationRounds)),
 };
