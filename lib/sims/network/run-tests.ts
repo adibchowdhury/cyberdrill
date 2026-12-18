@@ -1392,4 +1392,159 @@ test("the management project is registered and its tasks point at real lessons",
   assert.equal(findNetworkProject("network-engineering", "dns", "set-up-central-logging-and-time"), null);
 });
 
+// ---------------------------------------------------------------- module 14: take over an undocumented router
+
+const devProject = networkProjects.find((item) => item.slug === "take-over-an-undocumented-router")!;
+const devDone = (state: MachineState) => devProject.tasks.filter((task) => task.check(state)).map((task) => task.id);
+const r1 = (lines: string[], start: MachineState = createMachine("device")) => run("r1", lines, start);
+const CFG = ["configure terminal"];
+const BASELINE = [
+  "hostname R1",
+  "enable secret Use-A-Strong-Secret-1",
+  "username admin secret Use-A-Strong-Secret-2",
+  "ip domain-name lab.example",
+  "crypto key generate rsa modulus 2048",
+  "ip ssh version 2",
+  "line vty 0 4",
+  "login local",
+  "transport input ssh",
+  "exit",
+  "banner motd #Authorized access only#",
+  "end",
+];
+const READ = ["enable", "show version", "show running-config", "show startup-config", "show ip interface brief", "show flash:"];
+const BACKUP = "copy running-config scp://backup@192.0.2.10/r1-confg.txt";
+const dev = () => r1([...READ, BACKUP, ...CFG, ...BASELINE, "show ip ssh", "copy running-config startup-config"]).state;
+
+test("R1 prompts follow the mode", () => {
+  const fresh = createMachine("device");
+  assert.equal(prompt(fresh, "r1"), "Router>");
+  assert.equal(prompt(r1(["enable"]).state, "r1"), "Router#");
+  assert.equal(prompt(r1(["enable", ...CFG]).state, "r1"), "Router(config)#");
+  assert.equal(prompt(r1(["enable", ...CFG, "line vty 0 4"]).state, "r1"), "Router(config-line)#");
+  assert.equal(prompt(r1(["enable", ...CFG, "hostname R1", "end"]).state, "r1"), "R1#");
+  assert.match(r1(["show running-config"]).out, /Invalid input detected/, "needs privileged mode");
+  assert.match(r1(["configure terminal"]).out, /Invalid input detected/);
+  assert.match(r1(["enable", "hostname R1"]).out, /Invalid input detected/);
+  assert.equal(r1(["enable", "show"]).out, "% Incomplete command.\n");
+  assert.match(r1(["enable", "sh run | flarp x"]).out, /Invalid input/);
+});
+
+test("nothing is done at the start", () => {
+  assert.deepEqual(devDone(createMachine("device")), []);
+});
+
+test("the inherited configuration is poor, and running differs from startup", () => {
+  const running = r1(["enable", "show running-config"]).out;
+  assert.match(running, /hostname Router/);
+  assert.match(running, /ip route 0\.0\.0\.0 0\.0\.0\.0 192\.0\.2\.1/);
+  assert.match(running, / password 7 0822455D0A16\n login\n transport input all/);
+  assert.doesNotMatch(r1(["enable", "show startup-config"]).out, /ip route/);
+  assert.match(r1(["en", "sh ver"]).out, /Version 15\.1\(4\)M10/);
+  assert.match(r1(["en", "dir flash:"]).out, /c2900-universalk9-mz\.SPA\.151-4\.M10\.bin/);
+  assert.match(r1(["en", "show flash:"]).out, /187823552 bytes free/);
+  assert.match(r1(["en", "show ip int br"]).out, /GigabitEthernet0\/1\s+192\.0\.2\.2/);
+  assert.match(r1(["en", "show ip ssh"]).out, /SSH Disabled/);
+});
+
+test("changes hit the running configuration at once and the startup configuration only when saved", () => {
+  const changed = r1(["enable", ...CFG, "hostname EDGE", "end"]).state;
+  assert.match(r1(["show running-config"], changed).out, /hostname EDGE/);
+  assert.match(r1(["show startup-config"], changed).out, /hostname Router/);
+  const saved = r1(["copy running-config startup-config"], changed);
+  assert.match(saved.out, /\[OK\]/);
+  assert.match(r1(["show startup-config"], saved.state).out, /hostname EDGE/);
+  assert.match(r1(["write memory"], changed).state.device!.startup.hostname, /EDGE/);
+});
+
+test("output filters on show commands", () => {
+  const state = r1(["enable"]).state;
+  assert.equal(r1(["show running-config | include hostname"], state).out, "hostname Router\n");
+  assert.match(r1(["show running-config | section line vty"], state).out, /^line vty 0 4\n password/);
+  assert.match(r1(["show running-config | begin interface"], state).out, /^interface GigabitEthernet0\/0/);
+  assert.equal(r1(["show running-config | include nothinglikethis"], state).out, "");
+});
+
+test("SSH needs a hostname and a domain name before keys can be made", () => {
+  const start = r1(["enable", ...CFG]).state;
+  assert.match(r1(["crypto key generate rsa modulus 2048"], start).out, /define a hostname other than Router/);
+  const named = r1(["hostname R1", "crypto key generate rsa modulus 2048"], start);
+  assert.match(named.out, /define a domain-name first/);
+  assert.equal(named.state.device!.running.keys, false);
+  const ok = r1(["ip domain-name lab.example", "crypto key generate rsa modulus 2048"], named.state);
+  assert.match(ok.out, /The name for the keys will be: R1\.lab\.example/);
+  assert.equal(ok.state.device!.running.keys, true);
+  assert.match(r1(["end", "show ip ssh"], ok.state).out, /SSH Enabled - version 1\.99/);
+  assert.match(r1(["ip ssh version 2", "end", "show ip ssh"], ok.state).out, /SSH Enabled - version 2\.0/);
+});
+
+test("the banner and credentials appear in the configuration as hashes, not clear text", () => {
+  const config = r1(["show running-config"], dev()).out;
+  assert.match(config, /hostname R1/);
+  assert.match(config, /banner motd \^CAuthorized access only\^C/);
+  assert.match(config, /enable secret 5 \$1\$/);
+  assert.match(config, /username admin secret 5 \$1\$/);
+  assert.doesNotMatch(config, /Use-A-Strong-Secret/);
+  assert.match(config, /line vty 0 4\n login local\n transport input ssh/);
+  assert.match(r1(["enable", ...CFG, "banner motd ##"]).out, /provide a banner/);
+});
+
+test("backups go to the backup server only", () => {
+  const start = r1(["enable"]).state;
+  const scp = r1([BACKUP], start);
+  assert.match(scp.out, /bytes copied/);
+  assert.equal(scp.state.device!.backups.length, 1);
+  assert.match(r1(["copy running-config scp://backup@203.0.113.5/x.txt"], start).out, /Timed out/);
+  assert.match(r1(["copy running-config tftp://192.0.2.10/r1-confg.txt"], start).out, /bytes copied/);
+  assert.match(r1(["copy startup-config scp://backup@192.0.2.10/r1-startup.txt"], start).out, /bytes copied/);
+  assert.match(r1(["copy running-config usb:x"], start).out, /Invalid input/);
+});
+
+test("a learner completing the project", () => {
+  assert.deepEqual(devDone(dev()), devProject.tasks.map((task) => task.id));
+});
+
+test("the common mistakes do not complete the tasks", () => {
+  // Backing up after the changes, or over TFTP, is not a backup of what was found.
+  const late = r1([...READ, ...CFG, ...BASELINE, BACKUP, "copy running-config startup-config", "show ip ssh"]).state;
+  assert.ok(!devDone(late).includes("backup"));
+  const tftp = r1([...READ, "copy running-config tftp://192.0.2.10/r1-confg.txt", ...CFG, ...BASELINE, "show ip ssh", "copy running-config startup-config"]).state;
+  assert.ok(!devDone(tftp).includes("backup"));
+  // Changes that are never saved are lost: startup does not match.
+  const unsaved = r1([...READ, BACKUP, ...CFG, ...BASELINE, "show ip ssh"]).state;
+  assert.ok(!devDone(unsaved).includes("save"));
+  // Saving too early saves a half-finished configuration.
+  const early = r1([...READ, BACKUP, ...CFG, "hostname R1", "end", "copy running-config startup-config", ...CFG, ...BASELINE.slice(1)]).state;
+  assert.ok(!devDone(early).includes("save"));
+  // Login on the VTY lines without a user, and Telnet left on, is not the SSH baseline.
+  const noUser = r1([...READ, ...CFG, "hostname R1", "ip domain-name lab.example", "crypto key generate rsa modulus 2048", "ip ssh version 2", "line vty 0 4", "login local", "transport input ssh", "end", "show ip ssh"]).state;
+  assert.ok(!devDone(noUser).includes("ssh"));
+  const telnet = r1([...READ, ...CFG, "hostname R1", "ip domain-name lab.example", "crypto key generate rsa modulus 2048", "ip ssh version 2", "username admin secret x1", "line vty 0 4", "login local", "end"]).state;
+  assert.ok(!devDone(telnet).includes("ssh"));
+  // show ip ssh before SSH exists is not proof.
+  assert.ok(!devDone(r1(["enable", "show ip ssh"]).state).includes("verify-ssh"));
+  // Reading the startup configuration after saving it proves nothing about the difference.
+  assert.ok(!devDone(r1(["enable", "show running-config"]).state).includes("read"));
+});
+
+test("the router lab survives a reload", () => {
+  const state = dev();
+  const restored = parseNetwork(serializeNetwork(state));
+  assert.ok(restored);
+  assert.deepEqual(restored, state);
+  assert.equal(restored!.lab, "device");
+  assert.deepEqual(devDone(restored!), devDone(state));
+  assert.equal(parseNetwork(JSON.stringify({ ...state, device: null })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, device: { ...state.device, backups: "x" } })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, history: { sw1: [] } })), null);
+});
+
+test("the router project is registered and its tasks point at real lessons", () => {
+  assert.equal(devProject.lab, "device");
+  assert.equal(devProject.tasks.length, 10);
+  for (const task of devProject.tasks) assert.ok(task.lesson >= 1 && task.lesson <= 5, task.id);
+  assert.equal(new Set(devProject.tasks.map((task) => task.id)).size, devProject.tasks.length);
+  assert.equal(findNetworkProject("network-engineering", "network-device-fundamentals", "take-over-an-undocumented-router"), devProject);
+});
+
 console.log(`Network simulator: ${passed} tests passed.`);

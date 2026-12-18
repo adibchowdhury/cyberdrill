@@ -13,7 +13,7 @@ systemd is the init system on current RHEL, Ubuntu and Debian releases. It runs 
 - A unit file has sections. `[Unit]` holds the description and the ordering and dependency rules, `[Service]` says how to run the program, and `[Install]` says what happens when you enable the unit.
 - systemd tracks each service in a **control group** (cgroup), so it knows every process a service started and can stop all of them cleanly.
 - systemd starts units in parallel where it can, which is a large part of why modern systems boot quickly.
-- The service output (stdout and stderr) is captured into the journal, which you read with `journalctl` (module 16 covers it in depth).
+- The service output (stdout and stderr) is captured into the journal, which you read with `journalctl` (module 17 covers it in depth).
 
 ### In practice
 - Confirm PID 1 is systemd:
