@@ -6,6 +6,8 @@ This module is about installing Windows on many computers without touching each 
 
 Installing Windows from a USB stick works for one laptop. For twenty, you want the laptops to fetch the installer over the network. **Windows Deployment Services (WDS)** is the Windows Server role that serves boot and install images to computers that start with **PXE** (Preboot Execution Environment): a network card's built-in ability to ask the network for something to boot.
 
+{{visual:wds-pxe-boot}}
+
 ### Key ideas
 - A PXE client with no operating system sends a broadcast. A **DHCP** server gives it an IP address, and the **WDS** server answers with a boot file. The client downloads it and starts **Windows PE**, a small temporary Windows.
 - Two kinds of image live on a WDS server. A **boot image** (`boot.wim`) is the Windows PE that starts the client and runs Setup. An **install image** (`install.wim`) is the Windows that gets installed.

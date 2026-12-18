@@ -37,6 +37,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "https-tls": load(() => import("./https-tls").then((mod) => mod.HttpsTls)),
   "running-startup-config": load(() => import("./running-startup-config").then((mod) => mod.RunningStartupConfig)),
   "management-network": load(() => import("./management-network").then((mod) => mod.ManagementNetwork)),
+  "wds-pxe-boot": load(() => import("./wds-pxe-boot").then((mod) => mod.WdsPxeBoot)),
   "dhcp-dora": load(() => import("./dhcp-dora").then((mod) => mod.DhcpDora)),
   "duplex-mismatch": load(() => import("./duplex-mismatch").then((mod) => mod.DuplexMismatch)),
   "copper-categories": load(() => import("./copper-categories").then((mod) => mod.CopperCategories)),
