@@ -1,4 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+import { asViewer } from "./viewer";
+
+// Learning content needs an account: these pages are checked as a Pro account.
+test.use({ storageState: asViewer("pro") });
 
 type Data = { "@type": string; name?: string; description?: string; url?: string; provider?: { name?: string }; itemListElement?: { position: number; name: string; item: string }[] };
 

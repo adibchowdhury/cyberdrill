@@ -6,6 +6,8 @@ Everything below the application layer exists to carry application data. When a 
 
 The Hypertext Transfer Protocol (HTTP) is how browsers, apps and APIs ask servers for data. It is a simple request and response protocol that runs on top of TCP (or, for HTTP/3, QUIC over UDP).
 
+{{visual:https-tls}}
+
 ### Key ideas
 - A client sends a **request**: a **method** (what to do), a **path** (which resource), headers and sometimes a body. The server sends a **response**: a **status code**, headers and usually a body.
 - Common methods: `GET` reads a resource, `POST` sends data to be processed, `PUT` replaces a resource, `DELETE` removes it, `HEAD` is a `GET` that returns only headers.

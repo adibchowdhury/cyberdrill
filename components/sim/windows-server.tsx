@@ -45,6 +45,7 @@ import { TaskManagerWindow } from "./task-manager-window";
 import { SimContext, useDemoRun, useSim } from "./sim-context";
 import type { Launch } from "./sim-context";
 import { TerminalWindow } from "./terminal-window";
+import { SetupScreen } from "./setup-screen";
 import { TicketPanel } from "./ticket-panel";
 
 const HOME = "C:\\Users\\Administrator";
@@ -264,7 +265,8 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
             CyberDrill
           </span>
           <h1 className="text-sm font-semibold">{title}</h1>
-          <p className="hidden text-sm text-[#a1a1aa] min-[1100px]:block">{eyebrow}</p>
+          <p className="hidden text-sm text-[#a1a1aa] min-[1500px]:block">{eyebrow}</p>
+          <p className="hidden text-xs text-[#b4bac6] min-[760px]:block">CyberDrill simulation · not affiliated with Microsoft</p>
           <span
             className="ml-auto rounded-full border border-[#2e2e33] bg-[#27272a] px-2.5 py-1 text-xs text-[#d4d4d8]"
             role="status"
@@ -295,8 +297,9 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
           {phase === "restarting" ? <Restarting /> : null}
           {phase === "shutdown" ? <Shutdown onDone={finishShutdown} reduced={reduced} /> : null}
           {phase === "off" ? <OffScreen onStart={() => setPhase("lock")} /> : null}
-          {phase === "lock" ? <LockScreen wallpaper={definition.machine.wallpaper} onContinue={() => setPhase("signin")} /> : null}
-          {phase === "signin" ? <SignIn wallpaper={definition.machine.wallpaper} password={definition.machine.administratorPassword} onSuccess={enterDesktop} /> : null}
+          {state.setup && !state.setup.done ? <SetupScreen setup={state.setup} onDone={() => setPhase("desktop")} /> : null}
+          {phase === "lock" && !(state.setup && !state.setup.done) ? <LockScreen wallpaper={definition.machine.wallpaper} onContinue={() => setPhase("signin")} /> : null}
+          {phase === "signin" ? <SignIn wallpaper={definition.machine.wallpaper} password={state.setup?.password ?? definition.machine.administratorPassword} onSuccess={enterDesktop} /> : null}
           {phase === "lock" || phase === "signin" || phase === "desktop" ? <TicketPanel project={definition} backHref={backHref} /> : null}
         </div>
       </div>
@@ -1347,7 +1350,7 @@ function SignIn({ wallpaper, password: expected, onSuccess }: { wallpaper: strin
         <span className="grid h-24 w-24 place-items-center rounded-full bg-white/90 text-[#0f6cbd]">
           <UserRound className="h-12 w-12" aria-hidden="true" />
         </span>
-        <p className="mt-4 text-2xl">Administrator</p>
+        <p className="mt-4 text-2xl">{state.setup?.accountName ?? "Administrator"}</p>
         <label className="sr-only" htmlFor="server-password">Password</label>
         <div className="relative mt-4 w-full">
           <input

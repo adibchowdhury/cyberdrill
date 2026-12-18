@@ -28,6 +28,8 @@ Before you install, upgrade or troubleshoot a machine, you need to know what is 
 
 Firmware is the first code that runs when a computer powers on. It tests hardware and hands control to the operating system. Older machines use **legacy BIOS**; modern machines use **UEFI**, which is required for Windows 11.
 
+{{visual:boot-chain}}
+
 ### Key ideas
 - **Legacy BIOS** boots from the Master Boot Record (MBR) and has limits, such as boot disks up to 2 TB.
 - **UEFI** boots from an EFI System Partition on a GPT disk, supports larger disks, faster boot and **Secure Boot**.

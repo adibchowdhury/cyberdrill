@@ -6,6 +6,8 @@ You learn Linux by breaking things, and you should never do that on a machine an
 
 A **virtual machine** (VM) is a complete computer simulated in software. It has its own virtual CPU, memory, disk and network card, and it runs its own operating system. The program that creates and runs VMs is called a **hypervisor**.
 
+{{visual:linux-lab-layout}}
+
 ### Key ideas
 - The computer you sit at is the **host**. The operating system inside the VM is the **guest**. The guest believes it has real hardware.
 - A **type 1 hypervisor** runs directly on the hardware. Examples are VMware ESXi, Microsoft Hyper-V and KVM, which is built into the Linux kernel. Data centres use these.

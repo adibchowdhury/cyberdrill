@@ -1,3 +1,4 @@
+import { signInErrorMessage, signUpErrorMessage } from "./messages";
 import { safeNext } from "./next";
 
 const FB = "/fallback";
@@ -12,5 +13,19 @@ let failed = 0;
 for (const v of ok) if (safeNext(v, FB) !== v) { failed++; console.error("should allow:", JSON.stringify(v)); }
 for (const v of bad) if (safeNext(v, FB) !== FB) { failed++; console.error("should reject:", JSON.stringify(v)); }
 if (safeNext(null, FB) !== FB || safeNext(undefined, FB) !== FB) { failed++; console.error("null/undefined"); }
+const messageCases: [string, string][] = [
+  [signInErrorMessage({ code: "invalid_credentials", message: "Invalid login credentials" }), "do not match"],
+  [signInErrorMessage({ code: "email_not_confirmed" }), "Confirm your email"],
+  [signInErrorMessage({ code: "over_request_rate_limit" }), "Too many attempts"],
+  [signInErrorMessage({ status: 429 }), "Too many attempts"],
+  [signInErrorMessage({ message: "{\"raw\":1}" }), "could not sign you in"],
+  [signUpErrorMessage({ code: "weak_password" }), "too easy to guess"],
+  [signUpErrorMessage({ code: "email_address_invalid" }), "valid email"],
+  [signUpErrorMessage({ code: "user_already_exists" }), "already exists"],
+  [signUpErrorMessage({ code: "over_email_send_rate_limit" }), "Too many attempts"],
+  [signUpErrorMessage({ message: "boom" }), "could not create your account"],
+];
+for (const [got, want] of messageCases) if (!got.includes(want)) { failed++; console.error("message should include", want, "got", got); }
+if (signInErrorMessage({ code: "x", message: "SECRET raw text" }).includes("SECRET")) { failed++; console.error("raw provider text leaked"); }
 if (failed) process.exit(1);
 console.log(`safeNext: ${ok.length + bad.length + 2} cases passed`);

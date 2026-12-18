@@ -141,8 +141,8 @@ export function decideIpv4(alias: string, draft: Ipv4Draft, scope: { address?: b
   return { ok: true, warnGateway, actions };
 }
 
-export function installActions(names: string[]): Action[] {
-  return names.map((name) => ({ type: "feature.install", name }));
+export function installActions(names: string[], tools = false): Action[] {
+  return names.map((name) => ({ type: "feature.install", name, tools }));
 }
 
 export function readRemoteDesktop(state: MachineState) {

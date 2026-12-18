@@ -43,6 +43,8 @@ aws ec2 describe-regions --query "Regions[].RegionName" --output text
 
 A region is made of more than one building. **Availability zones** let you spread a workload across separate buildings in the same region, so one failure does not take everything down.
 
+{{visual:zones-failover}}
+
 ### Key ideas
 - An availability zone is a physically separate location inside a region, with its own power, cooling and networking.
 - Azure regions that support zones have at least three zones, numbered 1, 2 and 3. Not every Azure region has zones. AWS Regions have multiple Availability Zones, named like `eu-west-2a`.

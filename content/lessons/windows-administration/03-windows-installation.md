@@ -28,6 +28,8 @@ Windows is distributed as an **ISO**, a single file containing the installation 
 
 During installation, Windows creates partitions on the disk. Knowing what each one is for helps you install correctly, recover machines and avoid deleting something critical.
 
+{{visual:install-partitions}}
+
 ### Key ideas
 - **GPT** (GUID Partition Table) is the modern partition style, required to boot Windows in UEFI mode. It supports very large disks and many partitions.
 - **MBR** (Master Boot Record) is the legacy style, limited to 2 TB and four primary partitions.
@@ -113,7 +115,7 @@ Installing Windows by hand on one machine is fine. On twenty, it is slow and inc
 ### In practice
 - Typical automated choices: wipe and partition disk 0, install a specific edition, set the time zone, create an admin account, skip privacy screens, and run a script at first logon.
 - Test the answer file on a virtual machine before using it on real hardware: a wrong disk setting can wipe the wrong drive.
-- Larger organizations go further with deployment tools (Module 34) and cloud provisioning (Module 65).
+- Larger organizations go further with deployment tools (Module 36) and cloud provisioning (Module 75).
 
 ### Common mistakes
 - Leaving an answer file with a plain-text admin password on a shared USB drive.

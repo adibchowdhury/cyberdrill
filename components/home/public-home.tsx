@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight, BriefcaseBusiness, Check, GraduationCap, RefreshCw, ShieldCheck } from "lucide-react";
-import { ComingSoonBadge } from "@/components/journey/coming-soon";
 import { FaqAccordion } from "@/components/home/faq-accordion";
 import { HomeFeatures } from "@/components/home/feature-section";
 import { HeroDemo } from "@/components/home/hero-demo";
@@ -74,7 +73,6 @@ export function PublicHome() {
                   <li key={item} className="flex items-center gap-2 text-sm text-foreground">
                     <Check className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
                     <span>{item}</span>
-                    {item === "Career catalog" ? null : <ComingSoonBadge />}
                   </li>
                 ))}
               </ul>
@@ -83,8 +81,8 @@ export function PublicHome() {
           <li>
             <article className="h-full rounded-xl border border-line bg-surface p-6 shadow-sm">
               <h3 className="text-lg font-semibold">{pricing.pro.plan}</h3>
-              <p className="mt-2 text-xs font-medium tracking-wide text-muted uppercase">{pricing.pro.priceLabel}</p>
-              <p className="mt-1 text-3xl font-semibold tracking-tight">{pricing.pro.price}</p>
+              <p className="mt-2 text-3xl font-semibold tracking-tight">{pricing.pro.price}</p>
+              <p className="mt-1 text-sm text-muted">{pricing.pro.yearly}</p>
               <p className="mt-1 text-sm text-muted">{pricing.pro.description}</p>
               <ul className="mt-5 space-y-2">
                 {pricing.pro.items.map((item) => (
@@ -94,12 +92,12 @@ export function PublicHome() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 text-sm leading-6 text-muted">{pricing.pro.disclaimer}</p>
+              <p className="mt-5 text-sm leading-6 text-muted">{pricing.pro.note}</p>
             </article>
           </li>
         </ul>
         <div className="mt-8 text-center">
-          <Link href="/path" className={outlineButton}>
+          <Link href="/pricing" className={outlineButton}>
             {pricing.action}
             <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </Link>

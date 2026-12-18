@@ -116,6 +116,8 @@ Disable-ADAccount -Identity "jsmith"
 
 A good procedure removes the need for a person to judge in the moment whether a caller is genuine. If the rule says "verify first", it is not rude to follow it, and the attacker's pressure no longer works.
 
+{{visual:callback-verification}}
+
 ### Key ideas
 - **Verification** means confirming identity through a channel and information the attacker does not control, before taking a sensitive action such as a password reset, MFA reset, payment or access grant.
 - A strong help desk procedure for a reset request:

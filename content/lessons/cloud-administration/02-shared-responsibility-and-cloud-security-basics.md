@@ -6,6 +6,8 @@ The first security question in any cloud project is "who is responsible for what
 
 Security in the cloud is split between the provider and the customer. The provider runs and secures the platform. You secure what you put on it and how you configure it. Microsoft calls this the shared responsibility model, and AWS states it as "security of the cloud" (the provider) and "security in the cloud" (the customer).
 
+{{visual:shared-responsibility-map}}
+
 ### Key ideas
 - The provider is responsible for the cloud itself: buildings, power, physical hardware and network, and the virtualisation layer.
 - The customer is responsible for what they run in the cloud: their data, accounts, access settings and configuration.

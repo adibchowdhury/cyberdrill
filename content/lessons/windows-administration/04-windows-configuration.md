@@ -80,6 +80,8 @@ A handful of built-in tools cover most daily admin work. Knowing them, and how t
 
 **Environment variables** are named values that Windows and programs read, such as the location of the user's profile or the temporary folder. The most important one for admins is **PATH**, which tells Windows where to look for programs when you type a command.
 
+{{visual:path-search}}
+
 ### Key ideas
 - Common variables: `%USERPROFILE%` (C:\Users\name), `%TEMP%`, `%SystemRoot%` (C:\Windows), `%COMPUTERNAME%`, `%PATH%`.
 - There are **system variables** (for every user) and **user variables** (for one user). For PATH, Windows combines both.

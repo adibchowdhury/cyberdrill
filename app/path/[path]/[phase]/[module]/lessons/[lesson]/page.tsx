@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ProLocked } from "@/components/access/pro-locked";
+import { requireAccess } from "@/lib/access";
 import { Suspense } from "react";
 import { LearningBreadcrumb } from "@/components/path/learning-breadcrumb";
 import { LearningFrame } from "@/components/path/learning-frame";
@@ -80,6 +82,21 @@ async function LessonDetails({ params }: { params: Promise<Params> }) {
 
   const { phase, module: pathModule, lesson, markdown } = found;
   const href = lessonPath(pathSlug, phase.slug, pathModule.slug, lesson.slug);
+  const { allowed } = await requireAccess(pathModule.tier, href);
+  if (!allowed) {
+    const firstPhase = getCurriculum(pathSlug)?.phases[0];
+    return (
+      <LearningFrame>
+        <ProLocked
+          eyebrow={`Module ${pathModule.number}: ${pathModule.title}`}
+          title={`${lesson.number}. ${lesson.title}`}
+          what="This lesson"
+          backHref={firstPhase ? phasePath(pathSlug, firstPhase.slug) : pathHref(pathSlug)}
+          backLabel="Go to phase 1"
+        />
+      </LearningFrame>
+    );
+  }
   const lessonKey = lessonStorageKey(pathSlug, pathModule.number, lesson.number);
   const legacyKey = pathSlug === "windows-administration" ? legacyLessonStorageKey(pathModule.number, lesson.number) : undefined;
   const neighbors = getNeighbors(pathSlug, href);

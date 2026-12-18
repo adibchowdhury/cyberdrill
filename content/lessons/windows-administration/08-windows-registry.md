@@ -95,6 +95,10 @@ Exporting registry keys gives you a backup before a change and a way to copy set
 - Before any registry change: export the key, make the change, test, and keep the export with the change record as the rollback.
 - Review a .reg file in Notepad before importing it, especially one you did not write.
 
+The diagram shows the safe routine: export the key, change the value, and import the export if the change goes wrong.
+
+{{visual:registry-export-rollback}}
+
 ### Common mistakes
 - Assuming an import fully restores a key. Values created after the export remain.
 - Double-clicking .reg files from emails or downloads. They can change security settings.

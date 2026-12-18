@@ -1,24 +1,17 @@
-import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { safeNext } from "@/lib/auth/next";
-import { createClient } from "@/lib/supabase/server";
+import { getViewer, redirectToLogin as loginRedirect } from "@/lib/access";
 
 export async function academySignedIn() {
-  await connection();
-  try {
-    const supabase = await createClient();
-    const { data } = await supabase.auth.getClaims();
-    return Boolean(data?.claims?.sub);
-  } catch {
-    return false;
-  }
+  return (await getViewer()).signedIn;
 }
 
 export function redirectToLogin(nextPath: string): never {
-  const next = safeNext(nextPath, "/interview-academy");
-  redirect(`/login?next=${encodeURIComponent(next)}`);
+  loginRedirect(nextPath, "/interview-academy");
 }
 
+/** The Interview Academy is all Pro: free accounts go back to its overview, which explains. */
 export async function requireAcademySession(nextPath: string) {
-  if (!(await academySignedIn())) redirectToLogin(nextPath);
+  const viewer = await getViewer();
+  if (!viewer.signedIn) redirectToLogin(nextPath);
+  if (!viewer.pro) redirect("/interview-academy");
 }

@@ -134,6 +134,10 @@ Storage needs change. You will often add space to a volume that is filling up, o
 
 **Storage Spaces** is Windows' built-in software storage system. It groups physical disks into a **pool** and creates **virtual disks** from it with a chosen resiliency, much like RAID but managed in Windows.
 
+The picture shows a mirrored space: each write is stored on two disks, so the data stays readable when one disk fails.
+
+{{visual:storage-spaces-mirror}}
+
 ### Key ideas
 - **Storage pool**: a collection of physical disks.
 - **Virtual disk (space)**: storage carved from the pool, with a resiliency type:

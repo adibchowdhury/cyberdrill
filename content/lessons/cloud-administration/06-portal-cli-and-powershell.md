@@ -202,6 +202,8 @@ aws sts get-caller-identity --profile my-sso-profile
 
 You now have three ways of working in two clouds. This lesson adds a fourth, the browser-based shell, and gives you a rule for choosing between them all.
 
+{{visual:one-api-three-tools}}
+
 ### Key ideas
 - **Azure Cloud Shell** is a command line in your browser, opened from the portal's toolbar or at `shell.azure.com`. You can choose Bash or PowerShell.
 - Cloud Shell is already signed in with your account, and it comes with `az`, Azure PowerShell and common tools installed and kept up to date. You install nothing.

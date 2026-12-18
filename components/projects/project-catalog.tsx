@@ -66,7 +66,9 @@ function CatalogView({
   onClear,
   onBrowseAvailable,
   searchRef,
+  showDetails,
 }: {
+  showDetails: boolean;
   query: ProjectsQuery;
   draftQ: string;
   progress: Record<string, ProjectState>;
@@ -230,7 +232,7 @@ function CatalogView({
           <ul className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
             {results.map((project) => (
               <li key={project.id} className="min-w-0">
-                <ProjectCard project={project} progress={loaded ? (progress[project.slug] ?? "not-started") : null} loaded={loaded || project.status === "coming-soon"} />
+                <ProjectCard project={project} showDetails={showDetails} progress={loaded ? (progress[project.slug] ?? "not-started") : null} loaded={loaded || project.status === "coming-soon"} />
               </li>
             ))}
           </ul>
@@ -364,7 +366,8 @@ function useProjectsController() {
   };
 }
 
-export function ProjectCatalog() {
+/** showDetails: signed-out visitors see project titles only, not their scenarios. */
+export function ProjectCatalog({ showDetails }: { showDetails: boolean }) {
   const controller = useProjectsController();
-  return <CatalogView {...controller} />;
+  return <CatalogView {...controller} showDetails={showDetails} />;
 }

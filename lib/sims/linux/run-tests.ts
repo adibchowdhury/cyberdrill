@@ -1,0 +1,1639 @@
+import assert from "node:assert/strict";
+import { createMachine, pressKey, prompt, runCommand } from "./engine";
+import { renderEditor } from "./editor";
+import { parseLinux, serializeLinux } from "./persistence";
+import { findLinuxProject, linuxProjects, startingMachine } from "./projects";
+import type { MachineState } from "./types";
+
+let passed = 0;
+function test(name: string, body: () => void) {
+  try {
+    body();
+    passed += 1;
+  } catch (error) {
+    console.error(`FAIL ${name}`);
+    throw error;
+  }
+}
+
+function run(lines: string[], start: MachineState = createMachine()) {
+  let state = start;
+  let last = "";
+  let code = 0;
+  for (const line of lines) {
+    const result = runCommand(state, line);
+    state = result.state;
+    last = result.output;
+    code = result.code;
+  }
+  return { state, out: last, code };
+}
+
+const out = (line: string, state?: MachineState) => run([line], state).out;
+
+test("prompt shows user, host and home as ~", () => {
+  assert.equal(prompt(createMachine()), "student@lab01:~$");
+  assert.equal(prompt(run(["cd /var/log"]).state), "student@lab01:/var/log$");
+  assert.equal(prompt(run(["cd /home/student/../student"]).state), "student@lab01:~$");
+});
+
+test("identity and system commands", () => {
+  assert.equal(out("whoami"), "student\n");
+  assert.equal(out("hostname"), "lab01\n");
+  assert.equal(out("pwd"), "/home/student\n");
+  assert.equal(out("uname -r"), "6.8.0-45-generic\n");
+  assert.equal(out("uname"), "Linux\n");
+  assert.equal(out("uname -m"), "x86_64\n");
+  assert.match(out("uname -a"), /^Linux lab01 6\.8\.0-45-generic #45-Ubuntu .* x86_64 x86_64 x86_64 GNU\/Linux\n$/);
+  assert.equal(out("uptime -p"), "up 3 days, 4 hours, 12 minutes\n");
+  assert.match(out("uptime"), /^ 08:30:00 up 3 days,  4:12,  1 user,  load average: /);
+  assert.match(out("id"), /^uid=1000\(student\) gid=1000\(student\) groups=1000\(student\),/);
+  assert.equal(out("date -u"), "Wed Dec 16 08:30:00 UTC 2026\n");
+  assert.match(out("cat /etc/os-release"), /^PRETTY_NAME="Ubuntu 24\.04\.1 LTS"\n/);
+  assert.match(out("hostnamectl"), /Operating System: Ubuntu 24\.04\.1 LTS/);
+});
+
+test("errors and exit codes match bash", () => {
+  const unknown = run(["frobnicate"]);
+  assert.equal(unknown.out, "frobnicate: command not found\n");
+  assert.equal(unknown.code, 127);
+  assert.equal(run(["cat /nope"]).out, "cat: /nope: No such file or directory\n");
+  assert.equal(run(["cd /nope"]).out, "bash: cd: /nope: No such file or directory\n");
+  assert.equal(out("uname -z"), "uname: invalid option -- 'z'\nTry 'uname --help' for more information.\n");
+  assert.equal(run(["false", "echo $?"]).out, "1\n");
+  assert.equal(run(["Whoami"]).code, 127, "commands are case sensitive");
+  assert.equal(out("echo 'unterminated"), "bash: unexpected EOF while looking for matching `''\n");
+});
+
+test("quoting, variables and substitution", () => {
+  assert.equal(out('echo "Kernel: $(uname -r)"'), "Kernel: 6.8.0-45-generic\n");
+  assert.equal(out("echo $HOME $USER"), "/home/student student\n");
+  assert.equal(out("echo '$HOME'"), "$HOME\n");
+  assert.equal(out("echo ~/bin"), "/home/student/bin\n");
+  assert.equal(run(["site=example.com", "echo $site"]).out, "example.com\n");
+  assert.equal(run(['echo "a   b"']).out, "a   b\n");
+  assert.equal(run(["echo a   b"]).out, "a b\n");
+});
+
+test("shell variables stay in the shell, exported ones reach child shells", () => {
+  const result = run(["site=example.com", "export REGION=lab", `bash -c 'echo "site=$site region=$REGION"'`]);
+  assert.equal(result.out, "site= region=lab\n");
+  assert.equal(run(["export NAME=x", "printenv NAME"]).out, "x\n");
+  assert.equal(run(["NAME=x", "printenv NAME"]).code, 1);
+});
+
+test("PATH controls which commands are found", () => {
+  assert.equal(out("which ls"), "/usr/bin/ls\n");
+  assert.equal(out("type cd"), "cd is a shell builtin\n");
+  assert.equal(out("type ls"), "ls is aliased to `ls --color=auto'\n");
+  assert.equal(out("command -v ls"), "alias ls='ls --color=auto'\n");
+  const broken = run(["export PATH=$HOME/bin", "whoami"]);
+  assert.equal(broken.out, "whoami: command not found\n");
+  assert.equal(run(["export PATH=$HOME/bin", "cd /tmp", "pwd"]).out, "/tmp\n", "builtins do not need PATH");
+  assert.equal(run(['export PATH="$PATH:$HOME/bin"', "whoami"]).out, "student\n");
+  assert.equal(run(["echo $PATH | tr ':' '\\n'"]).out.split("\n")[0], "/usr/local/sbin");
+});
+
+test("operators and pipes", () => {
+  assert.equal(out("cd /var/log && pwd"), "/var/log\n");
+  assert.equal(out("cd /nope && pwd").includes("/var"), false);
+  assert.equal(out("false || echo recovered"), "recovered\n");
+  assert.equal(out("whoami; hostname"), "student\nlab01\n");
+  assert.equal(out("cat /etc/os-release | grep ^ID="), "ID=ubuntu\n");
+  assert.equal(out("cat /etc/os-release | wc -l"), "13\n");
+});
+
+test("redirection replaces with > and appends with >>", () => {
+  let state = run(['echo "Hostname: $(hostname)" > sysinfo.txt']).state;
+  state = run(['echo "Kernel: $(uname -r)" >> sysinfo.txt'], state).state;
+  assert.equal(out("cat sysinfo.txt", state), "Hostname: lab01\nKernel: 6.8.0-45-generic\n");
+  state = run(['echo "oops" > sysinfo.txt'], state).state;
+  assert.equal(out("cat sysinfo.txt", state), "oops\n");
+  assert.equal(out("echo x > /nope/file"), "bash: /nope/file: No such file or directory\n");
+  assert.equal(out("echo x > /etc/hostname"), "bash: /etc/hostname: Permission denied\n");
+});
+
+test("ls lists, hides dotfiles and long format shows owner and links", () => {
+  assert.equal(out("ls"), "", "home has no visible files");
+  assert.match(out("ls -a"), /\.bashrc/);
+  assert.match(out("ls -l /"), /lrwxrwxrwx 1 root\s+root\s+\d+ Dec 16 08:30 bin -> usr\/bin/);
+  assert.equal(out("ls /nope"), "ls: cannot access '/nope': No such file or directory\n");
+});
+
+test("history, !! and aliases", () => {
+  const state = run(["whoami", "hostname"]).state;
+  assert.match(out("history", state), /1  whoami\n\s+2  hostname\n\s+3  history\n/);
+  assert.equal(out("!!", state), "hostname\nlab01\n");
+  assert.match(out("alias", state), /alias ll='ls -alF'/);
+  assert.equal(run(["alias gs='uname -r'", "gs"]).out, "6.8.0-45-generic\n");
+  assert.equal(out("echo $HISTSIZE"), "1000\n");
+  assert.equal(run(["printenv HISTSIZE"]).code, 1, "HISTSIZE is a shell variable, not exported");
+});
+
+test("mkdir and touch", () => {
+  assert.equal(run(["mkdir bin", "ls"]).out, "bin\n");
+  assert.equal(out("mkdir /tmp"), "mkdir: cannot create directory '/tmp': File exists\n");
+  assert.equal(run(['mkdir "project notes"', "cd project\\ notes", "pwd"]).out, "/home/student/project notes\n");
+});
+
+const project = findLinuxProject("linux-administration", "the-shell-and-command-line", "gather-a-system-fact-sheet");
+
+test("project is registered", () => {
+  assert.ok(project);
+  assert.ok(linuxProjects.length >= 9);
+  assert.equal(findLinuxProject("linux-administration", "x", "y"), null);
+  assert.equal(findLinuxProject("network-engineering", "the-shell-and-command-line", "gather-a-system-fact-sheet"), null);
+});
+
+const status = (state: MachineState) => project!.tasks.map((task) => task.check(state));
+
+test("a fresh machine completes nothing", () => {
+  assert.deepEqual(status(createMachine()), [false, false, false, false]);
+});
+
+test("a learner completing the project passes every task", () => {
+  const state = run([
+    "whoami",
+    "hostname",
+    "pwd",
+    "date",
+    "uname -r",
+    'echo "Hostname (hostname): $(hostname)" > sysinfo.txt',
+    'echo "User (whoami): $(whoami)" >> sysinfo.txt',
+    'echo "Kernel (uname -r): $(uname -r)" >> sysinfo.txt',
+    'echo "Uptime (uptime -p): $(uptime -p)" >> sysinfo.txt',
+    `echo "OS (cat /etc/os-release): $(grep PRETTY_NAME /etc/os-release)" >> sysinfo.txt`,
+    "cat sysinfo.txt",
+  ]);
+  assert.deepEqual(status(state.state), [true, true, true, true]);
+  assert.match(state.out, /Kernel \(uname -r\): 6\.8\.0-45-generic/);
+  assert.match(state.out, /OS \(cat \/etc\/os-release\): PRETTY_NAME="Ubuntu 24\.04\.1 LTS"/);
+});
+
+test("common mistakes do not pass: > overwriting earlier results", () => {
+  const state = run([
+    "whoami", "hostname", "pwd", "date",
+    'echo "Hostname (hostname): $(hostname)" > sysinfo.txt',
+    'echo "User (whoami): $(whoami)" > sysinfo.txt',
+    'echo "Kernel (uname -r): $(uname -r)" > sysinfo.txt',
+    'echo "Uptime (uptime -p): $(uptime -p)" > sysinfo.txt',
+  ]).state;
+  const [identify, kernel, uptime, file] = status(state);
+  assert.equal(identify, true);
+  assert.equal(kernel, false, "the kernel line was replaced, and the OS release was never recorded");
+  assert.equal(uptime, true);
+  assert.equal(file, false);
+});
+
+test("common mistakes: a file without the commands recorded, or the kernel given as the OS", () => {
+  const state = run([
+    "whoami", "hostname", "pwd", "date",
+    "uname -a > sysinfo.txt",
+    "hostname >> sysinfo.txt",
+    "uptime -p >> sysinfo.txt",
+  ]).state;
+  const [, kernel, uptime, file] = status(state);
+  assert.equal(kernel, false, "uname gives the kernel, not the OS release");
+  assert.equal(uptime, true);
+  assert.equal(file, false);
+  const typed = run(["whoami", "hostname", "pwd", "date", "uname -r > /tmp/sysinfo.txt"]).state;
+  assert.equal(status(typed)[1], false, "the file must be in the home directory");
+});
+
+test("failed commands do not count as having run", () => {
+  const state = run(["whoami", "hostnam", "pwd"]).state;
+  assert.equal(status(state)[0], false);
+});
+
+test("state survives a save and reload, with the progress intact", () => {
+  const state = run(['echo "x (uname -r) $(uname -r)" > sysinfo.txt', "export REGION=lab", "cd /var/log"]).state;
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(reloaded, state);
+  assert.equal(out("cat ~/sysinfo.txt", reloaded), "x (uname -r) 6.8.0-45-generic\n");
+  assert.equal(prompt(reloaded), "student@lab01:/var/log$");
+  assert.equal(out("printenv REGION", reloaded), "lab\n");
+  assert.equal(parseLinux("not json"), null);
+  assert.equal(parseLinux(JSON.stringify({ version: 99 })), null);
+  assert.equal(parseLinux(null), null);
+});
+
+test("running commands never changes the previous state object", () => {
+  const before = createMachine();
+  const snapshot = JSON.stringify(before);
+  runCommand(before, "touch a; export X=1; cd /tmp");
+  assert.equal(JSON.stringify(before), snapshot);
+});
+
+// ---- Module 4: Navigating the Filesystem ----------------------------------------------------
+
+const mapProject = findLinuxProject("linux-administration", "navigating-the-filesystem", "map-the-server-directory-layout");
+const mapStatus = (state: MachineState) => (mapProject ? mapProject.tasks.map((task) => task.check(state)) : []);
+
+test("the map project is registered and starts with nothing done", () => {
+  assert.ok(mapProject);
+  assert.deepEqual(mapStatus(createMachine()), [false, false, false, false]);
+});
+
+test("the filesystem follows the FHS and the merged /usr layout", () => {
+  assert.match(out("ls -ld /bin /sbin /lib"), /lrwxrwxrwx 1 root\s+root\s+\d+ Dec 16 08:30 \/bin -> usr\/bin\n.*\/lib -> usr\/lib\n.*\/sbin -> usr\/sbin\n/);
+  assert.match(out("ls /"), /etc/);
+  assert.match(out("ls -l /"), /drwx------ 2 root\s+root\s+4096 Dec 16 08:30 root/);
+  assert.match(out("ls -ld /tmp /var/tmp"), /drwxrwxrwx 2 root\s+root\s+4096 .* \/tmp\ndrwxrwxrwt 2 root/);
+  assert.equal(out("ls /var/www"), "html\n");
+  assert.equal(out("ls /etc/ssh"), "ssh_config  sshd_config\n");
+  assert.equal(out("ls -ld /home"), "drwxr-xr-x 3 root    root     4096 Dec 16 08:30 /home\n");
+});
+
+test("ls -l on a symlink to a directory shows the link, ls shows the contents", () => {
+  const state = run(["ln -s /var/log ~/logs"]).state;
+  assert.match(out("ls -l ~/logs", state), /^lrwxrwxrwx 1 student student\s+8 Dec 16 08:30 \/home\/student\/logs -> \/var\/log\n$/);
+  assert.match(out("ls ~/logs", state), /auth\.log/);
+  assert.match(out("ls -l ~/logs/", state), /syslog/);
+  assert.equal(out("ls -ld ~/logs", state).startsWith("lrwxrwxrwx"), true);
+});
+
+test("ls -h, -i and -R", () => {
+  assert.match(out("ls -lhd /etc"), /4\.0K/);
+  assert.match(out("ls -i /etc/hostname"), /^\d+ \/etc\/hostname\n$/);
+  assert.match(out("ls -R /opt"), /^\/opt:\nvendor-app\n\n\/opt\/vendor-app:\nREADME\.txt  bin\n\n\/opt\/vendor-app\/bin:\nvendor-app\n$/);
+  assert.equal(out("ls /root"), "ls: cannot open directory '/root': Permission denied\n");
+  assert.equal(run(["ls /root"]).code, 2);
+});
+
+test("absolute and relative paths, . and .., cd - and realpath", () => {
+  assert.equal(run(["cd /usr/share/doc", "cd ../..", "pwd"]).out, "/usr\n");
+  assert.equal(run(["cd /var", "cat log/dpkg.log | head -n 1"]).out, "2026-12-13 04:19:10 startup archives unpack\n");
+  assert.equal(run(["cd /tmp", "cd -", "pwd"]).out, "/home/student\n");
+  assert.equal(run(["cd /var/log", "realpath ../log/./syslog"]).out, "/var/log/syslog\n");
+  assert.equal(out("realpath /bin"), "/usr/bin\n");
+  assert.equal(out("realpath /nope"), "realpath: /nope: No such file or directory\n");
+  assert.equal(out("cd /etc/hostname"), "bash: cd: /etc/hostname: Not a directory\n");
+  assert.equal(out("cat etc/hostname"), "cat: etc/hostname: No such file or directory\n");
+});
+
+test("find walks the live tree with name, type, size and depth tests", () => {
+  assert.equal(out('find /etc -name "sshd_config"'), "/etc/ssh/sshd_config\n");
+  assert.equal(out("find /etc -iname SSHD_CONFIG"), "/etc/ssh/sshd_config\n");
+  assert.equal(out('find /var -type d -name "www"'), "/var/www\n");
+  assert.equal(out("find /var /srv -type d -name html"), "/var/www/html\n");
+  assert.equal(out('find /etc/ssh -name "*.conf"'), "");
+  assert.equal(out('find /etc/apache2 -name "*.conf" -type f'), "/etc/apache2/apache2.conf\n/etc/apache2/sites-available/000-default.conf\n");
+  assert.equal(out("find /etc -maxdepth 1 -type d"), "/etc\n/etc/apache2\n/etc/default\n/etc/skel\n/etc/ssh\n");
+  assert.equal(out("find /etc -size +1M"), "");
+  assert.equal(out("find . -maxdepth 1 -name .profile"), "./.profile\n");
+  assert.equal(out("find /nope"), "find: ‘/nope’: No such file or directory\n");
+  assert.equal(out("find /etc -frob"), "find: unknown predicate `-frob'\n");
+  assert.equal(out("find /etc -name"), "find: missing argument to `-name'\n");
+});
+
+test("find reports Permission denied for unreadable directories and exits 1", () => {
+  const result = run(['find / -type d -name "www"']);
+  assert.match(result.out, /find: ‘\/root’: Permission denied/);
+  assert.match(result.out, /^\/var\/www\n/m);
+  assert.equal(result.code, 1);
+  assert.equal(run(['find / -type d -name "www" 2>/dev/null']).out, "/var/www\n");
+  assert.equal(run(['find / -type d -name "html" 2>/dev/null | head']).out, "/var/www/html\n");
+});
+
+test("2> and > /dev/null discard output, 2>&1 merges it", () => {
+  assert.equal(out("cat /nope 2>/dev/null"), "");
+  assert.equal(out("echo hi > /dev/null"), "");
+  assert.equal(run(["cat /nope 2> err.txt", "cat err.txt"]).out, "cat: /nope: No such file or directory\n");
+  assert.equal(out("cat /nope 2>&1 | wc -l"), "1\n");
+  assert.equal(out("cat /etc/hostname 2>/dev/null"), "lab01\n");
+});
+
+test("ln makes symbolic links, target first and link name second", () => {
+  const state = run(["ln -s /var/log ~/logs"]).state;
+  assert.equal(out("readlink ~/logs", state), "/var/log\n");
+  assert.equal(out("realpath ~/logs", state), "/var/log\n");
+  assert.match(out("ls ~/logs | head -n 3", state), /auth\.log/);
+  assert.equal(out("ln -s /var/log ~/logs", state), "ln: failed to create symbolic link '/home/student/logs/log': Permission denied\n", "an existing link to a directory is entered, not replaced");
+  assert.equal(out("ln -s /etc/hostname ~/logs/x", state), "ln: failed to create symbolic link '/home/student/logs/x': Permission denied\n");
+  assert.equal(run(["ln -s /etc/hostname h", "ln -s /etc/hostname h"]).out, "ln: failed to create symbolic link 'h': File exists\n");
+});
+
+test("reversing the arguments of ln -s fails the way the real tool does", () => {
+  const reversed = run(["ln -s ~/logs /var/log"]);
+  assert.equal(reversed.out, "ln: failed to create symbolic link '/var/log/logs': Permission denied\n");
+  assert.equal(reversed.code, 1);
+  assert.equal(mapStatus(reversed.state)[3], false);
+  assert.equal(out("ln"), "ln: missing file operand\nTry 'ln --help' for more information.\n");
+  assert.equal(out("ln /tmp x"), "ln: /tmp: hard link not allowed for directory\n");
+  assert.equal(out("ln /nope x"), "ln: failed to access '/nope': No such file or directory\n");
+});
+
+test("hard links share an inode and survive deleting the original, symlinks dangle", () => {
+  const made = run(["echo hello > original.txt", "ln original.txt hard.txt", "ln -s original.txt soft.txt"]).state;
+  const listing = out("ls -li original.txt hard.txt soft.txt", made).split("\n").filter(Boolean);
+  const inode = (line: string) => line.split(" ")[0];
+  const rows = Object.fromEntries(listing.map((line) => [(/(\w+\.txt)( ->|$)/.exec(line) as RegExpExecArray)[1], line]));
+  assert.deepEqual(listing.map((line) => /(\w+\.txt)( ->|$)/.exec(line)?.[1]), ["hard.txt", "original.txt", "soft.txt"], "ls sorts its operands");
+  assert.equal(inode(rows["original.txt"]), inode(rows["hard.txt"]));
+  assert.notEqual(inode(rows["soft.txt"]), inode(rows["original.txt"]));
+  assert.match(rows["original.txt"], /-rw-r--r-- 2 student/);
+  assert.match(rows["soft.txt"], /lrwxrwxrwx 1 student student\s+12 .* soft\.txt -> original\.txt/);
+  const appended = run(["echo more >> hard.txt", "cat original.txt"], made).out;
+  assert.equal(appended, "hello\nmore\n");
+  const removed = run(["rm original.txt"], made).state;
+  assert.equal(out("cat hard.txt", removed), "hello\n");
+  assert.equal(out("cat soft.txt", removed), "cat: soft.txt: No such file or directory\n");
+  assert.equal(out("find . -xtype l", removed), "./soft.txt\n");
+  assert.match(out("ls -l hard.txt", removed), /-rw-r--r-- 1 student/);
+  assert.equal(out("readlink -f soft.txt", removed), "/home/student/original.txt\n");
+});
+
+test("rm removes names, not targets, and refuses directories", () => {
+  const state = run(["ln -s /var/log ~/logs"]).state;
+  const removed = run(["rm ~/logs"], state).state;
+  assert.equal(removed.nodes["/home/student/logs"], undefined);
+  assert.ok(removed.nodes["/var/log/syslog"], "the target is untouched");
+  assert.equal(out("rm /home/student", state), "rm: cannot remove '/home/student': Is a directory\n");
+  assert.equal(out("rm ~/logs/", state), "rm: cannot remove '/home/student/logs/': Is a directory\n");
+  assert.equal(out("rm /nope"), "rm: cannot remove '/nope': No such file or directory\n");
+  assert.equal(out("rm -f /nope"), "");
+  assert.equal(out("rm /etc/hostname"), "rm: cannot remove '/etc/hostname': Permission denied\n");
+});
+
+test("tree draws directories and limits depth", () => {
+  assert.equal(out("tree -L 1 /etc/ssh"), "/etc/ssh\n├── ssh_config\n└── sshd_config\n\n0 directories, 2 files\n");
+  assert.equal(out("tree -d -L 1 /opt"), "/opt\n└── vendor-app\n\n1 directory\n");
+  assert.match(out("tree /opt"), /└── vendor-app\n    ├── README\.txt\n    └── bin\n        └── vendor-app\n\n2 directories, 2 files\n/);
+});
+
+test("which and whereis find commands, not files", () => {
+  assert.equal(out("which find"), "/usr/bin/find\n");
+  assert.equal(out("whereis ls"), "ls: /usr/bin/ls\n");
+  assert.equal(out("ls /usr/bin | head -n 2"), "apropos\napt\n");
+});
+
+test("completing the map project, step by step", () => {
+  let state = createMachine();
+  const step = (line: string) => {
+    state = runCommand(state, line).state;
+    return mapStatus(state);
+  };
+  step("ls -l /");
+  step("ls /etc");
+  assert.deepEqual(mapStatus(state), [false, false, false, false]);
+  assert.deepEqual(step("cd .."), [false, false, false, false], "a relative move alone is not enough");
+  assert.deepEqual(step("cd /usr/share/doc"), [false, true, false, false]);
+  step('find /etc -name "sshd_config"');
+  assert.deepEqual(step('find / -type d -name "www" 2>/dev/null'), [false, true, false, false], "found www, not the html web root, and no map yet");
+  step("find /var /srv -type d -name html");
+  step('echo "/etc holds system-wide configuration files, for example /etc/hostname" > ~/directory-map.txt');
+  step('echo "/var holds variable data that changes while running such as /var/log/syslog" >> ~/directory-map.txt');
+  step('echo "/home holds one home directory per user, for example /home/student/.profile" >> ~/directory-map.txt');
+  step('echo "/usr holds installed programs and shared files, for example /usr/bin/ls" >> ~/directory-map.txt');
+  step('echo "/tmp holds temporary files that any user can create, such as /tmp/scratch" >> ~/directory-map.txt');
+  assert.deepEqual(mapStatus(state), [false, true, false, false], "/tmp has no example file that exists, /opt is missing");
+  step('echo "/opt holds optional self-contained vendor software, for example /opt/vendor-app/README.txt" >> ~/directory-map.txt');
+  step("touch /tmp/scratch");
+  assert.deepEqual(mapStatus(state), [true, true, false, false]);
+  assert.deepEqual(step('echo "The web root is /var/www/html on this server" >> ~/directory-map.txt'), [true, true, true, false]);
+  assert.deepEqual(step("ln -s /var/log ~/logs"), [true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(mapStatus(reloaded), [true, true, true, true], "progress survives a reload");
+});
+
+test("map project mistakes do not count", () => {
+  const bare = run(['echo "/etc /var /home /usr /tmp /opt" > directory-map.txt']).state;
+  assert.equal(mapStatus(bare)[0], false, "a bare list of paths is not a description");
+  const invented = run(['echo "/etc holds configuration files, for example /etc/made-up-file" > directory-map.txt']).state;
+  assert.equal(mapStatus(invented)[0], false);
+  const link = run(["ln -s /var/log /tmp/logs"]).state;
+  assert.equal(mapStatus(link)[3], false, "the link must be in the home directory");
+  const wrongTarget = run(["ln -s /etc ~/etclink"]).state;
+  assert.equal(mapStatus(wrongTarget)[3], false);
+  const typo = run(["find /var -type d -name htm"]).state;
+  assert.equal(mapStatus(typo)[2], false);
+  const relativeOnly = run(["cd ..", "cd student", "cd ~"]).state;
+  assert.equal(mapStatus(relativeOnly)[1], true, "cd ~ expands to an absolute path");
+  const noAbsolute = run(["cd ..", "cd student"]).state;
+  assert.equal(mapStatus(noAbsolute)[1], false, "only relative paths used");
+});
+
+// ---- Module 5: files and directories --------------------------------------------------------
+
+test("brace expansion makes text, globs match file names", () => {
+  assert.equal(out("echo {a,b,c}"), "a b c\n");
+  assert.equal(out("echo {1..5}"), "1 2 3 4 5\n");
+  assert.equal(out("echo data-{01..03}.csv"), "data-01.csv data-02.csv data-03.csv\n");
+  assert.equal(out("echo {a,b}{1,2}"), "a1 a2 b1 b2\n");
+  assert.equal(out("echo {a, b}"), "{a, b}\n", "a space stops brace expansion");
+  assert.equal(out('echo "{a,b}" \'{c,d}\''), "{a,b} {c,d}\n", "quotes switch it off");
+  assert.equal(out("echo {5..1}"), "5 4 3 2 1\n");
+  assert.equal(out("echo ${HOME}{,/x}"), "/home/student /home/student/x\n");
+  const state = run(["mkdir -p w", "cd w", "touch report-{jan,feb}.txt a1.csv a2.csv a10.csv photo.jpg photo.png .hidden"]).state;
+  assert.equal(out("echo *.txt", state), "report-feb.txt report-jan.txt\n");
+  assert.equal(out("echo a?.csv", state), "a1.csv a2.csv\n");
+  assert.equal(out("echo a[0-9].csv", state), "a1.csv a2.csv\n");
+  assert.equal(out("echo a[!1].csv", state), "a2.csv\n");
+  assert.equal(out("echo *.{jpg,png}", state), "photo.jpg photo.png\n");
+  assert.equal(out("echo *", state), "a1.csv a10.csv a2.csv photo.jpg photo.png report-feb.txt report-jan.txt\n", "hidden files are skipped");
+  assert.equal(out("echo .[!.]*", state), ".hidden\n");
+  assert.equal(out("echo *.xyz", state), "*.xyz\n", "no match: the pattern is passed through");
+  assert.equal(out('echo "*.txt" \'*.txt\' \\*.txt', state), "*.txt *.txt *.txt\n");
+  assert.equal(out("echo /etc/ssh/ssh*_config", state), "/etc/ssh/ssh_config /etc/ssh/sshd_config\n");
+  assert.equal(out("echo ../w/*.png", state), "../w/photo.png\n");
+  assert.equal(out("ls *.xyz", state), "ls: cannot access '*.xyz': No such file or directory\n");
+});
+
+test("touch, mkdir -p and -v", () => {
+  assert.equal(out("mkdir -pv project/reports/2026"), "mkdir: created directory 'project'\nmkdir: created directory 'project/reports'\nmkdir: created directory 'project/reports/2026'\n");
+  assert.equal(out("mkdir logs/archive/old"), "mkdir: cannot create directory 'logs/archive/old': No such file or directory\n");
+  assert.equal(run(["mkdir -p logs/archive/old", "ls logs/archive"]).out, "old\n");
+  assert.equal(out("mkdir my reports ; ls"), "my  reports\n");
+  assert.equal(out("mkdir /var/log/x"), "mkdir: cannot create directory '/var/log/x': Permission denied\n");
+});
+
+test("cp copies files, needs -r for directories and keeps the original", () => {
+  const base = run(["mkdir -p p/data", "echo hi > p/a.txt", "echo yo > p/data/b.txt"]).state;
+  assert.equal(run(["cp p/a.txt p/a.bak", "cat p/a.bak", "cat p/a.txt"], base).out, "hi\n");
+  assert.equal(out("cp p q", base), "cp: -r not specified; omitting directory 'p'\n");
+  assert.equal(run(["cp p q"], base).code, 1);
+  const copied = run(["cp -a p q"], base);
+  assert.equal(copied.code, 0);
+  assert.equal(out("cat q/data/b.txt", copied.state), "yo\n");
+  assert.equal(out("diff -r p q", copied.state), "");
+  assert.equal(out("cp -r p/ q2 && ls q2", base), "a.txt  data\n");
+  assert.equal(out("cp p/a.txt p/data", base), "");
+  assert.equal(out("ls p/data", base), "b.txt\n");
+  assert.equal(out("cp -v p/a.txt p/z.txt", base), "'p/a.txt' -> 'p/z.txt'\n");
+  assert.equal(out("cp -rv p r", base), "'p' -> 'r'\n'p/a.txt' -> 'r/a.txt'\n'p/data' -> 'r/data'\n'p/data/b.txt' -> 'r/data/b.txt'\n");
+  assert.equal(out("cp nope x", base), "cp: cannot stat 'nope': No such file or directory\n");
+  assert.equal(out("cp p/a.txt backup/", base), "cp: cannot create regular file 'backup/': Not a directory\n");
+  assert.equal(out("cp p/a.txt p/a.txt", base), "cp: 'p/a.txt' and 'p/a.txt' are the same file\n");
+  assert.equal(out("cp -r p p/data/p", base), "cp: cannot copy a directory, 'p', into itself, 'p/data/p'\n");
+  assert.equal(out("cp", base), "cp: missing file operand\nTry 'cp --help' for more information.\n");
+  assert.equal(out("cp a", base), "cp: missing destination file operand after 'a'\nTry 'cp --help' for more information.\n");
+  assert.equal(out("cp p/a.txt p/data/b.txt p/nofolder", base), "cp: target 'p/nofolder' is not a directory\n");
+  const overwrite = run(["echo new > p/a.txt", "cp p/data/b.txt p/a.txt", "cat p/a.txt"], base);
+  assert.equal(overwrite.out, "yo\n", "plain cp overwrites silently");
+  assert.equal(run(["cp -n p/data/b.txt p/a.txt", "cat p/a.txt"], base).out, "hi\n", "-n never overwrites");
+  assert.equal(run(["cp -i p/data/b.txt p/a.txt", "cat p/a.txt"], base).out, "hi\n", "-i answered no leaves the file alone");
+  assert.equal(out("cp /etc/hostname /etc/newfile", base), "cp: cannot create regular file '/etc/newfile': Permission denied\n");
+  assert.equal(out("cp /etc/hostname ~", base), "");
+});
+
+test("mv moves into a directory, renames, and warns about the common slips", () => {
+  const base = run(["mkdir -p p/data reports", "echo hi > p/a.txt", "echo yo > p/data/b.txt", "touch todo.txt"]).state;
+  const moved = run(["mv todo.txt p/data/"], base);
+  assert.equal(out("ls p/data", moved.state), "b.txt  todo.txt\n".replace("  ", "  "));
+  assert.equal(out("ls todo.txt", moved.state), "ls: cannot access 'todo.txt': No such file or directory\n");
+  assert.equal(out("mv p/a.txt p/renamed.txt && ls p", base), "data  renamed.txt\n");
+  assert.equal(out("mv p newname && ls newname/data", base), "b.txt\n", "directories move without -r");
+  assert.equal(run(["mv todo.txt nofolder", "cat nofolder"], base).out, "", "a missing destination silently renames");
+  assert.equal(out("mv todo.txt nofolder/", base), "mv: cannot move 'todo.txt' to 'nofolder/': Not a directory\n");
+  assert.equal(out("mv nope reports/", base), "mv: cannot stat 'nope': No such file or directory\n");
+  assert.equal(out("mv p p/data", base), "mv: cannot move 'p' to a subdirectory of itself, 'p/data/p'\n");
+  assert.equal(out("mv todo.txt todo.txt", base), "mv: 'todo.txt' and 'todo.txt' are the same file\n");
+  assert.equal(out("mv -v todo.txt reports/", base), "renamed 'todo.txt' -> 'reports/todo.txt'\n");
+  assert.equal(out("mv todo.txt p/a.txt p/data/b.txt", base), "mv: target 'p/data/b.txt' is not a directory\n");
+  assert.equal(run(["echo A > a1", "echo B > b1", "mv -n a1 b1", "cat b1"], base).out, "B\n");
+  assert.equal(run(["echo A > a1", "echo B > b1", "mv a1 b1", "cat b1"], base).out, "A\n", "mv overwrites silently");
+  assert.equal(out("mv /etc/hostname /tmp/", base), "mv: cannot move '/etc/hostname' to '/tmp/hostname': Permission denied\n");
+  assert.equal(run(["mkdir -p one/sub two", "cd one/sub", "mv ../../one ../../two/", "pwd"], base).out, "/home/student/two/one/sub\n", "the shell goes with a moved directory");
+  assert.equal(run(["ln -s /var/log lk", "mv lk lk2", "readlink lk2"], base).out, "/var/log\n");
+});
+
+test("rm -v and rmdir", () => {
+  const base = run(["mkdir -p d/e", "touch a.tmp b.tmp d/e/f", "mkdir empty"]).state;
+  assert.equal(out("rm -v *.tmp", base), "removed 'a.tmp'\nremoved 'b.tmp'\n");
+  assert.equal(out("rm -rv d", base), "removed 'd/e/f'\nremoved directory 'd/e'\nremoved directory 'd'\n");
+  assert.equal(out("rm d", base), "rm: cannot remove 'd': Is a directory\n");
+  assert.equal(out("rm -i a.tmp", base), "rm: remove regular empty file 'a.tmp'? \n");
+  assert.equal(run(["rm -i a.tmp", "ls a.tmp"], base).out, "a.tmp\n", "the question is answered no");
+  assert.equal(out("rmdir d", base), "rmdir: failed to remove 'd': Directory not empty\n");
+  assert.equal(run(["rmdir empty", "ls"], base).out, "a.tmp  b.tmp  d\n");
+  assert.equal(out("rmdir -v empty", base), "rmdir: removing directory, 'empty'\n");
+  assert.equal(out("rmdir nope", base), "rmdir: failed to remove 'nope': No such file or directory\n");
+  assert.equal(out("rmdir a.tmp", base), "rmdir: failed to remove 'a.tmp': Not a directory\n");
+  assert.equal(run(["rm d/e/f", "rmdir -p d/e", "ls"], base).out, "a.tmp  b.tmp  empty\n");
+  assert.equal(out("rm -I a.tmp b.tmp d/e/f empty", base), "rm: remove 4 arguments? \n");
+});
+
+test("diff compares files and trees", () => {
+  const base = run(["mkdir x y", "echo a > x/f", "echo b >> x/f", "echo c >> x/f", "echo a > y/f", "echo B >> y/f", "echo c >> y/f", "echo d >> y/f", "touch x/only"]).state;
+  assert.equal(out("diff x/f y/f", base), "2c2\n< b\n---\n> B\n3a4\n> d\n");
+  assert.equal(run(["diff x/f y/f"], base).code, 1);
+  assert.equal(out("diff -q x y", base), "Files x/f and y/f differ\nOnly in x: only\n");
+  assert.equal(out("diff -rq x y", base).includes("Only in x: only"), true);
+  assert.equal(run(["diff x/f x/f"], base).code, 0);
+  assert.equal(out("diff x/f nope", base), "diff: nope: No such file or directory\n");
+  assert.equal(run(["diff x/f nope"], base).code, 2);
+});
+
+function organiseStatus(state: MachineState) {
+  const project = findLinuxProject("linux-administration", "working-with-files-and-directories", "organise-a-shared-project-folder");
+  assert.ok(project);
+  return project.tasks.map((task) => task.check(state));
+}
+
+function fresh() {
+  const project = findLinuxProject("linux-administration", "working-with-files-and-directories", "organise-a-shared-project-folder");
+  assert.ok(project);
+  return startingMachine(project);
+}
+
+test("the shared project folder starts full of loose files", () => {
+  const state = fresh();
+  assert.equal(out("ls team-project | wc -l", state), "75\n");
+  assert.equal(out("ls team-project/*.csv | wc -l", state), "40\n");
+  assert.deepEqual(organiseStatus(state), [false, false, false, false]);
+  assert.equal(findLinuxProject("linux-administration", "working-with-files-and-directories", "organise-a-shared-project-folder")?.ticket.id, "REQ-3005");
+  assert.equal(out("ls team-project", createMachine()), "ls: cannot access 'team-project': No such file or directory\n", "other projects do not get these files");
+});
+
+test("completing the organise project, step by step", () => {
+  let state = fresh();
+  const step = (line: string) => {
+    const result = runCommand(state, line);
+    state = result.state;
+    assert.equal(result.code, 0, `${line}: ${result.output}`);
+    return organiseStatus(state);
+  };
+  step("cd team-project");
+  assert.deepEqual(step("mkdir -p reports data archive"), [true, false, false, false]);
+  assert.deepEqual(step("cp -a ../team-project ../team-project-backup"), [true, true, false, false]);
+  step("ls *.txt *.csv | wc -l");
+  step("mv -v report-*.txt minutes-*.txt reports/");
+  assert.deepEqual(step("mv data-*.csv data/"), [true, true, false, false]);
+  assert.deepEqual(step("mv *.bak archive/"), [true, true, true, false]);
+  assert.equal(out("ls | wc -l", state), "3\n");
+  assert.deepEqual(step("ls reports | wc -l"), [true, true, true, true]);
+  assert.equal(out("ls reports | wc -l", state), "20\n");
+  assert.equal(out("ls data | wc -l", state), "40\n");
+  assert.equal(out("ls archive | wc -l", state), "15\n");
+  assert.equal(out("ls ../team-project-backup | wc -l", state), "78\n");
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(organiseStatus(reloaded), [true, true, true, true], "progress survives a reload");
+});
+
+test("organise project mistakes do not count", () => {
+  // Moving before backing up.
+  let state = run(["cd team-project", "mkdir reports data archive", "mv *.txt reports/", "cp -a ../team-project ../backup"], fresh()).state;
+  assert.equal(organiseStatus(state)[1], false, "a backup made after moving is not a backup");
+  // Typing every name instead of a wildcard.
+  state = run(["cd team-project", "mkdir -p reports data archive", "cp -a ../team-project ../backup", "mv report-2026-01.txt reports/"], fresh()).state;
+  assert.equal(organiseStatus(state)[2], false);
+  // Copying instead of moving leaves the loose files behind.
+  state = run(["cd team-project", "mkdir -p reports data archive", "cp -a ../team-project ../backup", "cp *.txt reports/", "cp *.csv data/", "cp *.bak archive/"], fresh()).state;
+  assert.equal(organiseStatus(state)[2], false);
+  // Deleting a file breaks the move and the backup keeps its copy.
+  state = run(["cd team-project", "mkdir -p reports data archive", "cp -a ../team-project ../backup", "rm data-001.csv", "mv *.txt reports/", "mv *.csv data/", "mv *.bak archive/"], fresh()).state;
+  assert.equal(organiseStatus(state)[2], false, "a deleted file is not allowed");
+  // A backup that is only part of the folder.
+  state = run(["cd team-project", "mkdir -p reports data archive", "mkdir ../partial", "cp *.txt ../partial/"], fresh()).state;
+  assert.equal(organiseStatus(state)[1], false);
+  // A copy inside the project does not count as an outside backup.
+  state = run(["cd team-project", "mkdir -p reports data archive", "mkdir keep", "cp *.txt *.csv *.bak keep/"], fresh()).state;
+  assert.equal(organiseStatus(state)[1], false);
+  // Counting before anything has moved proves nothing.
+  state = run(["cd team-project", "ls | wc -l"], fresh()).state;
+  assert.equal(organiseStatus(state)[3], false);
+  // Wildcards that only match some files leave strays.
+  state = run(["cd team-project", "mkdir -p reports data archive", "cp -a ../team-project ../backup", "mv report-*.txt reports/", "mv data-0*.csv data/", "mv *.bak archive/"], fresh()).state;
+  assert.equal(organiseStatus(state)[2], false, "minutes-*.txt are still loose");
+});
+
+// ---- Module 6: Learn an Unfamiliar Tool From Its Documentation -----------------------------------
+
+const helpProject = findLinuxProject("linux-administration", "getting-help-on-the-command-line", "learn-an-unfamiliar-tool-from-its-documentation");
+const helpStatus = (state: MachineState) => (helpProject ? helpProject.tasks.map((task) => task.check(state)) : []);
+
+test("man opens pages, in section order, and fails like man-db does", () => {
+  assert.match(out("man tar"), /^NAME\n {7}tar - an archiving utility\n/);
+  assert.match(out("man passwd"), /passwd - change user password/);
+  assert.match(out("man 5 passwd"), /passwd - the password file/);
+  const missing = run(["man cd"]);
+  assert.equal(missing.out, "No manual entry for cd\nSee 'man 7 undocumented' for help when manual pages are not available.\n");
+  assert.equal(missing.code, 16, "a shell built-in has no man page");
+  assert.equal(out("man 5 tar"), "No manual entry for tar in section 5\nSee 'man 7 undocumented' for help when manual pages are not available.\n");
+  assert.equal(run(["man"]).code, 1);
+  assert.equal(out("man tar | grep -i gzip").trim().split("\n").length, 2);
+});
+
+test("whatis and apropos print name (section) - description", () => {
+  assert.equal(out("whatis ls"), "ls (1)               - list directory contents\n");
+  assert.equal(out("whatis passwd"), "passwd (1)           - change user password\npasswd (5)           - the password file\n");
+  assert.equal(out("man -f ls"), out("whatis ls"));
+  assert.equal(out("whatis nosuchtool"), "nosuchtool: nothing appropriate.\n");
+  assert.equal(run(["whatis nosuchtool"]).code, 16);
+  assert.match(out("apropos space"), /^df \(1\) {15}- report file system space usage\ndu \(1\)/);
+  assert.equal(out("man -k space"), out("apropos space"));
+  assert.equal(out("apropos -s 8 mount"), "mount (8)            - mount a filesystem\n");
+  assert.equal(out("apropos -a file usage"), "df (1)               - report file system space usage\ndu (1)               - estimate file space usage\n");
+  assert.equal(out("apropos nosuchword"), "nosuchword: nothing appropriate.\n");
+  assert.equal(run(["apropos nosuchword"]).code, 16);
+  assert.equal(out("apropos PASSWORD | wc -l"), "2\n");
+  assert.match(out("type apropos"), /apropos is \/usr\/bin\/apropos/);
+});
+
+test("help project: starts empty, and a learner completing it passes every task", () => {
+  assert.ok(helpProject);
+  assert.deepEqual(helpStatus(createMachine()), [false, false, false, false]);
+  let state = run(["man tar", "man rsync"]).state;
+  assert.deepEqual(helpStatus(state), [true, false, false, false]);
+  state = run(["apropos archiv"], state).state;
+  assert.deepEqual(helpStatus(state), [true, true, false, false]);
+  const lines = [
+    'echo "tar(1), found under OPTIONS in man 1 tar:" > ~/cheatsheet.txt',
+    'echo "-c --create: create a new archive from files" >> ~/cheatsheet.txt',
+    'echo "-x --extract: extract files from an archive" >> ~/cheatsheet.txt',
+    'echo "-t --list: list the contents of an archive" >> ~/cheatsheet.txt',
+    'echo "-f --file: use the archive file named next" >> ~/cheatsheet.txt',
+  ];
+  state = run(lines, state).state;
+  assert.deepEqual(helpStatus(state), [true, true, false, false], "four options are not five");
+  state = run(['echo "-z --gzip: filter the archive through gzip" >> ~/cheatsheet.txt'], state).state;
+  assert.deepEqual(helpStatus(state), [true, true, true, false], "tar done, rsync still missing");
+  state = run([
+    'echo "rsync(1) copies files locally or over a remote shell:" >> ~/cheatsheet.txt',
+    'echo "-a --archive: archive mode, recursive and keeps permissions" >> ~/cheatsheet.txt',
+    'echo "-v --verbose: increase the amount of output" >> ~/cheatsheet.txt',
+    'echo "-z --compress: compress file data while transferring" >> ~/cheatsheet.txt',
+    'echo "-n --dry-run: perform a trial run, no changes made" >> ~/cheatsheet.txt',
+    'echo "--delete: delete extraneous files from the destination" >> ~/cheatsheet.txt',
+  ], state).state;
+  assert.deepEqual(helpStatus(state), [true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(helpStatus(reloaded), [true, true, true, true], "progress survives a reload");
+});
+
+test("help project mistakes do not count", () => {
+  const sheet = (rows: string[]) => run(rows.map((row, i) => `echo "${row}" ${i === 0 ? ">" : ">>"} ~/cheatsheet.txt`), run(["man tar", "man rsync"]).state).state;
+  const tarOptions = ["tar(1) options", "-c create a new archive now", "-x extract files from archive", "-t list the archive contents", "-f the archive file name", "-v verbosely list files processed"];
+  const rsyncOptions = ["rsync(1) options", "-a archive mode keeps permissions", "-v increase the verbosity of output", "-z compress data during transfer", "-n trial run with no changes", "-r recurse into directories"];
+  assert.deepEqual(helpStatus(sheet([...tarOptions, ...rsyncOptions])), [true, false, true, true]);
+  assert.equal(helpStatus(sheet([...tarOptions, ...rsyncOptions]))[3], true);
+  assert.equal(helpStatus(sheet([...tarOptions.slice(0, 1), "-c -x -t -f -v", ...rsyncOptions]))[3], false, "a bare list of flags explains nothing");
+  assert.equal(helpStatus(sheet([...tarOptions, ...rsyncOptions.slice(0, 4)]))[3], false, "only three rsync options");
+  assert.equal(helpStatus(sheet([...tarOptions, ...rsyncOptions].map((row) => row.replace(/\(1\)/, ""))))[3], false, "no manual section is cited");
+  const unread = run([...tarOptions, ...rsyncOptions].map((row, i) => `echo "${row}" ${i === 0 ? ">" : ">>"} ~/cheatsheet.txt`)).state;
+  assert.equal(helpStatus(unread)[3], false, "the sheet is only credited after the man pages were opened");
+  const failed = run(["man 5 tar", "man cd", "apropos nosuchword", "whatis tar"]).state;
+  assert.deepEqual(helpStatus(failed), [false, false, false, false]);
+  const wrongPage = run(["man -k tar", "man ls"]).state;
+  assert.equal(helpStatus(wrongPage)[0], false, "man -k is a search, not opening the page");
+  assert.equal(helpStatus(wrongPage)[1], true, "man -k counts as the apropos search");
+});
+
+// ---- editors and the "fix a broken configuration file" project ---------------------------------
+
+const confProject = findLinuxProject("linux-administration", "editing-text-on-the-command-line", "fix-a-broken-configuration-file");
+const confFresh = () => startingMachine(confProject);
+const confStatus = (state: MachineState) => (confProject ? confProject.tasks.map((task) => task.check(state)) : []);
+
+/** Types keys into the open editor. Plain text is sent one character at a time; names in <> are single keys. */
+function keys(state: MachineState, text: string) {
+  let current = state;
+  const parts = text.match(/<[A-Za-z-]+>|[\s\S]/g) ?? [];
+  for (const part of parts) {
+    const key = part.startsWith("<") && part.length > 1 ? part.slice(1, -1) : part;
+    const names: Record<string, string> = { Esc: "Escape", CR: "Enter", BS: "Backspace", Up: "ArrowUp", Down: "ArrowDown", Left: "ArrowLeft", Right: "ArrowRight" };
+    current = pressKey(current, names[key] ?? key);
+  }
+  return current;
+}
+const fileText = (state: MachineState, path: string) => {
+  const node = state.nodes[path];
+  return node && node.type === "file" ? node.content : null;
+};
+const CONF = "/home/student/orderdesk/orderdesk.conf";
+const ORIGINAL_CONF = `# OrderDesk application settings
+name = orderdesk
+listen_address = 0.0.0.0
+port = 8800
+metrics_port = 8800
+workers = 4
+log_level = info
+`;
+
+
+test("editors open from the command line and are found by which", () => {
+  assert.equal(out("which nano vim vi"), "/usr/bin/nano\n/usr/bin/vim\n/usr/bin/vi\n");
+  const state = run(["cd orderdesk", "nano orderdesk.conf"], confFresh()).state;
+  assert.equal(state.editor?.kind, "nano");
+  assert.equal(state.editor?.lines.length, 7);
+  assert.equal(run(["nano -z x"]).code, 1);
+  assert.equal(run(["nano -z x"]).out, "nano: invalid option -- 'z'\nTry 'nano --help' for more information.\n");
+  assert.equal(run(["vim /home"]).out, '"/home" is a directory\n');
+});
+
+test("nano: type, write out with Ctrl+O, exit with Ctrl+X", () => {
+  let state = run(["nano notes.txt"]).state;
+  assert.equal(renderEditor(state.editor!).status, "[ New File ]");
+  state = keys(state, "hello<CR>world");
+  assert.equal(state.editor?.dirty, true);
+  assert.equal(fileText(state, "/home/student/notes.txt"), null, "nothing is written until you save");
+  state = keys(state, "<C-o>");
+  assert.equal(renderEditor(state.editor!).status, "File Name to Write: notes.txt");
+  state = keys(state, "<CR>");
+  assert.equal(renderEditor(state.editor!).status, "[ Wrote 2 lines ]");
+  assert.equal(fileText(state, "/home/student/notes.txt"), "hello\nworld\n");
+  state = keys(state, "<C-x>");
+  assert.equal(state.editor, undefined);
+});
+
+test("nano: leaving with unsaved changes asks, and N throws them away", () => {
+  let state = run(["nano notes.txt"]).state;
+  state = keys(state, "oops<C-x>");
+  assert.equal(renderEditor(state.editor!).status, "Save modified buffer?");
+  state = keys(state, "<C-c>");
+  assert.ok(state.editor, "Ctrl+C cancels and keeps you in the editor");
+  state = keys(state, "<C-x>n");
+  assert.equal(state.editor, undefined);
+  assert.equal(fileText(state, "/home/student/notes.txt"), null);
+  state = run(["nano notes.txt"]).state;
+  state = keys(state, "keep<C-x>y");
+  assert.equal(state.editor?.mode, "writeout");
+  state = keys(state, "<CR>");
+  assert.equal(state.editor, undefined);
+  assert.equal(fileText(state, "/home/student/notes.txt"), "keep\n");
+});
+
+test("nano: search, cut, paste, line numbers and a read-only file", () => {
+  const base = run(["nano -l orderdesk/orderdesk.conf"], confFresh()).state;
+  assert.match(renderEditor(base.editor!).body[3], /^4 port = 8800$/);
+  let state = keys(base, "<C-w>workers<CR>");
+  assert.equal(state.editor?.row, 5);
+  state = keys(state, "<C-w>nothing-here<CR>");
+  assert.equal(state.editor?.message, '"nothing-here" not found');
+  state = keys(state, "<C-k>");
+  assert.equal(state.editor?.lines.length, 6);
+  state = keys(state, "<C-u><C-u>");
+  assert.equal(state.editor?.lines.filter((line) => line === "workers = 4").length, 2);
+  const locked = run(["nano /etc/hostname"]).state;
+  const typed = keys(locked, "x<C-o><CR>");
+  assert.equal(renderEditor(typed.editor!).status, "[ Error writing /etc/hostname: Permission denied ]");
+  assert.equal(fileText(typed, "/etc/hostname"), fileText(createMachine(), "/etc/hostname"));
+});
+
+test("nano +N starts on that line", () => {
+  const state = run(["nano +4 orderdesk/orderdesk.conf"], confFresh()).state;
+  assert.equal(state.editor?.row, 3);
+});
+
+test("vim: modes, insert, and saving with :wq", () => {
+  let state = run(["vim notes.txt"]).state;
+  assert.equal(renderEditor(state.editor!).status.slice(0, 22), '"notes.txt" [New]     ');
+  state = keys(state, "ihello<Esc>");
+  assert.equal(state.editor?.mode, "normal");
+  state = keys(state, "oworld<Esc>");
+  assert.deepEqual(state.editor?.lines, ["hello", "world"]);
+  state = keys(state, ":q<CR>");
+  assert.equal(state.editor?.message, "E37: No write since last change (add ! to override)");
+  state = keys(state, ":wq<CR>");
+  assert.equal(state.editor, undefined);
+  assert.equal(fileText(state, "/home/student/notes.txt"), "hello\nworld\n");
+});
+
+test("vim: typing in normal mode runs commands, and :q! discards", () => {
+  let state = run(["vim orderdesk/orderdesk.conf"], confFresh()).state;
+  state = keys(state, "jjx");
+  assert.equal(state.editor?.lines[2], "isten_address = 0.0.0.0", "x deleted a character");
+  state = keys(state, "dd");
+  assert.equal(state.editor?.lines.length, 6);
+  state = keys(state, "u");
+  assert.equal(state.editor?.lines.length, 7);
+  state = keys(state, ":q!<CR>");
+  assert.equal(state.editor, undefined);
+  assert.equal(fileText(state, CONF), ORIGINAL_CONF);
+});
+
+test("vim: typing :wq while still in insert mode puts the text in the file", () => {
+  let state = run(["vim notes.txt"]).state;
+  state = keys(state, "i:wq<CR>");
+  assert.ok(state.editor, "still editing");
+  assert.deepEqual(state.editor?.lines, [":wq", ""]);
+});
+
+test("vim: movement, counts, yank and paste", () => {
+  let state = run(["vim orderdesk/orderdesk.conf"], confFresh()).state;
+  state = keys(state, "G");
+  assert.equal(state.editor?.row, 6);
+  state = keys(state, "gg3j$");
+  assert.equal(state.editor?.row, 3);
+  assert.equal(state.editor?.col, "port = 8800".length - 1);
+  state = keys(state, "0wwx");
+  assert.equal(state.editor?.lines[3], "port = 800");
+  state = keys(state, "yyjp");
+  assert.equal(state.editor?.lines[5], "port = 800");
+  state = keys(state, "2dd");
+  assert.equal(state.editor?.lines.length, 6);
+  state = keys(state, ":2<CR>");
+  assert.equal(state.editor?.row, 1);
+});
+
+test("vim: search with / and n, :set number, :e!", () => {
+  let state = run(["vim orderdesk/orderdesk.conf"], confFresh()).state;
+  state = keys(state, "/port<CR>");
+  assert.equal(state.editor?.row, 3);
+  state = keys(state, "n");
+  assert.equal(state.editor?.row, 4, "metrics_port");
+  state = keys(state, "n");
+  assert.equal(state.editor?.row, 3, "wraps");
+  state = keys(state, "N");
+  assert.equal(state.editor?.row, 4);
+  state = keys(state, "/zzz<CR>");
+  assert.equal(state.editor?.message, "E486: Pattern not found: zzz");
+  state = keys(state, ":set number<CR>");
+  assert.match(renderEditor(state.editor!).body[0], /^  1 # OrderDesk/);
+  state = keys(state, "ddddu:e!<CR>");
+  assert.equal(state.editor?.lines.length, 7);
+  assert.equal(state.editor?.dirty, false);
+});
+
+test("vim: substitute changes one line, the whole file, or asks first", () => {
+  const open = () => run(["vim orderdesk/orderdesk.conf"], confFresh()).state;
+  let state = keys(open(), "3j:s/8800/8080/<CR>");
+  assert.equal(state.editor?.lines[3], "port = 8080");
+  assert.equal(state.editor?.lines[4], "metrics_port = 8800");
+  state = keys(open(), ":%s/8800/8080/g<CR>");
+  assert.equal(state.editor?.lines[4], "metrics_port = 8080", "a global replace also changes metrics_port");
+  state = keys(open(), ":%s/8800/8080/gc<CR>");
+  assert.equal(renderEditor(state.editor!).status, "replace with 8080 (y/n/a/q/l/^E/^Y)?");
+  state = keys(state, "yn");
+  assert.equal(state.editor?.mode, "normal");
+  assert.equal(state.editor?.lines[3], "port = 8080");
+  assert.equal(state.editor?.lines[4], "metrics_port = 8800");
+  state = keys(open(), ":%s#/var/log#/srv/log#g<CR>");
+  assert.equal(state.editor?.message, "E486: Pattern not found: /var/log");
+  state = keys(open(), ":%s/o/0/g<CR>");
+  assert.match(state.editor?.message ?? "", /^\d+ substitutions on \d+ lines$/);
+  state = keys(state, "u");
+  assert.equal(state.editor?.lines.join("\n") + "\n", ORIGINAL_CONF);
+});
+
+test("vim: view cannot write, and a missing command is reported", () => {
+  let state = run(["view orderdesk/orderdesk.conf"], confFresh()).state;
+  state = keys(state, "x:w<CR>");
+  assert.equal(state.editor?.message, "E45: 'readonly' option is set (add ! to override)");
+  state = keys(state, ":bogus<CR>");
+  assert.equal(state.editor?.message, "E492: Not an editor command: bogus");
+  state = keys(state, ":q!<CR>");
+  assert.equal(state.editor, undefined);
+});
+
+test("an open editor survives a reload", () => {
+  let state = run(["vim notes.txt"]).state;
+  state = keys(state, "ihello");
+  const again = parseLinux(serializeLinux(state));
+  assert.ok(again?.editor);
+  assert.equal(again?.editor?.mode, "insert");
+  assert.deepEqual(keys(again!, "<Esc>:wq<CR>").editor, undefined);
+});
+
+test("the config project starts with the wrong port and nothing done", () => {
+  assert.ok(confProject);
+  assert.equal(confProject.ticket.id, "INC-3007");
+  assert.deepEqual(confStatus(confFresh()), [false, false, false, false]);
+  assert.equal(fileText(confFresh(), CONF), ORIGINAL_CONF);
+  assert.equal(fileText(createMachine(), CONF), null, "other projects do not get these files");
+});
+
+test("completing the config project with nano", () => {
+  let state = run(["cd orderdesk", "cp orderdesk.conf orderdesk.conf.bak", "nano -l orderdesk.conf"], confFresh()).state;
+  assert.deepEqual(confStatus(state), [true, true, false, false]);
+  state = keys(state, "<C-w>port =<CR>");
+  assert.equal(state.editor?.row, 3);
+  state = keys(state, "<C-e><BS><BS><BS><BS>8080<C-o><CR><C-x>");
+  assert.equal(state.editor, undefined);
+  assert.equal(fileText(state, CONF), ORIGINAL_CONF.replace("port = 8800", "port = 8080"));
+  assert.deepEqual(confStatus(state), [true, true, true, false]);
+  state = run(["grep ^port orderdesk.conf"], state).state;
+  assert.deepEqual(confStatus(state), [true, true, true, true]);
+  assert.equal(fileText(state, "/home/student/orderdesk/orderdesk.conf.bak"), ORIGINAL_CONF);
+});
+
+test("completing the config project with vim", () => {
+  let state = run(["cp orderdesk/orderdesk.conf orderdesk/orderdesk.conf.2026-12-16", "vi orderdesk/orderdesk.conf"], confFresh()).state;
+  state = keys(state, "/^port<CR>");
+  state = keys(state, "A<BS><BS><BS><BS>8080<Esc>:wq<CR>");
+  assert.equal(state.editor, undefined);
+  state = run(["cat orderdesk/orderdesk.conf"], state).state;
+  assert.deepEqual(confStatus(state), [true, true, true, true]);
+});
+
+test("config project mistakes do not count", () => {
+  // Editing before copying: the copy then holds the new text, not the original.
+  let state = run(["cd orderdesk", "vim orderdesk.conf"], confFresh()).state;
+  state = keys(state, ":%s/8800/8080/g<CR>:wq<CR>");
+  state = run(["cp orderdesk.conf orderdesk.conf.bak", "cat orderdesk.conf"], state).state;
+  assert.equal(confStatus(state)[1], false, "a copy made after editing is not a backup");
+  assert.equal(confStatus(state)[2], false, "metrics_port was changed too");
+  // Quitting without saving leaves the file wrong.
+  state = run(["cd orderdesk", "cp orderdesk.conf orderdesk.conf.bak", "vim orderdesk.conf"], confFresh()).state;
+  state = keys(state, ":s/8800/8080/<CR>");
+  state = keys(state, "3j:s/8800/8080/<CR>:q!<CR>");
+  assert.equal(confStatus(state)[2], false, "changes thrown away");
+  // Fixing the file but never checking it.
+  state = run(["cd orderdesk", "cp orderdesk.conf orderdesk.conf.bak", "vim orderdesk.conf"], confFresh()).state;
+  state = keys(state, "3j:s/8800/8080/<CR>:x<CR>");
+  assert.deepEqual(confStatus(state), [true, true, true, false]);
+  // Checking while still inside the editor does not count.
+  state = run(["cd orderdesk", "cp orderdesk.conf orderdesk.conf.bak", "vim orderdesk.conf"], confFresh()).state;
+  state = keys(state, "3j:s/8800/8080/<CR>:w<CR>");
+  assert.equal(confStatus(state)[3], false);
+  // Checking before the last edit does not count either.
+  state = run(["cd orderdesk", "cp orderdesk.conf orderdesk.conf.bak", "cat orderdesk.conf", "vim orderdesk.conf"], confFresh()).state;
+  state = keys(state, "3j:s/8800/8080/<CR>:x<CR>");
+  assert.equal(confStatus(state)[3], false);
+
+});
+
+// ---- module 8: pipes, redirection and text tools -------------------------------------------------
+
+const DATA = "b 2\na 10\nb 2\nc 1\na 10\na 10\n";
+function data(text = DATA) {
+  const state = createMachine();
+  state.nodes["/home/student/data.txt"] = { type: "file", owner: "student", group: "student", mode: 0o644, mtime: "2026-12-16T08:30:00.000Z", content: text };
+  return state;
+}
+
+test("sort orders lines, numerically with -n, reversed with -r and uniquely with -u", () => {
+  const state = data("10\n9\n100\n2\n");
+  assert.equal(out("sort data.txt", state), "10\n100\n2\n9\n", "text order puts 100 before 2");
+  assert.equal(out("sort -n data.txt", state), "2\n9\n10\n100\n");
+  assert.equal(out("sort -nr data.txt", state), "100\n10\n9\n2\n");
+  assert.equal(out("sort -rn < data.txt", state), "100\n10\n9\n2\n");
+  assert.equal(out("sort -u data.txt", data("b\na\nb\n")), "a\nb\n");
+  assert.equal(out("sort -k2 data.txt", data("x 3\ny 1\nz 2\n")), "y 1\nz 2\nx 3\n");
+  assert.equal(out("sort -k2,2n data.txt", data("x 10\ny 9\nz 2\n")), "z 2\ny 9\nx 10\n");
+  assert.equal(out("sort -t, -k2 -n data.txt", data("a,30\nb,4\nc,200\n")), "b,4\na,30\nc,200\n");
+  assert.equal(out("sort nope.txt", state), "sort: nope.txt: No such file or directory\n");
+});
+
+test("uniq collapses only adjacent lines and -c counts them", () => {
+  assert.equal(out("uniq data.txt", data()), "b 2\na 10\nb 2\nc 1\na 10\n", "unsorted input keeps its duplicates");
+  assert.equal(out("sort data.txt | uniq", data()), "a 10\nb 2\nc 1\n");
+  assert.equal(out("sort data.txt | uniq -c", data()), "      3 a 10\n      2 b 2\n      1 c 1\n");
+  assert.equal(out("sort data.txt | uniq -d", data()), "a 10\nb 2\n");
+  assert.equal(out("sort data.txt | uniq -u", data()), "c 1\n");
+  assert.equal(out("sort data.txt | uniq -c | sort -rn | head -n 1", data()), "      3 a 10\n");
+});
+
+test("cut takes fields and characters", () => {
+  assert.equal(out("cut -d: -f1 /etc/passwd"), "root\ndaemon\nwww-data\nsyslog\nsshd\nstudent\n");
+  assert.equal(out("cut -d: -f1,7 /etc/passwd").split("\n")[0], "root:/bin/bash");
+  assert.equal(out("cut -d: -f7 /etc/passwd | sort | uniq -c | sort -rn | head -n 1"), "      4 /usr/sbin/nologin\n");
+  assert.equal(out("cut -c1-3 data.txt", data("abcdef\nxyz123\n")), "abc\nxyz\n");
+  assert.equal(out("cut -d' ' -f2- data.txt", data("a b c\nd e f\n")), "b c\ne f\n");
+  assert.equal(out("cut -d: -f2 data.txt", data("no delimiter here\na:b\n")), "no delimiter here\nb\n", "a line without the delimiter is printed whole");
+  assert.equal(out("cut -s -d: -f2 data.txt", data("no delimiter here\na:b\n")), "b\n");
+  assert.equal(out("cut -d: /etc/passwd"), "cut: you must specify a list of bytes, characters, or fields\nTry 'cut --help' for more information.\n");
+  assert.equal(out("cut -d' ' -f1 data.txt", data("one  two\n")), "one\n", "every single space is a delimiter");
+  assert.equal(out("cut -d' ' -f2 data.txt", data("one  two\n")), "\n", "so the second field of a double space is empty");
+});
+
+test("grep options and exit status", () => {
+  const state = data("Apple pie\nbanana\napple tart\ncherry\n# comment\n");
+  assert.equal(out("grep apple data.txt", state), "apple tart\n");
+  assert.equal(out("grep -i apple data.txt", state), "Apple pie\napple tart\n");
+  assert.equal(out("grep -v '^#' data.txt", state), "Apple pie\nbanana\napple tart\ncherry\n");
+  assert.equal(out("grep -c a data.txt", state), "2\n");
+  assert.equal(out("grep -ci a data.txt", state), "3\n");
+  assert.equal(out("grep -n cherry data.txt", state), "4:cherry\n");
+  assert.equal(out("grep -E 'pie|tart' data.txt", state), "Apple pie\napple tart\n");
+  assert.equal(out("grep 'pie\\|tart' data.txt", state), "Apple pie\napple tart\n", "in a basic expression \\| is the alternation");
+  assert.equal(out("grep -w tart data.txt", state), "apple tart\n");
+  assert.equal(out("grep -w art data.txt", state), "");
+  assert.equal(run(["grep zzz data.txt"], state).code, 1, "no match is exit status 1");
+  assert.equal(run(["grep apple data.txt"], state).code, 0);
+  assert.equal(run(["grep apple nope.txt"], state).code, 2);
+  assert.equal(out("grep apple nope.txt", state), "grep: nope.txt: No such file or directory\n");
+  assert.equal(out("grep root /etc/passwd /etc/hostname"), "/etc/passwd:root:x:0:0:root:/root:/bin/bash\n", "several files get a file name prefix");
+  assert.equal(out("cat data.txt | grep -c ''", state), "5\n");
+});
+
+test("wc prints the numbers the way GNU wc does", () => {
+  const state = data("one two\nthree\n");
+  assert.equal(out("wc -l data.txt", state), "2 data.txt\n");
+  assert.equal(out("wc -l < data.txt", state), "2\n");
+  assert.equal(out("cat data.txt | wc -l", state), "2\n");
+  assert.equal(out("wc data.txt", state), " 2  3 14 data.txt\n");
+  assert.equal(out("cat data.txt | wc", state), "      2       3      14\n");
+  assert.equal(out("wc -w -l data.txt", state), " 2  3 data.txt\n", "-l and -w print in a fixed order, lines first");
+  assert.equal(out("wc -l data.txt data.txt", state), " 2 data.txt\n 2 data.txt\n 4 total\n");
+  assert.equal(out("wc -l nope.txt", state), "wc: nope.txt: No such file or directory\n");
+});
+
+test("tee copies its input to a file and passes it on", () => {
+  let state = data("a\nb\nc\n");
+  const result = runCommand(state, "cat data.txt | tee copy.txt | wc -l");
+  assert.equal(result.output, "3\n");
+  state = result.state;
+  assert.equal(out("cat copy.txt", state), "a\nb\nc\n");
+  state = run(["echo d | tee -a copy.txt"], state).state;
+  assert.equal(out("cat copy.txt", state), "a\nb\nc\nd\n");
+  assert.equal(out("echo hi | tee /etc/hostname", state), "hi\ntee: /etc/hostname: Permission denied\n");
+});
+
+test("input redirection, &> and |& work, and errors stay out of pipes unless asked", () => {
+  const state = data("x\ny\nz\n");
+  assert.equal(out("wc -l < data.txt", state), "3\n");
+  assert.equal(out("cat < data.txt", state), "x\ny\nz\n");
+  assert.equal(out("wc -l < nope.txt", state), "bash: nope.txt: No such file or directory\n");
+  assert.equal(run(["wc -l < nope.txt"], state).code, 1);
+  assert.deepEqual(out("cat /nope | wc -l", state).split("\n").sort(), ["", "0", "cat: /nope: No such file or directory"], "stderr does not travel through the pipe: wc counts 0 lines");
+  assert.equal(out("cat /nope 2>&1 | wc -l", state), "1\n");
+  assert.equal(out("cat /nope |& wc -l", state), "1\n");
+  assert.equal(out("ls /etc/hostname /nope &> all.txt; cat all.txt", state).split("\n").length, 3);
+  assert.equal(out("ls /etc/hostname /nope > all.txt 2>&1; wc -l < all.txt", state), "2\n");
+  assert.deepEqual(out("ls /etc/hostname /nope 2>&1 > all.txt; wc -l < all.txt", state).split("\n").sort(), ["", "1", "ls: cannot access '/nope': No such file or directory"], "2>&1 before > leaves the error on the terminal");
+  assert.equal(out("ls /nope 2> errors.txt; cat errors.txt", state), "ls: cannot access '/nope': No such file or directory\n");
+});
+
+test("the shell empties the target of > before the command runs", () => {
+  const state = data("b\na\n");
+  assert.equal(out("sort data.txt > data.txt; cat data.txt", state), "", "reading and writing the same file loses the data");
+  assert.equal(out("sort data.txt > sorted.txt; cat sorted.txt", state), "a\nb\n");
+  assert.equal(out("echo hello > new.txt; echo again >> new.txt; cat new.txt", state), "hello\nagain\n");
+  assert.equal(out("> empty.txt; ls empty.txt; cat data.txt > data.txt; wc -c < data.txt", state), "empty.txt\n0\n");
+  assert.equal(out("sort data.txt >> data.txt; cat data.txt", state), "b\na\na\nb\n", ">> keeps what was there");
+});
+
+// ---- the module 8 project ----------------------------------------------------------------------
+
+const logProject = () => {
+  const project = findLinuxProject("linux-administration", "pipes-redirection-and-text-tools", "find-the-noisiest-hosts-in-a-log");
+  assert.ok(project);
+  return project;
+};
+const logStatus = (state: MachineState) => logProject().tasks.map((task) => task.check(state));
+const LOG = "/var/log/nginx/access.log";
+const RANK = "cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10";
+
+test("the access log project starts with a log, and nothing done", () => {
+  const state = startingMachine(logProject());
+  assert.equal(logProject().ticket.id, "REQ-3008");
+  assert.deepEqual(logStatus(state), [false, false, false, false, false, false]);
+  assert.match(out(`head -n 1 ${LOG}`, state), /^\d+\.\d+\.\d+\.\d+ - - \[14\/Dec\/2026:/);
+  assert.equal(out("ls /var/log/nginx | cat", state), "access.log\nerror.log\n");
+  assert.equal(out(`grep -c 15/Dec/2026 ${LOG}`, state).trim().length > 0, true);
+  assert.equal(out("ls /var/log/nginx", createMachine()), "ls: cannot access '/var/log/nginx': No such file or directory\n", "other projects do not get this log");
+  // Every address in the log is a documentation address (RFC 5737).
+  const addresses = new Set(out(`cut -d' ' -f1 ${LOG} | sort -u`, state).trim().split("\n"));
+  for (const address of addresses) assert.match(address, /^(192\.0\.2|198\.51\.100|203\.0\.113)\.\d+$/);
+});
+
+test("yesterday's ranking differs from the whole log's, with no ties in the top ten", () => {
+  const state = startingMachine(logProject());
+  const yesterday = out(`grep '15/Dec/2026' ${LOG} | ${RANK}`, state);
+  const whole = out(`cut -d' ' -f1 ${LOG} | sort | uniq -c | sort -rn | head -n 10`, state);
+  assert.notEqual(yesterday, whole);
+  const counts = out(`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 11`, state).trim().split("\n").map((row) => Number(row.trim().split(" ")[0]));
+  for (let i = 1; i < counts.length; i += 1) assert.ok(counts[i] < counts[i - 1], "counts strictly fall");
+  const unsorted = out(`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | uniq -c | sort -rn | head -n 10`, state);
+  assert.notEqual(unsorted, yesterday, "skipping the first sort gives a wrong answer");
+});
+
+test("completing the access log project, step by step", () => {
+  let state = startingMachine(logProject());
+  const step = (line: string) => {
+    const result = runCommand(state, line);
+    state = result.state;
+    assert.equal(result.code, 0, `${line}: ${result.output}`);
+    return logStatus(state);
+  };
+  assert.deepEqual(step("date"), [false, false, false, false, false, false]);
+  assert.deepEqual(step(`head -n 3 ${LOG}`), [true, false, false, false, false, false]);
+  assert.deepEqual(step(`cut -d' ' -f1 ${LOG} | head -n 5`), [true, true, false, false, false, false]);
+  assert.deepEqual(step(`grep '15/Dec/2026' ${LOG} | wc -l`), [true, true, true, false, false, false]);
+  assert.deepEqual(step(`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10`), [true, true, true, true, false, false]);
+  assert.deepEqual(step(`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10 > top-ten.txt`), [true, true, true, true, true, false]);
+  assert.match(out("cat top-ten.txt", state), /^ +61 203\.0\.113\.45\n +54 198\.51\.100\.23\n/);
+  assert.equal(out("wc -l < top-ten.txt", state), "10\n");
+  const command = `echo "grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10 > top-ten.txt" > top-ten-command.txt`;
+  assert.deepEqual(step(command), [true, true, true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(logStatus(reloaded), [true, true, true, true, true, true], "progress survives a reload");
+});
+
+test("the access log project does not accept the common mistakes", () => {
+  const start = startingMachine(logProject());
+  const after = (lines: string[]) => logStatus(run(lines, start).state);
+  const wholeLog = [`cut -d' ' -f1 ${LOG} | sort | uniq -c | sort -rn | head -n 10 > top-ten.txt`];
+  assert.equal(after(wholeLog)[4], false, "the whole log, not just yesterday");
+  assert.equal(after([`grep '14/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10 > top-ten.txt`])[4], false, "the wrong day");
+  assert.equal(after([`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | uniq -c | sort -rn | head -n 10 > top-ten.txt`])[4], false, "uniq without sort");
+  assert.deepEqual(after([`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | uniq -c | sort -rn | head -n 10`]).slice(3, 4), [false], "uniq -c with no sort before it is not counted");
+  assert.equal(after([`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -n | head -n 10 > top-ten.txt`])[4], false, "ranked the wrong way round");
+  assert.equal(after([`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn > top-ten.txt`])[4], false, "every address, not ten");
+  const typed = run(["echo '61 203.0.113.45' > top-ten.txt"], start).state;
+  assert.equal(logStatus(typed)[4], false, "a hand-typed file is not the result");
+  // The saved command must really reproduce the list when run again.
+  const saved = (text: string) => logStatus(run([`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10 > top-ten.txt`, `echo "${text}" > top-ten-command.txt`], start).state)[5];
+  assert.equal(saved("cat top-ten.txt"), false, "cat of the answer is not the command");
+  assert.equal(saved("grep '14/Dec/2026' /var/log/nginx/access.log | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10"), false, "the saved command gives another answer");
+  assert.equal(saved("cut -d' ' -f1 /var/log/nginx/access.log | sort | uniq -c | sort -rn | head -n 10"), false);
+  assert.equal(saved("grep '15/Dec/2026' /var/log/nginx/access.log | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10"), true, "printing the list is enough");
+  const failed = run(["head -n 3 /var/log/nginx/nope.log", "cut -d' ' -f1 /var/log/nginx/nope.log", "grep '15/Dec/2026' /var/log/nginx/nope.log"], start).state;
+  assert.deepEqual(logStatus(failed), [false, false, false, false, false, false], "failed commands count for nothing");
+  const savedWithTee = run([`grep '15/Dec/2026' ${LOG} | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -n 10 | tee top-ten.txt`], start).state;
+  assert.equal(logStatus(savedWithTee)[4], true, "tee saves the list too");
+});
+
+// ---- users and groups ------------------------------------------------------------------------
+
+const accountsProject = findLinuxProject("linux-administration", "users-and-groups", "onboard-and-offboard-staff-accounts");
+const accountsStart = () => startingMachine(accountsProject);
+const accountsStatus = (state: MachineState) => accountsProject!.tasks.map((task) => task.check(state));
+
+test("accounts: id, groups and getent read the account files", () => {
+  assert.equal(out("id"), "uid=1000(student) gid=1000(student) groups=1000(student),4(adm),27(sudo),100(users)\n");
+  assert.equal(out("id -un"), "student\n");
+  assert.equal(out("id -G"), "1000 4 27 100\n");
+  assert.equal(out("id nobody"), "id: 'nobody': no such user\n");
+  assert.equal(out("groups"), "student adm sudo users\n");
+  assert.equal(out("groups student"), "student : student adm sudo users\n");
+  assert.equal(out("getent passwd student"), "student:x:1000:1000:student:/home/student:/bin/bash\n");
+  assert.equal(out("getent group 27"), "sudo:x:27:student\n");
+  assert.equal(run(["getent passwd nobody"]).code, 2);
+  assert.match(out("grep -E '^(UID_MIN|UID_MAX)' /etc/login.defs"), /UID_MIN\s+1000\nUID_MAX\s+60000\n/);
+});
+
+test("accounts: the shadow file is not readable without root", () => {
+  assert.equal(out("cat /etc/shadow"), "cat: /etc/shadow: Permission denied\n");
+  assert.match(out("sudo cat /etc/shadow"), /^root:\*:/);
+  assert.match(out("ls -l /etc/shadow"), /^-rw-r----- 1 root\s+shadow\s+\d+ Dec 16 08:30 \/etc\/shadow\n$/);
+});
+
+test("accounts: useradd needs root and creates the entries the lessons describe", () => {
+  assert.equal(out("useradd tom"), "useradd: Permission denied.\nuseradd: cannot lock /etc/passwd; try again later.\n");
+  const plain = run(["sudo useradd -G support2 tom"]);
+  assert.equal(plain.out, "useradd: group 'support2' does not exist\n");
+  assert.equal(plain.code, 6);
+  const state = run(["sudo groupadd -g 2001 support", "sudo useradd -m -s /bin/bash -c 'Tom Reed' -G support tom"]).state;
+  assert.equal(out("getent passwd tom", state), "tom:x:1001:1001:Tom Reed:/home/tom:/bin/bash\n");
+  assert.equal(out("getent group support", state), "support:x:2001:tom\n");
+  assert.equal(out("id tom", state), "uid=1001(tom) gid=1001(tom) groups=1001(tom),2001(support)\n");
+  assert.equal(out("sudo ls -a /home/tom", state), ".  ..  .bash_logout  .bashrc  .profile\n");
+  assert.equal(out("sudo grep '^tom:' /etc/shadow", state), "tom:!:20803:0:99999:7:::\n");
+  assert.equal(out("sudo useradd tom", state), "useradd: user 'tom' already exists\n");
+  assert.equal(out("sudo groupadd support", state), "groupadd: group 'support' already exists\n");
+});
+
+test("accounts: useradd without -m leaves no home and the default shell is sh", () => {
+  const state = run(["sudo useradd bob"]).state;
+  assert.equal(out("getent passwd bob", state), "bob:x:1001:1001::/home/bob:/bin/sh\n");
+  assert.equal(out("ls /home", state), "student\n");
+});
+
+test("accounts: usermod -G without -a replaces every supplementary group", () => {
+  let state = run(["sudo groupadd support", "sudo usermod -aG support student"]).state;
+  assert.equal(out("id -Gn", state), "student adm sudo users support\n");
+  state = run(["sudo usermod -G support student"], state).state;
+  assert.equal(out("id -Gn", state), "student support\n");
+  assert.equal(out("sudo usermod -a student"), "usermod: -a flag is only allowed with the -G flag\n");
+  // The student lost sudo in that step, as the lesson warns.
+  assert.equal(out("sudo id", state), "student is not in the sudoers file.\n");
+});
+
+test("accounts: gpasswd adds and removes members", () => {
+  let state = run(["sudo groupadd support", "sudo useradd -m sam"]).state;
+  assert.equal(out("sudo gpasswd -a sam support", state), "Adding user sam to group support\n");
+  state = run(["sudo gpasswd -a sam support"], state).state;
+  assert.equal(out("getent group support", state), "support:x:1001:sam\n");
+  assert.equal(out("sudo gpasswd -a sam support", state), "gpasswd: user 'sam' is already a member of 'support'\n");
+  const removed = run(["sudo gpasswd -d sam support"], state);
+  assert.equal(removed.out, "Removing user sam from group support\n");
+  assert.equal(out("getent group support", removed.state), "support:x:1001:\n");
+  assert.equal(out("gpasswd -a sam support", state), "gpasswd: Permission denied.\n");
+});
+
+test("accounts: groupdel refuses a primary group", () => {
+  const state = run(["sudo useradd sam"]).state;
+  assert.equal(out("sudo groupdel sam", state), "groupdel: cannot remove the primary group of user 'sam'\n");
+  assert.equal(run(["sudo groupdel nothing"]).code, 6);
+});
+
+test("accounts: passwd -S, -l, -u, -e and chage -l", () => {
+  const state = run(["sudo useradd -m sam"]).state;
+  assert.equal(out("sudo passwd -S sam", state), "sam L 12/16/2026 0 99999 7 -1\n");
+  assert.equal(out("passwd -S sam", state), "passwd: You may not view or modify password information for sam.\n");
+  const withPassword = accountsStart();
+  assert.match(out("sudo passwd -S omar", withPassword), /^omar P 12\/16\/2026 0 99999 7 -1\n$/);
+  const locked = run(["sudo passwd -l omar"], withPassword);
+  assert.equal(locked.out, "passwd: password expiry information changed.\n");
+  assert.match(out("sudo passwd -S omar", locked.state), /^omar L /);
+  assert.match(out("sudo grep '^omar:' /etc/shadow", locked.state), /^omar:!\$y\$/);
+  assert.match(out("sudo passwd -S omar", run(["sudo passwd -l omar", "sudo passwd -u omar"], withPassword).state), /^omar P /);
+  const expired = run(["sudo chage -d 0 sam"], state).state;
+  assert.equal(
+    out("sudo chage -l sam", expired),
+    "Last password change\t\t\t\t\t: password must be changed\nPassword expires\t\t\t\t\t: password must be changed\nPassword inactive\t\t\t\t\t: password must be changed\nAccount expires\t\t\t\t\t\t: never\nMinimum number of days between password change\t\t: 0\nMaximum number of days between password change\t\t: 99999\nNumber of days of warning before password expires\t: 7\n",
+  );
+  assert.match(out("sudo chage -l sam", run(["sudo chage -E 2026-12-31 sam"], state).state), /Account expires\t\t\t\t\t\t: Dec 31, 2026\n/);
+  assert.equal(out("chage -l sam", state), "chage: Permission denied.\n");
+  assert.equal(out("sudo passwd sam", state), "passwd: this simulator cannot show the hidden password prompt. Use -S, -l, -u or -e here.\n");
+  assert.equal(out("sudo usermod -U sam", state).slice(0, 52), "usermod: unlocking the user's password would result ".slice(0, 52));
+});
+
+test("accounts: userdel keeps the home directory unless -r is given", () => {
+  const kept = run(["sudo userdel omar"], accountsStart()).state;
+  assert.equal(out("getent passwd omar", kept), "");
+  assert.equal(out("getent group omar", kept), "");
+  assert.equal(out("ls /home", kept), "lena  omar  student\n");
+  const removed = run(["sudo userdel -r omar"], accountsStart());
+  assert.equal(removed.out, "userdel: omar mail spool (/var/mail/omar) not found\n");
+  assert.equal(out("ls /home", removed.state), "lena  student\n");
+  assert.equal(out("sudo userdel ghost"), "userdel: user 'ghost' does not exist\n");
+  assert.match(out("sudo userdel student"), /currently used by process/);
+});
+
+test("accounts: sudo rules", () => {
+  assert.equal(out("sudo"), "usage: sudo [-h | -K | -k | -V]\nusage: sudo COMMAND [ARG ...]\n");
+  assert.equal(out("sudo frobnicate"), "sudo: frobnicate: command not found\n");
+  assert.equal(out("sudo whoami"), "root\n");
+  assert.equal(out("whoami", run(["sudo whoami"]).state), "student\n");
+});
+
+test("onboarding project: starts with the leaver and a colleague, nothing done", () => {
+  assert.ok(accountsProject);
+  const state = accountsStart();
+  assert.equal(accountsProject.ticket.id, "REQ-3009");
+  assert.deepEqual(accountsStatus(state), [false, false, false, false]);
+  assert.equal(out("getent group support", state), "support:x:2001:omar,lena\n");
+  assert.equal(out("id omar", state), "uid=1001(omar) gid=1001(omar) groups=1001(omar),2001(support)\n");
+});
+
+test("onboarding project: a learner completing it passes every task and it survives a reload", () => {
+  let state = run(
+    [
+      "sudo useradd -m -s /bin/bash -c 'Sam Lee' -G support sam",
+      "sudo useradd -m -s /bin/bash -c 'Nina Alvarez' -G support nina",
+    ],
+    accountsStart(),
+  ).state;
+  assert.deepEqual(accountsStatus(state), [true, true, false, false]);
+  state = run(["sudo passwd -e sam", "sudo chage -d 0 nina"], state).state;
+  assert.deepEqual(accountsStatus(state), [true, true, true, false]);
+  state = run(["sudo usermod -L omar", "sudo chage -E 0 omar"], state).state;
+  assert.deepEqual(accountsStatus(state), [true, true, true, true]);
+  assert.equal(out("id nina", state), "uid=1004(nina) gid=1004(nina) groups=1004(nina),2001(support)\n");
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(accountsStatus(reloaded), [true, true, true, true]);
+});
+
+test("onboarding project: the common mistakes do not count", () => {
+  const start = accountsStart();
+  // No -m: the account exists but has no home directory.
+  assert.equal(accountsStatus(run(["sudo useradd sam", "sudo useradd nina"], start).state)[0], false);
+  // -G without -a is not the mistake here, but a user left out of support is not done.
+  const noGroup = run(["sudo useradd -m sam", "sudo useradd -m nina"], start).state;
+  assert.deepEqual(accountsStatus(noGroup).slice(0, 2), [true, false]);
+  // A new account is not marked for a password change just because it exists.
+  assert.equal(accountsStatus(run(["sudo useradd -m -G support sam", "sudo useradd -m -G support nina"], start).state)[2], false);
+  // Deleting the leaver, locking the wrong person, or only forcing a password change do not lock the leaver.
+  assert.equal(accountsStatus(run(["sudo userdel -r omar"], start).state)[3], false);
+  assert.equal(accountsStatus(run(["sudo usermod -L lena"], start).state)[3], false);
+  assert.equal(accountsStatus(run(["sudo passwd -e omar"], start).state)[3], false);
+  // Without sudo nothing changes.
+  const denied = run(["useradd -m sam", "usermod -L omar"], start).state;
+  assert.deepEqual(accountsStatus(denied), [false, false, false, false]);
+});
+
+// ---- Module 10: permissions and ownership -----------------------------------------------------
+
+const permsProject = findLinuxProject("linux-administration", "file-permissions-and-ownership", "secure-a-shared-team-directory");
+const permsStart = () => startingMachine(permsProject);
+const permsStatus = (state: MachineState) => permsProject!.tasks.map((task) => task.check(state));
+const FIX = ["sudo chgrp -R finance /srv/finance", "sudo chmod -R g+rwX,o-rwx /srv/finance", "sudo chmod g+s /srv/finance"];
+
+test("chmod: symbolic and octal modes", () => {
+  let state = run(["touch a.txt", "mkdir d"]).state;
+  assert.equal(out("stat -c '%a %A' a.txt", state), "644 -rw-r--r--\n");
+  state = run(["chmod u+x,g-r,o=w a.txt"], state).state;
+  assert.equal(out("stat -c '%a' a.txt", state), "702\n");
+  state = run(["chmod 750 a.txt", "chmod g+s d"], state).state;
+  assert.equal(out("stat -c '%A %a' a.txt", state), "-rwxr-x--- 750\n");
+  assert.equal(out("stat -c '%A' d", state), "drwxr-sr-x\n");
+  // +x with no class named is not held back by the umask 022 (it only holds back write).
+  assert.equal(out("stat -c '%a' a.txt", run(["chmod 600 a.txt", "chmod +x a.txt"], state).state), "711\n");
+  // X sets execute only on directories, and a=r drops everything else.
+  const tree = run(["mkdir -p t/sub", "touch t/f", "chmod -R go= t", "chmod -R g+rX t"]).state;
+  assert.equal(out("stat -c '%a' t/sub", tree), "750\n");
+  assert.equal(out("stat -c '%a' t/f", tree), "640\n");
+  // A directory keeps setgid when chmod is given three or four digits, and loses it with five.
+  const keep = run(["mkdir s", "chmod 2770 s", "chmod 770 s"]).state;
+  assert.equal(out("stat -c '%a' s", keep), "2770\n");
+  assert.equal(out("stat -c '%a' s", run(["chmod 00770 s"], keep).state), "770\n");
+  assert.equal(out("chmod -v 600 a.txt", state), "mode of 'a.txt' changed from 0750 (rwxr-x---) to 0600 (rw-------)\n");
+});
+
+test("chmod: errors and exit codes", () => {
+  const base = run(["touch a.txt"]).state;
+  assert.equal(run(["chmod 999 a.txt"], base).out, "chmod: invalid mode: '999'\nTry 'chmod --help' for more information.\n");
+  assert.equal(run(["chmod 644"], base).out, "chmod: missing operand after '644'\nTry 'chmod --help' for more information.\n");
+  assert.equal(run(["chmod"], base).code, 1);
+  assert.equal(run(["chmod 644 nope"], base).out, "chmod: cannot access 'nope': No such file or directory\n");
+  const denied = run(["chmod 777 /etc/hostname"], base);
+  assert.equal(denied.out, "chmod: changing permissions of '/etc/hostname': Operation not permitted\n");
+  assert.equal(denied.code, 1);
+  assert.equal(run(["sudo chmod 600 /etc/hostname", "stat -c %a /etc/hostname"], base).out, "600\n");
+});
+
+test("chown and chgrp: only root gives files away", () => {
+  const base = permsStart();
+  const denied = run(["chown ravi /srv/finance/budget-2026.xlsx"], base);
+  assert.equal(denied.out, "chown: changing ownership of '/srv/finance/budget-2026.xlsx': Operation not permitted\n");
+  assert.equal(denied.code, 1);
+  // The owner can pass a file to a group they belong to, not to another.
+  assert.equal(run(["chgrp finance /srv/finance/budget-2026.xlsx"], base).out, "chgrp: changing group of '/srv/finance/budget-2026.xlsx': Operation not permitted\n");
+  assert.equal(run(["chgrp sudo /srv/finance/budget-2026.xlsx", "stat -c %G /srv/finance/budget-2026.xlsx"], base).out, "sudo\n");
+  assert.match(run(["sudo chown ravi:finance /srv/finance/budget-2026.xlsx", "ls -l /srv/finance/budget-2026.xlsx"], base).out, /^-rw-r--r-- 1 ravi +finance /);
+  assert.equal(run(["sudo chown nobody1 /srv/finance"], base).out, "chown: invalid user: 'nobody1'\n");
+  assert.equal(run(["sudo chown ravi:nogroup1 /srv/finance"], base).out, "chown: invalid group: 'ravi:nogroup1'\n");
+  assert.equal(run(["sudo chgrp nogroup1 /srv/finance"], base).out, "chgrp: invalid group: 'nogroup1'\n");
+  assert.equal(run(["sudo chown -v :finance /srv/finance"], base).out, "changed ownership of '/srv/finance' from student:student to student:finance\n");
+  const recursive = run(["sudo chgrp -R finance /srv/finance", "find /srv/finance ! -group finance"], base);
+  assert.equal(recursive.out, "");
+  assert.equal(out("stat -c %G /srv/finance/reports/q4-forecast.xlsx", recursive.state), "finance\n");
+  assert.equal(out("sudo chown user: /srv/finance", base), "chown: invalid user: 'user:'\n");
+  assert.equal(out("sudo chown ravi: /srv/finance/budget-2026.xlsx", base), "");
+  assert.match(out("ls -ln /srv/finance/budget-2026.xlsx", base), /^-rw-r--r-- 1 1000 +1000 /);
+});
+
+test("stat, namei and getfacl show what the lessons read", () => {
+  const base = permsStart();
+  assert.equal(out("stat -c '%A %a %U:%G %n' /srv/finance", base), "drwxr-xr-x 755 student:student /srv/finance\n");
+  assert.match(out("stat /srv/finance", base), /^  File: \/srv\/finance\n  Size: 4096 +\tBlocks: 8 +IO Block: 4096   directory\nDevice: 8,1\tInode: \d+ +Links: 3\nAccess: \(0755\/drwxr-xr-x\)  Uid: \( 1000\/ +student\)   Gid: \( 1000\/ +student\)\n/);
+  assert.equal(out("stat /nope", base), "stat: cannot statx '/nope': No such file or directory\n");
+  assert.equal(out("namei -l /srv/finance/reports", base), "f: /srv/finance/reports\ndrwxr-xr-x root    root    /\ndrwxr-xr-x root    root    srv\ndrwxr-xr-x student student finance\ndrwxr-xr-x student student reports\n");
+  const fixed = run(FIX, base).state;
+  assert.equal(out("getfacl -p /srv/finance", fixed), "# file: /srv/finance\n# owner: student\n# group: finance\n# flags: -s-\nuser::rwx\ngroup::rwx\nother::---\n\n");
+  assert.equal(out("ls -ld /srv/finance", fixed).slice(0, 10), "drwxrws---");
+  assert.equal(out("umask", base), "0022\n");
+});
+
+test("permissions use the owner, then the group, then other", () => {
+  const base = permsStart();
+  const fixed = run(FIX, base).state;
+  const asMember = run(["sudo -u ravi ls /srv/finance"], fixed);
+  assert.equal(asMember.out, "budget-2026.xlsx  payroll-summary.csv  reports\n");
+  assert.equal(asMember.code, 0);
+  const outsider = run(["sudo -u guest ls /srv/finance"], fixed);
+  assert.equal(outsider.out, "ls: cannot open directory '/srv/finance': Permission denied\n");
+  assert.equal(outsider.code, 2);
+  assert.equal(run(["sudo -u guest cat /srv/finance/payroll-summary.csv"], fixed).out, "cat: /srv/finance/payroll-summary.csv: Permission denied\n");
+  assert.equal(run(["sudo -u guest cat /srv/finance/payroll-summary.csv"], fixed).code, 1);
+  // Before the fix, the folder is open to everyone.
+  assert.equal(run(["sudo -u guest cat /srv/finance/payroll-summary.csv"], base).code, 0);
+  assert.equal(run(["sudo -u guest touch /srv/finance/x"], base).out, "touch: cannot touch '/srv/finance/x': Permission denied\n");
+  assert.equal(out("sudo -u nobody1 ls", base), "sudo: unknown user nobody1\nsudo: error initializing audit plugin sudoers_audit\n");
+  assert.equal(out("sudo -u ravi whoami", base), "ravi\n");
+  assert.equal(out("sudo -u ravi sh -c 'echo $HOME'", base), "/home/ravi\n");
+  // The owner class wins even when it is stricter than the group.
+  const strict = run(["touch mine", "chmod 070 mine"]).state;
+  assert.equal(run(["cat mine"], strict).out, "cat: mine: Permission denied\n");
+});
+
+test("directories: execute is needed to enter, setgid hands the group on, sticky protects deletes", () => {
+  const base = permsStart();
+  const fixed = run(FIX, base).state;
+  const made = run(["sudo -u ravi touch /srv/finance/new.txt", "sudo -u mei mkdir /srv/finance/q1", "sudo -u mei touch /srv/finance/q1/n.txt"], fixed).state;
+  assert.equal(out("stat -c '%U:%G %a' /srv/finance/new.txt", made), "ravi:finance 644\n");
+  assert.equal(out("stat -c '%U:%G %a' /srv/finance/q1", made), "mei:finance 2755\n");
+  assert.equal(out("stat -c '%G' /srv/finance/q1/n.txt", made), "finance\n");
+  // Without setgid a new file takes the creator's own group.
+  const plain = run(["sudo chgrp -R finance /srv/finance", "sudo chmod 770 /srv/finance", "sudo -u ravi touch /srv/finance/new.txt"], base).state;
+  assert.equal(out("stat -c '%G' /srv/finance/new.txt", plain), "ravi\n");
+  // Read without execute: names show, contents do not.
+  const demo = run(["mkdir demo", "touch demo/a", "chmod 600 demo"]).state;
+  assert.equal(run(["ls demo"], demo).out, "a\n");
+  assert.equal(run(["cat demo/a"], demo).out, "cat: demo/a: Permission denied\n");
+  assert.equal(run(["ls -l demo"], demo).code, 2);
+  assert.match(run(["ls -l demo"], demo).out, /^total 0\n-\?{9} \? \? .*\? a\nls: cannot access 'demo\/a': Permission denied\n$/);
+  assert.equal(run(["cd demo"], demo).out, "bash: cd: demo: Permission denied\n");
+  assert.equal(run(["chmod 700 demo", "cat demo/a"], demo).code, 0);
+  // namei shows where a path stops.
+  assert.match(run(["namei -l demo/a"], demo).out, /Permission denied\n$/);
+  // The sticky bit: only the owner of a file (or of the directory) can delete it.
+  const shared = run(["sudo mkdir /srv/pub", "sudo chmod 1777 /srv/pub", "sudo -u ravi touch /srv/pub/r.txt"], base).state;
+  assert.equal(run(["sudo -u mei rm /srv/pub/r.txt"], shared).out, "rm: cannot remove '/srv/pub/r.txt': Operation not permitted\n");
+  assert.equal(run(["sudo -u ravi rm /srv/pub/r.txt"], shared).code, 0);
+  assert.equal(run(["sudo -u mei rm /srv/finance/budget-2026.xlsx"], run(FIX, base).state).code, 0);
+  assert.equal(run(["sudo -u guest rm /srv/finance/budget-2026.xlsx"], run(FIX, base).state).out, "rm: cannot remove '/srv/finance/budget-2026.xlsx': Permission denied\n");
+});
+
+test("find: -group, -perm, ! and -exec", () => {
+  const base = permsStart();
+  assert.equal(out("find /srv/finance -group student -type f", base), "/srv/finance/budget-2026.xlsx\n/srv/finance/payroll-summary.csv\n/srv/finance/reports/audit-notes.txt\n/srv/finance/reports/q4-forecast.xlsx\n");
+  assert.equal(out("find /srv/finance ! -group student", base), "");
+  assert.equal(out("find /srv/finance -perm 755", base), "/srv/finance\n/srv/finance/reports\n");
+  assert.equal(out("find /srv/finance -type f -perm -004 -name '*.csv'", base), "/srv/finance/payroll-summary.csv\n");
+  const done = run(["sudo find /srv/finance -type d -exec chmod 2770 {} +", "sudo find /srv/finance -type f -exec chmod 660 {} \\;"], base).state;
+  assert.equal(out("stat -c '%a' /srv/finance /srv/finance/reports /srv/finance/budget-2026.xlsx", done).trim().split("\n").join(" "), "2770 2770 660");
+  assert.equal(out("find /srv/finance -perm 2770", done), "/srv/finance\n/srv/finance/reports\n");
+  assert.equal(out("find /srv/finance -type f -perm 660", done).split("\n").length, 5);
+  assert.equal(out("find /srv/finance -name nothing -exec echo {} +", base), "");
+  assert.equal(out("find /srv/finance -name 'budget*' -exec echo found {} \\;", base), "found /srv/finance/budget-2026.xlsx\n");
+});
+
+test("permissions project: starts open to everyone with nothing done", () => {
+  assert.ok(permsProject);
+  const state = permsStart();
+  assert.equal(permsProject.ticket.id, "INC-3010");
+  assert.deepEqual(permsStatus(state), [false, false, false, false, false, false]);
+  assert.equal(out("getent group finance", state), "finance:x:2002:ravi,mei\n");
+  assert.equal(out("stat -c '%A %U:%G' /srv/sales", state), "drwxr-xr-x student:student\n");
+});
+
+test("permissions project: a learner completing it passes every task and it survives a reload", () => {
+  let state = run(["ls -ld /srv/finance"], permsStart()).state;
+  assert.deepEqual(permsStatus(state), [true, false, false, false, false, false]);
+  state = run(["sudo chgrp -R finance /srv/finance"], state).state;
+  assert.deepEqual(permsStatus(state), [true, true, false, false, false, false]);
+  state = run(["sudo find /srv/finance -type d -exec chmod 2770 {} +", "sudo find /srv/finance -type f -exec chmod 660 {} +"], state).state;
+  assert.deepEqual(permsStatus(state), [true, true, true, true, false, false]);
+  state = run(["sudo -u guest ls /srv/finance"], state).state;
+  assert.deepEqual(permsStatus(state), [true, true, true, true, true, false]);
+  state = run(["sudo -u ravi touch /srv/finance/test.txt"], state).state;
+  assert.equal(permsStatus(state)[5], false, "a test file left behind is not done");
+  state = run(["ls -l /srv/finance", "sudo rm /srv/finance/test.txt"], state).state;
+  assert.deepEqual(permsStatus(state), [true, true, true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(permsStatus(reloaded), [true, true, true, true, true, true]);
+});
+
+test("permissions project: the common mistakes do not count", () => {
+  const base = permsStart();
+  // chmod 777 opens the folder to everyone.
+  assert.equal(permsStatus(run(["sudo chmod -R 777 /srv/finance"], base).state)[2], false);
+  // chmod -R 770 makes every file executable and does not set the group.
+  const executable = run(["sudo chgrp -R finance /srv/finance", "sudo chmod -R 770 /srv/finance"], base).state;
+  assert.equal(permsStatus(executable)[2], false);
+  assert.equal(permsStatus(executable)[3], false);
+  // A recursive change on /srv takes in the sales folder as well.
+  const wide = run(["sudo chgrp -R finance /srv", "sudo chmod -R g+rwX,o-rwx /srv"], base).state;
+  assert.equal(permsStatus(wide)[2], false);
+  // Giving everything to a finance member takes away the administrator owner.
+  assert.equal(permsStatus(run(["sudo chown -R ravi:finance /srv/finance"], base).state)[1], false);
+  // Only some files fixed is not done.
+  const some = run(["sudo chgrp finance /srv/finance", "sudo chmod 2770 /srv/finance"], base).state;
+  assert.deepEqual(permsStatus(some).slice(1, 4), [false, false, true]);
+  // Testing as root proves nothing, and neither does a test before the lock-down.
+  const asRoot = run(["sudo ls /srv/finance"], run(FIX, base).state).state;
+  assert.deepEqual(permsStatus(asRoot).slice(4), [false, false]);
+  const early = run(["sudo -u guest ls /srv/finance/nothing-here"], base).state;
+  assert.equal(permsStatus(early)[4], false);
+  // Without sudo nothing changes.
+  const denied = run(["chgrp -R finance /srv/finance", "chmod -R o-rwx /srv/finance"], base);
+  assert.deepEqual(permsStatus(denied.state).slice(1, 3), [false, false]);
+});
+
+// ---- Module 13: package management -------------------------------------------------------------
+
+const pkgProject = findLinuxProject("linux-administration", "package-management", "install-and-maintain-the-web-stack");
+const pkgStart = () => startingMachine(pkgProject);
+const pkgStatus = (state: MachineState) => pkgProject!.tasks.map((task) => task.check(state));
+const PKG_DONE = [
+  "sudo apt update",
+  "sudo apt install nginx prometheus-node-exporter",
+  "sudo apt purge apache2",
+  "sudo apt autoremove",
+  "dpkg-query -W -f='${Package} ${Version}\\n' nginx nginx-common prometheus-node-exporter > installed-packages.txt",
+];
+
+test("apt: nothing is found before apt update, and only root can change packages", () => {
+  const base = pkgStart();
+  assert.equal(run(["sudo apt install nginx"], base).out, "E: Unable to locate package nginx\n");
+  assert.equal(run(["sudo apt install nginx"], base).code, 100);
+  assert.match(out("apt update", base), /Permission denied[\s\S]*Unable to lock directory \/var\/lib\/apt\/lists\//);
+  const updated = run(["sudo apt update"], base);
+  assert.match(updated.out, /Get:1 http:\/\/security\.ubuntu\.com\/ubuntu noble-security InRelease/);
+  assert.match(updated.out, /1 package can be upgraded\. Run 'apt list --upgradable' to see it\./);
+  assert.match(run(["apt install nginx"], updated.state).out, /Could not open lock file \/var\/lib\/dpkg\/lock-frontend/);
+  assert.equal(run(["apt install nginx"], updated.state).code, 100);
+  // A second update finds the index current.
+  assert.match(out("sudo apt update", updated.state), /^Hit:1 /);
+});
+
+test("apt install: dependencies, simulation, and the second run", () => {
+  const updated = run(["sudo apt update"], pkgStart()).state;
+  const plan = out("sudo apt install -s nginx", updated);
+  assert.match(plan, /The following additional packages will be installed:\n  nginx-common\n/);
+  assert.match(plan, /The following NEW packages will be installed:\n  nginx nginx-common\n/);
+  assert.match(plan, /Inst nginx-common \(1\.24\.0-2ubuntu7\.1/);
+  // A simulation changes nothing.
+  assert.match(out("dpkg -l nginx", run(["sudo apt install -s nginx"], updated).state), /no packages found/);
+  const installed = run(["sudo apt install -y nginx"], updated);
+  assert.doesNotMatch(installed.out, /Do you want to continue/);
+  assert.match(installed.out, /Setting up nginx-common \(1\.24\.0-2ubuntu7\.1\) \.\.\./);
+  assert.equal(out("cat /etc/nginx/nginx.conf", installed.state).startsWith("user www-data;"), true);
+  assert.match(out("sudo apt install nginx", installed.state), /nginx is already the newest version \(1\.24\.0-2ubuntu7\.1\)\./);
+  assert.match(out("sudo apt install nosuchthing", installed.state), /^E: Unable to locate package nosuchthing\n$/);
+  // Installing nginx marks nginx-common as automatic and nginx as manual.
+  assert.equal(out("apt-mark showmanual | grep -c nginx", installed.state), "1\n");
+  assert.match(out("apt list --installed nginx*", installed.state), /nginx-common\/noble-updates 1\.24\.0-2ubuntu7\.1 all \[installed,automatic\]/);
+});
+
+test("apt remove keeps configuration, purge deletes it, autoremove takes the helpers", () => {
+  const base = run(["sudo apt update"], pkgStart()).state;
+  assert.equal(out("ls /etc/apache2", base).includes("apache2.conf"), true);
+  const removed = run(["sudo apt remove apache2"], base);
+  assert.match(removed.out, /The following packages were automatically installed and are no longer required:\n  apache2-bin apache2-data apache2-utils\nUse 'sudo apt autoremove' to remove them\./);
+  assert.match(out("dpkg -l apache2", removed.state), /^rc  apache2 /m);
+  assert.equal(out("ls /etc/apache2", removed.state).includes("apache2.conf"), true);
+  const purged = run(["sudo apt purge apache2"], removed.state);
+  assert.match(purged.out, /Purging configuration files for apache2/);
+  assert.equal(out("ls /etc/apache2", purged.state), "ls: cannot access '/etc/apache2': No such file or directory\n");
+  assert.equal(out("dpkg -l apache2", purged.state), "dpkg-query: no packages found matching apache2\n");
+  // Nothing is orphaned until the parent goes.
+  assert.match(out("sudo apt autoremove", base), /0 to remove/);
+  const tidy = run(["sudo apt autoremove"], purged.state);
+  assert.match(tidy.out, /The following packages will be REMOVED:\n  apache2-bin apache2-data apache2-utils\n/);
+  assert.match(out("dpkg -l 'apache2*'", tidy.state), /no packages found/);
+  // Packages the system needs cannot be removed.
+  assert.match(out("sudo apt remove sudo", base), /essential/);
+});
+
+test("dpkg and dpkg-query answer the questions the lesson asks", () => {
+  const state = run(["sudo apt update", "sudo apt install -y nginx"], pkgStart()).state;
+  assert.equal(out("dpkg -S /usr/sbin/nginx", state), "nginx: /usr/sbin/nginx\n");
+  assert.equal(out("dpkg -S /etc/nginx/nginx.conf", state), "nginx-common: /etc/nginx/nginx.conf\n");
+  assert.equal(run(["dpkg -S /etc/hostname"], state).code, 1);
+  assert.match(out("dpkg -L nginx", state), /^\/\.\n\/usr\n\/usr\/lib\n/);
+  assert.match(out("dpkg -L nginx", state), /\/usr\/sbin\/nginx\n/);
+  assert.equal(out("dpkg -L nosuchthing", state), "dpkg-query: package 'nosuchthing' is not installed\nUse dpkg --info (= dpkg-deb --info) to examine archive files.\n");
+  assert.equal(out("dpkg-query -W -f='${Package} ${Version}\\n' nginx", state), "nginx 1.24.0-2ubuntu7.1\n");
+  assert.equal(out("dpkg-query -W nginx", state), "nginx\t1.24.0-2ubuntu7.1\n");
+  assert.match(out("dpkg -l nginx", state), /^ii  nginx +1\.24\.0-2ubuntu7\.1 +amd64 +small, powerful, scalable web\/proxy server$/m);
+  const policy = out("apt-cache policy nginx", state);
+  assert.match(policy, /Installed: 1\.24\.0-2ubuntu7\.1\n  Candidate: 1\.24\.0-2ubuntu7\.1\n/);
+  assert.match(out("apt-cache policy nginx", run(["sudo apt update"], pkgStart()).state), /Installed: \(none\)/);
+  assert.match(out("apt show nginx", state), /^Package: nginx\nVersion: 1\.24\.0-2ubuntu7\.1\n/);
+  assert.match(out("apt search nginx", state), /nginx\/noble-updates 1\.24\.0-2ubuntu7\.1 amd64 \[installed\]\n  small, powerful/);
+  assert.match(out("apt depends nginx", state), /^nginx\n  Depends: nginx-common\n$/);
+  assert.match(out("which apt dpkg", state), /\/usr\/bin\/apt\n\/usr\/bin\/dpkg\n/);
+});
+
+test("apt-mark hold keeps a package from upgrading", () => {
+  const base = run(["sudo apt update"], pkgStart()).state;
+  assert.match(out("apt list --upgradable", base), /openssh-server\/noble-updates,noble-security 1:9\.6p1-3ubuntu13\.7 amd64 \[upgradable from: 1:9\.6p1-3ubuntu13\.5\]/);
+  const held = run(["sudo apt-mark hold openssh-server"], base);
+  assert.equal(held.out, "openssh-server set on hold.\n");
+  assert.equal(out("apt-mark showhold", held.state), "openssh-server\n");
+  assert.match(out("apt list --upgradable", held.state), /^Listing\.\.\. Done\n$/);
+  assert.match(out("dpkg -l openssh-server", held.state), /^hi  openssh-server/m);
+  assert.match(out("sudo apt upgrade", held.state), /0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded\./);
+  const released = run(["sudo apt-mark unhold openssh-server", "sudo apt upgrade -y"], held.state);
+  assert.match(released.out, /1 upgraded/);
+  assert.match(out("dpkg -l openssh-server", released.state), /1:9\.6p1-3ubuntu13\.7/);
+  assert.match(out("apt-mark hold nginx", base), /Permission denied/);
+});
+
+test("web stack project: starts with Apache and nothing done", () => {
+  const base = pkgStart();
+  assert.deepEqual(pkgStatus(base), [false, false, false, false]);
+  assert.equal(pkgProject!.ticket.id, "REQ-3013");
+  assert.equal(out("dpkg -l apache2", base).includes("ii  apache2"), true);
+});
+
+test("web stack project: a learner completing it passes every task and it survives a reload", () => {
+  const done = run(PKG_DONE, pkgStart()).state;
+  assert.deepEqual(pkgStatus(done), [true, true, true, true]);
+  assert.equal(out("cat installed-packages.txt", done), "nginx 1.24.0-2ubuntu7.1\nnginx-common 1.24.0-2ubuntu7.1\nprometheus-node-exporter 1.7.0-1ubuntu0.1\n");
+  const reloaded = parseLinux(serializeLinux(done));
+  assert.ok(reloaded);
+  assert.deepEqual(pkgStatus(reloaded!), [true, true, true, true]);
+  // The default dpkg-query output (a tab between name and version) is accepted too.
+  const tab = run([...PKG_DONE.slice(0, 4), "dpkg-query -W nginx nginx-common prometheus-node-exporter > installed-packages.txt"], pkgStart()).state;
+  assert.equal(pkgStatus(tab)[3], true);
+});
+
+test("web stack project: the common mistakes do not count", () => {
+  const base = pkgStart();
+  // Installing without updating fails; updating alone installs nothing.
+  assert.deepEqual(pkgStatus(run(["sudo apt install nginx"], base).state), [false, false, false, false]);
+  assert.deepEqual(pkgStatus(run(["sudo apt update"], base).state), [true, false, false, false]);
+  // Without sudo nothing changes, even apt update.
+  assert.deepEqual(pkgStatus(run(["apt update", "apt install nginx", "apt purge apache2"], base).state), [false, false, false, false]);
+  // remove alone leaves the configuration; purge alone leaves the helpers.
+  const stack = ["sudo apt update", "sudo apt install -y nginx prometheus-node-exporter"];
+  assert.equal(pkgStatus(run([...stack, "sudo apt remove -y apache2", "sudo apt autoremove -y"], base).state)[2], false);
+  assert.equal(pkgStatus(run([...stack, "sudo apt purge -y apache2"], base).state)[2], false);
+  assert.equal(pkgStatus(run([...stack, "sudo apt purge -y apache2", "sudo apt autoremove -y"], base).state)[2], true);
+  assert.equal(pkgStatus(run([...stack, "sudo apt remove -y --purge apache2", "sudo apt autoremove -y"], base).state)[2], true);
+  // Removing nginx to "tidy up" breaks the install.
+  const broken = run([...stack, "sudo apt purge -y apache2 nginx", "sudo apt autoremove -y"], base).state;
+  assert.equal(pkgStatus(broken)[1], false);
+  // Installing only nginx is not enough, and the list must name exactly the three packages with the right versions.
+  assert.equal(pkgStatus(run(["sudo apt update", "sudo apt install -y nginx"], base).state)[1], false);
+  const list = (line: string) => pkgStatus(run([...stack, line], base).state)[3];
+  assert.equal(list("dpkg-query -W nginx > installed-packages.txt"), false);
+  assert.equal(list("dpkg-query -W nginx nginx-common prometheus-node-exporter bash > installed-packages.txt"), false);
+  assert.equal(list("echo 'nginx latest' > installed-packages.txt"), false);
+  assert.equal(list("dpkg -l 'nginx*' 'prometheus-node-exporter' > installed-packages.txt"), true);
+});
+
+console.log(`linux simulator: ${passed} tests passed`);
