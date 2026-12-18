@@ -15,9 +15,10 @@ import { delegateLimitedAdminRightsToSupportStaff } from "./delegate-limited-adm
 import { stopARunawayProcess } from "./stop-a-runaway-process";
 import { runAnInternalAppAsAService } from "./run-an-internal-app-as-a-service";
 import { automateANightlyCleanupAndReport } from "./automate-a-nightly-cleanup-and-report";
+import { addADataDiskToAServer } from "./add-a-data-disk-to-a-server";
 import type { LinuxProject } from "./types";
 
-export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport];
+export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer];
 
 export function findLinuxProject(path: string, module: string, project: string) {
   if (path !== "linux-administration") return null;

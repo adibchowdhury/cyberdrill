@@ -12,7 +12,7 @@ export type Acl = { groupObj: number; users: Record<string, number>; groups: Rec
 
 export type FsNode =
   | { type: "dir"; owner: string; group: string; mode: number; mtime: string; acl?: Acl }
-  | { type: "file"; owner: string; group: string; mode: number; mtime: string; content: string; /** Bytes the file holds beyond its stored text, so a large log needs no large text. */ bulk?: number; /** Shared by hard links to the same file. */ inode?: number; acl?: Acl }
+  | { type: "file"; owner: string; group: string; mode: number; mtime: string; content: string; /** Bytes the file holds beyond its stored text, so a large log needs no large text. */ bulk?: number; /** Shared by hard links to the same file. */ inode?: number; acl?: Acl; /** Set on a block device node: its major and minor numbers, such as "8:16". */ dev?: string }
   | { type: "link"; owner: string; group: string; mode: number; mtime: string; target: string };
 
 export type Variable = { value: string; exported: boolean };
@@ -56,6 +56,54 @@ export type EditorSession = {
   /** The user the editor writes as, when it was started through sudo. */
   asUser?: string;
   sub?: { pattern: string; replace: string; global: boolean; last: number; row: number; col: number; done: number; rows: number; lastRow: number; length?: number };
+};
+
+/** A partition. Sector numbers are 512-byte sectors counted from the start of the disk. */
+export type Part = {
+  n: number;
+  start: number;
+  end: number;
+  /** The partition type: a Linux data partition or an EFI System Partition. */
+  kind: "linux" | "efi";
+  /** The GPT partition name. */
+  name?: string;
+  partuuid: string;
+  fstype?: string;
+  fsver?: string;
+  label?: string;
+  uuid?: string;
+  mount?: string;
+  avail?: string;
+  usePct?: string;
+};
+
+export type Disk = {
+  /** Kernel name without /dev, such as "sdc". */
+  name: string;
+  minor: number;
+  sectors: number;
+  model: string;
+  serial: string;
+  table: "none" | "gpt" | "dos";
+  /** The GPT disk GUID, or the MBR disk identifier. */
+  guid: string;
+  parts: Part[];
+  /** How many times the partition table has been changed. Used to make new identifiers. */
+  writes: number;
+};
+
+/** An open fdisk or parted session that reads the terminal lines instead of the shell. */
+export type DiskSession = {
+  tool: "fdisk" | "parted";
+  disk: string;
+  /** fdisk only: the unwritten changes. */
+  work?: { table: Disk["table"]; guid: string; parts: Part[] };
+  step: "command" | "ptype" | "number" | "first" | "last" | "delete" | "confirm";
+  /** Answers collected so far while fdisk asks about a new partition. */
+  ask?: { number?: number; first?: number };
+  /** parted only: the commands still to run after a confirmation, and whether the learner typed them one by one. */
+  queue?: string[][];
+  interactive?: boolean;
 };
 
 /** Services of the simulated systemd. Whether a unit is enabled is not kept here: it is a symbolic link in the file system. */
@@ -123,6 +171,10 @@ export type MachineState = {
   shells?: { user: string; cwd: string; home: string }[];
   /** The editor the learner is inside, when one is open. */
   editor?: EditorSession;
+  /** The disks attached to the server. Created on first use, so older saved machines still load. */
+  disks?: Disk[];
+  /** The fdisk or parted session the learner is inside, when one is open. */
+  session?: DiskSession;
   /** The process table. It is created the first time a process command runs. */
   procs?: Proc[];
   /** Background and stopped jobs of the learner's shell. */

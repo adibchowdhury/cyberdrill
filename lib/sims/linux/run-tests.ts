@@ -2779,5 +2779,198 @@ test("scheduling project: verifying needs the fixed job and a clean run", () => 
   assert.equal(schedStatus(state)[6], false, "the cleanup job is missing");
 });
 
+
+// ---- disks and partitions --------------------------------------------------------------------
+
+const diskProject = findLinuxProject("linux-administration", "disks-and-partitions", "add-a-data-disk-to-a-server");
+const diskStart = () => startingMachine(diskProject);
+const diskStatus = (state: MachineState) => diskProject!.tasks.map((task) => task.check(state));
+const DISK_DONE = ["lsblk -d -o NAME,SIZE,SERIAL", "lsblk /dev/sdc", "sudo wipefs /dev/sdc", "sudo parted /dev/sdc --script mklabel gpt", "sudo parted /dev/sdc --script mkpart data 1MiB 100%", "sudo partprobe /dev/sdc", "lsblk /dev/sdc"];
+
+test("lsblk shows the disks as a tree with the real columns", () => {
+  assert.equal(
+    out("lsblk", diskStart()),
+    "NAME   MAJ:MIN RM SIZE RO TYPE MOUNTPOINTS\nsda      8:0    0  40G  0 disk\n├─sda1   8:1    0   1G  0 part /boot/efi\n└─sda2   8:2    0  39G  0 part /\nsdb      8:16   0  50G  0 disk\n└─sdb1   8:17   0  50G  0 part /srv/archive\nsdc      8:32   0  50G  0 disk\n",
+  );
+  assert.equal(out("lsblk -d -o NAME,SIZE,SERIAL"), "NAME SIZE SERIAL\nsda   40G CD-SYS-0001\nsdb   50G CD-ARCH-0002\nsdc   50G CD-DATA-0003\n");
+  assert.match(out("lsblk -f"), /^NAME +FSTYPE FSVER LABEL +UUID +FSAVAIL FSUSE% MOUNTPOINTS\nsda\n├─sda1 vfat +FAT32 +1A2B-3C4D/);
+  assert.equal(out("lsblk /dev/nope"), "lsblk: /dev/nope: not a block device\n");
+  assert.equal(run(["lsblk /dev/nope"]).code, 32);
+  assert.equal(out("lsblk -o NAME,BOGUS"), "lsblk: unknown column: BOGUS\n");
+});
+
+test("block devices are device files and the kernel lists them", () => {
+  assert.match(out("ls -l /dev/sdc /dev/sda1"), /^brw-rw---- 1 root +disk +8, 1 .* \/dev\/sda1\nbrw-rw---- 1 root +disk +8, 32 .* \/dev\/sdc\n$/);
+  assert.match(out("cat /proc/partitions"), /^major minor  #blocks  name\n\n +8 +0 +41943040 sda\n/);
+  assert.match(out("ls -l /dev/disk/by-id/"), /scsi-0QEMU_QEMU_HARDDISK_CD-DATA-0003 -> \.\.\/\.\.\/sdc/);
+  assert.equal(out("readlink -f /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_CD-DATA-0003"), "/dev/sdc\n");
+});
+
+test("blkid, wipefs, fdisk -l and parted print need root and describe a blank disk", () => {
+  assert.equal(run(["blkid"]).code, 2);
+  assert.equal(out("blkid"), "");
+  assert.match(out("sudo blkid /dev/sda1"), /^\/dev\/sda1: UUID="1A2B-3C4D" BLOCK_SIZE="512" TYPE="vfat" PARTUUID="[0-9a-f-]+"\n$/);
+  assert.equal(run(["sudo blkid /dev/sdc"]).code, 2);
+  assert.equal(out("wipefs /dev/sdc"), "wipefs: error: /dev/sdc: probing initialization failed: Permission denied\n");
+  assert.equal(out("sudo wipefs /dev/sdc"), "");
+  assert.match(out("sudo wipefs /dev/sdb1"), /^DEVICE OFFSET TYPE UUID +LABEL\nsdb1 +0x438 +ext4 3c9a7f52-[0-9a-f-]+ archive\n$/);
+  assert.equal(out("fdisk -l /dev/sdc"), "fdisk: cannot open /dev/sdc: Permission denied\n");
+  assert.match(out("sudo fdisk -l /dev/sdc"), /^Disk \/dev\/sdc: 50 GiB, 53687091200 bytes, 104857600 sectors\nDisk model: QEMU HARDDISK +\nUnits: sectors of 1 \* 512 = 512 bytes\nSector size \(logical\/physical\): 512 bytes \/ 512 bytes\nI\/O size \(minimum\/optimal\): 512 bytes \/ 512 bytes\n$/);
+  const print = run(["sudo parted /dev/sdc print"]);
+  assert.equal(print.code, 1);
+  assert.match(print.out, /Error: \/dev\/sdc: unrecognised disk label/);
+  assert.match(print.out, /Disk \/dev\/sdc: 53\.7GB\nSector size \(logical\/physical\): 512B\/512B\nPartition Table: unknown/);
+  assert.equal(out("parted /dev/sdc print"), "Error: Permission denied during read on /dev/sdc\n");
+  assert.match(out("sudo dmesg | tail -n 1"), /^\[ +[\d.]+\] sd 0:0:2:0: \[sdc\] Attached SCSI disk\n$/);
+  assert.equal(out("dmesg"), "dmesg: read kernel buffer failed: Operation not permitted\n");
+});
+
+test("parted creates a GPT table and one partition, and the kernel sees it", () => {
+  const done = run(DISK_DONE.slice(2, 6), diskStart()).state;
+  assert.match(out("lsblk /dev/sdc", done), /^NAME +MAJ:MIN RM SIZE RO TYPE MOUNTPOINTS\nsdc +8:32 +0 +50G +0 disk\n└─sdc1 +8:33 +0 +50G +0 part\n$/);
+  assert.match(out("cat /proc/partitions", done), / 8 +33 +52427759 sdc1\n/);
+  assert.equal(out("lsblk -o NAME,PTTYPE /dev/sdc", done), "NAME   PTTYPE\nsdc    gpt\n└─sdc1 gpt\n");
+  assert.match(out("sudo fdisk -l /dev/sdc", done), /Disklabel type: gpt\nDisk identifier: [0-9A-F-]{36}\n\nDevice +Start +End +Sectors +Size Type\n\/dev\/sdc1 +2048 +104857566 +104855519 +50G Linux filesystem\n$/);
+  assert.match(out("sudo parted /dev/sdc print", done), /^Model: QEMU QEMU HARDDISK \(scsi\)\nDisk \/dev\/sdc: 53\.7GB\nSector size \(logical\/physical\): 512B\/512B\nPartition Table: gpt\nDisk Flags: \n\nNumber  Start   End     Size    File system  Name  Flags\n 1      1049kB  53\.7GB  53\.7GB               data\n\n$/);
+  assert.match(out("sudo blkid /dev/sdc1", done), /^\/dev\/sdc1: PARTLABEL="data" PARTUUID="[0-9a-f-]{36}"\n$/);
+  assert.match(out("sudo wipefs /dev/sdc", done), /sdc +0x200 +gpt\nsdc +0x[0-9a-f]+ +gpt\nsdc +0x1fe +PMBR\n$/);
+  assert.match(out("sudo dmesg | tail -n 1", done), / sdc: sdc1\n$/);
+  assert.match(out("sudo parted /dev/sdc --script mkpart extra 1MiB 100%", done), /Can't have overlapping partitions/);
+  assert.equal(out("sudo parted /dev/sdc --script rm 3", done), "Error: Partition doesn't exist.\n");
+  assert.equal(out("sudo parted /dev/sdc --script mkpart data 1MiB 60GiB", run(["sudo parted /dev/sdc --script mklabel gpt"], diskStart()).state), "Error: The location 60GiB is outside of the device /dev/sdc.\n");
+});
+
+test("parted refuses to touch a disk that is in use", () => {
+  const busy = "Error: Partition /dev/sdb1 is being used.  You must unmount it before you modify it with Parted.\n";
+  assert.equal(out("sudo parted /dev/sdb --script mklabel gpt"), busy);
+  assert.equal(out("sudo parted /dev/sdb --script rm 1"), busy);
+  assert.equal(out("sudo parted /dev/sdb --script mkpart x 1MiB 2MiB"), busy);
+  assert.match(out("sudo wipefs -a /dev/sdb"), /Device or resource busy/);
+});
+
+test("parted without --script asks before replacing an existing label, and interactive mode reads each line", () => {
+  const labelled = run(["sudo parted /dev/sdc --script mklabel gpt"]).state;
+  const asked = run(["sudo parted /dev/sdc mklabel msdos"], labelled);
+  assert.match(asked.out, /^Warning: The existing disk label on \/dev\/sdc will be destroyed and all data on this disk will be lost\. Do you want to continue\?\n$/);
+  assert.equal(prompt(asked.state), "Yes/No? ");
+  const no = run(["No"], asked.state);
+  assert.equal(prompt(no.state), "student@lab01:~$");
+  assert.match(out("sudo parted /dev/sdc print", no.state), /Partition Table: gpt/);
+  const yes = run(["Yes"], asked.state);
+  assert.match(out("sudo parted /dev/sdc print", yes.state), /Partition Table: msdos/);
+  // Interactive parted.
+  let state = run(["sudo parted /dev/sdc"]).state;
+  assert.equal(prompt(state), "(parted) ");
+  state = run(["mklabel gpt", "mkpart data 1MiB 100%"], state).state;
+  assert.equal(prompt(state), "(parted) ");
+  assert.match(run(["print"], state).out, /^Model: QEMU QEMU HARDDISK/);
+  state = run(["quit"], state).state;
+  assert.equal(prompt(state), "student@lab01:~$");
+  assert.match(out("lsblk /dev/sdc", state), /sdc1/);
+});
+
+test("fdisk edits in memory until w is pressed", () => {
+  let state = run(["sudo fdisk /dev/sdc"]).state;
+  assert.equal(prompt(state), "Command (m for help): ");
+  const first = run(["sudo fdisk /dev/sdc"]).out;
+  assert.match(first, /^Welcome to fdisk \(util-linux 2\.39\.3\)\.\nChanges will remain in memory only, until you decide to write them\.\nBe careful before using the write command\.\n\nDevice does not contain a recognized partition table\.\nCreated a new DOS \(MBR\) disklabel with disk identifier 0x[0-9a-f]{8}\.\n\n$/);
+  assert.match(run(["g"], state).out, /^Created a new GPT disklabel \(GUID: [0-9A-F-]{36}\)\.\n$/);
+  state = run(["g", "n"], state).state;
+  assert.equal(prompt(state), "Partition number (1-128, default 1): ");
+  state = run([""], state).state;
+  assert.equal(prompt(state), "First sector (2048-104857566, default 2048): ");
+  state = run([""], state).state;
+  assert.equal(prompt(state), "Last sector, +/-sectors or +/-size{K,M,G,T,P} (2048-104857566, default 104857566): ");
+  const made = run([""], state);
+  assert.equal(made.out, "\nCreated a new partition 1 of type 'Linux filesystem' and of size 50 GiB.\n");
+  state = made.state;
+  assert.match(run(["p"], state).out, /Disklabel type: gpt\n[^\n]*\n\nDevice +Start +End +Sectors +Size Type\n\/dev\/sdc1 +2048 +104857566 +104855519 +50G Linux filesystem\n\n$/);
+  // Nothing is on the disk yet.
+  const outside = { ...state, session: undefined };
+  assert.equal(out("lsblk -d -n -o NAME,PTTYPE /dev/sdc", outside), "sdc\n");
+  assert.doesNotMatch(out("cat /proc/partitions", outside), /sdc1/);
+  const quit = run(["q"], state);
+  assert.equal(prompt(quit.state), "student@lab01:~$");
+  assert.doesNotMatch(out("lsblk /dev/sdc", quit.state), /sdc1/);
+  const written = run(["w"], state);
+  assert.equal(written.out, "The partition table has been altered.\nCalling ioctl() to re-read partition table.\nSyncing disks.\n");
+  assert.equal(prompt(written.state), "student@lab01:~$");
+  assert.match(out("lsblk /dev/sdc", written.state), /└─sdc1 +8:33 +0 +50G +0 part/);
+  assert.match(out("cat /proc/partitions", written.state), /sdc1/);
+});
+
+test("fdisk sizes, deleting and a pipe of answers", () => {
+  const base = run(["sudo fdisk /dev/sdc", "g", "n", "", "", "+20G", "n", "", "", "", "p"]);
+  assert.match(base.out, /\/dev\/sdc1 +2048 +41945087 +41943040 +20G Linux filesystem\n\/dev\/sdc2 +41945088 +104857566 +62912479 +30G Linux filesystem\n/);
+  assert.equal(prompt(run(["d"], base.state).state), "Partition number (1,2, default 2): ");
+  assert.equal(run(["d", "1"], base.state).out, "Partition 1 has been deleted.\n");
+  assert.equal(run(["x"], base.state).out.endsWith("\n"), true);
+  assert.equal(run(["z"], base.state).out, "z: unknown command\n");
+  assert.equal(run(["n", "", "", "999999999999"], run(["sudo fdisk /dev/sdc", "g"]).state).out, "Value out of range.\n");
+  assert.equal(out("fdisk /dev/sdc"), "fdisk: cannot open /dev/sdc: Permission denied\n");
+  assert.equal(out("sudo fdisk /dev/sdz"), "fdisk: cannot open /dev/sdz: No such file or directory\n");
+});
+
+test("wipefs -a erases the table and partprobe and udevadm settle succeed quietly", () => {
+  const done = run(DISK_DONE.slice(3, 5), diskStart()).state;
+  assert.match(out("sudo wipefs -a /dev/sdc", done), /bytes were erased at offset 0x200 \(gpt\)/);
+  const wiped = run(["sudo wipefs -a /dev/sdc"], done).state;
+  assert.equal(out("lsblk -n /dev/sdc", wiped), "sdc    8:32   0  50G  0 disk\n");
+  assert.equal(run(["sudo partprobe /dev/sdc", "udevadm settle"], done).code, 0);
+  assert.equal(out("partprobe /dev/sdc"), "Error: Could not open /dev/sdc - Permission denied\n");
+  assert.equal(out("udevadm bogus"), "udevadm: unsupported command 'bogus' in this simulator\n");
+});
+
+test("data disk project: starts with nothing done", () => {
+  assert.deepEqual(diskStatus(diskStart()), [false, false, false, false]);
+  assert.equal(diskProject!.ticket.id, "REQ-3018");
+  assert.match(diskProject!.ticket.request, /CD-DATA-0003/);
+});
+
+test("data disk project: a learner completing it with parted passes every task and it survives a reload", () => {
+  const done = run(DISK_DONE, diskStart()).state;
+  assert.deepEqual(diskStatus(done), [true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(done));
+  assert.ok(reloaded);
+  assert.deepEqual(diskStatus(reloaded!), [true, true, true, true]);
+  assert.match(out("lsblk /dev/sdc", reloaded!), /sdc1/);
+});
+
+test("data disk project: a learner completing it with fdisk passes every task", () => {
+  const done = run(["sudo fdisk -l", "sudo fdisk /dev/sdc", "g", "n", "", "", "", "p", "w", "lsblk /dev/sdc"], diskStart()).state;
+  assert.deepEqual(diskStatus(done), [true, true, true, true]);
+});
+
+test("data disk project: the common mistakes do not count", () => {
+  // Partitioning without looking first.
+  const blind = run(["sudo parted /dev/sdc --script mklabel gpt", "sudo parted /dev/sdc --script mkpart data 1MiB 100%", "lsblk"], diskStart()).state;
+  assert.deepEqual(diskStatus(blind), [false, true, true, true]);
+  // Looking only at the system disk does not identify the new one.
+  assert.equal(diskStatus(run(["lsblk /dev/sda", "fdisk -l /dev/sda"], diskStart()).state)[0], false);
+  // Without sudo nothing changes.
+  assert.deepEqual(diskStatus(run(["lsblk", "parted /dev/sdc --script mklabel gpt", "fdisk /dev/sdc"], diskStart()).state), [true, false, false, false]);
+  // The wrong disk: the old data disk is in use, and wiping it is refused.
+  const wrong = run(["lsblk", "sudo parted /dev/sdb --script mklabel gpt", "sudo wipefs -a /dev/sdb"], diskStart()).state;
+  assert.deepEqual(diskStatus(wrong), [true, false, false, false]);
+  // A table with no partition is not enough, nor is a partition that leaves space, or MBR instead of GPT.
+  const table = run(["lsblk", "sudo parted /dev/sdc --script mklabel gpt"], diskStart()).state;
+  assert.deepEqual(diskStatus(table), [true, true, false, false]);
+  const half = run(["lsblk", "sudo parted /dev/sdc --script mklabel gpt mkpart data 1MiB 50%"], diskStart()).state;
+  assert.equal(diskStatus(half)[2], false);
+  const mbr = run(["lsblk", "sudo parted /dev/sdc --script mklabel msdos mkpart primary 1MiB 100%"], diskStart()).state;
+  assert.deepEqual(diskStatus(mbr), [true, false, false, false]);
+  // Starting at sector 0 of the usable area but unaligned is not accepted either.
+  const unaligned = run(["lsblk", "sudo parted /dev/sdc --script mklabel gpt mkpart data 2048s 100%"], diskStart()).state;
+  assert.equal(diskStatus(unaligned)[2], true);
+  const early = run(["lsblk", "sudo parted /dev/sdc --script mklabel gpt mkpart data 64s 100%"], diskStart()).state;
+  assert.equal(diskStatus(early)[2], false);
+  // Checking the result must come after the change.
+  const noCheck = run(["lsblk", "sudo parted /dev/sdc --script mklabel gpt mkpart data 1MiB 100%"], diskStart()).state;
+  assert.deepEqual(diskStatus(noCheck), [true, true, true, false]);
+  // An fdisk session that is quit without writing leaves the disk blank.
+  const unsaved = run(["lsblk", "sudo fdisk /dev/sdc", "g", "n", "", "", "", "q", "lsblk"], diskStart()).state;
+  assert.deepEqual(diskStatus(unsaved), [true, false, false, false]);
+});
+
 console.log(`linux simulator: ${passed} tests passed`);
 

@@ -2,6 +2,7 @@ import { runBuiltinOrProgram, findProgram, writeFile } from "./commands";
 import type { Result } from "./commands";
 import { EDITOR_COMMANDS, editorKey, openEditor } from "./editor";
 import { baseName, children, createNodes, lookup, permits, resolve } from "./fs";
+import { createDisks, sessionLine, sessionPrompt, syncDev } from "./disks";
 import { settleCrontab } from "./schedule";
 import { seedSystemd } from "./systemd";
 import { SHELL_PID, jobNotices, procsOf, startBackground } from "./procs";
@@ -44,12 +45,15 @@ export function createMachine(): MachineState {
     log: [],
     status: 0,
     ticket: { collapsed: false },
+    disks: createDisks(),
   };
+  syncDev(machine);
   seedSystemd(machine);
   return machine;
 }
 
 export const prompt = (state: MachineState) => {
+  if (state.session) return sessionPrompt(state);
   const home = state.vars.HOME?.value ?? "";
   const where = state.cwd === home ? "~" : state.cwd.startsWith(`${home}/`) ? `~${state.cwd.slice(home.length)}` : state.cwd;
   return `${state.user}@${state.hostname}:${where}${state.user === "root" ? "#" : "$"}`;
@@ -545,7 +549,7 @@ function simple(state: MachineState, text: string, stdin: string | null, piped =
 
 const BUILTIN_ONLY = new Set(["umask", "cd", "export", "alias", "unalias", "history", "type", "command", "true", "false", "exit", "source", "clear", "echo", "pwd", "kill", "jobs", "fg", "bg", "disown"]);
 
-const SBIN_NAMES = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate"];
+const SBIN_NAMES = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe"];
 
 /** Runs a command typed with a slash: a program by its full path, or a script the user may execute. */
 function runPath(state: MachineState, name: string, args: string[], stdin: string | null, piped: boolean): Result {
@@ -632,6 +636,11 @@ export type RunOutput = { state: MachineState; output: string; code: number };
 /** Applies one line typed at the prompt and returns the new machine state with what the terminal shows. */
 export function runCommand(previous: MachineState, line: string): RunOutput {
   const state = JSON.parse(JSON.stringify(previous)) as MachineState;
+  if (state.session) {
+    // Inside fdisk or parted every line goes to that program, not to the shell.
+    const result = sessionLine(state, line);
+    return { state, output: result.out + result.err, code: result.code };
+  }
   const trimmed = line.trim();
   if (!trimmed) return { state, output: "", code: state.status };
   let text = trimmed;

@@ -8,6 +8,7 @@ import { leaveShell, runSu, runSudo, runVisudo } from "./admin";
 import { openEditor } from "./editor";
 import { runSystemctl, runSystemdAnalyze } from "./systemd";
 import { runApropos, runMan, runWhatis } from "./manual";
+import { runBlkid, runDmesg, runFdisk, runLsblk, runParted, runPartprobe, runUdevadm, runWipefs } from "./disks";
 import { runApt, runAptCache, runAptMark, runDpkg, runDpkgQuery } from "./packages";
 import { runGetfacl, runSetfacl } from "./acl";
 import { idOf, runChgrp, runChmod, runChown, runNamei, runStat, runUmask } from "./perms";
@@ -33,9 +34,10 @@ export const PROGRAMS = [
   "ps", "top", "pgrep", "pkill", "killall", "kill", "nice", "renice", "sleep", "nohup", "ionice",
   "logger", "du", "truncate",
   "crontab", "at", "atq", "atrm", "df",
+  "lsblk", "udevadm", "dmesg",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe"];
 
 export function findProgram(state: MachineState, name: string) {
   // With no PATH set, programs are found in the places cron looks.
@@ -190,7 +192,7 @@ function lsLine(state: MachineState, path: string, node: FsNode, name: string, o
   const when = `${month} ${pad(String(d.getUTCDate()), 2)} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
   const arrow = node.type === "link" ? ` -> ${node.target}` : "";
   const bytes = size(node);
-  const shown = opts.human ? humanSize(bytes) : String(bytes);
+  const shown = node.type === "file" && node.dev ? node.dev.replace(":", ", ") : opts.human ? humanSize(bytes) : String(bytes);
   const owner = opts.numeric ? String(idOf(state, "user", node.owner)) : node.owner;
   const group = opts.numeric ? String(idOf(state, "group", node.group)) : node.group;
   return `${prefix}${modeString(node)}${hasExtendedAcl(node) ? "+" : opts.aclColumn ? " " : ""} ${linkCount(state, path, node)} ${owner.padEnd(7)} ${group.padEnd(7)} ${pad(shown, 5)} ${when} ${label}${arrow}`;
@@ -987,6 +989,22 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return runDpkg(state, args);
     case "dpkg-query":
       return runDpkgQuery(state, args);
+    case "lsblk":
+      return runLsblk(state, args);
+    case "blkid":
+      return runBlkid(state, args);
+    case "wipefs":
+      return runWipefs(state, args);
+    case "fdisk":
+      return runFdisk(state, args, stdin);
+    case "parted":
+      return runParted(state, args, stdin);
+    case "partprobe":
+      return runPartprobe(state, args);
+    case "udevadm":
+      return runUdevadm(state, args);
+    case "dmesg":
+      return runDmesg(state);
     case "journalctl":
       return runJournalctl(state, args);
     case "logger":
