@@ -1,7 +1,6 @@
-# [accounts-ux] finished
-started: 2026-12-18T06:37:12Z
-updated: 2026-12-18T06:41:56Z
-finished: 2026-12-18T06:41:56Z
-task: Content sprint: W-M84, W-M87, W-M90
+# [accounts-ux] working
+started: 2026-12-18T07:36:12Z
+updated: 2026-12-18T07:36:12Z
+task: Content sprint: writing Windows modules 93, 96 and 99
 
-- 2026-12-18T06:41:56Z Opened PRs #785, #786, #787
+- 2026-12-18T07:36:12Z Started the run; sprint replaces normal duties
