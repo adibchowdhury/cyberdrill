@@ -240,3 +240,59 @@ $web = 0.9999; $db = 0.9995
 - **Service credit**: the discount you may claim when the SLA is missed.
 - **Composite SLA**: the combined availability of several services used together.
 - **RTO / RPO**: the time you can be down and the data you can lose.
+
+## Lesson 6: Zone-redundant versus zonal PaaS and composite SLAs
+
+Zones protect more than VMs. Platform services such as databases, app hosting and storage can use them too, but each service offers zones in its own way, and the SLA of the whole application depends on every part.
+
+### Key ideas
+- A **zonal** resource is pinned to one zone that you choose. A VM in zone 1 is zonal. If zone 1 fails, it fails, so you need a second copy in another zone.
+- A **zone-redundant** resource is spread across zones by the platform, with no zone to choose. It keeps working when one zone is lost, and the failover is handled by the service.
+- Many PaaS services offer zone redundancy as an option, often on higher tiers and in regions that support zones. Examples are Azure SQL Database, App Service plans, zone-redundant storage (ZRS) and Standard load balancers. Check each service's current documentation for the tier and region.
+- Zone redundancy usually costs more, because the service runs extra copies. Check current pricing before you promise it.
+- AWS has the same split. An RDS **Multi-AZ** deployment keeps a standby in another Availability Zone, and S3 stores data across multiple zones by default.
+- **Composite SLA**: when an application needs several services in a chain, the application is only available when all of them are. Multiply the figures. A web tier at 99.99% and a database at 99.95% give 0.9999 × 0.9995 = 0.99940, or about 99.94%. A chain is always weaker than its weakest link.
+- **Redundant paths** work the other way. If either of two independent copies is enough, the chance both fail is the product of their failure rates, so availability = 1 − (1 − a)². Two independent 99.9% copies give 99.9999% on paper. This only holds if the failures really are independent, which is why the copies must sit in different zones.
+- A design is only as available as its least-redundant part. A zone-redundant web tier in front of a single-zone database is still a single point of failure.
+
+### In practice
+- Create a zone-redundant database and storage account (the SKU, tier and option names can change, so check the current CLI reference):
+
+```bash
+az sql db create --resource-group rg-prod-shop --server sql-shop-prod \
+  --name shopdb --edition GeneralPurpose --zone-redundant true
+
+az storage account create --resource-group rg-prod-shop --name stshopprod01 \
+  --location westeurope --sku Standard_ZRS
+```
+
+- Create a zone-redundant App Service plan, which needs enough instances to spread across zones:
+
+```bash
+az appservice plan create --resource-group rg-prod-shop --name plan-shop \
+  --sku P1v3 --zone-redundant --number-of-workers 3
+```
+
+- Work out a composite SLA for a design proposal, using the SLA figures from the current pages:
+
+```powershell
+$web = 0.9999; $db = 0.9995; $storage = 0.9999
+"Chain: {0:P3}" -f ($web * $db * $storage)
+"Two independent copies of the DB: {0:P5}" -f (1 - [math]::Pow(1 - $db, 2))
+```
+
+- Write the design review note: for each tier, zonal or zone-redundant, the current SLA, the extra monthly cost, and the single point of failure that is still left.
+
+### Common mistakes
+- Assuming zone redundancy is on by default. Many services need it set at creation, and some cannot be changed later.
+- Making the web tier zone-redundant while the database stays in one zone.
+- Multiplying SLAs for parallel copies as if they were in a chain, or the reverse.
+- Counting two copies in the same zone as redundant. They fail together.
+- Forgetting the services outside the box on the diagram, such as DNS, identity and the deployment pipeline.
+
+### Key terms
+- **Zonal**: pinned to one availability zone by you.
+- **Zone-redundant**: spread across zones by the platform.
+- **Multi-AZ**: AWS term for a standby copy in a second Availability Zone.
+- **Composite SLA**: the combined availability of services used together.
+- **Single point of failure**: a part whose failure takes the whole application down.
