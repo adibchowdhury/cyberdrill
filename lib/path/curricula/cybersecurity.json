@@ -2492,7 +2492,7 @@
             "slug": "investigate-failed-logons",
             "title": "Investigate Failed Logons",
             "scenario": "Dozens of failed logons appear on a file server overnight. Use the Windows logs to find what happened and which account was affected.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
