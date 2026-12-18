@@ -1,8 +1,6 @@
-# [site-health] finished
-started: 2026-12-17T23:55:42Z
-updated: 2026-12-17T23:58:26Z
-finished: 2026-12-17T23:58:26Z
-task: Health check done: green
+# [site-health] working
+started: 2026-12-18T00:56:02Z
+updated: 2026-12-18T00:56:02Z
+task: Checking site health: CI, live site, links, dependencies
 
-- 2026-12-17T23:55:42Z Started the run
-- 2026-12-17T23:58:26Z Live site checked, run logged
+- 2026-12-18T00:56:02Z Started the run
