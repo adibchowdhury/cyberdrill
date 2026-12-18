@@ -1927,4 +1927,445 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "network-segmentation-and-zero-trust",
+    slug: "segment-a-flat-network",
+    ticket: {
+      id: "CHG-4021",
+      title: "Segment a Flat Network",
+      priority: "High",
+      from: "Priya Nair, Chief Operating Officer",
+      request:
+        "One infected laptop could reach every server. Design segments that limit the damage, and show how the public website and remote access fit in.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the scan from a user laptop, the device list, the switch ACL and the current VPN rule.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: CHG-4021 - one laptop reaching everything\n\nHi,\nLast week a laptop in accounts picked up malware from a fake invoice. IT caught it quickly, but afterwards we found that laptop could open connections to every server we own, including the database and the domain controller. Everything in the office is on one network. I want the damage from one bad laptop to be small. We also want the public website moved somewhere safer, and our VPN users should stop getting the whole network.\nPlease design the segments and the rules, and explain the thinking so I can take it to the board.\nThanks, Priya",
+      },
+      {
+        id: "scan",
+        title: "Authorised scan from a user laptop (192.0.2.57)",
+        kind: "log",
+        body:
+          "$ nmap -Pn -p 22,135,445,1433,3389 198.51.100.5 198.51.100.10 198.51.100.20\n\nNmap scan report for 198.51.100.5 (domain controller)\nPORT     STATE  SERVICE\n22/tcp   closed ssh\n135/tcp  open   msrpc\n445/tcp  open   microsoft-ds\n1433/tcp closed ms-sql-s\n3389/tcp open   ms-wbt-server\n\nNmap scan report for 198.51.100.10 (file server)\nPORT     STATE  SERVICE\n22/tcp   closed ssh\n135/tcp  open   msrpc\n445/tcp  open   microsoft-ds\n1433/tcp closed ms-sql-s\n3389/tcp open   ms-wbt-server\n\nNmap scan report for 198.51.100.20 (database server)\nPORT     STATE  SERVICE\n22/tcp   closed ssh\n135/tcp  open   msrpc\n445/tcp  open   microsoft-ds\n1433/tcp open   ms-sql-s\n3389/tcp open   ms-wbt-server\n\nNmap done: 3 IP addresses (3 hosts up) scanned",
+      },
+      {
+        id: "devices",
+        title: "Device list",
+        kind: "table",
+        body:
+          "Device | Where it is today\nStaff laptops and desktops | The one office network, 192.0.2.0/24\nFile server, database server, domain controller | The same network\nSwitch, firewall and hypervisor management consoles | The same network, reachable by anyone\nVisitors' phones on the guest Wi-Fi | The same network\nDoor controllers and CCTV cameras | The same network\nPublic website (reverse proxy, app server) | The same network, with the database two cables away",
+      },
+      {
+        id: "acl",
+        title: "ACL on the switch's VLAN 10 interface (documentation addresses)",
+        kind: "log",
+        body:
+          "ip access-list extended USERS-TO-SERVERS\n permit ip any any\n permit tcp 192.0.2.0 0.0.0.255 host 198.51.100.10 eq 445\n deny   tcp 192.0.2.0 0.0.0.255 host 198.51.100.20 eq 1433 log\n deny   ip any 198.51.100.0 0.0.0.255 log\n!\ninterface Vlan10\n ip access-group USERS-TO-SERVERS in",
+      },
+      {
+        id: "vpn",
+        title: "Current remote access rule",
+        kind: "note",
+        body:
+          "VPN users -> 198.51.100.0/24, any port.\nSign-in: password only. Session length: until the user disconnects. Device checks: none.",
+      },
+    ],
+    parts: [
+      {
+        id: "scan",
+        kind: "single",
+        lesson: 1,
+        prompt: "Read the scan from the accounts laptop. What does it show, and why does it matter?",
+        options: [
+          { id: "a", label: "A user laptop can reach remote-management and database ports on servers it has no reason to use. An attacker on that laptop has a path for lateral movement." },
+          { id: "b", label: "Nothing is wrong. Port 445 is open, which only means the file server is working." },
+          { id: "c", label: "The perimeter firewall is misconfigured, because it let the scan through from outside." },
+          { id: "d", label: "The scan proves the servers are already infected, so they must be rebuilt first." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: on a flat network every device can reach every other. The laptop can open RDP (3389) on all three servers and SQL Server (1433) on the database, which user laptops do not need. Those are the usual routes for lateral movement. The scan ran inside the network, so the perimeter firewall never sees it: this is east-west traffic.",
+      },
+      {
+        id: "zones",
+        kind: "table",
+        lesson: 2,
+        prompt: "Put each group of devices from the device list in the zone it belongs in.",
+        columns: ["Device", "Zone"],
+        rows: [
+          { id: "laptops", label: "Staff laptops and desktops", cells: [{ id: "laptops", column: "Zone" }] },
+          { id: "fileserver", label: "File server and database server", cells: [{ id: "fileserver", column: "Zone" }] },
+          { id: "consoles", label: "Switch, firewall and hypervisor management consoles", cells: [{ id: "consoles", column: "Zone" }] },
+          { id: "phones", label: "Visitors' phones on the guest Wi-Fi", cells: [{ id: "phones", column: "Zone" }] },
+          { id: "cameras", label: "Door controllers and CCTV cameras", cells: [{ id: "cameras", column: "Zone" }] },
+        ],
+        options: [
+          { id: "users", label: "Users" },
+          { id: "servers", label: "Servers" },
+          { id: "management", label: "Management (restricted)" },
+          { id: "guest", label: "Guest (internet only)" },
+          { id: "iot", label: "IoT and operational devices" },
+        ],
+        answer: { laptops: "users", fileserver: "servers", consoles: "management", phones: "guest", cameras: "iot" },
+        explanation:
+          "Lesson 2: a typical design has separate zones for users, servers, management, guests and IoT or operational devices. Management consoles go in their own restricted zone, and devices that cannot run security agents, such as cameras and door controllers, still need a segment of their own. Each zone gets its own VLAN and subnet, and the rules go where the zones meet.",
+      },
+      {
+        id: "acl",
+        kind: "single",
+        lesson: 2,
+        prompt: "The switch ACL above was meant to block users from the database on port 1433, yet the laptop scan still found it open. What is the cause?",
+        options: [
+          { id: "a", label: "ACLs cannot filter TCP ports, only whole subnets." },
+          { id: "b", label: "The `log` keyword makes the deny entry inactive." },
+          { id: "c", label: "`permit ip any any` is the first entry. The first match wins, so traffic is permitted before the deny entries are reached." },
+          { id: "d", label: "The ACL needs an explicit deny at the end, because there is no implicit deny." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 2: an ACL is an ordered list and the first match wins. A `permit ip any any` above the specific denies means they never match. Remove it (the implicit deny ends the list), put the narrow permits first, and keep `log` on the denies so each blocked attempt becomes a detection.",
+      },
+      {
+        id: "dmz",
+        kind: "label",
+        lesson: 3,
+        prompt: "Label the three numbered spots on the new design with the zone each one marks.",
+        diagram: {
+          title: "Public website in its own zone: internet, firewall, reverse proxy, database server and staff laptops",
+          nodes: [
+            { id: "internet", label: "Internet visitors", x: 12, y: 50 },
+            { id: "firewall", label: "Firewall", x: 42, y: 50 },
+            { id: "proxy", label: "Reverse proxy and web app", x: 76, y: 18 },
+            { id: "database", label: "Database server", x: 76, y: 82 },
+          ],
+          links: [
+            ["internet", "firewall"],
+            ["firewall", "proxy"],
+            ["firewall", "database"],
+          ],
+          spots: [
+            { id: "s1", x: 12, y: 30 },
+            { id: "s2", x: 76, y: 36 },
+            { id: "s3", x: 76, y: 64 },
+          ],
+        },
+        options: [
+          { id: "outside", label: "Outside: the internet" },
+          { id: "dmz", label: "DMZ: public-facing services" },
+          { id: "inner", label: "Inner server zone: not reachable from the internet" },
+          { id: "users", label: "User zone: staff laptops" },
+        ],
+        answer: { s1: "outside", s2: "dmz", s3: "inner" },
+        explanation:
+          "Lesson 3: the internet can reach the DMZ on specific ports only. The database sits in an inner zone behind the web server, reachable from the application on one port and never from the internet. A compromised DMZ host then has to cross another control to get any further.",
+      },
+      {
+        id: "flows",
+        kind: "table",
+        lesson: 3,
+        prompt: "Write the firewall decision for each flow in the new design. Pick the decision that fits.",
+        columns: ["Flow", "Decision"],
+        rows: [
+          { id: "web", label: "Internet to reverse proxy, TCP 443", cells: [{ id: "web", column: "Decision" }] },
+          { id: "db", label: "Internet to database server, any port", cells: [{ id: "db", column: "Decision" }] },
+          { id: "dmzlan", label: "DMZ host starting a new connection to the staff network", cells: [{ id: "dmzlan", column: "Decision" }] },
+          { id: "admin", label: "Admin subnet to DMZ hosts, TCP 22", cells: [{ id: "admin", column: "Decision" }] },
+        ],
+        options: [
+          { id: "public", label: "Allow: the one public service flow" },
+          { id: "denylog", label: "Deny and log: it should never be needed" },
+          { id: "adminonly", label: "Allow: management from the admin subnet only" },
+          { id: "any", label: "Allow: from anywhere, to keep things simple" },
+        ],
+        answer: { web: "public", db: "denylog", dmzlan: "denylog", admin: "adminonly" },
+        explanation:
+          "Lesson 3: the internet reaches the DMZ on specific ports (here 443 to the reverse proxy), never the database. The DMZ must not start new connections into the internal network, and a denied attempt from a DMZ host is a strong sign of compromise, so log it. Administration comes from the admin subnet only.",
+      },
+      {
+        id: "zerotrust",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Priya wants VPN users to stop getting the whole server network. Which changes follow zero-trust principles? Choose all that apply.",
+        options: [
+          { id: "app", label: "Give each group access to the specific application and port it needs, instead of the whole server range" },
+          { id: "mfa", label: "Require multi-factor authentication and a compliant managed device for the access" },
+          { id: "short", label: "Use short-lived sessions that are re-checked, instead of trusting a session until the user disconnects" },
+          { id: "trust", label: "Trust any device that is connected to the office network without further checks" },
+          { id: "logs", label: "Log each allowed and denied request so unusual access can be investigated" },
+          { id: "vpnall", label: "Keep the VPN rule as it is, because a VPN already counts as zero trust" },
+        ],
+        answer: ["app", "mfa", "short", "logs"],
+        explanation:
+          "Lesson 4: zero trust is \"never trust, always verify\". Each request is authorised using identity and device health, with least privilege and short-lived sessions, and you assume breach, so everything is logged. Network location alone proves nothing, and a VPN that gives access to everything is not zero trust.",
+      },
+      {
+        id: "rdp",
+        kind: "single",
+        lesson: 5,
+        prompt: "On the file server, Mei adds a Windows Defender Firewall allow rule for RDP (TCP 3389) from the admin subnet only. A test from a user laptop still connects. What is the most likely reason?",
+        options: [
+          { id: "a", label: "The built-in Remote Desktop rules that accept 3389 from any address are still enabled. They must be disabled for the new rule to restrict anything." },
+          { id: "b", label: "Windows Defender Firewall cannot restrict traffic by source address." },
+          { id: "c", label: "Allow rules also block everything else automatically, so the test result must be wrong." },
+          { id: "d", label: "RDP uses UDP, so a TCP rule can never apply." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: an allow rule does not block anyone by itself. The built-in rules that accept RDP and file sharing from any address have to be disabled first (`Disable-NetFirewallRule -DisplayGroup \"Remote Desktop\"`), then the narrow rule remains the only way in. Turn on logging of blocked packets so you can see what is refused.",
+      },
+      {
+        id: "rollout",
+        kind: "order",
+        lesson: 5,
+        prompt: "Microsegmentation will follow in the server zone. Put the rollout in a sensible order so nothing in production breaks.",
+        items: [
+          { id: "enforce", label: "Switch the approved allow list to enforcement, one application at a time" },
+          { id: "monitor", label: "Run in monitor mode and record the real flows between servers" },
+          { id: "review", label: "Review the denied and unusual flows from the logs and adjust the rules" },
+          { id: "allowlist", label: "Build the allow list from the observed flows that the application owners approve" },
+          { id: "groups", label: "Write rules against labels or groups such as \"web\" and \"database\", not IP addresses" },
+        ],
+        answer: ["monitor", "allowlist", "groups", "enforce", "review"],
+        explanation:
+          "Lesson 5: start in monitor mode and record real flows, build the allow list from approved traffic, and write it against labels so it survives rebuilds. Only then enforce, one application at a time, because blocking before you understand the flows breaks applications. After that, keep reviewing flow and firewall logs: east-west monitoring matters as much as blocking.",
+      },
+    ],
+  },
+  {
+    path: "cybersecurity",
+    module: "vpns-and-remote-access",
+    slug: "secure-remote-access-for-staff",
+    ticket: {
+      id: "CHG-4022",
+      title: "Secure Remote Access for Staff",
+      priority: "Normal",
+      from: "Helen Cho, Managing Director",
+      request:
+        "Our VPN uses shared passwords. Propose a safer remote access design that staff can still use easily.",
+      requirements: [
+        "Use the evidence on this page: Helen's note, the review of the current VPN, the gateway sign-in log and the staff profile.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Helen's note",
+        kind: "email",
+        body:
+          "Subject: Working from home\n\nHi,\nAbout 30 of our 50 staff work from home two or three days a week. Everyone logs in to the VPN with the same user name and password, which was last changed when the VPN was installed. Someone told me that is a problem and that we should \"just move to WireGuard\". I would like a recommendation I can take to the board: which technology, how people prove who they are, and whether staff should send all their traffic through us. Please keep it easy for staff.\nThanks, Helen",
+      },
+      {
+        id: "review",
+        title: "Review of the current VPN gateway",
+        kind: "table",
+        body:
+          "Setting | Current value\nGateway address | 203.0.113.10 (internet-facing)\nFirmware | Three years old, not updated since install\nVPN type | IPsec with IKEv1 aggressive mode and one pre-shared key for all staff\nFallback | PPTP still enabled for \"old laptops\"\nSign-in | One shared user name and password; no multi-factor authentication\nWhat a connected user can reach | The whole office network, 192.0.2.0/24\nManagement page | On the same public address, open to the internet\nLogs | Kept on the gateway for 3 days; nobody reads them",
+      },
+      {
+        id: "log",
+        title: "Gateway sign-in log, Tuesday 03:00 to 03:13 UTC",
+        kind: "log",
+        body:
+          "03:04:11 VPN auth FAIL user=akhan src=198.51.100.23\n03:04:14 VPN auth FAIL user=bpatel src=198.51.100.23\n03:04:17 VPN auth FAIL user=cnguyen src=198.51.100.23\n03:04:20 VPN auth FAIL user=dwilliams src=198.51.100.23\n03:04:23 VPN auth FAIL user=elopez src=198.51.100.23\n03:04:26 VPN auth FAIL user=fmurphy src=198.51.100.23\n03:09:40 VPN auth FAIL user=dwilliams src=198.51.100.23\n03:12:02 VPN auth OK   user=dwilliams src=198.51.100.23 assigned=10.30.0.57\n03:12:40 VPN session user=dwilliams bytes_out=88112 reached=192.0.2.0/24",
+      },
+      {
+        id: "staff",
+        title: "Staff and network profile",
+        kind: "note",
+        body:
+          "Laptops: all 50 are company-managed with disk encryption, an endpoint agent and DNS filtering.\nOffice internet: 100 Mbps, shared by all staff.\nBusiness applications: the finance application (192.0.2.10, TCP 443) and a file server (192.0.2.20) in the office; email, chat and video calls are cloud services.\nStaff on the road often use hotel and café Wi-Fi.\nBudget: modest; the IT contractor works two days a week.",
+      },
+    ],
+    parts: [
+      {
+        id: "limits",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "Helen asks: \"If we have a VPN, is a staff laptop that connects to it now safe?\" What is the accurate answer?",
+        options: [
+          { id: "a", label: "Yes. The tunnel makes the laptop and everything it touches trusted." },
+          { id: "b", label: "Yes, as long as the tunnel uses strong encryption." },
+          { id: "c", label: "No. A VPN protects the traffic between the laptop and the gateway, but not the laptop itself. A user on an infected laptop gives the malware a path into the network." },
+          { id: "d", label: "No. A VPN hides the user from the company, so nothing can be logged." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 1: a VPN gives confidentiality, integrity and authentication for traffic in transit between the two ends. It does not protect the endpoint, and a connected device is not a trusted device. This is why the design also needs strong sign-in, device checks and limits on what a connected user can reach.",
+      },
+      {
+        id: "retire",
+        kind: "table",
+        lesson: 2,
+        prompt:
+          "For each setting in the gateway review, pick what the new design should do with it.",
+        columns: ["Setting", "Action"],
+        rows: [
+          { id: "pptp", label: "PPTP fallback for old laptops", cells: [{ id: "pptp", column: "Action" }] },
+          { id: "mgmt", label: "Management page on the public address", cells: [{ id: "mgmt", column: "Action" }] },
+          { id: "ikev1", label: "IKEv1 aggressive mode with one pre-shared key for all staff", cells: [{ id: "ikev1", column: "Action" }] },
+          { id: "ikev2", label: "An IKEv2 or TLS 1.2+ VPN with AES-GCM and per-user credentials", cells: [{ id: "ikev2", column: "Action" }] },
+        ],
+        options: [
+          { id: "retire", label: "Retire it" },
+          { id: "restrict", label: "Keep it but restrict it to a management network" },
+          { id: "adopt", label: "Adopt it" },
+          { id: "keep", label: "Leave it as it is" },
+        ],
+        answer: { pptp: "retire", mgmt: "restrict", ikev1: "retire", ikev2: "adopt" },
+        explanation:
+          "Lesson 2: PPTP is broken, and IKEv1 aggressive mode with a pre-shared key shared by many users is weak and should be retired. The management interface must not sit on the same public address as the VPN service. Both IPsec and TLS VPNs are sound when configured with modern versions, strong ciphers such as AES-GCM and a credential for each user.",
+      },
+      {
+        id: "family",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Staff on hotel and café Wi-Fi often cannot connect because the network blocks the ports IPsec needs. Which fact about VPN families helps most here?",
+        options: [
+          { id: "a", label: "A TLS VPN normally uses TCP 443, which is almost always open, so it works from networks that block other ports." },
+          { id: "b", label: "IPsec uses TCP 443 and passes every network." },
+          { id: "c", label: "A TLS VPN always needs UDP 4500 open to get through NAT." },
+          { id: "d", label: "No VPN can be made to work on hotel networks." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a TLS VPN uses the same protocol as HTTPS, normally on TCP 443, so it passes networks that block other ports. IPsec uses UDP 500, and UDP 4500 through NAT, with ESP (IP protocol 50). WireGuard also uses a single UDP port, so on networks that allow only web traffic it can still be blocked.",
+      },
+      {
+        id: "wgfacts",
+        kind: "table",
+        lesson: 3,
+        prompt:
+          "Helen was told to \"just move to WireGuard\". For each item, say whether WireGuard itself provides it or a product around it must add it.",
+        columns: ["Item", "Where it comes from"],
+        rows: [
+          { id: "ciphers", label: "Fixed modern cryptography with no cipher negotiation, so no downgrade to a weak option", cells: [{ id: "ciphers", column: "Where it comes from" }] },
+          { id: "login", label: "Per-user sign-in with MFA", cells: [{ id: "login", column: "Where it comes from" }] },
+          { id: "posture", label: "Checks that the laptop is encrypted and patched", cells: [{ id: "posture", column: "Where it comes from" }] },
+          { id: "peers", label: "Identifying a device by its public key", cells: [{ id: "peers", column: "Where it comes from" }] },
+        ],
+        options: [
+          { id: "builtin", label: "Built into WireGuard" },
+          { id: "added", label: "Must be added by a product or process around it" },
+          { id: "firewall", label: "Provided by the gateway's firewall rules" },
+          { id: "unneeded", label: "Not needed for remote access" },
+        ],
+        answer: { ciphers: "builtin", login: "added", posture: "added", peers: "builtin" },
+        explanation:
+          "Lesson 3: WireGuard has fixed cryptography and identifies a peer by its public key. User login, MFA, group policy and device checks are not part of WireGuard: commercial and open-source products add them. Treating bare WireGuard as a complete remote access solution is a common mistake, because key distribution, revocation, MFA and logging all need a plan.",
+      },
+      {
+        id: "allowed",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "If the firm uses WireGuard, Helen's laptop is given the tunnel address 10.20.0.11. Which AllowedIPs value for her peer entry on the gateway is correct?",
+        options: [
+          { id: "a", label: "AllowedIPs = 0.0.0.0/0" },
+          { id: "b", label: "AllowedIPs = 10.20.0.0/24" },
+          { id: "c", label: "AllowedIPs = 192.0.2.0/24" },
+          { id: "d", label: "AllowedIPs = 10.20.0.11/32" },
+        ],
+        answer: "d",
+        explanation:
+          "Lesson 3: on the gateway, AllowedIPs is a filter for the source addresses a peer may use as well as a routing entry. A /32 limits this peer to its own tunnel address. 0.0.0.0/0 would let the peer claim any source address, and a whole subnet would let it claim another user's address. Pair the tunnel with firewall rules so a remote peer reaches only the intended server.",
+      },
+      {
+        id: "controls",
+        kind: "multi",
+        lesson: 4,
+        prompt:
+          "Which controls belong in the new sign-in design? Choose all that apply.",
+        options: [
+          { id: "ids", label: "A personal account for each person, tied to the central identity system" },
+          { id: "mfa", label: "MFA for every remote user, preferring phishing-resistant methods and number matching for push prompts" },
+          { id: "posture", label: "A device check at connection: managed, encrypted, patched and running endpoint protection" },
+          { id: "admin", label: "MFA for administrators only, because they hold the most access" },
+          { id: "local", label: "A built-in local gateway account kept outside the MFA policy as a backup" },
+          { id: "shared", label: "One shared account kept for contractors" },
+        ],
+        answer: ["ids", "mfa", "posture"],
+        explanation:
+          "Lesson 4: remote access needs an individual identity so logs show who connected and one person's access can be removed, MFA for every remote login, and a device posture check. Turning on MFA for administrators only, leaving local gateway accounts outside the policy and keeping shared accounts are all listed as common mistakes.",
+      },
+      {
+        id: "logread",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "What does the sign-in log show, and what does it mean?",
+        options: [
+          { id: "a", label: "Several users failed once each from one outside address, then one account succeeded from the same address at 03:12. That looks like password guessing across many accounts that ended in a successful login, so treat the account as compromised." },
+          { id: "b", label: "One user mistyped a password a few times and then signed in. This is normal." },
+          { id: "c", label: "The VPN is rejecting all users, so the gateway is down." },
+          { id: "d", label: "A user connected from two distant places within minutes, which proves the user travels often." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: many users failing from one address is the pattern of password spraying, and a success from that same address straight after is a sign of stolen or guessed credentials. With a shared password and no MFA, nothing stops it. Rate limiting, lockout and MFA on the gateway slow this down, and per-user accounts show who was affected.",
+      },
+      {
+        id: "tunnel",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Helen asks whether staff should send all their traffic through the office. Using the staff profile, which recommendation fits best?",
+        options: [
+          { id: "a", label: "Full tunnel for everything, so every video call goes through the office connection." },
+          { id: "b", label: "Split tunnel with controls: send the office ranges through the tunnel, let trusted cloud services go direct, and rely on the endpoint agent, DNS filtering and host firewall on the managed laptops. Decide DNS on purpose." },
+          { id: "c", label: "Split tunnel with no other controls, because it is the fastest." },
+          { id: "d", label: "No tunnel at all: publish the finance application and file server directly on the internet." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: a full tunnel would put every video call and cloud service on a shared 100 Mbps connection. Split tunnelling saves that bandwidth but leaves the direct traffic uninspected, so it needs other controls on the device. Here all 50 laptops are managed and run an endpoint agent and DNS filtering, so a split tunnel with controls is reasonable. DNS needs its own decision, so internal names resolve and DNS filtering is not bypassed.",
+      },
+      {
+        id: "logfields",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "Which items should the gateway record for each connection and send to the central log platform? Choose all that apply.",
+        options: [
+          { id: "user", label: "The user and the device" },
+          { id: "src", label: "The source public address and the assigned VPN address" },
+          { id: "times", label: "Start and end time, and bytes transferred" },
+          { id: "result", label: "The result of authentication and device checks" },
+          { id: "passwords", label: "The password each user typed" },
+          { id: "browsing", label: "A copy of each page the user views on personal sites" },
+        ],
+        answer: ["user", "src", "times", "result"],
+        explanation:
+          "Lesson 5: record the user, device, source public address, assigned VPN address, start and end time, bytes transferred and the result of authentication and posture checks, send them to the SIEM and alert on suspicious patterns, such as a login from a country with no staff. Never log passwords. Logs also need an owner, because logs nobody reads do not help.",
+      },
+      {
+        id: "leaver",
+        kind: "order",
+        lesson: 5,
+        prompt:
+          "A staff member leaves today. Put the steps in the order that removes their remote access and proves it worked.",
+        items: [
+          { id: "test", label: "Test that the old account cannot reconnect" },
+          { id: "remove", label: "Remove the laptop's certificate or WireGuard public key from the gateway" },
+          { id: "session", label: "End any active VPN session for the user" },
+          { id: "disable", label: "Disable the user's identity in the central directory" },
+        ],
+        answer: ["disable", "session", "remove", "test"],
+        explanation:
+          "Lesson 5: disabling the identity is the first step, because it stops new sign-ins. Disabling an account does not always end an active session, so end that next, then remove the device credential so a stored key or certificate cannot be reused, and finally test it. Not testing revocation leaves a gap.",
+      },
+    ],
+  },
 ];

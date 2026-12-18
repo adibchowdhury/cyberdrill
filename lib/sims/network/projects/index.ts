@@ -1,3 +1,4 @@
+import { deployANewAccessSwitch } from "./deploy-a-new-access-switch";
 import { explainASlowFlatNetwork } from "./explain-a-slow-flat-network";
 import { assignAddressesToASmallOffice } from "./assign-addresses-to-a-small-office";
 import { publishAnInternalServerSafely } from "./publish-an-internal-server-safely";
@@ -8,7 +9,7 @@ import { fixNameResolutionForAnOffice } from "./fix-name-resolution-for-an-offic
 import { getANewFloorItsAddresses } from "./get-a-new-floor-its-addresses";
 import type { NetworkProject } from "./types";
 
-export const networkProjects: NetworkProject[] = [troubleshootLayerByLayer, explainASlowFlatNetwork, assignAddressesToASmallOffice, fixNameResolutionForAnOffice, getANewFloorItsAddresses, publishAnInternalServerSafely, setUpCentralLoggingAndTime, takeOverAnUndocumentedRouter];
+export const networkProjects: NetworkProject[] = [troubleshootLayerByLayer, explainASlowFlatNetwork, assignAddressesToASmallOffice, fixNameResolutionForAnOffice, getANewFloorItsAddresses, publishAnInternalServerSafely, setUpCentralLoggingAndTime, takeOverAnUndocumentedRouter, deployANewAccessSwitch];
 
 export function findNetworkProject(path: string, module: string, project: string) {
   if (path !== "network-engineering") return null;

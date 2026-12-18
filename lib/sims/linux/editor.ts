@@ -4,6 +4,7 @@
  */
 import { writeFile } from "./commands";
 import type { Result } from "./commands";
+import { visudoProblem } from "./admin";
 import { canRead, lookup, resolve } from "./fs";
 import type { EditorSession, MachineState } from "./types";
 
@@ -164,7 +165,16 @@ function deleteForward(s: EditorSession) {
 /** Writes the buffer to its file. Returns an error such as "Permission denied", or null. */
 function save(state: MachineState, s: EditorSession): string | null {
   if (!s.path) return "No file name";
+  if (s.visudo) {
+    // visudo installs nothing that sudo could not parse: a broken file would lock every admin out.
+    const bad = visudoProblem(s.path, textOf(s.lines));
+    if (bad) return `${bad}; not installed`;
+  }
   const problem = writeFile(state, s.path, textOf(s.lines), false);
+  if (!problem && s.visudo && s.isNew) {
+    const node = state.nodes[s.path];
+    if (node?.type === "file") Object.assign(node, { owner: "root", group: "root", mode: 0o440 });
+  }
   if (problem) return problem.trim().replace(/^.*: /, "");
   s.saved = textOf(s.lines);
   s.dirty = false;
@@ -887,10 +897,16 @@ function vimKey(state: MachineState, s: EditorSession, key: string) {
 export function editorKey(state: MachineState, key: string): void {
   const s = state.editor;
   if (!s) return;
-  if (s.kind === "nano") nanoKey(state, s, key);
-  else {
-    vimKey(state, s, key);
-    if (state.editor) state.editor.dirty = textOf(state.editor.lines) !== state.editor.saved;
+  const caller = state.user;
+  if (s.asUser) state.user = s.asUser;
+  try {
+    if (s.kind === "nano") nanoKey(state, s, key);
+    else {
+      vimKey(state, s, key);
+      if (state.editor) state.editor.dirty = textOf(state.editor.lines) !== state.editor.saved;
+    }
+  } finally {
+    state.user = caller;
   }
   if (state.editor) clamp(state.editor);
 }
