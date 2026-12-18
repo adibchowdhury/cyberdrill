@@ -29,8 +29,8 @@ const flows: MapFlow[] = [
 ];
 
 const tags: MapTag[] = [
-  { node: "kdc", text: "Checks the password proof", color: COLORS.amber, from: 1.4, to: 3, place: "above" },
-  { node: "kdc", text: "Looks up the SPN", color: COLORS.blue, from: 6.8, to: 8.4, place: "above" },
+  { node: "kdc", text: "Checks proof", color: COLORS.amber, from: 1.4, to: 3, place: "above" },
+  { node: "kdc", text: "Finds the SPN", color: COLORS.blue, from: 6.8, to: 8.4, place: "above" },
   { node: "fs", text: "Ticket accepted", color: COLORS.cyan, from: 12.4, to: 14.4, place: "below" },
 ];
 
