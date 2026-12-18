@@ -190,6 +190,8 @@ interface Vlan10
 
 A redundancy design is not finished until you have watched it fail over and recover. Test during a maintenance window and record what you see.
 
+{{visual:hsrp-failover}}
+
 ### Key ideas
 - Follow a fixed order: verify the starting state, cause a failure, watch the takeover, restore, and check the final state.
 - Measure the **failover time**. With default HSRP timers it is up to about 10 seconds; with default VRRP it is a little over 3 seconds. Shorter timers speed it up but make false failovers more likely on a busy network.
