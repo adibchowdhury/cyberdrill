@@ -20,7 +20,7 @@ const links: MapLink[] = [
 
 const zones: MapZone[] = [
   { label: "Two-node cluster", tone: "lan", wide: { x: 14, y: 14, w: 190, h: 392 }, narrow: { x: 8, y: 8, w: 164, h: 410 } },
-  { label: "Fencing and storage", tone: "closet", wide: { x: 290, y: 14, w: 436, h: 392 }, narrow: { x: 190, y: 8, w: 142, h: 410 } },
+  { label: "Fence and disk", tone: "closet", wide: { x: 290, y: 14, w: 436, h: 392 }, narrow: { x: 190, y: 8, w: 142, h: 410 } },
 ];
 
 const flows: MapFlow[] = [
@@ -32,8 +32,8 @@ const flows: MapFlow[] = [
 ];
 
 const tags: MapTag[] = [
-  { node: "node1", text: "unreachable", place: "left", color: COLORS.red, from: 7.5, to: 11.5 },
-  { node: "node1", text: "powered off", place: "left", color: COLORS.red, from: 12.5, to: 24 },
+  { node: "node1", text: "unreachable", place: "above", color: COLORS.red, from: 7.5, to: 11.5 },
+  { node: "node1", text: "powered off", place: "above", color: COLORS.red, from: 12.5, to: 24 },
   { node: "node2", text: "wait: dead or just unreachable?", place: "below", color: COLORS.amber, from: 8, to: 12.5 },
   { node: "node2", text: "active: node1 is fenced", place: "below", color: COLORS.green, from: 14, to: 24 },
 ];
