@@ -174,3 +174,41 @@ Get-FileHash -Algorithm SHA256 E:\EV-2026-0042\disk.E01
 - **SHA-256**: a widely used, strong hash algorithm.
 - **Integrity verification**: proving data is unchanged by comparing hashes.
 - **Collision**: two different inputs producing the same hash, which makes a weak algorithm unreliable.
+
+## Lesson 6: Triage collection versus full disk imaging
+
+A full forensic image is the most complete record of a drive, but it is not always the right first move. A responder often has to decide quickly between collecting a small set of key data now and imaging the whole disk. This lesson explains the trade-off and how to record the choice.
+
+### Key ideas
+- A **full disk image** is a bit-for-bit copy of the whole drive, including deleted data, unallocated space and slack space. It gives the most complete evidence and lets many examiners work from the same verified copy. It takes time, needs storage and may need the machine taken offline.
+- A **triage collection** gathers only selected artefacts, such as event logs, registry hives, browser history, scheduled tasks, prefetch files, the file system metadata and a list of running processes. It is much faster and smaller, and often enough to decide what happened and how far it spread.
+- Triage is a **prioritised, partial** method. It can miss deleted files and anything it did not target. A clean triage result does not prove a machine is clean.
+- Choose by the question and the constraints: how many machines, how much time, how sensitive the data is, whether legal action is likely, and whether the system can be taken offline. Many cases start with triage across all hosts and escalate a few key machines to full imaging.
+- If the evidence may be used in a legal or disciplinary case, lean towards a full image of the key devices, and involve legal counsel early. Tell the case lead what the triage did not cover.
+- Whatever you choose, the basics stay the same: follow the order of volatility from lesson 2, collect memory first if the machine is running and it is justified, keep a chain of custody, hash what you collect (lesson 5) and write down every action. Collection tools change the system, so note which tool, version and account you used.
+- A collection can start as triage and become an image later, but only if the original device is preserved. Do not wipe or reinstall a machine until the decision about imaging has been made.
+
+### In practice
+- Write the decision in the case notes: the machine, the time, the method chosen, the reason and who approved it.
+- For triage, use an approved tool run from external media, and save the output to a separate evidence drive, not to the machine being examined. Record the output file names and hash them straight away.
+
+```powershell
+Get-FileHash -Algorithm SHA256 E:\EV-2026-0042\triage\collection.zip
+```
+
+- For a full image, use a write blocker where the drive is removed, or an approved acquisition method for a live system, then verify the image hash against the source (lesson 4 and lesson 5).
+- If time pressure forces triage first, keep the device powered and isolated as your policy allows, and plan the image for as soon as possible.
+- State the limits in the report, for example "Triage collection only; unallocated space was not examined."
+
+### Common mistakes
+- Imaging everything by default, which delays response and fills storage, when a triage would answer the question.
+- Triaging only, then reporting the machine as clean.
+- Saving collected data onto the suspect machine and overwriting evidence.
+- Not recording which tool and version made the collection.
+- Reinstalling or wiping a device before the imaging decision is made and recorded.
+
+### Key terms
+- **Triage collection**: a fast, targeted gathering of key artefacts instead of the whole disk.
+- **Full disk image**: a complete bit-for-bit copy of a drive.
+- **Unallocated space**: disk areas not assigned to current files, which may hold deleted data.
+- **Escalation**: moving from a quick collection to a fuller one when the case needs it.
