@@ -248,3 +248,42 @@ If your platform does not support `send log`, make a harmless change such as ent
 - **Out-of-band management**: reaching a device over a path that does not use production links.
 - **Loopback interface**: a virtual interface whose address stays up while the device is running.
 - **Retention**: how long logs and data are kept.
+
+## Lesson 6: PTP and time accuracy
+
+NTP keeps clocks close enough for logs and certificates. Some networks need much tighter agreement, down to microseconds or better. The Precision Time Protocol (PTP) is built for that.
+
+### Key ideas
+- **PTP** is defined by IEEE 1588 (version 2, often called PTPv2). It synchronizes clocks across a LAN far more precisely than NTP, typically to well under a microsecond when the network is designed for it.
+- **NTP vs PTP:** NTP usually reaches a few milliseconds or better on a LAN, and works across the internet. PTP needs support in the network and is normally used inside one site.
+- The accuracy comes from **hardware timestamping**. Network cards and switches record the exact moment a PTP packet leaves or arrives, instead of letting software add unpredictable delay.
+- A PTP network has a **grandmaster clock**, the best time source, usually fed by GPS or another reference. The **Best Master Clock Algorithm (BMCA)** lets clocks pick the grandmaster by comparing quality attributes.
+- Clock roles: an **ordinary clock** has one PTP port (a server or end device); a **boundary clock** terminates PTP on each port and re-serves time downstream; a **transparent clock** passes PTP through and records the time the packet spent inside the switch so the receiver can correct for it.
+- The basic exchange uses `Sync` and `Follow_Up` messages from the leader, then `Delay_Req` and `Delay_Resp` from the follower, so the follower can work out both its offset and the path delay.
+- PTP over IPv4 uses UDP ports 319 (event messages) and 320 (general messages). Asymmetric paths, where the trip out takes longer than the trip back, are the main source of error.
+
+### In practice
+- Typical users are financial trading and its timestamping rules, mobile networks, broadcast video, power utilities and industrial control. If an application owner asks for "microsecond accuracy", that is a PTP design, not an NTP tweak.
+- Every switch between grandmaster and clients should be a boundary or transparent clock. A normal switch adds variable queuing delay and ruins the accuracy.
+- On a Linux server with a PTP-capable network card, the `linuxptp` tools show the idea:
+
+```bash
+sudo ptp4l -i eth0 -m          # run PTP on eth0, print messages
+sudo phc2sys -s eth0 -c CLOCK_REALTIME -w   # copy the card clock to the system clock
+```
+
+- Check the reported offset from the leader. Small, stable numbers (nanoseconds to a few microseconds) mean the design works; large swings point to a switch that is not PTP-aware or to an asymmetric path.
+- Keep NTP for everything that does not need PTP. Many sites run both.
+
+### Common mistakes
+- Using PTP through switches that do not support it and expecting microsecond accuracy.
+- Choosing PTP when millisecond accuracy is enough, which adds cost and complexity for no benefit.
+- Ignoring asymmetric paths, such as different fiber lengths for each direction.
+- Trusting a single GPS antenna with no backup grandmaster or plan for GPS loss.
+
+### Key terms
+- **PTP (IEEE 1588)**: a protocol that synchronizes clocks to sub-microsecond accuracy.
+- **Grandmaster clock**: the clock chosen as the time source for the PTP network.
+- **Boundary clock**: a device that acts as follower upstream and leader downstream.
+- **Transparent clock**: a switch that records how long a PTP packet spent inside it.
+- **Hardware timestamping**: recording packet times in hardware for precision.
