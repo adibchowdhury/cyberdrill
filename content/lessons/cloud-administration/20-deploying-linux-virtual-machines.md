@@ -330,3 +330,50 @@ icacls $env:USERPROFILE\.ssh\id_ed25519 /inheritance:r /grant:r "$($env:USERNAME
 - **scp / sftp**: file copy tools that run over SSH.
 - **WSL**: Windows Subsystem for Linux, a Linux environment on Windows.
 - **known_hosts**: the file that stores the host keys of servers you have connected to.
+
+## Lesson 6: Entra sign-in for Linux VMs and patch orchestration
+
+SSH keys work, but they pile up: every engineer's public key ends up on every server, and nobody notices when someone leaves. Two Azure features reduce that work: signing in with Microsoft Entra ID, and letting Azure orchestrate patching.
+
+### Key ideas
+- **Microsoft Entra ID sign-in for Linux VMs** lets users SSH in with their Entra identity instead of a local account and a per-server key. Access is decided by Azure roles, so removing the role removes access everywhere.
+- It uses a VM extension, **AADSSHLoginForLinux**, and a system-assigned **managed identity** on the VM. The VM must be able to reach the Entra and Azure endpoints it needs. Check Microsoft's current list of supported Linux distributions before relying on it.
+- Two Azure roles control who may sign in: **Virtual Machine Administrator Login** (sign in with sudo rights) and **Virtual Machine User Login** (regular user, no sudo). Assign them at the VM, resource group or subscription scope.
+- Users sign in with the Azure CLI, which gets a short-lived certificate for them, or with an SSH client that supports the same flow. Conditional Access and MFA from lessons in module 13 then apply to the SSH login.
+- Keep a **local administrator account with an SSH key** as a fallback, stored securely. If Entra sign-in breaks, you still have a way in.
+- **Automatic VM guest patching** lets Azure assess and install updates on a schedule, and applies patches to VMs in **availability sets and zones in order**, so not every VM reboots at once. Set the VM's **patch mode** to `AutomaticByPlatform`.
+- Patch **assessment** (what is missing) and patch **installation** are separate settings. You can assess every day and install only in a maintenance window using **Azure Update Manager**.
+- Classify patches (for example critical and security) and test on a small group first. Reboots can be required, so pick a window users can tolerate.
+- AWS reaches the same goals with **EC2 Instance Connect** or **Systems Manager Session Manager** for sign-in, and **Systems Manager Patch Manager** for patching.
+
+### In practice
+- Enable the extension and assign a role to an engineer group:
+
+```bash
+az vm extension set \
+  --publisher Microsoft.Azure.ActiveDirectory \
+  --name AADSSHLoginForLinux \
+  --resource-group rg-web-prod --vm-name vm-web-01
+
+az role assignment create \
+  --role "Virtual Machine Administrator Login" \
+  --assignee-object-id <group-object-id> --assignee-principal-type Group \
+  --scope $(az vm show -g rg-web-prod -n vm-web-01 --query id -o tsv)
+
+az ssh vm --resource-group rg-web-prod --name vm-web-01
+```
+
+- Alternatively, tick **Login with Microsoft Entra ID** when creating the VM in the portal, which adds the extension and identity for you.
+- Turn on automatic guest patching with `--patch-mode AutomaticByPlatform` when creating the VM, and check results under Azure Update Manager.
+
+### Common mistakes
+- Turning on Entra sign-in and removing the local fallback account in the same step.
+- Assigning Administrator Login to everyone when most people need User Login.
+- Patching every VM in the same window, so a bad update affects the whole service.
+- Assuming patching is on because the OS has an updater, when the VM's patch mode was never set.
+
+### Key terms
+- **Entra sign-in for Linux**: signing in over SSH with a Microsoft Entra identity, authorised by Azure roles.
+- **Virtual Machine Administrator Login**: the Azure role that grants sign-in with sudo rights.
+- **Patch orchestration**: letting Azure schedule, order and install updates across VMs.
+- **Maintenance window**: an agreed time when updates and reboots may happen.
