@@ -71,6 +71,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "edr-process-tree-alert": load(() => import("./edr-process-tree-alert").then((mod) => mod.EdrProcessTreeAlert)),
   "kerberoasting-4769": load(() => import("./kerberoasting-4769").then((mod) => mod.Kerberoasting4769)),
   "brute-force-vs-spray": load(() => import("./brute-force-vs-spray").then((mod) => mod.BruteForceVsSpray)),
+  "office-spawn-chain": load(() => import("./office-spawn-chain").then((mod) => mod.OfficeSpawnChain)),
   "phishing-proxy-fido2": load(() => import("./phishing-proxy-fido2").then((mod) => mod.PhishingProxyFido2)),
   "flat-vs-segmented": load(() => import("./flat-vs-segmented").then((mod) => mod.FlatVsSegmented)),
   "ransomware-immutable-backup": load(() => import("./ransomware-immutable-backup").then((mod) => mod.RansomwareImmutableBackup)),

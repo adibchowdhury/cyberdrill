@@ -120,6 +120,10 @@ Many failures (4625) from one source followed by a success (4624) for the same a
 
 Sysmon (System Monitor) is a free tool from Microsoft Sysinternals that adds detailed endpoint events to Windows. It fills gaps that the built-in audit policy leaves, and it is widely used in detection and threat hunting.
 
+In the diagram, an attachment opens in Word from Outlook, Word starts PowerShell, and PowerShell connects out. Sysmon writes an event at each step: two process-created events (ID 1) with their parent process, then a network connection (ID 3).
+
+{{visual:office-spawn-chain}}
+
 ### Key ideas
 - Sysmon runs as a service and a driver, starting at boot, and writes to its own log: **Microsoft-Windows-Sysmon/Operational**.
 - Its behaviour comes from an **XML configuration file** that decides which events to include or exclude. A good starting point is a well-known community configuration, reviewed and tuned for your environment.
