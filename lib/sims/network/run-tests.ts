@@ -4,6 +4,7 @@ import { createMachine, linkState, prompt, runCommand } from "./engine";
 import { setFinding } from "./layers";
 import { parseNetwork, serializeNetwork } from "./persistence";
 import { findNetworkProject, networkProjects } from "./projects";
+import { swChecks } from "./switchcfg";
 import type { DeviceId, MachineState } from "./types";
 
 let passed = 0;
@@ -1390,6 +1391,484 @@ test("the management project is registered and its tasks point at real lessons",
   assert.equal(new Set(mgmtProject.tasks.map((task) => task.id)).size, mgmtProject.tasks.length);
   assert.equal(findNetworkProject("network-engineering", "time-and-network-management-protocols", "set-up-central-logging-and-time"), mgmtProject);
   assert.equal(findNetworkProject("network-engineering", "dns", "set-up-central-logging-and-time"), null);
+});
+
+// ---------------------------------------------------------------- module 14: take over an undocumented router
+
+const devProject = networkProjects.find((item) => item.slug === "take-over-an-undocumented-router")!;
+const devDone = (state: MachineState) => devProject.tasks.filter((task) => task.check(state)).map((task) => task.id);
+const r1 = (lines: string[], start: MachineState = createMachine("device")) => run("r1", lines, start);
+const CFG = ["configure terminal"];
+const BASELINE = [
+  "hostname R1",
+  "enable secret Use-A-Strong-Secret-1",
+  "username admin secret Use-A-Strong-Secret-2",
+  "ip domain-name lab.example",
+  "crypto key generate rsa modulus 2048",
+  "ip ssh version 2",
+  "line vty 0 4",
+  "login local",
+  "transport input ssh",
+  "exit",
+  "banner motd #Authorized access only#",
+  "end",
+];
+const READ = ["enable", "show version", "show running-config", "show startup-config", "show ip interface brief", "show flash:"];
+const BACKUP = "copy running-config scp://backup@192.0.2.10/r1-confg.txt";
+const dev = () => r1([...READ, BACKUP, ...CFG, ...BASELINE, "show ip ssh", "copy running-config startup-config"]).state;
+
+test("R1 prompts follow the mode", () => {
+  const fresh = createMachine("device");
+  assert.equal(prompt(fresh, "r1"), "Router>");
+  assert.equal(prompt(r1(["enable"]).state, "r1"), "Router#");
+  assert.equal(prompt(r1(["enable", ...CFG]).state, "r1"), "Router(config)#");
+  assert.equal(prompt(r1(["enable", ...CFG, "line vty 0 4"]).state, "r1"), "Router(config-line)#");
+  assert.equal(prompt(r1(["enable", ...CFG, "hostname R1", "end"]).state, "r1"), "R1#");
+  assert.match(r1(["show running-config"]).out, /Invalid input detected/, "needs privileged mode");
+  assert.match(r1(["configure terminal"]).out, /Invalid input detected/);
+  assert.match(r1(["enable", "hostname R1"]).out, /Invalid input detected/);
+  assert.equal(r1(["enable", "show"]).out, "% Incomplete command.\n");
+  assert.match(r1(["enable", "sh run | flarp x"]).out, /Invalid input/);
+});
+
+test("nothing is done at the start", () => {
+  assert.deepEqual(devDone(createMachine("device")), []);
+});
+
+test("the inherited configuration is poor, and running differs from startup", () => {
+  const running = r1(["enable", "show running-config"]).out;
+  assert.match(running, /hostname Router/);
+  assert.match(running, /ip route 0\.0\.0\.0 0\.0\.0\.0 192\.0\.2\.1/);
+  assert.match(running, / password 7 0822455D0A16\n login\n transport input all/);
+  assert.doesNotMatch(r1(["enable", "show startup-config"]).out, /ip route/);
+  assert.match(r1(["en", "sh ver"]).out, /Version 15\.1\(4\)M10/);
+  assert.match(r1(["en", "dir flash:"]).out, /c2900-universalk9-mz\.SPA\.151-4\.M10\.bin/);
+  assert.match(r1(["en", "show flash:"]).out, /187823552 bytes free/);
+  assert.match(r1(["en", "show ip int br"]).out, /GigabitEthernet0\/1\s+192\.0\.2\.2/);
+  assert.match(r1(["en", "show ip ssh"]).out, /SSH Disabled/);
+});
+
+test("changes hit the running configuration at once and the startup configuration only when saved", () => {
+  const changed = r1(["enable", ...CFG, "hostname EDGE", "end"]).state;
+  assert.match(r1(["show running-config"], changed).out, /hostname EDGE/);
+  assert.match(r1(["show startup-config"], changed).out, /hostname Router/);
+  const saved = r1(["copy running-config startup-config"], changed);
+  assert.match(saved.out, /\[OK\]/);
+  assert.match(r1(["show startup-config"], saved.state).out, /hostname EDGE/);
+  assert.match(r1(["write memory"], changed).state.device!.startup.hostname, /EDGE/);
+});
+
+test("output filters on show commands", () => {
+  const state = r1(["enable"]).state;
+  assert.equal(r1(["show running-config | include hostname"], state).out, "hostname Router\n");
+  assert.match(r1(["show running-config | section line vty"], state).out, /^line vty 0 4\n password/);
+  assert.match(r1(["show running-config | begin interface"], state).out, /^interface GigabitEthernet0\/0/);
+  assert.equal(r1(["show running-config | include nothinglikethis"], state).out, "");
+});
+
+test("SSH needs a hostname and a domain name before keys can be made", () => {
+  const start = r1(["enable", ...CFG]).state;
+  assert.match(r1(["crypto key generate rsa modulus 2048"], start).out, /define a hostname other than Router/);
+  const named = r1(["hostname R1", "crypto key generate rsa modulus 2048"], start);
+  assert.match(named.out, /define a domain-name first/);
+  assert.equal(named.state.device!.running.keys, false);
+  const ok = r1(["ip domain-name lab.example", "crypto key generate rsa modulus 2048"], named.state);
+  assert.match(ok.out, /The name for the keys will be: R1\.lab\.example/);
+  assert.equal(ok.state.device!.running.keys, true);
+  assert.match(r1(["end", "show ip ssh"], ok.state).out, /SSH Enabled - version 1\.99/);
+  assert.match(r1(["ip ssh version 2", "end", "show ip ssh"], ok.state).out, /SSH Enabled - version 2\.0/);
+});
+
+test("the banner and credentials appear in the configuration as hashes, not clear text", () => {
+  const config = r1(["show running-config"], dev()).out;
+  assert.match(config, /hostname R1/);
+  assert.match(config, /banner motd \^CAuthorized access only\^C/);
+  assert.match(config, /enable secret 5 \$1\$/);
+  assert.match(config, /username admin secret 5 \$1\$/);
+  assert.doesNotMatch(config, /Use-A-Strong-Secret/);
+  assert.match(config, /line vty 0 4\n login local\n transport input ssh/);
+  assert.match(r1(["enable", ...CFG, "banner motd ##"]).out, /provide a banner/);
+});
+
+test("backups go to the backup server only", () => {
+  const start = r1(["enable"]).state;
+  const scp = r1([BACKUP], start);
+  assert.match(scp.out, /bytes copied/);
+  assert.equal(scp.state.device!.backups.length, 1);
+  assert.match(r1(["copy running-config scp://backup@203.0.113.5/x.txt"], start).out, /Timed out/);
+  assert.match(r1(["copy running-config tftp://192.0.2.10/r1-confg.txt"], start).out, /bytes copied/);
+  assert.match(r1(["copy startup-config scp://backup@192.0.2.10/r1-startup.txt"], start).out, /bytes copied/);
+  assert.match(r1(["copy running-config usb:x"], start).out, /Invalid input/);
+});
+
+test("a learner completing the project", () => {
+  assert.deepEqual(devDone(dev()), devProject.tasks.map((task) => task.id));
+});
+
+test("the common mistakes do not complete the tasks", () => {
+  // Backing up after the changes, or over TFTP, is not a backup of what was found.
+  const late = r1([...READ, ...CFG, ...BASELINE, BACKUP, "copy running-config startup-config", "show ip ssh"]).state;
+  assert.ok(!devDone(late).includes("backup"));
+  const tftp = r1([...READ, "copy running-config tftp://192.0.2.10/r1-confg.txt", ...CFG, ...BASELINE, "show ip ssh", "copy running-config startup-config"]).state;
+  assert.ok(!devDone(tftp).includes("backup"));
+  // Changes that are never saved are lost: startup does not match.
+  const unsaved = r1([...READ, BACKUP, ...CFG, ...BASELINE, "show ip ssh"]).state;
+  assert.ok(!devDone(unsaved).includes("save"));
+  // Saving too early saves a half-finished configuration.
+  const early = r1([...READ, BACKUP, ...CFG, "hostname R1", "end", "copy running-config startup-config", ...CFG, ...BASELINE.slice(1)]).state;
+  assert.ok(!devDone(early).includes("save"));
+  // Login on the VTY lines without a user, and Telnet left on, is not the SSH baseline.
+  const noUser = r1([...READ, ...CFG, "hostname R1", "ip domain-name lab.example", "crypto key generate rsa modulus 2048", "ip ssh version 2", "line vty 0 4", "login local", "transport input ssh", "end", "show ip ssh"]).state;
+  assert.ok(!devDone(noUser).includes("ssh"));
+  const telnet = r1([...READ, ...CFG, "hostname R1", "ip domain-name lab.example", "crypto key generate rsa modulus 2048", "ip ssh version 2", "username admin secret x1", "line vty 0 4", "login local", "end"]).state;
+  assert.ok(!devDone(telnet).includes("ssh"));
+  // show ip ssh before SSH exists is not proof.
+  assert.ok(!devDone(r1(["enable", "show ip ssh"]).state).includes("verify-ssh"));
+  // Reading the startup configuration after saving it proves nothing about the difference.
+  assert.ok(!devDone(r1(["enable", "show running-config"]).state).includes("read"));
+});
+
+test("the router lab survives a reload", () => {
+  const state = dev();
+  const restored = parseNetwork(serializeNetwork(state));
+  assert.ok(restored);
+  assert.deepEqual(restored, state);
+  assert.equal(restored!.lab, "device");
+  assert.deepEqual(devDone(restored!), devDone(state));
+  assert.equal(parseNetwork(JSON.stringify({ ...state, device: null })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, device: { ...state.device, backups: "x" } })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, history: { sw1: [] } })), null);
+});
+
+test("the router project is registered and its tasks point at real lessons", () => {
+  assert.equal(devProject.lab, "device");
+  assert.equal(devProject.tasks.length, 10);
+  for (const task of devProject.tasks) assert.ok(task.lesson >= 1 && task.lesson <= 5, task.id);
+  assert.equal(new Set(devProject.tasks.map((task) => task.id)).size, devProject.tasks.length);
+  assert.equal(findNetworkProject("network-engineering", "network-device-fundamentals", "take-over-an-undocumented-router"), devProject);
+});
+
+// ---------------------------------------------------------------- module 15: deploy a new access switch
+
+const swProject = networkProjects.find((item) => item.slug === "deploy-a-new-access-switch")!;
+const swDone = (state: MachineState) => swProject.tasks.filter((task) => task.check(state)).map((task) => task.id);
+const sw2 = (lines: string[], start: MachineState = createMachine("switch")) => run("sw2", lines, start);
+const admin = (lines: string[], start: MachineState) => run("admin-pc", lines, start);
+const SCONF = ["enable", "configure terminal"];
+const IDENTITY = ["hostname SW2-FL2-01", "enable secret UseALongUniquePassphrase", "no ip domain-lookup", "banner motd #Authorized access only. Activity is logged.#"];
+const MGMT_CFG = ["interface vlan 1", "ip address 192.168.1.2 255.255.255.0", "no shutdown", "exit", "ip default-gateway 192.168.1.1"];
+const SSH_CFG = ["ip domain-name lab.example", "crypto key generate rsa modulus 2048", "ip ssh version 2", "username netadmin secret AnotherLongPassphrase", "line vty 0 15", "login local", "transport input ssh", "exit"];
+const PORTS_CFG = [
+  "interface range gigabitethernet 0/1 - 20",
+  "switchport mode access",
+  "switchport access vlan 10",
+  "exit",
+  "interface gigabitethernet 0/24",
+  "description uplink to CORE-1",
+  "exit",
+  "interface range gigabitethernet 0/21 - 23",
+  "description unused",
+  "shutdown",
+  "end",
+];
+const RECOVER = ["show logging", "configure terminal", "interface gigabitethernet 0/9", "shutdown", "no shutdown", "end", "show interfaces gigabitethernet 0/5", "clear counters", "show interfaces gigabitethernet 0/5"];
+const SW_ALL = [...SCONF, ...IDENTITY, ...MGMT_CFG, ...SSH_CFG, ...PORTS_CFG, "show version", ...RECOVER, "ping 192.168.1.1", "show interfaces status"];
+const built = () => sw2(SW_ALL).state;
+const finished = () => {
+  const state = built();
+  const tested = admin(["ssh netadmin@192.168.1.2"], state).state;
+  return sw2(["copy running-config startup-config"], tested).state;
+};
+
+test("switch prompts follow the mode and the interface", () => {
+  const fresh = createMachine("switch");
+  assert.equal(prompt(fresh, "sw2"), "Switch>");
+  assert.equal(prompt(sw2(["enable"]).state, "sw2"), "Switch#");
+  assert.equal(prompt(sw2([...SCONF]).state, "sw2"), "Switch(config)#");
+  assert.equal(prompt(sw2([...SCONF, "interface gi0/1"]).state, "sw2"), "Switch(config-if)#");
+  assert.equal(prompt(sw2([...SCONF, "interface range gi0/1 - 4"]).state, "sw2"), "Switch(config-if-range)#");
+  assert.equal(prompt(sw2([...SCONF, "line vty 0 15"]).state, "sw2"), "Switch(config-line)#");
+  assert.equal(prompt(sw2([...SCONF, "hostname SW2-FL2-01", "end"]).state, "sw2"), "SW2-FL2-01#");
+  assert.equal(prompt(createMachine("switch"), "admin-pc"), "PS C:\\Users\\dana>");
+  assert.match(sw2(["show running-config"]).out, /Invalid input detected/, "needs privileged mode");
+  assert.match(sw2(["configure terminal"]).out, /Invalid input detected/);
+  assert.equal(sw2(["enable", "show"]).out, "% Incomplete command.\n");
+  assert.match(sw2(["enable", "sh run | flarp x"]).out, /Invalid input/);
+});
+
+test("nothing is done at the start", () => {
+  assert.deepEqual(swDone(createMachine("switch")), []);
+});
+
+test("the factory switch has no name, secrets, address or SSH, and Gi0/9 is err-disabled", () => {
+  const config = sw2(["enable", "show running-config"]).out;
+  assert.match(config, /hostname Switch\n/);
+  assert.doesNotMatch(config, /enable secret|username|banner/);
+  assert.match(config, /interface Vlan1\n no ip address\n shutdown/);
+  assert.match(config, /line vty 0 4\n login\n!?\s*line vty 5 15|line vty 0 4\n login\nline vty 5 15\n login/);
+  assert.match(sw2(["enable", "show ip ssh"]).out, /SSH Disabled/);
+  const status = sw2(["enable", "show interfaces status"]).out;
+  assert.match(status, /Gi0\/9\s+err-disabled/);
+  assert.match(status, /Gi0\/1\s+connected\s+1\s+a-full\s+a-1000/);
+  assert.match(status, /Gi0\/13\s+notconnect/);
+  assert.match(status, /Gi0\/24\s+connected/);
+  assert.match(sw2(["en", "sh ip int br"]).out, /Vlan1\s+unassigned\s+YES unset\s+administratively down\s+down/);
+  assert.match(sw2(["en", "show version"]).out, /System serial number\s+: FOC2451X0AB/);
+});
+
+test("changes hit the running configuration at once and the startup configuration only when saved", () => {
+  const changed = sw2([...SCONF, "hostname SW2-FL2-01", "end"]).state;
+  assert.match(sw2(["show running-config"], changed).out, /hostname SW2-FL2-01/);
+  assert.match(sw2(["show startup-config"], changed).out, /hostname Switch/);
+  const saved = sw2(["copy running-config startup-config"], changed);
+  assert.match(saved.out, /\[OK\]/);
+  assert.match(sw2(["show startup-config"], saved.state).out, /hostname SW2-FL2-01/);
+  assert.match(sw2(["write memory"], changed).state.sw!.startup.hostname, /SW2-FL2-01/);
+  assert.match(sw2(["end"], sw2([...SCONF]).state).out, /%SYS-5-CONFIG_I/);
+});
+
+test("output filters on show commands", () => {
+  const state = sw2(["enable"]).state;
+  assert.equal(sw2(["show running-config | include hostname"], state).out, "hostname Switch\n");
+  assert.match(sw2(["show running-config | section line vty"], state).out, /^line vty 0 4\n login/);
+  assert.match(sw2(["show running-config | begin interface"], state).out, /^interface GigabitEthernet0\/1\n/);
+  assert.equal(sw2(["show running-config | include nothinglikethis"], state).out, "");
+});
+
+test("a management address needs the SVI brought up before anything answers", () => {
+  const addressed = sw2([...SCONF, ...IDENTITY, "interface vlan 1", "ip address 192.168.1.2 255.255.255.0", "end"]).state;
+  assert.match(sw2(["show ip interface brief"], addressed).out, /Vlan1\s+192\.168\.1\.2\s+YES manual\s+administratively down\s+down/);
+  assert.match(sw2(["ping 192.168.1.1"], addressed).out, /Success rate is 0 percent/);
+  assert.match(admin(["ping 192.168.1.2"], addressed).out, /Request timed out/);
+  const noShut = sw2([...SCONF, "interface vlan 1", "no shutdown"], addressed);
+  assert.match(noShut.out, /%LINEPROTO-5-UPDOWN: Line protocol on Interface Vlan1, changed state to up/);
+  const up = sw2(["end"], noShut.state);
+  assert.match(sw2(["show ip interface brief"], up.state).out, /Vlan1\s+192\.168\.1\.2\s+YES manual\s+up\s+up/);
+  // First ping loses a packet to ARP, the next ones do not.
+  const first = sw2(["ping 192.168.1.1"], up.state);
+  assert.match(first.out, /\.!!!!\nSuccess rate is 80 percent/);
+  assert.match(sw2(["ping 192.168.1.1"], first.state).out, /!!!!!\nSuccess rate is 100 percent/);
+  // A server in another subnet answers only when the switch has a default gateway.
+  assert.match(sw2(["ping 10.20.10.10"], up.state).out, /Success rate is 0 percent/);
+  const routed = sw2([...SCONF, "ip default-gateway 192.168.1.1", "end", "ping 10.20.10.10"], up.state);
+  assert.match(routed.out, /Success rate is 80 percent/);
+  assert.match(sw2(["ping 192.168.1.1 extra"], up.state).out, /Invalid input/);
+  assert.match(sw2(["ping 10.99.99.99"], up.state).out, /0 percent/);
+});
+
+test("SSH needs a hostname, a domain name and keys, and a 512-bit key cannot do version 2", () => {
+  const start = sw2(SCONF).state;
+  assert.match(sw2(["crypto key generate rsa modulus 2048"], start).out, /define a hostname other than Switch/);
+  const named = sw2(["hostname SW2-FL2-01", "crypto key generate rsa modulus 2048"], start);
+  assert.match(named.out, /define a domain-name first/);
+  assert.equal(named.state.sw!.running.keyBits, 0);
+  const ok = sw2(["ip domain-name lab.example", "crypto key generate rsa modulus 2048"], named.state);
+  assert.match(ok.out, /The name for the keys will be: SW2-FL2-01\.lab\.example/);
+  assert.match(ok.out, /%SSH-5-ENABLED: SSH 1\.99 has been enabled/);
+  assert.equal(ok.state.sw!.running.keyBits, 2048);
+  assert.match(sw2(["end", "show ip ssh"], ok.state).out, /SSH Enabled - version 1\.99/);
+  assert.match(sw2(["ip ssh version 2", "end", "show ip ssh"], ok.state).out, /SSH Enabled - version 2\.0/);
+  const weak = sw2(["ip domain-name lab.example", "hostname SW2-FL2-01", "crypto key generate rsa", "ip ssh version 2"], start);
+  assert.equal(weak.state.sw!.running.keyBits, 512);
+  assert.match(weak.out, /at least 768 bits/);
+  assert.equal(weak.state.sw!.running.sshV2, false);
+  assert.match(sw2(["crypto key generate rsa modulus 100"], ok.state).out, /Invalid modulus size/);
+  assert.equal(sw2(["crypto key zeroize rsa"], ok.state).state.sw!.running.keyBits, 0);
+});
+
+test("SSH from ADMIN-PC follows the switch configuration", () => {
+  const base = sw2([...SCONF, ...IDENTITY, ...MGMT_CFG, "end"]).state;
+  // Nothing configured for SSH yet: refused, and Telnet works but has no password.
+  assert.match(admin(["ssh netadmin@192.168.1.2"], base).out, /Connection refused/);
+  assert.match(admin(["telnet 192.168.1.2"], base).out, /Password required, but none set/);
+  const keyed = sw2([...SCONF, "ip domain-name lab.example", "crypto key generate rsa modulus 2048", "ip ssh version 2", "end"], base).state;
+  assert.match(admin(["ssh netadmin@192.168.1.2"], keyed).out, /Password required, but none set/);
+  // Local login but no such user.
+  const local = sw2([...SCONF, "username netadmin secret AnotherLongPassphrase", "line vty 0 15", "login local", "transport input ssh", "end"], keyed).state;
+  assert.match(admin(["ssh nobody@192.168.1.2"], local).out, /Permission denied/);
+  const good = admin(["ssh netadmin@192.168.1.2"], local);
+  assert.match(good.out, /Authorized access only/);
+  assert.match(good.out, /SW2-FL2-01>/);
+  assert.ok(good.state.sw!.checks.includes("ssh:ok"));
+  // transport input ssh blocks Telnet; the default allows it.
+  assert.match(admin(["telnet 192.168.1.2"], local).out, /Connect failed/);
+  assert.match(admin(["telnet 192.168.1.2"], sw2([...SCONF, "line vty 0 15", "transport input all", "end"], local).state).out, /clear text/);
+  // Telnet-only lines refuse SSH.
+  const telnetOnly = sw2([...SCONF, "line vty 0 15", "transport input telnet", "end"], local).state;
+  assert.match(admin(["ssh netadmin@192.168.1.2"], telnetOnly).out, /Connection refused/);
+  // A shut-down SVI is unreachable.
+  const down = sw2([...SCONF, "interface vlan 1", "shutdown", "end"], local).state;
+  assert.match(admin(["ssh netadmin@192.168.1.2"], down).out, /timed out/);
+  assert.match(admin(["ssh 192.168.1.9"], local).out, /timed out/);
+  assert.match(admin(["ssh"], local).out, /usage/);
+  assert.match(admin(["ipconfig"], local).out, /192\.168\.1\.50/);
+  assert.match(admin(["ping 192.168.1.2"], local).out, /Reply from 192\.168\.1\.2/);
+  assert.match(admin(["ping 192.168.1.2"], down).out, /Request timed out/);
+  assert.match(admin(["nope"], local).out, /not recognized/);
+  assert.equal(admin(["hostname"], local).out, "ADMIN-PC\n");
+});
+
+test("interface range, descriptions and access VLANs", () => {
+  const after = sw2([...SCONF, ...PORTS_CFG]);
+  const status = sw2(["show interfaces status"], after.state).out;
+  assert.match(status, /Gi0\/1\s+connected\s+10\s+a-full/);
+  assert.match(status, /Gi0\/20\s+notconnect\s+10/);
+  assert.match(status, /Gi0\/24\s+uplink to CORE-1\s+connected\s+1\s/);
+  assert.match(status, /Gi0\/21\s+unused\s+disabled/);
+  assert.match(sw2(["show running-config interface gi0/1"], after.state).out, /interface GigabitEthernet0\/1\n switchport access vlan 10\n switchport mode access/);
+  assert.match(sw2(["show running-config | section interface GigabitEthernet0/22"], after.state).out, / description unused\n shutdown/);
+  // The first assignment creates the VLAN, the second does not.
+  assert.match(sw2([...SCONF, "interface range gigabitethernet 0/1 - 2", "switchport access vlan 10"]).out, /Creating vlan 10/);
+  assert.equal(sw2([...SCONF, "interface gi0/1", "switchport access vlan 10", "interface gi0/2", "switchport access vlan 10"]).out, "");
+  // Wrong ranges are refused, other spellings work.
+  assert.match(sw2([...SCONF, "interface range gigabitethernet 0/1 - 40"]).out, /rejected/);
+  assert.match(sw2([...SCONF, "interface range fastethernet 0/1 - 4"]).out, /Invalid input/);
+  assert.match(sw2([...SCONF, "interface gigabitethernet 0/60"]).out, /Invalid input/);
+  assert.equal(prompt(sw2([...SCONF, "interface range gi0/1 - 4 , gi0/10"]).state, "sw2"), "Switch(config-if-range)#");
+  assert.equal(sw2([...SCONF, "interface range gi0/1 - 4 , gi0/10"]).state.switchSession.iface, "range:GigabitEthernet0/1,GigabitEthernet0/2,GigabitEthernet0/3,GigabitEthernet0/4,GigabitEthernet0/10");
+  // Port commands do not work on an SVI or a VTY line, and the reverse.
+  assert.match(sw2([...SCONF, "interface vlan 1", "switchport mode access"]).out, /Invalid input/);
+  assert.match(sw2([...SCONF, "interface gi0/1", "ip address 10.0.0.1 255.255.255.0"]).out, /Invalid input/);
+  assert.match(sw2([...SCONF, "line vty 0 15", "switchport mode access"]).out, /Invalid input/);
+  assert.match(sw2([...SCONF, "interface gi0/1", "login local"]).out, /Invalid input/);
+  assert.match(sw2([...SCONF, "line vty 0 20"]).out, /Invalid input/);
+  assert.match(sw2([...SCONF, "interface gi0/1", "ip address 10.0.0.1 255.0.255.0"]).out, /Invalid input/);
+  // Hard-coded speed and duplex show up, auto-negotiation shows an a- prefix.
+  const forced = sw2([...SCONF, "interface gi0/2", "speed 100", "duplex full", "end", "show interfaces status"]).out;
+  assert.match(forced, /Gi0\/2\s+connected\s+1\s+full\s+100/);
+  assert.match(sw2([...SCONF, "interface gi0/2", "no description", "end", "show running-config interface gi0/2"]).out, /interface GigabitEthernet0\/2\n!/);
+});
+
+test("an err-disabled port needs shutdown then no shutdown, and the log says why", () => {
+  const log = sw2(["enable", "show logging"]).out;
+  assert.match(log, /%PM-4-ERR_DISABLE: link-flap error detected on Gi0\/9/);
+  assert.match(sw2(["en", "show interfaces gi0/9"]).out, /down, line protocol is down \(err-disabled\)/);
+  // no shutdown alone does nothing.
+  const blindNo = sw2([...SCONF, "interface gi0/9", "no shutdown", "end", "show interfaces status"]);
+  assert.match(blindNo.out, /Gi0\/9\s+err-disabled/);
+  // shutdown, no shutdown without reading the log works but is not an informed fix.
+  const blind = sw2([...SCONF, "interface gi0/9", "shutdown", "no shutdown", "end"]);
+  assert.match(sw2(["show interfaces status"], blind.state).out, /Gi0\/9\s+connected/);
+  assert.ok(!swDone(blind.state).includes("recover"));
+  assert.ok(blind.state.sw!.checks.includes("recovered:blind"));
+  const informed = sw2(["show logging", ...SCONF, "interface gi0/9", "shutdown", "no shutdown", "end", "show logging"]);
+  assert.ok(swDone(informed.state).includes("recover"));
+  assert.match(informed.out, /%LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0\/9, changed state to up/);
+  // Leaving it shut down is not a recovery.
+  const left = sw2(["show logging", ...SCONF, "interface gi0/9", "shutdown", "end"]);
+  assert.ok(!swDone(left.state).includes("recover"));
+  assert.match(sw2(["show interfaces status"], left.state).out, /Gi0\/9\s+disabled/);
+});
+
+test("error counters: read, clear, then look again", () => {
+  const first = sw2(["en", "show interfaces gigabitethernet0/5"]);
+  assert.match(first.out, /12 runts, 0 giants/);
+  assert.match(first.out, /226 input errors, 214 CRC/);
+  assert.match(sw2(["en", "show interfaces counters errors"]).out, /Gi0\/5\s+0\s+214\s+0\s+214\s+12\s+0/);
+  const cleared = sw2(["clear counters"], first.state);
+  assert.match(cleared.out, /%CLEAR-5-COUNTERS: Clear counter on all interfaces by console/);
+  assert.ok(!swDone(cleared.state).includes("counters"), "clearing alone does not prove the errors stopped");
+  const again = sw2(["show interfaces gigabitethernet 0/5"], cleared.state);
+  assert.match(again.out, /0 runts, 0 giants/);
+  assert.match(again.out, /0 input errors, 0 CRC/);
+  assert.ok(swDone(again.state).includes("counters"));
+  // Clearing without reading first, or reading the wrong port, does not count.
+  const skip = sw2(["en", "clear counters", "show interfaces gi0/5"]);
+  assert.ok(!swDone(skip.state).includes("counters"));
+  const other = sw2(["en", "show interfaces gi0/5", "clear counters gi0/1", "show interfaces gi0/1"]);
+  assert.ok(!swDone(other.state).includes("counters"));
+  assert.match(sw2(["en", "clear counters gigabitethernet0/5"]).out, /this interface \[GigabitEthernet0\/5\]/);
+});
+
+test("a learner completing the project", () => {
+  assert.deepEqual(swDone(finished()), swProject.tasks.map((task) => task.id));
+});
+
+test("the common mistakes do not complete the tasks", () => {
+  const SSH_BASE = ["hostname SW2-FL2-01", "ip domain-name lab.example", "crypto key generate rsa modulus 2048", "ip ssh version 2", "username netadmin secret x1"];
+  // enable password is not an enable secret; leaving domain lookup on is not the baseline.
+  assert.ok(!swDone(sw2([...SCONF, "hostname SW2-FL2-01", "enable password weak", "no ip domain-lookup", "banner motd #hi#", "end"]).state).includes("identity"));
+  assert.ok(!swDone(sw2([...SCONF, "hostname SW2-FL2-01", "enable secret x", "banner motd #hi#", "end"]).state).includes("identity"));
+  assert.ok(!swDone(sw2([...SCONF, "hostname SW2", "enable secret x", "no ip domain-lookup", "banner motd #hi#", "end"]).state).includes("identity"));
+  assert.ok(swDone(sw2([...SCONF, ...IDENTITY, "end"]).state).includes("identity"));
+  // Forgetting no shutdown on the SVI, or the wrong mask or gateway.
+  assert.ok(!swDone(sw2([...SCONF, "interface vlan 1", "ip address 192.168.1.2 255.255.255.0", "exit", "ip default-gateway 192.168.1.1"]).state).includes("mgmt"));
+  assert.ok(!swDone(sw2([...SCONF, "interface vlan 1", "ip address 192.168.1.2 255.255.0.0", "no shutdown", "exit", "ip default-gateway 192.168.1.1"]).state).includes("mgmt"));
+  assert.ok(!swDone(sw2([...SCONF, "interface vlan 1", "ip address 192.168.1.2 255.255.255.0", "no shutdown", "exit"]).state).includes("mgmt"));
+  assert.ok(swDone(sw2([...SCONF, ...MGMT_CFG]).state).includes("mgmt"));
+  // SSH: a short key, no version 2, no user, VTY lines left on Telnet or only 0 to 4.
+  assert.ok(!swDone(sw2([...SCONF, ...SSH_BASE.map((line) => line.replace("2048", "1024")), "line vty 0 15", "login local", "transport input ssh"]).state).includes("ssh"));
+  assert.ok(!swDone(sw2([...SCONF, ...SSH_BASE.filter((line) => !line.includes("version 2")), "line vty 0 15", "login local", "transport input ssh"]).state).includes("ssh"));
+  assert.ok(!swDone(sw2([...SCONF, ...SSH_BASE.filter((line) => !line.startsWith("username")), "line vty 0 15", "login local", "transport input ssh"]).state).includes("ssh"));
+  assert.ok(!swDone(sw2([...SCONF, ...SSH_BASE, "line vty 0 15", "login local"]).state).includes("ssh"), "default transport input allows Telnet");
+  assert.ok(!swDone(sw2([...SCONF, ...SSH_BASE, "line vty 0 4", "login local", "transport input ssh"]).state).includes("ssh"), "lines 5 to 15 left alone");
+  assert.ok(!swDone(sw2([...SCONF, ...SSH_BASE, "username other password plain", "line vty 0 15", "transport input ssh"]).state).includes("ssh"), "login local is missing");
+  assert.ok(swDone(sw2([...SCONF, ...SSH_BASE, "line vty 0 15", "login local", "transport input ssh"]).state).includes("ssh"));
+  assert.ok(swDone(sw2([...SCONF, ...SSH_BASE, "line vty 0 4", "login local", "transport input ssh", "line vty 5 15", "login local", "transport input ssh"]).state).includes("ssh"));
+  // Ports: wrong range, forgotten VLAN, unused ports left up, uplink described as something else.
+  const range = (spec: string, extra: string[]) => sw2([...SCONF, `interface range ${spec}`, ...extra, "end"]).state;
+  assert.ok(!swDone(range("gigabitethernet 0/1 - 19", ["switchport mode access", "switchport access vlan 10"])).includes("access-ports"));
+  assert.ok(!swDone(range("gigabitethernet 0/1 - 20", ["switchport mode access"])).includes("access-ports"));
+  assert.ok(!swDone(range("gigabitethernet 0/1 - 20", ["switchport access vlan 10"])).includes("access-ports"), "mode left on dynamic");
+  assert.ok(!swDone(range("gigabitethernet 0/1 - 20", ["switchport mode access", "switchport access vlan 10", "shutdown"])).includes("access-ports"));
+  assert.ok(swDone(range("gigabitethernet 0/1 - 20", ["switchport mode access", "switchport access vlan 10"])).includes("access-ports"));
+  assert.ok(!swDone(sw2([...SCONF, ...PORTS_CFG.slice(0, 7), "end"]).state).includes("descriptions"));
+  assert.ok(!swDone(sw2([...SCONF, "interface gi0/24", "description to the core", "exit", "interface range gi0/21 - 23", "description unused", "shutdown", "end"]).state).includes("descriptions"));
+  assert.ok(!swDone(sw2([...SCONF, "interface gi0/24", "description uplink to CORE-1", "exit", "interface range gi0/21 - 23", "shutdown", "end"]).state).includes("descriptions"), "unused ports need a description");
+  assert.ok(!swDone(sw2([...SCONF, "interface gi0/24", "description uplink to CORE-1", "exit", "interface range gi0/21 - 23", "description unused", "end"]).state).includes("descriptions"), "unused ports must be shut down");
+  assert.ok(swDone(sw2([...SCONF, ...PORTS_CFG]).state).includes("descriptions"));
+  // Evidence tasks need the work behind them.
+  assert.ok(!swDone(sw2(["en", "ping 192.168.1.1"]).state).includes("ping"));
+  assert.ok(!swDone(sw2(["en", "show interfaces status"]).state).includes("status"), "ports are not configured yet");
+  assert.ok(swDone(sw2(["show interfaces status"], sw2([...SCONF, ...PORTS_CFG]).state).state).includes("status"));
+  assert.ok(!swDone(admin(["ssh netadmin@192.168.1.2"], sw2([...SCONF, ...IDENTITY, ...MGMT_CFG, "end"]).state).state).includes("ssh-test"));
+  // Saving before the work is finished saves a half-finished configuration.
+  const early = sw2([...SCONF, ...IDENTITY, "end", "copy running-config startup-config", ...SCONF, ...MGMT_CFG, ...SSH_CFG, ...PORTS_CFG]).state;
+  assert.ok(!swDone(early).includes("save"));
+  const unsaved = built();
+  assert.ok(!swDone(unsaved).includes("save"));
+  assert.ok(swChecks.differs(unsaved));
+  const half = sw2(["copy running-config startup-config"], sw2([...SCONF, ...IDENTITY, "end"]).state).state;
+  assert.ok(!swDone(half).includes("save"), "saving a half-finished configuration is not done");
+  // A change after saving leaves the saved copy behind.
+  const after = sw2([...SCONF, "hostname OTHER", "end"], finished()).state;
+  assert.ok(!swDone(after).includes("save"));
+});
+
+test("the switch lab survives a reload", () => {
+  const state = finished();
+  const restored = parseNetwork(serializeNetwork(state));
+  assert.ok(restored);
+  assert.deepEqual(restored, state);
+  assert.equal(restored!.lab, "switch");
+  assert.deepEqual(swDone(restored!), swDone(state));
+  assert.equal(parseNetwork(JSON.stringify({ ...state, sw: null })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, sw: { ...state.sw, vlans: "x" } })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, sw: { ...state.sw, running: { ...state.sw!.running, vty: [] } } })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, history: { sw2: [] } })), null);
+  // A half-done lab restores too, still in the middle of the configuration.
+  const middle = sw2([...SCONF, "interface range gi0/1 - 3", "switchport mode access"]).state;
+  const back = parseNetwork(serializeNetwork(middle))!;
+  assert.equal(back.switchSession.iface, middle.switchSession.iface);
+  assert.equal(prompt(back, "sw2"), "Switch(config-if-range)#");
+});
+
+test("clock set and show clock", () => {
+  assert.match(sw2(["en", "show clock"]).out, /^\*16:5\d:\d\d\.000 UTC Thu Dec 17 2026\n$/);
+  const set = sw2(["en", "clock set 14:30:00 15 December 2026", "show clock"]);
+  assert.match(set.out, /^14:30:\d\d\.000 UTC Tue Dec 15 2026\n$/);
+  assert.match(sw2(["en", "clock set 14:30:00 15 Flarp 2026"]).out, /Invalid input/);
+  assert.match(sw2(["en", "show clock"]).out, /Dec 17 2026/);
+  assert.match(sw2(["show logging"], sw2(["en", "show logging"]).state).out, /Log Buffer/);
+});
+
+test("the switch project is registered and its tasks point at real lessons", () => {
+  assert.equal(swProject.lab, "switch");
+  assert.equal(swProject.tasks.length, 12);
+  for (const task of swProject.tasks) assert.ok(task.lesson >= 1 && task.lesson <= 5, task.id);
+  assert.equal(new Set(swProject.tasks.map((task) => task.id)).size, swProject.tasks.length);
+  assert.equal(findNetworkProject("network-engineering", "switch-configuration", "deploy-a-new-access-switch"), swProject);
+  assert.equal(findNetworkProject("network-engineering", "vlans", "deploy-a-new-access-switch"), null);
 });
 
 console.log(`Network simulator: ${passed} tests passed.`);

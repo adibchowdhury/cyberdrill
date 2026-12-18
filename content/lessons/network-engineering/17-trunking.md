@@ -17,7 +17,7 @@ A single cable between two switches carries frames from many VLANs. The receivin
 
 ### In practice
 - A frame from a Finance PC in VLAN 10 arrives on an access port untagged. When switch A sends it over the trunk to switch B, it adds a tag with VLAN ID 10. Switch B reads the tag, forwards the frame only to VLAN 10 ports, and removes the tag before delivering it to the destination PC.
-- A packet capture on a trunk (Module 55) shows the tag as `802.1Q Virtual LAN, ID: 10`. If you capture on a PC's own access port, you will not see the tag.
+- A packet capture on a trunk (Module 66) shows the tag as `802.1Q Virtual LAN, ID: 10`. If you capture on a PC's own access port, you will not see the tag.
 
 ```
 Ethernet II, Src: aa:bb:cc:00:00:01, Dst: aa:bb:cc:00:00:02
@@ -157,7 +157,7 @@ By default a trunk carries every VLAN. That is more than most links need, and it
   - `switchport trunk allowed vlan add 30` adds VLAN 30 to the existing list.
   - `switchport trunk allowed vlan remove 20` removes VLAN 20.
 - The native VLAN must also be in the allowed list if you want untagged traffic to cross.
-- A common outage: an engineer types `allowed vlan 30` instead of `allowed vlan add 30`, and every other VLAN stops crossing the trunk, including the management VLAN. Test changes at a console or with a rollback plan (Module 59).
+- A common outage: an engineer types `allowed vlan 30` instead of `allowed vlan add 30`, and every other VLAN stops crossing the trunk, including the management VLAN. Test changes at a console or with a rollback plan (Module 71).
 - To list the VLANs that are actually working, read the "allowed and active" and "forwarding and not pruned" sections of `show interfaces trunk`.
 - **VTP** (VLAN Trunking Protocol) can copy VLAN definitions between Cisco switches and also has a pruning feature. A wrong VTP setup can overwrite a VLAN database on all switches, so many networks set VTP to `transparent` or `off`. Check your platform before you use it.
 
@@ -208,7 +208,7 @@ Cisco switches can decide on their own to form a trunk. That convenience is a ri
   - `switchport mode trunk`: always a trunk. It still sends DTP frames unless you turn them off.
   - `switchport mode dynamic desirable`: actively asks the other end to form a trunk.
   - `switchport mode dynamic auto`: becomes a trunk only if the other end asks. Two `auto` ports together stay as access ports, which is a common reason a trunk "does not come up".
-- The risk is that anyone who connects a device that speaks DTP to a port left in a dynamic mode can turn it into a trunk and receive traffic from many VLANs. This is sometimes called **VLAN hopping** by switch spoofing. Module 21 and Module 44 cover related attacks.
+- The risk is that anyone who connects a device that speaks DTP to a port left in a dynamic mode can turn it into a trunk and receive traffic from many VLANs. This is sometimes called **VLAN hopping** by switch spoofing. Module 21 and Module 50 cover related attacks.
 - The standard fix is to set every port to a fixed mode: `switchport mode access` for user ports and `switchport mode trunk` for real trunks, with `switchport nonegotiate` on the trunks to stop DTP frames. Other vendors do not use DTP at all: ports are configured explicitly.
 - `switchport nonegotiate` is only allowed on ports that are fixed as `access` or `trunk`, not in a dynamic mode.
 - A neighbour that does not support DTP (a firewall, a server, a non-Cisco switch) needs the trunk configured explicitly on both sides. Do not rely on negotiation.

@@ -236,3 +236,54 @@ aws resourcegroupstaggingapi get-resources --tag-filters Key=owner
 - **AWS Config**: an AWS service that checks resources against rules.
 - **Azure Policy**: a service that audits or enforces rules, such as required tags.
 - **Orphaned resource**: a resource with no known owner or purpose.
+
+## Lesson 6: Enforcing tags with Policy
+
+Asking people to add tags does not work for long. A policy engine checks every create and update request, so the rule applies to everyone, including scripts and pipelines.
+
+### Key ideas
+- **Azure Policy** evaluates resources against rules and applies an **effect**. For tags, the useful effects are `Audit` (report non-compliant resources), `Deny` (block the request), `Modify` (add or change tags automatically) and `Append`.
+- Azure ships built-in definitions for common tag rules, such as requiring a tag on resources, requiring a tag on resource groups, and inheriting a tag from the resource group if the resource does not have it.
+- **Inheriting** matters because resource group tags are not copied to the resources inside them by default. A `Modify` policy can copy the tag down.
+- A `Modify` policy needs a **managed identity** with enough rights to change the tags, and existing resources are fixed through a **remediation task**. New policy assignments do not change what already exists on their own.
+- Start with `Audit` to see how many resources would fail. Switching straight to `Deny` can break deployments and pipelines that nobody told about the new rule.
+- Assign a policy at the scope that fits: a management group for the whole company, or a subscription or resource group for a smaller area. Policy assigned at a scope applies to everything below it.
+- In AWS, **tag policies** in AWS Organizations standardize tag keys and allowed values across accounts. To block creation without a tag, combine **service control policies** or IAM policy conditions such as `aws:RequestTag` with the AWS Config `required-tags` rule for reporting. Tag policies alone report on and can enforce the format of tags that exist, they do not make a tag mandatory.
+
+### In practice
+- A company wants every resource to have an `owner` tag. The administrator assigns an audit policy to the subscription, reads the compliance results, fixes the largest gaps, then changes the assignment to deny new untagged resources.
+- Find the built-in definition by name and assign it to a subscription, then check results:
+
+```bash
+POLICY=$(az policy definition list \
+  --query "[?displayName=='Require a tag on resources'].name | [0]" --output tsv)
+
+az policy assignment create \
+  --name require-owner-tag \
+  --display-name "Require owner tag" \
+  --policy "$POLICY" \
+  --params '{ "tagName": { "value": "owner" } }' \
+  --scope "/subscriptions/<subscription-id>"
+
+az policy state summarize --resource "/subscriptions/<subscription-id>"
+```
+
+- When a deployment is denied, the error names the policy that blocked it. Read the message, add the tag, and redeploy.
+- In AWS, list the Config rules that report on tags:
+
+```bash
+aws configservice describe-config-rules --query "ConfigRules[?Source.SourceIdentifier=='REQUIRED_TAGS'].ConfigRuleName"
+```
+
+### Common mistakes
+- Turning on `Deny` for tags with no warning, then breaking a pipeline at the worst moment.
+- Assuming a policy assignment fixes existing resources. It reports them, and remediation is a separate step.
+- Requiring tags but not allowing for resource types that do not support tags, which makes deployments fail or reports look wrong.
+- Assigning a policy to a single resource group and believing the whole subscription is covered.
+
+### Key terms
+- **Azure Policy**: the Azure service that evaluates resources against rules and enforces them.
+- **Effect**: what a policy does when a resource matches, such as audit, deny or modify.
+- **Remediation task**: a job that applies a Modify policy to resources that already exist.
+- **Tag policy**: an AWS Organizations policy that standardizes tag keys and values.
+- **Service control policy (SCP)**: an AWS Organizations guardrail that limits what accounts can do.

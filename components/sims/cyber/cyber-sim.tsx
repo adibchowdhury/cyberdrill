@@ -6,15 +6,17 @@ import { Check, Circle, Flag, RotateCcw } from "lucide-react";
 import { lessonHref } from "@/lib/path/data";
 import { applyAction } from "@/lib/sims/cyber/engine";
 import { createBrowserStore } from "@/lib/sims/cyber/persistence";
-import { findAccessProject, findAttackMapProject, findBriefingProject, findCyberProject, findDownloadProject, findHardenProject, findImageProject, findLinuxHardenProject, findFirewallProject } from "@/lib/sims/cyber/projects";
+import { findAccessProject, findAttackMapProject, findBriefingProject, findCyberProject, findDownloadProject, findFirewallProject, findHardenProject, findImageProject, findLinuxHardenProject, findLoggingProject, findPhishProject } from "@/lib/sims/cyber/projects";
 import { AccessWorkbench } from "./access-sim";
 import { BriefingWorkbench } from "./briefing-sim";
 import { AttackMapWorkbench } from "./attack-map-sim";
 import { ImageWorkbench } from "./image-sim";
+import { LoggingWorkbench } from "./logging-sim";
 import { DownloadWorkbench } from "./download-sim";
 import { HardenWorkbench } from "./harden-sim";
 import { LinuxHardenWorkbench } from "./linuxharden-sim";
 import { FirewallWorkbench } from "./firewall-review-sim";
+import { PhishWorkbench } from "./phish-sim";
 import type { CyberAction, CyberProject, CyberState, ToolId } from "@/lib/sims/cyber/types";
 import type { SimulatorProps } from "@/lib/sims/registry";
 
@@ -34,6 +36,8 @@ const button = "rounded border border-line bg-surface px-3 py-1.5 text-sm text-f
 const primary = "rounded bg-primary px-3 py-1.5 text-sm font-medium text-on-accent outline-none hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50";
 
 export function CyberSimulator({ path, phase, module, project, title, eyebrow, backHref }: SimulatorProps) {
+  const phish = findPhishProject(path, phase, module, project);
+  if (phish) return <PhishWorkbench definition={phish} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const download = findDownloadProject(path, phase, module, project);
   if (download) return <DownloadWorkbench definition={download} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const access = findAccessProject(path, phase, module, project);
@@ -50,6 +54,8 @@ export function CyberSimulator({ path, phase, module, project, title, eyebrow, b
   if (linuxHarden) return <LinuxHardenWorkbench definition={linuxHarden} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const firewall = findFirewallProject(path, phase, module, project);
   if (firewall) return <FirewallWorkbench definition={firewall} title={title} eyebrow={eyebrow} backHref={backHref} />;
+  const logging = findLoggingProject(path, phase, module, project);
+  if (logging) return <LoggingWorkbench definition={logging} title={title} eyebrow={eyebrow} backHref={backHref} />;
   const definition = findCyberProject(path, phase, module, project);
   if (!definition) return null;
   return <Workbench definition={definition} title={title} eyebrow={eyebrow} backHref={backHref} />;
