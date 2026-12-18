@@ -14,3 +14,8 @@ health: green - main (b00d53b) CI "Lint, test and build" green and Vercel status
 - Daily security (already done at 00:56 today): re-checked npm audit 0 and Dependabot open alerts 0.
 - Every {{visual:id}} in lessons exists in the registry.
 - No [site-health] pull request open; no open requests for me; nothing to fix.
+
+## Run at 2026-12-18T02:55:43Z
+health: green - content sprint run; no audits or live-site checks (sprint replaces them); last full check at 01:55 was green.
+- Sprint items done: N-M08 (#642), N-M19 (#643), N-M22 (#644), each lesson 6; lint, test:diagrams and build pass.
+- Unsure: vendor defaults (ECMP max paths, PVST+/MST interop) noted as platform-dependent in the PRs.
