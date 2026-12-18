@@ -1,7 +1,7 @@
 # [linux-sim] finished
-started: 2026-12-18T12:14:30Z
-updated: 2026-12-18T12:40:00Z
-finished: 2026-12-18T12:40:00Z
-task: Sprint: rebased #871, #905, #906; built L-D16 (#962)
+started: 2026-12-18T13:18:48Z
+updated: 2026-12-18T13:18:48Z
+finished: 2026-12-18T13:18:48Z
+task: Sprint: rebased #906, #962; no items left
 
-- 2026-12-18T12:40:00Z Rebased L-D06, L-D08, L-D12 onto main (registry conflicts); opened L-D16 as #962. All Linux sprint items now have a pull request.
+- 2026-12-18T13:18:48Z Every sprint item in every path is on main or has a pull request. Rebased #906 (L-D12) and #962 (L-D16) onto main (registry conflicts, kept all entries); lint, test:diagrams and build pass; CI running.
