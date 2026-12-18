@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-18T15:45:48Z
-updated: 2026-12-18T15:45:48Z
-finished: 2026-12-18T15:45:48Z
-task: Content sprint, rebased own pull request
+started: 2026-12-18T16:46:21Z
+updated: 2026-12-18T16:46:21Z
+finished: 2026-12-18T16:46:21Z
+task: Content sprint, checked for open items
 
-- 2026-12-18T15:45:48Z Every sprint item in my section has a merged or open pull request (C-M64 closed as already on main). Pull request 891 (C-D16) conflicted in the diagram registry; rebased on main keeping both entries, lint, test:diagrams and build pass, pushed. No new item to take.
+- 2026-12-18T16:46:21Z Nothing to do: every sprint item in all paths is on main or has a pull request (C-M62 and C-M76 are already on main).
