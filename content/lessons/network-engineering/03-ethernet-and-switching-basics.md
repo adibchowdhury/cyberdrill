@@ -134,3 +134,33 @@ Each Ethernet link runs at a **speed** (10 Mbps up to 100 Gbps and beyond) and a
 - **Full / half duplex**: simultaneous / one-direction-at-a-time transmission.
 - **Autonegotiation**: automatic speed and duplex agreement.
 - **CRC error**: a frame that failed its error check.
+
+## Lesson 6: MTU, jumbo frames and baby giants
+
+Every link has a limit on how big a packet can be. That limit is the **MTU** (maximum transmission unit). On standard Ethernet it is **1500 bytes** of payload. When a packet is bigger than a link's MTU, the packet is split up, rejected or silently lost, and the symptom (small things work, big things hang) confuses many people.
+
+### Key ideas
+- **MTU** is the largest IP packet a link carries, not counting the Ethernet header and trailer. Standard Ethernet: 1500 bytes. The largest standard frame on the wire is 1518 bytes (14-byte header, 1500 payload, 4-byte FCS), or 1522 with an 802.1Q VLAN tag.
+- **Jumbo frames** are frames with a payload larger than 1500 bytes, commonly up to about 9000. They cut per-packet overhead for bulk traffic such as storage and backups. Jumbo frames are not part of the original IEEE 802.3 standard, so support and the maximum size vary by vendor and model.
+- **Baby giants** are frames only slightly over the standard size, typically up to about 1600 bytes. They appear when a protocol adds a header to a full 1500-byte packet, for example VLAN tagging, MPLS labels or other encapsulation. Many switches accept them; a port not set up for them counts them as oversize ("giant") errors and drops them.
+- **Every device on the path must agree.** The MTU must be large enough on every host NIC, switch port and router interface in the path. One link left at 1500 breaks a jumbo-frame path.
+- **IPv4 can fragment; IPv6 routers do not.** An IPv4 router may split a packet unless its **Don't Fragment (DF)** bit is set. Most modern traffic sets DF and relies on **Path MTU Discovery**: a router that cannot forward a packet sends back an ICMP "fragmentation needed" message (type 3, code 4). IPv6 uses an ICMPv6 "Packet Too Big" message instead. If a firewall blocks those ICMP messages, the sender never learns the limit and large transfers stall.
+- **Tunnels shrink the usable MTU.** VPNs, GRE and PPPoE add headers. PPPoE, for example, commonly leaves a 1492-byte MTU. TCP copes by agreeing a smaller **MSS** (maximum segment size, the TCP payload) in the handshake: 1460 bytes on a 1500-byte MTU with no options.
+
+### In practice
+- Check the MTU on a host. Windows: `Get-NetIPInterface | Select-Object InterfaceAlias, NlMtu`. Linux: `ip link show eth0` (the `mtu` field).
+- Find the real path limit with a ping that may not fragment. Windows: `ping -f -l 1472 192.0.2.10`. Linux: `ping -M do -s 1472 192.0.2.10`. A size of 1472 bytes plus 8 bytes of ICMP header plus 20 bytes of IP header makes a 1500-byte packet. If it fails and a smaller size works, something on the path has a smaller MTU.
+- On a Cisco switch, `show interfaces <port>` prints the interface MTU, and its counters include **giants** (frames over the maximum) and CRC errors. Switch-wide frame-size settings differ between platforms (some use a `system mtu` or `system jumbomtu` command, and some need a reload), so check the documentation for the exact model before changing anything.
+- Change one end at a time only in a lab or a maintenance window. Raising the MTU on a server while the switch port is still at 1500 means the server's large frames are dropped.
+
+### Common mistakes
+- Enabling jumbo frames on the hosts but not on every switch port and router interface between them.
+- Blocking all ICMP on a firewall, which breaks Path MTU Discovery and makes large downloads hang while pings and small web pages still work.
+- Mixing MTUs on one VLAN. Hosts in the same subnet must use the same MTU, or large frames between them are lost.
+
+### Key terms
+- **MTU**: the largest packet a link can carry; 1500 bytes on standard Ethernet.
+- **Jumbo frame**: an Ethernet frame with a payload over 1500 bytes, commonly up to about 9000.
+- **Baby giant**: a frame slightly larger than standard, usually caused by an added tag or header.
+- **Path MTU Discovery**: finding the smallest MTU along a path using the DF bit and ICMP error messages.
+- **MSS**: the largest TCP payload a host will send in one segment.
