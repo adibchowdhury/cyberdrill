@@ -1927,4 +1927,253 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "logging-fundamentals",
+    slug: "fix-gaps-in-our-logging",
+    ticket: {
+      id: "REQ-4028",
+      title: "Fix Gaps in Our Logging",
+      priority: "Normal",
+      from: "Ben Alvarez, Security Team Lead",
+      request:
+        "In the last incident, logs were missing and clocks disagreed. Define what we must log, for how long and how we protect it.",
+      requirements: [
+        "Use the evidence on this page: Ben's note, the review of our log sources, a sample log line and the time check.",
+        "Complete all eleven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Ben's note",
+        kind: "email",
+        body:
+          "Subject: What went wrong with our logs\n\nHi,\nDuring the near miss last month we could not rebuild what happened. The file server's Security log only went back two days, the web server's clock was about seven minutes off the domain controller, and the attacker's admin account had cleared the log on one server before we looked. We take card payments in the shop, so we also have to keep audit logs for the card rules.\nPlease help me write a logging standard: what we log first, what format and transport, how clocks and retention are set, and how we stop the logs being changed. We only have budget to cover the most valuable sources this quarter.\nBen",
+      },
+      {
+        id: "sources",
+        title: "Log source review",
+        kind: "table",
+        body:
+          "Source | Collected today? | Notes\nDomain controllers and single sign-on | No | Nobody owns it\nFirewall and VPN | Yes, UDP syslog | Sent in clear text across the shop network\nDNS resolvers | No | Not enabled\nFile server | Local only | Security log size 20 MB, overwrites in about two days\nWeb server | Local only | Clock 7 minutes ahead of the domain controller\nCloud audit logs | No | Console logins not tracked",
+      },
+      {
+        id: "sample",
+        title: "Sample log line from a Linux host",
+        kind: "log",
+        body:
+          "<38>1 2026-12-16T09:15:02Z host1 sshd 812 - - Failed password for invalid user admin from 192.0.2.44 port 52114 ssh2",
+      },
+      {
+        id: "timecheck",
+        title: "Time check on the web server",
+        kind: "log",
+        body:
+          "$ timedatectl status\n               Local time: Wed 2026-12-16 09:22:10 GMT\n           Universal time: Wed 2026-12-16 09:22:10 UTC\nSystem clock synchronized: no\n              NTP service: inactive",
+      },
+    ],
+    parts: [
+      {
+        id: "fields",
+        kind: "table",
+        lesson: 1,
+        prompt: "Read the sample log line. Which part of it answers each investigator's question?",
+        columns: ["Question", "Answer from the line"],
+        rows: [
+          { id: "when", label: "When did it happen?", cells: [{ id: "when", column: "Answer from the line" }] },
+          { id: "who", label: "Which account was used?", cells: [{ id: "who", column: "Answer from the line" }] },
+          { id: "from", label: "Where did the attempt come from?", cells: [{ id: "from", column: "Answer from the line" }] },
+          { id: "what", label: "What happened, and with what outcome?", cells: [{ id: "what", column: "Answer from the line" }] },
+        ],
+        options: [
+          { id: "time", label: "2026-12-16T09:15:02Z" },
+          { id: "user", label: "admin" },
+          { id: "ip", label: "192.0.2.44" },
+          { id: "action", label: "Failed password" },
+          { id: "pid", label: "812" },
+        ],
+        answer: { when: "time", who: "user", from: "ip", what: "action" },
+        explanation:
+          "Lesson 1: a good entry carries a time, a source, an account, an action and an outcome, so it can answer who, what, when and where from. The process number 812 does not answer any of the four questions.",
+      },
+      {
+        id: "rank",
+        kind: "order",
+        lesson: 2,
+        prompt: "Budget covers only the most valuable sources first. Put these log sources in priority order, highest first.",
+        items: [
+          { id: "cloud", label: "Email gateway and cloud audit logs" },
+          { id: "endpoints", label: "Servers and laptops (Windows Security events, Linux auth logs)" },
+          { id: "identity", label: "Domain controllers, single sign-on, VPN and MFA" },
+          { id: "apps", label: "Key applications and databases" },
+          { id: "network", label: "Firewalls, web proxies and DNS" },
+        ],
+        answer: ["identity", "network", "endpoints", "apps", "cloud"],
+        explanation:
+          "Lesson 2: start with identity, because most attacks involve stolen or misused accounts, then perimeter and network (including DNS), then endpoints and servers, key applications, and finally email and cloud. The review shows the top-priority source, identity, is the one nobody owns.",
+      },
+      {
+        id: "events",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which events should the identity logs capture? Choose all that apply.",
+        options: [
+          { id: "ok", label: "Successful sign-ins" },
+          { id: "fail", label: "Failed sign-ins" },
+          { id: "mfa", label: "Password and MFA changes" },
+          { id: "role", label: "Role and group membership changes" },
+          { id: "every", label: "Every web page the staff open on the intranet" },
+          { id: "failonly", label: "Only failed sign-ins, to keep volume low" },
+        ],
+        answer: ["ok", "fail", "mfa", "role"],
+        explanation:
+          "Lesson 2: pick events, not every line. For identity, log successful and failed sign-ins, password and MFA changes and role changes. Logging only successes or only failures is a listed mistake, and every web request is the noisy, low-value start the lesson warns against.",
+      },
+      {
+        id: "owner",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Nobody owns the identity logs, so nobody noticed they had stopped. What belongs in the logging standard to prevent this?",
+        options: [
+          { id: "a", label: "For every source: the events to collect, the owner, the destination and the retention" },
+          { id: "b", label: "A single sentence saying that all systems must log everything" },
+          { id: "c", label: "A promise to check the logs after the next incident" },
+          { id: "d", label: "Nothing, because security tools keep their own logs" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a logging standard records source, events, owner, destination and retention. Having no owner for a source is a listed mistake, and assuming a tool keeps logs without checking is another.",
+      },
+      {
+        id: "priority",
+        kind: "single",
+        lesson: 3,
+        prompt: "The sample line starts with <38>. What does that priority value tell you?",
+        options: [
+          { id: "a", label: "Facility 4 (auth) and severity 6 (informational), because 4 x 8 + 6 = 38" },
+          { id: "b", label: "Facility 38 and severity 0 (Emergency)" },
+          { id: "c", label: "Facility 0 (kernel) and severity 38" },
+          { id: "d", label: "The 38th message received from this host today" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a syslog priority combines the facility and the severity (0 Emergency to 7 Debug): the facility times 8 plus the severity. For <38>, 4 (auth) x 8 + 6 (informational) gives 38.",
+      },
+      {
+        id: "transport",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The firewall sends syslog over UDP in clear text across the shop network. How should it forward logs to the central collector?",
+        options: [
+          { id: "a", label: "Keep UDP 514, since it is the standard port" },
+          { id: "b", label: "TCP with TLS on port 6514, so events are not lost silently and are protected in transit" },
+          { id: "c", label: "UDP 123, because that is the logging port" },
+          { id: "d", label: "Plain TCP 514 across the network, because TCP never loses data" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: UDP can lose messages and clear text can be read on an untrusted network. Syslog over TLS (RFC 5425) uses TCP 6514. UDP 123 is NTP, not logging.",
+      },
+      {
+        id: "time",
+        kind: "table",
+        lesson: 4,
+        prompt: "Set the time rules for the logging standard. Pick the right setting for each.",
+        columns: ["Item", "Setting"],
+        rows: [
+          { id: "domain", label: "Windows laptops and servers in the domain", cells: [{ id: "domain", column: "Setting" }] },
+          { id: "linux", label: "The web server (Linux)", cells: [{ id: "linux", column: "Setting" }] },
+          { id: "format", label: "Timestamps in the logs", cells: [{ id: "format", column: "Setting" }] },
+          { id: "kerb", label: "Kerberos rejects a request when clocks differ by more than", cells: [{ id: "kerb", column: "Setting" }] },
+        ],
+        options: [
+          { id: "dc", label: "Sync from their domain controller" },
+          { id: "chrony", label: "Sync with chrony or systemd-timesyncd to the internal time servers" },
+          { id: "utc", label: "UTC in ISO 8601 / RFC 3339, such as 2026-12-16T09:15:02Z" },
+          { id: "five", label: "5 minutes (the default)" },
+          { id: "local", label: "Each site's local time, with no zone recorded" },
+          { id: "hour", label: "1 hour" },
+        ],
+        answer: { domain: "dc", linux: "chrony", format: "utc", kerb: "five" },
+        explanation:
+          "Lesson 4: domain members sync from their domain controller, Linux hosts run chrony or systemd-timesyncd against trusted internal time servers, logs use UTC in a clear format so daylight saving cannot mis-order events, and Kerberos rejects clocks more than 5 minutes apart by default. The web server's output shows NTP inactive and the clock not synchronised.",
+      },
+      {
+        id: "capacity",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "Ben expects 5,000 events a second at an average of 500 bytes each. Roughly how much storage does one day of logs need, before compression?",
+        options: [
+          { id: "a", label: "About 2.2 GB" },
+          { id: "b", label: "About 21.6 GB" },
+          { id: "c", label: "About 216 GB" },
+          { id: "d", label: "About 2.2 TB" },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 4: 5,000 events x 500 bytes is about 2.5 MB a second, which is roughly 216 GB a day. Estimating events per day and size per event is how you size storage for a retention period.",
+      },
+      {
+        id: "retention",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "The shop takes card payments, so PCI DSS applies. The file server overwrites in about two days. Which retention rule do you write?",
+        options: [
+          { id: "a", label: "Keep 30 days, because that is what today's disk holds" },
+          { id: "b", label: "Keep at least 12 months, with the most recent 3 months immediately available for analysis and older logs in cheaper archive storage" },
+          { id: "c", label: "Keep 3 months in total, all in hot storage" },
+          { id: "d", label: "Keep logs forever, because deleting them is never allowed" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: set retention from investigation needs, policy and legal or contractual rules, not from the disk you have today. The lesson's example is PCI DSS: at least 12 months of audit history with 3 months immediately available, using hot and archive tiers. Privacy also means deleting logs when the period ends.",
+      },
+      {
+        id: "integrity",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "The attacker's admin account cleared a log on one server. Which measures protect log integrity? Choose all that apply.",
+        options: [
+          { id: "forward", label: "Forward events to a central collector as they happen" },
+          { id: "duties", label: "Give the log platform separate admin accounts with MFA, so the people running servers cannot delete logs" },
+          { id: "worm", label: "Keep archives in write-once (WORM) or immutable storage" },
+          { id: "hash", label: "Hash archived files and store the hashes somewhere else" },
+          { id: "local", label: "Keep the logs only on the machine that produced them" },
+          { id: "samedir", label: "Store each hash in the same folder as the file it protects" },
+        ],
+        answer: ["forward", "duties", "worm", "hash"],
+        explanation:
+          "Lesson 5: forward logs off the system so a deleted local copy is not the only one, split duties and apply least privilege, use immutable archives, and keep hashes apart from the files, because an attacker who can change a file could change a hash stored beside it. Keeping logs only on the machine is the first mistake listed.",
+      },
+      {
+        id: "tamper",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each tampering signal to what it means and the alert you set.",
+        columns: ["Signal", "Meaning"],
+        rows: [
+          { id: "e1102", label: "Windows event 1102", cells: [{ id: "e1102", column: "Meaning" }] },
+          { id: "e104", label: "Windows event 104", cells: [{ id: "e104", column: "Meaning" }] },
+          { id: "quiet", label: "A log source stops sending, or volume suddenly drops", cells: [{ id: "quiet", column: "Meaning" }] },
+          { id: "audit", label: "auditd running with -e 2", cells: [{ id: "audit", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "sec", label: "The Security log was cleared" },
+          { id: "sys", label: "A log other than Security, such as System or Application, was cleared" },
+          { id: "gap", label: "Possible tampering or a stopped logging service: alert on the silence" },
+          { id: "lock", label: "Audit rules are locked until the next reboot" },
+          { id: "ok", label: "Normal rotation, no action needed" },
+        ],
+        answer: { e1102: "sec", e104: "sys", quiet: "gap", audit: "lock" },
+        explanation:
+          "Lesson 5: attackers clear or alter logs (MITRE ATT&CK T1070, Indicator Removal). Event 1102 means the Security log was cleared and 104 means a log in System or Application was cleared. A source going quiet is a signal in itself, and auditd's immutable setting (-e 2) stops rules changing until a reboot.",
+      },
+    ],
+  },
 ];

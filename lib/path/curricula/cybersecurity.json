@@ -2280,7 +2280,7 @@
             "slug": "fix-gaps-in-our-logging",
             "title": "Fix Gaps in Our Logging",
             "scenario": "After a near miss, investigators found missing and mis-timed logs. Define what must be logged, for how long and how it is protected.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
