@@ -207,3 +207,52 @@ Approver: Security lead   Review: 90 days
 - **Exclusion**: a setting that makes the tool ignore something.
 - **Alert fatigue**: reduced attention caused by too many alerts.
 - **Tamper protection**: a control that prevents the security agent from being turned off or changed.
+
+## Lesson 6: Attack Surface Reduction rules and application control with WDAC and AppLocker
+
+Detection tools such as antivirus and EDR react after something runs. Prevention controls shrink what can run or what a program is allowed to do in the first place. Attack Surface Reduction rules and application control are two of the strongest ones on Windows.
+
+### Key ideas
+- **Attack Surface Reduction (ASR) rules** are part of Microsoft Defender Antivirus. Each rule blocks one risky behaviour, for example an Office application starting a child process, or a script launching a downloaded executable. Each rule has an ID (a GUID).
+- Every ASR rule runs in one of four modes: **Not configured**, **Audit** (log only), **Warn** (the user can override) and **Block**. Audit first, so you can see what a rule would break.
+- ASR events are written to the `Microsoft-Windows-Windows Defender/Operational` log: event 1122 for an audited rule and event 1121 for a blocked one. These feed the same SIEM as your other endpoint logs.
+- **Application control** is stricter: instead of finding bad software, it lists the software that is allowed and blocks everything else. This is **allow listing**.
+- **WDAC** (Windows Defender Application Control, now branded App Control for Business) is the strong option. Policies are enforced by the kernel and can allow by publisher, file hash or the reputation of the software, and they cover drivers and scripts as well as programs.
+- **AppLocker** is the older, simpler option. Rules allow by publisher, path or hash for executables, installers and scripts, and it needs the Application Identity service to be running. Microsoft recommends WDAC for new deployments and treats AppLocker as a lighter control that gets security fixes only.
+- Both application control tools have an **audit mode**. WDAC audit events are in `Microsoft-Windows-CodeIntegrity/Operational` (3076 means it would have blocked, 3077 means it blocked). AppLocker events are in `Microsoft-Windows-AppLocker/EXE and DLL`, where 8003 is audit and 8004 is a block.
+- Allowing by **publisher** (a code signing certificate) survives updates. Allowing by **path** is weak if users can write to that folder. Allowing by **hash** breaks on every update.
+- Application control does not replace antivirus or EDR. It stops unknown software from starting; EDR still watches what allowed software does.
+
+### In practice
+- Put one ASR rule in audit mode on a test group with PowerShell. The GUID below is the rule "Block all Office applications from creating child processes":
+
+```powershell
+Add-MpPreference -AttackSurfaceReductionRules_Ids D4F940AB-401B-4EFC-AADC-AD5F3C50688A `
+  -AttackSurfaceReductionRules_Actions AuditMode
+Get-MpPreference | Select-Object AttackSurfaceReductionRules_Ids, AttackSurfaceReductionRules_Actions
+```
+
+- Read the audit hits for two weeks, find the legitimate programs they would have stopped, and add narrow exclusions for those. Then move the rule to `Enabled` (block). In a company, you would push the same settings with Intune or Group Policy rather than by hand.
+- Check what would have been blocked:
+
+```powershell
+Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational'; Id=1121,1122} -MaxEvents 20 |
+  Select-Object TimeCreated, Id, Message
+```
+
+- Start application control in audit mode with a small group, such as the finance laptops, and build the policy from a clean reference machine. Review what it would block, add the missing publishers, then enforce. Keep an uncovered pilot ring so one bad policy cannot lock out the whole company.
+- Write the result in a ticket as a short table: the rule or policy, mode, devices, hits in audit, exclusions added, who approved enforcing.
+
+### Common mistakes
+- Switching ASR rules straight to Block on every device with no audit period, then breaking a finance macro or a line-of-business tool.
+- Writing application control rules that allow a whole user-writable folder, such as `C:\Users\*`, which lets an attacker run from it.
+- Treating application control as finished once it is on. Every new business application needs an owner and a way to be added to the policy.
+- Keeping the policy only in audit mode for ever. Audit mode logs but protects nothing.
+- Deploying to everyone at once, without a pilot group or a way to roll back.
+
+### Key terms
+- **ASR rule**: a Defender Antivirus rule that blocks one risky behaviour, set to audit, warn or block.
+- **Application control**: allowing only approved software to run and blocking the rest.
+- **WDAC**: the kernel-enforced Windows application control feature, also called App Control for Business.
+- **AppLocker**: the older Windows allow-list feature that works from rules on publisher, path or hash.
+- **Audit mode**: a setting that logs what would be blocked without blocking it.
