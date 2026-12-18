@@ -222,3 +222,82 @@ az tag update --resource-id <resource-id> --operation merge --tags owner=web-tea
 - **Realized saving**: a saving confirmed on the actual bill.
 - **Auto-shutdown**: a schedule that stops a VM at a set time.
 - **Anomaly alert**: a notification of unusual spend.
+
+## Lesson 6: Savings plans versus reservations
+
+Lesson 3 introduced both commitments. This lesson helps you choose between them for a real estate of machines, and shows how to keep a commitment from going to waste.
+
+### Key ideas
+- A **reservation** discounts one specific thing: a VM size family in a region (or a database tier, or a block of storage). A **savings plan** discounts a dollar amount of hourly compute spend, and applies to whatever eligible compute you run that hour.
+- The trade-off is **discount against flexibility**. A reservation usually gives the deeper discount but breaks when you change VM family or move region. A savings plan gives a smaller discount but survives resizing, region moves and, in Azure, some changes between compute services. Check current terms for exactly which services each covers.
+- Azure applies discounts in an order: reservations are matched first to the usage they fit, and a savings plan then covers eligible spend the reservations left over. You can hold both. A common pattern is to reserve the machines you are sure will not change and cover the rest of the steady baseline with a savings plan.
+- A savings plan is sized in **spend per hour**, not machines. Buying more than your lowest steady hourly spend means paying for unused commitment in quiet hours. Size it to the floor of usage, not the average and never the peak.
+- **Scope** decides who benefits. A commitment scoped to one subscription helps only that subscription. A shared scope can apply to matching usage across a billing account or enrolment, which keeps utilization high when teams change. Decide on the scope with finance, because it changes which team's bill shows the discount.
+- AWS offers the same split: Compute Savings Plans (most flexible), EC2 Instance Savings Plans (tied to an instance family in a region) and Reserved Instances. AWS and Azure both state the commitment term, payment options and any exchange or cancellation rules in the purchase screen. Read them. Do not assume a commitment can be cancelled.
+- Both providers show **recommendations** from past usage. Treat them as a starting point. They assume the past predicts the future, so remove workloads you are about to migrate or retire.
+
+### In practice
+- Decision questions for each workload: Will it run most hours for the whole term? Will its size family or region change? Is it moving to containers or serverless soon? Answer "no" to the last two and yes to the first for a reservation. Otherwise lean toward a savings plan or stay on pay-as-you-go.
+- Find the baseline in Cost Management: group compute cost by hour or day over several weeks and look for the lowest steady level.
+- List reservations and check how much of each was used in the last month:
+
+```bash
+az reservations reservation-order list -o table
+```
+
+- Add a calendar reminder 60 days before every commitment ends, so renewal is a decision and not an accident.
+- Record each purchase in the proposal with term, scope, owner, hourly commitment or covered resources, and the review date.
+
+### Common mistakes
+- Sizing a savings plan to the average hourly spend, so quiet hours waste the commitment.
+- Reserving a VM family and then rightsizing into a different family.
+- Buying a commitment in one subscription's scope and wondering why it is not used elsewhere.
+- Letting a commitment lapse unnoticed and paying pay-as-you-go prices.
+- Treating the recommendation as an order instead of input.
+
+### Key terms
+- **Discount versus flexibility**: the trade-off between a deeper discount and freedom to change.
+- **Hourly commitment**: the fixed spend per hour a savings plan promises.
+- **Scope**: the set of subscriptions or accounts a commitment may discount.
+- **Baseline**: the usage level that is present almost all the time.
+
+## Lesson 7: The hidden cost of logging and egress
+
+After compute is tuned, the next surprise on the bill is often not a machine at all. It is the data the machines produce and move. Two common ones are log ingestion and **egress**, data leaving a network or a provider.
+
+### Key ideas
+- **Log ingestion** is billed per gigabyte. In Log Analytics (module 49), a workspace charges for data brought in and, beyond a free retention period, for keeping it. Verbose logs from debug-level applications, or from every firewall allow rule, can cost more than the machines they describe. AWS CloudWatch Logs also charges for ingestion and storage.
+- Control it at the source. Lower the log level in production, filter out noisy events, and use data collection rules (module 47) to send only the tables and columns you need. Use the cheaper basic or archive options the platform offers for logs you rarely query, and set a sensible retention per table instead of one long retention for all.
+- Azure and AWS **commitment tiers** for logging offer a lower per-gigabyte price in return for a daily volume commitment. As with compute, size them to steady volume.
+- **Egress** means data leaving. Inbound data to a cloud is usually free. Data going out to the internet, between regions, and in some cases between availability zones is billed per gigabyte. The first slice of internet egress each month is free on many services, with prices that depend on region and volume.
+- Architecture decides egress. Chatty services in different regions, backups copied across regions, a load balancer in one zone talking to servers in another, and downloads from a storage account all create charges. Putting a **content delivery network** (CDN) in front of public content can reduce origin egress, though the CDN has its own price.
+- Other quiet costs: NAT gateways and load balancers billed per gigabyte processed, public IP addresses billed hourly, snapshots and old backups, and idle premium disks.
+- Find them with **cost analysis grouped by meter or service** (module 65). A line such as "Bandwidth" or "Log Analytics data ingestion" that rose without a matching change in compute is a lead.
+
+### In practice
+- See which tables are growing in a workspace with a Kusto query (module 49):
+
+```kusto
+Usage
+| where TimeGenerated > ago(30d)
+| where IsBillable == true
+| summarize GB = sum(Quantity) / 1000 by DataType
+| sort by GB desc
+```
+
+- Set a **daily cap** or an alert on ingestion for non-production workspaces. Note that a cap stops collection when reached, so do not use it on a security workspace where lost logs matter.
+- Compare the cost of keeping data in the hot tier with archiving it. Query the archived data only when you need it, and plan that restores can take time and incur charges.
+- For egress, draw where the data flows in the architecture, mark every arrow that crosses a region or leaves the provider, and attach the monthly volume and price to it.
+
+### Common mistakes
+- Turning on every log category "just in case" and never reviewing the bill.
+- Using the longest retention everywhere.
+- Capping ingestion on a workspace used for security investigation.
+- Placing a database and the application that queries it in different regions.
+- Looking only at compute, then missing a bandwidth line larger than a VM.
+
+### Key terms
+- **Ingestion**: the volume of log data brought into a workspace.
+- **Egress**: data leaving a cloud network, region or provider.
+- **Commitment tier**: a lower per-gigabyte price in exchange for a daily volume commitment.
+- **Daily cap**: a limit that stops ingestion after a set volume per day.
