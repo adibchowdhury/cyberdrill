@@ -6,6 +6,8 @@ A backup is only worth something if you can restore from it. This module covers 
 
 Before you pick a tool, decide what you must protect, how much loss is acceptable and how fast you must recover.
 
+{{visual:backup-copies-3-2-1}}
+
 ### Key ideas
 - A **full backup** copies everything. An **incremental** backup copies what changed since the last backup of any kind. A **differential** backup copies what changed since the last full one.
 - Full backups are simple to restore but slow and large. Incrementals are small but a restore needs the full backup plus every incremental after it.
