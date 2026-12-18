@@ -33,10 +33,14 @@ const flows: MapFlow[] = [
 ];
 
 const tags: MapTag[] = [
-  { node: "sw1", text: "Active port", place: "right", color: COLORS.green, to: 4.4, narrowShift: { x: -4, y: -36 } },
-  { node: "sw1", text: "Link down", place: "right", color: COLORS.red, from: 4.4, narrowShift: { x: -4, y: -36 } },
-  { node: "sw2", text: "Standby", place: "right", color: COLORS.amber, to: 6.8, narrowShift: { x: -4, y: -36 } },
-  { node: "sw2", text: "Now active", place: "right", color: COLORS.green, from: 6.8, narrowShift: { x: -4, y: -36 } },
+  { node: "sw1", text: "Active port", place: "right", color: COLORS.green, to: 4.4, only: "wide" },
+  { node: "sw1", text: "Link down", place: "right", color: COLORS.red, from: 4.4, only: "wide" },
+  { node: "sw2", text: "Standby", place: "right", color: COLORS.amber, to: 6.8, only: "wide" },
+  { node: "sw2", text: "Now active", place: "right", color: COLORS.green, from: 6.8, only: "wide" },
+  { node: "sw1", text: "Active port", place: "above", color: COLORS.green, to: 4.4, only: "narrow" },
+  { node: "sw1", text: "Link down", place: "above", color: COLORS.red, from: 4.4, only: "narrow" },
+  { node: "sw2", text: "Standby", place: "above", color: COLORS.amber, to: 6.8, only: "narrow" },
+  { node: "sw2", text: "Now active", place: "above", color: COLORS.green, from: 6.8, only: "narrow" },
 ];
 
 export function BondFailover() {
