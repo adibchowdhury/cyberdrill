@@ -271,3 +271,85 @@ ip route | grep default
 - **Rollback**: returning to the previous working configuration.
 - **Out-of-band access**: a console path that works when the network does not.
 - **Layered troubleshooting**: testing from the physical layer upward.
+
+## Lesson 6: systemd-networkd, MTU and proving a path MTU problem
+
+Some servers, especially minimal images and containers hosts, are configured by `systemd-networkd` rather than NetworkManager. Whichever tool you use, one fault shows up everywhere: small packets work, large ones silently vanish. That is usually an MTU problem, and you can prove it with a few commands.
+
+### Key ideas
+- **systemd-networkd** is the network manager that ships with systemd. It reads plain-text files from `/etc/systemd/network/`. A `.network` file has a `[Match]` section that picks interfaces (for example `Name=ens33`) and a `[Network]` section that sets `Address=`, `Gateway=` and `DNS=`. Ubuntu's netplan can use it as its renderer (`renderer: networkd`), so on a netplan server the files are generated for you under `/run/systemd/network/`.
+- `networkctl` is its command line. `networkctl list` shows each link and whether it is `configured`, and `networkctl status ens33` shows the addresses, gateway, DNS and which `.network` file matched. After editing a file, run `sudo networkctl reload`, or restart the `systemd-networkd` service.
+- The **MTU** (maximum transmission unit) is the largest IP packet an interface will send without fragmenting it. Standard Ethernet is **1500** bytes. Jumbo frames (often 9000) need every device on the path to agree. Tunnels and VPNs such as WireGuard, GRE and IPsec add headers, so the usable MTU inside them is smaller.
+- **Path MTU** is the smallest MTU on the whole route. Hosts find it with **path MTU discovery**: they send packets with the **Don't Fragment** (DF) bit set, and a router that cannot forward one drops it and returns an ICMP "fragmentation needed" message (type 3, code 4) that carries the smaller MTU. If a firewall blocks that ICMP message, the sender never learns, and large packets disappear. This is called a **PMTU black hole**.
+- The classic symptom: ping works, DNS works, TCP connections start and a small web page loads, but a large download, an SSH session that hangs after login, or a TLS handshake with a big certificate stalls.
+- In networkd the MTU is set in the `[Link]` section of the `.network` file with `MTUBytes=`. In NetworkManager it is `802-3-ethernet.mtu`, and in netplan it is `mtu:`.
+
+### In practice
+- A static address with networkd, in `/etc/systemd/network/10-ens33.network`:
+
+```ini
+[Match]
+Name=ens33
+
+[Network]
+Address=192.168.10.20/24
+Gateway=192.168.10.1
+DNS=192.168.10.53
+```
+
+```bash
+sudo networkctl reload
+networkctl status ens33
+```
+
+- Set a smaller MTU persistently by adding this to the same file, then reload:
+
+```ini
+[Link]
+MTUBytes=1400
+```
+
+- Check the MTU the interface has now (it is the number after `mtu`):
+
+```bash
+ip link show ens33
+```
+
+- Prove a path MTU problem with pings that may not be fragmented. The ICMP and IP headers add 28 bytes, so a payload of 1472 makes a 1500-byte packet:
+
+```bash
+ping -c 2 -M do -s 1472 192.0.2.10
+ping -c 2 -M do -s 1372 192.0.2.10
+```
+
+If the first fails and the second works, the path cannot carry 1500 bytes. A router that does answer reports it, for example `Frag needed and DF set (mtu = 1400)`. If the large ping just times out with no message, suspect a black hole where ICMP is being filtered. Binary-search the payload size to find the largest that works, then add 28 to get the path MTU.
+
+- Let the tool walk the path for you:
+
+```bash
+tracepath -n 192.0.2.10
+```
+
+`tracepath` prints the `pmtu` it discovers at each hop and where it drops.
+
+- Test a fix temporarily before making it permanent. This is lost at reboot:
+
+```bash
+sudo ip link set dev ens33 mtu 1400
+```
+
+### Common mistakes
+- Testing only with default `ping`, whose small packets always fit, and concluding the network is fine.
+- Forgetting the 28 bytes of headers when converting between a ping payload size and an MTU.
+- Setting jumbo frames on one server but not on the switch ports or the other end, which breaks large transfers only.
+- Blocking all ICMP on a firewall. Fragmentation-needed messages must be allowed or path MTU discovery fails.
+- Running two network managers on the same interface, for example NetworkManager and systemd-networkd, so they overwrite each other's settings.
+- Changing the MTU with `ip link set` and assuming it will survive a reboot.
+
+### Key terms
+- **systemd-networkd**: the systemd service that configures interfaces from `.network` files.
+- **networkctl**: the command that shows and reloads networkd's state.
+- **MTU**: the largest packet an interface sends without fragmenting it, 1500 bytes on standard Ethernet.
+- **Path MTU**: the smallest MTU along the route to a destination.
+- **Don't Fragment (DF)**: an IP flag telling routers to drop the packet rather than split it.
+- **PMTU black hole**: a path where the "fragmentation needed" ICMP message is filtered, so large packets vanish without explanation.
