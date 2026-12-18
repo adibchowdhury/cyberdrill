@@ -6,6 +6,10 @@ Setting up a new laptop by hand takes an hour of a technician's time: image it, 
 
 Autopilot does not install an image. It takes the Windows that the manufacturer already put on the device and **customises it in the cloud**: it joins the device to your organisation, enrols it in Intune and applies the apps and settings you chose. The device is the same one that came out of the box, so there is no imaging step and no technician touching it.
 
+In the diagram, a vendor registers a new laptop and ships it sealed. At home it asks Autopilot who owns it, then Intune pushes apps and policies while the setup progress fills.
+
+{{visual:autopilot-provisioning}}
+
 ### Key ideas
 - The flow has four steps: the device is **registered** with your tenant, a **deployment profile** is assigned to it, the user turns it on and goes through the **out-of-box experience (OOBE)**, and Intune then delivers apps and policies.
 - During OOBE the device connects to the internet and asks the Windows Autopilot service whether it is registered. If it is, the service returns the tenant and the profile, and the device shows your company's sign-in page instead of the generic setup screens.
@@ -114,6 +118,10 @@ A **deployment profile** tells a registered device how to behave during OOBE. It
 ## Lesson 4: The Enrollment Status Page
 
 If the user could reach the desktop the moment sign-in finished, they would see a half-configured device while apps and policies were still installing. The **Enrollment Status Page (ESP)** shows a progress screen and holds the user back until the important things are done.
+
+In the diagram, a vendor registers a new laptop and ships it sealed. At home it asks Autopilot who owns it, then Intune pushes apps and policies while the setup progress fills.
+
+{{visual:autopilot-provisioning}}
 
 ### Key ideas
 - The ESP has two phases. **Device setup** tracks what is targeted at the device: security policies, certificates, network profiles such as Wi-Fi, and apps assigned to devices. **Account setup** runs after the user signs in and tracks what is targeted at the user.
