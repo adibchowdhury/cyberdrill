@@ -236,3 +236,61 @@ netsh advfirewall import "C:\Backup\firewall.wfw"
 - **Active store**: the combined set of rules a computer is using now.
 - **Policy store**: where rules are saved, such as a GPO or the local computer.
 - **Export / import**: saving and restoring the firewall configuration.
+
+## Lesson 6: Firewall rules for domain controllers and admin tiers
+
+A domain controller (DC) answers requests from every computer in the domain, so a careless firewall rule can lock out sign-in for everyone. The firewall on a DC should be on, and its rules should be deliberate: allow what Active Directory needs, and allow management only from the machines admins use.
+
+### Key ideas
+- Do not turn the firewall off on a DC. Installing the **Active Directory Domain Services** role adds inbound rules for the services a DC needs, and a DC normally uses the **Domain** profile.
+- Common DC traffic: DNS on 53 (TCP and UDP), Kerberos on 88, LDAP on 389 (and LDAPS on 636), global catalog on 3268 (3269 over TLS), SMB on 445, Kerberos password change on 464, time on UDP 123, and the RPC endpoint mapper on 135 followed by **dynamic RPC ports** (49152 to 65535 by default on modern Windows).
+- You normally leave the built-in AD DS rules alone and add **scope** (remote address) only where you are sure which clients exist. Over-tightening a DC is a frequent cause of "the domain stopped working" outages.
+- **Admin tiers** split administration by risk. Tier 0 is the DCs and the systems that control identity, Tier 1 is servers and applications, Tier 2 is workstations and users. Admins sign in from a **privileged access workstation (PAW)** that matches their tier.
+- Firewall rules can support the tiers: allow RDP (3389) and WinRM (5985 for HTTP, 5986 for HTTPS) to Tier 0 servers only from the PAW subnet, and from nowhere else.
+- Outbound rules matter too. A DC rarely needs to browse the internet, so blocking its outbound web traffic reduces the damage if it is ever compromised. Test first: the DC may still need to reach time sources, update services and monitoring.
+- Deploy DC rules through a GPO linked to the **Domain Controllers** OU, separate from the member server policy (Lesson 5).
+- Document the dynamic RPC range you rely on. Narrowing it is possible but needs matching changes on the DC, so treat it as a planned change with testing and a rollback.
+
+### In practice
+- Look at the rules that the AD DS role added and which are enabled:
+
+```powershell
+Get-NetFirewallRule -DisplayGroup "Active Directory Domain Services" |
+    Select-Object DisplayName, Direction, Enabled, Profile
+```
+
+- Add a management rule that allows RDP to DCs only from the PAW subnet. Here `192.168.50.0/24` is an example PAW subnet:
+
+```powershell
+New-NetFirewallRule -DisplayName "RDP from PAW subnet" -Direction Inbound -Protocol TCP `
+    -LocalPort 3389 -RemoteAddress 192.168.50.0/24 -Action Allow -Profile Domain
+```
+
+- Check the profile on a DC after a restart. It should say `DomainAuthenticated`:
+
+```powershell
+Get-NetConnectionProfile | Select-Object Name, NetworkCategory
+```
+
+- From a client, test that the DC is reachable on the ports that matter before and after a change:
+
+```powershell
+Test-NetConnection -ComputerName HQ-DC01 -Port 389
+Test-NetConnection -ComputerName HQ-DC01 -Port 88
+```
+
+- Before applying the policy to all DCs, link it to one DC, check sign-in, replication and DNS, then widen it.
+
+### Common mistakes
+- Disabling the firewall on a DC "to make it work" and never turning it back on.
+- Blocking the RPC endpoint mapper or the dynamic RPC range, which breaks replication and many admin tools.
+- Allowing RDP to Tier 0 servers from the whole corporate network instead of only the PAW subnet.
+- Pushing a new DC policy to every DC at once with no way back in.
+- Forgetting that a DC on the wrong network profile (not Domain) can apply the wrong rules.
+
+### Key terms
+- **Domain controller (DC)**: a server that holds a copy of the Active Directory database and answers sign-in requests.
+- **Dynamic RPC ports**: the high port range that many Windows services use after the endpoint mapper on port 135.
+- **Admin tier**: a level of administration grouped by how much damage a compromise can do, with Tier 0 the most sensitive.
+- **Privileged access workstation (PAW)**: a hardened computer used only for administration.
+- **Scope**: the local and remote addresses a firewall rule applies to.
