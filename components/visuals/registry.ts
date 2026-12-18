@@ -100,4 +100,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "effective-access": load(() => import("./effective-access").then((mod) => mod.EffectiveAccess)),
   "pipeline-streams": load(() => import("./pipeline-streams").then((mod) => mod.PipelineStreams)),
   "deploy-in-waves": load(() => import("./deploy-in-waves").then((mod) => mod.DeployInWaves)),
+  "stp-root-and-blocking": load(() => import("./stp-root-and-blocking").then((mod) => mod.StpRootAndBlocking)),
 };
