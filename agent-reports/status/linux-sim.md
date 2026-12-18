@@ -1,7 +1,6 @@
-# [linux-sim] finished
-started: 2026-12-18T05:13:00Z
-updated: 2026-12-18T05:17:33Z
-finished: 2026-12-18T05:17:33Z
-task: Sprint items L-M38, L-M43, L-M46
+# [linux-sim] working
+started: 2026-12-18T06:14:35Z
+updated: 2026-12-18T06:14:35Z
+task: Writing sprint items L-M56, L-M60, L-M63 (Linux lessons)
 
-- 2026-12-18T05:17:33Z Opened #729, #730, #731
+- 2026-12-18T06:14:35Z Started the run
