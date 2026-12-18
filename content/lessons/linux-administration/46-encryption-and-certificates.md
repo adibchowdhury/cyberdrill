@@ -310,3 +310,76 @@ ssh-keygen -F server.example.com
 - **Revocation**: declaring a key or certificate invalid before its end date.
 - **Rotation**: replacing a key with a new one on a schedule or after exposure.
 - **Secrets vault**: a controlled store for passphrases, keys and tokens.
+
+## Lesson 6: Network-bound disk encryption, TPM2 unlock and an internal CA with mTLS
+
+An encrypted disk is only useful if the server can still start without someone typing a passphrase at 3 a.m. This lesson covers two ways to unlock volumes automatically and safely, then shows how a small internal certificate authority lets two services prove who they are to each other.
+
+### Key ideas
+- **Clevis** is a framework that unlocks LUKS volumes automatically, using a "pin". The **Tang** pin does **network-bound disk encryption (NBDE)**: the disk can be unlocked only when the server can reach a Tang server on the trusted network. Steal the disk or the whole server and take it elsewhere, and it stays locked. Tang stores no per-client secrets; it does not see your passphrase.
+- The **TPM2** pin ties unlocking to the machine's Trusted Platform Module. It can be bound to **PCR** values (measurements of firmware and boot state, for example PCR 7 for Secure Boot state), so the disk unlocks only on that machine in the expected state. Systemd offers the same idea with `systemd-cryptenroll`.
+- Both methods add a new **key slot** to the LUKS header. Your original passphrase stays in its own slot, and you must keep it as the recovery path. Never remove it.
+- An **internal CA** is a certificate authority you run for your own services. Its certificate is the **trust anchor** you distribute to your machines. It can sign certificates for servers (**TLS**) and for clients.
+- **mTLS** (mutual TLS) means both sides present a certificate: the server proves its name and the client proves who it is. It is common between internal services and for admin tools, in place of passwords.
+- Protect the CA private key above everything: anyone who has it can create certificates your machines will trust.
+
+### In practice
+- Bind a LUKS volume to a Tang server (you are asked to confirm the server's key thumbprint, then for an existing passphrase), and list the bindings:
+
+```bash
+sudo clevis luks bind -d /dev/sdb1 tang '{"url":"http://tang.example.com"}'
+sudo clevis luks list -d /dev/sdb1
+```
+
+Check the thumbprint against `tang-show-keys` on the Tang server. For automatic unlock at boot, the Clevis support must be in the initramfs (the `clevis-dracut` package on RHEL, `clevis-initramfs` on Ubuntu) and the entry in `/etc/crypttab` should use `_netdev` where the network is needed.
+- Bind to the TPM2 instead:
+
+```bash
+sudo clevis luks bind -d /dev/sda3 tpm2 '{"pcr_ids":"7"}'
+```
+
+- See the key slots, and prove your passphrase still works as the fallback:
+
+```bash
+sudo cryptsetup luksDump /dev/sdb1
+```
+
+- Create a small internal CA and sign a client certificate. Keep `ca.key` offline or tightly locked down:
+
+```bash
+openssl genrsa -aes256 -out ca.key 4096
+openssl req -x509 -new -key ca.key -sha256 -days 3650 -subj "/CN=Example Internal CA" -out ca.crt
+
+openssl genrsa -out client.key 2048
+openssl req -new -key client.key -subj "/CN=report-job" -out client.csr
+printf 'extendedKeyUsage=clientAuth\n' > client.ext
+openssl x509 -req -in client.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 365 -sha256 -extfile client.ext -out client.crt
+openssl verify -CAfile ca.crt client.crt
+```
+
+- Make an nginx server demand a client certificate signed by that CA:
+
+```nginx
+ssl_client_certificate /etc/nginx/internal-ca.crt;
+ssl_verify_client on;
+```
+
+- Test from a client. Without a certificate, nginx refuses with `400 No required SSL certificate was sent`:
+
+```bash
+curl --cacert ca.crt --cert client.crt --key client.key https://app01.example.com/
+```
+
+### Common mistakes
+- Removing the passphrase slot after adding Clevis, then losing the Tang server or TPM state and locking the data forever.
+- Running Tang on the same network segment, or even the same host, as the encrypted servers it protects.
+- Binding to TPM PCRs that change with every firmware or kernel update, so the next update stops auto-unlock.
+- Leaving the CA private key on a normal server, unencrypted.
+- Issuing long-lived certificates with no plan to renew or revoke them.
+
+### Key terms
+- **NBDE**: network-bound disk encryption, unlocking a disk only when a trusted server is reachable.
+- **Clevis / Tang**: the client framework and the key server used for NBDE.
+- **TPM2**: the hardware chip that stores keys and boot measurements.
+- **PCR**: a TPM register holding a measurement of boot state.
+- **mTLS**: TLS where both client and server present certificates.
