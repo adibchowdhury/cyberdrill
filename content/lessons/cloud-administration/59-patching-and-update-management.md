@@ -241,3 +241,70 @@ systemctl --failed
 - **Rollback**: returning a system to its state before a change.
 - **Recovery point**: a snapshot or backup taken before a change.
 - **Immutable patching**: replacing machines with freshly built, updated images instead of patching in place.
+
+## Lesson 6: Azure Update Manager and hotpatching
+
+Lessons 2 to 4 introduced Update Manager and maintenance windows. This lesson goes further into how Azure decides when and how a machine is patched, and how hotpatching installs some Windows updates without a reboot.
+
+### Key ideas
+- A VM has a **patch orchestration mode** that decides who controls patching. Three matter here. **Manual updates** (`Manual` on Windows, `ImageDefault` on Linux) leave it to you or to the guest's own settings. **Azure-orchestrated** (`AutomaticByPlatform`) lets Azure apply updates. **Windows automatic updates** (`AutomaticByOS`) leaves it to Windows Update on the machine.
+- For scheduled patching with Update Manager, the mode must allow Azure to act. The portal can set this for you when you attach a machine to a schedule.
+- **Periodic assessment** makes Update Manager check each machine for missing updates about every 24 hours, so compliance data is current without a manual scan. Turn it on by policy for the whole estate.
+- A **schedule** is a maintenance configuration with the scope **In-guest patch**. It holds the window, the repeat pattern, the classifications to install, the reboot setting and the machines it applies to.
+- **Dynamic scopes** select machines by subscription, resource group, location or tag when the schedule runs, so new machines tagged `patch-ring=2` join the right schedule automatically.
+- **Pre and post events** use Azure Event Grid to start your own actions before and after a patch run, for example stopping a service, taking a snapshot or running a health check.
+- **Hotpatching** installs certain Windows security updates into running processes in memory, so the machine does not need a restart for them. It is available on Windows Server Azure Edition images, and on supported Windows Server versions that are connected through Azure Arc with the right subscription. Check the current Microsoft documentation for the supported versions and prerequisites.
+- Hotpatch follows a yearly cycle. In **baseline** months (four a year) the machine installs a cumulative update and must reboot. In the **hotpatch** months between them (the other eight) it installs security updates without a reboot.
+- Hotpatching is not a way to skip planning. You still need an assessment, a window, a rollback plan and a test ring, and a baseline month still needs a reboot.
+- Hotpatch applies to Windows Server only. Linux machines continue to use ordinary package updates, and a kernel update still needs a reboot to take effect, unless you use a vendor live-patching service.
+- Update Manager keeps **history** of every run, so you can show which machine got which update and when.
+
+### In practice
+- Set a Windows VM to Azure-orchestrated patching with periodic assessment:
+
+```bash
+az vm update \
+  --resource-group rg-prod \
+  --name vm-web-01 \
+  --set osProfile.windowsConfiguration.patchSettings.patchMode=AutomaticByPlatform \
+        osProfile.windowsConfiguration.patchSettings.assessmentMode=AutomaticByPlatform
+```
+
+- Assess a machine and read the result:
+
+```bash
+az vm assess-patches --resource-group rg-prod --name vm-web-01
+```
+
+- Install updates now, with a time limit and a reboot only if one is needed:
+
+```bash
+az vm install-patches \
+  --resource-group rg-prod \
+  --name vm-web-01 \
+  --maximum-duration PT120M \
+  --reboot-setting IfRequired \
+  --classifications-to-include-win Critical Security
+```
+
+- Create a schedule and a dynamic scope in the portal:
+  1. Open Azure Update Manager and choose Schedule updates.
+  2. Name the schedule, pick the region, and set the window, the repeat pattern and the reboot option.
+  3. Add a dynamic scope that selects machines with the tag `patch-ring` set to `2`.
+  4. Choose the classifications, then review and create.
+- After the first run, open History, find each machine and read the result. Check any machine that failed or was skipped because the window ran out.
+- For a hotpatch-enabled server, read the update history in a hotpatch month and a baseline month and compare which one rebooted the machine.
+
+### Common mistakes
+- Believing hotpatching removes every reboot. Baseline months still restart the machine.
+- Turning on hotpatching for a server that does not meet the prerequisites and wondering why updates still need a reboot.
+- Leaving the patch orchestration mode on a setting that stops Update Manager from installing, so scheduled runs skip the machine.
+- Selecting machines by name instead of by tag, so new servers are never patched.
+- Skipping the test ring because the update "does not need a reboot".
+
+### Key terms
+- **Patch orchestration mode**: the setting that decides whether Azure, Windows or the administrator applies updates.
+- **Periodic assessment**: an automatic check for missing updates about once a day.
+- **Dynamic scope**: a schedule's rule that selects machines by tag or location when it runs.
+- **Hotpatching**: installing some Windows security updates without restarting the machine.
+- **Baseline month**: a month in the hotpatch cycle when a cumulative update and a reboot are required.
