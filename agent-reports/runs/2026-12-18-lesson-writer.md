@@ -25,3 +25,9 @@ finished: 2026-12-18T00:15:52Z
 started: 2026-12-18T00:16:18Z
 finished: 2026-12-18T00:16:18Z
 - Waiting on merges: still 10 open lesson-writer PRs (limit). No ideas, no feedback to fix. Duplicates #551 and #549 still open (see previous entry).
+
+# [lesson-writer] 2026-12-18 nothing to do
+started: 2026-12-18T00:16:54Z
+finished: 2026-12-18T00:16:54Z
+- waiting on merges: 10 open [lesson-writer] PRs (#603 #602 #601 #600 #568 #562 #558 #551 #549 #532).
+- No review feedback on a current head. #551 (module 28) and #549 (module 18) still conflict because those modules are already on main; they look like duplicates and need closing by someone with the right to.
