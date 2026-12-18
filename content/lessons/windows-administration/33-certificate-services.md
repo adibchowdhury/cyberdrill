@@ -243,3 +243,69 @@ certutil -verify -urlfetch intranet.cer
 - **CDP**: CRL Distribution Point, the place clients fetch the list.
 - **AIA**: Authority Information Access, where clients find the issuer's certificate.
 - **OCSP**: a service that answers whether one certificate is revoked.
+
+## Lesson 6: Two-tier PKI design and certificate monitoring
+
+Lessons 2 to 5 built a single enterprise CA. That is fine for a lab, but it puts the most valuable key in the company on a server that is joined to the domain and online all day. A **two-tier PKI** splits the job: a root CA that is kept offline and almost never used, and one or more issuing CAs that do the daily work. Once the hierarchy exists, you also have to watch it, because an expired CA certificate or CRL breaks everything beneath it.
+
+### Key ideas
+- In a **two-tier hierarchy**, the **root CA** signs only the certificates of the **subordinate (issuing) CAs**. The issuing CAs issue certificates to users, computers and services.
+- The root CA is usually a **standalone CA**, not joined to the domain, and is **turned off or kept offline** between uses. If an attacker never reaches the root key, the whole hierarchy can be recovered by replacing a compromised issuing CA.
+- The issuing CA is usually an **enterprise CA**, so it works with Active Directory, certificate templates and auto-enrollment (lessons 3 and 4).
+- Validity periods nest: the root certificate lasts longest (often 10 to 20 years), each issuing CA certificate is shorter (often 5 to 10 years), and the certificates it issues are shorter again. A CA cannot issue a certificate that outlives its own.
+- An offline root cannot publish revocation data by itself. Give its CRL a long validity (for example six months to a year) and put a reminder in the calendar to power it on, publish a new CRL and copy it to the distribution points before the old one expires. Until then, every certificate chain that includes that CA fails revocation checking once the root's CRL is stale.
+- Clients must trust the root. Publish the root certificate and CRL to Active Directory so domain members get them automatically, and to an HTTP location for devices outside the domain.
+- **Monitoring** means watching certificate and CA expiry dates, CRL freshness, CDP and AIA reachability, and the health of the CA service. Most PKI outages are an expiry nobody saw coming.
+- Back up the CA database and private key. Without a backup, a lost CA cannot be restored to issue under the same name.
+
+### In practice
+- Publish the offline root's certificate and CRL into Active Directory from a domain-joined machine, after copying the files across on removable media (adapt the file names to your own):
+
+```cmd
+certutil -dspublish -f RootCA.crt RootCA
+certutil -dspublish -f RootCA.crl
+```
+
+- On the offline root, publish a new CRL when it is due:
+
+```cmd
+certutil -crl
+```
+
+- Check the whole PKI at once. Open the **Enterprise PKI** snap-in (`pkiview.msc`, part of the AD CS management tools). It shows each CA, its certificate, and whether its CDP and AIA locations are reachable, with a status for each.
+- Check the revocation locations a certificate points to, and whether they work:
+
+```cmd
+certutil -verify -urlfetch intranet.cer
+```
+
+- Find certificates on a server that expire within 30 days:
+
+```powershell
+Get-ChildItem Cert:\LocalMachine\My |
+  Where-Object NotAfter -lt (Get-Date).AddDays(30) |
+  Select-Object Subject, NotAfter, Thumbprint
+```
+
+- Back up a CA, including its private key, to a folder (you are asked to set a password for the key):
+
+```powershell
+Backup-CARoleService -Path C:\CABackup -Password (Read-Host -AsSecureString "Backup password")
+```
+
+- Store backups and the root's media away from the CA itself, and test a restore on a spare machine at least once.
+
+### Common mistakes
+- Building a single online root CA because it is quicker, then having no way to recover from a key compromise.
+- Joining the offline root to the domain, or leaving it powered on and on the network.
+- Setting a short root CRL validity, then forgetting to power the root on before it expires, so every certificate chain starts failing at once.
+- Publishing the root certificate to the CA only, not to Active Directory or an HTTP location.
+- Not alerting on expiry dates. The CA certificate, the web server certificates and the CRL all have one.
+- Taking a backup of the CA database but not the private key.
+
+### Key terms
+- **Two-tier PKI**: a hierarchy with an offline root CA and one or more online issuing CAs.
+- **Offline root CA**: a standalone root kept powered off and disconnected except for rare signing tasks.
+- **Subordinate (issuing) CA**: a CA whose certificate is signed by the root and which issues certificates to users, devices and services.
+- **Standalone CA**: a CA that does not use Active Directory or templates.
+- **PKIView (Enterprise PKI)**: the console that shows the health of each CA and its revocation locations.
