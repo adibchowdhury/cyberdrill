@@ -1,6 +1,7 @@
-# [manager] working
-started: 2026-12-18T10:59:00Z
-updated: 2026-12-18T10:59:00Z
-task: Checking main CI and open sprint pull requests for merging
+# [manager] finished
+started: 2026-12-18T10:58:54Z
+updated: 2026-12-18T11:24:15Z
+finished: 2026-12-18T11:24:15Z
+task: Merged 16 sprint PRs; registry-conflicting ones wait for rebase
 
-- 2026-12-18T10:59:00Z Started the run
+- Merged 13 clean PRs, rebased and merged 3 (#864, #865, #867), #868 rebased waiting on CI
