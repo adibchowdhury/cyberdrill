@@ -215,3 +215,54 @@ R1# ping 10.2.5.9 source GigabitEthernet0/1
 - **Return route**: the route the destination needs to send replies back.
 - **Extended ping**: a ping that lets you choose the source address, size and count.
 - **Next-hop reachability**: whether the router can reach the next hop address.
+
+## Lesson 6: Static routes with IP SLA tracking
+
+A floating static route only takes over when the primary interface goes down. If the link stays up but the provider path beyond it is broken, the router keeps sending traffic into a black hole. Tracking fixes this by tying the route to a real reachability test.
+
+### Key ideas
+- A route whose next hop is on a connected interface stays in the table as long as the interface is up. The router does not know whether the next hop or anything beyond it works.
+- **IP SLA** is a Cisco IOS feature that sends regular probes, such as ICMP echoes, to a target and records success or failure.
+- A **track object** watches an IP SLA operation. It is **up** when the probe works and **down** when it fails.
+- A static route with the `track` keyword is installed only while its track object is up. When the probe fails, the route is removed and the floating backup route, with its higher administrative distance, is used.
+- Probe a target that proves the path you care about, such as the provider's gateway or a reliable address beyond it, not just the router's own interface.
+- When the probe succeeds again, the primary route returns and traffic moves back, because it has the lower administrative distance.
+
+### In practice
+Primary internet link through 203.0.113.1, backup through 198.51.100.1:
+
+```
+ip sla 10
+ icmp-echo 203.0.113.1 source-interface GigabitEthernet0/0
+ frequency 10
+ip sla schedule 10 life forever start-time now
+track 10 ip sla 10 reachability
+ip route 0.0.0.0 0.0.0.0 203.0.113.1 track 10
+ip route 0.0.0.0 0.0.0.0 198.51.100.1 250
+```
+
+- The probe runs every 10 seconds. The backup route has an administrative distance of 250, so it is used only when the tracked route disappears.
+- Check the pieces separately:
+
+```
+show ip sla statistics 10
+show track 10
+show ip route 0.0.0.0
+```
+
+- If you want to avoid flapping on a single lost probe, add a delay to the track object, for example `delay down 30 up 60`.
+- Remember return traffic: the provider or remote side still needs to know the traffic can come back through the backup.
+
+### Common mistakes
+- Tracking an address on the directly connected link only, which proves nothing beyond the provider's equipment.
+- Forgetting `ip sla schedule`, so the probe never runs and the track stays down.
+- Configuring `track` on the backup route instead of the primary.
+- Setting the probe too aggressively, so a brief loss causes flapping.
+- Forgetting to test by breaking the path and reading the route table.
+
+### Key terms
+- **IP SLA**: a feature that sends probes to measure reachability and performance.
+- **Track object**: an up or down state derived from an IP SLA result or an interface.
+- **Tracked static route**: a route installed only while its track object is up.
+- **Black hole**: a path that accepts traffic but delivers it nowhere.
+- **Flapping**: a route or state that repeatedly changes between up and down.
