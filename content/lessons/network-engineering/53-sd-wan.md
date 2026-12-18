@@ -167,3 +167,42 @@ Write a simple success test for each site, for example "voice calls clear, cloud
 - **Cutover**: the moment a site moves from the old network to the new one.
 - **Local breakout**: sending internet-bound traffic out at the branch.
 - **Success criteria**: the measurable results that show a change worked.
+
+## Lesson 6: SD-WAN troubleshooting
+
+When an SD-WAN site misbehaves, the cause can sit in the underlay, the overlay, the controller, a policy or the application. Good troubleshooting means working through those layers in order instead of guessing. Commands differ by vendor, so this lesson names the checks and not one product's syntax.
+
+### Key ideas
+- **Start from the symptom.** "Site down", "voice choppy" and "one app slow" point to different layers. Write down which users, which application, since when and what changed.
+- **Check the underlay first.** Is each physical link up? Does the edge get an address, a default route and DNS from the provider? Can it ping the controller's address and the far edge's public address? An overlay cannot work over a broken underlay.
+- **Check the control connections.** Edge devices keep secure connections to the controller. If they are down, the edge keeps forwarding with its last known configuration in most products, but it cannot receive new policy or routes. Look for clock errors, expired certificates and firewalls blocking the controller ports.
+- **Check the tunnels.** Each edge builds tunnels over each link. Look at the state of each tunnel and the measured loss, delay and jitter. A tunnel that flaps often points at an unstable provider link.
+- **Check the routing.** Overlay routes should show the remote branch subnets. Missing routes can come from a routing filter, an overlapping subnet or a segment (VPN) mismatch.
+- **Check the policy.** If an application takes an unexpected path, find which policy matched it. Traffic that is classified wrongly, for example because of an encrypted or new application signature, falls into the default policy.
+- **Check the thresholds.** A path-quality threshold set too tight can make traffic move between links constantly. One set too loose keeps traffic on a poor path.
+- **Check MTU.** Tunnels add headers. If small packets work but large transfers stall, suspect a packet-size problem, as in the earlier MTU lessons.
+
+### In practice
+A branch reports that video calls are choppy, but email and web pages are fine. A sensible order:
+
+1. Confirm the scope: is it one branch or all branches? One branch suggests a local cause.
+2. Open the controller's view of that branch. Both its links show as up, but the internet link shows 4% loss and high jitter.
+3. Run a ping and a traceroute from the edge out of that link. Loss starts at the provider's first hop, so the cause is the circuit and not the SD-WAN design.
+4. Check the voice and video policy. It lists both links, and the 4% loss is above its threshold, so traffic should already be on the second link. If it is not, the policy is not matching the traffic. Find out why.
+5. Open a provider ticket with the measurements, and note that traffic is moving to the other link in the meantime.
+
+Keep the evidence: screenshots or exports of tunnel statistics, with times. The provider and the vendor will both ask for them.
+
+### Common mistakes
+- Changing policy before finding out whether the link itself is unhealthy.
+- Blaming the overlay when the underlay circuit has loss.
+- Ignoring the clock and certificates when an edge cannot reach the controller.
+- Making several changes at once, so nobody knows which one fixed the problem.
+- Not recording the baseline, so there is nothing to compare current loss and delay against.
+
+### Key terms
+- **Control connection**: the secure session between an edge device and the controller.
+- **Path quality**: the measured loss, delay and jitter of a tunnel.
+- **Threshold**: the quality limit that makes a policy move traffic to another path.
+- **Baseline**: normal measurements recorded while the network is healthy.
+- **Flapping**: a tunnel or link that keeps going up and down.
