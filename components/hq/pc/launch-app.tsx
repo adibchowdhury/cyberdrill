@@ -186,7 +186,7 @@ export function LaunchProgressApp() {
   let forecast: string;
   if (!working.length) forecast = "Everything the agents do for launch is merged.";
   else if (unestimated.length)
-    forecast = `No forecast for ${list(unestimated.map((area) => area.title))}: nothing merged there recently${progress.areas.some((area) => area.group === "Content sprint" && area.total > area.done) ? " (most agents are on the content sprint until it ends)" : ""}.`;
+    forecast = `No forecast for ${list(unestimated.map((area) => area.title))}: nothing merged there recently${progress.milestones.some((milestone) => /content sprint/i.test(milestone.text) && milestone.at > now) ? " (most agents are on the content sprint until it ends)" : ""}.`;
   else forecast = finish ? `At the recent pace, all of the agents' work here is done around ${timeLabel(finish)}.` : "";
   const yours = progress.areas.filter((area) => area.owner === "owner" && area.total > area.done);
   const yoursLeft = yours.reduce((sum, area) => sum + area.total - area.done, 0);
