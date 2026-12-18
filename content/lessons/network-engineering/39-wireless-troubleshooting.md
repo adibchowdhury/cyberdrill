@@ -343,3 +343,56 @@ The figures above are invented, but the shape is typical: the weakest device in 
 - **Packet loss**: the share of packets that never arrive.
 - **Baseline**: a set of measurements from a healthy network, kept for comparison.
 - **iperf3**: a tool that measures throughput between two hosts.
+
+## Lesson 6: Read a wireless packet capture
+
+When signal readings and controller logs do not explain a problem, a packet capture shows what the client and the access point (AP) actually said to each other. A wireless capture records 802.11 frames from the air, not just the IP packets a wired capture shows.
+
+### Key ideas
+- **A wireless capture needs a monitor-mode adapter.** A normal Wi-Fi adapter hands the operating system only the data it is associated to receive. A card in monitor mode listens to every frame on one channel. Some laptops and operating systems cannot do this, and many engineers use a dedicated USB adapter or an AP set to sniffer mode.
+- **You capture one channel at a time.** Set the adapter to the channel (and width) your client and AP use. A capture on channel 36 shows nothing of a client on channel 149. If a client roams to another channel, the capture goes quiet.
+- **Management frames show the connection steps.** Beacons advertise the network. Probe requests and responses are used for discovery. Authentication, association, reassociation and deauthentication or disassociation frames show a client joining, moving or being removed.
+- **Frames carry reason and status codes.** A deauthentication frame includes a reason code and an association response includes a status code. The IEEE 802.11 standard defines them. For example, status code 0 means success, and a nonzero status means the AP refused the request.
+- **Retry bits and data rates show trouble.** Each frame header has a Retry flag. A high share of retried frames means the receiver did not acknowledge them, which points to interference, weak signal or contention. The radiotap header added by the capture software records the signal strength and data rate of each frame.
+- **Encrypted data frames cannot be read.** On WPA2-Personal and WPA3 networks the payload is encrypted. You can still read the management frames and the timing. To read the data, you need the right keys, and WPA3 and per-session keys make this harder on purpose. For most troubleshooting the connection sequence and the retries are enough.
+- **Use a display filter to find the story.** Wireshark filters the capture to the frames you care about.
+
+### In practice
+A handset drops its call when its user walks into the corridor. You set a monitor-mode adapter to the channel in use and capture while a colleague walks the same route. In Wireshark you filter on the handset's MAC address, shown here as an invented value:
+
+```text
+wlan.addr == aa:bb:cc:dd:ee:ff
+```
+
+To see only the connection steps, filter on management frame subtypes. Authentication is subtype 11, association request 0, association response 1, reassociation request 2, reassociation response 3, disassociation 10 and deauthentication 12:
+
+```text
+wlan.fc.type_subtype in {0 1 2 3 10 11 12}
+```
+
+To look at retries, use:
+
+```text
+wlan.fc.retry == 1
+```
+
+You see the handset send a reassociation request to a new AP, but the response carries a nonzero status code and the handset then sends a deauthentication frame. The roam attempt failed at the new AP. The reason is not in the radio signal: the capture shows the AP refused the move, so you now look at the AP's security settings and at whether the roaming method (such as 802.11r) is configured the same on both APs. Without the capture, the only symptom was "the call drops in the corridor".
+
+A second pattern is a long gap. If the handset sends frames, many of them with the Retry flag set, and the signal strength in the radiotap header reads very low, such as -80 dBm, the handset is simply too far from any AP. This calls for a signal fix, not a roaming change.
+
+### Common mistakes
+- Capturing with a normal adapter and concluding that no management frames exist.
+- Capturing on the wrong channel and finding nothing.
+- Capturing from a laptop far from the client. The capture shows what the sniffer heard, not what the AP heard. Place it close to the client or the AP in question.
+- Trying to read encrypted payloads instead of using the management frames and retries.
+- Treating every retry as an error. Some retries are normal. Compare the share against a healthy baseline.
+- Saving a capture that contains user data and sharing it without approval.
+
+### Key terms
+- **Monitor mode**: an adapter mode that captures all frames on a channel, not only those addressed to the device.
+- **Management frame**: an 802.11 frame used to discover, join, move or leave a network.
+- **Beacon**: a management frame an AP sends regularly to announce its network.
+- **Reassociation**: the request a client sends to join a new AP while moving.
+- **Status code**: a number in a management response that says whether a request succeeded.
+- **Retry flag**: a bit in the frame header showing a frame is a retransmission.
+- **Radiotap**: a header added by capture software that records radio details such as signal and data rate.
