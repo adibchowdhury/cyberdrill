@@ -258,3 +258,74 @@ Get-ClusterLog -Destination C:\Temp -TimeSpan 15
 - **Drain**: moving all roles off a node before maintenance.
 - **Failback**: moving a role back to its preferred node.
 - **Cluster-Aware Updating**: patching cluster nodes one at a time.
+
+## Lesson 6: Cluster troubleshooting and witness choice
+
+A cluster is meant to survive failures, so when one misbehaves the cause is usually in the pieces around it: the network, the storage, the quorum or a resource that will not start. This lesson gives you a routine for finding the fault, and a clear way to choose which witness a cluster should use.
+
+### Key ideas
+- Troubleshoot in the same order every time: **nodes**, then **networks**, then **storage**, then **resources and roles**, then **quorum**. Most problems show up in the first two.
+- The cluster records its own events. In **Event Viewer**, look under the Failover Clustering log and in the System log. Three events worth knowing: **1135** (a node was removed from active membership, often a network loss), **1069** (a cluster resource failed) and **1177** (the cluster stopped because it lost quorum).
+- The **cluster log** is a detailed record of what the cluster service did. You generate it on demand with `Get-ClusterLog`, and you read it around the time of the problem.
+- **Test-Cluster** runs the validation tests. Run it after any hardware, driver, network or storage change, and keep the report. Microsoft support expects a passing validation for a supported cluster.
+- A node that is "Up" but unhealthy is often a **network** problem: a wrong subnet, a disabled adapter, a firewall rule, or a driver bug that drops packets under load.
+- A resource that keeps failing will eventually be **failed** and left offline. Its **failure policy** decides how many restarts are allowed in a period, and where it is then moved. A role flapping between nodes points to a dependency, such as a disk or a name.
+- **Choosing a witness** matters most in clusters with an even number of nodes, where one extra vote decides the outcome of a split. The choice depends on what the cluster can reach:
+  - **Disk witness**: a small shared disk. Good when all nodes already use shared storage in one site.
+  - **File share witness**: a share on a server outside the cluster. Good when there is no shared disk, or in two sites with a third location holding the share.
+  - **Cloud witness**: a small blob in an Azure storage account. Good for two-site or stretched clusters with no third site, because the nodes only need to reach Azure on HTTPS (TCP 443).
+- Do not put a file share witness on a cluster node or on a clustered role itself. If the cluster is down, so is the witness.
+- With **dynamic quorum**, the cluster adjusts votes as nodes leave, so it can survive more failures in a row. It is on by default.
+
+### In practice
+- Check the state of nodes, networks and resources:
+
+```powershell
+Get-ClusterNode
+Get-ClusterNetwork
+Get-ClusterResource | Where-Object State -ne "Online"
+```
+
+- Generate the cluster log for the last 30 minutes in local time, and write it to a folder:
+
+```powershell
+Get-ClusterLog -UseLocalTime -TimeSpan 30 -Destination C:\Temp\ClusterLogs
+```
+
+- Run validation without storage tests on a running cluster, to avoid taking disks offline:
+
+```powershell
+Test-Cluster -Ignore "Storage"
+```
+
+- See the current quorum and change the witness:
+
+```powershell
+Get-ClusterQuorum
+
+# Disk witness
+Set-ClusterQuorum -DiskWitness "Cluster Disk 3"
+
+# File share witness on a server outside the cluster
+Set-ClusterQuorum -FileShareWitness \\hq-fs01\ClusterWitness
+
+# Cloud witness: the account name and access key come from the Azure storage account
+Set-ClusterQuorum -CloudWitness -AccountName "harborlinewitness" -AccessKey $key
+```
+
+- Find the cause of a failed role by reading its events first, then check the resource dependency report in Failover Cluster Manager. Fix the cause (a missing disk, a name resource that cannot register in DNS) and then bring the role online.
+- Write down what you found in the ticket, and rerun `Test-Cluster` when the fix touched hardware or networking.
+
+### Common mistakes
+- Restarting nodes before reading the events and the cluster log, and so losing the evidence.
+- Putting the file share witness on one of the cluster's own nodes.
+- Running the storage validation tests on a production cluster in working hours.
+- Using a cloud witness from a datacentre that cannot reach Azure over the internet.
+- Ignoring a repeating event 1135 on a node because the node always comes back on its own.
+
+### Key terms
+- **Witness**: an extra vote, such as a disk, a share or a cloud blob, that helps the cluster keep quorum.
+- **Cloud witness**: a witness stored in an Azure storage account.
+- **Cluster log**: the detailed log of the cluster service, produced with `Get-ClusterLog`.
+- **Validation (Test-Cluster)**: the built-in tests of a cluster's configuration.
+- **Failure policy**: the rules that decide how a failing resource is restarted or moved.
