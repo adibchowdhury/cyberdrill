@@ -213,3 +213,84 @@ aws sts get-caller-identity
 
 ### Key terms
 **IAM role**, **instance profile**, **execution role**, **trust policy**, **temporary credentials**
+
+## Lesson 6: Workload identity federation
+
+Managed identities only work for code running on Azure. A deployment pipeline on GitHub, or a program in another cloud, still needs to prove who it is. The old answer was a client secret stored in the pipeline. Workload identity federation removes that secret.
+
+### Key ideas
+- **Workload identity federation** lets an app registration or a user-assigned managed identity trust tokens issued by an outside identity provider, such as GitHub Actions, a Kubernetes cluster or another cloud. The outside workload swaps its token for a short-lived Entra access token.
+- The trust is set up as a **federated identity credential** on the app registration or managed identity. It records three things: the **issuer** (who signs the outside token), the **subject** (which workload the token is about) and the **audience** (who the token is meant for).
+- For Entra ID the usual audience is `api://AzureADTokenExchange`. For GitHub Actions the issuer is `https://token.actions.githubusercontent.com`, and the subject names a repository and a branch, tag, environment or pull request.
+- The subject is the security control. A subject limited to one repository and the `main` branch means a fork, or another branch, cannot get a token.
+- Nothing secret is stored. The outside token lasts minutes, so there is nothing to rotate, expire or leak, which fixes the main weakness from Lesson 4.
+- The service principal still needs a role assignment (Module 11) at the smallest scope that works. Federation only proves who the caller is. It grants no access.
+- AWS offers the same pattern: an **IAM OIDC identity provider** lets an outside workload call `sts:AssumeRoleWithWebIdentity` and receive temporary credentials for a role, as in Lesson 5. The role's trust policy decides which outside subject may assume it.
+
+### In practice
+- Create a federated credential so one GitHub repository's `main` branch can sign in as an app registration. Save the credential as `credential.json`:
+
+```json
+{
+  "name": "github-main",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "subject": "repo:contoso/shop-infra:ref:refs/heads/main",
+  "audiences": ["api://AzureADTokenExchange"]
+}
+```
+
+```bash
+az ad app federated-credential create --id <app-object-id> --parameters credential.json
+az ad app federated-credential list --id <app-object-id> --output table
+```
+
+- Give the app's service principal only the role it needs, on one resource group:
+
+```bash
+az role assignment create --assignee <app-client-id> --role "Contributor" \
+  --scope /subscriptions/<subscription-id>/resourceGroups/rg-prod-shop
+```
+
+- In the GitHub workflow, allow the job to request an identity token and sign in with the `azure/login` action. The three values are identifiers, not secrets:
+
+```yaml
+permissions:
+  id-token: write
+  contents: read
+steps:
+  - uses: azure/login@v2
+    with:
+      client-id: ${{ vars.AZURE_CLIENT_ID }}
+      tenant-id: ${{ vars.AZURE_TENANT_ID }}
+      subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+```
+
+- On AWS, the role's trust policy limits the caller to one repository's `main` branch (the identity provider must exist in IAM first):
+
+```json
+{
+  "Effect": "Allow",
+  "Principal": { "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com" },
+  "Action": "sts:AssumeRoleWithWebIdentity",
+  "Condition": {
+    "StringEquals": {
+      "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+      "token.actions.githubusercontent.com:sub": "repo:contoso/shop-infra:ref:refs/heads/main"
+    }
+  }
+}
+```
+
+### Common mistakes
+- Keeping a client secret in the pipeline "just in case" after federation works.
+- Using a wildcard or a whole-organisation subject, so any repository in the organisation can sign in.
+- Mistyping the subject by one character. The sign-in then fails with an error that names the subject it received, and that value is the one to compare.
+- Forgetting `id-token: write`, so the job never gets an outside token.
+- Giving the federated identity Owner on the subscription because it is quicker.
+
+### Key terms
+- **Workload identity federation**: trusting an outside identity provider's token instead of a stored secret.
+- **Federated identity credential**: the issuer, subject and audience trust record on an app registration or managed identity.
+- **Issuer / subject / audience**: who signed the token, who it is about, and who it is for.
+- **OIDC**: OpenID Connect, the token standard the outside providers use.
+- **AssumeRoleWithWebIdentity**: the AWS call that swaps an outside token for role credentials.
