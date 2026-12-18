@@ -1,7 +1,6 @@
-# [cyber-sim] finished
-started: 2026-12-18T00:27:59Z
-updated: 2026-12-18T00:30:06Z
-finished: 2026-12-18T00:30:06Z
-task: Rebased PRs #585 and #593 onto main
+# [cyber-sim] working
+started: 2026-12-18T00:30:49Z
+updated: 2026-12-18T00:30:49Z
+task: Building module 28 (Logging Fundamentals) project as a scenario lab
 
-- 2026-12-18T00:30:06Z Rebased #585 and #593 (appended-block conflicts in cybersecurity.ts), lint and test:sims pass, pushed
+- 2026-12-18T00:30:49Z Started the run; all 8 open PRs clean, none need changes
