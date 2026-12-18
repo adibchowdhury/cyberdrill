@@ -44,6 +44,10 @@ Get-MpThreatDetection | Select-Object ThreatID, ProcessName, InitialDetectionTim
 
 Antivirus asks "is this file bad?". EDR asks "what happened on this machine, and can I stop it?". It records activity continuously and gives analysts tools to investigate and respond.
 
+In the diagram, the agent on the laptop streams telemetry to the EDR cloud; when the analyst isolates the host, other traffic is blocked but the telemetry keeps flowing.
+
+{{visual:edr-isolate-host}}
+
 ### Key ideas
 - An **agent** (or sensor) on each endpoint records **telemetry**: process starts and their parent, command lines, network connections, file and registry changes, logons and loaded modules.
 - Telemetry goes to a central console, so an analyst can search across every machine at once, including for events that happened days earlier.
