@@ -32,7 +32,7 @@ const flows: MapFlow[] = [
 
 const tags: MapTag[] = [
   { node: "pri", text: "Region goes down", place: "below", color: COLORS.red, from: 5, to: 15 },
-  { node: "rep", text: "Recovery plan: VMs start", place: "below", color: COLORS.amber, from: 8, to: 15 },
+  { node: "rep", text: "Replica VMs start", place: "below", color: COLORS.amber, from: 8, to: 15 },
   { node: "fd", text: "Probe fails: switch", place: "right", color: COLORS.amber, from: 8.5, to: 15, narrowShift: { x: 0, y: 0 } },
   { node: "fd", text: "Traffic follows", place: "left", color: COLORS.green, from: 0, to: 5, only: "wide" },
 ];
