@@ -8,6 +8,7 @@ import { loadLaunchProgress, type LaunchArea, type LaunchProgress } from "@/lib/
 const DAY = 86_400_000;
 
 const dateLabel = (at: number) => new Date(at).toLocaleDateString("en-US", { timeZone: HQ_TIME_ZONE, weekday: "short", month: "short", day: "numeric" });
+const timeLabel = (at: number) => `${dateLabel(at)}, ${new Date(at).toLocaleTimeString("en-US", { timeZone: HQ_TIME_ZONE, hour: "numeric", minute: "2-digit" })}`;
 const pct = (done: number, total: number) => (total ? Math.round((done / total) * 100) : 0);
 const daysUntil = (at: number, now: number) => Math.ceil((at - now) / DAY);
 
@@ -164,33 +165,34 @@ export function LaunchProgressApp() {
   const finish = working.length && !unestimated.length ? Math.max(...working.map((area) => area.eta ?? 0)) : null;
   const nextMilestone = progress.milestones.find((milestone) => milestone.at > now);
   const release = progress.release;
-  const launch = progress.launch;
-  const launchAt = launch?.at ?? release?.at ?? null;
+  const launchDate = progress.launchDate;
+  const launchAt = launchDate?.at ?? release?.at ?? null;
   const yearOf = (at: number) => new Date(at).toLocaleDateString("en-US", { timeZone: HQ_TIME_ZONE, year: "numeric" });
+  const list = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
+  const partsText = launchDate?.parts
+    .filter((part) => part.left > 0)
+    .map((part) => `${part.title.toLowerCase()} ${part.at ? `around ${timeLabel(part.at)}` : "(no forecast)"}`)
+    .join("; ");
   let launchNote = "";
-  if (launch?.basis === "ready") launchNote = "All your launch tasks are done: ready to launch.";
-  else if (launch?.basis === "pace")
-    launchNote = launch.late
-      ? `At your pace (${launch.done} of ${launch.total} tasks done, about ${launch.perDay!.toFixed(1)} a day) your launch tasks finish after ${release ? dateLabel(release.at) : "the release date"}, the latest date, so it counts down to that.`
-      : `Forecast from your launch tasks: ${launch.done} of ${launch.total} done, about ${launch.perDay!.toFixed(1)} a day.${release ? ` Latest date: ${dateLabel(release.at)}.` : ""}`;
-  else if (launch?.basis === "deadline") launchNote = "Too few finished launch tasks to forecast yet, so this counts down to the latest date.";
+  if (launchDate?.basis === "ready") launchNote = "Everything for launch is done: ready to launch.";
+  else if (launchDate?.basis === "forecast")
+    launchNote = `Launch is when everything is done. ${list(launchDate.setBy)} finish${launchDate.setBy.length === 1 ? "es" : ""} last. At the recent pace: ${partsText}.${release ? ` Latest date: ${dateLabel(release.at)}.` : ""}`;
+  else if (launchDate?.basis === "release")
+    launchNote = `Counting down to the latest date, because ${list(launchDate.setBy.map((title) => title.toLowerCase()))} ${
+      launchDate.parts.some((part) => launchDate.setBy.includes(part.title) && part.at === null) ? "cannot be forecast yet (nothing merged recently)" : "would finish after it"
+    }. At the recent pace: ${partsText}.`;
   const groups = [...new Set(progress.areas.map((area) => area.group))];
 
   let forecast: string;
   if (!working.length) forecast = "Everything the agents do for launch is merged.";
-  else if (unestimated.length) forecast = `No finish date yet: ${unestimated.map((area) => area.title).join(", ")} ${unestimated.length === 1 ? "has" : "have"} no recent merges to measure.`;
-  else if (finish && launchAt !== null) {
-    const margin = Math.round((launchAt - finish) / DAY);
-    forecast =
-      margin >= 0
-        ? `At the recent pace, the agents' launch work is done around ${dateLabel(finish)}, ${margin} day${margin === 1 ? "" : "s"} before launch.`
-        : `At the recent pace, the agents' launch work runs about ${-margin} day${margin === -1 ? "" : "s"} past launch (around ${dateLabel(finish)}). Unfinished modules would become Coming Soon.`;
-  } else forecast = finish ? `At the recent pace, the agents' launch work is done around ${dateLabel(finish)}.` : "";
+  else if (unestimated.length)
+    forecast = `No forecast for ${list(unestimated.map((area) => area.title))}: nothing merged there recently${progress.areas.some((area) => area.group === "Content sprint" && area.total > area.done) ? " (most agents are on the content sprint until it ends)" : ""}.`;
+  else forecast = finish ? `At the recent pace, all of the agents' work here is done around ${timeLabel(finish)}.` : "";
   const yours = progress.areas.filter((area) => area.owner === "owner" && area.total > area.done);
   const yoursLeft = yours.reduce((sum, area) => sum + area.total - area.done, 0);
   const yoursDue = yours.map((area) => area.deadline?.at ?? Infinity).sort((x, y) => x - y)[0];
   if (yoursLeft)
-    forecast += ` Your ${yoursLeft} launch task${yoursLeft === 1 ? "" : "s"} (decisions, payments, accounts, legal) set the launch date${Number.isFinite(yoursDue) ? `; the first ${yours.length > 1 ? "group is" : "is"} due ${dateLabel(yoursDue)}` : ""}.`;
+    forecast += ` You have ${yoursLeft} launch task${yoursLeft === 1 ? "" : "s"} left (decisions, payments, accounts, legal)${Number.isFinite(yoursDue) ? `; the first ${yours.length > 1 ? "group is" : "is"} due ${dateLabel(yoursDue)}` : ""}.`;
 
   return (
     <div className="flex h-full flex-col bg-white text-[#1a1a1a]">
@@ -199,9 +201,9 @@ export function LaunchProgressApp() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-white/70">
-                {launch?.basis === "pace" && !launch.late ? "Forecast launch" : launch?.basis === "ready" ? "Launch" : "Countdown to launch"}
+                {launchDate?.basis === "forecast" ? "Forecast launch" : launchDate?.basis === "ready" ? "Launch" : "Countdown to launch"}
               </p>
-              <p className="mt-0.5 text-lg font-semibold">{launchAt !== null ? `${dateLabel(launchAt)}, ${yearOf(launchAt)}` : "No release date in the backlog"}</p>
+              <p className="mt-0.5 text-lg font-semibold">{launchAt !== null ? (launchDate?.basis === "forecast" ? timeLabel(launchAt) : `${dateLabel(launchAt)}, ${yearOf(launchAt)}`) : "No release date in the backlog"}</p>
               {launchNote ? <p className="mt-1 max-w-md text-[12px] leading-snug text-white/80">{launchNote}</p> : null}
               {nextMilestone && nextMilestone !== release ? (
                 <p className="mt-1 max-w-md text-[12px] leading-snug text-white/80">
@@ -274,7 +276,7 @@ export function LaunchProgressApp() {
       <div className="flex shrink-0 items-start gap-3 border-t border-[#e1e1e1] bg-[#f7f7f7] px-3 py-2 text-[11px] leading-snug text-[#5c5c5c]">
         <p className="min-w-0 flex-1">
           Measured live from GitHub: for each path&apos;s launch modules (marked in its curriculum), the lesson file on main and a diagram in it; ticked items in the backlog; and your
-          tasks in &ldquo;Owner launch work&rdquo;. Every task counts the same. Estimates use pull requests merged over the last {progress.paceDays >= 1.5 ? `${Math.round(progress.paceDays)} days` : `${Math.round(progress.paceDays * 24)} hours`}, so they move as the pace
+          tasks in &ldquo;Owner launch work&rdquo;; while the content sprint runs, each of its lessons and diagrams, done when a merged pull request names its id. Every task counts the same. The countdown is to when all of it is done, never later than the release date. Estimates use pull requests merged over the last {progress.paceDays >= 1.5 ? `${Math.round(progress.paceDays)} days` : `${Math.round(progress.paceDays * 24)} hours`}, so they move as the pace
           changes; a new path or backlog section appears on the next refresh.
           {progress.errors.length ? <span className="text-[#a4262c]"> Some data is missing: {progress.errors.join("; ")}.</span> : null}
         </p>

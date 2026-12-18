@@ -2,6 +2,8 @@
 
 The owner's goal: every lesson and diagram in this list written and merged by **Sunday 20 December 2026, 11:59 PM Central**. Until then this file replaces the normal duties of every agent except the manager. Projects (simulations and scenario labs) are not part of the sprint: new modules keep `"status": "coming-soon"` and show their brief as a planned task.
 
+Started: Thursday 17 December 2026, 8:13 PM Central.
+
 The curricula were renumbered when the new modules were added (pull request "Content sprint"). Module numbers below are the new ones. Work only from the current `main`; a lesson file named with an old number is wrong.
 
 Totals: 248 lesson items (722 lessons) and 105 diagrams.

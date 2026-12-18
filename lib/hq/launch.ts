@@ -7,7 +7,9 @@ import { getJson, getText, parseBacklog } from "@/lib/hq/data";
  *   once when its lesson file is on main, once when that file embeds a diagram, and once when its project
  *   simulation is built (the project's `"status"` is `"available"`);
  * - website work and security: ticked items in their backlog sections;
- * - the owner's launch work (decisions, payments, accounts, legal): ticked items in the backlog's "Owner launch work" section.
+ * - the owner's launch work (decisions, payments, accounts, legal): ticked items in the backlog's "Owner launch work" section;
+ * - the content sprint, while docs/agents/content-sprint.md exists: each item in it (a lesson or a diagram, with an id
+ *   such as "W-M24") counts once, done when a merged pull request has its id in the title.
  * A new curriculum file, a new launch flag or a new backlog section shows up here on the next load.
  */
 
@@ -43,7 +45,7 @@ export type Milestone = { at: number; text: string };
 
 export type LaunchArea = {
   key: string;
-  group: "Learning paths" | "Website and features" | "Security" | "Your launch work";
+  group: "Content sprint" | "Learning paths" | "Website and features" | "Security" | "Your launch work";
   title: string;
   done: number;
   total: number;
@@ -63,7 +65,7 @@ export type LaunchArea = {
   parts?: { title: string; done: number; total: number; items?: { text: string; done: boolean }[] }[];
 };
 
-/** When the site launches: as soon as the owner's launch tasks are done, and no later than the release date. */
+/** When the owner's launch tasks are done: forecast from their pace, and no later than the release date. */
 export type LaunchForecast = {
   at: number;
   /** "pace": forecast from dated, finished tasks; "deadline": too few to measure, so the release date; "ready": all done. */
@@ -76,10 +78,26 @@ export type LaunchForecast = {
   late: boolean;
 };
 
+/**
+ * When the site launches: once everything is done (the owner's launch tasks, the agents' launch work and the
+ * content sprint), and never later than the release date.
+ */
+export type LaunchDate = {
+  at: number;
+  /** "forecast": the latest of the forecasts below; "release": something cannot be forecast, or would finish late; "ready": all done. */
+  basis: "forecast" | "release" | "ready";
+  /** What finishes last and so sets the date, or what has no forecast. */
+  setBy: string[];
+  /** Each part and when it is forecast to finish (null when there is nothing to measure it by). */
+  parts: { title: string; at: number | null; left: number }[];
+};
+
 export type LaunchProgress = {
   fetchedAt: number;
   release: Milestone | null;
   launch: LaunchForecast | null;
+  /** The launch date the countdown counts down to. */
+  launchDate: LaunchDate | null;
   milestones: Milestone[];
   areas: LaunchArea[];
   done: number;
@@ -185,10 +203,72 @@ export function forecastLaunch(groups: OwnerGroup[], releaseAt: number | null, n
   return { at, basis: "pace", done, total, perDay, late: false };
 }
 
+/** One item of the content sprint: a lesson item ("W-M24") or a diagram item ("W-D05"). */
+export type SprintItem = { id: string; kind: "lesson" | "diagram"; text: string; agent: AgentId | null };
+export type SprintPath = { title: string; agents: AgentId[]; items: SprintItem[] };
+export type Sprint = { start: number | null; end: number | null; paths: SprintPath[] };
+
+const LONG_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** A time written like "Sunday 20 December 2026, 11:59 PM", in the HQ's time zone. */
+function parseLongTime(match: RegExpExecArray | null) {
+  if (!match || !LONG_MONTHS.includes(match[2])) return null;
+  const hour = (Number(match[4]) % 12) + (match[6] === "PM" ? 12 : 0);
+  return zonedMidnight(Number(match[3]), LONG_MONTHS.indexOf(match[2]), Number(match[1])) + hour * 3_600_000 + Number(match[5]) * 60_000;
+}
+
+const LONG_TIME = String.raw`[A-Z][a-z]+\s+(\d{1,2})\s+([A-Z][a-z]+)\s+(\d{4}),\s*(\d{1,2}):(\d{2})\s*(AM|PM)`;
+
+/** The content sprint's work list: when it started and ends, and its items by path, each under the agent it is assigned to. */
+export function parseSprint(text: string): Sprint {
+  const end = parseLongTime(new RegExp(String.raw`by \*\*${LONG_TIME}`).exec(text));
+  const start = parseLongTime(new RegExp(String.raw`Started:\s*${LONG_TIME}`).exec(text));
+  const paths: SprintPath[] = [];
+  let agent: AgentId | null = null;
+  for (const line of text.split(/\r?\n/)) {
+    const path = /^##\s+(.+?)\s*$/.exec(line);
+    if (path) {
+      paths.push({ title: path[1], agents: [], items: [] });
+      agent = null;
+      continue;
+    }
+    const current = paths[paths.length - 1];
+    if (!current) continue;
+    const heading = /^###\s+`([a-z-]+)`/.exec(line);
+    if (heading) {
+      agent = isAgentId(heading[1]) ? heading[1] : null;
+      if (agent && !current.agents.includes(agent)) current.agents.push(agent);
+      continue;
+    }
+    const item = /^\s*-\s+\*\*([A-Z]-([MD])\d+)\*\*\s+(.+)$/.exec(line);
+    if (item) current.items.push({ id: item[1], kind: item[2] === "M" ? "lesson" : "diagram", text: item[3].trim(), agent });
+  }
+  return { start, end, paths: paths.filter((path) => path.items.length) };
+}
+
+/** The sprint ids (such as "W-M24") named in a pull request title. */
+export const sprintIds = (title: string) => [...title.matchAll(/\b([A-Z]-[MD]\d+)\b/g)].map((match) => match[1]);
+
+/**
+ * The launch date: the latest of each part's forecast, never later than the release date. A part with work left and
+ * no forecast means the date cannot be forecast, so it is the release date.
+ */
+export function combineLaunch(parts: LaunchDate["parts"], releaseAt: number | null, now: number): LaunchDate | null {
+  const open = parts.filter((part) => part.left > 0);
+  if (!open.length) return { at: now, basis: "ready", setBy: [], parts };
+  const unknown = open.filter((part) => part.at === null);
+  if (unknown.length) return releaseAt === null ? null : { at: releaseAt, basis: "release", setBy: unknown.map((part) => part.title), parts };
+  const last = Math.max(...open.map((part) => part.at!));
+  const setBy = open.filter((part) => part.at === last).map((part) => part.title);
+  if (releaseAt !== null && last > releaseAt) return { at: releaseAt, basis: "release", setBy, parts };
+  return { at: last, basis: "forecast", setBy, parts };
+}
+
 type Module = { number: number; title: string; launch?: boolean; project?: { status?: string } };
 type Curriculum = { domain?: { slug?: string; title?: string }; phases?: { number: number; title: string; modules?: Module[] }[] };
 type Tree = { tree: { path: string; type: string }[] };
 type Pull = { title: string; merged_at?: string | null };
+type Search = { total_count: number; items: { title: string; created_at: string; pull_request?: { merged_at?: string | null } }[] };
 
 type Merge = { author: AgentId; title: string; at: number };
 
@@ -205,15 +285,43 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
     errors.push(error.message);
     return null;
   };
-  const [tree, backlogText, page1, page2] = await Promise.all([
+  const [tree, backlogText, page1, page2, sprintText] = await Promise.all([
     getJson<Tree>(`${API}/git/trees/main?recursive=1`).catch(fail),
     getText(`${RAW}/docs/agents/backlog.md`),
     getJson<Pull[]>(`${API}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=1`).catch(fail),
     getJson<Pull[]>(`${API}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=2`).catch(fail),
+    getText(`${RAW}/docs/agents/content-sprint.md`),
   ]);
   if (!backlogText) errors.push("Could not read the backlog from GitHub");
   const backlog = backlogText ? parseBacklog(backlogText) : {};
   const { release, milestones } = backlogText ? parseLaunchDates(backlogText) : { release: null, milestones: [] };
+  const sprint = sprintText ? parseSprint(sprintText) : null;
+  if (sprint?.end && !milestones.some((milestone) => milestone.at === sprint.end)) {
+    milestones.push({ at: sprint.end, text: "Content sprint ends: every new lesson and diagram merged" });
+    milestones.sort((a, b) => a.at - b.at);
+  }
+
+  // Sprint items done: merged pull requests with a sprint id in the title. The search API has its own rate limit.
+  const sprintMerges = new Map<string, number>();
+  /** Items whose pull request was opened during the sprint: older work given a sprint id does not count toward the pace. */
+  const sprintNew = new Set<string>();
+  if (sprint) {
+    const query = encodeURIComponent(`repo:${HQ_REPO} is:pr is:merged merged:>=2026-12-17`);
+    for (let page = 1; page <= 10; page++) {
+      const result = await getJson<Search>(`${API.replace(/\/repos\/.*$/, "")}/search/issues?q=${query}&sort=updated&order=desc&per_page=100&page=${page}`).catch(fail);
+      if (!result) break;
+      for (const item of result.items) {
+        const at = item.pull_request?.merged_at ? Date.parse(item.pull_request.merged_at) : null;
+        if (!at) continue;
+        const fresh = sprint.start !== null && Date.parse(item.created_at) >= sprint.start;
+        for (const id of sprintIds(item.title)) {
+          if (!sprintMerges.has(id) || at < sprintMerges.get(id)!) sprintMerges.set(id, at);
+          if (fresh) sprintNew.add(id);
+        }
+      }
+      if (page * 100 >= result.total_count || result.items.length < 100) break;
+    }
+  }
   const milestoneLike = (pattern: RegExp) => milestones.find((milestone) => pattern.test(milestone.text)) ?? release;
   const freeze = milestoneLike(/content freeze/i);
   const finalChecks = milestoneLike(/subscriptions|final checks/i);
@@ -360,7 +468,41 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
     };
   });
 
+  // The content sprint, one area per path. The pace is the whole sprint's (items opened and merged during the sprint, over
+  // the last day or since it started, at least six hours), and every path finishes together: agents who finish their own
+  // items help on any path.
+  const sprintItems = (sprint?.paths ?? []).flatMap((path) => path.items);
+  const sprintLeft = sprintItems.filter((item) => !sprintMerges.has(item.id)).length;
+  const sprintWindowStart = Math.min(Math.max(now - DAY, sprint?.start ?? now), now - DAY / 4);
+  const sprintRecent = sprintItems.filter((item) => sprintNew.has(item.id) && sprintMerges.get(item.id)! >= sprintWindowStart).length;
+  const sprintPace = sprintRecent / ((now - sprintWindowStart) / DAY) || null;
+  const sprintAreas: LaunchArea[] = (sprint?.paths ?? []).map((path) => {
+    const done = path.items.filter((item) => sprintMerges.has(item.id)).length;
+    const left = path.items.length - done;
+    const pace = sprintPace && sprintLeft ? (sprintPace * left) / sprintLeft : null;
+    const kinds = (["lesson", "diagram"] as const).map((kind) => {
+      const items = path.items.filter((item) => item.kind === kind);
+      return { title: kind === "lesson" ? "New lessons" : "New diagrams", done: items.filter((item) => sprintMerges.has(item.id)).length, total: items.length };
+    });
+    const names = path.agents.map((agent) => agentInfo(agent).first).join(", ");
+    return {
+      key: `sprint-${path.title}`,
+      group: "Content sprint" as const,
+      title: path.title,
+      unit: "items",
+      owner: path.agents[0] ?? null,
+      deadline: sprint?.end ? { at: sprint.end, text: "Content sprint ends" } : null,
+      done,
+      total: path.items.length,
+      pace,
+      eta: etaOf(path.items.length - done, pace),
+      note: `The lessons and diagrams added after the curriculum review (docs/agents/content-sprint.md). An item counts when a merged pull request has its id in the title. The estimate uses the whole sprint's pace, since agents who finish their own items help on any path. Assigned to ${names || "nobody"}; agents who finish their own items help on any path. Lessons come before diagrams.`,
+      parts: kinds.filter((kind) => kind.total),
+    };
+  });
+
   const allAreas: LaunchArea[] = [
+    ...sprintAreas,
     ...pathAreas,
     { key: "website", group: "Website and features", title: "Website and features", unit: "tasks", owner: "accounts-ux", deadline: finalChecks, ...website, pace: webPace, eta: etaOf(website.total - website.done, webPace), parts: websiteParts },
     { key: "security", group: "Security", title: "Security reviews and fixes", unit: "tasks", owner: "security", deadline: finalChecks, ...security, pace: securityPace, eta: etaOf(security.total - security.done, securityPace) },
@@ -369,10 +511,30 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
   ];
   const areas = allAreas.filter((area) => area.total > 0);
 
+  const launch = forecastLaunch(ownerGroups, release?.at ?? null, now);
+  const left = (list: LaunchArea[]) => list.reduce((sum, area) => sum + Math.max(0, area.total - area.done), 0);
+  const latest = (list: LaunchArea[]) => {
+    const open = list.filter((area) => area.total > area.done);
+    return open.some((area) => !area.eta) ? null : Math.max(now, ...open.map((area) => area.eta!));
+  };
+  const agentLaunch = areas.filter((area) => area.owner !== "owner" && area.group !== "Content sprint");
+  const sprintOpen = areas.filter((area) => area.group === "Content sprint");
+  const ownerLeft = launch ? launch.total - launch.done : 0;
+  const launchDate = combineLaunch(
+    [
+      { title: "Your launch tasks", at: launch && launch.basis !== "deadline" && !launch.late ? launch.at : null, left: ownerLeft },
+      { title: "The agents' launch work", at: latest(agentLaunch), left: left(agentLaunch) },
+      { title: "The content sprint", at: latest(sprintOpen), left: left(sprintOpen) },
+    ],
+    release?.at ?? null,
+    now,
+  );
+
   return {
     fetchedAt: now,
     release,
-    launch: forecastLaunch(ownerGroups, release?.at ?? null, now),
+    launch,
+    launchDate,
     milestones,
     areas,
     done: areas.reduce((sum, area) => sum + area.done, 0),
