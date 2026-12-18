@@ -50,6 +50,8 @@ R1# show ip ospf database
 
 Two routers become neighbours when they agree on a few settings, and adjacent when they have synchronised their databases.
 
+{{visual:ospf-neighbor-states}}
+
 ### Key ideas
 - A router that hears a Hello from another router moves through neighbour states: **Down**, **Init**, **2-Way**, **ExStart**, **Exchange**, **Loading** and **Full**.
 - **Init** means a Hello was received, but the sender has not yet seen this router in its own Hello. **2-Way** means both see each other. **ExStart** and **Exchange** decide who leads and swap database summaries. **Loading** requests the LSAs a router is missing. **Full** means the databases match.

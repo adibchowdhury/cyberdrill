@@ -157,4 +157,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "email-auth-checks": load(() => import("./email-auth-checks").then((mod) => mod.EmailAuthChecks)),
   "live-migration-rounds": load(() => import("./live-migration-rounds").then((mod) => mod.LiveMigrationRounds)),
   "cluster-fencing": load(() => import("./cluster-fencing").then((mod) => mod.ClusterFencing)),
+  "ospf-neighbor-states": load(() => import("./ospf-neighbor-states").then((mod) => mod.OspfNeighborStates)),
 };
