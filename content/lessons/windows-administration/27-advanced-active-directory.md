@@ -53,6 +53,8 @@ Move-ADDirectoryServerOperationMasterRole -Identity "DC02" -OperationMasterRole 
 
 Every DC holds its own copy of the directory, so a change on one must reach all the others. That copying is **replication**. It runs automatically, but you are responsible for knowing whether it works, because a broken link can leave DCs disagreeing for days.
 
+{{visual:replication-sites}}
+
 ### Key ideas
 - Replication is **multi-master**: any writable DC accepts a change and passes it on. Read-only domain controllers (RODCs) only receive changes.
 - Each change gets an update sequence number, and DCs track which changes they have seen from each partner. Only the differences are sent.
