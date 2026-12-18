@@ -210,4 +210,19 @@ test("option shuffle is stable, keeps every option, and does not change checking
   assert.deepEqual(options.map((o) => o.id), ["0", "1", "2", "3", "4", "5", "6", "7"], "input is not mutated");
 });
 
+test("Wi-Fi lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "wi-fi-defence", "secure-the-office-wi-fi")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // A longer shared passphrase, TKIP "for old devices" and an open portal network are not the answer.
+  assert.equal(isCorrect(part("mode"), "a"), false);
+  assert.equal(isCorrect(part("mode"), "d"), false);
+  // Accepting any certificate and sharing one RADIUS secret forever are rejected.
+  assert.equal(isCorrect(part("radius"), ["validate", "secret", "two", "logs", "anycert"]), false);
+  assert.equal(isCorrect(part("detect"), ["controller", "wips", "wired", "walk", "hide", "macs"]), false);
+  // A new SSID on the staff VLAN is not a guest network, and the evil twin is not a rogue AP.
+  assert.equal(isCorrect(part("guestdesign"), "a"), false);
+  assert.equal(isCorrect(part("scanclass"), { a7: "rogue", c3: "twin", e0: "neighbour", n11: "approved" }), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
