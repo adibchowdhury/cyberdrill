@@ -61,6 +61,13 @@ export function acceptSavedNetwork(value: unknown): MachineState | null {
     if (typeof mgmt.trap !== "number" || typeof mgmt.timestamps !== "string" || typeof mgmt.corrected !== "boolean" || !Array.isArray(state.history["rtr1"])) return null;
     return { ...state, lab: "mgmt", findings: {}, layersArp: [], addresses: {} };
   }
+  if (state.lab === "device") {
+    const device = state.device;
+    const cfg = (value: unknown) => Boolean(value) && typeof value === "object" && typeof (value as { hostname?: unknown }).hostname === "string" && Array.isArray((value as { users?: unknown }).users);
+    if (!device || typeof device !== "object" || !cfg(device.running) || !cfg(device.startup) || !Array.isArray(device.backups) || !Array.isArray(device.checks)) return null;
+    if (!Array.isArray(state.history["r1"])) return null;
+    return { ...state, lab: "device", findings: {}, layersArp: [], addresses: {} };
+  }
   if (!Array.isArray(state.history.sw1)) return null;
   const lab = state.lab === "layers" ? "layers" : "slow-flat";
   return { ...state, lab, addresses: {}, findings: state.findings && typeof state.findings === "object" ? state.findings : {}, layersArp: Array.isArray(state.layersArp) ? state.layersArp : [] };
