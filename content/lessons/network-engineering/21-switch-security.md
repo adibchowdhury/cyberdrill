@@ -214,3 +214,58 @@ SW1(config-if-range)# shutdown
 - **DTP**: Cisco's Dynamic Trunking Protocol, which can negotiate a trunk.
 - **`switchport nonegotiate`**: stops the port sending DTP messages.
 - **Hardening**: removing features, access and defaults you do not need.
+
+## Lesson 6: IPv6 first-hop security
+
+Lessons 2 and 3 protected IPv4: DHCP snooping and Dynamic ARP Inspection. IPv6 does not use ARP or DHCP in the same way, so those tools do not cover it. A dual-stack network, with both IPv4 and IPv6 enabled, needs matching protection at the first hop, the access switch next to the host. Most hosts have IPv6 turned on by default, so the risk exists even where nobody planned an IPv6 network.
+
+### Key ideas
+- IPv6 hosts find the router and learn their prefix from **Router Advertisement (RA)** messages (ICMPv6 type 134). They find neighbours' MAC addresses with **Neighbor Discovery (ND)**, using Neighbor Solicitation (type 135) and Neighbor Advertisement (type 136) messages. ND does the job ARP does in IPv4.
+- None of these messages is authenticated by default. A host can send a **rogue RA** claiming to be the default router, which makes other hosts send their traffic through it (a man-in-the-middle). A mistaken RA, for example from a laptop with Internet Connection Sharing on, causes the same damage by accident.
+- A host can also send false neighbour advertisements (ND spoofing) to take over another host's address, or flood the switch and routers with neighbour requests to fill their tables.
+- **RA Guard** (RFC 6105) drops Router Advertisements that arrive on ports where no router should be. You tell the switch which ports face hosts and which face routers.
+- **DHCPv6 Guard** does the same for DHCPv6 server messages, blocking a rogue DHCPv6 server on a host port.
+- **IPv6 snooping** (with ND inspection) watches ND and DHCPv6 traffic to build a **binding table** of address, MAC address and port. It plays the part DHCP snooping's table plays in IPv4. Other features, such as IPv6 source guard, use that table to drop packets from addresses a port has no right to use.
+- Attackers can try to hide a rogue RA behind IPv6 extension headers or fragments. RFC 7113 describes the problem, and current platforms handle many of these cases. Check your platform's behaviour in its documentation.
+- These are features of the switch's first-hop security suite. Names and syntax differ between vendors and software versions, so confirm them for your model.
+
+### In practice
+On Cisco IOS switches that support the feature, RA Guard is a policy attached to ports:
+```text
+SW1(config)# ipv6 nd raguard policy HOST-PORT
+SW1(config-nd-raguard)# device-role host
+SW1(config-nd-raguard)# exit
+SW1(config)# ipv6 nd raguard policy ROUTER-PORT
+SW1(config-nd-raguard)# device-role router
+SW1(config-nd-raguard)# exit
+SW1(config)# interface GigabitEthernet1/0/10
+SW1(config-if)# ipv6 nd raguard attach-policy HOST-PORT
+SW1(config)# interface GigabitEthernet1/0/48
+SW1(config-if)# ipv6 nd raguard attach-policy ROUTER-PORT
+```
+Access ports get the host role, so any RA they receive is dropped. The uplink toward the real router gets the router role.
+
+Snooping and the DHCPv6 guard follow the same policy-and-attach pattern (`ipv6 snooping policy`, `ipv6 dhcp guard policy`). Useful checks:
+```text
+SW1# show ipv6 neighbors binding
+SW1# show ipv6 snooping policies
+SW1# show ipv6 nd raguard policy
+```
+Roll out in this order: attach policies to a test VLAN, watch the drop counters, confirm the real router's RAs still reach hosts, then widen. A host that suddenly loses its default gateway after a change is the first sign of a policy on the wrong port.
+
+If you do not use IPv6 at all, remember that turning it off on every host is not a security control. The switch-side protection above is the dependable one.
+
+### Common mistakes
+- Assuming DAI and DHCP snooping protect IPv6. They do not.
+- Marking an uplink or a router-facing port as a host port, which drops the real router's RAs and breaks IPv6 for the whole VLAN.
+- Using the router role on a host port "to make it work", which removes the protection.
+- Enabling IPv6 snooping or binding-based features without letting the binding table fill, then wondering why valid hosts are dropped.
+- Forgetting that a hypervisor or access point behind a port may legitimately forward RAs.
+
+### Key terms
+- **First hop**: the access switch port a host is plugged into, and the first place to filter.
+- **Router Advertisement (RA)**: the ICMPv6 message by which a router announces itself and its prefixes.
+- **Neighbor Discovery (ND)**: the IPv6 protocol that finds neighbours' MAC addresses, replacing ARP.
+- **RA Guard**: a switch feature that drops RAs from ports not allowed to send them.
+- **DHCPv6 Guard**: a feature that blocks DHCPv6 server messages on untrusted ports.
+- **IPv6 snooping binding table**: the switch's record of which address, MAC and port belong together.
