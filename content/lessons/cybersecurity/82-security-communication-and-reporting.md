@@ -176,3 +176,62 @@ Before the board meeting, rehearse a five-minute talk: one sentence on position,
 - **Risk appetite**: how much risk the organisation is willing to accept.
 - **Escalation**: raising an issue to a higher level for a decision.
 - **Follow-up**: written confirmation of decisions, owners and dates after a meeting.
+
+## Lesson 6: Writing the one-page executive incident summary
+
+During and after a serious incident, executives need one page they can read in two minutes and act on. This lesson brings together audience (lesson 1), clear reports (lesson 3) and honest presentation (lesson 5).
+
+### Key ideas
+- The **executive incident summary** is a single page, written for people who will not read more. Its job is to tell leaders where things stand, what it means for the business and what they must decide.
+- Use a fixed structure so readers know where to look:
+  1. **Headline**: one sentence on the situation and its status, such as "Contained" or "Under investigation".
+  2. **Business impact**: which services, customers, data or money are affected, in plain terms, and how many.
+  3. **What we know, and what we do not know yet**: separate confirmed facts from assumptions.
+  4. **What we have done and what happens next**: the main actions, in order, with owners.
+  5. **Decisions needed**: what leaders must approve, with the options, a recommendation and a deadline.
+  6. **Legal and regulatory position**: whether a notification clock is running, with the owner (module 74).
+  7. **Next update**: the exact time.
+- Put the **most important thing first**. Do not tell the story in time order and bury the point at the end.
+- Use **plain language and numbers**. Write "about 300 customer records may be affected" rather than "a subset of PII." Give a range if the figure is uncertain, and say why.
+- Keep **uncertainty visible**. Label estimates as estimates and state confidence, for example "high confidence the attacker is no longer on the network; investigation of data theft continues."
+- **Do not speculate or blame.** Leave out attacker names and causes until evidence supports them, and leave out technical detail that does not change a decision.
+- Version and date every summary, and keep earlier ones. They form part of the decision record.
+
+### In practice
+- A short example, with invented details:
+
+```text
+INCIDENT SUMMARY - v3 - 10 March 2026, 12:00 UTC - Status: CONTAINED, investigation continuing
+
+Headline: Ransomware encrypted the finance file server (FS01) overnight. The spread has been stopped.
+
+Impact: Finance cannot reach shared files; month-end close is delayed by about 1 day.
+Customer-facing systems are working. No evidence yet that data left the network.
+
+Known: 1 server encrypted; the infected laptop is isolated; backups are intact (tested 09:30).
+Not yet known: how the attacker got in; whether any data was copied out.
+
+Done / next: FS01 isolated 02:40; restore from backup begins 13:00 (owner: IT Ops), done by about 22:00.
+
+Decision needed by 14:00: approve paid overtime for the restore team (recommended) or restore in business hours only.
+
+Legal: counsel is assessing whether personal data is involved; no deadline running yet.
+Next update: 17:00 UTC.
+```
+
+- Write it, then cut it. Remove every sentence that does not help the reader decide or understand.
+- Have a second person read it as a non-specialist. If they cannot explain the page back in two sentences, rewrite it.
+- Send it the same way each time, to the same list, at the promised time, even if the message is "no change".
+
+### Common mistakes
+- Writing two pages "to be thorough". A longer page is read less.
+- Filling it with indicators of compromise, tool names and log excerpts. Put those in the technical report.
+- Stating hopes as facts, such as "no data was lost", without evidence.
+- Changing numbers between versions without saying what changed and why.
+- Forgetting the decision. A summary with no ask is only a news bulletin.
+
+### Key terms
+- **Executive incident summary**: a one-page, plain-language update for leaders.
+- **Headline**: the opening sentence stating the situation and status.
+- **Confidence statement**: a short note of how sure you are of a claim.
+- **Decision needed**: the specific approval or choice requested from leadership, with a deadline.
