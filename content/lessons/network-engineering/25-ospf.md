@@ -350,7 +350,7 @@ R1(config-if)# ip ospf network point-to-point
 ```text
 R1# show ip ospf neighbor
 Neighbor ID     Pri   State           Dead Time   Address         Interface
-192.0.2.2         0   EXSTART/  -     00:00:36    10.1.1.2        GigabitEthernet0/0
+192.0.2.2         1   EXSTART/DR      00:00:36    10.1.1.2        GigabitEthernet0/0
 R1# show interfaces GigabitEthernet0/0 | include MTU
 R2# show interfaces GigabitEthernet0/0 | include MTU
 ```
