@@ -143,6 +143,8 @@ ip link set bond0 up
 
 A bundle does not send each frame out of the next link in turn. The switch chooses a link using a hash of fields in the frame, so that every frame in one conversation takes the same link.
 
+{{visual:bundle-hashing}}
+
 ### Key ideas
 - The switch computes a **hash** from chosen fields of each frame and uses the result to pick a member link. Fields that can go into the hash: source and destination MAC address, source and destination IP address, and source and destination TCP or UDP port.
 - The same conversation always produces the same hash, so it always takes the same link. This keeps the frames of one conversation **in order**. Spreading one conversation across links could reorder them.
