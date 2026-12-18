@@ -78,11 +78,18 @@ function parseDays(text: string): number | null {
   return Number.isNaN(time) ? null : Math.floor(time / 86_400_000);
 }
 
+/** System accounts take the highest free id up to 999 (SYS_UID_MAX), going down. */
+const freeSystemId = (ids: number[]) => {
+  let id = 999;
+  while (ids.includes(id) && id > 100) id -= 1;
+  return id;
+};
+
 const nextId = (ids: number[]) => Math.max(999, ...ids.filter((n) => n >= 1000 && n <= 60000)) + 1;
 
 // ---- creating users and groups ---------------------------------------------------------------
 
-export type NewUser = { name: string; uid?: number; primary?: string; groups?: string[]; comment?: string; home?: string; shell?: string; createHome?: boolean };
+export type NewUser = { system?: boolean; name: string; uid?: number; primary?: string; groups?: string[]; comment?: string; home?: string; shell?: string; createHome?: boolean };
 
 /** Creates an account the way useradd does. Returns an error result when it must stop. */
 export function createUser(state: MachineState, spec: NewUser): Result {
@@ -90,7 +97,7 @@ export function createUser(state: MachineState, spec: NewUser): Result {
   const name = spec.name;
   if (!/^[a-z_][a-z0-9_-]*\$?$/.test(name) || name.length > 32) return fail(`useradd: invalid user name '${name}'\n`, 3);
   if (db.passwd.some((u) => u.name === name)) return fail(`useradd: user '${name}' already exists\n`, 9);
-  let uid = nextId(db.passwd.map((u) => u.uid));
+  let uid = spec.system ? freeSystemId(db.passwd.map((u) => u.uid)) : nextId(db.passwd.map((u) => u.uid));
   if (spec.uid !== undefined) {
     if (db.passwd.some((u) => u.uid === spec.uid)) return fail(`useradd: UID ${spec.uid} is not unique\n`, 4);
     uid = spec.uid;
@@ -109,7 +116,7 @@ export function createUser(state: MachineState, spec: NewUser): Result {
   } else {
     if (db.group.some((e) => e.name === name)) return fail(`useradd: group ${name} exists - if you want to add this user to that group, use -g.\n`, 9);
     const gids = db.group.map((e) => e.gid);
-    gid = gids.includes(uid) ? nextId(gids) : uid;
+    gid = gids.includes(uid) ? (spec.system ? freeSystemId(gids) : nextId(gids)) : uid;
     db.group.push({ name, gid, members: [] });
   }
   for (const g of extra) {
@@ -210,8 +217,8 @@ export function runGetent(state: MachineState, args: string[]): Result {
 }
 
 export function runUseradd(state: MachineState, args: string[]): Result {
-  const { flags, values, operands } = parse(args, "scgGud");
-  const bad = badFlag("useradd", flags, ["m", "M", "U"]);
+  const { flags, values, operands } = parse(longUseraddOptions(args), "scgGud");
+  const bad = badFlag("useradd", flags, ["m", "M", "U", "r"]);
   if (bad) return bad;
   const denied = needRoot(state, "useradd");
   if (denied) return denied;
@@ -226,7 +233,22 @@ export function runUseradd(state: MachineState, args: string[]): Result {
     home: values.d,
     shell: values.s,
     createHome: flags.has("m") && !flags.has("M"),
+    system: flags.has("r"),
   });
+}
+
+/** Turns useradd's long options into the short ones: --system, --shell /bin/false, --home-dir=/opt/app. */
+function longUseraddOptions(args: string[]) {
+  const names: Record<string, string> = { system: "-r", shell: "-s", "home-dir": "-d", uid: "-u", gid: "-g", groups: "-G", comment: "-c", "create-home": "-m", "no-create-home": "-M", "user-group": "-U" };
+  const out: string[] = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const match = /^--([a-z-]+)(?:=(.*))?$/.exec(args[i]);
+    const short = match ? names[match[1]] : undefined;
+    if (!match || !short) out.push(args[i]);
+    else if (match[2] !== undefined) out.push(short, match[2]);
+    else out.push(short);
+  }
+  return out;
 }
 
 export function runUsermod(state: MachineState, args: string[]): Result {
