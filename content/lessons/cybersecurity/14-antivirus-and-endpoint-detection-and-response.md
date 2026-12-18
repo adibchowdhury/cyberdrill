@@ -127,10 +127,6 @@ Next: isolate host, preserve evidence, notify incident lead
 
 When an alert is real, contain the damage first, then preserve what you need to understand it. Follow your organisation's incident response plan and escalate to the incident lead.
 
-The diagram shows what isolation does: the host loses its normal network paths but stays connected to the EDR service for investigation.
-
-{{visual:edr-isolate-host}}
-
 ### Key ideas
 - **Containment** stops spread. **Isolation** in an EDR console blocks the host's network traffic except to the EDR service, so you can still investigate it and the attacker cannot reach out or move sideways.
 - Isolate first if the machine is actively harming others. For a sensitive server, agree with its owner, because isolation can stop a business service.
