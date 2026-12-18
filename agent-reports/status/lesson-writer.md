@@ -1,8 +1,6 @@
-# [lesson-writer] finished
-started: 2026-12-18T16:02:23Z
-updated: 2026-12-18T16:02:23Z
-finished: 2026-12-18T16:02:23Z
-task: Sprint items: none left
+# [lesson-writer] working
+started: 2026-12-18T17:02:24Z
+updated: 2026-12-18T17:02:24Z
+task: Choosing today's sprint items
 
-- 2026-12-18T16:02:23Z Started the run
-- 2026-12-18T16:02:23Z Nothing to do: every sprint item in all sections is on main or has an open or merged pull request
+- 2026-12-18T17:02:24Z Started the run
