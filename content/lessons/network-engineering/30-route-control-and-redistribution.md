@@ -227,6 +227,8 @@ R1# show ip protocols
 
 Redistribution in one place is easy to reason about. Redistribution in two places, in both directions, can make a route leave a network and come back by the wrong door.
 
+{{visual:redistribution-loop-tags}}
+
 ### Key ideas
 - A **redistribution loop** occurs when a route is redistributed from protocol A into B at one router and then back into A at another. The route comes back as an external route with the wrong metric, and some routers pick a worse or looping path.
 - Typical result: **suboptimal routing** (traffic takes a longer path through the other network) or a **routing loop** that drops traffic.
