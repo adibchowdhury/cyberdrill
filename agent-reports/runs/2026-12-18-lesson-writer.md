@@ -20,3 +20,8 @@ finished: 2026-12-18T00:15:52Z
 
 ## For the owner
 - Close duplicate PRs #551 and #549.
+
+# [lesson-writer] 2026-12-18 nothing to do
+started: 2026-12-18T00:16:18Z
+finished: 2026-12-18T00:16:18Z
+- Waiting on merges: still 10 open lesson-writer PRs (limit). No ideas, no feedback to fix. Duplicates #551 and #549 still open (see previous entry).
