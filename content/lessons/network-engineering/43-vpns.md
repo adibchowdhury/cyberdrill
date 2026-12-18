@@ -35,6 +35,8 @@ A branch office with the private network `10.2.0.0/16` and a router at `198.51.1
 
 IPsec is a set of standards for protecting IP traffic. It is the most common basis for site-to-site VPNs and is also used for remote access.
 
+{{visual:ipsec-ike-esp}}
+
 ### Key ideas
 - **IPsec works at the network layer.** It protects IP packets, so it can secure any application that uses IP without changing the application.
 - **ESP is the protocol normally used.** Encapsulating Security Payload (IP protocol 50) provides encryption, integrity and authentication. Authentication Header (IP protocol 51) gives integrity without encryption and is rarely used.
