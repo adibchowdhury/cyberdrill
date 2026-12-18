@@ -30,6 +30,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "switch-mac-learning": load(() => import("./switch-mac-learning").then((mod) => mod.SwitchMacLearning)),
   "broadcast-domains": load(() => import("./broadcast-domains").then((mod) => mod.BroadcastDomains)),
   "replication-sites": load(() => import("./replication-sites").then((mod) => mod.ReplicationSites)),
+  "kerberos-clock-skew": load(() => import("./kerberos-clock-skew").then((mod) => mod.KerberosClockSkew)),
   "kerberos-tickets": load(() => import("./kerberos-tickets").then((mod) => mod.KerberosTickets)),
   "arp-exchange": load(() => import("./arp-exchange").then((mod) => mod.ArpExchange)),
   "dns-resolution": load(() => import("./dns-resolution").then((mod) => mod.DnsResolution)),

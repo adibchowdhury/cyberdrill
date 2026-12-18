@@ -6,6 +6,10 @@ Every computer keeps its own clock, and clocks drift. In a Windows domain that m
 
 A user who types the right password can still be refused because their computer's clock is wrong. To see why, you need to know what Kerberos puts inside its tickets.
 
+In the diagram, a laptop's ticket request is accepted while its clock agrees with the domain controller's. Once the laptop clock drifts seven minutes ahead, the same request is refused.
+
+{{visual:kerberos-clock-skew}}
+
 ### Key ideas
 - **Kerberos** is the sign-in protocol of an Active Directory domain. A domain controller (DC) acts as the key distribution centre and gives the user a **ticket-granting ticket (TGT)**, then service tickets for each server the user reaches.
 - Every ticket request carries an **authenticator**: a timestamp from the sender's clock. The receiver compares it with its own clock. This stops an attacker from recording a request and replaying it later.
