@@ -1,6 +1,6 @@
 import type { Result } from "./commands";
 import { badFlag, fail, ok, parse, writeFile } from "./commands";
-import { lookup, resolve } from "./fs";
+import { blockedAt, lookup, permits, resolve } from "./fs";
 import type { MachineState } from "./types";
 
 /** wc, grep, cut, sort, uniq and tee: the text filters, written to print what GNU coreutils and GNU grep print. */
@@ -22,7 +22,8 @@ function inputs(state: MachineState, cmd: string, operands: string[], stdin: str
       continue;
     }
     const found = lookup(state, resolve(state, name));
-    if (!found) err += `${cmd}: ${name}: No such file or directory\n`;
+    if (found && (blockedAt(state, found.path) || (found.node.type === "file" && !permits(state, found.node, 4)))) err += `${cmd}: ${name}: Permission denied\n`;
+    else if (!found) err += `${cmd}: ${name}: No such file or directory\n`;
     else if (found.node.type === "dir") err += `${cmd}: ${name}: Is a directory\n`;
     else if (found.node.type === "file") items.push({ name, text: found.node.content });
   }
@@ -78,6 +79,14 @@ function basicToJs(pattern: string) {
   return out;
 }
 
+/** The value of a number with a size suffix such as 4.0K or 2.4G, for sort -h. Text that does not start with a number counts as 0. */
+function humanNumber(text: string) {
+  const found = /^\s*([-+]?\d+(?:\.\d+)?)([KMGTPEZY]?)/i.exec(text);
+  if (!found) return 0;
+  const power = "KMGTPEZY".indexOf(found[2].toUpperCase()) + 1;
+  return Number(found[1]) * 1024 ** power;
+}
+
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export function grep(state: MachineState, args: string[], stdin: string | null, program = "grep"): Result {
@@ -108,8 +117,13 @@ export function grep(state: MachineState, args: string[], stdin: string | null, 
   for (const item of items) {
     const rows = lines(item.text);
     const hits: string[] = [];
+    const onlyMatching = has("o") && !invert;
+    const each = new RegExp(regex.source, regex.flags + "g");
     rows.forEach((row, index) => {
-      if (regex.test(row) !== invert) hits.push(`${withName ? `${item.name === "-" ? "(standard input)" : item.name}:` : ""}${has("n", "line-number") ? `${index + 1}:` : ""}${row}`);
+      const prefix = `${withName ? `${item.name === "-" ? "(standard input)" : item.name}:` : ""}${has("n", "line-number") ? `${index + 1}:` : ""}`;
+      if (onlyMatching && regex.test(row)) {
+        for (const found of row.matchAll(each)) if (found[0] !== "") hits.push(`${prefix}${found[0]}`);
+      } else if (!onlyMatching && regex.test(row) !== invert) hits.push(`${withName ? `${item.name === "-" ? "(standard input)" : item.name}:` : ""}${has("n", "line-number") ? `${index + 1}:` : ""}${row}`);
     });
     if (hits.length) matched = true;
     if (quiet) continue;
@@ -216,7 +230,7 @@ export function sort(state: MachineState, args: string[], stdin: string | null):
     else rest.push(args[i]);
   }
   const { flags, values, operands } = parse(rest, "toS");
-  const bad = badFlag("sort", flags, ["n", "r", "u", "f", "b", "s", "c", "h", "V", "numeric-sort", "reverse", "unique", "ignore-case", "stable", "check"]);
+  const bad = badFlag("sort", flags, ["n", "r", "u", "f", "b", "s", "c", "h", "V", "human-numeric-sort", "numeric-sort", "reverse", "unique", "ignore-case", "stable", "check"]);
   if (bad) return bad;
   const has = (...names: string[]) => names.some((name) => flags.has(name));
   const keys: SortKey[] = [];
@@ -232,8 +246,10 @@ export function sort(state: MachineState, args: string[], stdin: string | null):
   const globalFold = has("f", "ignore-case");
   const { items, err } = inputs(state, "sort", operands, stdin);
   const rows = items.flatMap((item) => lines(item.text));
+  const human = has("h", "human-numeric-sort");
   const compareOne = (a: string, b: string, numericKey: boolean, fold: boolean) => {
     if (numericKey) return numeric(a) - numeric(b);
+    if (human) return humanNumber(a) - humanNumber(b);
     return fold ? byteCompare(a.toUpperCase(), b.toUpperCase()) : byteCompare(a, b);
   };
   const compare = (a: string, b: string) => {

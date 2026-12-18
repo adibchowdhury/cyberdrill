@@ -348,3 +348,79 @@ sudo dnf remove nginx
 - **Owning package**: the package that installed a given file.
 - **unattended-upgrades**: the Debian and Ubuntu service that installs updates automatically.
 - **dnf-automatic**: the RHEL-family tool that downloads or applies updates on a schedule.
+
+## Lesson 6: Building and signing your own packages and pinning versions
+
+Some software you run is your own: an internal tool, a config bundle, a vendor binary. Packaging it lets `apt` or `dnf` install, upgrade and remove it like everything else, and signing proves the package came from you. Pinning stops the wrong version from arriving.
+
+### Key ideas
+- A package is an archive plus metadata: name, version, dependencies, and scripts that run on install or removal. Packaging your own software gives you file tracking, clean removal and dependency handling instead of a loose tarball.
+- On Debian and Ubuntu, a package needs a `DEBIAN/control` file inside a build directory. `dpkg-deb --build` turns that directory into a `.deb`. Larger projects use `dpkg-buildpackage` and a `debian/` directory.
+- On the Red Hat family, you write a **spec file** and `rpmbuild -ba` produces an `.rpm` (and optionally a source RPM) under `~/rpmbuild/`. Build as a normal user, never as root, so a bad spec cannot overwrite system files.
+- Version strings matter. Both systems compare versions part by part, so `1.10` is newer than `1.9`. Raise the version every time you publish a change, or machines will not upgrade.
+- **Signing** lets clients check a package or repository. For RPM, you sign packages with `rpmsign --addsign` and clients import your public key with `rpm --import`, with `gpgcheck=1` in the repo file. For apt, you sign the repository's `Release` file (as `InRelease` or `Release.gpg`) with GnuPG, and clients trust your public key, kept in a keyring such as `/etc/apt/keyrings/`.
+- Keep the signing key off the build server where possible, protect it with a passphrase, and keep a revocation certificate. Anyone with the key can publish software your servers will trust.
+- A small internal repository is a directory of packages plus an index: `createrepo_c` creates the metadata for dnf, and tools such as `reprepro` or `apt-ftparchive` do it for apt.
+- **Pinning** controls which version is chosen. On Debian and Ubuntu, a file in `/etc/apt/preferences.d/` sets a `Pin-Priority` for a package or repository: below 0 never installs it, 500 is the normal default, and above 1000 installs the pinned version even if that is a downgrade. `apt-cache policy <package>` shows what apt would choose and why.
+- On the Red Hat family, use `dnf versionlock add <package>` (from the versionlock plugin) to freeze a version, or `exclude=` in a repo file to keep a package out of a repository.
+- A pin or lock is a debt. Record why it exists and when to review it, or the server will quietly miss security updates.
+
+### In practice
+- Build a minimal `.deb` for a script:
+
+```bash
+mkdir -p pkg/DEBIAN pkg/usr/local/bin
+cp backup-report pkg/usr/local/bin/
+cat > pkg/DEBIAN/control <<'CONTROL'
+Package: backup-report
+Version: 1.0.0
+Architecture: all
+Maintainer: IT Team <it@example.com>
+Description: Nightly backup report script
+CONTROL
+dpkg-deb --build --root-owner-group pkg backup-report_1.0.0_all.deb
+dpkg-deb --info backup-report_1.0.0_all.deb
+```
+
+- Build an RPM from a spec file, then sign and verify it:
+
+```bash
+rpmbuild -ba ~/rpmbuild/SPECS/backup-report.spec
+rpmsign --addsign ~/rpmbuild/RPMS/noarch/backup-report-1.0.0-1.noarch.rpm
+sudo rpm --import RPM-GPG-KEY-example
+rpm --checksig ~/rpmbuild/RPMS/noarch/backup-report-1.0.0-1.noarch.rpm
+```
+
+- Pin a package to one version series on Ubuntu:
+
+```bash
+sudo tee /etc/apt/preferences.d/nginx.pref <<'PIN'
+Package: nginx
+Pin: version 1.24.*
+Pin-Priority: 1001
+PIN
+apt-cache policy nginx
+```
+
+- Lock a package on a Red Hat family server and review the locks:
+
+```bash
+sudo dnf install python3-dnf-plugin-versionlock
+sudo dnf versionlock add nginx
+dnf versionlock list
+sudo dnf versionlock delete nginx
+```
+
+### Common mistakes
+- Building packages as root, or with files owned by your own user inside the package.
+- Forgetting to raise the version, so clients never see the update.
+- Turning off signature checks (`gpgcheck=0`, `[trusted=yes]`) to get an internal repo working, leaving every client exposed.
+- Pinning a package and never revisiting it, so security fixes are skipped for months.
+- Storing the signing key on a shared server with the packages.
+
+### Key terms
+- **Spec file**: the RPM recipe that describes how to build and package software.
+- **control file**: the Debian package metadata file in `DEBIAN/control`.
+- **Signing**: attaching a cryptographic signature so clients can verify who published the package.
+- **Pin-Priority**: the apt number that decides which version or repository wins.
+- **versionlock**: the dnf plugin feature that freezes a package at a version.

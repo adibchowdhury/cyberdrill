@@ -68,6 +68,17 @@ export function acceptSavedNetwork(value: unknown): MachineState | null {
     if (!Array.isArray(state.history["r1"])) return null;
     return { ...state, lab: "device", findings: {}, layersArp: [], addresses: {} };
   }
+  if (state.lab === "switch") {
+    const sw = state.sw;
+    const cfg = (value: unknown) => {
+      const item = value as { hostname?: unknown; users?: unknown; vty?: unknown; ports?: unknown; svis?: unknown } | null;
+      return Boolean(item) && typeof item!.hostname === "string" && Array.isArray(item!.users) && Array.isArray(item!.vty) && item!.vty.length === 16 && Boolean(item!.ports) && typeof item!.ports === "object" && Boolean(item!.svis) && typeof item!.svis === "object";
+    };
+    if (!sw || typeof sw !== "object" || !cfg(sw.running) || !cfg(sw.startup) || !Array.isArray(sw.vlans) || !Array.isArray(sw.errdisabled) || !Array.isArray(sw.log) || !Array.isArray(sw.checks) || !Array.isArray(sw.arped)) return null;
+    if (typeof sw.sec !== "number" || !sw.counters || typeof sw.counters !== "object") return null;
+    if (!Array.isArray(state.history["sw2"]) || !Array.isArray(state.history["admin-pc"])) return null;
+    return { ...state, lab: "switch", findings: {}, layersArp: [], addresses: {} };
+  }
   if (!Array.isArray(state.history.sw1)) return null;
   const lab = state.lab === "layers" ? "layers" : "slow-flat";
   return { ...state, lab, addresses: {}, findings: state.findings && typeof state.findings === "object" ? state.findings : {}, layersArp: Array.isArray(state.layersArp) ? state.layersArp : [] };
