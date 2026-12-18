@@ -6,6 +6,8 @@ A server that will not start is one of the most stressful problems in IT, becaus
 
 Troubleshooting a boot failure starts with knowing how far the computer got. The stages run in order, and the last one that worked points to the one that failed.
 
+{{visual:boot-bcd-recovery}}
+
 ### Key ideas
 - **Firmware stage.** On a modern computer, **UEFI** firmware runs a power-on self-test, initialises hardware and reads its boot settings from NVRAM. Older systems use BIOS. UEFI looks for the boot loader on the **EFI System Partition (ESP)**, a small FAT32 partition on a **GPT** disk.
 - **Boot manager.** The UEFI firmware starts the Windows Boot Manager (`bootmgfw.efi`). It reads the **Boot Configuration Data (BCD)** store, shows a menu if there is more than one entry, and picks an operating system to start.
