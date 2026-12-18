@@ -233,3 +233,71 @@ curl -v http://app01:8080/health
 - **`getent hosts`**: the command that shows how the system resolves a name.
 - **HTTP status code**: the number that says whether a request succeeded.
 - **Reverse proxy error**: a `502` or `504` from a proxy that cannot reach the application.
+
+## Lesson 6: Reading a TCP handshake, retransmits and resets in tcpdump
+
+You know how to capture packets. This lesson is about reading them. Almost every "service unreachable" ticket comes down to what happens in the first three packets of a TCP connection, and `tcpdump` shows you which of three stories you are in: it worked, nobody answered, or somebody said no.
+
+### Key ideas
+- A healthy TCP connection starts with the **three-way handshake**. The client sends a SYN, the server answers with a SYN-ACK, and the client sends an ACK. `tcpdump` prints the flags in square brackets: `[S]` is SYN, `[S.]` is SYN-ACK (the dot means ACK), `[.]` is a plain ACK, `[P.]` is data pushed with an ACK, `[F.]` is a FIN (a polite close) and `[R]` or `[R.]` is a RST (an abrupt reset).
+- **SYN sent, nothing comes back.** You see the same `[S]` again after about 1 second, then 2, 4, 8 and so on. Linux retries the SYN several times (`net.ipv4.tcp_syn_retries`, default 6) before the client gives up with a timeout. A silent drop like this usually means a firewall that drops packets, a wrong route, or a host that is down.
+- **SYN answered by a reset.** The reply to `[S]` is `[R.]`. The host is up and the packet got there, but nothing is listening on that port, or a firewall rule rejects it with a TCP reset. The client reports "Connection refused" straight away.
+- **Rejected with ICMP.** A firewall rule can also answer with an ICMP message such as `host unreachable` or `admin prohibited`. `tcpdump` shows it as an `ICMP` line, and the client reports "No route to host" or "Connection refused" depending on the type.
+- **Retransmits after the connection is open.** If a data segment is not acknowledged, the sender sends the same bytes again, with the same sequence numbers, after a growing delay. Many repeated segments mean packet loss, a congested link or a path that drops big packets (see MTU in the networking module).
+- Resets in the middle of a connection come from the other end, or from something in between such as a firewall, a load balancer or a proxy that timed out an idle session.
+
+### In practice
+- Capture one conversation, with numbers and no name lookups, on the server side:
+
+```bash
+sudo tcpdump -ni any -nn 'tcp port 8080 and host 192.0.2.50'
+```
+
+- A healthy handshake looks like this (trimmed):
+
+```text
+IP 192.0.2.50.51514 > 192.0.2.10.8080: Flags [S], seq 1000, win 64240, length 0
+IP 192.0.2.10.8080 > 192.0.2.50.51514: Flags [S.], seq 2000, ack 1001, win 65160, length 0
+IP 192.0.2.50.51514 > 192.0.2.10.8080: Flags [.], ack 1, win 502, length 0
+```
+
+- Nothing listening: the server answers the SYN with a reset.
+
+```text
+IP 192.0.2.50.51516 > 192.0.2.10.8080: Flags [S], seq 3000, win 64240, length 0
+IP 192.0.2.10.8080 > 192.0.2.50.51516: Flags [R.], seq 0, ack 3001, win 0, length 0
+```
+
+Confirm on the server with `ss -tln 'sport = :8080'`: no line means no listener.
+
+- Blocked by a dropping firewall: only `[S]` lines, a growing gap between them, and no reply. Check the rules with `sudo nft list ruleset` or `sudo iptables -S`.
+- Capture to a file, then read it back with the same filters, so you can study it or hand it to someone else:
+
+```bash
+sudo tcpdump -ni any -nn -w /tmp/app01.pcap 'tcp port 8080'
+tcpdump -nn -r /tmp/app01.pcap 'tcp[tcpflags] & (tcp-rst) != 0'
+```
+
+The second command shows only packets with the RST flag set. Use `-S` to print absolute sequence numbers instead of relative ones.
+- Count retransmissions on the host without a capture:
+
+```bash
+ss -ti dst 192.0.2.50      # look for retrans:0/3 in each connection
+nstat -az TcpRetransSegs
+```
+
+- Stop captures with Ctrl+C, and delete capture files when you are done: they can contain passwords and personal data.
+
+### Common mistakes
+- Capturing on the wrong interface, or with a filter so tight that the reply packets are missed.
+- Treating "no reply" and "reset" as the same fault. A reset means a host answered; silence means a drop or a dead path.
+- Forgetting that a capture on the server only proves what arrived at the server. If no `[S]` arrives, the problem is before the server.
+- Reading `seq` and `ack` as absolute numbers when tcpdump shows relative ones by default.
+- Leaving a capture running or leaving `.pcap` files behind.
+
+### Key terms
+- **Three-way handshake**: the SYN, SYN-ACK, ACK exchange that opens a TCP connection.
+- **RST**: the flag that tears a connection down immediately.
+- **Retransmission**: sending the same data again because no acknowledgement arrived.
+- **Sequence number**: the counter that orders the bytes in a TCP stream.
+- **pcap**: the file format for saved packet captures.
