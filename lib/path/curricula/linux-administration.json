@@ -1388,7 +1388,7 @@
             "slug": "automate-a-nightly-cleanup-and-report",
             "title": "Automate a Nightly Cleanup and Report",
             "scenario": "Temporary files pile up. Schedule cleanup and a daily report.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
