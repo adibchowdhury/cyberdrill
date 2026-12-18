@@ -48,6 +48,8 @@ Get-SmbShareAccess -Name Finance
 
 Users should not have to know which server holds their files. **DFS Namespaces** (Distributed File System) gives them one stable path, such as `\\harborline.local\Departments`, and quietly points each folder under it at a real share on a real server. When the data moves, you change where the folder points, and the path users type stays the same.
 
+{{visual:dfs-referral}}
+
 ### Key ideas
 - A **namespace** is a virtual tree of folders. The tree is just pointers: the files stay on the file servers.
 - A **namespace server** hosts the namespace. The **root** is the top of the tree, and each **folder** below it has one or more **folder targets**, which are real shared folders such as `\\HQ-FS01\Finance`.
