@@ -200,7 +200,7 @@ sudo nmcli connection up ens34
 ### In practice
 - A small host firewall with a set, in `/etc/nftables.conf`:
 
-```nginx
+```text
 table inet filter {
   set blocked {
     type ipv4_addr
