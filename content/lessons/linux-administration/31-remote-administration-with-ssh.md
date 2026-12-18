@@ -6,8 +6,6 @@ Almost every Linux server you manage will be in another room, another building o
 
 SSH gives you an encrypted channel to a remote machine, replacing the unencrypted telnet and rlogin protocols.
 
-{{visual:ssh-key-exchange-tunnel}}
-
 ### Key ideas
 - SSH is a client and server protocol. The server is `sshd`, the client is `ssh`. It listens on **TCP port 22** by default.
 - The package is `openssh-server` on both Debian and Red Hat family systems. The service is named `ssh` on Debian and Ubuntu and `sshd` on Red Hat family systems.
