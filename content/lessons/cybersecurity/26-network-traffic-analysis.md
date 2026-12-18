@@ -176,6 +176,10 @@ nfdump -R /var/flows/2026/12/16 -s dstip/bytes -n 10 'src net 192.168.1.0/24 and
 
 Three traffic patterns come up again and again in incidents: regular check-ins to a controller, probing of many hosts or ports, and unusually large data leaving. This lesson shows how to recognise each so you can detect and respond.
 
+In the diagram, an infected laptop calls the same outside server about once a minute. The firewall exports a flow record for each call, and the collector's timeline shows the near-even gaps with a little jitter.
+
+{{visual:netflow-beacon-timeline}}
+
 ### Key ideas
 - **Beaconing** is a compromised host contacting an outside server at regular intervals, to ask for instructions. In flow or DNS data it looks like many small, similarly sized connections to the same destination at near-fixed intervals, often around the clock, even when nobody is using the machine. Some malware adds random delay (**jitter**), so look for a pattern, not an exact clock.
 - Beacons often use common ports such as 443 or 53 to blend in, so the destination, regularity and age of the domain matter more than the port. Newly registered or algorithm-generated-looking domain names are warning signs, but not proof.
