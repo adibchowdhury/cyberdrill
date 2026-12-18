@@ -190,3 +190,48 @@ jobs:
 - **Quality gate**: a rule that stops a change from moving forward when a check fails.
 - **Branch protection**: repository rules that require review and passing checks before merging.
 - **Pipeline**: the automated steps from commit to release.
+
+## Lesson 6: Security champions programs and fixing findings at developer speed
+
+Scanners find problems, but developers fix them. A security team that is outnumbered by developers has to work through them, not around them.
+
+### Key ideas
+- A **security champion** is a developer (or tester) who volunteers to be the first point of contact for security in their own team. They are not a full-time security engineer, and they do not become the person who fixes everything. They spread knowledge, raise questions early and connect the team to the security team.
+- Typical champion tasks: join design reviews and ask the threat-modelling questions from lesson 2, help the team read scanner results, keep a short list of the team's top risks and bring recurring problems back to the security team.
+- A programme needs **support**, or it fades. Give champions agreed time (for example a few hours a month), regular training, a place to ask questions, recognition from their managers and a say in which checks the pipeline runs.
+- **Fix at developer speed** means findings arrive where developers already work, at the moment they can act: a comment on the pull request, an issue in the team's tracker, a failing check with a clear message. A PDF report weeks after release is too late and too easy to ignore.
+- A good finding says what is wrong, where (file and line), why it matters, how to fix it and how to confirm the fix. Link to a short example of the safe pattern, not just a rule number.
+- Cut **noise**. Developers learn to ignore tools that cry wolf. Tune rules, suppress known false positives with a recorded reason and reviewer, and start with the few rules that catch real, serious problems.
+- Set **service levels** for fixes by severity and exposure (module 47), and agree them with engineering managers, so security work competes fairly with feature work instead of being added on top.
+- Where the same mistake keeps appearing, fix the cause once: a shared library that handles input safely, a secure template for new services or a pipeline check that blocks the pattern. This scales better than fixing each instance.
+- Measure **outcomes**, not activity: time to fix by severity, the number of repeat findings of the same type, how many serious flaws reach production and the share of teams with an active champion. Counting how many training sessions were held tells you little about risk.
+- Keep reviews **blameless**. When a serious flaw ships, ask how the process allowed it and what check would have caught it, not who wrote it.
+
+### In practice
+- Start small: ask one developer in each team who is already interested in security to volunteer, and hold a monthly 30-minute meeting where champions share what they saw.
+- Give each champion a one-page checklist for their team: threat-model new features, review dependencies, check secrets handling, read the latest scan results.
+- Route findings into the existing tracker with a standard template:
+
+```text
+Title:    Unsanitised input reaches SQL query in orders/search.py:42
+Severity: High (internet-facing service)
+Fix:      Use a parameterised query (example: docs/secure-patterns/sql.md)
+Verify:   Re-run the SAST job; the finding should close on the next pull request
+Due:      14 days (per the agreed service level for High)
+```
+
+- Review the top five finding types each quarter and decide, for each, whether a library, a template or a pipeline rule would remove it for good.
+
+### Common mistakes
+- Naming a champion without time, training or support, so the role becomes unpaid extra work.
+- Treating champions as the people who must fix every security issue for their team.
+- Sending developers a long report with no file, line or fix guidance.
+- Leaving noisy rules on, so real findings are lost among false ones.
+- Measuring success by the number of findings opened rather than by risk removed.
+
+### Key terms
+- **Security champion**: a developer who acts as their team's link to security.
+- **Shift left**: moving security checks earlier in the development process, where fixes are cheaper.
+- **False positive**: a finding that reports a problem that does not exist.
+- **Service level (for fixes)**: the agreed time within which a finding of a given severity must be fixed.
+- **Paved road**: a secure, supported default (template, library or pipeline) that makes the safe way the easy way.
