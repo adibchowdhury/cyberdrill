@@ -197,3 +197,44 @@ cosign verify --key cosign.pub registry.example.internal/webapp:1.4.2
 - **OIDC federation**: getting short-lived access from a trusted identity instead of storing a key.
 - **Pinning**: fixing a dependency or action to an exact, immutable version or commit.
 - **Artifact signing**: attaching a verifiable signature to a build output.
+
+## Lesson 6: Build provenance and signing
+
+Scanning a package for known flaws is not enough if you cannot tell where it came from. Provenance and signing let you check who built an artefact, from which source and how.
+
+### Key ideas
+- **Provenance** is a signed statement about how an artefact was built: the source repository and commit, the build system, and when. A **signature** shows the artefact or statement was not altered after signing and ties it to an identity.
+- An **SBOM** (software bill of materials) lists what is inside software. Provenance says how it was made. They answer different questions and are used together.
+- **SLSA** (Supply-chain Levels for Software Artifacts, pronounced "salsa") is a framework with levels for build integrity. In version 1.0 the Build track has levels 1 to 3: provenance exists (L1), provenance is signed and produced by a hosted build platform (L2), and builds run on hardened infrastructure that stops one build from affecting another (L3).
+- An **attestation** is a signed claim about an artefact. The **in-toto** format is a common way to write them, and SLSA provenance is one type.
+- **Sigstore** is an open project for signing. Its `cosign` tool can sign container images. In **keyless signing**, a short-lived certificate is issued after the build proves its identity through OpenID Connect, and the signing event is recorded in a public transparency log (Rekor). This avoids storing a long-lived private key where it could be stolen.
+- **Verification** is the control that matters. A signature nobody checks protects nothing. Verify at deployment time and state exactly which identity and issuer you accept.
+- Signing proves origin, not safety. A signed artefact from your own pipeline can still contain a vulnerability, so keep scanning.
+
+### In practice
+- Have your CI system generate provenance for release builds, and sign images and release files.
+- Make the deployment step (or an admission controller in Kubernetes) refuse artefacts that fail verification.
+- Keep the policy narrow: accept only your organisation's repository and workflow, not any valid signature.
+
+```bash
+# Verify a container image signed with keyless signing (placeholder names).
+cosign verify registry.example.com/team/app:1.4.2 \
+  --certificate-identity "https://github.com/example-org/app/.github/workflows/release.yml@refs/heads/main" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+
+# Verify a GitHub artifact attestation for a downloaded file.
+gh attestation verify ./app-1.4.2.tar.gz --repo example-org/app
+```
+
+### Common mistakes
+- Signing artefacts but never verifying them.
+- Accepting any signer instead of one named identity.
+- Keeping a long-lived signing key in a build variable that many people can read.
+- Treating a signature or an SBOM as proof that the software is free of flaws.
+
+### Key terms
+- **Provenance**: a record of how, where and from what an artefact was built.
+- **Attestation**: a signed statement about an artefact.
+- **SLSA**: a framework of levels that rate build integrity.
+- **Keyless signing**: signing with a short-lived certificate tied to an identity instead of a stored key.
+- **Transparency log**: a public, append-only record of signing events.
