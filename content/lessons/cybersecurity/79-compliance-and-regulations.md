@@ -180,3 +180,47 @@ G3   Training records      3 new hires not recorded         Low    HR        202
 - **Population / sample**: all items of a kind, and the subset an auditor tests.
 - **PBC list**: the evidence request list from the auditor.
 - **Compensating control**: an alternative control that meets a requirement's intent.
+
+## Lesson 6: Mapping one control to many frameworks
+
+Most organisations answer to several frameworks at once. Doing the same work separately for each wastes effort, so mature teams build one control set and map it to every requirement it satisfies.
+
+### Key ideas
+- A **control** is something you do or enforce, such as "multi-factor authentication is required for all administrator accounts". A **requirement** is what a framework asks for. One control often satisfies requirements in several frameworks at once.
+- A **crosswalk** (or control mapping) is a table linking your controls to framework requirements. Published crosswalks exist, but they are guides: you still confirm that your control meets each requirement's intent.
+- A **unified control framework** is a single internal control list, written once, that every audit draws from. It removes duplicate evidence requests and conflicting wording.
+- Mappings are rarely exact. A control may meet one requirement fully and another only in part. Record the **coverage** (full, partial, none) and note what is missing.
+- Scope still differs. PCI DSS applies to the cardholder data environment, HIPAA to systems holding ePHI, and SOC 2 to the system you described. A control may need to run in all three places.
+- Some frameworks conflict or add a unique demand, such as a specific log retention period. Where requirements differ, adopt the **strictest** one as your standard if it is practical.
+
+### In practice
+A small crosswalk for one control, written with invented references (check the current framework versions for exact requirement numbers):
+
+```text
+Control C-07  Quarterly user access review
+Owner: IT manager     Evidence: signed review sheet, removal tickets
+
+Framework   Requirement area                    Coverage
+SOC 2       Logical access (CC6 criteria)       Full
+PCI DSS     Review of user accounts             Full (cardholder systems only)
+HIPAA       Information access management      Partial (add ePHI-system list)
+GDPR        Security of processing (Art. 32)    Partial (supports, not sufficient alone)
+```
+
+Steps for building one:
+1. List your controls once, each with an owner and a recurring evidence item.
+2. For each framework in scope, walk through its requirements and attach the controls that meet them.
+3. Mark gaps: requirements with no control, or only partial coverage, go on the gap log from lesson 5.
+4. Store evidence once and reference it from every framework, so one access-review export serves all three audits.
+
+### Common mistakes
+- Copying a vendor's crosswalk without checking that your control really meets each requirement.
+- Assuming one framework's pass proves another. A SOC 2 report does not make you PCI DSS compliant.
+- Forgetting scope: a control that exists in the office network but not in the payment environment satisfies nothing there.
+- Letting the mapping go stale when frameworks release new versions or your systems change.
+
+### Key terms
+- **Crosswalk**: a table mapping your controls to the requirements of one or more frameworks.
+- **Unified control framework**: one internal control set used for all audits.
+- **Coverage**: how fully a control meets a requirement (full, partial or none).
+- **Scope**: the systems, data and people a framework's requirements apply to.
