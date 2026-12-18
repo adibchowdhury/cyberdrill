@@ -55,6 +55,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "lb-health-probe": load(() => import("./lb-health-probe").then((mod) => mod.LbHealthProbe)),
   "bundle-hashing": load(() => import("./bundle-hashing").then((mod) => mod.BundleHashing)),
   "longest-prefix-match": load(() => import("./longest-prefix-match").then((mod) => mod.LongestPrefixMatch)),
+  "bgp-inbound-outbound": load(() => import("./bgp-inbound-outbound").then((mod) => mod.BgpInboundOutbound)),
   "traceroute-ttl": load(() => import("./traceroute-ttl").then((mod) => mod.TracerouteTtl)),
   "ipv6-shortener": load(() => import("./ipv6-shortener").then((mod) => mod.Ipv6Shortener)),
   "ipv6-address-types": load(() => import("./ipv6-address-types").then((mod) => mod.Ipv6AddressTypes)),

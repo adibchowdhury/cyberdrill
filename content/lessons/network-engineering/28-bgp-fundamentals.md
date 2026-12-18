@@ -210,6 +210,8 @@ R1# show ip bgp 192.0.2.0/24
 
 With two providers, you will want to say which one carries traffic out, and which one brings it in. The two directions use different tools, and only one of them is under your full control.
 
+{{visual:bgp-inbound-outbound}}
+
 ### Key ideas
 - **Outbound traffic** (leaving your network) is decided by **your** routers. You have full control. The standard tool is **LOCAL_PREF**: give the preferred provider's routes a higher value, and every router in the AS follows. For one router only, weight does the same.
 - **Inbound traffic** (entering your network) is decided by **other** networks, using the routes you advertise. You can only **influence** it, by changing what the world sees.
