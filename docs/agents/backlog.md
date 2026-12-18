@@ -32,7 +32,7 @@ The target for the first paid version of CyberDrill, set by the owner on 2026-12
 
 When an item is ticked, end it with `(done YYYY-MM-DD)`. The owner's Launch Progress app forecasts the launch date from how fast these items get done.
 
-Everything the launch needs beyond the curricula and simulations. An item tagged with an agent id (`[accounts-ux]`, `[legal-counsel]`, `[cpa]`) is that agent's: only it takes the item. **Untagged items are the owner's manual setup** (accounts, keys, environment variables, dashboard settings): no agent takes them, and the secretary keeps them on the owner's to-do list with steps. Rosa and Nadia review the pull requests. Tick an item when its pull request is merged or the decision is made. The Launch Progress app counts this section.
+Everything the launch needs beyond the curricula and simulations. An item tagged with an agent id (`[accounts-ux]`, `[legal-counsel]`) is that agent's: only it takes the item. **Untagged items are the owner's manual setup** (accounts, keys, environment variables, dashboard settings): no agent takes them, and the secretary keeps them on the owner's to-do list with steps. Rosa and Nadia review the pull requests. Tick an item when its pull request is merged or the decision is made. The Launch Progress app counts this section.
 
 **Decisions (by Mon Jan 4)**
 - [x] Review and merge the Linux Administration, Cybersecurity and Cloud Administration curricula. (done 2026-12-16)
@@ -93,6 +93,8 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 
 ## Finance
 
+Retired 2026-12-18: the CPA (Felix) is retired. Money matters go to the owner by mail.
+
 - [x] Write `docs/finance/stripe-setup.md`: a checklist of every Stripe setting CyberDrill needs (product, two prices, customer portal, emails, statement descriptor, Managed Payments, payouts), with where each is in the Stripe Dashboard. No figures.
 - [x] Mail the owner the steps to create a restricted Stripe key for the CPA, and to add it to the CPA's own cloud environment (never in the repository or in Vercel). (done 2026-12-16: the owner got these steps from Claude instead; the key is a network secret)
 - [x] Write `docs/finance/tax-calendar.md`: US estimated tax dates, the 1099-K, records to keep, and what to ask a licensed CPA. Mail reminders two weeks before each date. (done 2026-12-16)
@@ -135,7 +137,7 @@ Everything above this line is in the launch. After it, continue with the next Wi
 
 ## Network writer
 
-Network Engineering, taken by Diego (`network-writer`). One module per item.
+Network Engineering, written by Diego (`network-writer`), retired 2026-12-18 with all 62 modules written. Fixes go to the lesson writer (Maya).
 
 - [x] Network module 9: DNS (`network-engineering`, `09-dns.md`)
 - [x] Network module 10: DHCP (`network-engineering`, `10-dhcp.md`)
@@ -148,9 +150,9 @@ Everything above this line is in the launch. After it, continue with the next Ne
 
 ## Linux writer
 
-Linux Administration, taken by Priya (`linux-writer`).
+Linux Administration, written by Priya (`linux-writer`), retired 2026-12-18 with all 65 modules written. Fixes go to the lesson writer (Maya).
 
-- [ ] Design the Linux Administration curriculum in `lib/path/curricula/linux-administration.json` (see "A new path" in `.claude/agents/linux-writer.md`). It is approved when merged.
+- [x] Design the Linux Administration curriculum in `lib/path/curricula/linux-administration.json`. (Done: merged.)
 
 After the curriculum is merged, write its modules in order, lowest number first. Phase 1 is in the launch, and finishing it makes the path live.
 
@@ -252,11 +254,13 @@ After this, take the modules in order: the lowest-numbered module whose lessons 
 
 ## Web engineer
 
+Retired 2026-12-18: the web engineer (Marcus) is retired. Website fixes go to accounts and UX (Jordan); new features to the owner's sessions.
+
 - [x] Build the About page (`app/about/page.tsx`, now a placeholder) from the facts in `AGENTS.md` and `lib/home-content.ts`: what CyberDrill teaches and how (Learn, Practice, Projects). No invented team, history, numbers or testimonials.
 
 ## Visuals
 
-Each item is taken by the curriculum developer of its path (these three are Network Engineering, for `network-writer`). Every item follows `docs/agents/diagram-standard.md`; the reference is the Network module 1 lesson 1 diagram, "An office network at work". The owner and Claude are rebuilding the existing Network diagrams in this style; do not rebuild an existing diagram. Take only the new diagrams below. One pull request per item.
+Each item is taken by the curriculum developer of its path (these three are Network Engineering, now for `lesson-writer`). Every item follows `docs/agents/diagram-standard.md`; the reference is the Network module 1 lesson 1 diagram, "An office network at work". The owner and Claude are rebuilding the existing Network diagrams in this style; do not rebuild an existing diagram. Take only the new diagrams below. One pull request per item.
 
 - [x] DNS resolution: a query going from client to resolver, root, TLD and authoritative server (Network module 9).
 - [x] DHCP DORA exchange: Discover, Offer, Request, Acknowledge between a client and server (Network module 10).
@@ -264,7 +268,7 @@ Each item is taken by the curriculum developer of its path (these three are Netw
 
 ## Accessibility
 
-Taken by the web engineer, after the Web engineer section. In the launch.
+Taken by accounts and UX. In the launch.
 
 - [x] Audit and fix the homepage, `/path` and a path page.
 - [x] Audit and fix a lesson page, including embedded visuals.
@@ -273,7 +277,7 @@ Taken by the web engineer, after the Web engineer section. In the launch.
 
 ## SEO
 
-Taken by the web engineer, after the Accessibility section. In the launch.
+Taken by accounts and UX, after the Accessibility section. In the launch.
 
 - [x] Give every public page a unique, truthful title and description, and canonical URLs.
 - [x] Make `app/sitemap.ts` list every public page and published lesson; make sure `app/robots.ts` blocks account pages and `/hq`.
@@ -282,14 +286,14 @@ Taken by the web engineer, after the Accessibility section. In the launch.
 
 ## Performance
 
-Paused: no performance agent right now. The web engineer fixes slow pages when site health files a request.
+Paused: no performance agent right now. Accounts and UX fixes slow pages when site health files a request.
 
 - [ ] Measure every route's size and Lighthouse score locally and record a baseline in the pull request.
 - [ ] Load the 3D workplace and the simulator only when they are opened, so they do not slow other pages.
 
 ## Testing
 
-Taken by the web engineer (the end-to-end tester retired on 2026-12-15).
+Taken by accounts and UX (the end-to-end tester retired on 2026-12-15, the web engineer on 2026-12-18).
 
 - [x] Set up Playwright with a smoke test that every public page loads without errors.
 - [x] Test opening a path, a module and a lesson, and that lesson progress saves.

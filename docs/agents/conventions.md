@@ -9,30 +9,23 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 | Manager | Executive Management | `.claude/agents/manager.md` | Checks that the others ran and followed the process. Writes the daily report. |
 | Secretary (Hannah) | Executive Management | `.claude/agents/secretary.md` | Supports the owner: keeps their to-do list down to manual setup and ideas to approve, routes everything else to the agent who can do it, and checks and merges the risky pull requests. |
 | Lesson writer (Windows Administration curriculum developer) | Curriculum Development | `.claude/agents/lesson-writer.md` | Writes the Windows Administration lessons and their animated diagrams, and edits them on Sundays; up to three tasks a run. Its file is the playbook all curriculum developers follow. |
-| Network writer (Network Engineering curriculum developer) | Curriculum Development | `.claude/agents/network-writer.md` | The same, for Network Engineering. |
-| Linux writer (Linux Administration curriculum developer) | Curriculum Development | `.claude/agents/linux-writer.md` | Designs the Linux Administration curriculum, then writes its lessons and diagrams. |
 | Cyber writer (Cybersecurity curriculum developer) | Curriculum Development | `.claude/agents/cyber-writer.md` | Designs the Cybersecurity curriculum, then writes its lessons and diagrams. |
 | Cloud writer (Cloud Administration curriculum developer) | Curriculum Development | `.claude/agents/cloud-writer.md` | Designs the Cloud Administration curriculum, then writes its lessons and diagrams. |
-| Technical reviewer | Quality Assurance | `.claude/agents/technical-reviewer.md` | Fact-checks lesson pull requests. **Paused** (see "Reviews needed before merging"). |
-| QA reviewer | Quality Assurance | `.claude/agents/qa-reviewer.md` | Checks CI, code and accessibility in every agent pull request. **Paused** (see "Reviews needed before merging"). |
 | Security (application security) | IT & Security | `.claude/agents/security.md` | Owns the security of the site's own code: checks merged pull requests for security problems afterwards, reviews Supabase migrations before they are applied, and audits and fixes the application (sign-in, sessions, access checks, Supabase use, injection, security headers). |
-| Second application security (Victor) | IT & Security | `.claude/agents/appsec.md` | Paused since 2026-12-18 (owner's decision): security reviews no longer gate merges. |
 | Sim engineer (Kenji) | Engineering | `.claude/agents/sim-engineer.md` | Builds the Windows Server simulator and the Windows Administration projects, with tests. |
 | Network sim engineer (Ravi) | Engineering | `.claude/agents/network-sim.md` | Builds the Network Engineering simulator and one working project per module from its lessons, with tests. All four path simulator engineers follow `docs/agents/path-simulators.md`. |
 | Linux sim engineer (Ines) | Engineering | `.claude/agents/linux-sim.md` | The same, for Linux Administration. |
 | Cybersecurity sim engineer (Sofia) | Engineering | `.claude/agents/cyber-sim.md` | The same, for Cybersecurity, with tools fitted to each module. |
 | Cloud sim engineer (Malik) | Engineering | `.claude/agents/cloud-sim.md` | The same, for Cloud Administration: an Azure-style portal and cloud shell. |
 | Site health (site security and health) | IT & Security | `.claude/agents/site-health.md` | Owns the security and health of the site as a whole: builds, deploys, uptime, the live site's certificate and headers (read-only), broken links and routes, dependencies and the supply chain, and the repository's security alerts. |
-| Web engineer | Engineering | `.claude/agents/web-engineer.md` | Builds website features with their browser tests, and fixes accessibility problems and slow pages. |
 | Accounts and UX (Jordan) | Customer Success | `.claude/agents/accounts-ux.md` | Owns sign-up, sign-in, the dashboard, saved progress and account settings, the Supabase database behind them (the only agent with the Supabase connector), and the learner's experience across the site. |
 | Legal counsel (Nadia) | Legal | `.claude/agents/legal-counsel.md` | Keeps the Terms, Privacy policy, pricing and sign-up wording, data handling and marketing lawful; reviews pull requests that touch them. Not a licensed attorney. |
-| CPA (Felix) | Finance | `.claude/agents/cpa.md` | Owns the money side: the Stripe setup, subscription health, costs, tax deadlines and records. Never writes figures anywhere public. Not a licensed CPA. |
 
-The end-to-end tester (Ava) retired on 2026-12-15. The web engineer writes browser tests with each feature and takes the rest of the Testing backlog.
+The end-to-end tester (Ava) retired on 2026-12-15. On 2026-12-18 the owner retired the agents who had finished their work or had none left: the network writer (Diego) and the Linux writer (Priya), whose paths are fully written; the technical reviewer (Theo) and QA reviewer (Sam), who were paused; the second security reviewer (Victor); the web engineer (Marcus), whose backlog was done; and the CPA (Felix), who had no tasks. Their work now goes elsewhere: lesson fixes for Network Engineering and Linux Administration go to the lesson writer (Maya); website fixes, accessibility and end-to-end tests go to accounts and UX (Jordan), and new website features to the owner's own sessions; money matters (Stripe, prices, costs, taxes) go to the owner by mail. A retired agent's old pull requests are closed or taken over by the agent who now owns that work.
 
 Departments: Executive Management (the owner, the manager and the secretary), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Legal, Marketing, Customer Success and Finance. Research & Development and Marketing have no agent yet. Stay within your own department's work.
 
-Schedule (US Central time): the team works around the clock in short runs. Builders (the five curriculum developers, the five sim engineers, web engineer) start a run every hour, in the first half of the hour, a few minutes apart (:00 to :30; the path sim engineers at :08, :13, :18 and :23). Accounts and UX (:35) builds every hour like them, with the CPA (:33) and legal counsel (:37). Rosa (`security`, :45) checks merged pull requests and audits the code every hour. Victor (`appsec`), the technical reviewer and the QA reviewer are paused (see "Reviews needed before merging"). The network writer (Diego) is paused too: Network Engineering is fully written. Site health (:55) runs every hour after the builders. The secretary runs every hour at :03, after the manager's report. The manager runs every hour at :58, and also straight away whenever a review file is pushed to `agent-reports/reviews/`. Each run merges what passed (see "Merging") and keeps one report per day up to date. Every agent runs once an hour: nothing starts a run early, and a run never starts another. Write your run log once, at the end of a run. If a review lands while the manager is already working, the "One run at a time" check ends the new run, and the next one picks the pull request up.
+Schedule (US Central time): the team works around the clock in short runs. Builders (the three curriculum developers, the five sim engineers) start a run every hour, in the first half of the hour, a few minutes apart (:00 to :30; the path sim engineers at :08, :13, :18 and :23). Accounts and UX (:35) builds every hour like them, with legal counsel (:37). Rosa (`security`, :45) checks merged pull requests and audits the code every hour. Site health (:55) runs every hour after the builders. The secretary runs every hour at :03, after the manager's report. The manager runs every hour at :58, and also straight away whenever a review file is pushed to `agent-reports/reviews/`. Each run merges what passed (see "Merging") and keeps one report per day up to date. Every agent runs once an hour: nothing starts a run early, and a run never starts another. Write your run log once, at the end of a run. If a review lands while the manager is already working, the "One run at a time" check ends the new run, and the next one picks the pull request up.
 
 ## Work comes from requests, then the backlog
 
@@ -52,7 +45,7 @@ Being at the open pull request cap, having nothing to do, waiting on merges, and
 
 ### How much to do in a run
 
-- **Builders** (the five curriculum developers, the five sim engineers, web engineer, accounts and UX) do up to **three tasks** a run, within the limit above. Fixing `CHANGES NEEDED` feedback on one of your pull requests counts as a task. After each task, go back to picking: requests first, then the backlog. Each task gets its own branch from `main` and its own pull request; never stack one task's branch on another's. Stop early when there is no work left, or if lint, tests or build fail in a way you cannot fix.
+- **Builders** (the three curriculum developers, the five sim engineers, accounts and UX) do up to **three tasks** a run, within the limit above. Fixing `CHANGES NEEDED` feedback on one of your pull requests counts as a task. After each task, go back to picking: requests first, then the backlog. Each task gets its own branch from `main` and its own pull request; never stack one task's branch on another's. Stop early when there is no work left, or if lint, tests or build fail in a way you cannot fix.
 - **Reviewers** review every pull request that needs their review, each run. Legal counsel does its legal reviews every run, plus one task.
 - **Everyone else** does one task a run.
 - When you tick a backlog item in several pull requests, a later one can conflict with `main` once an earlier one is merged. At the start of your next run, rebase any of your open pull requests that conflict with `main`, and push (this counts as fixing feedback).
@@ -69,15 +62,13 @@ Who takes requests, and for what:
 
 | `to:` | For |
 |---|---|
-| `lesson-writer`, `network-writer`, `linux-writer`, `cyber-writer`, `cloud-writer` | Missing or broken lesson diagrams (`{{visual:<id>}}`, `components/visuals/`); mistakes, unclear text or broken links in published lessons. Address the request to the developer of that lesson's path: Windows Administration `lesson-writer`, Network Engineering `network-writer`, Linux Administration `linux-writer`, Cybersecurity `cyber-writer`, Cloud Administration `cloud-writer` |
+| `lesson-writer`, `cyber-writer`, `cloud-writer` | Missing or broken lesson diagrams (`{{visual:<id>}}`, `components/visuals/`); mistakes, unclear text or broken links in published lessons. Address the request to the developer of that lesson's path: Windows Administration, Network Engineering and Linux Administration `lesson-writer`, Cybersecurity `cyber-writer`, Cloud Administration `cloud-writer` |
 | `sim-engineer` | Windows Server simulator bugs and missing simulator behavior |
 | `network-sim`, `linux-sim`, `cyber-sim`, `cloud-sim` | Bugs and missing behavior in that path's simulator and projects (Network Engineering, Linux Administration, Cybersecurity, Cloud Administration); a lesson whose project brief asks for something the simulator cannot do honestly |
-| `web-engineer` | Website pages and features: missing pages, error pages, broken UI, accessibility problems, slow pages, metadata and sitemap, and missing or broken end-to-end tests |
 | `security` | Security problems in the site's code that are not urgent (urgent ones go to the owner too): sign-in, sessions, access checks, Supabase use, injection, security headers |
 | `site-health` | Broken links, routes and redirects; failing builds or deploys; dependencies, vulnerable packages and build warnings; problems seen on the live site |
-| `accounts-ux` | Sign-up, sign-in, password reset, the dashboard, saved progress, account settings, Supabase tables, row level security and advisor warnings, and confusing or unpleasant learner journeys |
+| `accounts-ux` | Sign-up, sign-in, password reset, the dashboard, saved progress, account settings, Supabase tables, row level security and advisor warnings, confusing or unpleasant learner journeys, and website fixes: error pages, broken UI, accessibility problems, slow pages, metadata and sitemap, and missing or broken end-to-end tests |
 | `legal-counsel` | Wording that may be unlawful or misleading, a Privacy policy that does not match what the code collects, missing legal pages, licences and trademarks |
-| `cpa` | Prices that disagree between the site and Stripe, Stripe products, prices and customer portal, costs and plan limits |
 
 A request is a file `agent-reports/requests/YYYY-MM-DD-<to>-<short-slug>.md` (UTC date of filing) on the `agent-reports` branch. Its first lines are exactly:
 
@@ -137,9 +128,7 @@ due: <YYYY-MM-DD or none>
 
 **Security reviews are not required (owner's decision, 2026-12-18).** The manager merges an agent pull request once CI is green (lint, build, the diagram and simulator tests and the browser tests), legal counsel has given a PASS where needed, and every other condition in "Merging" holds. Rosa (`security`) checks merged pull requests afterwards and fixes, or files requests for, what she finds. She still reviews pull requests that add a Supabase migration before Jordan applies it. Victor (`appsec`) is paused. A `CHANGES NEEDED` from any reviewer on a pull request's current head still blocks it until the author pushes a fix.
 
-**Paused since 2026-12-17 (owner's decision):** the technical reviewer and QA reviewer do not run until every path's content is written, and their verdicts are not required meanwhile. The manager merges as described above. A `CHANGES NEEDED` from a paused reviewer on the pull request's current head still blocks it until the author pushes a fix. When the owner brings them back, they audit what was merged while they were paused, and their verdicts are required again as below.
-
-When the technical reviewer and QA reviewer are running: every agent pull request also needs a PASS from the QA reviewer, and pull requests from the curriculum developers (`lesson-writer`, `network-writer`, `linux-writer`, `cyber-writer`, `cloud-writer`) also need a PASS from the technical reviewer. Pull requests that change `app/terms/`, `app/privacy/`, `app/pricing/`, `lib/pricing.ts`, sign-up or account pages, or `supabase/migrations/` also need a PASS from legal counsel, unless legal counsel wrote them.
+The technical reviewer and QA reviewer retired on 2026-12-18; their verdicts are not required. Pull requests that change `app/terms/`, `app/privacy/`, `app/pricing/`, `lib/pricing.ts`, sign-up or account pages, or `supabase/migrations/` also need a PASS from legal counsel, unless legal counsel wrote them.
 
 ## Branches and pull requests
 
@@ -198,7 +187,6 @@ The author agent fixes `CHANGES NEEDED` findings on its next run, before startin
 Required verdicts before merging:
 
 - No security verdict (see "Reviews needed before merging"), except `security` for a pull request that adds a Supabase migration.
-- While they run (they are paused now): qa-reviewer for every pull request, and technical-reviewer for lesson pull requests.
 - Also legal-counsel, for the files listed in "Reviews needed before merging".
 
 ## Merging
@@ -265,10 +253,10 @@ A run that did work or failed and left no entry tells the manager the run did no
 
 | Agent | May change |
 |---|---|
-| Curriculum developers | Their own path only: `content/lessons/<path>/**`, its curriculum JSON (new modules appended; for a new path, the curriculum design), diagrams in `components/visuals/**`, their path's status in `lib/path/paths.ts` when its first phase is complete (new paths), and ticking their items in `docs/agents/backlog.md` |
+| Curriculum developers | Their own path only (the lesson writer also Network Engineering and Linux Administration): `content/lessons/<path>/**`, its curriculum JSON (new modules appended; for a new path, the curriculum design), diagrams in `components/visuals/**`, their path's status in `lib/path/paths.ts` when its first phase is complete (new paths), and ticking their items in `docs/agents/backlog.md` |
 | Security | The files a specific application security fix needs |
 | Site health | `package.json` and `package-lock.json` for dependency updates, files needed to keep the build passing after one, and small fixes for broken links, routes and the sitemap |
-| Accounts and UX, legal counsel, CPA | What their definition's "May change" line says |
+| Accounts and UX, legal counsel | What their definition's "May change" line says |
 | Others, including the secretary | What their definition's "May change" line says |
 | Reviewers and manager | Nothing on `main` or work branches. Only their own records on `agent-reports`. The manager merges as "Merging" describes. |
 
