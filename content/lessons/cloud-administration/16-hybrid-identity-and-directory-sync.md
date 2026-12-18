@@ -232,3 +232,55 @@ Get-MgUser -UserId chris@contoso.com -Property Department,OnPremisesLastSyncDate
 - **Synchronization Service Manager**: the Connect Sync console that shows each run's results.
 - **Duplicate attribute resiliency**: Entra ID's handling that isolates a conflicting value instead of blocking all sync.
 - **Soft match / hard match**: ways of linking an existing cloud account to an on-premises one.
+
+## Lesson 6: Cloud Kerberos trust and moving off AD FS
+
+Two things keep old hybrid designs heavy: federation servers that must stay up for every sign-in, and passwordless sign-in that needed its own certificate infrastructure. Modern designs remove both.
+
+### Key ideas
+- **Cloud Kerberos trust** is a way to deploy Windows Hello for Business in a hybrid environment. Entra ID acts as a Kerberos source for the on-premises domain, so a user who signs in to a hybrid-joined or Entra-joined PC with Hello can still reach file shares and apps that need Kerberos.
+- It needs no public key infrastructure of its own. The older key trust and certificate trust models need domain controller certificates or a certificate registration setup. Cloud Kerberos trust does not.
+- It works through an **Entra Kerberos server object** in Active Directory. This is a read-only domain controller object that holds no user passwords. It lets Entra ID issue a partial Kerberos ticket-granting ticket that a real domain controller can exchange for a full one.
+- It requires a supported Windows 10 or Windows 11 version with current updates, and domain controllers running a supported Windows Server version with recent updates. Check the current requirements page before a rollout.
+- **AD FS** (federation) sends every cloud sign-in to your own servers. If they are down or unpatched, nobody signs in. Many organisations now move to password hash sync or pass-through authentication (Lesson 3), because they have fewer parts to run and patch.
+- Moving off AD FS is a project, not a switch. List every **relying party** (each app that trusts AD FS), check which have an Entra equivalent, and move them first. Then change the domain from federated to managed, using **staged rollout** to test with a pilot group before the whole company.
+- Keep a way back. Do not decommission AD FS until the sign-in logs show no traffic from it.
+
+### In practice
+- Create the Entra Kerberos server object on a domain-joined management server (Windows PowerShell, with an account that can sign in to Entra ID and create objects in the domain):
+
+```powershell
+Install-Module -Name AzureADHybridAuthenticationManagement -Scope CurrentUser
+$cred = Get-Credential   # a domain admin account
+Set-AzureADKerberosServer -Domain "contoso.com" -UserPrincipalName "admin@contoso.com" -DomainCredential $cred
+```
+
+- Check that it exists, and note its key version and last-updated date:
+
+```powershell
+Get-AzureADKerberosServer -Domain "contoso.com" -UserPrincipalName "admin@contoso.com" -DomainCredential $cred
+```
+
+- On a pilot PC, turn on the Windows Hello for Business cloud Kerberos trust policy through Intune or Group Policy, sign in with Hello, and run `klist cloud_debug` to see whether the PC holds a cloud TGT.
+- Check which domains are still federated:
+
+```powershell
+Connect-MgGraph -Scopes "Domain.Read.All"
+Get-MgDomain | Select-Object Id, AuthenticationType
+```
+
+- Plan the AD FS exit in a change ticket: the list of relying parties and their new home, the pilot group for staged rollout, the date AD FS stops being needed, and the rollback step.
+
+### Common mistakes
+- Treating the Entra Kerberos server object as an ordinary domain controller and deleting it as clutter.
+- Leaving it out of domain monitoring so its keys are never reviewed.
+- Moving the domain to managed sign-in before finding the apps that still trust AD FS, so they stop working.
+- Skipping the pilot group and discovering the problems with all users.
+- Switching AD FS off the same day as the cutover, leaving no way back.
+
+### Key terms
+- **Cloud Kerberos trust**: the hybrid Windows Hello for Business model where Entra ID helps issue Kerberos tickets.
+- **Entra Kerberos server object**: the read-only domain controller object in AD that makes this work.
+- **Relying party**: an application that trusts AD FS for sign-in.
+- **Staged rollout**: moving a group of users from federated to cloud authentication before the whole domain.
+- **Managed domain**: a domain that signs in through Entra ID instead of a federation server.
