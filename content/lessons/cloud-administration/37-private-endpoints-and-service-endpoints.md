@@ -235,3 +235,48 @@ Test-NetConnection sql-shop.database.windows.net -Port 1433
 - **Break-glass access**: a planned emergency way in when normal access is blocked.
 - **Block Public Access**: the AWS S3 setting that prevents public buckets and objects.
 - **Policy as guardrail**: a rule that stops or flags risky settings across a whole subscription.
+
+## Lesson 6: Private endpoint DNS in hybrid networks
+
+Lesson 4 fixed DNS for machines inside the virtual network. Office users and on-premises servers are a different case: their DNS servers know nothing about your private DNS zone, so they still get the public address.
+
+### Key ideas
+- A private DNS zone answers only to the virtual networks it is linked to. A query from the office never reaches it, even over a working VPN or ExpressRoute link.
+- The fix is to send the office's queries for the service name to a resolver that lives in Azure and can see the zone. Azure's own resolver address, `168.63.129.16`, is reachable only from inside Azure, so the office cannot forward to it directly.
+- **Azure DNS Private Resolver** is a managed service for this. Its **inbound endpoint** has a private IP address in a dedicated subnet of a virtual network; on-premises DNS servers forward to that address. Its **outbound endpoint** and **forwarding rules** do the opposite: they let Azure machines resolve office names such as `corp.example.com`.
+- Link the private DNS zone (for example `privatelink.blob.core.windows.net`) to the virtual network that holds the resolver. In a hub-and-spoke design this is usually the hub network.
+- On the office DNS server, create a **conditional forwarder** for the service's public zone name, for example `blob.core.windows.net` and `database.windows.net`, pointing to the inbound endpoint's IP. Microsoft's guidance is to forward the public zone name, because that is the name the application asks for; the resolver then follows the `privatelink` alias.
+- Forwarding the public name sends all queries for that name to Azure, including those for storage accounts without a private endpoint. They still resolve to public addresses, so nothing breaks, but the office now depends on the forwarder path being up.
+- Both sides need a route and an open path: the VPN or ExpressRoute link must carry traffic to the inbound endpoint, and network security groups and firewalls must allow DNS (UDP and TCP 53).
+- In AWS the same pattern uses **Route 53 Resolver**. An **inbound endpoint** accepts queries from the office, an **outbound endpoint** with **rules** forwards queries to the office, and interface endpoints with private DNS enabled supply the private answers inside the VPC.
+
+### In practice
+- Add the conditional forwarder on a Windows Server DNS server in the office (the address is the inbound endpoint's private IP):
+
+```powershell
+Add-DnsServerConditionalForwarderZone -Name "blob.core.windows.net" `
+  -MasterServers 10.10.4.4
+```
+
+- Test from an office computer, and from a machine in Azure to compare:
+
+```powershell
+Resolve-DnsName stshopdata.blob.core.windows.net
+```
+
+An office answer with a `privatelink` alias and a `10.x` address means the hybrid path works. If it still shows a public address, check the forwarder, then the zone's virtual network link, then the route to the inbound endpoint.
+
+- Record the resolver's IP address, the forwarders and which team owns the office DNS server in the ticket, so the next change is not a surprise.
+
+### Common mistakes
+- Pointing the office forwarder at `168.63.129.16`, which the office cannot reach.
+- Forgetting to link the private DNS zone to the network that holds the resolver, so the resolver answers with the public address.
+- Forwarding only the `privatelink` name, which office applications never ask for.
+- Testing from the office before the VPN or ExpressRoute route to the resolver exists.
+- Changing the office DNS server without telling the team that owns it.
+
+### Key terms
+- **Azure DNS Private Resolver**: a managed Azure service that forwards DNS queries between Azure and other networks.
+- **Inbound endpoint**: the private IP address that on-premises DNS servers forward queries to.
+- **Outbound endpoint and forwarding rules**: the part that sends Azure queries for chosen domains to other DNS servers.
+- **Route 53 Resolver endpoints**: the AWS equivalent, with inbound and outbound endpoints.
