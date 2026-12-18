@@ -162,3 +162,52 @@ Analyst reversals of playbook action: n/a        ->  [measured]
 - **MTTR**: mean time to respond (or resolve, recover or remediate): always define which.
 - **Median**: the middle value, less affected by extreme cases than the mean.
 - **Baseline**: measurements taken before a change, used for comparison.
+
+## Lesson 6: Case management design
+
+Alerts and playbook runs come and go, but an investigation needs a lasting record. A case is that record: one place that holds everything about a single incident or investigation.
+
+### Key ideas
+- An **alert** is a single signal. A **case** groups the alerts, evidence, decisions and actions that belong to one problem. Ten alerts about the same compromised account should become one case, not ten tickets.
+- Design the **case record** before you build the workflow. Useful fields are: a unique ID, title, severity, status, owner, affected assets and accounts, linked alerts, a timeline, and a closure code.
+- Keep **status values** few and clear, for example New, Triage, Investigating, Contained, Closed. Every status should have a defined owner and a rule for moving on. A long list of statuses means analysts guess which to use.
+- **Severity** and **priority** are different. Severity describes the impact of the event. Priority describes how soon someone must work on it. Define both in writing, with a response target for each level.
+- Record each **action in the timeline** with who or what did it and when. Actions taken by a playbook should appear in the timeline under the automation's name, so a person can tell human and automated steps apart.
+- Store **evidence** with the case (logs, screenshots, file hashes, exported emails) and note where each item came from. Restrict access, because a case can contain personal data and details of an unfixed weakness.
+- Require a **closure code** and a short summary when a case closes, such as true positive, benign true positive, false positive or duplicate. These codes feed the metrics from lesson 5 and show which detections need tuning.
+- Link cases to other cases and to the detection rule that created them. Over time this shows repeat problems.
+
+### In practice
+- Build a template for each common case type (phishing, malware, account compromise) with the fields and first tasks already in place.
+- Let a playbook open a case, attach enrichment results and add timeline entries, but keep decisions such as closing a case or disabling an account as human approvals where the risk is high.
+- Set **SLA** timers on the case: time to first response and time to containment, and alert the shift lead when one is about to be missed.
+- Review a sample of closed cases each month for missing evidence, weak summaries and wrong closure codes.
+
+```json
+{
+  "case_id": "CASE-2026-0412",
+  "title": "Suspected account compromise: user jdoe",
+  "severity": "high",
+  "status": "Investigating",
+  "owner": "analyst.a",
+  "linked_alerts": ["ALRT-9921", "ALRT-9925"],
+  "assets": ["WS-0142"],
+  "timeline": [
+    {"time": "2026-03-02T09:14:00Z", "actor": "playbook:phishing-report", "action": "Retrieved sender reputation"},
+    {"time": "2026-03-02T09:31:00Z", "actor": "analyst.a", "action": "Reset password, revoked sessions"}
+  ],
+  "closure_code": null
+}
+```
+
+### Common mistakes
+- Creating one case per alert, which splits a single incident into pieces that no one connects.
+- Using free text for fields that should be fixed choices, which makes reporting impossible.
+- Letting everyone see every case, including cases that involve staff conduct or personal data.
+- Closing cases without a closure code or summary, so the lesson is lost.
+
+### Key terms
+- **Case**: the record of one investigation, with its alerts, evidence, actions and outcome.
+- **Timeline**: the ordered list of events and actions in a case.
+- **SLA**: a service level agreement, here a target time for a response step.
+- **Closure code**: a fixed value that states how and why a case was closed.
