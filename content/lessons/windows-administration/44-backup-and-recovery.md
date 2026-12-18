@@ -300,3 +300,58 @@ No output means the two sets match.
 - **Hash**: a fixed-length fingerprint of a file, used to check that two copies match.
 - **Restore time**: how long a recovery really takes, to compare with the RTO.
 - **Backup verification**: checking that a backup is complete and readable.
+
+## Lesson 7: Immutable and air-gapped backups
+
+Modern ransomware does not stop at your files. It looks for your backups, deletes shadow copies, wipes backup catalogs and encrypts backup shares, so that you have nothing to restore from. An **immutable** backup cannot be changed or deleted for a set time, even by an administrator. An **air-gapped** backup has no live network path to the systems it protects. Either one gives you a copy the attacker cannot reach.
+
+### Key ideas
+- An attacker with domain administrator rights can usually reach anything the domain can reach: backup servers, backup shares, the backup console and any disk that is always attached. A backup on the same domain and the same credentials as production is only as safe as production.
+- **Immutability** means data is written once and locked for a **retention period** (WORM: write once, read many). Until it expires, no one can change or delete it, and a stolen administrator password does not help.
+- Where immutability comes from:
+  - **Object storage with object lock**, such as Amazon S3 Object Lock or Azure immutable blob storage (time-based retention or legal hold).
+  - A **hardened repository**, for example a Linux backup repository that makes backup files immutable for a set number of days. The backup software runs the lock, and the repository is not joined to your domain.
+  - **WORM tape** or a storage appliance with a retention lock.
+- **Compliance** modes cannot be shortened by anyone, including the cloud account owner. **Governance** modes let a privileged account remove the lock, which is more convenient and also less safe. Choose on purpose.
+- **Air gap** means disconnected: tapes taken out of the library, disks rotated and stored away, or a copy that is reachable only at certain moments through a separate, tightly controlled path. A copy that is always online on the network is not air-gapped, even if it is hard to find.
+- The **3-2-1-1-0 rule** extends 3-2-1: **3** copies of the data, on **2** kinds of media, **1** offsite, **1** offline or immutable, and **0** errors after restore tests.
+- Separate the **credentials**: backup accounts should not be domain administrators, the backup server should not rely on the domain it protects, and every backup console login needs multi-factor authentication.
+- Immutable and air-gapped copies protect against deletion, not against a bad backup. Back up clean data, scan it where you can and still run test restores.
+- Immutability has costs: you pay to store data for the whole retention period, and you cannot free space early. Plan the retention and storage size first.
+- Windows Server Backup by itself does not make anything immutable. It writes to a disk or share like any other files, so you need the other layers.
+
+### In practice
+- Check who can write to the backup share. Ordinary users and the file servers themselves should not have change rights:
+
+```powershell
+Get-SmbShareAccess -Name "Backups"
+```
+
+- See whether an attacker could remove local restore points, and what exists now:
+
+```powershell
+vssadmin list shadows
+vssadmin list shadowstorage
+```
+
+Shadow copies are on the same volume as the data, so treat them as a convenience, not as protection.
+
+- Set an offsite copy with a retention lock in your backup tool, then verify in the tool or the cloud portal that the lock period is shown on the newest restore point and that deleting it is refused.
+- Write down where the offline copy is, who can fetch it, how long it takes to bring back and what keys or passwords it needs, and keep those instructions where they are readable if the domain is gone.
+- Add one line to each test restore record (from Lesson 6): which copy it came from (local, offsite immutable or offline). Restore from the immutable or offline copy at least once a year, because it is the copy you will need on the worst day.
+
+### Common mistakes
+- Calling a backup "offsite" when it is a disk always connected to the backup server with the same credentials.
+- Joining the backup repository to the same domain as production.
+- Using one account that is both a domain administrator and a backup administrator, with no multi-factor authentication.
+- Setting a retention lock shorter than the time you need to notice an attack. Attackers often wait weeks before encrypting.
+- Locking data in a way that can be removed by a compromised cloud administrator, when you meant it to be permanent.
+- Never testing a restore from the immutable or offline copy.
+
+### Key terms
+- **Immutable backup**: a copy that cannot be changed or deleted until its retention period ends.
+- **WORM**: write once, read many; data is written and then locked.
+- **Air gap**: no live network connection between the copy and the systems it protects.
+- **Object lock**: a cloud storage feature that prevents objects from being deleted or overwritten for a set time.
+- **Hardened repository**: a backup storage server set up so backup files are immutable.
+- **3-2-1-1-0 rule**: three copies, two media types, one offsite, one offline or immutable, zero errors after testing.
