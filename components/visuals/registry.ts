@@ -133,6 +133,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "pipeline-streams": load(() => import("./pipeline-streams").then((mod) => mod.PipelineStreams)),
   "deploy-in-waves": load(() => import("./deploy-in-waves").then((mod) => mod.DeployInWaves)),
   "stp-root-and-blocking": load(() => import("./stp-root-and-blocking").then((mod) => mod.StpRootAndBlocking)),
+  "spine-leaf-ecmp": load(() => import("./spine-leaf-ecmp").then((mod) => mod.SpineLeafEcmp)),
   "hsrp-failover": load(() => import("./hsrp-failover").then((mod) => mod.HsrpFailover)),
   "stateful-session-table": load(() => import("./stateful-session-table").then((mod) => mod.StatefulSessionTable)),
   "qos-priority-queue": load(() => import("./qos-priority-queue").then((mod) => mod.QosPriorityQueue)),
