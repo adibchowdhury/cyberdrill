@@ -78,6 +78,8 @@ CORE2(config)# spanning-tree vlan 10,30 priority 8192
 
 After the election, each port gets a role. The role decides whether the port forwards frames or blocks them.
 
+{{visual:stp-root-and-blocking}}
+
 ### Key ideas
 - A **root port** is the single port on a non-root switch that has the best path to the root. It forwards traffic. The root bridge has no root port.
 - A **designated port** is the port on each network segment that offers the best path to the root for that segment. It forwards traffic. All ports on the root bridge are designated.
