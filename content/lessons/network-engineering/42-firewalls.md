@@ -6,6 +6,8 @@ A firewall is a device or service that sits between networks and decides which t
 
 A stateful firewall tracks each connection it allows, so it can decide whether a packet belongs to a conversation that was already approved.
 
+{{visual:stateful-session-table}}
+
 ### Key ideas
 - **A stateless filter judges every packet alone.** A basic ACL has no memory, so you must write a rule for replies as well as requests.
 - **A stateful firewall keeps a state table.** When the first packet of an allowed connection arrives, the firewall adds an entry. Packets that match an entry in either direction are allowed without being checked against the rule base again.
