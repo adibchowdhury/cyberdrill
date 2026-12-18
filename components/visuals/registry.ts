@@ -108,4 +108,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "stp-root-and-blocking": load(() => import("./stp-root-and-blocking").then((mod) => mod.StpRootAndBlocking)),
   "gpo-precedence": load(() => import("./gpo-precedence").then((mod) => mod.GpoPrecedence)),
   "switch-snooping-dai": load(() => import("./switch-snooping-dai").then((mod) => mod.SwitchSnoopingDai)),
+  "ospf-lsa-types-areas": load(() => import("./ospf-lsa-types-areas").then((mod) => mod.OspfLsaTypesAreas)),
 };
