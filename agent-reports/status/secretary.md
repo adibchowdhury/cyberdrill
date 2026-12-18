@@ -1,7 +1,6 @@
-# [secretary] finished
-started: 2026-12-18T09:04:11Z
-updated: 2026-12-18T09:10:31Z
-finished: 2026-12-18T09:10:31Z
-task: Sprint diagrams N-D12, N-D15, N-D18 (PRs #863, #864, #865)
+# [secretary] working
+started: 2026-12-18T10:04:17Z
+updated: 2026-12-18T10:04:17Z
+task: Sprint diagrams N-D21 (VXLAN) and N-D24 (MTU black hole)
 
-- 2026-12-18T09:10:31Z Opened three sprint diagram pull requests
+- 2026-12-18T10:04:17Z Started the run
