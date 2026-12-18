@@ -182,3 +182,42 @@ If a page is slow and `dns.time` is 3 seconds for the first query and 5 ms for t
 - **NXDOMAIN**: a DNS answer saying the name does not exist.
 - **HTTP status code**: the number in a web response that tells the result.
 - **SNI**: Server Name Indication, the host name a TLS client asks for in the handshake.
+
+## Lesson 6: Where to capture traffic
+
+Lesson 1 showed how to take a capture. This lesson is about choosing where. One capture shows one point on the path. Two captures, taken at the same time at two points, show where a packet was delayed, changed or lost.
+
+### Key ideas
+- **A capture is a view from one point.** If a request leaves the client but never appears at the server, the loss is somewhere between the two. A capture at only one end cannot tell you which side is at fault.
+- **Capture at both ends.** Start with the client and the server at the same time. Compare each packet's presence and timing. A packet seen at the client but not the server was lost or blocked in between. A packet seen at both ends with a long gap in time was delayed in between.
+- **Bisect the path.** If the two ends disagree, add a capture in the middle, such as a firewall or a router interface, and repeat. Each new point halves the part of the path you still have to suspect.
+- **Capture before and after devices that change packets.** NAT rewrites addresses and ports, a load balancer may open a new connection to the server, and a VPN encrypts and re-wraps packets. Captures on each side of the device show different addresses, so match packets by TCP sequence numbers, timing and payload size, not by address.
+- **Synchronise clocks.** To compare timestamps between two machines, both clocks must agree. Without NTP, a difference of even a second makes the comparison misleading. Wireshark's relative time starts from each capture's first packet, so use absolute timestamps.
+- **A SPAN session has limits.** A mirror port can drop frames when the mirrored traffic is more than the monitor port can send, for example when both directions of a busy 1 Gbps port are copied to one 1 Gbps port. A capture with gaps from the mirror can look like packet loss that never happened on the network.
+- **Host captures can show packets that were never on the wire.** With segmentation offload, a host can capture a segment larger than the link MTU, because the network card splits it afterwards. Do not read this as an MTU fault.
+
+### In practice
+A web application on server 192.0.2.10 is slow for one office. Capture at the same time on the client and on the server, filtering on the two addresses:
+
+```bash
+# on the client (198.51.100.25)
+sudo tcpdump -i eth0 -nn -s 0 -w client.pcap host 192.0.2.10 and port 443
+
+# on the server
+sudo tcpdump -i eth0 -nn -s 0 -w server.pcap host 198.51.100.25 and port 443
+```
+
+Open both files in Wireshark and follow the same TCP stream in each. If the client's SYN appears at the server 2 ms later and every request reaches the server quickly, but the server's reply leaves at 4.1 s, the delay is in the server or application, not the network. If the client's request is retransmitted twice and the server's capture shows it only on the third try, packets are being lost between them: add a capture at the firewall or the office router to find which hop drops them.
+
+### Common mistakes
+- Capturing only at the client and blaming the network, or only at the server and blaming the client.
+- Starting the two captures at different times so the interesting packets are missing from one file.
+- Comparing timestamps from hosts whose clocks are not synchronised.
+- Matching packets by address across a NAT device, where the addresses differ.
+- Treating gaps in a SPAN capture as proof of network loss.
+
+### Key terms
+- **Capture point**: the place on the path where a capture is taken.
+- **Bisecting**: splitting the suspect part of a path in half with each new capture point.
+- **Segmentation offload**: a network card feature that splits large segments into frames, so a host capture can show frames larger than the MTU.
+- **NTP**: Network Time Protocol, which keeps clocks in agreement so timestamps from different devices can be compared.
