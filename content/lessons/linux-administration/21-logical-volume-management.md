@@ -6,6 +6,8 @@ Fixed partitions are hard to resize. Logical Volume Management (LVM) puts a flex
 
 LVM adds a layer of abstraction. Instead of one filesystem per partition, you build volumes from a pool of storage.
 
+{{visual:lvm-pool-grow}}
+
 ### Key ideas
 - A **physical volume (PV)** is a disk or partition prepared for LVM. LVM writes a small label and metadata to it.
 - A **volume group (VG)** is a pool made from one or more PVs. Its total size is the sum of its PVs.
