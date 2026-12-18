@@ -1,7 +1,6 @@
-# [cloud-sim] finished
-started: 2026-12-18T01:24:18Z
-updated: 2026-12-18T01:24:18Z
-finished: 2026-12-18T01:24:18Z
-task: Nothing to do: waiting on merges (10 open pull requests)
+# [cloud-sim] working
+started: 2026-12-18T02:24:05Z
+updated: 2026-12-18T02:24:05Z
+task: Writing sprint item A-M06: lesson 6 of Cloud module 6 (The Portal, the CLI and PowerShell)
 
-- 2026-12-18T01:24:18Z Nothing to do: waiting on merges (10 open pull requests, none conflicting, no CHANGES NEEDED)
+- 2026-12-18T02:24:05Z Started the run (content sprint: lessons and diagrams only)
