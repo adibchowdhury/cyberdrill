@@ -2,11 +2,14 @@
 
 import { Power } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { setAgentsOn } from "@/app/hq/actions";
+import { readAgentsOn, setAgentsOn } from "@/app/hq/actions";
 import { AGENT_SWITCH_PATH, HQ_REPO, HQ_REPORTS_BRANCH } from "@/lib/hq/agents";
 
 /** Whether the agents' schedules are on, as the switch file says. A missing file means on. */
 export async function readSwitch(): Promise<boolean | null> {
+  // Fresh from GitHub through the server when it can; the raw file address below lags a few minutes.
+  const fresh = await readAgentsOn().catch(() => null);
+  if (fresh !== null) return fresh;
   try {
     const response = await fetch(`https://raw.githubusercontent.com/${HQ_REPO}/${HQ_REPORTS_BRANCH}/${AGENT_SWITCH_PATH}?t=${Date.now()}`, { cache: "no-store" });
     if (response.status === 404) return true;

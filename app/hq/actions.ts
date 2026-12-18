@@ -146,3 +146,18 @@ export async function setAgentsOn(on: boolean): Promise<MergeResult> {
   if (put.status === 401 || put.status === 403) return { ok: false, error: "The GitHub token in Vercel cannot write: check it has Contents write access to this repository." };
   return { ok: false, error: `GitHub refused the change (${put.status}).` };
 }
+
+/**
+ * Whether the agents' schedules are on, read straight from GitHub so the switch shows a change at
+ * once (the raw file address is cached for a few minutes). A missing file means on; null if unknown.
+ */
+export async function readAgentsOn(): Promise<boolean | null> {
+  const token = process.env.HQ_GITHUB_TOKEN;
+  if (!token) return null;
+  const file = await github(`/contents/${AGENT_SWITCH_PATH}?ref=agent-reports`, token).catch(() => null);
+  if (!file) return null;
+  if (file.status === 404) return true;
+  if (!file.ok) return null;
+  const { content } = (await file.json()) as { content: string };
+  return !/^state:\s*off\s*$/im.test(Buffer.from(content, "base64").toString("utf8"));
+}
