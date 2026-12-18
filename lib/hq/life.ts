@@ -8,7 +8,7 @@ import { minuteOfDay } from "@/lib/hq/data";
  *
  *   north row:    IT & Systems | Network room | Data center | Security Ops (SOC)
  *   west column:  Founder (the owner) | Operations (manager) | Conference
- *   east column:  Curriculum | Content | Lab | QA | Maintenance offices
+ *   east column:  Curriculum | Lab offices
  *   middle:       the AI agent workspace: six T-shaped cubicle pods
  *   south:        Break room | Reception (front door) | Collaboration
  */
@@ -26,13 +26,10 @@ export const COL_E = 13;
 export const BLOCK_S = 5;
 
 /** East-column offices, north to south. */
-export const EAST_OFFICES: AgentId[] = ["technical-reviewer", "lesson-writer", "sim-engineer", "qa-reviewer", "web-engineer"];
+export const EAST_OFFICES: AgentId[] = ["lesson-writer", "sim-engineer"];
 export const EAST_LABELS: Record<string, string> = {
-  "technical-reviewer": "Review",
   "lesson-writer": "Curriculum",
   "sim-engineer": "Lab",
-  "qa-reviewer": "QA",
-  "web-engineer": "Web",
 };
 export function eastOffice(index: number) {
   const height = (IN.s - ROW_N) / EAST_OFFICES.length;
@@ -47,14 +44,10 @@ export const POD_Z = [-3.7, 1.3];
 export const POD_HALF = 1.7;
 /** Which pod desk each workspace agent uses: pod column, pod row, left (-1) or right (1). They sit on the pod's north side. */
 export const POD_SEATS: Partial<Record<AgentId, [number, number, -1 | 1]>> = {
-  appsec: [2, 1, 1],
-  "network-writer": [0, 0, -1],
-  "linux-writer": [0, 0, 1],
   "cyber-writer": [1, 0, -1],
   "cloud-writer": [1, 0, 1],
   "accounts-ux": [2, 0, -1],
   "legal-counsel": [2, 0, 1],
-  cpa: [0, 1, -1],
   "network-sim": [0, 1, 1],
   "linux-sim": [1, 1, -1],
   "cyber-sim": [1, 1, 1],
