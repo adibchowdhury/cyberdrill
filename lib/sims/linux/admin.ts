@@ -147,8 +147,11 @@ export function runSudo(ctx: Ctx, args: string[]): Result {
   const home = state.vars.HOME;
   const depth = state.shells?.length ?? 0;
   const cwd = state.cwd;
+  const umask = state.umask;
   state.user = target;
   state.vars.HOME = { value: account.home, exported: home?.exported ?? true };
+  // sudoers sets umask 0022 by default and keeps the stricter of that and the caller's umask.
+  state.umask = (umask ?? 0o022) | 0o022;
   try {
     return ctx.runChild(state, [commandWords[0], ...commandWords.slice(1)].map(quote).join(" "));
   } finally {
@@ -159,6 +162,8 @@ export function runSudo(ctx: Ctx, args: string[]): Result {
       state.user = before;
       if (home) state.vars.HOME = home;
     }
+    if (umask === undefined) delete state.umask;
+    else state.umask = umask;
     // An editor started through sudo keeps writing as the target user.
     if (state.editor && !state.editor.asUser) state.editor.asUser = target;
     closed();

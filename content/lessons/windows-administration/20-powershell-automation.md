@@ -318,3 +318,74 @@ A script says **how** to do something, step by step. **Desired State Configurati
 - **MOF**: the compiled file that describes a node's configuration.
 - **LCM**: the engine on each computer that applies a configuration.
 - **Configuration drift**: a server moving away from its intended state.
+
+## Lesson 7: Logging and transcription for auditable scripts
+
+A script that changes accounts, folders or permissions has to leave a record. When something goes wrong, or an auditor asks who changed what, "the script ran" is not an answer. **Logging** records what your script decided and did. **Transcription** records everything that appeared in the console. **Script block logging** records the code that PowerShell actually ran.
+
+### Key ideas
+- A **custom log** is a file or event that your own script writes: a timestamp, who ran it, what it acted on and whether it worked. It is the record a ticket reviewer reads.
+- A **transcript** is a text copy of a PowerShell session: the commands typed, their output and any errors. `Start-Transcript` begins it and `Stop-Transcript` ends it.
+- **Script block logging** and **module logging** are built into Windows PowerShell and are switched on with Group Policy (Administrative Templates, Windows Components, Windows PowerShell). They write events to the `Microsoft-Windows-PowerShell/Operational` log, such as event 4104 for script block text.
+- Policy-based **transcription** can write a transcript of every PowerShell session on a computer to a central folder, which is how security teams review what administrators did.
+- Good log lines say **what**, **to whom**, **when** and **the result**, so one line is useful on its own. Use a sortable timestamp such as `2026-12-18 14:05:09`.
+- Logging must not stop the work. Wrap log writes so a full disk or a missing folder is reported but does not hide the real result, and create the log folder before the first write.
+- **Never log secrets.** Passwords, tokens and recovery keys must not appear in a log, a transcript or a script block. Script block logging records the code as written, so do not put a password in plain text in a script at all.
+- Protect the logs. If anyone who ran the script can edit its log, it is not evidence. Keep logs where only administrators can change them, ideally copied to a central server.
+- The `-WhatIf` run of a script is worth logging too, labelled so nobody mistakes a rehearsal for a change.
+
+### In practice
+- A small logging function that every step of a script can call:
+  ```powershell
+  function Write-Log {
+      param(
+          [Parameter(Mandatory)][string]$Message,
+          [ValidateSet('INFO','WARN','ERROR')][string]$Level = 'INFO',
+          [string]$Path = 'C:\Logs\new-hire.log'
+      )
+      $folder = Split-Path $Path
+      if (-not (Test-Path $folder)) { New-Item -ItemType Directory -Path $folder | Out-Null }
+      $line = '{0} {1} {2} {3}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $env:USERNAME, $Level, $Message
+      Add-Content -Path $Path -Value $line
+  }
+  ```
+- Use it around each action, and log failures without stopping the run:
+  ```powershell
+  try {
+      New-ADUser -Name $user.Name -SamAccountName $user.Sam -ErrorAction Stop
+      Write-Log "Created user $($user.Sam)"
+  }
+  catch {
+      Write-Log "Could not create $($user.Sam): $($_.Exception.Message)" -Level ERROR
+  }
+  ```
+- Record a whole run in a transcript:
+  ```powershell
+  Start-Transcript -Path C:\Logs\new-hire-transcript.txt -Append -IncludeInvocationHeader
+  # ... the script's work ...
+  Stop-Transcript
+  ```
+- Read the log afterwards:
+  ```powershell
+  Get-Content C:\Logs\new-hire.log -Tail 20
+  Select-String -Path C:\Logs\new-hire.log -Pattern 'ERROR'
+  ```
+- Look at script block events on a computer where script block logging is on:
+  ```powershell
+  Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-PowerShell/Operational'; Id = 4104 } -MaxEvents 5
+  ```
+
+### Common mistakes
+- Logging only successes, so the one failure that matters leaves no trace.
+- Writing log lines with no timestamp, user or target, so they cannot be matched to a ticket.
+- Forgetting `Stop-Transcript`, or never creating the folder, so the transcript is missing or incomplete.
+- Putting a password or token in a script, a log line or a transcript.
+- Leaving the log in a folder that ordinary users can edit or delete.
+- Turning on logging after the incident instead of before it.
+
+### Key terms
+- **Transcript**: a text record of a PowerShell session made by `Start-Transcript`.
+- **Script block logging**: a policy that records the text of PowerShell code as it runs, as event 4104.
+- **Module logging**: a policy that records pipeline execution details for chosen modules.
+- **Audit trail**: the records that show who did what, when and with what result.
+- **Log level**: a label such as INFO, WARN or ERROR that shows how serious a line is.

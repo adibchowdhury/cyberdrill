@@ -254,3 +254,36 @@ sha256sum -c auth-2026-12-15.log.gz.sha256
 - **Immutable storage**: storage that cannot be changed or deleted during its retention period.
 - **WORM**: write once, read many.
 - **Indicator removal**: an attacker technique of deleting or altering evidence.
+
+## Lesson 6: Log pipelines and cost
+
+Logs only help if they arrive, are readable and are affordable to keep. A log pipeline is the path an event takes from the source to storage and search. Most SIEM and log platforms charge by the amount of data collected or stored, so design decisions made here show up directly in the bill.
+
+### Key ideas
+- A typical pipeline has stages: **collection** (an agent, syslog or an API pull), **transport** (often TLS), **parsing and normalisation** (turning text into fields), **enrichment** (adding context such as asset owner or geolocation), **routing** and **storage**.
+- A **collector or forwarder** between sources and the platform lets you filter, buffer and route in one place. If the platform is down, a buffer holds events instead of losing them.
+- **Volume is not value.** A few sources, such as authentication, endpoint process creation, DNS and firewall denies, carry most of the detection value. Debug logs and noisy health checks carry little.
+- **Filter and trim at the pipeline**, not by turning logging off at the source. Drop duplicate or empty events, remove unused fields, and send high-value events to fast searchable storage and bulk data to cheaper storage.
+- **Tiered storage**: recent data (for example the last 30 to 90 days) in a fast, searchable tier; older data in cheap archive storage that is slower to search but meets retention rules. Keep the retention period your policy and regulations require, and no more.
+- **Measure ingestion** per source, per day. A sudden rise can mean a misconfigured device or an attack; a sudden drop can mean a broken source or a log-clearing attacker.
+- Parse failures matter. If a new log format does not parse, events arrive as raw text and detections that rely on fields silently stop matching.
+- Treat pipeline configuration as code: store it in version control, review changes and test with sample logs before deploying.
+
+### In practice
+- List each log source, its daily volume, what detections or investigations use it and how long you keep it. Sources with high volume and no use are candidates to trim.
+- Check which sources have gone quiet. A simple idea in any platform: for each source, compare the last event time with now and alert if the gap exceeds what is normal for that source.
+- Test a filter on a copy of the data before applying it, to make sure it does not remove events a detection needs. For example, drop successful health-check requests from a load balancer, but never drop authentication failures.
+- Forward a sample event and follow it through each stage, checking that its time, host and user fields are correct at the end.
+
+### Common mistakes
+- Collecting everything at the highest detail "just in case", then switching sources off in a panic when the bill arrives.
+- Filtering by guesswork and removing the events a detection needs.
+- Having no alert for a source that stops sending.
+- Changing a parser or filter in production without testing.
+- Keeping all data in the expensive tier for the whole retention period.
+
+### Key terms
+- **Log pipeline**: the path an event takes from source to storage and search.
+- **Normalisation**: mapping events from different sources into a common set of fields.
+- **Enrichment**: adding context to an event, such as the asset owner.
+- **Tiered storage**: keeping recent data in fast storage and older data in cheaper storage.

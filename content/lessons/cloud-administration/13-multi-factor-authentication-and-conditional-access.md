@@ -185,3 +185,48 @@ A good policy can still cause an outage if rolled out badly. The last step is pl
 - **Pilot**: a trial of a change on a small group before everyone.
 - **Registration campaign**: a push to get users to enrol their MFA methods before enforcement.
 - **Rollback**: the planned way to undo a change.
+
+## Lesson 6: Authentication strengths and phishing-resistant MFA
+
+Not every MFA method stops the same attacks. Attackers now run fake sign-in pages that relay a user's password and one-time code to the real site in real time. Authentication strengths let you require methods that these attacks cannot beat.
+
+### Key ideas
+- **Adversary-in-the-middle (AiTM) phishing** puts a proxy between the user and the real sign-in page. The user enters a password and a code, the proxy passes both along, and the attacker captures the session. Codes from text messages, phone calls and authenticator apps can be relayed this way.
+- **Phishing-resistant** methods tie the sign-in to the real website address, so a fake site gets nothing usable. FIDO2 security keys, passkeys, Windows Hello for Business and certificate-based authentication fall in this group.
+- An **authentication strength** in Microsoft Entra Conditional Access is a named set of allowed methods. Instead of "require MFA", a policy says "require this strength".
+- Entra ID includes three built-in strengths: **Multifactor authentication**, **Passwordless MFA** and **Phishing-resistant MFA**. Administrators can also create custom strengths with an exact list of methods.
+- In a policy, the grant control **Require authentication strength** takes the place of **Require multifactor authentication**. You choose one or the other.
+- Match the strength to the risk. Phishing-resistant MFA suits administrators and other privileged roles first, because they are the targets that matter most. Regular users may stay on standard MFA while they move toward passwordless.
+- A user can only meet a strength with a method they have registered. Check registration before enforcing, or users will be blocked with no way to proceed.
+- Keep the emergency access accounts from lesson 5 excluded from the policy, with their own protection and monitoring, so a mistake cannot lock out every administrator.
+- AWS supports the same idea: IAM and the root user can use passkeys and FIDO security keys as MFA devices, which resist phishing in the same way.
+
+### In practice
+- A company has had a close call with a phishing site. The administrator creates a Conditional Access policy for the Global Administrator and other admin roles that requires the **Phishing-resistant MFA** strength, set to **Report-only** first to see who would fail.
+- Read the policy results in the sign-in logs, issue FIDO2 keys or Windows Hello for Business to the people who would be blocked, then switch the policy to **On**.
+- List the strengths available in the tenant:
+
+```powershell
+Connect-MgGraph -Scopes "Policy.Read.All"
+Get-MgPolicyAuthenticationStrengthPolicy | Select-Object DisplayName, PolicyType
+```
+
+- Check which methods a user has registered before including them in a strict policy:
+
+```powershell
+Get-MgUserAuthenticationMethod -UserId ana.silva@contoso.com
+```
+
+### Common mistakes
+- Treating all MFA as equal and leaving administrators on text message codes.
+- Enforcing a strict strength before users have registered a method that meets it.
+- Setting the policy to On with no report-only period.
+- Forgetting a spare key, so a lost security key locks the user out.
+- Excluding the emergency access accounts and then never testing them.
+
+### Key terms
+- **Phishing-resistant MFA**: authentication that cannot be relayed through a fake site because it is bound to the real site's address.
+- **Authentication strength**: a named set of allowed sign-in methods used in a Conditional Access grant control.
+- **Adversary-in-the-middle (AiTM)**: an attack where a proxy relays a user's sign-in to the real service and captures the session.
+- **Passkey**: a phishing-resistant sign-in credential, based on FIDO standards, stored on a device or security key.
+- **Report-only mode**: a Conditional Access setting that logs what a policy would do without enforcing it.
