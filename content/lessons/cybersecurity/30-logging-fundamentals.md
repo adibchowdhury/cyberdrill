@@ -77,7 +77,7 @@ Priority  Source                  Key events                          Owner
 
 Once a source is chosen, its events follow the same path to the SIEM: collected, parsed into fields, then stored hot and cold.
 
-{{visual:log-collection-pipeline}}
+{{visual:log-sources-to-storage}}
 
 - Check how big the Security log is and whether it overwrites quickly on a Windows server:
 
