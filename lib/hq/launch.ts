@@ -18,8 +18,8 @@ const DAY = 86_400_000;
 /** Who writes each path's lessons. A path not listed here has no curriculum developer yet. */
 const PATH_WRITERS: Record<string, AgentId> = {
   "windows-administration": "lesson-writer",
-  "network-engineering": "network-writer",
-  "linux-administration": "linux-writer",
+  "network-engineering": "lesson-writer",
+  "linux-administration": "lesson-writer",
   cybersecurity: "cyber-writer",
   "cloud-administration": "cloud-writer",
 };
@@ -319,7 +319,7 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
     .filter(([name, items]) => items.length && !NOT_WEBSITE.has(name) && !isSimulatorSection(name) && !/writer$/i.test(name))
     .map(([name, items]) => ({ title: name === "Web engineer" ? "Features" : name, ...count(items) }));
   const website = websiteParts.reduce((sum, part) => ({ done: sum.done + part.done, total: sum.total + part.total }), { done: 0, total: 0 });
-  const webPace = paceOf("web-engineer");
+  const webPace = paceOf("accounts-ux");
 
   const launchGroups = backlogText ? parseOwnerWork(backlogText, release?.at ?? null) : [];
   // Untagged items are the owner's manual setup; tagged ones are the agents' and count under their name.
@@ -362,7 +362,7 @@ export async function loadLaunchProgress(): Promise<LaunchProgress> {
 
   const allAreas: LaunchArea[] = [
     ...pathAreas,
-    { key: "website", group: "Website and features", title: "Website and features", unit: "tasks", owner: "web-engineer", deadline: finalChecks, ...website, pace: webPace, eta: etaOf(website.total - website.done, webPace), parts: websiteParts },
+    { key: "website", group: "Website and features", title: "Website and features", unit: "tasks", owner: "accounts-ux", deadline: finalChecks, ...website, pace: webPace, eta: etaOf(website.total - website.done, webPace), parts: websiteParts },
     { key: "security", group: "Security", title: "Security reviews and fixes", unit: "tasks", owner: "security", deadline: finalChecks, ...security, pace: securityPace, eta: etaOf(security.total - security.done, securityPace) },
     ...agentAreas,
     ...ownerAreas,

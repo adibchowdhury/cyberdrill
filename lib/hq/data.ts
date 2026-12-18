@@ -1,4 +1,4 @@
-import { AGENTS, HQ_REPO, HQ_REPORTS_BRANCH, HQ_TIME_ZONE, agentInfo, isAgentId, requiredReviewers, type AgentId } from "@/lib/hq/agents";
+import { AGENTS, HQ_REPO, HQ_REPORTS_BRANCH, HQ_TIME_ZONE, agentInfo, isAgentId, type AgentId } from "@/lib/hq/agents";
 
 export type Outcome = "did work" | "nothing to do" | "failed" | "unknown";
 export type Verdict = "PASS" | "CHANGES NEEDED" | "unknown";
@@ -420,7 +420,8 @@ export async function loadHqData(): Promise<HqData> {
 
   const drafts = openPrs.map((pull) => {
     const author = agentFromTitle(pull.title);
-    const required = requiredReviewers(author);
+    // No review is required before merging: the manager merges on green CI.
+    const required: AgentId[] = [];
     const prReviews = reviews
       .filter((review) => review.pr === pull.number)
       .map((review) => ({

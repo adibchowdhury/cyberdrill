@@ -129,9 +129,9 @@ Routing protocols are grouped by whether they work inside one organisation's net
 - An **autonomous system (AS)** is a set of networks under one administrative control with a common routing policy. The internet is the interconnection of many ASes, each identified by an **AS number**.
 - An **interior gateway protocol (IGP)** routes inside one AS. RIP, EIGRP, OSPF and IS-IS are IGPs. They aim for fast convergence and best paths.
 - An **exterior gateway protocol (EGP)** routes between ASes. The only one used today is **BGP** (RFC 4271). It aims for control and stability: it carries policy and path attributes, not just a metric, and it scales to the whole internet routing table.
-- BGP between different ASes is **eBGP** (administrative distance 20 on Cisco). BGP inside one AS is **iBGP** (administrative distance 200). Module 27 covers it in depth.
+- BGP between different ASes is **eBGP** (administrative distance 20 on Cisco). BGP inside one AS is **iBGP** (administrative distance 200). Module 28 covers it in depth.
 - A typical enterprise runs an IGP internally and BGP only at the internet edge, if at all. Many small sites use a static default route to the ISP instead.
-- **Redistribution** passes routes from one protocol into another. It is needed when networks use different protocols, and it needs care (Module 28).
+- **Redistribution** passes routes from one protocol into another. It is needed when networks use different protocols, and it needs care (Module 30).
 
 ### In practice
 - Common default administrative distances on Cisco devices:
