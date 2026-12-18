@@ -126,5 +126,6 @@ export const visualRegistry: Record<string, ComponentType> = {
   "switch-snooping-dai": load(() => import("./switch-snooping-dai").then((mod) => mod.SwitchSnoopingDai)),
   "ospf-lsa-types-areas": load(() => import("./ospf-lsa-types-areas").then((mod) => mod.OspfLsaTypesAreas)),
   "dhcp-failover-partner": load(() => import("./dhcp-failover-partner").then((mod) => mod.DhcpFailoverPartner)),
+  "immutable-backup-ransomware": load(() => import("./immutable-backup-ransomware").then((mod) => mod.ImmutableBackupRansomware)),
   "ztna-access-decision": load(() => import("./ztna-access-decision").then((mod) => mod.ZtnaAccessDecision)),
 };
