@@ -44,6 +44,8 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost/
 
 Prometheus is a monitoring system that **pulls** metrics from targets over HTTP at regular intervals and stores them as a time series. An **exporter** is a small program that makes a machine's measurements available to it.
 
+{{visual:metrics-scrape-alert}}
+
 ### Key ideas
 - `node_exporter` is the standard exporter for Linux. It reads `/proc` and `/sys` and serves metrics on TCP port 9100 at the path `/metrics`.
 - Prometheus itself listens on port 9090. It uses a configuration file, `prometheus.yml`, with a list of **scrape jobs** and **targets**.
