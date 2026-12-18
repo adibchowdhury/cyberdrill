@@ -34,6 +34,10 @@ Every rule starts with a question about behaviour, not with a query.
 
 Most useful rules combine a condition, a count and a time window.
 
+In the diagram, one host guesses five passwords at a single account while another tries one password on each of five accounts. The per-account counter flags the first; only the count of accounts tried per source flags the second.
+
+{{visual:brute-force-vs-spray}}
+
 ### Key ideas
 - A **threshold rule** fires when a count passes a limit inside a window, for example 10 failed logons in 5 minutes.
 - **Grouping** decides what is counted together. Grouping by source address finds one machine guessing many accounts; grouping by user finds one account under attack.

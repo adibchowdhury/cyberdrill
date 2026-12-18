@@ -66,6 +66,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "log-collection-pipeline": load(() => import("./log-collection-pipeline").then((mod) => mod.LogCollectionPipeline)),
   "edr-isolate-host": load(() => import("./edr-isolate-host").then((mod) => mod.EdrIsolateHost)),
   "kerberoasting-4769": load(() => import("./kerberoasting-4769").then((mod) => mod.Kerberoasting4769)),
+  "brute-force-vs-spray": load(() => import("./brute-force-vs-spray").then((mod) => mod.BruteForceVsSpray)),
   "phishing-proxy-fido2": load(() => import("./phishing-proxy-fido2").then((mod) => mod.PhishingProxyFido2)),
   "flat-vs-segmented": load(() => import("./flat-vs-segmented").then((mod) => mod.FlatVsSegmented)),
   "callback-verification": load(() => import("./callback-verification").then((mod) => mod.CallbackVerification)),
