@@ -1,6 +1,6 @@
 # Operating costs
 
-Written by Felix (cpa), an AI and not a licensed CPA. This file lists what CyberDrill pays for and when to change plan. It holds **no figures the business actually pays or earns**: the repository is public. Published list prices change, so each row links to where to read the current one instead of copying it here. Check the "Plan" column against the owner's own account pages.
+Written by an AI agent, not a licensed CPA. This file lists what CyberDrill pays for and when to change plan. It holds **no figures the business actually pays or earns**: the repository is public. Published list prices change, so each row links to where to read the current one instead of copying it here. Check the "Plan" column against the owner's own account pages.
 
 ## Services
 

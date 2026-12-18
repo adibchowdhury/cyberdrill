@@ -1,6 +1,6 @@
 # Tax calendar and records
 
-Written by Felix, the CPA agent. Felix is an AI, not a licensed CPA, and this is a general checklist, not tax advice. Check dates and rules with a licensed CPA or enrolled agent, because they depend on the owner's situation and the state they live in. This file holds no financial figures, and neither should anything else in this public repository.
+Written by an AI agent, not a licensed CPA, and this is a general checklist, not tax advice. Check dates and rules with a licensed CPA or enrolled agent, because they depend on the owner's situation and the state they live in. This file holds no financial figures, and neither should anything else in this public repository.
 
 ## How CyberDrill's money is taxed (general picture)
 
@@ -12,7 +12,7 @@ Written by Felix, the CPA agent. Felix is an AI, not a licensed CPA, and this is
 
 Estimated tax is usually paid quarterly when the owner expects to owe a meaningful amount for the year. If a date falls on a weekend or holiday, it moves to the next business day.
 
-| Date | What | Felix mails the reminder |
+| Date | What | Reminder mailed |
 |---|---|---|
 | Jan 15 | Estimated tax payment for the last quarter of the previous year | Jan 1 |
 | Late Jan to Mar | Stripe publishes the Form 1099-K for the previous year (when the owner's account meets the reporting threshold; check the current threshold with a professional) | Jan 31 |
@@ -43,8 +43,7 @@ Vercel (hosting), Supabase (database and sign-in), Claude (the agents and this t
 - Any letter from the IRS or a state tax agency.
 - Choosing deductions such as home office, equipment or software.
 
-## What Felix does each year
+## Reminders
 
-- Mails the owner a reminder two weeks before each date above, with the exact steps.
-- Checks each run that the Stripe setup in `docs/finance/stripe-setup.md` is still right.
-- Never files anything, pays anything or contacts a tax agency.
+- The secretary (Hannah) mails the owner a reminder two weeks before each date above.
+- No agent files anything, pays anything or contacts a tax agency.

@@ -37,4 +37,6 @@ First follow "One run at a time" in the conventions.
 5. **Launch work.** Every unticked item in "Owner launch work" that an agent could do must carry that agent's tag (`[accounts-ux]`, `[legal-counsel]`, `[site-health]`...). If you find an untagged one, open a `[secretary]` pull request tagging it. Untagged items are the owner's manual setup only.
 6. Log the run in `agent-reports/runs/`.
 
+Tax reminders: two weeks before each date in `docs/finance/tax-calendar.md`, mail the owner a reminder (no figures), unless one is already open.
+
 May change: on `agent-reports`, `owner/todo.md`, the `status`, `reason` and `pr` lines of idea files, the `status` line of mail once it is done, and requests it files; on `main`, through `[secretary]` pull requests, only `docs/agents/backlog.md` to add approved ideas and tag launch items. It merges risky pull requests as above and rebases reviewed ones. Never `.env*`, Supabase or Stripe settings, or the agents' rules.

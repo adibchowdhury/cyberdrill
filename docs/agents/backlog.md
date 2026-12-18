@@ -45,7 +45,6 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [x] Refunds: cancel anytime, no refunds; Pro stays active until the end of the period already paid (done 2026-12-16).
 - [x] Sales tax is added on top of the $9.99 and $99 prices where it applies (Stripe prices are tax-exclusive); Stripe Managed Payments collects it (done 2026-12-16).
 - [x] Open a separate Stripe account for CyberDrill under your existing Stripe login, activate it and turn on Managed Payments (done 2026-12-16; Stripe's "Get Stripe Verified" step is still optional and open).
-- [x] Create Felix's restricted Stripe test key and a separate cloud environment for him, with the key as a network secret for `api.stripe.com` (not an environment variable), and move Felix's schedule onto it (done 2026-12-16).
 - [x] In Vercel, add the Stripe test key for checkout, `STRIPE_SECRET_KEY` (done 2026-12-16).
 - [x] Stripe webhooks (sandbox for Preview, live for Production) to `/api/stripe/webhook`, with `STRIPE_WEBHOOK_SECRET` and `SUPABASE_SECRET_KEY` in Vercel (done 2026-12-16).
 
@@ -54,7 +53,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 - [x] Mark each module free or Pro in every curriculum (`"tier"`): phase 1 free, everything after it Pro. (done 2026-12-16)
 - [x] Sign-in gate: signed-out visitors cannot open path, module, lesson or project pages; they are sent to log in, then back. Only the public pages are in the sitemap. The /projects catalog shows them titles only. (done 2026-12-16)
 - [x] [accounts-ux] Checkout: from the pricing page to a paid subscription, using Stripe's hosted Checkout with Managed Payments. With test keys on the live site only the owner's accounts can check out. (done 2026-12-16 in the owner's session with Claude)
-- [x] [cpa] Create the CyberDrill Pro product, its monthly and yearly prices and the customer portal in Stripe test mode, matching `lib/pricing.ts`, and mail the owner the two price ids to add in Vercel as `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY`. (done 2026-12-16; the owner added both in Vercel)
+- [x] Create the CyberDrill Pro product, its monthly and yearly prices and the customer portal in Stripe test mode, matching `lib/pricing.ts`, and mail the owner the two price ids to add in Vercel as `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY`. (done 2026-12-16; the owner added both in Vercel)
 - [x] [accounts-ux] Subscription records: the Stripe webhook (`app/api/stripe/webhook`) keeps each account's plan, status and renewal date in `public.subscriptions`. (done 2026-12-16 in the owner's session with Claude)
 - [x] Paywall on paid lessons: a free account sees a Pro notice instead of the lesson; phase 1 stays open. Pro is decided in `lib/access.ts`. (done 2026-12-16)
 - [x] Paywall on paid simulations and projects. (done 2026-12-16)
@@ -93,7 +92,7 @@ Everything the launch needs beyond the curricula and simulations. An item tagged
 
 ## Finance
 
-Retired 2026-12-18: the CPA (Felix) is retired. Money matters go to the owner by mail.
+Money matters go to the owner by mail.
 
 - [x] Write `docs/finance/stripe-setup.md`: a checklist of every Stripe setting CyberDrill needs (product, two prices, customer portal, emails, statement descriptor, Managed Payments, payouts), with where each is in the Stripe Dashboard. No figures.
 - [x] Mail the owner the steps to create a restricted Stripe key for the CPA, and to add it to the CPA's own cloud environment (never in the repository or in Vercel). (done 2026-12-16: the owner got these steps from Claude instead; the key is a network secret)
@@ -137,7 +136,7 @@ Everything above this line is in the launch. After it, continue with the next Wi
 
 ## Network writer
 
-Network Engineering, written by Diego (`network-writer`), retired 2026-12-18 with all 62 modules written. Fixes go to the lesson writer (Maya).
+Network Engineering: all 62 modules are written. Fixes go to the lesson writer (Maya).
 
 - [x] Network module 9: DNS (`network-engineering`, `09-dns.md`)
 - [x] Network module 10: DHCP (`network-engineering`, `10-dhcp.md`)
@@ -150,7 +149,7 @@ Everything above this line is in the launch. After it, continue with the next Ne
 
 ## Linux writer
 
-Linux Administration, written by Priya (`linux-writer`), retired 2026-12-18 with all 65 modules written. Fixes go to the lesson writer (Maya).
+Linux Administration: all 65 modules are written. Fixes go to the lesson writer (Maya).
 
 - [x] Design the Linux Administration curriculum in `lib/path/curricula/linux-administration.json`. (Done: merged.)
 
@@ -254,7 +253,7 @@ After this, take the modules in order: the lowest-numbered module whose lessons 
 
 ## Web engineer
 
-Retired 2026-12-18: the web engineer (Marcus) is retired. Website fixes go to accounts and UX (Jordan); new features to the owner's sessions.
+Website fixes go to accounts and UX (Jordan); new features to the owner's sessions.
 
 - [x] Build the About page (`app/about/page.tsx`, now a placeholder) from the facts in `AGENTS.md` and `lib/home-content.ts`: what CyberDrill teaches and how (Learn, Practice, Projects). No invented team, history, numbers or testimonials.
 
@@ -293,7 +292,7 @@ Paused: no performance agent right now. Accounts and UX fixes slow pages when si
 
 ## Testing
 
-Taken by accounts and UX (the end-to-end tester retired on 2026-12-15, the web engineer on 2026-12-18).
+Taken by accounts and UX.
 
 - [x] Set up Playwright with a smoke test that every public page loads without errors.
 - [x] Test opening a path, a module and a lesson, and that lesson progress saves.
