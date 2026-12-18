@@ -86,6 +86,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "aitm-token-replay": load(() => import("./aitm-token-replay").then((mod) => mod.AitmTokenReplay)),
   "flat-vs-segmented": load(() => import("./flat-vs-segmented").then((mod) => mod.FlatVsSegmented)),
   "ransomware-immutable-backup": load(() => import("./ransomware-immutable-backup").then((mod) => mod.RansomwareImmutableBackup)),
+  "vuln-lifecycle-loop": load(() => import("./vuln-lifecycle-loop").then((mod) => mod.VulnLifecycleLoop)),
   "leaked-key-audit-trail": load(() => import("./leaked-key-audit-trail").then((mod) => mod.LeakedKeyAuditTrail)),
   "restore-priority-order": load(() => import("./restore-priority-order").then((mod) => mod.RestorePriorityOrder)),
   "callback-verification": load(() => import("./callback-verification").then((mod) => mod.CallbackVerification)),
