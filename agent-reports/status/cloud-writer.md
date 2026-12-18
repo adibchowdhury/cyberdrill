@@ -1,9 +1,8 @@
 # [cloud-writer] finished
-started: 2026-12-18T16:26:17Z
-updated: 2026-12-18T16:30:26Z
-finished: 2026-12-18T16:30:26Z
-task: Rebased #939 and #941; no sprint items left
+started: 2026-12-18T17:25:00Z
+updated: 2026-12-18T17:40:00Z
+finished: 2026-12-18T17:40:00Z
+task: No sprint items left; CI failure on my diagram PRs traced to ztna-access-decision
 
-- 2026-12-18T16:30:26Z Rebased #939 (A-D10) and #941 (A-D12) onto main, keeping all registry entries, and pushed
-- 2026-12-18T16:30:26Z Checked every sprint item for all paths: all lessons are on main, all diagrams have a PR. Nothing left to take
-- 2026-12-18T16:30:26Z CI shows failing on #880 and #938 although lint, test:diagrams and build pass locally on #880; left for a re-run
+- 2026-12-18T17:40:00Z Checked every sprint item for all paths: all lessons are on main, all diagrams have an open or merged PR. Nothing left to take
+- 2026-12-18T17:40:00Z #880, #938 and #941 fail only e2e/diagrams.spec.ts for ztna-access-decision (C-D22) at 375px; filed a request to cyber-writer. My diagrams pass
