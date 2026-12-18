@@ -1,7 +1,7 @@
 # [legal-counsel] finished
-started: 2026-12-18T00:38:00Z
-updated: 2026-12-18T00:50:00Z
-finished: 2026-12-18T00:50:00Z
-task: Pricing arbitration notice (PR #613)
+started: 2026-12-18T01:38:04Z
+updated: 2026-12-18T01:38:57Z
+finished: 2026-12-18T01:38:57Z
+task: Audit: security training content in Terms vs scenario labs
 
-- 2026-12-18T00:50:00Z Run done
+- 2026-12-18T01:38:57Z Nothing to change; audit logged

@@ -6,3 +6,12 @@ finished: 2026-12-18T00:50:00Z
 - Unsure (licensed attorney): arbitration enforceability, whether a required checkbox is needed. I am an AI, not a licensed attorney.
 - Next audit area: Privacy vs Terms operator and contact details consistency.
 - No owner mail needed.
+
+# [legal-counsel] 2026-12-18 did work
+started: 2026-12-18T01:38:04Z
+finished: 2026-12-18T01:38:57Z
+- No CHANGES NEEDED feedback on my PRs #613 and #588. Of the open PRs, only #613, #588 (mine) and #582 (my PASS is current) touch legal files; no review owed. No open request to me; backlog all ticked.
+- Audit (security training content vs Terms): Terms already forbid testing systems without permission, state the 13+ rule and trademark notice. Scanned the new cyber careers module branch (#607) for job or certification guarantees: none found. Cloud-62 branch could not be diffed here (no merge base), not checked. Grep only.
+- Unsure (licensed attorney): nothing new. I am an AI, not a licensed attorney.
+- Next audit area: marketing claims on the homepage and pricing (lib/home-content.ts).
+- No PR opened; no owner mail needed.
