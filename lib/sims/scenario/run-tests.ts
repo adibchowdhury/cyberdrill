@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { checkPart, createScenarioState, isComplete, isCorrect, isProjectComplete, setAnswer, solvedCount } from "./engine";
 import { parseScenario, scenarioStorageKey, serializeScenario } from "./persistence";
+import { shuffleOptions } from "./shuffle";
 import { allScenarioProjects, findScenarioProject } from "./projects";
 import type { Answer, ScenarioPart, ScenarioProject } from "./types";
 
@@ -188,6 +189,25 @@ test("firewall lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("request"), ["a", "b", "c"]), false);
   // Refused and timed out are different causes.
   assert.equal(isCorrect(part("failures"), { timeout: "nolisten", refused: "drop", cert: "above" }), false);
+});
+
+test("option shuffle is stable, keeps every option, and does not change checking", () => {
+  for (const project of allScenarioProjects) {
+    for (const part of project.parts) {
+      if (part.kind !== "single" && part.kind !== "multi") continue;
+      const seed = `learner:${part.id}`;
+      const first = shuffleOptions(part.options, seed);
+      assert.deepEqual(first, shuffleOptions(part.options, seed), `${part.id} order changes between calls`);
+      assert.deepEqual([...first.map((o) => o.id)].sort(), [...part.options.map((o) => o.id)].sort());
+      // Checking uses ids, so the display order cannot matter.
+      assert.equal(isCorrect(part, part.answer), true);
+    }
+  }
+  const options = Array.from({ length: 8 }, (_, i) => ({ id: String(i), label: String(i) }));
+  assert.notDeepEqual(shuffleOptions(options, "a"), shuffleOptions(options, "b"));
+  const firstIds = new Set(Array.from({ length: 40 }, (_, i) => shuffleOptions(options, `seed${i}`)[0].id));
+  assert.ok(firstIds.size > 3, "the first position should vary with the seed");
+  assert.deepEqual(options.map((o) => o.id), ["0", "1", "2", "3", "4", "5", "6", "7"], "input is not mutated");
 });
 
 console.log(`scenario: ${passed} tests passed`);

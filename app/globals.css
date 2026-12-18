@@ -642,6 +642,11 @@ html {
   border-top: 0;
 }
 
+/* Text on the right: swap the column widths too, so every screen gets the wide column */
+.pshow-section:nth-of-type(even) .pshow-inner {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
 .pshow-section:nth-of-type(even) .pshow-copy {
   order: 2;
 }
@@ -1119,7 +1124,8 @@ html {
     padding-inline: 24px;
   }
 
-  .pshow-inner {
+  .pshow-inner,
+  .pshow-section:nth-of-type(even) .pshow-inner {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }

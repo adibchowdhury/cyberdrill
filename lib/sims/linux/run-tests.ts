@@ -140,7 +140,7 @@ const project = findLinuxProject("linux-administration", "the-shell-and-command-
 
 test("project is registered", () => {
   assert.ok(project);
-  assert.equal(linuxProjects.length, 7);
+  assert.ok(linuxProjects.length >= 9);
   assert.equal(findLinuxProject("linux-administration", "x", "y"), null);
   assert.equal(findLinuxProject("network-engineering", "the-shell-and-command-line", "gather-a-system-fact-sheet"), null);
 });
@@ -365,7 +365,7 @@ test("tree draws directories and limits depth", () => {
 test("which and whereis find commands, not files", () => {
   assert.equal(out("which find"), "/usr/bin/find\n");
   assert.equal(out("whereis ls"), "ls: /usr/bin/ls\n");
-  assert.equal(out("ls /usr/bin | head -n 2"), "apropos\nawk\n");
+  assert.equal(out("ls /usr/bin | head -n 2"), "apropos\napt\n");
 });
 
 test("completing the map project, step by step", () => {
@@ -1299,6 +1299,341 @@ test("onboarding project: the common mistakes do not count", () => {
   // Without sudo nothing changes.
   const denied = run(["useradd -m sam", "usermod -L omar"], start).state;
   assert.deepEqual(accountsStatus(denied), [false, false, false, false]);
+});
+
+// ---- Module 10: permissions and ownership -----------------------------------------------------
+
+const permsProject = findLinuxProject("linux-administration", "file-permissions-and-ownership", "secure-a-shared-team-directory");
+const permsStart = () => startingMachine(permsProject);
+const permsStatus = (state: MachineState) => permsProject!.tasks.map((task) => task.check(state));
+const FIX = ["sudo chgrp -R finance /srv/finance", "sudo chmod -R g+rwX,o-rwx /srv/finance", "sudo chmod g+s /srv/finance"];
+
+test("chmod: symbolic and octal modes", () => {
+  let state = run(["touch a.txt", "mkdir d"]).state;
+  assert.equal(out("stat -c '%a %A' a.txt", state), "644 -rw-r--r--\n");
+  state = run(["chmod u+x,g-r,o=w a.txt"], state).state;
+  assert.equal(out("stat -c '%a' a.txt", state), "702\n");
+  state = run(["chmod 750 a.txt", "chmod g+s d"], state).state;
+  assert.equal(out("stat -c '%A %a' a.txt", state), "-rwxr-x--- 750\n");
+  assert.equal(out("stat -c '%A' d", state), "drwxr-sr-x\n");
+  // +x with no class named is not held back by the umask 022 (it only holds back write).
+  assert.equal(out("stat -c '%a' a.txt", run(["chmod 600 a.txt", "chmod +x a.txt"], state).state), "711\n");
+  // X sets execute only on directories, and a=r drops everything else.
+  const tree = run(["mkdir -p t/sub", "touch t/f", "chmod -R go= t", "chmod -R g+rX t"]).state;
+  assert.equal(out("stat -c '%a' t/sub", tree), "750\n");
+  assert.equal(out("stat -c '%a' t/f", tree), "640\n");
+  // A directory keeps setgid when chmod is given three or four digits, and loses it with five.
+  const keep = run(["mkdir s", "chmod 2770 s", "chmod 770 s"]).state;
+  assert.equal(out("stat -c '%a' s", keep), "2770\n");
+  assert.equal(out("stat -c '%a' s", run(["chmod 00770 s"], keep).state), "770\n");
+  assert.equal(out("chmod -v 600 a.txt", state), "mode of 'a.txt' changed from 0750 (rwxr-x---) to 0600 (rw-------)\n");
+});
+
+test("chmod: errors and exit codes", () => {
+  const base = run(["touch a.txt"]).state;
+  assert.equal(run(["chmod 999 a.txt"], base).out, "chmod: invalid mode: '999'\nTry 'chmod --help' for more information.\n");
+  assert.equal(run(["chmod 644"], base).out, "chmod: missing operand after '644'\nTry 'chmod --help' for more information.\n");
+  assert.equal(run(["chmod"], base).code, 1);
+  assert.equal(run(["chmod 644 nope"], base).out, "chmod: cannot access 'nope': No such file or directory\n");
+  const denied = run(["chmod 777 /etc/hostname"], base);
+  assert.equal(denied.out, "chmod: changing permissions of '/etc/hostname': Operation not permitted\n");
+  assert.equal(denied.code, 1);
+  assert.equal(run(["sudo chmod 600 /etc/hostname", "stat -c %a /etc/hostname"], base).out, "600\n");
+});
+
+test("chown and chgrp: only root gives files away", () => {
+  const base = permsStart();
+  const denied = run(["chown ravi /srv/finance/budget-2026.xlsx"], base);
+  assert.equal(denied.out, "chown: changing ownership of '/srv/finance/budget-2026.xlsx': Operation not permitted\n");
+  assert.equal(denied.code, 1);
+  // The owner can pass a file to a group they belong to, not to another.
+  assert.equal(run(["chgrp finance /srv/finance/budget-2026.xlsx"], base).out, "chgrp: changing group of '/srv/finance/budget-2026.xlsx': Operation not permitted\n");
+  assert.equal(run(["chgrp sudo /srv/finance/budget-2026.xlsx", "stat -c %G /srv/finance/budget-2026.xlsx"], base).out, "sudo\n");
+  assert.match(run(["sudo chown ravi:finance /srv/finance/budget-2026.xlsx", "ls -l /srv/finance/budget-2026.xlsx"], base).out, /^-rw-r--r-- 1 ravi +finance /);
+  assert.equal(run(["sudo chown nobody1 /srv/finance"], base).out, "chown: invalid user: 'nobody1'\n");
+  assert.equal(run(["sudo chown ravi:nogroup1 /srv/finance"], base).out, "chown: invalid group: 'ravi:nogroup1'\n");
+  assert.equal(run(["sudo chgrp nogroup1 /srv/finance"], base).out, "chgrp: invalid group: 'nogroup1'\n");
+  assert.equal(run(["sudo chown -v :finance /srv/finance"], base).out, "changed ownership of '/srv/finance' from student:student to student:finance\n");
+  const recursive = run(["sudo chgrp -R finance /srv/finance", "find /srv/finance ! -group finance"], base);
+  assert.equal(recursive.out, "");
+  assert.equal(out("stat -c %G /srv/finance/reports/q4-forecast.xlsx", recursive.state), "finance\n");
+  assert.equal(out("sudo chown user: /srv/finance", base), "chown: invalid user: 'user:'\n");
+  assert.equal(out("sudo chown ravi: /srv/finance/budget-2026.xlsx", base), "");
+  assert.match(out("ls -ln /srv/finance/budget-2026.xlsx", base), /^-rw-r--r-- 1 1000 +1000 /);
+});
+
+test("stat, namei and getfacl show what the lessons read", () => {
+  const base = permsStart();
+  assert.equal(out("stat -c '%A %a %U:%G %n' /srv/finance", base), "drwxr-xr-x 755 student:student /srv/finance\n");
+  assert.match(out("stat /srv/finance", base), /^  File: \/srv\/finance\n  Size: 4096 +\tBlocks: 8 +IO Block: 4096   directory\nDevice: 8,1\tInode: \d+ +Links: 3\nAccess: \(0755\/drwxr-xr-x\)  Uid: \( 1000\/ +student\)   Gid: \( 1000\/ +student\)\n/);
+  assert.equal(out("stat /nope", base), "stat: cannot statx '/nope': No such file or directory\n");
+  assert.equal(out("namei -l /srv/finance/reports", base), "f: /srv/finance/reports\ndrwxr-xr-x root    root    /\ndrwxr-xr-x root    root    srv\ndrwxr-xr-x student student finance\ndrwxr-xr-x student student reports\n");
+  const fixed = run(FIX, base).state;
+  assert.equal(out("getfacl -p /srv/finance", fixed), "# file: /srv/finance\n# owner: student\n# group: finance\n# flags: -s-\nuser::rwx\ngroup::rwx\nother::---\n\n");
+  assert.equal(out("ls -ld /srv/finance", fixed).slice(0, 10), "drwxrws---");
+  assert.equal(out("umask", base), "0022\n");
+});
+
+test("permissions use the owner, then the group, then other", () => {
+  const base = permsStart();
+  const fixed = run(FIX, base).state;
+  const asMember = run(["sudo -u ravi ls /srv/finance"], fixed);
+  assert.equal(asMember.out, "budget-2026.xlsx  payroll-summary.csv  reports\n");
+  assert.equal(asMember.code, 0);
+  const outsider = run(["sudo -u guest ls /srv/finance"], fixed);
+  assert.equal(outsider.out, "ls: cannot open directory '/srv/finance': Permission denied\n");
+  assert.equal(outsider.code, 2);
+  assert.equal(run(["sudo -u guest cat /srv/finance/payroll-summary.csv"], fixed).out, "cat: /srv/finance/payroll-summary.csv: Permission denied\n");
+  assert.equal(run(["sudo -u guest cat /srv/finance/payroll-summary.csv"], fixed).code, 1);
+  // Before the fix, the folder is open to everyone.
+  assert.equal(run(["sudo -u guest cat /srv/finance/payroll-summary.csv"], base).code, 0);
+  assert.equal(run(["sudo -u guest touch /srv/finance/x"], base).out, "touch: cannot touch '/srv/finance/x': Permission denied\n");
+  assert.equal(out("sudo -u nobody1 ls", base), "sudo: unknown user nobody1\nsudo: error initializing audit plugin sudoers_audit\n");
+  assert.equal(out("sudo -u ravi whoami", base), "ravi\n");
+  assert.equal(out("sudo -u ravi sh -c 'echo $HOME'", base), "/home/ravi\n");
+  // The owner class wins even when it is stricter than the group.
+  const strict = run(["touch mine", "chmod 070 mine"]).state;
+  assert.equal(run(["cat mine"], strict).out, "cat: mine: Permission denied\n");
+});
+
+test("directories: execute is needed to enter, setgid hands the group on, sticky protects deletes", () => {
+  const base = permsStart();
+  const fixed = run(FIX, base).state;
+  const made = run(["sudo -u ravi touch /srv/finance/new.txt", "sudo -u mei mkdir /srv/finance/q1", "sudo -u mei touch /srv/finance/q1/n.txt"], fixed).state;
+  assert.equal(out("stat -c '%U:%G %a' /srv/finance/new.txt", made), "ravi:finance 644\n");
+  assert.equal(out("stat -c '%U:%G %a' /srv/finance/q1", made), "mei:finance 2755\n");
+  assert.equal(out("stat -c '%G' /srv/finance/q1/n.txt", made), "finance\n");
+  // Without setgid a new file takes the creator's own group.
+  const plain = run(["sudo chgrp -R finance /srv/finance", "sudo chmod 770 /srv/finance", "sudo -u ravi touch /srv/finance/new.txt"], base).state;
+  assert.equal(out("stat -c '%G' /srv/finance/new.txt", plain), "ravi\n");
+  // Read without execute: names show, contents do not.
+  const demo = run(["mkdir demo", "touch demo/a", "chmod 600 demo"]).state;
+  assert.equal(run(["ls demo"], demo).out, "a\n");
+  assert.equal(run(["cat demo/a"], demo).out, "cat: demo/a: Permission denied\n");
+  assert.equal(run(["ls -l demo"], demo).code, 2);
+  assert.match(run(["ls -l demo"], demo).out, /^total 0\n-\?{9} \? \? .*\? a\nls: cannot access 'demo\/a': Permission denied\n$/);
+  assert.equal(run(["cd demo"], demo).out, "bash: cd: demo: Permission denied\n");
+  assert.equal(run(["chmod 700 demo", "cat demo/a"], demo).code, 0);
+  // namei shows where a path stops.
+  assert.match(run(["namei -l demo/a"], demo).out, /Permission denied\n$/);
+  // The sticky bit: only the owner of a file (or of the directory) can delete it.
+  const shared = run(["sudo mkdir /srv/pub", "sudo chmod 1777 /srv/pub", "sudo -u ravi touch /srv/pub/r.txt"], base).state;
+  assert.equal(run(["sudo -u mei rm /srv/pub/r.txt"], shared).out, "rm: cannot remove '/srv/pub/r.txt': Operation not permitted\n");
+  assert.equal(run(["sudo -u ravi rm /srv/pub/r.txt"], shared).code, 0);
+  assert.equal(run(["sudo -u mei rm /srv/finance/budget-2026.xlsx"], run(FIX, base).state).code, 0);
+  assert.equal(run(["sudo -u guest rm /srv/finance/budget-2026.xlsx"], run(FIX, base).state).out, "rm: cannot remove '/srv/finance/budget-2026.xlsx': Permission denied\n");
+});
+
+test("find: -group, -perm, ! and -exec", () => {
+  const base = permsStart();
+  assert.equal(out("find /srv/finance -group student -type f", base), "/srv/finance/budget-2026.xlsx\n/srv/finance/payroll-summary.csv\n/srv/finance/reports/audit-notes.txt\n/srv/finance/reports/q4-forecast.xlsx\n");
+  assert.equal(out("find /srv/finance ! -group student", base), "");
+  assert.equal(out("find /srv/finance -perm 755", base), "/srv/finance\n/srv/finance/reports\n");
+  assert.equal(out("find /srv/finance -type f -perm -004 -name '*.csv'", base), "/srv/finance/payroll-summary.csv\n");
+  const done = run(["sudo find /srv/finance -type d -exec chmod 2770 {} +", "sudo find /srv/finance -type f -exec chmod 660 {} \\;"], base).state;
+  assert.equal(out("stat -c '%a' /srv/finance /srv/finance/reports /srv/finance/budget-2026.xlsx", done).trim().split("\n").join(" "), "2770 2770 660");
+  assert.equal(out("find /srv/finance -perm 2770", done), "/srv/finance\n/srv/finance/reports\n");
+  assert.equal(out("find /srv/finance -type f -perm 660", done).split("\n").length, 5);
+  assert.equal(out("find /srv/finance -name nothing -exec echo {} +", base), "");
+  assert.equal(out("find /srv/finance -name 'budget*' -exec echo found {} \\;", base), "found /srv/finance/budget-2026.xlsx\n");
+});
+
+test("permissions project: starts open to everyone with nothing done", () => {
+  assert.ok(permsProject);
+  const state = permsStart();
+  assert.equal(permsProject.ticket.id, "INC-3010");
+  assert.deepEqual(permsStatus(state), [false, false, false, false, false, false]);
+  assert.equal(out("getent group finance", state), "finance:x:2002:ravi,mei\n");
+  assert.equal(out("stat -c '%A %U:%G' /srv/sales", state), "drwxr-xr-x student:student\n");
+});
+
+test("permissions project: a learner completing it passes every task and it survives a reload", () => {
+  let state = run(["ls -ld /srv/finance"], permsStart()).state;
+  assert.deepEqual(permsStatus(state), [true, false, false, false, false, false]);
+  state = run(["sudo chgrp -R finance /srv/finance"], state).state;
+  assert.deepEqual(permsStatus(state), [true, true, false, false, false, false]);
+  state = run(["sudo find /srv/finance -type d -exec chmod 2770 {} +", "sudo find /srv/finance -type f -exec chmod 660 {} +"], state).state;
+  assert.deepEqual(permsStatus(state), [true, true, true, true, false, false]);
+  state = run(["sudo -u guest ls /srv/finance"], state).state;
+  assert.deepEqual(permsStatus(state), [true, true, true, true, true, false]);
+  state = run(["sudo -u ravi touch /srv/finance/test.txt"], state).state;
+  assert.equal(permsStatus(state)[5], false, "a test file left behind is not done");
+  state = run(["ls -l /srv/finance", "sudo rm /srv/finance/test.txt"], state).state;
+  assert.deepEqual(permsStatus(state), [true, true, true, true, true, true]);
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(permsStatus(reloaded), [true, true, true, true, true, true]);
+});
+
+test("permissions project: the common mistakes do not count", () => {
+  const base = permsStart();
+  // chmod 777 opens the folder to everyone.
+  assert.equal(permsStatus(run(["sudo chmod -R 777 /srv/finance"], base).state)[2], false);
+  // chmod -R 770 makes every file executable and does not set the group.
+  const executable = run(["sudo chgrp -R finance /srv/finance", "sudo chmod -R 770 /srv/finance"], base).state;
+  assert.equal(permsStatus(executable)[2], false);
+  assert.equal(permsStatus(executable)[3], false);
+  // A recursive change on /srv takes in the sales folder as well.
+  const wide = run(["sudo chgrp -R finance /srv", "sudo chmod -R g+rwX,o-rwx /srv"], base).state;
+  assert.equal(permsStatus(wide)[2], false);
+  // Giving everything to a finance member takes away the administrator owner.
+  assert.equal(permsStatus(run(["sudo chown -R ravi:finance /srv/finance"], base).state)[1], false);
+  // Only some files fixed is not done.
+  const some = run(["sudo chgrp finance /srv/finance", "sudo chmod 2770 /srv/finance"], base).state;
+  assert.deepEqual(permsStatus(some).slice(1, 4), [false, false, true]);
+  // Testing as root proves nothing, and neither does a test before the lock-down.
+  const asRoot = run(["sudo ls /srv/finance"], run(FIX, base).state).state;
+  assert.deepEqual(permsStatus(asRoot).slice(4), [false, false]);
+  const early = run(["sudo -u guest ls /srv/finance/nothing-here"], base).state;
+  assert.equal(permsStatus(early)[4], false);
+  // Without sudo nothing changes.
+  const denied = run(["chgrp -R finance /srv/finance", "chmod -R o-rwx /srv/finance"], base);
+  assert.deepEqual(permsStatus(denied.state).slice(1, 3), [false, false]);
+});
+
+// ---- Module 13: package management -------------------------------------------------------------
+
+const pkgProject = findLinuxProject("linux-administration", "package-management", "install-and-maintain-the-web-stack");
+const pkgStart = () => startingMachine(pkgProject);
+const pkgStatus = (state: MachineState) => pkgProject!.tasks.map((task) => task.check(state));
+const PKG_DONE = [
+  "sudo apt update",
+  "sudo apt install nginx prometheus-node-exporter",
+  "sudo apt purge apache2",
+  "sudo apt autoremove",
+  "dpkg-query -W -f='${Package} ${Version}\\n' nginx nginx-common prometheus-node-exporter > installed-packages.txt",
+];
+
+test("apt: nothing is found before apt update, and only root can change packages", () => {
+  const base = pkgStart();
+  assert.equal(run(["sudo apt install nginx"], base).out, "E: Unable to locate package nginx\n");
+  assert.equal(run(["sudo apt install nginx"], base).code, 100);
+  assert.match(out("apt update", base), /Permission denied[\s\S]*Unable to lock directory \/var\/lib\/apt\/lists\//);
+  const updated = run(["sudo apt update"], base);
+  assert.match(updated.out, /Get:1 http:\/\/security\.ubuntu\.com\/ubuntu noble-security InRelease/);
+  assert.match(updated.out, /1 package can be upgraded\. Run 'apt list --upgradable' to see it\./);
+  assert.match(run(["apt install nginx"], updated.state).out, /Could not open lock file \/var\/lib\/dpkg\/lock-frontend/);
+  assert.equal(run(["apt install nginx"], updated.state).code, 100);
+  // A second update finds the index current.
+  assert.match(out("sudo apt update", updated.state), /^Hit:1 /);
+});
+
+test("apt install: dependencies, simulation, and the second run", () => {
+  const updated = run(["sudo apt update"], pkgStart()).state;
+  const plan = out("sudo apt install -s nginx", updated);
+  assert.match(plan, /The following additional packages will be installed:\n  nginx-common\n/);
+  assert.match(plan, /The following NEW packages will be installed:\n  nginx nginx-common\n/);
+  assert.match(plan, /Inst nginx-common \(1\.24\.0-2ubuntu7\.1/);
+  // A simulation changes nothing.
+  assert.match(out("dpkg -l nginx", run(["sudo apt install -s nginx"], updated).state), /no packages found/);
+  const installed = run(["sudo apt install -y nginx"], updated);
+  assert.doesNotMatch(installed.out, /Do you want to continue/);
+  assert.match(installed.out, /Setting up nginx-common \(1\.24\.0-2ubuntu7\.1\) \.\.\./);
+  assert.equal(out("cat /etc/nginx/nginx.conf", installed.state).startsWith("user www-data;"), true);
+  assert.match(out("sudo apt install nginx", installed.state), /nginx is already the newest version \(1\.24\.0-2ubuntu7\.1\)\./);
+  assert.match(out("sudo apt install nosuchthing", installed.state), /^E: Unable to locate package nosuchthing\n$/);
+  // Installing nginx marks nginx-common as automatic and nginx as manual.
+  assert.equal(out("apt-mark showmanual | grep -c nginx", installed.state), "1\n");
+  assert.match(out("apt list --installed nginx*", installed.state), /nginx-common\/noble-updates 1\.24\.0-2ubuntu7\.1 all \[installed,automatic\]/);
+});
+
+test("apt remove keeps configuration, purge deletes it, autoremove takes the helpers", () => {
+  const base = run(["sudo apt update"], pkgStart()).state;
+  assert.equal(out("ls /etc/apache2", base).includes("apache2.conf"), true);
+  const removed = run(["sudo apt remove apache2"], base);
+  assert.match(removed.out, /The following packages were automatically installed and are no longer required:\n  apache2-bin apache2-data apache2-utils\nUse 'sudo apt autoremove' to remove them\./);
+  assert.match(out("dpkg -l apache2", removed.state), /^rc  apache2 /m);
+  assert.equal(out("ls /etc/apache2", removed.state).includes("apache2.conf"), true);
+  const purged = run(["sudo apt purge apache2"], removed.state);
+  assert.match(purged.out, /Purging configuration files for apache2/);
+  assert.equal(out("ls /etc/apache2", purged.state), "ls: cannot access '/etc/apache2': No such file or directory\n");
+  assert.equal(out("dpkg -l apache2", purged.state), "dpkg-query: no packages found matching apache2\n");
+  // Nothing is orphaned until the parent goes.
+  assert.match(out("sudo apt autoremove", base), /0 to remove/);
+  const tidy = run(["sudo apt autoremove"], purged.state);
+  assert.match(tidy.out, /The following packages will be REMOVED:\n  apache2-bin apache2-data apache2-utils\n/);
+  assert.match(out("dpkg -l 'apache2*'", tidy.state), /no packages found/);
+  // Packages the system needs cannot be removed.
+  assert.match(out("sudo apt remove sudo", base), /essential/);
+});
+
+test("dpkg and dpkg-query answer the questions the lesson asks", () => {
+  const state = run(["sudo apt update", "sudo apt install -y nginx"], pkgStart()).state;
+  assert.equal(out("dpkg -S /usr/sbin/nginx", state), "nginx: /usr/sbin/nginx\n");
+  assert.equal(out("dpkg -S /etc/nginx/nginx.conf", state), "nginx-common: /etc/nginx/nginx.conf\n");
+  assert.equal(run(["dpkg -S /etc/hostname"], state).code, 1);
+  assert.match(out("dpkg -L nginx", state), /^\/\.\n\/usr\n\/usr\/lib\n/);
+  assert.match(out("dpkg -L nginx", state), /\/usr\/sbin\/nginx\n/);
+  assert.equal(out("dpkg -L nosuchthing", state), "dpkg-query: package 'nosuchthing' is not installed\nUse dpkg --info (= dpkg-deb --info) to examine archive files.\n");
+  assert.equal(out("dpkg-query -W -f='${Package} ${Version}\\n' nginx", state), "nginx 1.24.0-2ubuntu7.1\n");
+  assert.equal(out("dpkg-query -W nginx", state), "nginx\t1.24.0-2ubuntu7.1\n");
+  assert.match(out("dpkg -l nginx", state), /^ii  nginx +1\.24\.0-2ubuntu7\.1 +amd64 +small, powerful, scalable web\/proxy server$/m);
+  const policy = out("apt-cache policy nginx", state);
+  assert.match(policy, /Installed: 1\.24\.0-2ubuntu7\.1\n  Candidate: 1\.24\.0-2ubuntu7\.1\n/);
+  assert.match(out("apt-cache policy nginx", run(["sudo apt update"], pkgStart()).state), /Installed: \(none\)/);
+  assert.match(out("apt show nginx", state), /^Package: nginx\nVersion: 1\.24\.0-2ubuntu7\.1\n/);
+  assert.match(out("apt search nginx", state), /nginx\/noble-updates 1\.24\.0-2ubuntu7\.1 amd64 \[installed\]\n  small, powerful/);
+  assert.match(out("apt depends nginx", state), /^nginx\n  Depends: nginx-common\n$/);
+  assert.match(out("which apt dpkg", state), /\/usr\/bin\/apt\n\/usr\/bin\/dpkg\n/);
+});
+
+test("apt-mark hold keeps a package from upgrading", () => {
+  const base = run(["sudo apt update"], pkgStart()).state;
+  assert.match(out("apt list --upgradable", base), /openssh-server\/noble-updates,noble-security 1:9\.6p1-3ubuntu13\.7 amd64 \[upgradable from: 1:9\.6p1-3ubuntu13\.5\]/);
+  const held = run(["sudo apt-mark hold openssh-server"], base);
+  assert.equal(held.out, "openssh-server set on hold.\n");
+  assert.equal(out("apt-mark showhold", held.state), "openssh-server\n");
+  assert.match(out("apt list --upgradable", held.state), /^Listing\.\.\. Done\n$/);
+  assert.match(out("dpkg -l openssh-server", held.state), /^hi  openssh-server/m);
+  assert.match(out("sudo apt upgrade", held.state), /0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded\./);
+  const released = run(["sudo apt-mark unhold openssh-server", "sudo apt upgrade -y"], held.state);
+  assert.match(released.out, /1 upgraded/);
+  assert.match(out("dpkg -l openssh-server", released.state), /1:9\.6p1-3ubuntu13\.7/);
+  assert.match(out("apt-mark hold nginx", base), /Permission denied/);
+});
+
+test("web stack project: starts with Apache and nothing done", () => {
+  const base = pkgStart();
+  assert.deepEqual(pkgStatus(base), [false, false, false, false]);
+  assert.equal(pkgProject!.ticket.id, "REQ-3013");
+  assert.equal(out("dpkg -l apache2", base).includes("ii  apache2"), true);
+});
+
+test("web stack project: a learner completing it passes every task and it survives a reload", () => {
+  const done = run(PKG_DONE, pkgStart()).state;
+  assert.deepEqual(pkgStatus(done), [true, true, true, true]);
+  assert.equal(out("cat installed-packages.txt", done), "nginx 1.24.0-2ubuntu7.1\nnginx-common 1.24.0-2ubuntu7.1\nprometheus-node-exporter 1.7.0-1ubuntu0.1\n");
+  const reloaded = parseLinux(serializeLinux(done));
+  assert.ok(reloaded);
+  assert.deepEqual(pkgStatus(reloaded!), [true, true, true, true]);
+  // The default dpkg-query output (a tab between name and version) is accepted too.
+  const tab = run([...PKG_DONE.slice(0, 4), "dpkg-query -W nginx nginx-common prometheus-node-exporter > installed-packages.txt"], pkgStart()).state;
+  assert.equal(pkgStatus(tab)[3], true);
+});
+
+test("web stack project: the common mistakes do not count", () => {
+  const base = pkgStart();
+  // Installing without updating fails; updating alone installs nothing.
+  assert.deepEqual(pkgStatus(run(["sudo apt install nginx"], base).state), [false, false, false, false]);
+  assert.deepEqual(pkgStatus(run(["sudo apt update"], base).state), [true, false, false, false]);
+  // Without sudo nothing changes, even apt update.
+  assert.deepEqual(pkgStatus(run(["apt update", "apt install nginx", "apt purge apache2"], base).state), [false, false, false, false]);
+  // remove alone leaves the configuration; purge alone leaves the helpers.
+  const stack = ["sudo apt update", "sudo apt install -y nginx prometheus-node-exporter"];
+  assert.equal(pkgStatus(run([...stack, "sudo apt remove -y apache2", "sudo apt autoremove -y"], base).state)[2], false);
+  assert.equal(pkgStatus(run([...stack, "sudo apt purge -y apache2"], base).state)[2], false);
+  assert.equal(pkgStatus(run([...stack, "sudo apt purge -y apache2", "sudo apt autoremove -y"], base).state)[2], true);
+  assert.equal(pkgStatus(run([...stack, "sudo apt remove -y --purge apache2", "sudo apt autoremove -y"], base).state)[2], true);
+  // Removing nginx to "tidy up" breaks the install.
+  const broken = run([...stack, "sudo apt purge -y apache2 nginx", "sudo apt autoremove -y"], base).state;
+  assert.equal(pkgStatus(broken)[1], false);
+  // Installing only nginx is not enough, and the list must name exactly the three packages with the right versions.
+  assert.equal(pkgStatus(run(["sudo apt update", "sudo apt install -y nginx"], base).state)[1], false);
+  const list = (line: string) => pkgStatus(run([...stack, line], base).state)[3];
+  assert.equal(list("dpkg-query -W nginx > installed-packages.txt"), false);
+  assert.equal(list("dpkg-query -W nginx nginx-common prometheus-node-exporter bash > installed-packages.txt"), false);
+  assert.equal(list("echo 'nginx latest' > installed-packages.txt"), false);
+  assert.equal(list("dpkg -l 'nginx*' 'prometheus-node-exporter' > installed-packages.txt"), true);
 });
 
 console.log(`linux simulator: ${passed} tests passed`);
