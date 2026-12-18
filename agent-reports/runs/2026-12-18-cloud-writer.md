@@ -31,3 +31,11 @@ lint, test:diagrams and build passed on each. Earlier PRs #632-#634 are merged.
 - A-M31 lesson 6 (Azure Firewall Policy): #701
 - A-M35 lessons 1 to 4 (Web application security at the edge): see PR list
 - Lint, diagram tests and build passed on each.
+
+## Run 2026-12-18T05:29:49Z
+started: 2026-12-18T05:25:00Z
+Content sprint items:
+- A-M37 lesson 6 (private endpoint DNS in hybrid networks): #738
+- A-M42 lesson 6 (disabling shared key access): #739
+- A-M45 lesson 6 (immutable vaults and ransomware protection): #740
+- Lint, diagram tests and build passed on the three together. Earlier PR #702 (A-M35) is in the PR list.
