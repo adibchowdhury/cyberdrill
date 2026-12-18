@@ -1,8 +1,7 @@
 # [network-sim] finished
-started: 2026-12-18T15:07:35Z
-updated: 2026-12-18T15:07:35Z
-finished: 2026-12-18T15:07:35Z
+started: 2026-12-18T16:08:09Z
+updated: 2026-12-18T16:08:09Z
+finished: 2026-12-18T16:08:09Z
 task: Content sprint: no open items
 
-- 2026-12-18T15:07:35Z Every network-sim sprint item is on main or has a pull request in its title. N-D01 (vlan-tagging) and N-D03 (stp-root-and-blocking) already exist on main and are embedded in modules 17 and 19, so no new diagram was needed
-- 2026-12-18T15:07:35Z All lesson files exist on main; every sprint diagram id has a pull request or is merged. Nothing to do
+- 2026-12-18T16:08:09Z Every network-sim sprint item has a pull request or is on main; the other Network sections and the other paths have no open item either (C-M62 and C-M76 lesson files are already on main). Nothing to do
