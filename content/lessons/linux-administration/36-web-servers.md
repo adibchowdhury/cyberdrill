@@ -358,3 +358,113 @@ sudo zgrep ' 500 ' /var/log/nginx/access.log.*.gz
 - **Combined format**: the standard access log line layout with referrer and user agent.
 - **Log rotation**: moving old logs aside, compressing them and deleting the oldest on a schedule.
 - **502 Bad Gateway**: a proxy's response when the server behind it fails.
+
+## Lesson 6: Tuning workers and connections and reading 502 and 504 errors
+
+A web server that works for one visitor can fail under load. Tuning means matching the server's limits to the hardware, and reading 502 and 504 errors means knowing which part of the chain broke.
+
+### Key ideas
+- nginx uses a small number of **worker processes**, each handling many connections with an event loop. `worker_processes auto;` starts one per CPU core, which is a good default.
+- The most connections nginx can hold is roughly `worker_processes` multiplied by `worker_connections`. When nginx proxies, every client connection also uses a connection to the backend, so the practical number of clients is lower.
+- Each connection uses a file descriptor, so the limits `worker_rlimit_nofile` (nginx) and `LimitNOFILE` (systemd) must be high enough. The message `worker_connections are not enough` or `Too many open files` in the error log points here.
+- **Keepalive** reuses a connection for several requests. A short `keepalive_timeout` frees connections quickly, and a long one saves handshakes. Keepalive to a backend (`keepalive` in an `upstream` block) reduces connection set-up cost.
+- Apache chooses a model with its **MPM** (multi-processing module). `event` is the usual choice. Its limits include `ServerLimit`, `ThreadsPerChild` and `MaxRequestWorkers`. When all workers are busy, new requests wait and then time out.
+- A **502 Bad Gateway** means the proxy got no valid response from the backend: the backend is down, refused the connection, crashed, or answered with something invalid.
+- A **504 Gateway Timeout** means the backend did not answer within the proxy's time limit. It is usually slow, overloaded or stuck, not stopped.
+- A **503 Service Unavailable** often means the server is overloaded or has no healthy backend.
+- The error log gives the cause, and the access log gives the status codes. Start with both, around the time of the failure.
+- Raising a timeout hides a slow backend. Find out why it is slow first.
+
+### In practice
+- Check how many cores the server has and what the current nginx limits are:
+
+```bash
+nproc
+grep -E 'worker_processes|worker_connections|worker_rlimit_nofile' /etc/nginx/nginx.conf
+```
+
+- A starting point for the main context of `nginx.conf` (these are numbers to adjust and measure, not rules):
+
+```bash
+worker_processes auto;
+worker_rlimit_nofile 65535;
+
+events {
+    worker_connections 4096;
+}
+
+http {
+    keepalive_timeout 30s;
+}
+```
+
+- Check the configuration and reload without dropping connections:
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+- Compare the limit nginx is running with against what you set. Look at a worker process:
+
+```bash
+cat /proc/$(pgrep -f 'nginx: worker' | head -1)/limits | grep 'open files'
+```
+
+- Count the status codes in the access log to see how common 502 and 504 errors are:
+
+```bash
+sudo awk '{print $9}' /var/log/nginx/access.log | sort | uniq -c | sort -rn
+```
+
+- Find the cause of a 502 in the error log. Typical lines are `connect() failed (111: Connection refused)` (nothing listening) and `upstream prematurely closed connection` (backend crashed):
+
+```bash
+sudo grep -E 'upstream|connect\(\)' /var/log/nginx/error.log | tail -20
+```
+
+- Check whether the backend is actually running and listening:
+
+```bash
+sudo ss -tlnp | grep -E ':8080|:9000'
+systemctl status app.service
+```
+
+- Find a 504 by looking at timeouts in the error log (`upstream timed out`), then at how long the backend takes. This `curl` format shows the time to the first byte:
+
+```bash
+curl -s -o /dev/null -w 'ttfb=%{time_starttransfer}s total=%{time_total}s\n' http://127.0.0.1:8080/slow-page
+```
+
+- Set proxy timeouts only after you understand the delay. These are nginx's defaults of 60 seconds, written out:
+
+```bash
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_connect_timeout 60s;
+    proxy_read_timeout 60s;
+}
+```
+
+- On Apache with the event MPM, check the worker limit when requests queue. The error log mentions `server reached MaxRequestWorkers setting`:
+
+```bash
+sudo grep -i MaxRequestWorkers /var/log/apache2/error.log /var/log/httpd/error_log 2>/dev/null
+```
+
+### Common mistakes
+- Setting `worker_connections` very high without raising the file descriptor limit.
+- Raising `proxy_read_timeout` to stop 504 errors when the backend query is simply too slow.
+- Reading a 502 as a web server fault when the backend has crashed or is not listening.
+- Forgetting that with SELinux enforcing, nginx may be blocked from connecting to a backend port. On RHEL-family systems check `sudo ausearch -m avc -ts recent` and the `httpd_can_network_connect` boolean.
+- Changing several limits at once, so you cannot tell which one helped.
+- Tuning without a load test or real figures from the logs.
+
+### Key terms
+- **Worker process**: an nginx process that handles client connections.
+- **worker_connections**: the maximum connections each nginx worker can hold open.
+- **Keepalive**: reusing one connection for several requests.
+- **MPM**: Apache's multi-processing module, which sets how it handles concurrent requests.
+- **502 Bad Gateway**: the proxy received no valid response from the backend.
+- **504 Gateway Timeout**: the proxy gave up waiting for the backend.
+- **Upstream**: the backend server a proxy forwards requests to.
