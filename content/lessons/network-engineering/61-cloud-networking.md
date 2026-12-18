@@ -45,6 +45,8 @@ Before you choose 10.20.0.0/16, check that no other site, cloud network or VPN u
 
 You divide the network into subnets, and route tables decide where traffic from each subnet goes.
 
+{{visual:cloud-route-table}}
+
 ### Key ideas
 - **Subnets.** A subnet is a slice of the network's range, such as 10.20.1.0/24. In AWS a subnet lives in one availability zone. In Azure a subnet can span all zones in the region.
 - **Reserved addresses.** Providers keep a few addresses in every subnet. AWS and Azure reserve five. A /24 gives 251 usable addresses, not 254.

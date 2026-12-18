@@ -55,6 +55,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "tcp-vs-udp": load(() => import("./tcp-vs-udp").then((mod) => mod.TcpVsUdp)),
   "sockets-connections": load(() => import("./sockets-connections").then((mod) => mod.SocketsConnections)),
   "sdwan-failover": load(() => import("./sdwan-failover").then((mod) => mod.SdwanFailover)),
+  "cloud-route-table": load(() => import("./cloud-route-table").then((mod) => mod.CloudRouteTable)),
   "vlan-tagging": load(() => import("./vlan-tagging").then((mod) => mod.VlanTagging)),
   "lb-health-probe": load(() => import("./lb-health-probe").then((mod) => mod.LbHealthProbe)),
   "private-dns-privatelink": load(() => import("./private-dns-privatelink").then((mod) => mod.PrivateDnsPrivatelink)),
