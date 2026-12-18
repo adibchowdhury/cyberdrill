@@ -229,3 +229,69 @@ loginctl enable-linger "$USER"
 - **User namespace**: a mapping between container user IDs and host user IDs.
 - **subuid / subgid**: files that define the ID ranges a user may map.
 - **Lingering**: keeping a user's services running without a login session.
+
+## Lesson 6: Quadlet: running Podman containers as systemd units
+
+A container started with `podman run` stops when the machine reboots and nobody is there to restart it. Quadlet lets you describe a container in a small unit-style file and have systemd run it like any other service, with ordering, restart policies and logs in the journal.
+
+### Key ideas
+- Quadlet is part of Podman (version 4.4 and later). You write a `.container` file, and a systemd generator turns it into a normal `.service` unit when systemd reloads. You never write the generated service yourself.
+- Where the file goes decides who runs it. Rootless units for your own user go in `~/.config/containers/systemd/`. System-wide units run as root and go in `/etc/containers/systemd/`.
+- A `.container` file has a `[Container]` section with keys such as `Image=`, `PublishPort=`, `Volume=`, `Environment=`, `ReadOnly=true` and `DropCapability=ALL`. The normal `[Unit]` and `[Service]` sections work beside it, so you can add `After=network-online.target` or `Restart=always`.
+- Quadlet also reads `.volume`, `.network` and `.kube` files, so volumes and networks can be units that other containers depend on.
+- Quadlet replaces the older `podman generate systemd` command, which is deprecated. The advantage is that the file stays readable and Podman keeps the generated unit up to date for you.
+- A generated unit cannot be enabled with `systemctl enable`. Put an `[Install]` section with `WantedBy=` in the file instead, and the generator applies it.
+- Rootless services stop at logout unless you enable lingering for that user (lesson 5).
+
+### In practice
+- Create a rootless web service in `~/.config/containers/systemd/web.container`:
+
+```ini
+[Unit]
+Description=Demo web server
+After=network-online.target
+
+[Container]
+Image=docker.io/nginxinc/nginx-unprivileged:stable
+PublishPort=127.0.0.1:8080:8080
+ReadOnly=true
+DropCapability=ALL
+Tmpfs=/tmp
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
+```
+
+- Load and start it. The service name is the file name with `.service`:
+
+```bash
+systemctl --user daemon-reload
+systemctl --user start web.service
+systemctl --user status web.service
+journalctl --user -u web.service -n 20
+```
+
+- If the unit does not appear, ask the generator what it produced. The command's location varies by distribution, and on many systems it is:
+
+```bash
+/usr/lib/systemd/system-generators/podman-system-generator --user --dryrun
+```
+
+- Keep it running without a login session: `loginctl enable-linger "$USER"`.
+- For a bind mount on an SELinux system, add the label option: `Volume=/srv/web:/usr/share/nginx/html:ro,Z`.
+
+### Common mistakes
+- Forgetting `systemctl --user daemon-reload` after editing the file, so systemd keeps using the old version.
+- Running `systemctl enable web.service` and getting an error that the unit is generated. Use the `[Install]` section.
+- Using `systemctl` without `--user` for a file in the user's directory, or the other way round.
+- Putting the file in the wrong directory or giving it the wrong extension, so no service is generated.
+- Starting the same container by hand with `podman run --name web` and then wondering why the unit fails with a name conflict.
+
+### Key terms
+- **Quadlet**: the Podman feature that turns unit-style files into systemd services.
+- **`.container` file**: the file that describes one container for Quadlet.
+- **Generator**: a systemd helper that creates unit files when systemd reloads.
+- **Lingering**: keeping a user's services running without a login session.
