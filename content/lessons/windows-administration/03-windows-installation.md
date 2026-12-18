@@ -115,7 +115,7 @@ Installing Windows by hand on one machine is fine. On twenty, it is slow and inc
 ### In practice
 - Typical automated choices: wipe and partition disk 0, install a specific edition, set the time zone, create an admin account, skip privacy screens, and run a script at first logon.
 - Test the answer file on a virtual machine before using it on real hardware: a wrong disk setting can wipe the wrong drive.
-- Larger organizations go further with deployment tools (Module 34) and cloud provisioning (Module 65).
+- Larger organizations go further with deployment tools (Module 36) and cloud provisioning (Module 75).
 
 ### Common mistakes
 - Leaving an answer file with a plain-text admin password on a shared USB drive.

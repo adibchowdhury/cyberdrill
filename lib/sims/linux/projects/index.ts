@@ -7,11 +7,18 @@ import { findTheNoisiestHostsInALog } from "./find-the-noisiest-hosts-in-a-log";
 import { organiseASharedProjectFolder } from "./organise-a-shared-project-folder";
 import { learnAnUnfamiliarToolFromItsDocumentation } from "./learn-an-unfamiliar-tool-from-its-documentation";
 import { onboardAndOffboardStaffAccounts } from "./onboard-and-offboard-staff-accounts";
+import { investigateFailedLoginsAndControlLogGrowth } from "./investigate-failed-logins-and-control-log-growth";
+import { buildACollaborationFolderWithInheritance } from "./build-a-collaboration-folder-with-inheritance";
 import { secureASharedTeamDirectory } from "./secure-a-shared-team-directory";
 import { installAndMaintainTheWebStack } from "./install-and-maintain-the-web-stack";
+import { delegateLimitedAdminRightsToSupportStaff } from "./delegate-limited-admin-rights-to-support-staff";
+import { stopARunawayProcess } from "./stop-a-runaway-process";
+import { runAnInternalAppAsAService } from "./run-an-internal-app-as-a-service";
+import { automateANightlyCleanupAndReport } from "./automate-a-nightly-cleanup-and-report";
+import { addADataDiskToAServer } from "./add-a-data-disk-to-a-server";
 import type { LinuxProject } from "./types";
 
-export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack];
+export const linuxProjects: LinuxProject[] = [gatherASystemFactSheet, mapTheServerDirectoryLayout, organiseASharedProjectFolder, learnAnUnfamiliarToolFromItsDocumentation, fixABrokenConfigurationFile, findTheNoisiestHostsInALog, onboardAndOffboardStaffAccounts, secureASharedTeamDirectory, installAndMaintainTheWebStack, buildACollaborationFolderWithInheritance, delegateLimitedAdminRightsToSupportStaff, stopARunawayProcess, runAnInternalAppAsAService, investigateFailedLoginsAndControlLogGrowth, automateANightlyCleanupAndReport, addADataDiskToAServer];
 
 export function findLinuxProject(path: string, module: string, project: string) {
   if (path !== "linux-administration") return null;

@@ -2556,4 +2556,1471 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "privileged-access-and-just-in-time-access",
+    slug: "replace-standing-admin-rights",
+    ticket: {
+      id: "CHG-3015",
+      title: "Replace Standing Admin Rights",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "Our auditors dislike permanent admin accounts. Can people get admin only when they need it? Work out what is wrong today, how each administrator should hold the role instead, which activation rules to set, and how we keep emergency access and clean up old access.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the current Global Administrator assignments, the proposed activation rules and the emergency access accounts.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Auditor finding on admin accounts\n\nHi,\nThe auditors found that five people hold Global Administrator all the time, and several of them use the same account for email and browsing. They want admin rights only when needed, a record of why, a second person approving the most powerful role, and a regular check that nobody keeps access they no longer need. We have the licences for Privileged Identity Management and access reviews.\nMarcus",
+      },
+      {
+        id: "assignments",
+        title: "Global Administrator assignments today",
+        kind: "table",
+        body:
+          "Person | Assignment | Daily use\nMarcus Webb (IT Manager) | Active, permanent | Everyday mailbox and admin work\nAnita Rao (Network lead) | Active, permanent | Mostly resets passwords\nTom Eze (Contractor, contract ended in March) | Active, permanent | Account still enabled\nLeah Kim (Security) | Active, permanent | Admin work only\nSam Ortiz (Helpdesk) | Active, permanent | Resets passwords all day",
+      },
+      {
+        id: "rules",
+        title: "Proposed role settings for Global Administrator",
+        kind: "table",
+        body:
+          "Setting | Draft value\nMaximum activation duration | 24 hours\nRequire justification | Off\nRequire MFA on activation | On\nRequire approval | Off\nApprovers | None chosen",
+      },
+      {
+        id: "emergency",
+        title: "Emergency access accounts today",
+        kind: "table",
+        body:
+          "Account | Type | Notes\nbg-admin-01@contoso.onmicrosoft.com | Cloud-only, Global Administrator | Phone number of Marcus is the only MFA method; never tested\nSecond emergency account | Does not exist | -",
+      },
+    ],
+    parts: [
+      {
+        id: "problem",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Looking at the assignments, which are real problems? Choose all that apply.",
+        options: [
+          { id: "standing", label: "Every holder has standing (always-on) Global Administrator access" },
+          { id: "former", label: "A contractor whose contract ended still holds the role" },
+          { id: "shared", label: "Marcus uses the same account for email and administration" },
+          { id: "leah", label: "Leah uses an account for admin work only" },
+          { id: "least", label: "Anita and Sam need only to reset passwords, which a smaller role covers" },
+        ],
+        answer: ["standing", "former", "shared", "least"],
+        explanation:
+          "Lesson 1: a privileged account is dangerous when it is stolen, and standing access makes it dangerous at any hour. Leftover access from role creep, a mixed everyday and admin account, and a role wider than the job needs are the problems to fix. A separate admin-only account, like Leah's, is the good practice.",
+      },
+      {
+        id: "assignmenttype",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the right assignment for each person once PIM is in place.",
+        columns: ["Person", "Assignment"],
+        rows: [
+          { id: "marcus", label: "Marcus and Leah, who sometimes need Global Administrator", cells: [{ id: "marcus", column: "Assignment" }] },
+          { id: "tom", label: "Tom Eze, the contractor whose contract has ended", cells: [{ id: "tom", column: "Assignment" }] },
+          { id: "sam", label: "Anita and Sam, who only reset passwords", cells: [{ id: "sam", column: "Assignment" }] },
+        ],
+        options: [
+          { id: "eligible", label: "Eligible Global Administrator" },
+          { id: "remove", label: "Remove the assignment" },
+          { id: "active", label: "Active, permanent Global Administrator" },
+          { id: "smaller", label: "Eligible for a smaller role such as Helpdesk Administrator" },
+        ],
+        answer: { marcus: "eligible", tom: "remove", sam: "smaller" },
+        explanation:
+          "Lesson 2: an eligible assignment lets a person request the role and lose it automatically, so nobody holds Global Administrator all day. Remove access that is no longer needed, and give people who only reset passwords a smaller role, which is least privilege. Do this by removing the old permanent assignment too, or the person still holds standing access.",
+      },
+      {
+        id: "rulesetup",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the value to set for Global Administrator in each row of the role settings.",
+        columns: ["Setting", "Value"],
+        rows: [
+          { id: "duration", label: "Maximum activation duration", cells: [{ id: "duration", column: "Value" }] },
+          { id: "justify", label: "Require justification and ticket information", cells: [{ id: "justify", column: "Value" }] },
+          { id: "approval", label: "Require approval to activate", cells: [{ id: "approval", column: "Value" }] },
+        ],
+        options: [
+          { id: "short", label: "A short time, such as 2 hours" },
+          { id: "max", label: "The longest allowed, 24 hours" },
+          { id: "on", label: "On" },
+          { id: "off", label: "Off" },
+        ],
+        answer: { duration: "short", justify: "on", approval: "on" },
+        explanation:
+          "Lesson 3: shorter is safer, and the longest duration brings standing access back. Justification and a ticket number let each activation be matched to a request, and approval by a second person is for the highest roles such as Global Administrator, which is exactly what the auditors asked for.",
+      },
+      {
+        id: "approvers",
+        kind: "single",
+        lesson: 3,
+        prompt: "Who should be chosen as approvers for Global Administrator activations?",
+        options: [
+          { id: "a", label: "Two reachable people who do not need to approve their own requests, such as the security lead and a second manager, so one absence does not block an outage fix." },
+          { id: "b", label: "Only Marcus, because he is the IT Manager." },
+          { id: "c", label: "Everyone who is eligible for the role, so they approve each other." },
+          { id: "d", label: "No approvers, so the request is approved automatically after a delay." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: approvers must be reachable, there should be a backup, and they should not be the people asking. One approver on holiday during an outage defeats the rule, and approvers who are themselves holders of the role being approved weaken it.",
+      },
+      {
+        id: "breakglass",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Looking at the emergency access accounts, which steps are right? Choose all that apply.",
+        options: [
+          { id: "second", label: "Create a second cloud-only emergency account, so one lost credential does not lock everyone out" },
+          { id: "mfa", label: "Give each account a phishing-resistant method, such as a FIDO2 key stored in a sealed place, instead of one person's phone" },
+          { id: "alert", label: "Alert on any sign-in by these accounts and test them regularly, recording each test" },
+          { id: "pim", label: "Make the emergency accounts eligible in PIM like everyone else" },
+          { id: "daily", label: "Use the accounts for routine admin work so they stay tested" },
+        ],
+        answer: ["second", "mfa", "alert"],
+        explanation:
+          "Lesson 5: keep at least two cloud-only emergency accounts with a permanent active Global Administrator assignment, protected by a method not tied to one person, monitored and tested. PIM itself depends on sign-in, so these are not eligible, and using them daily removes the warning that any sign-in should give.",
+      },
+      {
+        id: "review",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps of setting up a quarterly review of privileged roles in a sensible order.",
+        items: [
+          { id: "reviewers", label: "Choose reviewers, such as a security lead, and ask for a reason on each decision" },
+          { id: "scope", label: "Choose the scope: the privileged roles to review" },
+          { id: "schedule", label: "Set it to recur every 3 months with a duration to respond, and a default for no response" },
+          { id: "pilot", label: "Run a first review on one role to check reviewers understand it" },
+          { id: "verify", label: "After each review, check that denied users really lost access" },
+        ],
+        answer: ["scope", "reviewers", "schedule", "pilot", "verify"],
+        explanation:
+          "Lesson 4: decide what is reviewed and who reviews it, then set the schedule and the default for no response. Pilot on a small scope first, and close the loop by confirming that denied access was actually removed. Auto apply results helps, but you still check.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "hybrid-identity-and-directory-sync",
+    slug: "fix-a-user-who-cannot-sign-in",
+    ticket: {
+      id: "INC-3016",
+      title: "Fix a User Who Cannot Sign In to the Cloud",
+      priority: "Normal",
+      from: "Grace Liu, HR Coordinator",
+      request:
+        "Chris moved to Finance yesterday but still cannot reach the Finance apps in the cloud. HR has already updated the staff record. Can you find where the change did not arrive, fix it without making Chris a new account, and tell us what happened?",
+      requirements: [
+        "Use the evidence on this page: Grace's note, the on-premises check, the sync scheduler, the cloud account and the sign-in method.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Grace's note",
+        kind: "email",
+        body:
+          "Subject: Chris cannot open the Finance apps\n\nHi,\nChris Okoye moved from Sales to Finance yesterday. He can sign in to the portal with his usual password, but the Finance apps say he does not have access, and his profile in the cloud still shows Sales. HR changed his job in the staff system. Please do not make him a new account, he has a year of mailbox and files.\nThanks, Grace",
+      },
+      {
+        id: "onprem",
+        title: "On-premises check",
+        kind: "log",
+        body:
+          "PS> Get-ADUser chris -Properties Department,MemberOf,DistinguishedName | Select-Object Department,DistinguishedName\n\nDepartment DistinguishedName\n---------- -----------------\nSales      CN=Chris Okoye,OU=Sales,OU=Staff,DC=contoso,DC=com\n\nPS> Get-ADPrincipalGroupMembership chris | Select-Object Name\n\nName\n----\nDomain Users\nSales-Apps\n\nSync scope (Connect Sync): OU=Sales,OU=Staff; OU=Finance,OU=Staff; OU=IT,OU=Staff",
+      },
+      {
+        id: "scheduler",
+        title: "Sync server scheduler",
+        kind: "log",
+        body:
+          "PS> Get-ADSyncScheduler\n\nAllowedSyncCycleInterval         : 00:30:00\nCurrentlyEffectiveSyncCycleInterval : 00:30:00\nSyncCycleEnabled                 : True\nMaintenanceEnabled               : True\nStagingModeEnabled               : False\nNextSyncCyclePolicyType          : Delta\nNextSyncCycleStartTimeInUTC      : 09:42:00",
+      },
+      {
+        id: "cloud",
+        title: "The cloud account",
+        kind: "log",
+        body:
+          "PS> Get-MgUser -UserId chris@contoso.com -Property DisplayName,Department,OnPremisesSyncEnabled,OnPremisesLastSyncDateTime | Select-Object DisplayName,Department,OnPremisesSyncEnabled,OnPremisesLastSyncDateTime\n\nDisplayName  Department OnPremisesSyncEnabled OnPremisesLastSyncDateTime\n-----------  ---------- --------------------- --------------------------\nChris Okoye  Sales      True                  2026-12-17T09:12:08Z\n\nPS> Get-MgDomain | Select-Object Id,AuthenticationType\n\nId           AuthenticationType\n--           ------------------\ncontoso.com  Managed",
+      },
+    ],
+    parts: [
+      {
+        id: "source",
+        kind: "single",
+        lesson: 5,
+        prompt: "Working from the source outwards, where did Chris's change fail to arrive?",
+        options: [
+          { id: "a", label: "It was never made in Active Directory: his on-premises account still says Sales, so there was nothing new to sync." },
+          { id: "b", label: "The sync server is switched off, so no change reaches the cloud." },
+          { id: "c", label: "The cloud account is cloud-only and has to be edited in the Entra admin center." },
+          { id: "d", label: "Chris's account was moved to an OU that is outside the sync scope." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: start at the source. The on-premises account still shows the Sales department and the Sales OU, and the cloud copy matches it. The sync is copying exactly what Active Directory says, so the fix belongs in Active Directory.",
+      },
+      {
+        id: "healthy",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which facts in the evidence show the sync itself is healthy? Choose all that apply.",
+        options: [
+          { id: "enabled", label: "The scheduler is enabled and the server is not in staging mode" },
+          { id: "recent", label: "The last sync (09:12) and the next cycle (09:42) are 30 minutes apart, so cycles are running on schedule" },
+          { id: "synced", label: "The cloud account has OnPremisesSyncEnabled set to True, so it is managed from on-premises" },
+          { id: "scope", label: "Chris's current OU, OU=Sales,OU=Staff, is inside the sync scope" },
+          { id: "differ", label: "The department in the cloud differs from the one in Active Directory" },
+        ],
+        answer: ["enabled", "recent", "synced", "scope"],
+        explanation:
+          "Lessons 1, 2 and 5: an enabled scheduler outside staging mode exports, a recent last-sync time shows cycles are running, OnPremisesSyncEnabled True means the account is synced, and an OU inside the scope means the object is sent. The two departments do not differ: both say Sales, which is why the sync is not the problem.",
+      },
+      {
+        id: "cycle",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the right description for each sync behaviour, so you can explain the cycle to Grace.",
+        columns: ["Behaviour", "What it is"],
+        rows: [
+          { id: "delta", label: "Entra Connect Sync default schedule", cells: [{ id: "delta", column: "What it is" }] },
+          { id: "cloudsync", label: "Entra Cloud Sync cycle", cells: [{ id: "cloudsync", column: "What it is" }] },
+          { id: "full", label: "A full sync", cells: [{ id: "full", column: "What it is" }] },
+        ],
+        options: [
+          { id: "thirty", label: "A delta sync of changes only, every 30 minutes" },
+          { id: "two", label: "A short cycle of about two minutes" },
+          { id: "all", label: "Re-evaluates every object, used after changing sync rules" },
+          { id: "never", label: "Never runs unless a person starts it" },
+        ],
+        answer: { delta: "thirty", cloudsync: "two", full: "all" },
+        explanation:
+          "Lesson 2: Connect Sync runs a delta sync every 30 minutes by default, Cloud Sync cycles about every two minutes, and a full sync re-checks the whole directory, which is why it is saved for rule changes and not for one user.",
+      },
+      {
+        id: "signin",
+        kind: "single",
+        lesson: 3,
+        prompt: "Chris can sign in with his password but the Finance apps refuse him. What does the contoso.com domain showing Managed tell you?",
+        options: [
+          { id: "a", label: "Sign-in is checked by Entra ID or a pass-through agent, not by federation, and it works, so the problem is what he is allowed to open, not how he signs in." },
+          { id: "b", label: "Password hash sync has failed and his password needs to be reset." },
+          { id: "c", label: "AD FS is down and has to be restarted." },
+          { id: "d", label: "Seamless SSO is broken and the AZUREADSSOACC account was deleted." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 3 and 4: Managed means the cloud validates the password (password hash sync) or hands it to pass-through agents, and Chris's sign-in works. The refusal comes from his access, which depends on his department and the groups that grant the apps, and those are still the Sales ones.",
+      },
+      {
+        id: "actions",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which actions are right for this ticket? Choose all that apply.",
+        options: [
+          { id: "ad", label: "Change Chris's department and group membership in Active Directory, in the Finance OU" },
+          { id: "delta", label: "Start a delta sync on the active sync server instead of waiting for the 30-minute cycle" },
+          { id: "check", label: "Confirm in the cloud that the department and last sync time updated, then that Chris can open the Finance apps" },
+          { id: "recreate", label: "Delete Chris's cloud account and create a new one with the right department" },
+          { id: "cloudedit", label: "Change his department in the Entra admin center, since that is quicker" },
+          { id: "fullsync", label: "Run a full sync in business hours to be sure" },
+        ],
+        answer: ["ad", "delta", "check"],
+        explanation:
+          "Lesson 5: fix the source, force a delta sync, and check the result. Deleting and recreating the account gives it a new anchor and loses his mailbox and files, a cloud edit on a synced user is refused or overwritten at the next sync, and a full sync is heavy and not needed for one change.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the fix in a sensible order.",
+        items: [
+          { id: "confirm", label: "Check Chris's department and last sync time in the cloud, and that he can open a Finance app" },
+          { id: "note", label: "Tell Grace and Chris, and write the resolution note with the cause" },
+          { id: "delta", label: "Run Start-ADSyncSyncCycle -PolicyType Delta on the sync server" },
+          { id: "fix", label: "Set the department to Finance and move him to the Finance OU and the Finance-Apps group in Active Directory" },
+        ],
+        answer: ["fix", "delta", "confirm", "note"],
+        explanation:
+          "Lesson 5: correct the source first, then force the sync, then check the result in the cloud, and only then tell the user and close the ticket. Closing before checking that he can open the app is one of the lesson's common mistakes.",
+      },
+      {
+        id: "resolution",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which resolution note is best?",
+        options: [
+          { id: "a", label: "Cause: Chris's on-premises account was never updated, so the cloud copy still showed Sales. Fix: changed his department, OU and group in Active Directory and ran a delta sync. Confirmed the cloud shows Finance and Chris opened the Finance app at 09:50. Group access can take a few minutes to catch up, so ask him to sign out and in again." },
+          { id: "b", label: "Fixed. Please close the ticket." },
+          { id: "c", label: "Deleted his account and created a new one. He should have access now." },
+          { id: "d", label: "The cloud is slow. Wait a day and try again." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a good note names the cause, the fix, when it took effect and the confirmation that the user can work, and says how long to wait. It also gives the team the real cause so the next HR move starts in Active Directory.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "identity-governance-and-monitoring",
+    slug: "investigate-a-suspicious-sign-in",
+    ticket: {
+      id: "INC-3017",
+      title: "Investigate a Suspicious Sign-In",
+      priority: "High",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "We got a risky sign-in alert for the finance director, Dana Reyes. Was that really her? Please work through the logs the way we agreed, decide whether the account is compromised, and tell me the safe actions in the right order. I will file your answers as the incident note.",
+      requirements: [
+        "Use the evidence on this page: Nina's alert, Dana's sign-in log, her usual pattern, the audit log and Dana's reply.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "alert",
+        title: "Nina's alert",
+        kind: "email",
+        body:
+          "Subject: Identity Protection alert, dana@contoso.com\n\nHi,\nIdentity Protection flagged dana@contoso.com as a risky user (medium) with an atypical travel detection this morning (UTC). She is our finance director and signs off payments this week, so please do not lock her out unless we are sure. I have messaged her on her office phone, not by email.\nThanks, Nina",
+      },
+      {
+        id: "signins",
+        title: "Dana's sign-ins this morning (UTC)",
+        kind: "table",
+        body:
+          "Time | IP address | Country | Device OS | App | Error code\n08:52 | 198.51.100.10 | United States | Windows | Outlook | 50126\n08:53 | 198.51.100.10 | United States | Windows | Outlook | 0\n09:00 | 198.51.100.10 | United States | Windows | Microsoft Teams | 0\n09:38 | 203.0.113.77 | Brazil | Linux | Azure portal | 50074\n09:40 | 203.0.113.77 | Brazil | Linux | Azure portal | 0",
+      },
+      {
+        id: "baseline",
+        title: "Dana's usual pattern over the last 30 days",
+        kind: "table",
+        body:
+          "Measure | Usual value\nCountries | United States only\nIP addresses | 198.51.100.10 (office) and 198.51.100.44 (home)\nDevice | One Windows laptop\nApps | Outlook, Microsoft Teams, SharePoint\nAzure portal sign-ins | None\nFailed sign-ins | About one a month, a mistyped password",
+      },
+      {
+        id: "audit",
+        title: "Audit log for Dana's account after 09:40 (UTC)",
+        kind: "log",
+        body:
+          "Time   Activity                                    Initiated by            Detail\n09:44  User registered security info                 dana@contoso.com        Authenticator app on a new device\n09:47  Consent to application                       dana@contoso.com        App \"MailSync Pro\", permission to read mail\n10:05  Add member to group                          it-admin@contoso.com    Dana's colleague added to Finance Reports, ticket HD-2291",
+      },
+      {
+        id: "reply",
+        title: "Dana's reply by phone",
+        kind: "note",
+        body:
+          "Dana says she has been in the Chicago office all morning, she has never used a Linux machine, and she did not approve any sign-in prompt. She received no MFA request she recognises.",
+      },
+    ],
+    parts: [
+      {
+        id: "which-log",
+        kind: "table",
+        lesson: 1,
+        prompt: "Nina asks two kinds of question. Which log answers each one?",
+        columns: ["Question", "Log"],
+        rows: [
+          { id: "who", label: "Which IP address did Dana sign in from at 09:40?", cells: [{ id: "who", column: "Log" }] },
+          { id: "changed", label: "Who registered a new authenticator app on her account?", cells: [{ id: "changed", column: "Log" }] },
+          { id: "consent", label: "Who consented to the MailSync Pro app?", cells: [{ id: "consent", column: "Log" }] },
+        ],
+        options: [
+          { id: "signin", label: "Sign-in log" },
+          { id: "audit", label: "Audit log" },
+          { id: "risky", label: "Risky users report" },
+        ],
+        answer: { who: "signin", changed: "audit", consent: "audit" },
+        explanation:
+          "Lesson 1: sign-in logs record who signed in, from where and with what result; audit logs record changes to the directory and who made them. You need both to investigate anything.",
+      },
+      {
+        id: "codes",
+        kind: "table",
+        lesson: 1,
+        prompt: "Read the Error code column. What does each value mean?",
+        columns: ["Row", "Meaning"],
+        rows: [
+          { id: "typo", label: "08:52, code 50126", cells: [{ id: "typo", column: "Meaning" }] },
+          { id: "ok", label: "09:40, code 0", cells: [{ id: "ok", column: "Meaning" }] },
+          { id: "mfa", label: "09:38, code 50074", cells: [{ id: "mfa", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "pw", label: "Wrong username or password" },
+          { id: "success", label: "The sign-in succeeded" },
+          { id: "mfareq", label: "Multifactor authentication was required (not yet completed)" },
+          { id: "ca", label: "Blocked by Conditional Access" },
+        ],
+        answer: { typo: "pw", ok: "success", mfa: "mfareq" },
+        explanation:
+          "Lesson 1: error code 0 is success, 50126 is a wrong username or password, and 50074 or 50076 means MFA was required or not completed. Most failed sign-ins are typos, so the 08:52 row on its own is nothing to worry about, and it matches Dana's usual one-a-month mistype. The 09:38 row followed by a success at 09:40 shows MFA was then satisfied.",
+      },
+      {
+        id: "detection",
+        kind: "single",
+        lesson: 2,
+        prompt: "Dana signed in from the Chicago office at 09:00 and from Brazil at 09:40. Which Identity Protection detection is that?",
+        options: [
+          { id: "a", label: "Atypical travel: two sign-ins too far apart for the time between them" },
+          { id: "b", label: "Leaked credentials: her password was found in a breach dump" },
+          { id: "c", label: "Anonymous IP address: the sign-in came from Tor" },
+          { id: "d", label: "Password spray: many accounts tried with one password" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: atypical travel flags sign-ins from places a person could not reach in the time between them. It is a signal, not proof: travellers and VPN users can trigger it, so you check the device and IP address before deciding.",
+      },
+      {
+        id: "baseline-diff",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Compare the 09:40 sign-in with Dana's usual pattern. Which differences are evidence against it being genuine? Choose all that apply.",
+        options: [
+          { id: "country", label: "A country she has never signed in from" },
+          { id: "device", label: "A Linux device when she only uses one Windows laptop" },
+          { id: "app", label: "The Azure portal, which she has never used" },
+          { id: "typo", label: "A single wrong-password sign-in at 08:52 from her office IP address" },
+          { id: "teams", label: "Microsoft Teams sign-in at 09:00 from her office IP address" },
+        ],
+        answer: ["country", "device", "app"],
+        explanation:
+          "Lesson 5: compare to the baseline. A new country alone is weak evidence, but a new country, a new device and an app she never uses together are strong evidence. The mistyped password from her usual office address and the Teams sign-in match her normal pattern.",
+      },
+      {
+        id: "audit-footprints",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Check what happened after the suspicious sign-in. Which audit log entries are part of the incident and need undoing? Choose all that apply.",
+        options: [
+          { id: "mfa", label: "09:44, new authenticator app registered on a new device" },
+          { id: "consent", label: "09:47, consent to the MailSync Pro app" },
+          { id: "group", label: "10:05, a colleague added to Finance Reports by IT under ticket HD-2291" },
+        ],
+        answer: ["mfa", "consent"],
+        explanation:
+          "Lesson 5: after a suspicious sign-in, look in the audit log for new MFA methods, consent to new apps, role changes and password resets. An attacker-registered authenticator lets them sign back in, and the app consent can keep reading mail. The group change was made by IT for a ticket and is unrelated.",
+      },
+      {
+        id: "decision",
+        kind: "single",
+        lesson: 2,
+        prompt: "Dana was in Chicago, has no Linux machine and approved nothing. What should Nina do with the risky user in Identity Protection?",
+        options: [
+          { id: "a", label: "Confirm the user as compromised, then contain the account" },
+          { id: "b", label: "Dismiss the risk, because only a medium flag was raised" },
+          { id: "c", label: "Confirm the sign-in as safe, because the code was 0 (success)" },
+          { id: "d", label: "Close it as a false positive without further action, because Dana is a senior user" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2 and lesson 5: the evidence is strong (new country, new device, an unusual app, MFA passed on a device Dana does not own, and changes made afterwards, confirmed by Dana). Confirming compromised raises the user to high risk and teaches the system. A successful sign-in only shows the attacker got in, and dismissing a real compromise leaves it open.",
+      },
+      {
+        id: "contain",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the actions in a sensible order for Dana's account.",
+        items: [
+          { id: "note", label: "Write the incident note with the evidence, the decision and the actions" },
+          { id: "revoke", label: "Revoke her sign-in sessions so existing tokens stop working" },
+          { id: "audit", label: "Review the audit trail and remove the MailSync Pro consent" },
+          { id: "reset", label: "Require a password reset" },
+          { id: "mfa", label: "Remove the unknown authenticator app from her authentication methods" },
+          { id: "ask", label: "Ask Dana through a known channel whether she was travelling" },
+        ],
+        answer: ["ask", "reset", "revoke", "mfa", "audit", "note"],
+        explanation:
+          "Lesson 5: ask the user first (Nina already phoned, not emailed, the possibly compromised mailbox), then contain: reset the password and revoke sessions, because a reset alone leaves stolen tokens working, then check and remove attacker-added MFA methods and review what the account did. Record everything in the incident note so the next person can see why.",
+      },
+      {
+        id: "governance",
+        kind: "single",
+        lesson: 4,
+        prompt: "Nina also wants contractors who work on Finance Reports to have access that ends on its own and is rechecked. Which design fits?",
+        options: [
+          { id: "a", label: "An access package with an approval step and an expiry date, plus a recurring access review where no response removes access" },
+          { id: "b", label: "Add each contractor to the group permanently and review it once at launch" },
+          { id: "c", label: "An access review where no response keeps access, so ignored reviews change nothing" },
+          { id: "d", label: "One access package for everything Finance uses, with no expiry" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 3 and 4: an access package bundles the access, needs an approver and expires automatically, and a recurring access review catches anything that goes stale. Setting no response to keep access, never expiring access, or making packages too wide are the common mistakes the lessons warn about.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "virtual-machine-fundamentals",
+    slug: "choose-a-vm-size-for-a-workload",
+    ticket: {
+      id: "REQ-3018",
+      title: "Choose a VM Size for a Workload",
+      priority: "Normal",
+      from: "Tom Fischer, Project Manager",
+      request:
+        "We have a web server, a database and a batch job to move into the cloud. What size servers should each one be, and what should I tell finance about running costs? I need the sizing table for tomorrow's planning meeting.",
+      requirements: [
+        "Use the evidence on this page: Tom's email, the workload measurements and the example size list.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "All figures here are made-up examples for practice. Always check the provider's current size pages and pricing calculator before you quote real numbers.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Tom's email",
+        kind: "email",
+        body:
+          "Subject: Three servers for the shop\n\nHi,\nHere is what we are moving. 1) The company web shop: a few hundred visitors a day, mostly reading pages, quiet at night. 2) The orders database: it keeps a lot of data in memory so lookups are fast, and it must be on all day. 3) A stock report that runs for about one hour every night and then has nothing to do until the next night. Finance asked whether we can just pick the biggest size so nobody ever complains. What do you suggest?\nThanks, Tom",
+      },
+      {
+        id: "measurements",
+        title: "Measurements from the current servers (example figures)",
+        kind: "table",
+        body:
+          "Workload | Average CPU | Peak CPU | Memory in use | Pattern\nWeb shop | 12% of 2 cores | 55% | 3 GiB | Busy 09:00-18:00, almost idle overnight\nOrders database | 25% of 4 cores | 60% | 26 GiB | Steady all day, memory is the limit\nNightly stock report | 90% of 4 cores | 98% | 5 GiB | One hour at night, off the rest of the day",
+      },
+      {
+        id: "sizes",
+        title: "Example size list (invented figures, not a price list)",
+        kind: "table",
+        body:
+          "Size | Family | vCPUs | Memory | Note\nStandard_B2s | Burstable | 2 | 4 GiB | Cheap; runs at a low baseline and saves credits\nStandard_D2s_v5 | General purpose | 2 | 8 GiB | Balanced CPU and memory\nStandard_E4s_v5 | Memory optimized | 4 | 32 GiB | More memory for each vCPU\nStandard_F4s_v2 | Compute optimized | 4 | 8 GiB | More CPU for each GiB of memory\nStandard_D32s_v5 | General purpose | 32 | 128 GiB | Very large; the \"biggest so nobody complains\" option",
+      },
+      {
+        id: "vm-list",
+        title: "Forgotten test machines found in the dev subscription",
+        kind: "log",
+        body:
+          "NAME            POWER STATE\nvm-test-old-01  VM stopped\nvm-test-old-02  VM deallocated\nvm-test-old-03  VM running\n\nThe first one was shut down from inside Windows by a contractor. Disks are still attached to all three.",
+      },
+    ],
+    parts: [
+      {
+        id: "web-family",
+        kind: "single",
+        lesson: 2,
+        prompt: "The web shop is quiet overnight and averages 12% CPU. Which size from the list fits it best to start with?",
+        options: [
+          { id: "b2s", label: "Standard_B2s: burstable, 2 vCPUs and 4 GiB" },
+          { id: "e4s", label: "Standard_E4s_v5: memory optimized, 4 vCPUs and 32 GiB" },
+          { id: "d32", label: "Standard_D32s_v5: general purpose, 32 vCPUs" },
+          { id: "f4s", label: "Standard_F4s_v2: compute optimized, 4 vCPUs and 8 GiB" },
+        ],
+        answer: "b2s",
+        explanation:
+          "Lesson 2: a lightly used server with a low average and short peaks suits a burstable size, which saves credits while idle and spends them in bursts. It is cheap, and lesson 5 says you can resize later if measurements show it is too small. A General purpose D2s_v5 would also be reasonable, but the big and specialised sizes waste money.",
+      },
+      {
+        id: "db-family",
+        kind: "single",
+        lesson: 5,
+        prompt: "The orders database uses 26 GiB of memory and only 25% of 4 cores. Which family should it go on?",
+        options: [
+          { id: "memory", label: "Memory optimized, because memory is the limit" },
+          { id: "compute", label: "Compute optimized, because it has the most CPU for each GiB" },
+          { id: "burst", label: "Burstable, because the average CPU is low" },
+          { id: "gpu", label: "GPU, because it is the fastest" },
+        ],
+        answer: "memory",
+        explanation:
+          "Lesson 5: a database is mostly memory and disk, so a memory optimized size such as E4s_v5 gives it room in memory without paying for CPU it does not use. A burstable size would suit a quiet server, but this one is busy and steady all day.",
+      },
+      {
+        id: "batch",
+        kind: "single",
+        lesson: 5,
+        prompt: "The nightly stock report runs hot for one hour and then idles. What is the best way to run it?",
+        options: [
+          { id: "compute", label: "A compute optimized size, started for the job and deallocated afterwards" },
+          { id: "always", label: "The same size as the database, left running all day" },
+          { id: "burst", label: "A burstable size, so it can spend credits for the whole hour" },
+          { id: "stopped", label: "Shut it down from inside the operating system after the job" },
+        ],
+        answer: "compute",
+        explanation:
+          "Lesson 5: a batch job is CPU for a short time, so a compute optimized size, run on a schedule and deallocated afterwards, means you pay for about one hour a day. A burstable size runs out of credits under steady 90% load, and (lesson 4) shutting down from inside the operating system still bills compute.",
+      },
+      {
+        id: "table",
+        kind: "table",
+        lesson: 2,
+        prompt: "Complete the sizing table: pick the family for each workload.",
+        columns: ["Family"],
+        rows: [
+          { id: "web", label: "Web shop", cells: [{ id: "web-fam", column: "Family" }] },
+          { id: "db", label: "Orders database", cells: [{ id: "db-fam", column: "Family" }] },
+          { id: "batch", label: "Nightly stock report", cells: [{ id: "batch-fam", column: "Family" }] },
+        ],
+        options: [
+          { id: "burst", label: "Burstable (B)" },
+          { id: "mem", label: "Memory optimized (E)" },
+          { id: "comp", label: "Compute optimized (F)" },
+          { id: "gpu", label: "GPU (N)" },
+        ],
+        answer: { "web-fam": "burst", "db-fam": "mem", "batch-fam": "comp" },
+        explanation:
+          "Lessons 2 and 5: light and idle servers go on burstable sizes, databases on memory optimized, batch work on compute optimized. Nothing here needs a graphics processor.",
+      },
+      {
+        id: "states",
+        kind: "table",
+        lesson: 4,
+        prompt: "For each forgotten test machine, say what is still billed.",
+        columns: ["Still billed"],
+        rows: [
+          { id: "old1", label: "vm-test-old-01 (VM stopped, shut down inside Windows)", cells: [{ id: "old1-bill", column: "Still billed" }] },
+          { id: "old2", label: "vm-test-old-02 (VM deallocated)", cells: [{ id: "old2-bill", column: "Still billed" }] },
+          { id: "old3", label: "vm-test-old-03 (VM running)", cells: [{ id: "old3-bill", column: "Still billed" }] },
+        ],
+        options: [
+          { id: "compute-disks", label: "Compute and disks" },
+          { id: "disks", label: "Disks only" },
+          { id: "nothing", label: "Nothing" },
+        ],
+        answer: { "old1-bill": "compute-disks", "old2-bill": "disks", "old3-bill": "compute-disks" },
+        explanation:
+          "Lesson 4: Stopped from inside the operating system still holds the compute hardware, so compute keeps billing. Stopped (deallocated) releases it, but disks bill in every state until they are deleted.",
+      },
+      {
+        id: "oversize",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Finance wants the biggest size \"so nobody complains\". Which are real problems with that idea?",
+        options: [
+          { id: "waste", label: "The money is wasted every hour of every month" },
+          { id: "hide", label: "Over-sizing hides problems that measurements would show" },
+          { id: "fix", label: "It is hard to fix, because a VM can never be resized" },
+          { id: "unmeasured", label: "It is a guess, not sized from measurements of a similar system" },
+          { id: "quota", label: "A new subscription may not have the vCPU quota for a very large size" },
+        ],
+        answer: ["waste", "hide", "unmeasured", "quota"],
+        explanation:
+          "Lessons 2 and 5: over-sizing wastes money continuously, hides problems and is a guess; a big request can also fail on quota. It is not hard to fix, though: a VM can be resized (with a restart), so starting modestly, measuring and adjusting is the safer approach.",
+      },
+      {
+        id: "record",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which items belong in the sizing record you give Tom?",
+        options: [
+          { id: "need", label: "CPU and memory each workload needs, from measurements" },
+          { id: "size", label: "The chosen size for each workload" },
+          { id: "cost", label: "The monthly cost from the pricing calculator, with region, operating system and date" },
+          { id: "reason", label: "A one-sentence reason for each choice" },
+          { id: "guarantee", label: "A promise that the bill will never change" },
+        ],
+        answer: ["need", "size", "cost", "reason"],
+        explanation:
+          "Lesson 5: a good sizing record has one row per workload with the need, the size, the cost with its region, operating system and date, and the reason. Prices change, so the cost is an estimate, never a guarantee.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "deploying-linux-virtual-machines",
+    slug: "launch-a-linux-vm-with-ssh-keys",
+    ticket: {
+      id: "REQ-3020",
+      title: "Launch a Linux VM with SSH Keys",
+      priority: "Normal",
+      from: "Jamal Okafor, Developer",
+      request:
+        "I need an Ubuntu server for testing, and I want to log in with my key rather than a password. The first draft of the deployment is below. Please review it and tell me what to change before anyone builds it.",
+      requirements: [
+        "Use the evidence on this page: Jamal's note, the draft deployment settings and the cloud-init file.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "The company is fictional and every address is a private or documentation address.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Jamal's note",
+        kind: "email",
+        body:
+          "Subject: Test server\n\nHi,\nI need a small Ubuntu server for a week of testing. I will log in from my Windows laptop. I want key-based login only, no passwords, and it should have nginx installed so I can test a page. Please tag it to my cost centre, DEV-210, so finance can charge it. I also use the test server for a database password, which I will put in the setup file so it starts ready.\nThanks, Jamal",
+      },
+      {
+        id: "draft",
+        title: "Draft deployment settings",
+        kind: "table",
+        body:
+          "Setting | Draft value\nName | vm-dev-test-weu-001\nImage | Ubuntu 18.04 LTS from an unknown marketplace publisher\nAdmin username | root\nAuthentication | Password\nPublic IP address | Yes (created by default)\nInbound rule | SSH 22 from Any\nCustom data | cloud-init.yaml (below)\nTags | None",
+      },
+      {
+        id: "cloudinit",
+        title: "Draft cloud-init.yaml",
+        kind: "log",
+        body:
+          "package_update: true\npackages:\n  - nginx\nwrite_files:\n  - path: /var/www/html/index.html\n    content: |\n      Dev test server.\n  - path: /etc/app/db.conf\n    content: |\n      password=Winter2026!",
+      },
+    ],
+    parts: [
+      {
+        id: "fixes",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which settings in the draft must be changed before the server is built?",
+        options: [
+          { id: "image", label: "The image: it is old and comes from an unknown publisher" },
+          { id: "user", label: "The admin username: root is not allowed as the Azure administrator name" },
+          { id: "tags", label: "The tags: there are none, so nobody is charged for the cost" },
+          { id: "name", label: "The name, because it contains weu" },
+          { id: "ssh", label: "The public IP and the SSH rule open to Any" },
+        ],
+        answer: ["image", "user", "tags", "ssh"],
+        explanation:
+          "Lesson 1: use a supported LTS image from a trusted publisher such as Canonical, pick an allowed administrator name, add tags at creation and avoid an SSH port open to the world. The name follows the naming convention, so it is fine.",
+      },
+      {
+        id: "image",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which image should replace the old one?",
+        options: [
+          { id: "a", label: "Canonical:ubuntu-24_04-lts:server:latest" },
+          { id: "b", label: "Ubuntu 14.04, because it is the smallest" },
+          { id: "c", label: "An image from the first unknown publisher in the search results" },
+          { id: "d", label: "Windows Server, because the laptop runs Windows" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: an image is identified by publisher, offer, SKU and version. Canonical publishes the Ubuntu LTS offer, and latest picks the newest build of that SKU when the VM is created.",
+      },
+      {
+        id: "auth",
+        kind: "single",
+        lesson: 2,
+        prompt: "Jamal wants key-based login only. What should the authentication type be, and why?",
+        options: [
+          { id: "a", label: "SSH public key: the private key stays on his laptop and the server refuses password logins" },
+          { id: "b", label: "Password, with a long password, because keys are harder to use" },
+          { id: "c", label: "SSH key, but send the private key to the server so it can check it" },
+          { id: "d", label: "Password, then switch to a key after the test" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the public key goes on the server and the private key never crosses the network. Choosing SSH key authentication in Azure turns password login off for SSH.",
+      },
+      {
+        id: "key-steps",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps of setting up Jamal's key in a sensible order.",
+        items: [
+          { id: "connect", label: "Connect with ssh -i using the private key and check the host key fingerprint" },
+          { id: "create", label: "Create the VM with --ssh-key-values pointing at the public key file" },
+          { id: "gen", label: "On his laptop, create a key pair with ssh-keygen and a passphrase" },
+          { id: "verify", label: "On the server, check that sshd reports PasswordAuthentication no" },
+        ],
+        answer: ["gen", "create", "connect", "verify"],
+        explanation:
+          "Lesson 2: generate the pair and keep the private key, give Azure only the .pub file, connect and accept the host key once, then confirm on the server that passwords are refused.",
+      },
+      {
+        id: "secret",
+        kind: "single",
+        lesson: 3,
+        prompt: "The draft cloud-init.yaml has two problems. Which answer names them both?",
+        options: [
+          { id: "a", label: "The first line #cloud-config is missing, and a password is written into custom data" },
+          { id: "b", label: "It installs nginx, and it writes a web page" },
+          { id: "c", label: "It uses YAML, and it runs only on first boot" },
+          { id: "d", label: "It updates the package list, and it is stored as text" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a cloud-config file must start with the exact line #cloud-config or it is ignored, and custom data is not a safe place for secrets. Keep the password in a key vault and give the VM a managed identity.",
+      },
+      {
+        id: "patch",
+        kind: "table",
+        lesson: 4,
+        prompt: "For each statement about users and updates on the server, say whether it is true.",
+        columns: ["True or false"],
+        rows: [
+          { id: "upd", label: "apt update refreshes the package list and apt upgrade installs the updates", cells: [{ id: "upd-tf", column: "True or false" }] },
+          { id: "shared", label: "A shared account for the team is fine because it saves time", cells: [{ id: "shared-tf", column: "True or false" }] },
+          { id: "reboot", label: "If /var/run/reboot-required exists, an update is waiting for a restart", cells: [{ id: "reboot-tf", column: "True or false" }] },
+        ],
+        options: [
+          { id: "true", label: "True" },
+          { id: "false", label: "False" },
+          { id: "root", label: "True only for the root account" },
+        ],
+        answer: { "upd-tf": "true", "shared-tf": "false", "reboot-tf": "true" },
+        explanation:
+          "Lesson 4: update refreshes the list and upgrade installs it. Give each person their own account so sudo logs show who did what, and check for the reboot-required file after kernel updates.",
+      },
+      {
+        id: "connect",
+        kind: "single",
+        lesson: 5,
+        prompt: "Jamal reports: \"ssh times out.\" What do you check first from his Windows laptop?",
+        options: [
+          { id: "a", label: "Test-NetConnection to the server on port 22, then the NSG rule for his address" },
+          { id: "b", label: "Turn password login back on so he can try again" },
+          { id: "c", label: "Open port 22 to Any so nothing can block him" },
+          { id: "d", label: "Send his private key to you so you can test it" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: test that port 22 is reachable before blaming the key. A timeout points to the route or the NSG, not the key; allow 22 from his address only, or use Bastion or a VPN.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "vm-storage-disks-and-images",
+    slug: "add-disk-space-to-a-vm",
+    ticket: {
+      id: "INC-3021",
+      title: "Add Disk Space to a VM",
+      priority: "High",
+      from: "Daniel Reyes, Finance Analyst",
+      request:
+        "The reporting server says the data drive is 95% full. Reports will stop soon. Below is what we know. Please plan the fix so that no data is lost, and tell me what to do in what order.",
+      requirements: [
+        "Use the evidence on this page: Daniel's note, the disk list and the volume check from inside the VM.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "The company is fictional and every address is a private or documentation address.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Daniel's note",
+        kind: "email",
+        body:
+          "Subject: Reports drive almost full\n\nHi,\nThe monthly reports are written to the E: drive on vm-reports-weu-001, and it now shows 95% full. The reports run overnight, so we have a day or two at most. Nobody can lose a report, so please be careful. We cannot have the server down during the working day.\nThanks, Daniel",
+      },
+      {
+        id: "disks",
+        title: "Disks in rg-prod-reports",
+        kind: "table",
+        body:
+          "Name | Size (GiB) | Type | Attached to | LUN\ndisk-reports-os | 128 | Premium SSD (Premium_LRS) | vm-reports-weu-001 | OS\ndisk-reports-data1 | 128 | Premium SSD (Premium_LRS) | vm-reports-weu-001 | 0\ndisk-old-test-data | 64 | Standard HDD | not attached | none",
+      },
+      {
+        id: "volumes",
+        title: "Get-Volume output from inside the VM",
+        kind: "log",
+        body:
+          "DriveLetter FileSystemLabel SizeGB FreeGB\nC           Windows         127.0   71.4\nE           ReportsData     127.9    6.1",
+      },
+    ],
+    parts: [
+      {
+        id: "which-disk",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which disk is full, and how do you know it is the one to change?",
+        options: [
+          { id: "a", label: "disk-reports-data1: it is the data disk at LUN 0 and matches the 128 GiB E: volume that is nearly full" },
+          { id: "b", label: "disk-reports-os, because it has the same size" },
+          { id: "c", label: "disk-old-test-data, because it is the cheapest to change" },
+          { id: "d", label: "The temporary disk, because it is fast" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: keep application data on a data disk, and use the LUN and the size to match the Azure disk to the volume the operating system shows. The OS disk and the unattached disk are not involved.",
+      },
+      {
+        id: "first-step",
+        kind: "single",
+        lesson: 3,
+        prompt: "What must happen before anyone changes the disk?",
+        options: [
+          { id: "a", label: "Take a snapshot of disk-reports-data1, tagged with the owner, the ticket and a delete-after date" },
+          { id: "b", label: "Shrink the disk first so the change is smaller" },
+          { id: "c", label: "Delete disk-old-test-data to free space on E:" },
+          { id: "d", label: "Nothing: growing a disk never loses data" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a snapshot is the fastest way to protect a disk before a risky change. Tag it with an owner, the ticket and a review date so it does not keep billing forever. A disk cannot be shrunk, and an unrelated disk holds no space for E:.",
+      },
+      {
+        id: "snap-facts",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which statements about the snapshot are true?",
+        options: [
+          { id: "one", label: "It copies one disk, so it covers disk-reports-data1 only" },
+          { id: "incr", label: "An incremental snapshot stores only the changes since the last snapshot of that disk" },
+          { id: "crash", label: "A snapshot of a running VM is crash-consistent, like the machine losing power" },
+          { id: "backup", label: "It replaces the backup, so the backup can be turned off" },
+          { id: "roll", label: "To restore, you roll the disk back in place with one click" },
+        ],
+        answer: ["one", "incr", "crash"],
+        explanation:
+          "Lesson 3: a snapshot copies one disk, can be incremental and is crash-consistent when the VM is running. It is not a backup strategy, and you never roll a disk back in place: you create a new disk from the snapshot.",
+      },
+      {
+        id: "resize",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which command makes the data disk bigger, ready for 256 GiB of data?",
+        options: [
+          { id: "a", label: "az disk update --resource-group rg-prod-reports --name disk-reports-data1 --size-gb 256" },
+          { id: "b", label: "az disk update --resource-group rg-prod-reports --name disk-reports-data1 --size-gb 64" },
+          { id: "c", label: "az snapshot create --name disk-reports-data1 --size-gb 256" },
+          { id: "d", label: "Format-Volume -DriveLetter E -FileSystem NTFS" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: az disk update with a larger --size-gb expands the managed disk. A disk can only grow, and Format-Volume would erase the reports on E:.",
+      },
+      {
+        id: "downtime",
+        kind: "table",
+        lesson: 2,
+        prompt: "For each statement about the resize, say whether it is true.",
+        columns: ["True or false"],
+        rows: [
+          { id: "auto", label: "After the disk is expanded, the E: partition grows by itself", cells: [{ id: "auto-tf", column: "True or false" }] },
+          { id: "dealloc", label: "If Azure refuses to expand the disk while the VM runs, you deallocate the VM, resize, then start it, which is downtime to schedule", cells: [{ id: "dealloc-tf", column: "True or false" }] },
+          { id: "shrink", label: "If 256 GiB turns out to be too much, the disk can be shrunk afterwards", cells: [{ id: "shrink-tf", column: "True or false" }] },
+        ],
+        options: [
+          { id: "true", label: "True" },
+          { id: "false", label: "False" },
+          { id: "root", label: "True only for Linux" },
+        ],
+        answer: { "auto-tf": "false", "dealloc-tf": "true", "shrink-tf": "false" },
+        explanation:
+          "Lesson 2: expanding the disk does not extend the partition, many disks can be expanded while running but some need a deallocated VM, and a managed disk can never be shrunk. Daniel cannot have downtime in working hours, so try the running resize first and schedule it out of hours if Azure refuses.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps of the fix in a safe order.",
+        items: [
+          { id: "extend", label: "Inside Windows, extend the E: partition into the new space with Resize-Partition" },
+          { id: "record", label: "Record the change in the ticket: what was done, when, and the snapshot name" },
+          { id: "snap", label: "Take the snapshot of disk-reports-data1" },
+          { id: "expand", label: "Expand the managed disk with az disk update" },
+          { id: "check", label: "Check Get-Volume: E: should show the new size and plenty of free space" },
+        ],
+        answer: ["snap", "expand", "extend", "check", "record"],
+        explanation:
+          "Lesson 2 and Lesson 3: protect the data with a snapshot, grow the disk in Azure, then extend the volume in the OS, check the result and write it up. Stopping after the second step leaves a bigger disk and the same full drive.",
+      },
+      {
+        id: "cleanup",
+        kind: "single",
+        lesson: 3,
+        prompt: "Two weeks later Daniel confirms the reports are running well. What happens to the snapshot?",
+        options: [
+          { id: "a", label: "Delete it once the change is signed off, as the delete-after tag says, because snapshots keep billing until they are deleted" },
+          { id: "b", label: "Keep it forever in case it is needed one day" },
+          { id: "c", label: "Delete it straight after resizing, before anyone has checked the reports" },
+          { id: "d", label: "Copy it into the OS disk" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a snapshot is a safety net for the change, not a long-term store. Delete it after the change is confirmed, never before, and let the delete-after tag and the owner tag make that easy.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "availability-sets-zones-and-scale-sets",
+    slug: "remove-the-single-point-of-failure",
+    ticket: {
+      id: "CHG-3022",
+      title: "Remove the Single Point of Failure",
+      priority: "High",
+      from: "Olivia Grant, Head of E-commerce",
+      request:
+        "The shop went down for two hours when one server was restarted. It must not happen again. Below is what we run today and what the extra servers would cost. Please redesign it, tell me what availability to expect and what it will cost.",
+      requirements: [
+        "Use the evidence on this page: Olivia's note, the VM list and the price sheet.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "The company is fictional. The prices are illustrative figures for this exercise, not real Azure prices.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Olivia's note",
+        kind: "email",
+        body:
+          "Subject: Shop outage on Tuesday\n\nHi,\nOn Tuesday a server restart took the shop offline for two hours, in the middle of a sale. We can afford a short blip but not another outage like that. If surviving a whole data centre problem is affordable, we want it. Please tell me the SLA we will have, in plain words, and the extra monthly cost before you start.\nThanks, Olivia",
+      },
+      {
+        id: "vms",
+        title: "az vm list for rg-prod-shop (region westeurope)",
+        kind: "table",
+        body:
+          "Name | Role | Size | Zones | Availability set | OS disk\nvm-shop-web-001 | Web and app | Standard_D2s_v5 | none | none | Premium SSD\nvm-shop-db-001 | Database | Standard_D4s_v5 | none | none | Premium SSD\n\nNo load balancer exists. Customers reach the shop through one public IP address on vm-shop-web-001. az vm list-skus shows Standard_D2s_v5 is available in zones 1, 2 and 3 in westeurope.",
+      },
+      {
+        id: "prices",
+        title: "Illustrative monthly price sheet",
+        kind: "table",
+        body:
+          "Item | Monthly cost\nOne Standard_D2s_v5 web VM with a Premium SSD disk | 70\nStandard load balancer | 18\nAvailability set | 0\nAvailability zones | 0\nCost of one hour of shop downtime during a sale (lost sales) | 4000",
+      },
+    ],
+    parts: [
+      {
+        id: "spofs",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which are single points of failure in the shop today? Choose all that apply.",
+        options: [
+          { id: "web", label: "vm-shop-web-001: one VM runs the whole web and app tier" },
+          { id: "db", label: "vm-shop-db-001: one VM holds the only copy of the database server" },
+          { id: "lb", label: "There is no load balancer, so all traffic goes to one VM through one public IP" },
+          { id: "rg", label: "The resource group name rg-prod-shop" },
+          { id: "sla", label: "The 99.9% figure on the SLA page" },
+        ],
+        answer: ["web", "db", "lb"],
+        explanation:
+          "Lesson 1: a single point of failure is any one component whose failure stops the service. The web VM, the database VM and the single route in are all it. A resource group name and an SLA figure are not components that can fail. Fixing only the web tier would leave the database as the next weak link, so tell Olivia about it.",
+      },
+      {
+        id: "choice",
+        kind: "single",
+        lesson: 3,
+        prompt: "Olivia would like to survive a data centre problem if it is affordable. What do you propose for the web tier?",
+        options: [
+          { id: "a", label: "Two VMs, one in zone 1 and one in zone 2 of westeurope, behind a Standard load balancer" },
+          { id: "b", label: "Two VMs in one availability set in one data centre, behind a load balancer" },
+          { id: "c", label: "One larger VM so it is less likely to fail" },
+          { id: "d", label: "Two VMs in zone 1, so they are close together and fast" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: the region supports zones, and zones give the strongest protection because each is a separate location with its own power and cooling. An availability set protects against a rack failure and maintenance, but all its VMs are in one data centre. One bigger VM is still one VM, and two VMs in the same zone are not zone resilient. Zones cost nothing extra, only the second VM and the load balancer.",
+      },
+      {
+        id: "facts",
+        kind: "table",
+        lesson: 2,
+        prompt: "Before you start, say whether each statement is true.",
+        columns: ["True or false"],
+        rows: [
+          { id: "recreate", label: "A VM's zone is chosen when it is created, so moving it means recreating it, for example from a snapshot", cells: [{ id: "recreate-tf", column: "True or false" }] },
+          { id: "addset", label: "You can add the existing vm-shop-web-001 to an availability set afterwards", cells: [{ id: "addset-tf", column: "True or false" }] },
+          { id: "both", label: "A VM can be in an availability zone and an availability set at the same time", cells: [{ id: "both-tf", column: "True or false" }] },
+        ],
+        options: [
+          { id: "true", label: "True" },
+          { id: "false", label: "False" },
+          { id: "root", label: "True only for Linux" },
+        ],
+        answer: { "recreate-tf": "true", "addset-tf": "false", "both-tf": "false" },
+        explanation:
+          "Lesson 2 and Lesson 3: both the availability set and the zone are chosen when the VM is created, a VM is in a zone or in a set, not both, and changing either means recreating the VM. Take a snapshot of the old VM's disk first so nothing is lost.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the build in a sensible order.",
+        items: [
+          { id: "test", label: "Stop one web VM and confirm the shop stays up" },
+          { id: "skus", label: "Check that the VM size supports zones in westeurope with az vm list-skus" },
+          { id: "vms", label: "Create vm-shop-web-01 in zone 1 and vm-shop-web-02 in zone 2 with the same image and setup" },
+          { id: "lb", label: "Create the Standard load balancer and a health probe, and add both VMs to it" },
+          { id: "record", label: "Record the design, the SLA and the extra cost in the change ticket" },
+        ],
+        answer: ["skus", "vms", "lb", "test", "record"],
+        explanation:
+          "Lesson 3: check the region and size support zones before the design is approved, create the zonal VMs, put them behind a load balancer with a health probe, then test by stopping one VM, because an untested design is only a hope. Write it up last.",
+      },
+      {
+        id: "slas",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each design to the VM SLA Microsoft publishes for it.",
+        columns: ["VM SLA"],
+        rows: [
+          { id: "single", label: "One VM using Premium SSD for all disks (today)", cells: [{ id: "single-sla", column: "VM SLA" }] },
+          { id: "set", label: "Two or more VMs in an availability set", cells: [{ id: "set-sla", column: "VM SLA" }] },
+          { id: "zones", label: "Two or more VMs across two or more zones", cells: [{ id: "zones-sla", column: "VM SLA" }] },
+        ],
+        options: [
+          { id: "999", label: "99.9%" },
+          { id: "9995", label: "99.95%" },
+          { id: "9999", label: "99.99%" },
+          { id: "100", label: "100%" },
+        ],
+        answer: { "single-sla": "999", "set-sla": "9995", "zones-sla": "9999" },
+        explanation:
+          "Lesson 5: the published VM SLA rises with the design: 99.9% for one premium-disk VM, 99.95% for an availability set and 99.99% for zones. No SLA is 100%, and the higher figures only apply if you build the design as the provider requires, so check the current SLA page before you quote them.",
+      },
+      {
+        id: "words",
+        kind: "single",
+        lesson: 5,
+        prompt: "How should the SLA be put to Olivia in the ticket?",
+        options: [
+          { id: "a", label: "The web tier will be covered by a 99.99% VM SLA, about 53 minutes of downtime a year, but the single database VM is still a weak link and a bad deployment is not covered." },
+          { id: "b", label: "The shop will be up 99.99% of the time, guaranteed." },
+          { id: "c", label: "The shop can never go down again." },
+          { id: "d", label: "The SLA gives us back the sales we lose in an outage." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: an SLA is the minimum the provider promises, not a forecast, and its remedy is a service credit on the bill, not lost sales. 99.99% over a year allows about 53 minutes. A chain is as weak as its weakest part, so name the database and say what the SLA does not cover, such as your own mistakes.",
+      },
+      {
+        id: "cost",
+        kind: "single",
+        lesson: 5,
+        prompt: "Using the price sheet, what is the extra monthly cost of the zone design for the web tier, and is it worth it?",
+        options: [
+          { id: "a", label: "88 a month (one extra VM at 70 plus the load balancer at 18), small next to 4000 for one hour of downtime during a sale" },
+          { id: "b", label: "70 a month, because the load balancer is free" },
+          { id: "c", label: "0 a month, because zones cost nothing" },
+          { id: "d", label: "176 a month, because both VMs and the load balancer are new" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: show the extra cost next to the better SLA. Zones themselves are free, and the existing VM stays, so the extra is the second VM (70) plus the load balancer (18), which is 88. One avoided hour of downtime pays for years of it. Quote it as extra, not as the new total, and check current prices before you commit.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "autoscaling-and-elasticity",
+    slug: "handle-the-sale-day-traffic",
+    ticket: {
+      id: "REQ-3023",
+      title: "Handle the Sale-Day Traffic",
+      priority: "High",
+      from: "Olivia Grant, Head of E-commerce",
+      request:
+        "Black Friday is coming and last year we crashed at 9am. But I do not want to pay for lots of servers all year. Please set up autoscaling so capacity follows demand, and tell me how you will test it before the day.",
+      requirements: [
+        "Use the evidence on this page: Olivia's note, the scale set details and the price sheet.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "The company is fictional. The prices are illustrative figures for this exercise, not real Azure prices.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Olivia's note",
+        kind: "email",
+        body:
+          "Subject: Sale day\n\nHi,\nLast year at 9am the shop crashed and stayed down for an hour. Traffic is normally quiet, but on sale day it climbs fast from 9am and stays high until about 6pm. I do not want to pay for sale-day servers all year, and I do not want a surprise bill if something goes wrong. Please tell me what you will set up and what you tested.\nThanks, Olivia",
+      },
+      {
+        id: "vmss",
+        title: "Scale set vmss-shop-web (rg-prod-shop, westeurope)",
+        kind: "table",
+        body:
+          "Item | Value\nInstances today | 2 (fixed, no autoscale setting)\nSize | Standard_D2s_v5\nInstances | Stateless: sessions and carts are in the database, uploads are in storage\nHealth probe | Passes about 4 minutes after an instance is created\nLast year's crash | Average CPU at 95% on both instances from 9:05am\nvCPU quota used | 4 of 40 in westeurope",
+      },
+      {
+        id: "prices",
+        title: "Illustrative monthly price sheet",
+        kind: "table",
+        body:
+          "Item | Cost\nOne Standard_D2s_v5 instance running all month | 70\nOne instance for one hour | 0.10\nAutoscale setting | 0\nCost of one hour of shop downtime during a sale (lost sales) | 4000",
+      },
+    ],
+    parts: [
+      {
+        id: "direction",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which way should capacity grow when the sale starts?",
+        options: [
+          { id: "a", label: "Scale out: add more instances of the same size behind the load balancer" },
+          { id: "b", label: "Scale up: resize both instances to a bigger size and restart them" },
+          { id: "c", label: "Buy one very large server and remove the scale set" },
+          { id: "d", label: "Do nothing; the cloud adds capacity by itself" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: scaling out suits automation and adds redundancy, and these instances are stateless, so any of them can serve any request. Scaling up needs a restart and has a ceiling, and one big server is still a single point of failure. Capacity is not added unless an autoscale setting is created.",
+      },
+      {
+        id: "metric",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which metric should the first rule watch, given last year's crash?",
+        options: [
+          { id: "a", label: "Average CPU percentage across the scale set, because CPU hit 95% when the shop crashed" },
+          { id: "b", label: "Disk free space, because disks fill up over time" },
+          { id: "c", label: "The number of resource groups in the subscription" },
+          { id: "d", label: "The monthly bill, checked each morning" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: choose the metric that matches the bottleneck. CPU moved with load last year, so a CPU rule will fire when it matters. A metric that does not move with load gives a rule that never fires. CPU is a host-level metric, so it needs no extra agent.",
+      },
+      {
+        id: "limits",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the right setting for each limit.",
+        columns: ["Setting"],
+        rows: [
+          { id: "min", label: "Minimum instances", cells: [{ id: "min-v", column: "Setting" }] },
+          { id: "max", label: "Maximum instances", cells: [{ id: "max-v", column: "Setting" }] },
+          { id: "out", label: "Scale-out rule (average over 10 minutes)", cells: [{ id: "out-v", column: "Setting" }] },
+          { id: "in", label: "Scale-in rule (average over 10 minutes)", cells: [{ id: "in-v", column: "Setting" }] },
+        ],
+        options: [
+          { id: "two", label: "2, to keep redundancy overnight" },
+          { id: "one", label: "1, to save the most money" },
+          { id: "ten", label: "10, to cap the bill and stay inside the quota" },
+          { id: "none", label: "No limit, so the sale can never be refused" },
+          { id: "o70", label: "CPU above 70%: add 2 instances" },
+          { id: "i30", label: "CPU below 30%: remove 1 instance" },
+          { id: "o70i", label: "CPU above 70%: remove 1 instance" },
+          { id: "i65", label: "CPU below 65%: remove 1 instance" },
+        ],
+        answer: { "min-v": "two", "max-v": "ten", "out-v": "o70", "in-v": "i30" },
+        explanation:
+          "Lesson 2: the minimum of two keeps redundancy from Module 22, and a maximum caps the bill if a bug or an attack drives load. Ten instances needs 20 vCPUs, well inside the quota of 40. Scale out in larger steps than you scale in, and leave a wide gap between the thresholds: 70 and 30 do not flap, while 70 and 65 would add an instance and then remove it again.",
+      },
+      {
+        id: "pair",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which of these would cause trouble in an autoscale setting? Choose all that apply.",
+        options: [
+          { id: "noin", label: "A scale-out rule with no matching scale-in rule" },
+          { id: "close", label: "Scale out above 70% and scale in below 65%" },
+          { id: "min1", label: "A minimum of one instance for a shop that must stay up" },
+          { id: "pair", label: "A scale-out rule and a scale-in rule with a wide gap between them" },
+          { id: "avg", label: "Averaging CPU over 10 minutes so a 30-second burst is ignored" },
+        ],
+        answer: ["noin", "close", "min1"],
+        explanation:
+          "Lesson 2: without a scale-in rule the group grows and never shrinks. Thresholds that are too close cause flapping, and a minimum of one removes redundancy. A rule pair with a wide gap and an averaging window are exactly how the lesson says to do it.",
+      },
+      {
+        id: "cooldown",
+        kind: "single",
+        lesson: 3,
+        prompt: "New instances pass the health probe about 4 minutes after they are created. What cool-down should the rules use?",
+        options: [
+          { id: "a", label: "Longer than the 4 minute boot time, and longer on scale in than on scale out, for example 10 minutes out and 15 minutes in" },
+          { id: "b", label: "No cool-down, so the group reacts as fast as possible" },
+          { id: "c", label: "1 minute on both rules, so it reacts quickly" },
+          { id: "d", label: "The same 1 minute on scale in, so the bill drops quickly after the sale" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a cool-down shorter than the boot time lets a second and third scale-out fire before the first instances are ready, so you overshoot. Scaling in more slowly keeps capacity through a short dip, so a longer scale-in cool-down is the safe choice.",
+      },
+      {
+        id: "schedule",
+        kind: "single",
+        lesson: 3,
+        prompt: "The sale starts at 9am and instances take 4 minutes to be ready. What else should you add, and why?",
+        options: [
+          { id: "a", label: "A scheduled profile that raises the minimum shortly before 9am and lowers it in the evening, with the metric rules kept as the safety net" },
+          { id: "b", label: "A schedule only, and delete the metric rules" },
+          { id: "c", label: "Raise the minimum to 10 for the whole year" },
+          { id: "d", label: "Nothing: metric rules react before load arrives" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: metrics react after load arrives and new instances need minutes to boot, so for a spike you can predict, a schedule prepares capacity first. Keep the metric rules for traffic that differs from the forecast. A year-round minimum of 10 is the cost Olivia wants to avoid. Check the time zone of the schedule so it does not start late.",
+      },
+      {
+        id: "test",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the test in a sensible order.",
+        items: [
+          { id: "load", label: "Generate CPU load on the instances and watch the metric, the count and the scale activity log" },
+          { id: "plan", label: "Write down the expected result: when it should scale out, how many instances, how fast" },
+          { id: "report", label: "Report the numbers: time to first scale-out, peak count, time back to the minimum, and test cost" },
+          { id: "base", label: "Record the starting state in a non-production copy: instance count and CPU" },
+          { id: "stop", label: "Stop the load and check the instances scale back in to the minimum at the intended speed" },
+        ],
+        answer: ["plan", "base", "load", "stop", "report"],
+        explanation:
+          "Lesson 5: know the expected result first, record a baseline so results can be compared, generate load that touches the rule's metric, then test scale in as well as scale out. Finish with numbers, not 'it works', and remove the test environment so it does not stay at maximum size and cost money.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "deploying-windows-virtual-machines",
+    slug: "deploy-a-windows-file-server-vm",
+    ticket: {
+      id: "REQ-3019",
+      title: "Deploy a Windows Server VM",
+      priority: "Normal",
+      from: "Sofia Patel, Cloud Finance Lead",
+      request:
+        "We need a Windows server in the cloud for the finance application, reachable only by the finance team. The first draft of the deployment is below. Please review it and tell me what to change before anyone builds it.",
+      requirements: [
+        "Use the evidence on this page: Sofia's note, the draft deployment settings and the current network rules.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "The company is fictional and every address is a private or documentation address.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sofia's note",
+        kind: "email",
+        body:
+          "Subject: Finance server\n\nHi,\nThe finance team works from the office and from home. They must be able to open the server with Remote Desktop, but I do not want it on the internet. Please tag it so my cost centre is charged, and make sure we are not paying for a Windows licence we already own. The office has Windows Server licences with Software Assurance.\nThanks, Sofia",
+      },
+      {
+        id: "draft",
+        title: "Draft deployment settings (portal defaults)",
+        kind: "table",
+        body:
+          "Setting | Draft value\nName | vm-fin-prod-weu-001\nImage | Windows Server 2012 R2 Datacenter\nAdmin username | administrator\nPublic IP address | Yes (created by default)\nInbound rule | RDP 3389 from Any\nData | Stored on the D: temporary drive\nTags | None\nDNS servers | Azure default\nLicence | Pay-as-you-go",
+      },
+      {
+        id: "nsg",
+        title: "Inbound rules on the draft's network security group",
+        kind: "log",
+        body:
+          "PRIORITY  NAME             PORT  SOURCE          ACTION\n1000      allow-rdp        3389  Any             Allow\n65000     AllowVnetInBound Any   VirtualNetwork  Allow\n65500     DenyAllInBound   Any   Any             Deny",
+      },
+      {
+        id: "network",
+        title: "Network facts",
+        kind: "note",
+        body:
+          "The finance VM will sit in the virtual network vnet-fin-prod-weu (10.20.0.0/16). The office reaches that network over a site-to-site VPN. The domain controller dc01 is at 10.20.0.4 and the domain is corp.contoso.com. Remote workers connect to the office VPN first.",
+      },
+    ],
+    parts: [
+      {
+        id: "fixes",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which settings in the draft must be changed before the server is built?",
+        options: [
+          { id: "image", label: "The image: Windows Server 2012 R2 is no longer supported" },
+          { id: "user", label: "The admin username: administrator is not allowed and is an obvious choice" },
+          { id: "tags", label: "The tags: there are none, so the cost cannot be traced" },
+          { id: "region", label: "The region name, because it contains weu" },
+          { id: "rdp", label: "The public IP and the open RDP rule" },
+        ],
+        answer: ["image", "user", "tags", "rdp"],
+        explanation:
+          "Lesson 1: use a current supported Windows Server image, avoid an obvious or disallowed administrator name, add tags at creation, and avoid the default public IP and open RDP port. The name follows the naming convention, so it is fine.",
+      },
+      {
+        id: "image",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which image should replace the old one?",
+        options: [
+          { id: "a", label: "MicrosoftWindowsServer WindowsServer 2022-datacenter-azure-edition" },
+          { id: "b", label: "Windows Server 2008 R2, because the finance app is old" },
+          { id: "c", label: "An unnamed image from an unknown marketplace publisher" },
+          { id: "d", label: "Ubuntu Server, because it costs less" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the requirement is a current Windows Server from the MicrosoftWindowsServer publisher, such as 2022 or 2025 Azure Edition. An unsupported version or an image from an unknown publisher adds risk.",
+      },
+      {
+        id: "rdp-risk",
+        kind: "single",
+        lesson: 2,
+        prompt: "What is wrong with the rule allow-rdp: 3389 from Any?",
+        options: [
+          { id: "a", label: "It exposes RDP to the whole internet, where password guessing starts within hours" },
+          { id: "b", label: "Nothing, because the Windows password protects the server" },
+          { id: "c", label: "It blocks the finance team from connecting" },
+          { id: "d", label: "It stops Azure from patching the server" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: an RDP port open to Any is one of the most attacked things on the internet. The password is the only barrier, and it will be guessed at constantly.",
+      },
+      {
+        id: "access",
+        kind: "single",
+        lesson: 2,
+        prompt: "Staff reach the office VPN, which reaches the virtual network. What is the best access design for the finance team?",
+        options: [
+          { id: "a", label: "No public IP; remove the open rule and have staff connect to the private IP over the VPN, or use Bastion" },
+          { id: "b", label: "Keep the public IP but change RDP to port 3390" },
+          { id: "c", label: "Keep RDP open to Any but add a long local administrator password" },
+          { id: "d", label: "Give every finance user the shared local administrator password" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a private IP reached over a VPN gives office-style access with no inbound port from the internet, and Bastion is the managed alternative on port 443. Changing the port hides nothing, and a shared password means nobody is accountable.",
+      },
+      {
+        id: "storage",
+        kind: "single",
+        lesson: 3,
+        prompt: "The draft puts the finance data on the D: temporary drive. What should happen instead?",
+        options: [
+          { id: "a", label: "Attach a managed data disk, initialise and format it, and store the data there" },
+          { id: "b", label: "Keep it on D:, because it is the fastest drive" },
+          { id: "c", label: "Keep it on the C: OS disk, next to Windows" },
+          { id: "d", label: "Store it on a public IP address" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: the temporary disk is lost when the VM is moved or deallocated, and application data should not share the OS disk. A new data disk arrives raw, so it must be initialised, partitioned and formatted inside Windows.",
+      },
+      {
+        id: "domain-order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps of joining the server to the corp.contoso.com domain in a sensible order.",
+        items: [
+          { id: "gpo", label: "Check the computer account is in the right OU and Group Policy applied" },
+          { id: "test", label: "Test that the VM can resolve the domain and reach the domain controller" },
+          { id: "join", label: "Join the domain with a delegated account and restart" },
+          { id: "restart", label: "Restart the VM so it picks up the new DNS settings" },
+          { id: "dns", label: "Point the virtual network's DNS servers at the domain controller, 10.20.0.4" },
+        ],
+        answer: ["dns", "restart", "test", "join", "gpo"],
+        explanation:
+          "Lesson 4: DNS is the usual cause of failure, so point the network at the domain controller and restart the VM first, test name resolution, then join with a delegated account into the right OU, and finally confirm the computer account and Group Policy.",
+      },
+      {
+        id: "licence",
+        kind: "table",
+        lesson: 5,
+        prompt: "Sofia asked not to pay twice for Windows. For each statement about licensing, say whether it is true.",
+        columns: ["True or false"],
+        rows: [
+          { id: "ahb", label: "The Azure Hybrid Benefit can use eligible licences with Software Assurance, once the licence type is set on the VM", cells: [{ id: "ahb-tf", column: "True or false" }] },
+          { id: "auto", label: "The benefit applies by itself to any on-premises licence, with no setting needed", cells: [{ id: "auto-tf", column: "True or false" }] },
+          { id: "cal", label: "Client access licences for the users may still be needed, because the VM price does not include them", cells: [{ id: "cal-tf", column: "True or false" }] },
+        ],
+        options: [
+          { id: "true", label: "True" },
+          { id: "false", label: "False" },
+          { id: "aws", label: "True only on AWS" },
+        ],
+        answer: { "ahb-tf": "true", "auto-tf": "false", "cal-tf": "true" },
+        explanation:
+          "Lesson 5: Hybrid Benefit is a licensing right you must own and then set as the VM's licence type; it does not apply by itself. CALs and RDS CALs are not included in the Azure price. Keep a record of who confirmed the licences.",
+      },
+    ],
+  },
 ];

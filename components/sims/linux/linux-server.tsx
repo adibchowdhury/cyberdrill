@@ -87,6 +87,8 @@ export function LinuxServer({ path, module, project: projectSlug, title, eyebrow
       event.preventDefault();
       setLines((previous) => [...previous, { prompt: prompt(state), command: `${input}^C`, output: "" }]);
       setInput("");
+      // Ctrl+C leaves fdisk or parted; anything not written is dropped.
+      if (state.session) setState({ ...state, session: undefined });
     }
   }
 
