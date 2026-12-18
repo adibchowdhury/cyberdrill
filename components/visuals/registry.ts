@@ -55,6 +55,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "tcp-handshake": load(() => import("./tcp-handshake").then((mod) => mod.TcpHandshake)),
   "tcp-vs-udp": load(() => import("./tcp-vs-udp").then((mod) => mod.TcpVsUdp)),
   "sockets-connections": load(() => import("./sockets-connections").then((mod) => mod.SocketsConnections)),
+  "tcp-retransmit-timeline": load(() => import("./tcp-retransmit-timeline").then((mod) => mod.TcpRetransmitTimeline)),
   "sdwan-failover": load(() => import("./sdwan-failover").then((mod) => mod.SdwanFailover)),
   "cloud-route-table": load(() => import("./cloud-route-table").then((mod) => mod.CloudRouteTable)),
   "vlan-tagging": load(() => import("./vlan-tagging").then((mod) => mod.VlanTagging)),

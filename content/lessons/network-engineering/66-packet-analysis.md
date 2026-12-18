@@ -113,6 +113,8 @@ A user says a web page takes eight seconds. In the capture, filter `tcp.stream e
 
 Wireshark marks packets it considers unusual in its Expert Information. These flags are often the quickest route to a fault.
 
+{{visual:tcp-retransmit-timeline}}
+
 ### Key ideas
 - **Retransmission.** The sender sends the same data again because no acknowledgement arrived in time. A few are normal. Many point to packet loss, congestion or a faulty link.
 - **Duplicate ACK and fast retransmit.** If a receiver gets data out of order, it repeats its last acknowledgement. After three duplicates the sender resends without waiting for a timer.
