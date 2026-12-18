@@ -1880,7 +1880,7 @@
             "slug": "remove-the-single-point-of-failure",
             "title": "Remove the Single Point of Failure",
             "scenario": "A web app runs on one VM. Redesign it to survive a host or data centre failure.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
