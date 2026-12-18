@@ -265,7 +265,8 @@ function Machine({ definition, title, eyebrow, backHref }: { definition: SimProj
             CyberDrill
           </span>
           <h1 className="text-sm font-semibold">{title}</h1>
-          <p className="hidden text-sm text-[#a1a1aa] min-[1100px]:block">{eyebrow}</p>
+          <p className="hidden text-sm text-[#a1a1aa] min-[1500px]:block">{eyebrow}</p>
+          <p className="hidden text-xs text-[#b4bac6] min-[760px]:block">CyberDrill simulation · not affiliated with Microsoft</p>
           <span
             className="ml-auto rounded-full border border-[#2e2e33] bg-[#27272a] px-2.5 py-1 text-xs text-[#d4d4d8]"
             role="status"

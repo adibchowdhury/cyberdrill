@@ -19,7 +19,7 @@ import {
   type MeshBasicMaterial,
   type Texture,
 } from "three";
-import { AGENTS, agentInfo, type AgentId } from "@/lib/hq/agents";
+import { AGENTS, REVIEWERS, agentInfo, type AgentId } from "@/lib/hq/agents";
 import { DESK_FLIGHT_MS, parkingX } from "@/lib/hq/life";
 import { LIVE, StaticBatch } from "@/components/hq/static-batch";
 import {
@@ -157,6 +157,7 @@ const STATE_COLOR: Record<AgentState, string> = {
   failed: "#ef4444",
   missed: "#f59e0b",
   waiting: "#71717a",
+  paused: "#71717a",
   retired: "#52525b",
 };
 
@@ -167,7 +168,7 @@ function prColor(pr: AgentPr) {
 }
 
 /** Agents with their own figure model in public/models/agents; the rest wear the base figure in their colour. */
-const OWN_MODEL = new Set<AgentId>(["lesson-writer", "technical-reviewer", "security", "qa-reviewer", "manager"]);
+const OWN_MODEL = new Set<AgentId>(["lesson-writer", "security", "manager"]);
 
 function figureUrl(id: AgentId) {
   return OWN_MODEL.has(id) ? `/models/agents/${id.replace(/-/g, "_")}.glb` : "/models/agents/base_figure.glb";
@@ -2321,16 +2322,6 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
             <ServerRack position={[IN_E - 0.4, 0, mid + 0.35]} rotation={-Math.PI / 2} />
             <StandScreen position={[20.6, 0, z0 + 0.5]} text="SIM LAB" color="#67e8f9" />
           </>
-        ) : spec.id === "qa-reviewer" ? (
-          <>
-            <StandScreen position={[20.6, 0, z0 + 0.5]} text="CHECKS ✓" color="#86efac" />
-            <Cabinet position={[IN_E - 0.35, 0, mid]} rotation={-Math.PI / 2} />
-          </>
-        ) : spec.id === "web-engineer" ? (
-          <>
-            <StandScreen position={[20.6, 0, z0 + 0.5]} text="WEB" color="#f0abfc" />
-            <Cabinet position={[IN_E - 0.35, 0, mid]} rotation={-Math.PI / 2} />
-          </>
         ) : spec.id === "lesson-writer" ? (
           <>
             <Bookshelf position={[IN_E - 0.25, 0, mid]} rotation={-Math.PI / 2} width={1.6} />
@@ -2352,7 +2343,7 @@ function OfficeFurniture({ spec, color, working, trophies }: { spec: OfficeSpec;
           {common}
           {role}
           <Plant position={[COL_E + 0.45, 0, z0 + 0.45]} kind="tall" />
-          <Plant position={[IN_E - 0.45, 0, z1 - 0.45]} kind={spec.id === "web-engineer" ? "snake" : "bush"} />
+          <Plant position={[IN_E - 0.45, 0, z1 - 0.45]} kind="bush" />
         </group>
       );
     }
@@ -3263,7 +3254,7 @@ function PanControls() {
 
 /* ---------- scene ---------- */
 
-const REVIEW_SLOT: Partial<Record<AgentId, number>> = { "technical-reviewer": 0, security: 1, "qa-reviewer": 2 };
+const REVIEW_SLOT: Partial<Record<AgentId, number>> = { security: 1 };
 
 /**
  * The trips real work causes, per agent. Each has a key, so it happens once: the lesson writer
@@ -3316,7 +3307,7 @@ function buildErrands({
   // is in and free), then the folders in the review room, then the review station for the rest of
   // the shift.
   if (prs.length) {
-    for (const reviewer of ["technical-reviewer", "security", "qa-reviewer"] as AgentId[]) {
+    for (const reviewer of REVIEWERS) {
       if (!working(reviewer)) continue;
       const key = `review-${shift(reviewer)}`;
       const steps: ErrandStep[] = [];

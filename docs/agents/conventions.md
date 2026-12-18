@@ -2,6 +2,12 @@
 
 Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the agents work without talking to each other, and let the manager check their work.
 
+## Content sprint (until Sunday 20 December 2026, 11:59 PM Central)
+
+Until the sprint ends, every agent except the manager works only on `docs/agents/content-sprint.md`: writing the lessons and building the diagrams listed there, in the agent's own section first. It replaces each agent's normal work, backlog and requests (except an urgent request about a live outage or a security hole). Every sprint agent may change `content/lessons/**` and `components/visuals/**` (with the registry) for its sprint items; nobody edits the curriculum JSON during the sprint. Every agent follows the lesson writer's playbook for this work and does up to three items a run. The manager keeps checking runs, merging (sprint pull requests need only green CI and no conflicts) and reporting sprint progress. After the sprint ends, everyone returns to their normal duties.
+
+Sprint schedule (US Central), in staggered groups so only three or four agents run at once, every hour: :00 to :06 lesson writer, secretary, network simulator; :13 to :20 Linux simulator, cyber writer, Windows simulator; :25 to :37 cloud writer, cloud simulator, accounts and UX, legal counsel; :42 to :55 cyber simulator, security, site health; :58 manager.
+
 ## Who is on the team
 
 | Agent | Department | Definition | Does |
@@ -9,29 +15,25 @@ Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the a
 | Manager | Executive Management | `.claude/agents/manager.md` | Checks that the others ran and followed the process. Writes the daily report. |
 | Secretary (Hannah) | Executive Management | `.claude/agents/secretary.md` | Supports the owner: keeps their to-do list down to manual setup and ideas to approve, routes everything else to the agent who can do it, and checks and merges the risky pull requests. |
 | Lesson writer (Windows Administration curriculum developer) | Curriculum Development | `.claude/agents/lesson-writer.md` | Writes the Windows Administration lessons and their animated diagrams, and edits them on Sundays; up to three tasks a run. Its file is the playbook all curriculum developers follow. |
-| Network writer (Network Engineering curriculum developer) | Curriculum Development | `.claude/agents/network-writer.md` | The same, for Network Engineering. |
-| Linux writer (Linux Administration curriculum developer) | Curriculum Development | `.claude/agents/linux-writer.md` | Designs the Linux Administration curriculum, then writes its lessons and diagrams. |
 | Cyber writer (Cybersecurity curriculum developer) | Curriculum Development | `.claude/agents/cyber-writer.md` | Designs the Cybersecurity curriculum, then writes its lessons and diagrams. |
 | Cloud writer (Cloud Administration curriculum developer) | Curriculum Development | `.claude/agents/cloud-writer.md` | Designs the Cloud Administration curriculum, then writes its lessons and diagrams. |
-| Technical reviewer | Quality Assurance | `.claude/agents/technical-reviewer.md` | Fact-checks lesson pull requests. |
-| QA reviewer | Quality Assurance | `.claude/agents/qa-reviewer.md` | Checks CI, code and accessibility in every agent pull request. |
-| Security (application security) | IT & Security | `.claude/agents/security.md` | Owns the security of the site's own code: reviews every pull request for security problems, and audits and fixes the application (sign-in, sessions, access checks, Supabase use, injection, security headers). |
+| Security (application security) | IT & Security | `.claude/agents/security.md` | Owns the security of the site's own code: checks merged pull requests for security problems afterwards, reviews Supabase migrations before they are applied, and audits and fixes the application (sign-in, sessions, access checks, Supabase use, injection, security headers). |
 | Sim engineer (Kenji) | Engineering | `.claude/agents/sim-engineer.md` | Builds the Windows Server simulator and the Windows Administration projects, with tests. |
 | Network sim engineer (Ravi) | Engineering | `.claude/agents/network-sim.md` | Builds the Network Engineering simulator and one working project per module from its lessons, with tests. All four path simulator engineers follow `docs/agents/path-simulators.md`. |
 | Linux sim engineer (Ines) | Engineering | `.claude/agents/linux-sim.md` | The same, for Linux Administration. |
 | Cybersecurity sim engineer (Sofia) | Engineering | `.claude/agents/cyber-sim.md` | The same, for Cybersecurity, with tools fitted to each module. |
 | Cloud sim engineer (Malik) | Engineering | `.claude/agents/cloud-sim.md` | The same, for Cloud Administration: an Azure-style portal and cloud shell. |
 | Site health (site security and health) | IT & Security | `.claude/agents/site-health.md` | Owns the security and health of the site as a whole: builds, deploys, uptime, the live site's certificate and headers (read-only), broken links and routes, dependencies and the supply chain, and the repository's security alerts. |
-| Web engineer | Engineering | `.claude/agents/web-engineer.md` | Builds website features with their browser tests, and fixes accessibility problems and slow pages. |
 | Accounts and UX (Jordan) | Customer Success | `.claude/agents/accounts-ux.md` | Owns sign-up, sign-in, the dashboard, saved progress and account settings, the Supabase database behind them (the only agent with the Supabase connector), and the learner's experience across the site. |
 | Legal counsel (Nadia) | Legal | `.claude/agents/legal-counsel.md` | Keeps the Terms, Privacy policy, pricing and sign-up wording, data handling and marketing lawful; reviews pull requests that touch them. Not a licensed attorney. |
-| CPA (Felix) | Finance | `.claude/agents/cpa.md` | Owns the money side: the Stripe setup, subscription health, costs, tax deadlines and records. Never writes figures anywhere public. Not a licensed CPA. |
 
-The end-to-end tester (Ava) retired on 2026-12-15. The web engineer writes browser tests with each feature and takes the rest of the Testing backlog.
+The end-to-end tester (Ava) retired on 2026-12-15.
+
+Who takes work no agent owns: lesson fixes for Network Engineering and Linux Administration go to the lesson writer (Maya). Website fixes, accessibility, slow pages and end-to-end tests go to accounts and UX (Jordan); new website features go to the owner's own sessions. Money matters (Stripe, prices, costs, taxes) go to the owner by mail.
 
 Departments: Executive Management (the owner, the manager and the secretary), Research & Development, Curriculum Development, Engineering, Quality Assurance, IT & Security, Legal, Marketing, Customer Success and Finance. Research & Development and Marketing have no agent yet. Stay within your own department's work.
 
-Schedule (US Central time): the team works around the clock in short runs. Builders (the five curriculum developers, the five sim engineers, web engineer) start a run every hour, in the first half of the hour, a few minutes apart (:00 to :30; the path sim engineers at :08, :13, :18 and :23). Accounts and UX (:35) builds every hour like them, with the CPA (:33) and legal counsel (:37) just before the reviewers. Reviewers (technical reviewer at :40, security at :45, QA reviewer at :50) and site health (:55) run every hour after them, so each new pull request is reviewed within the hour it was opened. The secretary runs every hour at :03, after the manager's report. The manager runs every hour at :58, and also straight away whenever a reviewer pushes a review file to `agent-reports/reviews/`, so a pull request is merged minutes after its last review passes. Each run merges what passed (see "Merging") and keeps one report per day up to date. The sim engineers and the curriculum developers also start their next run as soon as their last one finishes (writing their run log starts it), so they work back to back; their hourly run is the backup. Write your run log once, at the end of a run. The reviewers run hourly. If a review lands while the manager is already working, the "One run at a time" check ends the new run, and the next one picks the pull request up.
+Schedule (US Central time): the team works around the clock in short runs. Builders (the three curriculum developers, the five sim engineers) start a run every hour, in the first half of the hour, a few minutes apart (:00 to :30; the path sim engineers at :08, :13, :18 and :23). Accounts and UX (:35) builds every hour like them, with legal counsel (:37). Rosa (`security`, :45) checks merged pull requests and audits the code every hour. Site health (:55) runs every hour after the builders. The secretary runs every hour at :03, after the manager's report. The manager runs every hour at :58, and also straight away whenever a review file is pushed to `agent-reports/reviews/`. Each run merges what passed (see "Merging") and keeps one report per day up to date. Every agent runs once an hour: nothing starts a run early, and a run never starts another. Write your run log once, at the end of a run. If a review lands while the manager is already working, the "One run at a time" check ends the new run, and the next one picks the pull request up.
 
 ## Work comes from requests, then the backlog
 
@@ -43,11 +45,15 @@ Runs come every hour, so a long run can still be going when the next one starts.
 
 ### Do not outrun the owner
 
-The manager merges pull requests that pass every check (see "Merging"); the owner merges the rest. A builder with **ten or more open pull requests** of its own does not start new work: it fixes feedback and rebases those pull requests, then logs `waiting on merges` (outcome `nothing to do`) and stops. This keeps unmerged work from piling up and conflicting.
+The manager merges pull requests that pass every check (see "Merging"); the owner merges the rest. A builder with **ten or more open pull requests** of its own does not start new work: it fixes feedback and rebases those pull requests, then stops. If it fixed or rebased nothing, the run did no work: it notes `waiting on merges` in its status file and writes no run log (see "Run log"). This keeps unmerged work from piling up and conflicting.
+
+### Routine states are not news
+
+Being at the open pull request cap, having nothing to do, waiting on merges, and finding another run of yours still working are normal, expected states. Never mail the owner, add a to-do, file an urgent request or raise an alarm about them, and never describe them as a problem. When a run ends in one of them, its final summary is one plain line, for example `No new work: at the open pull request cap.` Only failures, security or legal exposure, and things only the owner can do reach the owner.
 
 ### How much to do in a run
 
-- **Builders** (the five curriculum developers, the five sim engineers, web engineer, accounts and UX) do up to **three tasks** a run, within the limit above. Fixing `CHANGES NEEDED` feedback on one of your pull requests counts as a task. After each task, go back to picking: requests first, then the backlog. Each task gets its own branch from `main` and its own pull request; never stack one task's branch on another's. Stop early when there is no work left, or if lint, tests or build fail in a way you cannot fix.
+- **Builders** (the three curriculum developers, the five sim engineers, accounts and UX) do up to **three tasks** a run, within the limit above. Fixing `CHANGES NEEDED` feedback on one of your pull requests counts as a task. After each task, go back to picking: requests first, then the backlog. Each task gets its own branch from `main` and its own pull request; never stack one task's branch on another's. Stop early when there is no work left, or if lint, tests or build fail in a way you cannot fix.
 - **Reviewers** review every pull request that needs their review, each run. Legal counsel does its legal reviews every run, plus one task.
 - **Everyone else** does one task a run.
 - When you tick a backlog item in several pull requests, a later one can conflict with `main` once an earlier one is merged. At the start of your next run, rebase any of your open pull requests that conflict with `main`, and push (this counts as fixing feedback).
@@ -64,15 +70,13 @@ Who takes requests, and for what:
 
 | `to:` | For |
 |---|---|
-| `lesson-writer`, `network-writer`, `linux-writer`, `cyber-writer`, `cloud-writer` | Missing or broken lesson diagrams (`{{visual:<id>}}`, `components/visuals/`); mistakes, unclear text or broken links in published lessons. Address the request to the developer of that lesson's path: Windows Administration `lesson-writer`, Network Engineering `network-writer`, Linux Administration `linux-writer`, Cybersecurity `cyber-writer`, Cloud Administration `cloud-writer` |
+| `lesson-writer`, `cyber-writer`, `cloud-writer` | Missing or broken lesson diagrams (`{{visual:<id>}}`, `components/visuals/`); mistakes, unclear text or broken links in published lessons. Address the request to the developer of that lesson's path: Windows Administration, Network Engineering and Linux Administration `lesson-writer`, Cybersecurity `cyber-writer`, Cloud Administration `cloud-writer` |
 | `sim-engineer` | Windows Server simulator bugs and missing simulator behavior |
 | `network-sim`, `linux-sim`, `cyber-sim`, `cloud-sim` | Bugs and missing behavior in that path's simulator and projects (Network Engineering, Linux Administration, Cybersecurity, Cloud Administration); a lesson whose project brief asks for something the simulator cannot do honestly |
-| `web-engineer` | Website pages and features: missing pages, error pages, broken UI, accessibility problems, slow pages, metadata and sitemap, and missing or broken end-to-end tests |
 | `security` | Security problems in the site's code that are not urgent (urgent ones go to the owner too): sign-in, sessions, access checks, Supabase use, injection, security headers |
 | `site-health` | Broken links, routes and redirects; failing builds or deploys; dependencies, vulnerable packages and build warnings; problems seen on the live site |
-| `accounts-ux` | Sign-up, sign-in, password reset, the dashboard, saved progress, account settings, Supabase tables, row level security and advisor warnings, and confusing or unpleasant learner journeys |
+| `accounts-ux` | Sign-up, sign-in, password reset, the dashboard, saved progress, account settings, Supabase tables, row level security and advisor warnings, confusing or unpleasant learner journeys, and website fixes: error pages, broken UI, accessibility problems, slow pages, metadata and sitemap, and missing or broken end-to-end tests |
 | `legal-counsel` | Wording that may be unlawful or misleading, a Privacy policy that does not match what the code collects, missing legal pages, licences and trademarks |
-| `cpa` | Prices that disagree between the site and Stripe, Stripe products, prices and customer portal, costs and plan limits |
 
 A request is a file `agent-reports/requests/YYYY-MM-DD-<to>-<short-slug>.md` (UTC date of filing) on the `agent-reports` branch. Its first lines are exactly:
 
@@ -130,7 +134,9 @@ due: <YYYY-MM-DD or none>
 
 ## Reviews needed before merging
 
-Every agent pull request needs a PASS from security and the QA reviewer. Pull requests from the curriculum developers (`lesson-writer`, `network-writer`, `linux-writer`, `cyber-writer`, `cloud-writer`) also need a PASS from the technical reviewer. Pull requests that change `app/terms/`, `app/privacy/`, `app/pricing/`, `lib/pricing.ts`, sign-up or account pages, or `supabase/migrations/` also need a PASS from legal counsel, unless legal counsel wrote them.
+**Security reviews are not required (owner's decision, 2026-12-18).** The manager merges an agent pull request once CI is green (lint, build, the diagram and simulator tests and the browser tests), legal counsel has given a PASS where needed, and every other condition in "Merging" holds. Rosa (`security`) checks merged pull requests afterwards and fixes, or files requests for, what she finds. She still reviews pull requests that add a Supabase migration before Jordan applies it. A `CHANGES NEEDED` from any reviewer on a pull request's current head still blocks it until the author pushes a fix.
+
+Pull requests that change `app/terms/`, `app/privacy/`, `app/pricing/`, `lib/pricing.ts`, sign-up or account pages, or `supabase/migrations/` also need a PASS from legal counsel, unless legal counsel wrote them.
 
 ## Branches and pull requests
 
@@ -188,8 +194,7 @@ The author agent fixes `CHANGES NEEDED` findings on its next run, before startin
 
 Required verdicts before merging:
 
-- Lesson pull requests: technical-reviewer, qa-reviewer, security.
-- Every other pull request: qa-reviewer, security.
+- No security verdict (see "Reviews needed before merging"), except `security` for a pull request that adds a Supabase migration.
 - Also legal-counsel, for the files listed in "Reviews needed before merging".
 
 ## Merging
@@ -197,7 +202,7 @@ Required verdicts before merging:
 The manager merges, so finished work does not wait for the owner. Each run it goes through the open agent pull requests, oldest first, and merges one only when **all** of these hold:
 
 - The title starts with an agent name in brackets, the branch is `agent/<that agent>/...` and the base is `main`.
-- Every required verdict (above) is `PASS` and names the pull request's current head commit, or names an earlier commit of which the head is a **clean rebase** (see "Conflicts and rebases" below).
+- No reviewer's `CHANGES NEEDED` names the head commit, and every required verdict (above) is `PASS` and names the pull request's current head commit, or names an earlier commit of which the head is a **clean rebase** (see "Conflicts and rebases" below).
 - CI ("Lint, test and build") passes on that head commit, and GitHub reports the pull request mergeable with no conflicts. Agent branches get no Vercel preview (`vercel.json` turns them off to stay inside Vercel's daily deployment limit), so ignore a missing or failing Vercel status on a pull request; CI's build is the check that counts. A failing Vercel status on `main` is not a reason to stop merging, but put it in the report.
 - Every changed file is one its author may change (see "Which files each agent may change").
 - It changes none of the **agent rules** (`.github/`, `.claude/`, `scripts/agents/`, `AGENTS.md`, `docs/agents/conventions.md`), which no agent merges: they change only in the owner's sessions with Claude.
@@ -232,13 +237,13 @@ The owner watches the agents live in Agent HQ, which reads `agent-reports/status
    The `task:` line is what the owner reads first, so name the actual work, not the kind of run. Write "Writing Module 14: DNS records and zones" or "Reviewing PR #42 (Module 14 lesson)" or "Fixing missing alt text on /path", never "scheduled run" or "simulator run". If you have not picked the work yet, write "Choosing today's work from the backlog" and change `task:` as soon as you have picked it.
 
 2. **At each real step** (picked a task, finished a draft, opened or updated a pull request, wrote a review), add one `- <timestamp> <what happened>` line, set `updated:`, update `task:` if the work changed, and push. Keep lines short and plain; at most 15 steps.
-3. **When you finish**, change the heading to `# [<agent>] finished` (or `# [<agent>] failed`), add `finished: <timestamp>`, and push it together with your run log.
+3. **When you finish**, change the heading to `# [<agent>] finished` (or `# [<agent>] failed`), add `finished: <timestamp>`, and push it together with your run log (if the run wrote one: see "Run log").
 
 Never put secrets, tokens or personal data in the status file.
 
 ## Run log
 
-At the end of every run, write `agent-reports/runs/YYYY-MM-DD-<agent>.md` (use the UTC date; if it exists from an earlier run that day, add a new section below it):
+At the end of every run that did work or failed, write `agent-reports/runs/YYYY-MM-DD-<agent>.md` (use the UTC date; if it exists from an earlier run that day, add a new section below it):
 
 ```
 # [<agent>] <date> <outcome: did work | nothing to do | failed>
@@ -248,16 +253,18 @@ finished: <UTC timestamp>
 - anything that went wrong
 ```
 
-Do this even when there was nothing to do. A missing entry tells the manager the run did not happen.
+**A run that did no work writes no run log** (nothing to do, or `waiting on merges` with nothing fixed or rebased): every push under `agent-reports/runs/` can start other runs, and empty entries only add noise. Record it in your status file instead: heading `# [<agent>] finished`, a `finished:` time, and a last step such as `- <timestamp> Nothing to do: waiting on merges (10 open pull requests)`. The manager counts that status file as the run. A run ended by "One run at a time" writes nothing at all.
+
+A run that did work or failed and left no entry tells the manager the run did not happen.
 
 ## Allowed files
 
 | Agent | May change |
 |---|---|
-| Curriculum developers | Their own path only: `content/lessons/<path>/**`, its curriculum JSON (new modules appended; for a new path, the curriculum design), diagrams in `components/visuals/**`, their path's status in `lib/path/paths.ts` when its first phase is complete (new paths), and ticking their items in `docs/agents/backlog.md` |
+| Curriculum developers | Their own path only (the lesson writer also Network Engineering and Linux Administration): `content/lessons/<path>/**`, its curriculum JSON (new modules appended; for a new path, the curriculum design), diagrams in `components/visuals/**`, their path's status in `lib/path/paths.ts` when its first phase is complete (new paths), and ticking their items in `docs/agents/backlog.md` |
 | Security | The files a specific application security fix needs |
 | Site health | `package.json` and `package-lock.json` for dependency updates, files needed to keep the build passing after one, and small fixes for broken links, routes and the sitemap |
-| Accounts and UX, legal counsel, CPA | What their definition's "May change" line says |
+| Accounts and UX, legal counsel | What their definition's "May change" line says |
 | Others, including the secretary | What their definition's "May change" line says |
 | Reviewers and manager | Nothing on `main` or work branches. Only their own records on `agent-reports`. The manager merges as "Merging" describes. |
 

@@ -642,6 +642,250 @@ export const scenarioProjects: ScenarioProject[] = [
           "Lesson 5: first control who can enter (badge access and a log, then a locked rack and escort rule), then protect the equipment's power, cooling and leak risks and remove combustible storage. Then test the controls and record the results, and keep reviewing the logs and checklist on a schedule, because a control nobody checks drifts.",
       },
     ],
+  },  {
+    path: "cybersecurity",
+    module: "ids-and-ips-for-defenders",
+    slug: "place-and-tune-an-ids",
+    ticket: {
+      id: "REQ-4020",
+      title: "Place and Tune an IDS",
+      priority: "Normal",
+      from: "Ben Alvarez, Security Team Lead",
+      request:
+        "Management wants an intrusion detection system. Plan where sensors go and how we keep the alerts useful.",
+      requirements: [
+        "Use the evidence on this page: Ben's note, the network zones, the rule he found and the alert summary from a one-day trial.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Ben's note",
+        kind: "email",
+        body:
+          "Subject: IDS plan for Northwind\n\nHi,\nThe board wants an intrusion detection system on the main network. We have a perimeter firewall and nothing looking inside what it allows. I borrowed a Suricata box for a day and mirrored the staff VLAN to it; the results are below.\n\nI do not want to block anything we do not understand, and the web shop on the DMZ must not go down. I also found a rule a contractor wrote and I am not sure it is any good.\n\nCan you plan the sensors and the tuning?\nBen",
+      },
+      {
+        id: "zones",
+        title: "Network zones",
+        kind: "table",
+        body:
+          "Zone | Subnet | Notes\nInternet edge | n/a | One firewall; one 1 Gbps link to the internet provider\nDMZ | 10.20.10.0/24 | Public web shop (nginx and PHP); no other web software\nStaff VLAN | 10.20.20.0/24 | 60 workstations, a printer and phones\nServer VLAN | 10.20.30.0/24 | File server, SSH-managed jump host 10.20.30.10, database server 10.20.30.20\nSecurity VLAN | 10.20.40.0/24 | Vulnerability scanner 10.20.40.50 (weekly scans), management network for the sensors\nAll internal VLANs meet at one core switch behind the firewall.",
+      },
+      {
+        id: "rule",
+        title: "The contractor's rule",
+        kind: "log",
+        body:
+          "alert tcp any any -> any any (msg:\"LOCAL password seen\"; content:\"password\"; sid:1000009; rev:1;)\n\nSuricata variable $HOME_NET is set to 10.20.0.0/16 in suricata.yaml.",
+      },
+      {
+        id: "alerts",
+        title: "Alert summary from the one-day trial (sample output)",
+        kind: "log",
+        body:
+          "$ jq -r 'select(.event_type==\"alert\") | .alert.signature' eve.json | sort | uniq -c | sort -rn | head -10\n   3980 SCAN Port scan from 10.20.40.50 (vulnerability scanner)\n   1420 WEB-APP Apache Tomcat manager login attempt to 10.20.10.5\n    610 SSH Repeated failed logins to 10.20.30.10 from one external address\n      3 SERVER Database 10.20.30.20 port 5432 reached from a host that is not an app server\n\n$ grep -E \"capture.kernel_(packets|drops)\" stats.log | tail -2\ncapture.kernel_packets   | Total | 88412907\ncapture.kernel_drops     | Total | 21640318",
+      },
+    ],
+    parts: [
+      {
+        id: "start-mode",
+        kind: "single",
+        lesson: 1,
+        prompt: "Ben does not want to block anything he does not understand. How should the new system start?",
+        options: [
+          { id: "a", label: "As an IDS on a copy of the traffic, watching alerts for weeks, then switching only well-understood, high-confidence rules to blocking." },
+          { id: "b", label: "As an inline IPS on the internet link with every rule set to drop, to stop attacks from day one." },
+          { id: "c", label: "As an IPS in the staff VLAN only, because staff cannot be blocked by mistake." },
+          { id: "d", label: "As an IDS forever, because blocking is never a good idea." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: many teams start in detection mode, watch the alerts for weeks and only move well-understood, high-confidence rules to blocking. Turning on blocking for every rule on day one is a common way to block a business application, and an inline device in a critical path needs a failure plan.",
+      },
+      {
+        id: "truths",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which statements about the new sensors are true? Choose all that apply.",
+        options: [
+          { id: "inline", label: "An inline IPS that fails or is overloaded can block legitimate traffic, so fail open or fail closed must be chosen deliberately." },
+          { id: "copy", label: "An IDS watches a copy of the traffic, so it cannot stop an attack or break traffic if it fails." },
+          { id: "quiet", label: "A quiet sensor may simply be seeing nothing useful, so \"no alerts\" does not mean \"no attacks\"." },
+          { id: "tls", label: "A network sensor can read the content of any HTTPS request without extra work." },
+          { id: "replace", label: "Once the IDS is running, the firewall rules are no longer needed." },
+        ],
+        answer: ["inline", "copy", "quiet"],
+        explanation:
+          "Lesson 1: an IDS works on a copy and cannot block; an IPS sits inline and so carries failure risk; silence can mean the sensor sees nothing. Encrypted traffic hides content from a network sensor unless it is decrypted at a proxy or gateway, and the IDS complements the firewall rather than replacing it.",
+      },
+      {
+        id: "methods",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the detection approach that best fits each example Ben listed.",
+        columns: ["Example", "Approach"],
+        rows: [
+          { id: "exploit", label: "A known exploit string appears in a request to the web shop", cells: [{ id: "exploit", column: "Approach" }] },
+          { id: "printer", label: "The printer, which never sends data out, suddenly sends gigabytes to an unknown host", cells: [{ id: "printer", column: "Approach" }] },
+          { id: "smb", label: "One workstation tries 200 internal SMB connections in two minutes", cells: [{ id: "smb", column: "Approach" }] },
+        ],
+        options: [
+          { id: "signature", label: "Signature: match a pattern of a known attack" },
+          { id: "anomaly", label: "Anomaly: depart from a learned normal" },
+          { id: "behaviour", label: "Behavioural: a pattern of activity over several events" },
+          { id: "reputation", label: "Reputation feed only: a list of bad addresses" },
+        ],
+        answer: { exploit: "signature", printer: "anomaly", smb: "behaviour" },
+        explanation:
+          "Lesson 2: a signature fits a known exploit string; an anomaly check fits a device that has never sent data out and now does; a behavioural check fits one host contacting many internal hosts quickly, a pattern that often goes with malware spreading. Layering the approaches covers more than any one alone.",
+      },
+      {
+        id: "rule-flaws",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Read the contractor's rule. Which problems will make it unreliable? Choose all that apply.",
+        options: [
+          { id: "broad", label: "The content match \"password\" is a single common word, so it will fire constantly." },
+          { id: "raw", label: "It matches raw packets instead of a protocol field such as the HTTP request body, so it is less precise." },
+          { id: "any", label: "It uses any and any for both addresses instead of $HOME_NET and $EXTERNAL_NET, so it ignores which direction matters." },
+          { id: "sid", label: "The sid 1000009 is too high; local rules must use values below 1000000." },
+          { id: "arrow", label: "The -> direction is wrong; it should be <> for a rule that reads traffic." },
+        ],
+        answer: ["broad", "raw", "any"],
+        explanation:
+          "Lesson 3: very broad content matches fire constantly, matching a protocol field is more precise than matching raw packets, and address variables such as $HOME_NET and $EXTERNAL_NET keep a rule about the right traffic. Local rules should use SIDs of 1000000 or higher, so 1000009 is fine, and -> (source to destination) is correct for a rule about one direction.",
+      },
+      {
+        id: "header",
+        kind: "table",
+        lesson: 3,
+        prompt:
+          "Ben's team wants a rule that alerts when a host in the home network makes a DNS request for the test name canary.example.test. Complete the rule by picking what goes in each part.",
+        columns: ["Part of the rule", "Value"],
+        rows: [
+          { id: "action", label: "Action (alert only, no blocking yet)", cells: [{ id: "action", column: "Value" }] },
+          { id: "proto", label: "Protocol", cells: [{ id: "proto", column: "Value" }] },
+          { id: "source", label: "Source address", cells: [{ id: "source", column: "Value" }] },
+          { id: "field", label: "Where to look for the name", cells: [{ id: "field", column: "Value" }] },
+        ],
+        options: [
+          { id: "alert", label: "alert" },
+          { id: "drop", label: "drop" },
+          { id: "dns", label: "dns" },
+          { id: "tcp", label: "tcp" },
+          { id: "homenet", label: "$HOME_NET" },
+          { id: "external", label: "$EXTERNAL_NET" },
+          { id: "dnsquery", label: "dns.query; content:\"canary.example.test\"" },
+          { id: "anycontent", label: "content:\"canary\" in any packet" },
+        ],
+        answer: { action: "alert", proto: "dns", source: "homenet", field: "dnsquery" },
+        explanation:
+          "Lesson 3: the header is action, protocol, source, port, direction, destination, port. Use alert while you are only watching, the dns protocol, $HOME_NET for the internal source, and a protocol field modifier such as dns.query with a specific content value, which is faster and gives fewer false positives than a broad match on raw packets.",
+      },
+      {
+        id: "placement",
+        kind: "label",
+        lesson: 4,
+        prompt:
+          "Mark where the first sensors should go. Pick the right label for each numbered spot on the network picture.",
+        diagram: {
+          title: "Northwind network",
+          nodes: [
+            { id: "internet", label: "Internet", x: 8, y: 50 },
+            { id: "firewall", label: "Firewall", x: 28, y: 50 },
+            { id: "core", label: "Core switch", x: 52, y: 50 },
+            { id: "dmz", label: "DMZ web shop", x: 28, y: 14 },
+            { id: "servers", label: "Server VLAN", x: 78, y: 18 },
+            { id: "staff", label: "Staff VLAN", x: 78, y: 50 },
+            { id: "security", label: "Security VLAN", x: 78, y: 84 },
+          ],
+          links: [
+            ["internet", "firewall"],
+            ["firewall", "dmz"],
+            ["firewall", "core"],
+            ["core", "servers"],
+            ["core", "staff"],
+            ["core", "security"],
+          ],
+          spots: [
+            { id: "s1", x: 40, y: 44 },
+            { id: "s2", x: 66, y: 28 },
+            { id: "s3", x: 66, y: 52 },
+            { id: "s4", x: 66, y: 76 },
+          ],
+        },
+        options: [
+          { id: "behind", label: "Tap or mirror behind the firewall, to see what got past it" },
+          { id: "serversspan", label: "Mirror of the server VLAN, to see east-west traffic to the file and database servers" },
+          { id: "staffspan", label: "Mirror of the staff VLAN, to see workstations reaching out and sideways" },
+          { id: "mgmt", label: "Sensor management traffic, on its own protected network" },
+          { id: "outside", label: "Only a sensor on the internet side of the firewall" },
+        ],
+        answer: { s1: "behind", s2: "serversspan", s3: "staffspan", s4: "mgmt" },
+        explanation:
+          "Lesson 4: place sensors behind the perimeter firewall, in front of the server VLAN and at key internal boundaries, because most intrusions are visible in east-west traffic after the first foothold. Sensor management traffic belongs on a separate, protected network because a sensor holds a copy of everything it sees. A sensor only on the internet side does not cover the network.",
+      },
+      {
+        id: "drops",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "The trial's stats.log shows capture.kernel_drops at 21,640,318 against 88,412,907 packets. What does that tell Ben, and what should he do?",
+        options: [
+          { id: "a", label: "The sensor is dropping about a quarter of the traffic it is shown, so it is overloaded or fed too much; mirror less or give it more capacity before trusting it." },
+          { id: "b", label: "Nothing; drops are normal and only matter on an inline IPS." },
+          { id: "c", label: "The rules are too precise; add more broad content matches." },
+          { id: "d", label: "The switch is blocking attacks, so the network is safe." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a steadily rising drop count means the sensor is overloaded or badly tuned, and a sensor that drops packets misses attacks. Mirroring too many VLANs onto one monitoring port is a common cause. About a quarter lost (21.6 of 88.4 million) is too many to trust the sensor.",
+      },
+      {
+        id: "tune",
+        kind: "table",
+        lesson: 5,
+        prompt:
+          "For each of the trial's alerts, pick the narrowest sensible tuning action.",
+        columns: ["Alert", "Action"],
+        rows: [
+          { id: "scan", label: "3,980 port scan alerts, all from the vulnerability scanner 10.20.40.50", cells: [{ id: "scan", column: "Action" }] },
+          { id: "tomcat", label: "1,420 Tomcat manager login attempts; the DMZ runs nginx and PHP and no Tomcat", cells: [{ id: "tomcat", column: "Action" }] },
+          { id: "ssh", label: "610 repeated failed SSH logins in bursts from one external address", cells: [{ id: "ssh", column: "Action" }] },
+          { id: "db", label: "3 alerts for database 10.20.30.20 reached from a host that is not an app server", cells: [{ id: "db", column: "Action" }] },
+        ],
+        options: [
+          { id: "suppress", label: "Suppress that rule for source 10.20.40.50 only" },
+          { id: "disable", label: "Disable the rule: it is for software that is not run here" },
+          { id: "threshold", label: "Threshold: one alert per source every 60 seconds" },
+          { id: "raise", label: "Keep it and raise its priority" },
+          { id: "range", label: "Suppress the rule for all of 10.20.0.0/16" },
+          { id: "all", label: "Disable the whole rule set until the alerts are quieter" },
+        ],
+        answer: { scan: "suppress", tomcat: "disable", ssh: "threshold", db: "raise" },
+        explanation:
+          "Lesson 5: prefer narrow changes. Suppress the known scanner address for that rule only; disable a rule for software you do not run; threshold a rule so a burst gives one alert; and keep, and raise the priority of, the alerts about something you care about, such as unexpected access to a database server. Suppressing a whole range, or turning rules off wholesale, can hide a real attack.",
+      },
+      {
+        id: "tuning-steps",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the tuning work for each noisy rule in a sensible order.",
+        items: [
+          { id: "record", label: "Write the change in a tuning record: what, why, who approved and when" },
+          { id: "choose", label: "Choose the narrowest change that fixes the noise, such as a suppression for one source" },
+          { id: "rank", label: "Find which rules fire most, with a count of alerts per rule" },
+          { id: "replay", label: "Replay a saved capture through the sensor in a lab and compare alerts before and after" },
+          { id: "check", label: "Ask whether the traffic is really harmless, expected here, or the rule badly written" },
+          { id: "revisit", label: "Put a date in the calendar to review the tuning and look for silent rules" },
+        ],
+        answer: ["rank", "check", "choose", "replay", "record", "revisit"],
+        explanation:
+          "Lesson 5: start by finding the rules that fire most, then ask whether each is harmless, expected or badly written. Choose the narrowest change, test its effect on a saved capture, then record it so the work can be reviewed. Finally, put the tuning on a schedule, because networks and rule sets change and old suppressions can hide new attacks.",
+      },
+    ],
   },
   {
     path: "cybersecurity",
@@ -782,6 +1026,1118 @@ export const scenarioProjects: ScenarioProject[] = [
         answer: { mfa: "now", backups: "restore", allow: "plan", training: "more" },
         explanation:
           "Lesson 5: do the high-value, low-effort fix first, which is MFA on remote access. Backups in the same domain can be deleted along with everything else, so keep one copy offline or immutable and test a restore, as the hospital's wiped backup server shows. Allowlisting is strong but takes effort, so plan it. Training stays, with easy no-blame reporting, because awareness alone is never the only control.",
+      },
+    ],
+  },
+  {
+    path: "cybersecurity",
+    module: "antivirus-and-endpoint-detection-and-response",
+    slug: "triage-an-endpoint-alert",
+    ticket: {
+      id: "INC-4014",
+      title: "Triage an Endpoint Alert",
+      priority: "High",
+      from: "SOC Queue (auto-generated), reviewed by Aisha Rahman",
+      request:
+        "The EDR flagged an unusual process on a sales laptop. Read the alert and process tree, decide whether it is malicious, contain the host if needed, and record what you checked.",
+      requirements: [
+        "Use the evidence on this page: the alert, the process tree and the endpoint context.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "alert",
+        title: "EDR alert",
+        kind: "log",
+        body:
+          "Alert: Suspicious PowerShell launched by Office application\nSeverity: Medium\nHost: SAL-LT-07 (sales laptop)   User: sam.okoye\nTime (UTC): 09:12:41\nProcess: powershell.exe   Parent: WINWORD.EXE\nCommand line: powershell.exe -nop -w hidden -enc SQBFAFgA...\nTechnique: T1059.001 PowerShell\nAction taken by the agent: none (detect only)",
+      },
+      {
+        id: "tree",
+        title: "Process tree for SAL-LT-07",
+        kind: "log",
+        body:
+          "explorer.exe\n └─ WINWORD.EXE  \"Quote_Q4.docm\"\n     └─ powershell.exe -nop -w hidden -enc SQBFAFgA...\n         └─ rundll32.exe  C:\\Users\\sam.okoye\\AppData\\Local\\Temp\\x.dll\n             └─ connection to 203.0.113.23:443 (first time seen in this company)",
+      },
+      {
+        id: "context",
+        title: "Endpoint context",
+        kind: "table",
+        body:
+          "Item | Detail\nUser role | Sales; no administrator tasks, no change ticket open for this laptop\nFile source | Quote_Q4.docm arrived by email from an outside sender 8 minutes earlier\nx.dll | Unsigned; created 09:12:44; seen on no other machine\nAgent state | Healthy, tamper protection on\nOther devices | 3 other staff received the same email",
+      },
+    ],
+    parts: [
+      {
+        id: "suspicious",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which details in the process tree make this alert suspicious? Choose all that apply.",
+        options: [
+          { id: "parent", label: "A Word document started a PowerShell process" },
+          { id: "cmd", label: "The command line is encoded and hides its window (-enc, -w hidden)" },
+          { id: "path", label: "A DLL in a user's Temp folder was run by rundll32.exe" },
+          { id: "outbound", label: "The DLL's process made an outbound connection to an address never seen before" },
+          { id: "severity", label: "The alert's severity label is Medium" },
+          { id: "explorer", label: "explorer.exe is at the top of the tree" },
+        ],
+        answer: ["parent", "cmd", "path", "outbound"],
+        explanation:
+          "Lesson 3: an Office program should not spawn a shell, an encoded hidden command line and a library run from a Temp folder are classic signs, and a first-time outbound connection completes the staging pattern. The severity label is not evidence (a Medium alert can start a serious attack), and explorer.exe starting Word is normal.",
+      },
+      {
+        id: "decision",
+        kind: "single",
+        lesson: 3,
+        prompt: "Using the evidence and the context, what is your decision?",
+        options: [
+          { id: "tp", label: "True positive: real malicious activity. Escalate and contain." },
+          { id: "fp", label: "False positive: the user is in sales, so a macro document is normal." },
+          { id: "btp", label: "Benign true positive: an authorised test. Close the alert." },
+          { id: "wait", label: "Wait to see whether the alert repeats before deciding." },
+        ],
+        answer: "tp",
+        explanation:
+          "Lesson 3: the chain from an emailed document to hidden encoded PowerShell, an unsigned DLL in Temp and a new outbound connection is a true positive. There is no change ticket or test to make it benign, and context here (an outside email, three other recipients) points the other way.",
+      },
+      {
+        id: "notes",
+        kind: "table",
+        lesson: 3,
+        prompt: "Complete the triage note: for each field, pick the entry that belongs in it.",
+        columns: ["Entry"],
+        rows: [
+          { id: "decision", label: "Decision", cells: [{ id: "decision", column: "Entry" }] },
+          { id: "evidence", label: "Evidence", cells: [{ id: "evidence", column: "Entry" }] },
+          { id: "next", label: "Next", cells: [{ id: "next", column: "Entry" }] },
+        ],
+        options: [
+          { id: "tp", label: "True positive" },
+          { id: "chain", label: "Word to hidden encoded PowerShell to Temp DLL to outbound 443" },
+          { id: "isolate", label: "Isolate host, preserve evidence, notify the incident lead" },
+          { id: "sev", label: "Severity was Medium" },
+          { id: "close", label: "Close as noise" },
+        ],
+        answer: { decision: "tp", evidence: "chain", next: "isolate" },
+        explanation:
+          "Lesson 3: the decision and the evidence are the deliverable. Record what you checked as a chain, not the severity label, and say the next step so the incident lead can pick it up.",
+      },
+      {
+        id: "containment",
+        kind: "single",
+        lesson: 4,
+        prompt: "The agent only detected. What should you do to the laptop first?",
+        options: [
+          { id: "a", label: "Isolate it in the EDR console so it keeps its link to the EDR service but cannot reach other systems." },
+          { id: "b", label: "Power it off and reimage it straight away." },
+          { id: "c", label: "Ask Sam to delete the document and keep working." },
+          { id: "d", label: "Run a full antivirus scan and, if clean, leave the laptop online." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: isolation stops the attacker reaching out or moving sideways while you can still investigate. Powering off or reimaging destroys memory and other volatile evidence, and a clean scan does not undo what has already run.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put these evidence steps in order, following the order of volatility and the lesson's guidance.",
+        items: [
+          { id: "package", label: "Pull the EDR investigation package (processes, connections, autoruns, event logs) and record its hash" },
+          { id: "isolate", label: "Isolate the host in the EDR console" },
+          { id: "user", label: "Reset Sam's password and revoke sessions" },
+          { id: "sweep", label: "Search other devices for the DLL hash and the outbound address" },
+          { id: "tell", label: "Tell Sam to stop using the laptop and leave it powered on" },
+        ],
+        answer: ["isolate", "tell", "package", "user", "sweep"],
+        explanation:
+          "Lesson 4: contain first, tell the user to leave the machine powered and untouched, collect volatile data through the investigation package (recording a hash for chain of custody), then deal with the account and check for the same indicators elsewhere. Three other staff got the same email, so the sweep matters.",
+      },
+      {
+        id: "tuning",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Later, a finance team's signed macro add-in, FinanceReports.xlam, causes the same \"Office spawns script host\" alert 212 times in 30 days. What is the best tuning change?",
+        options: [
+          { id: "a", label: "Exclude only that signed add-in on the Finance group's devices, with an owner, an approver and a 90-day review." },
+          { id: "b", label: "Exclude all of C:\\Users so the noise stops." },
+          { id: "c", label: "Switch the rule off for every device." },
+          { id: "d", label: "Exclude every .xlam and .docm file everywhere." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: keep exclusions as narrow as possible, name one signed binary and one group, and give every exclusion an owner, a reason, an approval and a review date. Broad exclusions such as a whole profile folder become hiding places, and tuning is meant to improve accuracy, not just cut the alert count.",
+      },
+    ],
+  },
+  {
+    path: "cybersecurity",
+    module: "secure-configuration-management",
+    slug: "stop-configuration-drift",
+    ticket: {
+      id: "CHG-4015",
+      title: "Stop Configuration Drift",
+      priority: "Normal",
+      from: "Ines Duarte, Infrastructure Manager",
+      request:
+        "Servers built from one image have drifted apart. Define the baseline and a way to spot and fix drift.",
+      requirements: [
+        "Use the evidence on this page: Ines's note, the drift scan report and the exception request.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Ines's note",
+        kind: "email",
+        body:
+          "Subject: Three web servers, three different servers\n\nHi,\nWe built WEB-01, WEB-02 and WEB-03 from the same image last spring. A scan this week shows they no longer match, and WEB-02 is the worst. Nobody can tell me who changed what. I want one written baseline, a way to build servers so they start right, a way to catch drift, and a clear route for the odd system that cannot follow the rules.\nThanks, Ines",
+      },
+      {
+        id: "scan",
+        title: "Weekly drift scan (Ubuntu Server benchmark checks)",
+        kind: "table",
+        body:
+          "Server | Checks | Passed | Failed | Top finding\nWEB-01 | 120 | 118 | 2 | SSH password login enabled\nWEB-02 | 120 | 97 | 23 | Audit logging off; new local admin 'tmpfix'\nWEB-03 | 120 | 119 | 1 | Telnet client installed\nNote | Servers built since the spring image are not in the scan scope",
+      },
+      {
+        id: "exception",
+        title: "Exception request from the sales team",
+        kind: "email",
+        body:
+          "Subject: Please leave port 8080 open on WEB-03\n\nOur vendor's quoting tool only works on TCP 8080 and the baseline blocks it. We need it open from the sales subnet, 192.0.2.0/24. We do not know how long the vendor will take to fix it.\nThanks, Sales Operations",
+      },
+    ],
+    parts: [
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 1,
+        prompt: "Three servers from one image now differ. What is the most likely root cause, and what does it call for?",
+        options: [
+          { id: "a", label: "Drift: manual changes with no defined standard or record. It calls for a written baseline and a process, not blame on one administrator." },
+          { id: "b", label: "A new software vulnerability in the image. It calls for waiting for a vendor patch." },
+          { id: "c", label: "Normal behaviour; identical builds always diverge and nothing can be done." },
+          { id: "d", label: "A mistake by one person, who should be removed from the team." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: systems drift through quick fixes and installs nobody records, and misconfiguration is usually a process problem, not a person problem. Without a defined standard every admin builds a slightly different server.",
+      },
+      {
+        id: "benchmark",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which is the best starting point for the web servers' baseline?",
+        options: [
+          { id: "a", label: "Write a baseline from scratch, since published guides are not trusted." },
+          { id: "b", label: "The CIS Benchmark for Ubuntu Linux that matches the installed release, Level 1 first, tailored and tested." },
+          { id: "c", label: "The CIS Benchmark for Microsoft Windows Server, because it is the most popular." },
+          { id: "d", label: "Apply every Level 2 recommendation to production at once." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: start from a published standard that matches the operating system and version, begin with Level 1, then tailor and test. Level 2 can reduce functionality, and a benchmark for the wrong operating system is a common mistake.",
+      },
+      {
+        id: "baseline",
+        kind: "table",
+        lesson: 2,
+        prompt: "Complete the baseline decisions for the web servers. Pick the setting for each control.",
+        columns: ["Control", "Setting"],
+        rows: [
+          { id: "ssh", label: "SSH root login", cells: [{ id: "ssh", column: "Setting" }] },
+          { id: "telnet", label: "Telnet client package", cells: [{ id: "telnet", column: "Setting" }] },
+          { id: "audit", label: "Audit logging", cells: [{ id: "audit", column: "Setting" }] },
+        ],
+        options: [
+          { id: "no", label: "Not permitted" },
+          { id: "absent", label: "Removed" },
+          { id: "on", label: "Enabled" },
+          { id: "default", label: "Leave at vendor default" },
+        ],
+        answer: { ssh: "no", telnet: "absent", audit: "on" },
+        explanation:
+          "Lesson 2 and Lesson 3: the baseline records a decision for each control. Root login over SSH is set to no, the telnet package is removed (the same two examples the Ansible tasks enforce), and audit logging stays on. Vendor defaults are for ease of setup, not for your risk.",
+      },
+      {
+        id: "image",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which practices belong in the golden-image build? Choose all that apply.",
+        options: [
+          { id: "baseline", label: "Apply the baseline, patch and test the image before use" },
+          { id: "version", label: "Version the image and keep the build files in version control" },
+          { id: "rebuild", label: "Rebuild the image regularly, for example monthly or after significant patches" },
+          { id: "access", label: "Limit who can change the image library and hash or sign images" },
+          { id: "keys", label: "Bake in the admin password and an SSH private key so new servers are ready" },
+          { id: "hand", label: "Hand-build a server \"just this once\" when the image is slow" },
+        ],
+        answer: ["baseline", "version", "rebuild", "access"],
+        explanation:
+          "Lesson 3: a golden image is hardened, patched and tested, versioned, rebuilt regularly and protected from tampering. Secrets must never be baked into an image because every copy carries them, and hand-built servers create the very differences you are trying to avoid.",
+      },
+      {
+        id: "method",
+        kind: "table",
+        lesson: 4,
+        prompt: "Match each drift problem to the best detective method.",
+        columns: ["Need", "Method"],
+        rows: [
+          { id: "pass", label: "A pass or fail list of settings against the benchmark", cells: [{ id: "pass", column: "Method" }] },
+          { id: "files", label: "An alert when /etc/passwd or a critical file changes", cells: [{ id: "files", column: "Method" }] },
+          { id: "check", label: "A report of what the build tooling would change, without changing it", cells: [{ id: "check", column: "Method" }] },
+        ],
+        options: [
+          { id: "scan", label: "Compliance scan (for example OpenSCAP or CIS-CAT)" },
+          { id: "fim", label: "File integrity monitoring (for example AIDE)" },
+          { id: "dry", label: "Configuration management run in check mode" },
+          { id: "pen", label: "Wait for a user to report a problem" },
+        ],
+        answer: { pass: "scan", files: "fim", check: "dry" },
+        explanation:
+          "Lesson 4: compliance scans produce a pass or fail list, file integrity monitoring alerts when critical files change, and a configuration management run in check mode (for example ansible-playbook --check --diff) reports what it would change.",
+      },
+      {
+        id: "triage",
+        kind: "single",
+        lesson: 4,
+        prompt: "Using the scan report, what should happen first?",
+        options: [
+          { id: "a", label: "Investigate WEB-02 first: find out who changed what and when, and send the new local admin 'tmpfix' and the logging change to the security team." },
+          { id: "b", label: "Auto-remediate all three servers at once in production, since the failures are only drift." },
+          { id: "c", label: "Ignore the report; scanners are always red." },
+          { id: "d", label: "Rebuild WEB-01 first because it failed the fewest checks." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: treat the server that differs the most as an investigation first. Logging switched off and an unexplained new local administrator can also be signs of compromise, so they go to the security team. Auto-remediating untested on production can break a service, and ignoring a noisy scanner hides real problems.",
+      },
+      {
+        id: "schedule",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which should be part of the drift-check plan? Choose all that apply.",
+        options: [
+          { id: "risk", label: "Scan frequency set by risk: critical systems daily, others weekly or monthly" },
+          { id: "after", label: "An extra scan after significant changes" },
+          { id: "scope", label: "Check coverage, so servers built since the spring image are brought into scope" },
+          { id: "auto", label: "Automatic remediation only for low-risk settings that have been tested" },
+          { id: "once", label: "Run one scan now and treat the problem as closed" },
+          { id: "all", label: "Automatically reapply every setting to production without testing" },
+        ],
+        answer: ["risk", "after", "scope", "auto"],
+        explanation:
+          "Lesson 4: set the schedule by risk and scan again after significant changes, check coverage because unmanaged or new systems may never be scanned, and choose automatic remediation only for low-risk settings you have tested. A single scan, or untested auto-remediation, are listed common mistakes.",
+      },
+      {
+        id: "exceptionrecord",
+        kind: "single",
+        lesson: 5,
+        prompt: "How should Sales' request to open TCP 8080 on WEB-03 be handled?",
+        options: [
+          { id: "a", label: "Record an exception with the business reason, the risk, a compensating control (a firewall rule allowing only 192.0.2.0/24), an approver and a review date, and add it to the exception register." },
+          { id: "b", label: "Open the port for everyone now and fix the paperwork later." },
+          { id: "c", label: "Refuse and make no record, so the request goes away." },
+          { id: "d", label: "Approve it with no end date, since the vendor has no timeline." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: an exception states the business reason, risk, compensating control, approver and an expiry or review date, and goes in a register so the drift report can show which differences are approved. An exception without an end date becomes permanent, and quick fixes with no record are a common mistake.",
+      },
+    ],
+  },
+  {
+    path: "cybersecurity",
+    module: "secure-network-protocols-and-dns-security",
+    slug: "retire-insecure-protocols",
+    ticket: {
+      id: "CHG-4023",
+      title: "Retire Insecure Protocols",
+      priority: "High",
+      from: "Tomas Novak, Web Team Lead",
+      request:
+        "A scan found Telnet, FTP and SMBv1 in use. Plan how to replace each one safely, set our minimum TLS standard and add DNS filtering.",
+      requirements: [
+        "Use the evidence on this page: the scan results, the owner notes and the resolver log.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "scan",
+        title: "Authorised scan of 192.0.2.0/24",
+        kind: "table",
+        body:
+          "Host | Port | Finding\nops-gw (192.0.2.12) | 23/tcp | Telnet open; 22/tcp closed\nfiles01 (192.0.2.30) | 21/tcp | FTP open; 22/tcp open with key login\nfs-old (192.0.2.40) | 445/tcp | SMBv1 enabled alongside SMB 2 and 3\nweb01 (192.0.2.50) | 80/tcp | HTTP answers with the full site and no redirect\nweb01 (192.0.2.50) | 443/tcp | TLS 1.0, 1.1 and 1.2 accepted; no TLS 1.3; no HSTS header\nmon01 (192.0.2.60) | 161/udp | SNMP v2c with a community string",
+      },
+      {
+        id: "owners",
+        title: "Owner notes",
+        kind: "note",
+        body:
+          "ops-gw: jump box used by two admins, both on Linux laptops.\nfiles01: a supplier uploads price files every night with an FTP client that also supports SFTP.\nfs-old: only the third-floor copier needs SMBv1 (scan to folder). The copier's maker has ended support and no firmware update exists.\nweb01: public site; the certificate is renewed by hand and nobody is named as owner.\nmon01: monitoring server; the tool it polls supports SNMPv3.",
+      },
+      {
+        id: "resolver",
+        title: "Resolver log, one hour (192.0.2.53)",
+        kind: "log",
+        body:
+          "Client | Queries | Pattern\nlap-114 | 4,812 | A and TXT queries for different 50-character random labels under one domain, e.g. k3x9f0q2....t.badzone.example; large TXT answers\nws-22 | 2,950 | www.example.com and a few other well-known sites, repeated\nsrv-09 | 24 | pool.ntp.org, once an hour\nprn-03 | 6 | the printer maker's firmware update site, once a day",
+      },
+    ],
+    parts: [
+      {
+        id: "inventory",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which scan findings are legacy or cleartext services that must be replaced or isolated? Choose all that apply.",
+        options: [
+          { id: "telnet", label: "Telnet on ops-gw" },
+          { id: "ftp", label: "FTP on files01" },
+          { id: "smb1", label: "SMBv1 on fs-old" },
+          { id: "snmp", label: "SNMP v2c with a community string on mon01" },
+          { id: "tls10", label: "TLS 1.0 and 1.1 still accepted on web01" },
+          { id: "ssh", label: "SSH with key login on files01" },
+          { id: "https", label: "TLS 1.2 on web01's port 443" },
+        ],
+        answer: ["telnet", "ftp", "smb1", "snmp", "tls10"],
+        explanation:
+          "Lesson 1 and lesson 3: Telnet, FTP, SMBv1 and SNMP v1 and v2c expose passwords or carry known weaknesses, and TLS 1.0 and 1.1 are deprecated. SSH with keys and TLS 1.2 are the secure side of the table and need no retirement.",
+      },
+      {
+        id: "smb1",
+        kind: "single",
+        lesson: 1,
+        prompt: "The copier cannot be updated and still needs SMBv1. What is the best plan?",
+        options: [
+          { id: "iso", label: "Look for a replacement or a scan-to-email option; until then, put the copier in its own zone that can reach only its one share, with a date to retire it." },
+          { id: "leave", label: "Leave it as it is: the copier is on the internal network, so it is safe." },
+          { id: "off", label: "Disable SMBv1 on fs-old today without telling anyone, and deal with complaints later." },
+          { id: "block", label: "Block TCP 445 everywhere in the company." },
+        ],
+        answer: "iso",
+        explanation:
+          "Lesson 1: a device that cannot be upgraded needs a plan, such as a replacement or isolation as a compensating control, not silence. Switching it off unannounced breaks scanning and the change gets reverted, blocking SMB everywhere breaks file sharing, and an internal network is not automatically safe.",
+      },
+      {
+        id: "replace",
+        kind: "table",
+        lesson: 2,
+        prompt: "For each insecure service, pick its secure replacement.",
+        columns: ["Replacement"],
+        rows: [
+          { id: "telnet", label: "Telnet on ops-gw", cells: [{ id: "telnet", column: "Replacement" }] },
+          { id: "ftp", label: "FTP price-file upload on files01", cells: [{ id: "ftp", column: "Replacement" }] },
+          { id: "http", label: "HTTP on web01", cells: [{ id: "http", column: "Replacement" }] },
+          { id: "snmp", label: "SNMP v2c on mon01", cells: [{ id: "snmp", column: "Replacement" }] },
+        ],
+        options: [
+          { id: "ssh", label: "SSH with public keys (TCP 22)" },
+          { id: "sftp", label: "SFTP over the existing SSH service (TCP 22)" },
+          { id: "https", label: "HTTPS (TCP 443), port 80 redirected, HSTS header sent" },
+          { id: "snmp3", label: "SNMPv3 with authentication and encryption" },
+          { id: "ftps", label: "FTPS, needing control and data ports" },
+          { id: "vpn", label: "Keep Telnet, but only inside the VPN" },
+        ],
+        answer: { telnet: "ssh", ftp: "sftp", http: "https", snmp: "snmp3" },
+        explanation:
+          "Lesson 2: SSH replaces Telnet, SFTP replaces FTP (the supplier's client already supports it and port 22 is open), HTTPS with a redirect and HSTS replaces HTTP, and SNMPv3 replaces v1 and v2c. FTPS would work but needs extra firewall ports and is a different protocol from SFTP. Telnet inside a VPN is still cleartext.",
+      },
+      {
+        id: "cutover",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps in order for moving ops-gw from Telnet to hardened SSH without locking the admins out.",
+        items: [
+          { id: "disable", label: "Stop and disable the Telnet service and block TCP 23" },
+          { id: "keys", label: "Create an ed25519 key pair for each admin and install the public keys" },
+          { id: "second", label: "Open a second session to confirm the new settings let the admins in" },
+          { id: "config", label: "Set PermitRootLogin no, PasswordAuthentication no and AllowUsers, then run sshd -t" },
+          { id: "keytest", label: "Test a login with the key while password login is still allowed" },
+          { id: "reload", label: "Reload the SSH service, keeping the current session open" },
+        ],
+        answer: ["keys", "keytest", "config", "reload", "second", "disable"],
+        explanation:
+          "Lesson 2: confirm key login works before password login is turned off, test the configuration file, reload with a session still open, prove a fresh login works, and only then retire Telnet. Turning off passwords before keys work, or leaving Telnet running beside SSH, are the mistakes the lesson warns about.",
+      },
+      {
+        id: "tls",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which entries belong in the minimum TLS standard for web01 and the other servers? Choose all that apply.",
+        options: [
+          { id: "versions", label: "Allow TLS 1.3 and TLS 1.2 only; disable SSL 3.0, TLS 1.0 and TLS 1.1" },
+          { id: "suites", label: "Prefer ECDHE key exchange with AES-GCM or ChaCha20-Poly1305" },
+          { id: "weak", label: "Remove RC4, 3DES, export-grade and NULL cipher suites" },
+          { id: "expiry", label: "Record every certificate with an owner and expiry date, and renew before it expires (automate with ACME where possible)" },
+          { id: "compat", label: "Keep TLS 1.0 on for compatibility without checking who uses it" },
+          { id: "k", label: "Use curl -k in scripts when a certificate warning appears" },
+          { id: "self", label: "Use a self-signed certificate on the public site" },
+        ],
+        answer: ["versions", "suites", "weak", "expiry"],
+        explanation:
+          "Lesson 3: the standard names the allowed versions and strong suites with forward secrecy, removes weak suites, and makes certificate renewal someone's job (web01's hand-renewed, ownerless certificate is exactly the gap). Keeping old versions unchecked, turning off verification and teaching users to accept self-signed warnings remove the protection TLS gives.",
+      },
+      {
+        id: "tunnel",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which client in the resolver log shows signs of DNS tunnelling, and what is the right first step?",
+        options: [
+          { id: "lap", label: "lap-114: many unique long random names under one domain with large TXT answers. Treat it as a possible compromise: block the domain and investigate the laptop." },
+          { id: "ws", label: "ws-22: heavy traffic to well-known sites. Block it." },
+          { id: "srv", label: "srv-09: hourly NTP pool lookups. Isolate the server." },
+          { id: "prn", label: "prn-03: a daily lookup of the printer's update site. Block the printer." },
+        ],
+        answer: "lap",
+        explanation:
+          "Lesson 4: tunnelling (MITRE ATT&CK T1071.004) looks like very long or random-looking names, many unique subdomains of one domain and large TXT responses. The other clients show ordinary, repetitive lookups.",
+      },
+      {
+        id: "dnssec",
+        kind: "single",
+        lesson: 4,
+        prompt: "Tomas asks what turning on DNSSEC validation on our resolver will do. Which statement is correct?",
+        options: [
+          { id: "auth", label: "It lets the resolver check that answers for signed zones are genuine and unaltered; it does not encrypt DNS or hide which names are looked up." },
+          { id: "enc", label: "It encrypts DNS queries so nobody on the path can see which names are looked up." },
+          { id: "block", label: "It blocks malicious domains, so DNS filtering is no longer needed." },
+          { id: "tunnel", label: "It stops DNS tunnelling." },
+        ],
+        answer: "auth",
+        explanation:
+          "Lesson 4: DNSSEC signs records (RRSIG, DNSKEY and DS) so a validating resolver can detect forged answers. Encrypted transports such as DoT and DoH protect the path, and filtering is a separate control.",
+      },
+      {
+        id: "filtering",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which steps make DNS filtering on 192.0.2.53 hold up? Choose all that apply.",
+        options: [
+          { id: "egress", label: "Block outbound UDP and TCP 53 and TCP 853 from clients to anything except 192.0.2.53" },
+          { id: "doh", label: "Manage browser DNS over HTTPS settings so devices cannot bypass the filter" },
+          { id: "log", label: "Log every blocked query and review top blocked domains and devices each week" },
+          { id: "sink", label: "Sinkhole known-bad names to a safe address and investigate any device that connects to it" },
+          { id: "any", label: "Filter on the resolver but let devices use any resolver they like" },
+          { id: "drop", label: "Keep blocked-query logs for 24 hours and never read them" },
+        ],
+        answer: ["egress", "doh", "log", "sink"],
+        explanation:
+          "Lesson 5: a filter only protects devices that use it, so block other resolvers and manage DoH, then use the logs and a sinkhole to find which devices reached for bad domains. Unread logs and a bypassable filter give little protection.",
+      },
+      {
+        id: "mail",
+        kind: "table",
+        lesson: 5,
+        prompt: "Tomas also wants email covered. For each need, pick the control that meets it.",
+        columns: ["Control"],
+        rows: [
+          { id: "tls", label: "Tell sending servers to require valid TLS when they deliver mail to us", cells: [{ id: "tls", column: "Control" }] },
+          { id: "list", label: "List the servers allowed to send mail for our domain", cells: [{ id: "list", column: "Control" }] },
+          { id: "observe", label: "See who sends as us before we start rejecting anything", cells: [{ id: "observe", column: "Control" }] },
+          { id: "sign", label: "Let receivers check that a message really was signed by our domain", cells: [{ id: "sign", column: "Control" }] },
+        ],
+        options: [
+          { id: "mtasts", label: "MTA-STS" },
+          { id: "spf", label: "SPF" },
+          { id: "dmarc", label: "DMARC with p=none and a reporting address" },
+          { id: "dkim", label: "DKIM" },
+          { id: "starttls", label: "STARTTLS alone" },
+          { id: "reject", label: "DMARC with p=reject from day one" },
+        ],
+        answer: { tls: "mtasts", list: "spf", observe: "dmarc", sign: "dkim" },
+        explanation:
+          "Lesson 5: MTA-STS makes sending servers require valid TLS, because STARTTLS alone can be stripped by someone on the path. SPF lists allowed senders, DKIM signs messages, and DMARC starts at p=none so you can observe before moving to quarantine and reject; going straight to reject can block real mail.",
+      },
+    ],
+  },
+  {
+    path: "cybersecurity",
+    module: "mobile-and-removable-device-security",
+    slug: "write-a-byod-and-usb-policy",
+    ticket: {
+      id: "REQ-4016",
+      title: "Write a BYOD and USB Policy",
+      priority: "Normal",
+      from: "Chidi Eze, Head of Sales",
+      request:
+        "Our sales team uses personal phones and USB sticks. Give us a simple policy and the controls that back it up.",
+      requirements: [
+        "Use the evidence on this page: Chidi's note, the device survey and the lost-phone report.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Chidi's note",
+        kind: "email",
+        body:
+          "Subject: Phones and USB sticks\n\nHi,\nMy team of 12 reads work email and uses the CRM on their own phones, and they carry customer price lists on USB sticks to client visits. Last month Ayo left his phone in a taxi and told nobody for two days. I do not want to ban everything, because they would just work around it. Can you give us a simple policy and the controls that back it up?\nThanks, Chidi",
+      },
+      {
+        id: "survey",
+        title: "Sales team device survey",
+        kind: "table",
+        body:
+          "Item | Finding\nPhones | 12 personal phones, no passcode rule, no enrolment\nOldest phone | Android 9, no vendor updates for over two years\nRooted or jailbroken | 1 phone, rooted by its owner\nMFA | SMS codes only\nUSB sticks | 9 personal sticks, none encrypted, used on client PCs\nLaptops | 12 company laptops, BitLocker on, recovery keys stored in the directory",
+      },
+      {
+        id: "loss",
+        title: "Lost-phone report, Ayo Bello",
+        kind: "note",
+        body:
+          "Phone left in a taxi on Tuesday 09:10. Reported to Chidi on Thursday 11:00. The phone had a 4-digit PIN, was signed in to work email and the CRM, and was not enrolled in anything. The service desk could not lock it, locate it or wipe it.",
+      },
+    ],
+    parts: [
+      {
+        id: "risks",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which findings in the device survey and the loss report are real risks to company data? Choose all that apply.",
+        options: [
+          { id: "unsupported", label: "A phone that no longer receives security updates" },
+          { id: "rooted", label: "A rooted phone with work email on it" },
+          { id: "delay", label: "A lost phone reported two days late with a 4-digit PIN" },
+          { id: "sms", label: "SMS codes as the only multi-factor method" },
+          { id: "sticks", label: "Unencrypted personal USB sticks holding customer price lists" },
+          { id: "colour", label: "The phones come in different colours" },
+        ],
+        answer: ["unsupported", "rooted", "delay", "sms", "sticks"],
+        explanation:
+          "Lesson 1: loss, unpatched operating systems, jailbroken or rooted devices and SMS codes (exposed to SIM swapping) are all mobile risks, and lesson 4 covers unencrypted removable drives. Colour is not a risk.",
+      },
+      {
+        id: "model",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match each situation to the device model that fits it best.",
+        columns: ["Situation", "Model"],
+        rows: [
+          { id: "field", label: "Field engineers whose phones are the company's tools and hold sensitive data", cells: [{ id: "field", column: "Model" }] },
+          { id: "sales", label: "Sales staff who want to use their own phones and keep their photos and messages private", cells: [{ id: "sales", column: "Model" }] },
+          { id: "managers", label: "Managers given a company phone that they may also use personally", cells: [{ id: "managers", column: "Model" }] },
+          { id: "list", label: "Staff choose a phone from an approved list that the company buys", cells: [{ id: "list", column: "Model" }] },
+        ],
+        options: [
+          { id: "company", label: "Company-owned" },
+          { id: "cope", label: "COPE" },
+          { id: "byod", label: "BYOD" },
+          { id: "cyod", label: "CYOD" },
+        ],
+        answer: { field: "company", sales: "byod", managers: "cope", list: "cyod" },
+        explanation:
+          "Lesson 1: company-owned gives full control, COPE is company-owned and personally enabled, BYOD is a personal device with limited control and high privacy for the user, and CYOD lets staff choose from an approved list.",
+      },
+      {
+        id: "mdm",
+        kind: "single",
+        lesson: 2,
+        prompt: "Sales will use their own phones. Which approach protects company data without managing the whole personal phone?",
+        options: [
+          { id: "a", label: "Full device management with the same strict policy used for company phones" },
+          { id: "b", label: "Mobile application management or a work profile, so only work apps and data are managed and can be wiped separately" },
+          { id: "c", label: "No management; ask staff to promise to be careful" },
+          { id: "d", label: "Ban all phones from the sales team" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: MAM and work profiles (Android) or user enrolment (Apple) protect the company's apps and data and can wipe only work data, which suits BYOD. One strict policy for personal and company devices makes staff avoid enrolment.",
+      },
+      {
+        id: "compliance",
+        kind: "table",
+        lesson: 2,
+        prompt: "Set the baseline for each finding on the survey. Pick the action the MDM compliance rules and conditional access should take.",
+        columns: ["Device state", "Action"],
+        rows: [
+          { id: "ok", label: "Enrolled, encrypted, current OS, 6-digit passcode, MFA", cells: [{ id: "ok", column: "Action" }] },
+          { id: "rooted", label: "Rooted phone", cells: [{ id: "rooted", column: "Action" }] },
+          { id: "old", label: "Phone with an OS below the minimum version", cells: [{ id: "old", column: "Action" }] },
+          { id: "unenrolled", label: "A phone that is not enrolled", cells: [{ id: "unenrolled", column: "Action" }] },
+        ],
+        options: [
+          { id: "block", label: "Mark non-compliant and block email and CRM until fixed" },
+          { id: "allow", label: "Mark compliant and allow work apps" },
+          { id: "ignore", label: "Take no action" },
+          { id: "wipe", label: "Wipe the whole phone straight away" },
+        ],
+        answer: { ok: "allow", rooted: "block", old: "block", unenrolled: "block" },
+        explanation:
+          "Lesson 2: compliance rules check device state, and conditional access allows email and company apps only to enrolled, compliant devices with MFA. Enrolling without enforcing means the rules are only advice.",
+      },
+      {
+        id: "encryption",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which settings does the policy require on every phone that holds work data? Choose all that apply.",
+        options: [
+          { id: "encrypt", label: "Device encryption on" },
+          { id: "passcode", label: "A passcode of at least six digits" },
+          { id: "timeout", label: "A short screen-lock timeout" },
+          { id: "attempts", label: "A limit on failed passcode attempts" },
+          { id: "none", label: "No passcode, to make signing in quick" },
+          { id: "share", label: "Share the passcode with the team so anyone can cover" },
+        ],
+        answer: ["encrypt", "passcode", "timeout", "attempts"],
+        explanation:
+          "Lesson 3: encryption, a strong passcode (at least six digits, since short PINs are weak), a short inactivity lock and limits on failed attempts protect a lost device. A strong passcode is what protects the encryption key.",
+      },
+      {
+        id: "lost",
+        kind: "order",
+        lesson: 3,
+        prompt: "Ayo's phone is lost again. Put the lost-device procedure in order, for a BYOD phone.",
+        items: [
+          { id: "wipe", label: "Selectively wipe the work data" },
+          { id: "report", label: "The user reports the loss to the service desk" },
+          { id: "record", label: "Record the time, the data at risk and whether the phone was encrypted" },
+          { id: "revoke", label: "Revoke the user's sessions and reset the password if needed" },
+          { id: "lock", label: "Mark the device Lost in the MDM and lock it" },
+          { id: "notify", label: "Decide with the data protection lead whether a breach notification is needed" },
+        ],
+        answer: ["report", "lock", "revoke", "wipe", "record", "notify"],
+        explanation:
+          "Lesson 3: report, mark Lost and lock, revoke sessions, wipe (selective for BYOD, full for company-owned), record the incident details including whether it was encrypted, then decide on breach notification. The faster the report, the more likely the wipe reaches a device that is switched on.",
+      },
+      {
+        id: "usb",
+        kind: "single",
+        lesson: 4,
+        prompt: "Sales need to carry price lists to client visits. Which USB approach fits lesson 4?",
+        options: [
+          { id: "a", label: "Block USB storage by policy, and offer approved cloud storage plus IT-issued encrypted drives for exceptions" },
+          { id: "b", label: "Ban all USB and offer no alternative" },
+          { id: "c", label: "Allow any personal drive and ask staff to delete files afterwards" },
+          { id: "d", label: "Allow found drives if they look new" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: restrict USB storage with device control or Group Policy, allow only approved encrypted drives, and offer a better option such as cloud storage. Banning with no alternative leads to workarounds, and unknown or unencrypted drives are a malware and data-loss risk.",
+      },
+      {
+        id: "policy",
+        kind: "table",
+        lesson: 5,
+        prompt: "Link each rule in the draft policy to the technical control that enforces it.",
+        columns: ["Policy rule", "Enforced by"],
+        rows: [
+          { id: "enrol", label: "Only enrolled, compliant phones may read work email", cells: [{ id: "enrol", column: "Enforced by" }] },
+          { id: "stick", label: "Personal USB drives may not hold company files", cells: [{ id: "stick", column: "Enforced by" }] },
+          { id: "lock", label: "Phones use a passcode of at least six digits", cells: [{ id: "lock", column: "Enforced by" }] },
+          { id: "lostrule", label: "Work data is removed from a lost phone within the hour", cells: [{ id: "lostrule", column: "Enforced by" }] },
+        ],
+        options: [
+          { id: "ca", label: "Conditional access" },
+          { id: "dc", label: "USB device control" },
+          { id: "mdmpol", label: "MDM compliance policy" },
+          { id: "wipe", label: "MDM remote wipe" },
+        ],
+        answer: { enrol: "ca", stick: "dc", lock: "mdmpol", lostrule: "wipe" },
+        explanation:
+          "Lesson 5: a policy is more than advice when each rule links to a control: conditional access for who gets in, device control for USB, MDM compliance for settings such as passcode length, and remote wipe for lost devices.",
+      },
+    ],
+  },
+  {
+    path: "cybersecurity",
+    module: "iot-ot-and-embedded-device-security",
+    slug: "secure-the-office-iot-devices",
+    ticket: {
+      id: "CHG-4027",
+      title: "Secure the Office IoT Devices",
+      priority: "Normal",
+      from: "Hannah Cole, Facilities Manager",
+      request:
+        "Facilities installed cameras, smart displays and a badge reader on the main LAN. Inventory them and propose how to isolate and maintain them.",
+      requirements: [
+        "Use the evidence on this page: Hannah's note, the walk-round results and the firewall log.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Hannah's note",
+        kind: "email",
+        body:
+          "Subject: New devices on the office network\n\nHi,\nOver the summer we put in two IP cameras, a lobby display, a badge reader and a new printer. The installers plugged them into the same network as everyone's laptops and left. The cameras record to the server in the comms room. The building controller that runs the heating and cooling is also on that network; its vendor looks after it and we can only stop it twice a year. Could you scan everything quickly, including the controller, so we know what we have? Then tell us how to keep these devices safe.\nThanks, Hannah",
+      },
+      {
+        id: "walk",
+        title: "Walk-round and scan results (authorised, 192.168.1.0/24)",
+        kind: "table",
+        body:
+          "Device | IP | Open management services | Notes\nCamera, lobby | 192.168.1.41 | 23 Telnet, 80 HTTP, 554 RTSP | Login still admin/admin, firmware from 2019\nCamera, car park | 192.168.1.42 | 23 Telnet, 80 HTTP, 554 RTSP | Login still admin/admin, firmware from 2019\nPrinter, 2nd floor | 192.168.1.55 | 21 FTP, 80 HTTP, SNMP community public | Owner: IT\nLobby display | 192.168.1.60 | 22 SSH, 80 HTTP | Vendor ended support in 2022\nBadge reader | 192.168.1.70 | 443 HTTPS | Vendor-managed; shared installer password\nBuilding controller | 192.168.1.90 | 502 Modbus/TCP | Not scanned; vendor-managed; owner: Facilities",
+      },
+      {
+        id: "log",
+        title: "Firewall log after the cameras were moved to VLAN 50 (192.168.50.0/24)",
+        kind: "log",
+        body:
+          "09:00:02 ALLOW SRC=192.168.50.11 DST=192.168.10.20 PROTO=TCP DPT=443\n09:00:03 ALLOW SRC=192.168.50.12 DST=192.168.10.20 PROTO=TCP DPT=443\n09:00:15 ALLOW SRC=192.168.50.11 DST=192.168.10.53 PROTO=UDP DPT=53\n09:01:30 DENY  SRC=192.168.50.12 DST=192.168.10.5 PROTO=TCP DPT=445\n09:02:10 ALLOW SRC=192.168.50.11 DST=203.0.113.50 PROTO=TCP DPT=8443\n09:02:41 ALLOW SRC=192.168.50.12 DST=192.168.10.20 PROTO=TCP DPT=443",
+      },
+    ],
+    parts: [
+      {
+        id: "classify",
+        kind: "table",
+        lesson: 1,
+        prompt: "Classify each device for the inventory.",
+        columns: ["Device", "Group"],
+        rows: [
+          { id: "camera", label: "IP camera in the lobby", cells: [{ id: "camera", column: "Group" }] },
+          { id: "controller", label: "Building controller running heating and cooling", cells: [{ id: "controller", column: "Group" }] },
+          { id: "operator", label: "The screen an engineer uses to watch and adjust that controller", cells: [{ id: "operator", column: "Group" }] },
+          { id: "supervisory", label: "Software that supervises controllers across many sites", cells: [{ id: "supervisory", column: "Group" }] },
+        ],
+        options: [
+          { id: "iot", label: "IoT device" },
+          { id: "plc", label: "PLC or controller (OT)" },
+          { id: "hmi", label: "HMI" },
+          { id: "scada", label: "SCADA" },
+        ],
+        answer: { camera: "iot", controller: "plc", operator: "hmi", supervisory: "scada" },
+        explanation:
+          "Lesson 1: cameras are IoT devices. In industrial control systems the PLC runs the process, the HMI is the operator's screen and SCADA supervises many sites. Because the controller is OT, it needs extra care (lesson 5).",
+      },
+      {
+        id: "fields",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which details should the inventory record for every device? Choose all that apply.",
+        options: [
+          { id: "owner", label: "Owner and purpose" },
+          { id: "firmware", label: "Make, model and firmware version" },
+          { id: "addr", label: "IP address, MAC address and location" },
+          { id: "managed", label: "How the device is managed and updated" },
+          { id: "colour", label: "The colour of the case" },
+          { id: "invoice", label: "The installer's lunch order" },
+        ],
+        answer: ["owner", "firmware", "addr", "managed"],
+        explanation:
+          "Lesson 3: an asset inventory records what the device is, make, model and firmware, location, IP and MAC address, owner, purpose and how it is managed. Lesson 1's four questions (owner, what it talks to, credentials, updates) show why the owner and management details matter.",
+      },
+      {
+        id: "weaknesses",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which findings in the walk-round results are weaknesses to fix? Choose all that apply.",
+        options: [
+          { id: "telnet", label: "Telnet (port 23) open on both cameras" },
+          { id: "default", label: "Cameras still using the factory admin/admin login" },
+          { id: "snmp", label: "The printer answering SNMP with the community string public" },
+          { id: "eol", label: "A display whose vendor ended support in 2022" },
+          { id: "shared", label: "A shared installer password on the badge reader" },
+          { id: "https", label: "The badge reader offering HTTPS on port 443" },
+        ],
+        answer: ["telnet", "default", "snmp", "eol", "shared"],
+        explanation:
+          "Lesson 2: Telnet is unencrypted remote login, default and shared credentials are guessable from public manuals, SNMP with the community public is a default, and a product the vendor no longer supports will never get fixes (lesson 4's end-of-life point). HTTPS is the encrypted option, not a weakness.",
+      },
+      {
+        id: "fixes",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the right action for each finding.",
+        columns: ["Finding", "Action"],
+        rows: [
+          { id: "telnet", label: "Telnet open on the cameras", cells: [{ id: "telnet", column: "Action" }] },
+          { id: "creds", label: "Factory login on the cameras", cells: [{ id: "creds", column: "Action" }] },
+          { id: "upnp", label: "Router UPnP could open ports to these devices from the internet", cells: [{ id: "upnp", column: "Action" }] },
+          { id: "shared", label: "One installer password shared across devices", cells: [{ id: "shared", column: "Action" }] },
+        ],
+        options: [
+          { id: "off", label: "Disable the service, or restrict who can reach it" },
+          { id: "unique", label: "Change it at installation to a unique password kept in the password manager" },
+          { id: "upnpoff", label: "Disable UPnP and block inbound port forwards to the devices" },
+          { id: "leave", label: "Leave it because the device is only on the LAN" },
+        ],
+        answer: { telnet: "off", creds: "unique", upnp: "upnpoff", shared: "unique" },
+        explanation:
+          "Lesson 2: turn off or restrict unneeded services such as Telnet, change factory credentials at installation and store a unique password per device in a password manager, and disable UPnP and block inbound port forwards. \"Only on the LAN\" is the common mistake the lesson warns about.",
+      },
+      {
+        id: "acl",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The cameras move to VLAN 50 (192.168.50.0/24). Which access list for that VLAN follows default deny and keeps the cameras working? The recording server is 192.168.10.20; the internal network is 192.168.0.0/16.",
+        options: [
+          { id: "a", label: "permit ip 192.168.50.0 0.0.0.255 192.168.0.0 0.0.255.255, then permit ip any any" },
+          { id: "b", label: "deny ip 192.168.50.0 0.0.0.255 192.168.0.0 0.0.255.255 first, then permit tcp to host 192.168.10.20 eq 443" },
+          { id: "c", label: "permit tcp to host 192.168.10.20 eq 443; permit udp any eq 53 and eq 123; deny ip to 192.168.0.0 0.0.255.255; deny ip any any log" },
+          { id: "d", label: "No list, because a separate VLAN already blocks everything" },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 3: allow only what the cameras need (video to the recording server, plus DNS and NTP or they stop working), then deny the rest of the internal network and end with a logged deny. Rules are read in order, so a deny placed first blocks the recorder, and a VLAN with no list is the mistake of creating the segment but allowing everything.",
+      },
+      {
+        id: "log",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which lines in the firewall log are worth investigating? Choose all that apply.",
+        options: [
+          { id: "internet", label: "09:02:10: camera 192.168.50.11 connects to 203.0.113.50 on port 8443" },
+          { id: "smb", label: "09:01:30: camera 192.168.50.12 tries the file server 192.168.10.5 on port 445 (denied)" },
+          { id: "rec", label: "09:00:02: camera 192.168.50.11 sends video to the recorder on port 443" },
+          { id: "dns", label: "09:00:15: camera 192.168.50.11 asks the DNS server on port 53" },
+        ],
+        answer: ["internet", "smb"],
+        explanation:
+          "Lesson 4: a camera should talk to one recording server, so traffic to anywhere else is worth investigating. The attempt on the file server was denied by the segment, but a camera probing internal hosts is a sign of compromise, and the allowed internet connection shows the rules still let it out and need tightening.",
+      },
+      {
+        id: "update",
+        kind: "order",
+        lesson: 4,
+        prompt: "The vendor publishes a firmware fix for the cameras. Put the update process in order.",
+        items: [
+          { id: "window", label: "Schedule a maintenance window for the remaining cameras" },
+          { id: "download", label: "Download the firmware from the vendor's official site and check its published hash or signature" },
+          { id: "advisory", label: "Receive the vendor's security advisory and record each camera's current version" },
+          { id: "record", label: "Update the version and the next review date in the inventory" },
+          { id: "one", label: "Test the update on one camera, with a way to roll back" },
+        ],
+        answer: ["advisory", "download", "one", "window", "record"],
+        explanation:
+          "Lesson 4: subscribe to advisories and record versions, use only official firmware and check the hash or signature, test on one device with a rollback, then roll out in a maintenance window and keep the inventory current. Updating everything at once untested is a listed mistake.",
+      },
+      {
+        id: "controller",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Hannah asks you to include the building controller (192.168.1.90) in a quick scan. It controls heating and cooling for the whole building. What do you do?",
+        options: [
+          { id: "a", label: "Run the same Nmap scan as the other devices, since it is on the same network" },
+          { id: "b", label: "Do not scan it actively. Agree a plan with Facilities and the vendor, use passive monitoring of mirrored traffic, and record it from their documentation" },
+          { id: "c", label: "Reboot it first so the scan starts from a clean state" },
+          { id: "d", label: "Install an endpoint agent on it" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: in OT, safety and availability come first. An active scan can crash a controller that was not built to cope, so agree the plan with the plant owner and vendor and prefer passive monitoring. Controllers cannot run agents (lesson 1), and unplanned reboots are a listed mistake.",
+      },
+    ],
+  },
+  {
+    path: "cybersecurity",
+    module: "network-segmentation-and-zero-trust",
+    slug: "segment-a-flat-network",
+    ticket: {
+      id: "CHG-4021",
+      title: "Segment a Flat Network",
+      priority: "High",
+      from: "Priya Nair, Chief Operating Officer",
+      request:
+        "One infected laptop could reach every server. Design segments that limit the damage, and show how the public website and remote access fit in.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the scan from a user laptop, the device list, the switch ACL and the current VPN rule.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: CHG-4021 - one laptop reaching everything\n\nHi,\nLast week a laptop in accounts picked up malware from a fake invoice. IT caught it quickly, but afterwards we found that laptop could open connections to every server we own, including the database and the domain controller. Everything in the office is on one network. I want the damage from one bad laptop to be small. We also want the public website moved somewhere safer, and our VPN users should stop getting the whole network.\nPlease design the segments and the rules, and explain the thinking so I can take it to the board.\nThanks, Priya",
+      },
+      {
+        id: "scan",
+        title: "Authorised scan from a user laptop (192.0.2.57)",
+        kind: "log",
+        body:
+          "$ nmap -Pn -p 22,135,445,1433,3389 198.51.100.5 198.51.100.10 198.51.100.20\n\nNmap scan report for 198.51.100.5 (domain controller)\nPORT     STATE  SERVICE\n22/tcp   closed ssh\n135/tcp  open   msrpc\n445/tcp  open   microsoft-ds\n1433/tcp closed ms-sql-s\n3389/tcp open   ms-wbt-server\n\nNmap scan report for 198.51.100.10 (file server)\nPORT     STATE  SERVICE\n22/tcp   closed ssh\n135/tcp  open   msrpc\n445/tcp  open   microsoft-ds\n1433/tcp closed ms-sql-s\n3389/tcp open   ms-wbt-server\n\nNmap scan report for 198.51.100.20 (database server)\nPORT     STATE  SERVICE\n22/tcp   closed ssh\n135/tcp  open   msrpc\n445/tcp  open   microsoft-ds\n1433/tcp open   ms-sql-s\n3389/tcp open   ms-wbt-server\n\nNmap done: 3 IP addresses (3 hosts up) scanned",
+      },
+      {
+        id: "devices",
+        title: "Device list",
+        kind: "table",
+        body:
+          "Device | Where it is today\nStaff laptops and desktops | The one office network, 192.0.2.0/24\nFile server, database server, domain controller | The same network\nSwitch, firewall and hypervisor management consoles | The same network, reachable by anyone\nVisitors' phones on the guest Wi-Fi | The same network\nDoor controllers and CCTV cameras | The same network\nPublic website (reverse proxy, app server) | The same network, with the database two cables away",
+      },
+      {
+        id: "acl",
+        title: "ACL on the switch's VLAN 10 interface (documentation addresses)",
+        kind: "log",
+        body:
+          "ip access-list extended USERS-TO-SERVERS\n permit ip any any\n permit tcp 192.0.2.0 0.0.0.255 host 198.51.100.10 eq 445\n deny   tcp 192.0.2.0 0.0.0.255 host 198.51.100.20 eq 1433 log\n deny   ip any 198.51.100.0 0.0.0.255 log\n!\ninterface Vlan10\n ip access-group USERS-TO-SERVERS in",
+      },
+      {
+        id: "vpn",
+        title: "Current remote access rule",
+        kind: "note",
+        body:
+          "VPN users -> 198.51.100.0/24, any port.\nSign-in: password only. Session length: until the user disconnects. Device checks: none.",
+      },
+    ],
+    parts: [
+      {
+        id: "scan",
+        kind: "single",
+        lesson: 1,
+        prompt: "Read the scan from the accounts laptop. What does it show, and why does it matter?",
+        options: [
+          { id: "a", label: "A user laptop can reach remote-management and database ports on servers it has no reason to use. An attacker on that laptop has a path for lateral movement." },
+          { id: "b", label: "Nothing is wrong. Port 445 is open, which only means the file server is working." },
+          { id: "c", label: "The perimeter firewall is misconfigured, because it let the scan through from outside." },
+          { id: "d", label: "The scan proves the servers are already infected, so they must be rebuilt first." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: on a flat network every device can reach every other. The laptop can open RDP (3389) on all three servers and SQL Server (1433) on the database, which user laptops do not need. Those are the usual routes for lateral movement. The scan ran inside the network, so the perimeter firewall never sees it: this is east-west traffic.",
+      },
+      {
+        id: "zones",
+        kind: "table",
+        lesson: 2,
+        prompt: "Put each group of devices from the device list in the zone it belongs in.",
+        columns: ["Device", "Zone"],
+        rows: [
+          { id: "laptops", label: "Staff laptops and desktops", cells: [{ id: "laptops", column: "Zone" }] },
+          { id: "fileserver", label: "File server and database server", cells: [{ id: "fileserver", column: "Zone" }] },
+          { id: "consoles", label: "Switch, firewall and hypervisor management consoles", cells: [{ id: "consoles", column: "Zone" }] },
+          { id: "phones", label: "Visitors' phones on the guest Wi-Fi", cells: [{ id: "phones", column: "Zone" }] },
+          { id: "cameras", label: "Door controllers and CCTV cameras", cells: [{ id: "cameras", column: "Zone" }] },
+        ],
+        options: [
+          { id: "users", label: "Users" },
+          { id: "servers", label: "Servers" },
+          { id: "management", label: "Management (restricted)" },
+          { id: "guest", label: "Guest (internet only)" },
+          { id: "iot", label: "IoT and operational devices" },
+        ],
+        answer: { laptops: "users", fileserver: "servers", consoles: "management", phones: "guest", cameras: "iot" },
+        explanation:
+          "Lesson 2: a typical design has separate zones for users, servers, management, guests and IoT or operational devices. Management consoles go in their own restricted zone, and devices that cannot run security agents, such as cameras and door controllers, still need a segment of their own. Each zone gets its own VLAN and subnet, and the rules go where the zones meet.",
+      },
+      {
+        id: "acl",
+        kind: "single",
+        lesson: 2,
+        prompt: "The switch ACL above was meant to block users from the database on port 1433, yet the laptop scan still found it open. What is the cause?",
+        options: [
+          { id: "a", label: "ACLs cannot filter TCP ports, only whole subnets." },
+          { id: "b", label: "The `log` keyword makes the deny entry inactive." },
+          { id: "c", label: "`permit ip any any` is the first entry. The first match wins, so traffic is permitted before the deny entries are reached." },
+          { id: "d", label: "The ACL needs an explicit deny at the end, because there is no implicit deny." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 2: an ACL is an ordered list and the first match wins. A `permit ip any any` above the specific denies means they never match. Remove it (the implicit deny ends the list), put the narrow permits first, and keep `log` on the denies so each blocked attempt becomes a detection.",
+      },
+      {
+        id: "dmz",
+        kind: "label",
+        lesson: 3,
+        prompt: "Label the three numbered spots on the new design with the zone each one marks.",
+        diagram: {
+          title: "Public website in its own zone: internet, firewall, reverse proxy, database server and staff laptops",
+          nodes: [
+            { id: "internet", label: "Internet visitors", x: 12, y: 50 },
+            { id: "firewall", label: "Firewall", x: 42, y: 50 },
+            { id: "proxy", label: "Reverse proxy and web app", x: 76, y: 18 },
+            { id: "database", label: "Database server", x: 76, y: 82 },
+          ],
+          links: [
+            ["internet", "firewall"],
+            ["firewall", "proxy"],
+            ["firewall", "database"],
+          ],
+          spots: [
+            { id: "s1", x: 12, y: 30 },
+            { id: "s2", x: 76, y: 36 },
+            { id: "s3", x: 76, y: 64 },
+          ],
+        },
+        options: [
+          { id: "outside", label: "Outside: the internet" },
+          { id: "dmz", label: "DMZ: public-facing services" },
+          { id: "inner", label: "Inner server zone: not reachable from the internet" },
+          { id: "users", label: "User zone: staff laptops" },
+        ],
+        answer: { s1: "outside", s2: "dmz", s3: "inner" },
+        explanation:
+          "Lesson 3: the internet can reach the DMZ on specific ports only. The database sits in an inner zone behind the web server, reachable from the application on one port and never from the internet. A compromised DMZ host then has to cross another control to get any further.",
+      },
+      {
+        id: "flows",
+        kind: "table",
+        lesson: 3,
+        prompt: "Write the firewall decision for each flow in the new design. Pick the decision that fits.",
+        columns: ["Flow", "Decision"],
+        rows: [
+          { id: "web", label: "Internet to reverse proxy, TCP 443", cells: [{ id: "web", column: "Decision" }] },
+          { id: "db", label: "Internet to database server, any port", cells: [{ id: "db", column: "Decision" }] },
+          { id: "dmzlan", label: "DMZ host starting a new connection to the staff network", cells: [{ id: "dmzlan", column: "Decision" }] },
+          { id: "admin", label: "Admin subnet to DMZ hosts, TCP 22", cells: [{ id: "admin", column: "Decision" }] },
+        ],
+        options: [
+          { id: "public", label: "Allow: the one public service flow" },
+          { id: "denylog", label: "Deny and log: it should never be needed" },
+          { id: "adminonly", label: "Allow: management from the admin subnet only" },
+          { id: "any", label: "Allow: from anywhere, to keep things simple" },
+        ],
+        answer: { web: "public", db: "denylog", dmzlan: "denylog", admin: "adminonly" },
+        explanation:
+          "Lesson 3: the internet reaches the DMZ on specific ports (here 443 to the reverse proxy), never the database. The DMZ must not start new connections into the internal network, and a denied attempt from a DMZ host is a strong sign of compromise, so log it. Administration comes from the admin subnet only.",
+      },
+      {
+        id: "zerotrust",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Priya wants VPN users to stop getting the whole server network. Which changes follow zero-trust principles? Choose all that apply.",
+        options: [
+          { id: "app", label: "Give each group access to the specific application and port it needs, instead of the whole server range" },
+          { id: "mfa", label: "Require multi-factor authentication and a compliant managed device for the access" },
+          { id: "short", label: "Use short-lived sessions that are re-checked, instead of trusting a session until the user disconnects" },
+          { id: "trust", label: "Trust any device that is connected to the office network without further checks" },
+          { id: "logs", label: "Log each allowed and denied request so unusual access can be investigated" },
+          { id: "vpnall", label: "Keep the VPN rule as it is, because a VPN already counts as zero trust" },
+        ],
+        answer: ["app", "mfa", "short", "logs"],
+        explanation:
+          "Lesson 4: zero trust is \"never trust, always verify\". Each request is authorised using identity and device health, with least privilege and short-lived sessions, and you assume breach, so everything is logged. Network location alone proves nothing, and a VPN that gives access to everything is not zero trust.",
+      },
+      {
+        id: "rdp",
+        kind: "single",
+        lesson: 5,
+        prompt: "On the file server, Mei adds a Windows Defender Firewall allow rule for RDP (TCP 3389) from the admin subnet only. A test from a user laptop still connects. What is the most likely reason?",
+        options: [
+          { id: "a", label: "The built-in Remote Desktop rules that accept 3389 from any address are still enabled. They must be disabled for the new rule to restrict anything." },
+          { id: "b", label: "Windows Defender Firewall cannot restrict traffic by source address." },
+          { id: "c", label: "Allow rules also block everything else automatically, so the test result must be wrong." },
+          { id: "d", label: "RDP uses UDP, so a TCP rule can never apply." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: an allow rule does not block anyone by itself. The built-in rules that accept RDP and file sharing from any address have to be disabled first (`Disable-NetFirewallRule -DisplayGroup \"Remote Desktop\"`), then the narrow rule remains the only way in. Turn on logging of blocked packets so you can see what is refused.",
+      },
+      {
+        id: "rollout",
+        kind: "order",
+        lesson: 5,
+        prompt: "Microsegmentation will follow in the server zone. Put the rollout in a sensible order so nothing in production breaks.",
+        items: [
+          { id: "enforce", label: "Switch the approved allow list to enforcement, one application at a time" },
+          { id: "monitor", label: "Run in monitor mode and record the real flows between servers" },
+          { id: "review", label: "Review the denied and unusual flows from the logs and adjust the rules" },
+          { id: "allowlist", label: "Build the allow list from the observed flows that the application owners approve" },
+          { id: "groups", label: "Write rules against labels or groups such as \"web\" and \"database\", not IP addresses" },
+        ],
+        answer: ["monitor", "allowlist", "groups", "enforce", "review"],
+        explanation:
+          "Lesson 5: start in monitor mode and record real flows, build the allow list from approved traffic, and write it against labels so it survives rebuilds. Only then enforce, one application at a time, because blocking before you understand the flows breaks applications. After that, keep reviewing flow and firewall logs: east-west monitoring matters as much as blocking.",
       },
     ],
   },

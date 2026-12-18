@@ -7,6 +7,7 @@ import { Check, ChevronDown, ChevronUp, RotateCcw } from "lucide-react";
 import { ADDRESS_DEVICES, setAddress } from "@/lib/sims/network/addressing";
 import { createMachine, prompt, runCommand } from "@/lib/sims/network/engine";
 import { HOSTS } from "@/lib/sims/network/lab";
+import { NAT_HOSTS } from "@/lib/sims/network/nat";
 import { LAYERS_USERS, setFinding } from "@/lib/sims/network/layers";
 import { networkOwnerId, networkStorageKey, parseNetwork, serializeNetwork } from "@/lib/sims/network/persistence";
 import { findNetworkProject } from "@/lib/sims/network/projects";
@@ -19,6 +20,7 @@ type Line = { prompt: string; command: string; output: string };
 type DeviceTab = { id: DeviceId; label: string; detail: string; banner: string };
 
 const PC_BANNER = "Microsoft Windows [Version 10.0.26100]\nThis is a CyberDrill simulation of a command prompt, not a real PC.";
+const PS_BANNER = "Windows PowerShell\nThis is a CyberDrill simulation of a PowerShell prompt, not a real PC.";
 const SWITCH_BANNER = "SW1 console. This is a CyberDrill simulation of a switch command line, not a real device.\nUser Access Verification: no password is set in this lab.";
 
 const DEVICES_BY_LAB: Record<LabId, DeviceTab[]> = {
@@ -47,6 +49,19 @@ const DEVICES_BY_LAB: Record<LabId, DeviceTab[]> = {
     { id: "pc-f3", label: "PC-F3", detail: "Floor 3 Windows PC, VLAN 30", banner: `${PC_BANNER}\nWindows PowerShell session as sam. This PC is set to get its address automatically.` },
     { id: "dhcp1", label: "DHCP1", detail: "Windows Server with the DHCP role, 10.20.10.10", banner: "Windows Server [Version 10.0.20348]\nThis is a CyberDrill simulation of an administrator PowerShell session on the DHCP server, not a real server." },
     { id: "r1", label: "R1", detail: "Router, gateway for Floor 3", banner: "R1 console. This is a CyberDrill simulation of a router command line, not a real device.\nUser Access Verification: no password is set in this lab." },
+  ],
+  nat: [
+    { id: "gw1", label: "GW1", detail: "Office router, inside GigabitEthernet0/0 and outside GigabitEthernet0/1", banner: "GW1 console. This is a CyberDrill simulation of a router command line, not a real device.\nUser Access Verification: no password is set in this lab." },
+    { id: "pc-a", label: "PC-A", detail: "Reception PC inside the office", banner: PS_BANNER },
+    { id: "pc-b", label: "PC-B", detail: "Sales PC inside the office", banner: PS_BANNER },
+    { id: "remote-pc", label: "REMOTE-PC", detail: "A laptop on the internet", banner: `${PS_BANNER}\nThis laptop is outside the office, on the internet.` },
+  ],
+  mgmt: [
+    { id: "rtr1", label: "RTR1", detail: "Office router, management address 10.0.0.2", banner: "RTR1 console. This is a CyberDrill simulation of a router command line, not a real device.\nUser Access Verification: no password is set in this lab." },
+    { id: "syslog1", label: "SYSLOG1", detail: "Linux syslog server, 10.0.0.20", banner: "SYSLOG1: Linux server collecting network device logs in /var/log/network.log.\nThis is a CyberDrill simulation of a Linux shell, not a real server. Its clock is correct." },
+  ],
+  device: [
+    { id: "r1", label: "R1", detail: "Inherited router, console", banner: "Router console. This is a CyberDrill simulation of a router command line, not a real device.\nYou are connected to the console port. No login is required in this lab." },
   ],
 };
 
@@ -289,6 +304,41 @@ export function NetworkLab({ path, module, project: projectSlug, title, eyebrow,
                 <li><span className="font-semibold">R1</span> · GigabitEthernet0/0.10 is 10.20.10.1, GigabitEthernet0/0.30 is 10.20.30.1</li>
                 <li><span className="font-semibold">DHCP1</span> · DHCP server · 10.20.10.10 (DNS servers are 10.20.10.5 and .6)</li>
                 <li><span className="font-semibold">PC-F3</span> · Floor 3 PC, set to get an address automatically</li>
+              </ul>
+              </>
+              ) : lab === "nat" ? (
+              <>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">THE NETWORK</h3>
+              <p className="mt-1 text-xs text-[#3f3f46]">Office 192.168.10.0/24 behind router GW1, which has one public address, 203.0.113.2. Open GW1, PC-A, PC-B or REMOTE-PC (on the internet).</p>
+              <ul className="mt-1 space-y-0.5 text-xs">
+                <li><span className="font-semibold">GW1</span> · inside 192.168.10.1 on GigabitEthernet0/0 · outside 203.0.113.2 on GigabitEthernet0/1 · provider 203.0.113.1</li>
+                <li><span className="font-semibold">WEB1</span> · web server 192.168.10.20 · HTTPS (443) and remote desktop (3389) open inside</li>
+                {NAT_HOSTS.map((host) => (
+                  <li key={host.id}>
+                    <span className="font-semibold">{host.name}</span> · {host.ip}
+                  </li>
+                ))}
+                <li><span className="font-semibold">Internet host</span> · 198.51.100.10 · answers ping and HTTPS</li>
+              </ul>
+              </>
+              ) : lab === "mgmt" ? (
+              <>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">THE NETWORK</h3>
+              <p className="mt-1 text-xs text-[#3f3f46]">A management network, 10.0.0.0/24. You can open RTR1 and SYSLOG1. Each command you enter moves the lab&apos;s clock on by one minute, so NTP can finish synchronizing.</p>
+              <ul className="mt-1 space-y-0.5 text-xs">
+                <li><span className="font-semibold">RTR1</span> · router · GigabitEthernet0/0 10.0.0.2 · Loopback0 10.255.255.1</li>
+                <li><span className="font-semibold">NTP1</span> · internal NTP server · 10.0.0.10</li>
+                <li><span className="font-semibold">NTP2</span> · internal NTP server · 10.0.0.11</li>
+                <li><span className="font-semibold">SYSLOG1</span> · syslog server · 10.0.0.20</li>
+              </ul>
+              </>
+              ) : lab === "device" ? (
+              <>
+              <h3 className="mt-4 text-xs font-semibold tracking-[0.06em] text-[#5f5f5f]">THE NETWORK</h3>
+              <p className="mt-1 text-xs text-[#3f3f46]">One inherited router, reached on its console. Nothing about it is documented.</p>
+              <ul className="mt-1 space-y-0.5 text-xs">
+                <li><span className="font-semibold">Router</span> · GigabitEthernet0/0 192.168.1.1 (office) · GigabitEthernet0/1 192.0.2.2 (provider side)</li>
+                <li><span className="font-semibold">Backup server</span> · 192.0.2.10 · accepts SCP (user backup) and TFTP</li>
               </ul>
               </>
               ) : lab === "addressing" ? (

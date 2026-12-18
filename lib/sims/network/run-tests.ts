@@ -985,4 +985,566 @@ test("the DHCP project is registered and its tasks point at real lessons", () =>
   assert.equal(findNetworkProject("network-engineering", "dns", "get-a-new-floor-its-addresses"), null);
 });
 
+// ---------------------------------------------------------------- module 11: NAT lab
+
+const natProject = findNetworkProject("network-engineering", "nat-and-pat", "publish-an-internal-server-safely")!;
+const natDone = (state: MachineState) => natProject.tasks.filter((task) => task.check(state)).map((task) => task.id);
+const natStart = () => createMachine("nat");
+const gw = (lines: string[], start: MachineState = natStart()) => run("gw1", lines, start);
+const mark = ["enable", "conf t", "int gi0/0", "ip nat inside", "exit", "int gi0/1", "ip nat outside", "exit"];
+const PAT = ["access-list 1 permit 192.168.10.0 0.0.0.255", "ip nat inside source list 1 interface gi0/1 overload"];
+const FORWARD = "ip nat inside source static tcp 192.168.10.20 443 203.0.113.2 443";
+
+test("GW1 prompts and IOS-style errors", () => {
+  assert.equal(prompt(natStart(), "gw1"), "GW1>");
+  assert.equal(prompt(gw(["enable", "conf t"]).state, "gw1"), "GW1(config)#");
+  assert.equal(prompt(gw(["enable", "conf t", "interface gigabitethernet0/0"]).state, "gw1"), "GW1(config-if)#");
+  assert.equal(prompt(natStart(), "pc-a"), "PS C:\\Users\\ana>");
+  assert.equal(prompt(natStart(), "remote-pc"), "PS C:\\Users\\guest>");
+  assert.match(gw(["configure terminal"]).out, /Invalid input detected/, "needs enable first");
+  assert.match(gw(["enable", "conf t", "ip nat outside"]).out, /Invalid input detected/, "ip nat outside is an interface command");
+  assert.match(gw(["enable", "conf t", "int gi0/5"]).out, /Invalid input detected/);
+  assert.equal(gw(["enable", "conf t", "ip nat inside source"]).out, "% Incomplete command.\n");
+  assert.match(gw(["enable", "conf t", "access-list 1 permit 192.168.10.0 0.0.0.300"]).out, /Invalid input detected/);
+  assert.match(gw(["enable", "conf t", "ip nat inside source list 1 interface gi0/1 overload"]).out, /^$/);
+});
+
+test("interfaces and rules show in the running configuration", () => {
+  const state = gw([...mark, ...PAT, FORWARD, "end"]).state;
+  const config = gw(["show running-config"], state).out;
+  assert.match(config, /interface GigabitEthernet0\/0\n ip address 192\.168\.10\.1 255\.255\.255\.0\n ip nat inside/);
+  assert.match(config, /ip nat outside/);
+  assert.match(config, /ip nat inside source list 1 interface GigabitEthernet0\/1 overload/);
+  assert.match(config, /ip nat inside source static tcp 192\.168\.10\.20 443 203\.0\.113\.2 443/);
+  assert.match(config, /access-list 1 permit 192\.168\.10\.0 0\.0\.0\.255/);
+  assert.match(gw(["show access-lists"], state).out, /10 permit 192\.168\.10\.0, wildcard bits 0\.0\.0\.255/);
+  // The same line twice does not stack, and the `no` form removes it.
+  const twice = gw([...mark, FORWARD, FORWARD, "end"]).state;
+  assert.equal(twice.nat!.rules.length, 1);
+  assert.equal(gw(["conf t", `no ${FORWARD}`], twice).state.nat!.rules.length, 0);
+});
+
+test("nothing is translated until interfaces are marked and a rule matches", () => {
+  const start = natStart();
+  const timedOut = run("pc-a", ["ping 198.51.100.10"], start);
+  assert.equal(timedOut.code, 1);
+  assert.match(timedOut.out, /Request timed out/);
+  // Rules without inside and outside marks do nothing.
+  const unmarked = gw(["enable", "conf t", ...PAT, "end"]).state;
+  assert.equal(run("pc-a", ["ping 198.51.100.10"], unmarked).code, 1);
+  // Marks without a rule do nothing either, and the router counts the misses.
+  const marked = gw([...mark, "end"]).state;
+  const miss = run("pc-a", ["ping 198.51.100.10"], marked);
+  assert.equal(miss.code, 1);
+  assert.equal(miss.state.nat!.misses, 4);
+  assert.match(gw(["show ip nat statistics"], miss.state).out, /Hits: 0  Misses: 4/);
+  // Inside and outside the wrong way round does nothing.
+  const swapped = gw(["enable", "conf t", "int gi0/0", "ip nat outside", "exit", "int gi0/1", "ip nat inside", "exit", ...PAT, "end"]).state;
+  assert.equal(run("pc-a", ["ping 198.51.100.10"], swapped).code, 1);
+});
+
+test("PAT lets every inside host out and shows port-based translations", () => {
+  const state = gw([...mark, ...PAT, "end"]).state;
+  const a = run("pc-a", ["ping 198.51.100.10"], state);
+  assert.equal(a.code, 0);
+  assert.match(a.out, /Reply from 198\.51\.100\.10: bytes=32 time=18ms TTL=116/);
+  const b = run("pc-b", ["ping 198.51.100.10", "Test-NetConnection 198.51.100.10 -Port 443"], a.state);
+  assert.equal(b.code, 0);
+  assert.match(b.out, /TcpTestSucceeded\s+: True/);
+  const table = gw(["show ip nat translations"], b.state).out;
+  assert.match(table, /^Pro\s+Inside global\s+Inside local\s+Outside local\s+Outside global/);
+  assert.match(table, /icmp\s+203\.0\.113\.2:1\s+192\.168\.10\.50:1\s+198\.51\.100\.10:1\s+198\.51\.100\.10:1/);
+  assert.match(table, /icmp\s+203\.0\.113\.2:2\s+192\.168\.10\.51:2/);
+  assert.match(table, /tcp\s+203\.0\.113\.2:\d+\s+192\.168\.10\.51:\d+\s+198\.51\.100\.10:443/);
+  const stats = gw(["show ip nat statistics"], b.state).out;
+  assert.match(stats, /Outside interfaces:\n  GigabitEthernet0\/1\nInside interfaces:\n  GigabitEthernet0\/0/);
+  assert.match(stats, /\[Id: 1\] access-list 1 interface GigabitEthernet0\/1 refcount 3/);
+  // The inside host still reaches things inside, and an internet host cannot ping a private address.
+  assert.equal(run("pc-a", ["ping 192.168.10.20"], state).code, 0);
+  assert.equal(run("remote-pc", ["ping 192.168.10.20"], state).code, 1);
+});
+
+test("a too-narrow wildcard mask leaves some hosts untranslated", () => {
+  const narrow = gw([...mark, "access-list 1 permit 192.168.10.0 0.0.0.31", "ip nat inside source list 1 interface gi0/1 overload", "end"]).state;
+  assert.equal(run("pc-a", ["ping 198.51.100.10"], narrow).code, 1, "192.168.10.50 is outside 192.168.10.0/27");
+  assert.ok(!natDone(narrow).includes("pat"));
+  const anyList = gw([...mark, "access-list 1 permit any", "ip nat inside source list 1 interface gi0/1 overload", "end"]).state;
+  assert.ok(!natDone(anyList).includes("pat"), "permit any translates things outside the office network too");
+});
+
+test("without overload only one inside host can use the public address", () => {
+  const state = gw([...mark, "access-list 1 permit 192.168.10.0 0.0.0.255", "ip nat inside source list 1 interface gi0/1", "end"]).state;
+  const a = run("pc-a", ["ping 198.51.100.10"], state);
+  assert.equal(a.code, 0);
+  const b = run("pc-b", ["ping 198.51.100.10"], a.state);
+  assert.equal(b.code, 1, "the second host finds the address taken");
+  assert.ok(!natDone(b.state).includes("pat"));
+  const cleared = gw(["clear ip nat translation *"], b.state).state;
+  assert.equal(cleared.nat!.dynamic.length, 0);
+  assert.equal(run("pc-b", ["ping 198.51.100.10"], cleared).code, 0);
+});
+
+test("port forwarding publishes only the forwarded port", () => {
+  const base = gw([...mark, ...PAT, FORWARD, "end"]).state;
+  const https = run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 443"], base);
+  assert.equal(https.code, 0);
+  assert.match(https.out, /RemotePort\s+: 443/);
+  assert.match(https.out, /TcpTestSucceeded\s+: True/);
+  const rdp = run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 3389"], https.state);
+  assert.equal(rdp.code, 1);
+  assert.match(rdp.out, /WARNING: TCP connect to \(203\.0\.113\.2 : 3389\) failed/);
+  assert.match(rdp.out, /TcpTestSucceeded\s+: False/);
+  // The router answers a ping on its own address, so the failure is the port, not the address.
+  assert.match(rdp.out, /PingSucceeded\s+: True/);
+  assert.match(gw(["show ip nat translations"], rdp.state).out, /tcp\s+203\.0\.113\.2:443\s+192\.168\.10\.20:443\s+198\.51\.100\.50:\d+\s+198\.51\.100\.50:\d+/);
+  assert.match(gw(["show ip nat translations"], base).out, /tcp\s+203\.0\.113\.2:443\s+192\.168\.10\.20:443\s+---\s+---/);
+});
+
+test("the common mistakes: no inside/outside marks, a wrong target port, a whole-host mapping, a test from inside", () => {
+  const unmarked = gw(["enable", "conf t", ...PAT, FORWARD, "end"]).state;
+  assert.equal(run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 443"], unmarked).code, 1);
+  const wrongPort = gw([...mark, ...PAT, "ip nat inside source static tcp 192.168.10.20 8443 203.0.113.2 443", "end"]).state;
+  assert.equal(run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 443"], wrongPort).code, 1, "nothing listens on 8443 on WEB1");
+  // Static NAT of the whole host exposes remote desktop too.
+  const whole = gw([...mark, ...PAT, "ip nat inside source static 192.168.10.20 203.0.113.2", "end"]).state;
+  assert.equal(run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 3389"], whole).code, 0);
+  assert.ok(!natDone(whole).includes("only-https"));
+  // A public address the provider does not route to the office reaches nothing.
+  const unrouted = gw([...mark, ...PAT, "ip nat inside source static 192.168.10.20 203.0.113.10", "end"]).state;
+  assert.equal(run("remote-pc", ["Test-NetConnection 203.0.113.10 -Port 443"], unrouted).code, 1);
+  // Testing the published server from inside fails even though the rule is right.
+  const inside = gw([...mark, ...PAT, FORWARD, "end"]).state;
+  assert.equal(run("pc-a", ["Test-NetConnection 203.0.113.2 -Port 443"], inside).code, 1);
+  assert.equal(run("pc-a", ["Test-NetConnection 192.168.10.20 -Port 443"], inside).code, 0);
+});
+
+test("the NAT project is completed by configuring and then proving it, not by typing the commands in any order", () => {
+  let state = gw([...mark, ...PAT, FORWARD, "end"]).state;
+  assert.deepEqual(natDone(state), ["interfaces", "pat", "forward", "only-https"]);
+  state = run("pc-a", ["ping 198.51.100.10"], state).state;
+  state = run("pc-b", ["ping 198.51.100.10"], state).state;
+  state = run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 443", "Test-NetConnection 203.0.113.2 -Port 3389"], state).state;
+  state = gw(["show ip nat translations", "show ip nat statistics"], state).state;
+  assert.deepEqual(natDone(state), natProject.tasks.map((task) => task.id));
+});
+
+test("proof gathered before the configuration is right does not count", () => {
+  // The RDP test fails at the start too, but only counts once HTTPS is published.
+  let early = run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 3389", "Test-NetConnection 203.0.113.2 -Port 443"]).state;
+  assert.deepEqual(natDone(early), []);
+  early = gw([...mark, ...PAT, FORWARD, "end"], early).state;
+  assert.ok(!natDone(early).includes("outside-closed"));
+  assert.ok(!natDone(early).includes("outside-https"));
+  // Reading the table with nothing in it is not the inspection.
+  assert.ok(!natDone(gw(["enable", "show ip nat translations", "show ip nat statistics"]).state).includes("inspect"));
+  // A whole-host mapping next to the forward fails the "only HTTPS" task even after the tests.
+  let state = gw([...mark, ...PAT, FORWARD, "ip nat inside source static 192.168.10.20 203.0.113.10", "end"]).state;
+  state = run("remote-pc", ["Test-NetConnection 203.0.113.2 -Port 3389"], state).state;
+  assert.ok(!natDone(state).includes("outside-closed"));
+});
+
+test("PowerShell and router commands outside the lab say so", () => {
+  assert.match(run("pc-a", ["tracert 8.8.8.8"], natStart()).out, /is not recognized as the name of a cmdlet/);
+  assert.match(run("pc-a", ["ipconfig"], natStart()).out, /IPv4 Address\. \. \. \. \. \. \. \. \. \. \. : 192\.168\.10\.50/);
+  assert.match(run("remote-pc", ["ipconfig"], natStart()).out, /198\.51\.100\.50/);
+  assert.match(run("pc-a", ["Test-NetConnection foo -Port 443"], natStart()).out, /Name resolution of foo failed/);
+  assert.match(gw(["ping 192.168.10.20"]).out, /Success rate is 100 percent/);
+  assert.match(gw(["ping 192.168.10.99"]).out, /Success rate is 0 percent/);
+});
+
+test("the NAT lab survives a reload", () => {
+  let state = gw([...mark, ...PAT, FORWARD, "end"]).state;
+  state = run("pc-a", ["ping 198.51.100.10"], state).state;
+  const restored = parseNetwork(serializeNetwork(state));
+  assert.ok(restored);
+  assert.deepEqual(restored, state);
+  assert.equal(restored!.lab, "nat");
+  assert.deepEqual(natDone(restored!), natDone(state));
+  assert.equal(parseNetwork(JSON.stringify({ ...state, nat: null })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, nat: { ...state.nat, rules: "x" } })), null);
+});
+
+test("the NAT project is registered and its tasks point at real lessons", () => {
+  assert.equal(natProject.lab, "nat");
+  for (const task of natProject.tasks) assert.ok(task.lesson >= 1 && task.lesson <= 5, task.id);
+  assert.equal(new Set(natProject.tasks.map((task) => task.id)).size, natProject.tasks.length);
+  assert.deepEqual(natDone(natStart()), []);
+});
+
+// ---------------------------------------------------------------- module 12: central logging and time
+
+const mgmtProject = networkProjects.find((item) => item.slug === "set-up-central-logging-and-time")!;
+const mgmtDone = (state: MachineState) => mgmtProject.tasks.filter((task) => task.check(state)).map((task) => task.id);
+const rtr = (lines: string[], start: MachineState = createMachine("mgmt")) => run("rtr1", lines, start);
+const syslog = (lines: string[], start: MachineState) => run("syslog1", lines, start);
+const CONF = ["enable", "configure terminal"];
+const NTP = ["ntp server 10.0.0.10", "ntp server 10.0.0.11", "clock timezone UTC 0"];
+const LOGGING = ["service timestamps log datetime msec", "logging host 10.0.0.20", "logging trap informational", "logging source-interface Loopback0"];
+/** Enough harmless commands for NTP to finish synchronizing (each one moves the lab clock on a minute). */
+const WAIT = Array.from({ length: 6 }, () => "show clock");
+const fullSetup = () => rtr([...CONF, ...NTP, ...LOGGING, "end", "show ntp associations", ...WAIT, "show ntp status", "show logging"]).state;
+
+test("RTR1 prompts and modes", () => {
+  const fresh = createMachine("mgmt");
+  assert.equal(prompt(fresh, "rtr1"), "RTR1>");
+  assert.equal(prompt(rtr(["enable"]).state, "rtr1"), "RTR1#");
+  assert.equal(prompt(rtr(CONF).state, "rtr1"), "RTR1(config)#");
+  assert.equal(prompt(rtr([...CONF, "end"]).state, "rtr1"), "RTR1#");
+  assert.equal(prompt(fresh, "syslog1"), "admin@syslog1:~$");
+  assert.match(rtr(["configure terminal"]).out, /Invalid input detected/, "needs enable first");
+  assert.match(rtr([...CONF, "show clock"]).out, /Invalid input detected/, "show is not a config command");
+  assert.match(rtr(["enable", "ntp server 10.0.0.10"]).out, /Invalid input detected/);
+  assert.equal(rtr(["show"]).out, "% Incomplete command.\n");
+  assert.match(rtr([...CONF, "ntp server 10.0.0.300"]).out, /Invalid input detected/);
+  assert.match(rtr([...CONF, "logging trap loud"]).out, /Invalid input detected/);
+  assert.match(rtr([...CONF, "logging source-interface Loopback9"]).out, /Invalid input detected/);
+});
+
+test("nothing is done at the start", () => {
+  assert.deepEqual(mgmtDone(createMachine("mgmt")), []);
+  assert.equal(mgmtProject.tasks.length, 9);
+});
+
+test("the router's clock starts wrong, and NTP is unsynchronized", () => {
+  assert.match(rtr(["show clock"]).out, /^\*01:47:12\.\d{3} PST Thu Dec 17 2026\n$/);
+  assert.match(rtr(["show ntp status"]).out, /^Clock is unsynchronized, stratum 16, no reference clock/);
+  assert.match(rtr(["show clock detail"]).out, /Time source is user configured/);
+  assert.match(rtr(["enable", "show running-config"]).out, /clock timezone PST -8 0/);
+});
+
+test("commands can be abbreviated and are recorded in full", () => {
+  const result = rtr(["en", "conf t", "ntp ser 10.0.0.10", "clock time utc 0", "logg trap info", "end", "sh ntp stat"]);
+  assert.equal(result.code, 0);
+  const lines = result.state.log.map((entry) => entry.line);
+  assert.ok(lines.includes("ntp server 10.0.0.10"));
+  assert.ok(lines.includes("clock timezone utc 0") || lines.includes("clock timezone UTC 0") || lines.some((line) => /^clock timezone/.test(line)));
+  assert.ok(lines.includes("logging trap informational"));
+  assert.ok(lines.includes("show ntp status"));
+  assert.equal(rtr([...CONF, "logging trap 6"]).state.mgmt!.trap, 6);
+  assert.equal(rtr([...CONF, "logging trap warnings"]).state.mgmt!.trap, 4);
+  assert.match(rtr([...CONF, "logging trap e"]).out, /Ambiguous command|Invalid input/);
+});
+
+test("NTP synchronizes only with a real server, after a few minutes", () => {
+  const configured = rtr([...CONF, "ntp server 10.0.0.10", "end"]);
+  assert.match(rtr(["show ntp associations"], configured.state).out, /~10\.0\.0\.10\s+\.INIT\./);
+  assert.match(rtr(["show ntp status"], configured.state).out, /unsynchronized/);
+  const later = rtr(WAIT, configured.state).state;
+  const status = rtr(["show ntp status"], later).out;
+  assert.match(status, /Clock is synchronized, stratum 3, reference is 10\.0\.0\.10/);
+  assert.match(rtr(["show ntp associations"], later).out, /\*~10\.0\.0\.10\s+10\.0\.0\.1\s+2/);
+  assert.match(rtr(["show clock detail"], later).out, /^[0-9]{2}:[0-9]{2}:[0-9]{2}\.\d{3} PST Thu Dec 17 2026\nTime source is NTP/);
+  // A mistyped server never answers.
+  const typo = rtr([...CONF, "ntp server 10.0.0.100", "end", ...WAIT, ...WAIT], createMachine("mgmt"));
+  assert.match(rtr(["show ntp status"], typo.state).out, /unsynchronized/);
+  assert.match(rtr(["show ntp associations"], typo.state).out, /~10\.0\.0\.100\s+\.INIT\./);
+  // Removing the only real server ends synchronization.
+  const removed = rtr([...CONF, "no ntp server 10.0.0.10", "end"], later).state;
+  assert.match(rtr(["show ntp status"], removed).out, /unsynchronized/);
+});
+
+test("once synchronized the clock is right: a few minutes behind where the wrong clock was", () => {
+  const before = rtr(["show clock"]).out;
+  const state = rtr([...CONF, ...NTP, "end", ...WAIT]).state;
+  const clock = rtr(["show clock"], state).out;
+  assert.match(clock, /UTC Thu Dec 17 2026/);
+  assert.doesNotMatch(clock, /^\*/);
+  // Real time at this point is 09:44 plus the minutes spent on commands (13 so far), plus the clock's own current minute.
+  assert.match(clock, /^09:5[0-9]:/);
+  assert.notEqual(before, clock);
+});
+
+test("logging stays on the router until it is pointed at the syslog server", () => {
+  const local = rtr([...CONF, "end"]).state;
+  assert.equal(syslog(["cat /var/log/network.log"], local).out, "");
+  assert.match(rtr(["show logging"], local).out, /%SYS-5-CONFIG_I: Configured from console by console/);
+  assert.match(rtr(["show logging"], local).out, /Trap logging: level debugging/);
+});
+
+test("a message reaches SYSLOG1 with the router's stamp, the real time and the source address", () => {
+  const state = fullSetup();
+  const tail = syslog(["tail -n 2 /var/log/network.log"], state).out;
+  assert.match(tail, /^Dec 17 (?:09|10):\d{2}:\d{2} 10\.255\.255\.1 Dec 17 (?:09|10):\d{2}:\d{2}\.\d{3}: %SYS-5-CONFIG_I: Configured from console by console\n$/);
+  assert.match(rtr(["send log management test from this device"], state).state.mgmt!.server.at(-1)!.text, /%SYS-5-USERLOG_NOTICE: Message from tty0\(user id: \) : management test from this device/);
+  assert.match(syslog(["date"], state).out, /^Thu Dec 17 (?:09|10):\d{2}:\d{2} UTC 2026\n$/);
+  assert.match(syslog(["hostname"], state).out, /^syslog1\n$/);
+  assert.match(syslog(["ls /var/log"], state).out, /network\.log/);
+  assert.match(syslog(["cat /var/log/missing.log"], state).out, /No such file or directory/);
+  assert.match(syslog(["grep CONFIG_I /var/log/network.log"], state).out, /10\.255\.255\.1/);
+  assert.equal(syslog(["grep NOSUCH /var/log/network.log"], state).code, 1);
+  assert.match(syslog(["flarp"], state).out, /command not found/);
+});
+
+test("the router's wrong clock shows in what SYSLOG1 receives until NTP corrects it", () => {
+  // Logging is set up first, before NTP has had time to work.
+  const early = rtr([...CONF, "service timestamps log datetime msec", "logging host 10.0.0.20", "logging source-interface Loopback0", "end"]).state;
+  const line = early.mgmt!.server.at(-1)!;
+  assert.match(line.text, /^Dec 17 09:4\d:\d{2} 10\.255\.255\.1 Dec 17 09:5\d:\d{2}\.\d{3}: /);
+  assert.ok(line.text.includes("*Dec") === false, "the asterisk is not sent to the server");
+  const router = early.mgmt!.buffer.at(-1)!;
+  assert.match(router, /^\*Dec 17 09:5\d:\d{2}\.\d{3}: %SYS-5-CONFIG_I/, "the router marks an unsynchronized time with an asterisk");
+  assert.equal(line.good, false);
+  // The stamp is minutes ahead of the time the server received it.
+  const stamp = /Dec 17 (\d\d):(\d\d):(\d\d)\.\d{3}/.exec(line.text)!;
+  const recv = /^Dec 17 (\d\d):(\d\d):(\d\d)/.exec(line.text)!;
+  const seconds = (parts: RegExpExecArray) => Number(parts[1]) * 3600 + Number(parts[2]) * 60 + Number(parts[3]);
+  assert.ok(seconds(stamp) - seconds(recv) >= 190);
+});
+
+test("without datetime stamps the router uses uptime, and a plain datetime has no milliseconds", () => {
+  const uptime = rtr([...CONF, "logging host 10.0.0.20", "end"]).state.mgmt!.server.at(-1)!.text;
+  assert.match(uptime, /^Dec 17 09:\d{2}:\d{2} 10\.0\.0\.2 5d03h: %SYS-5-CONFIG_I/);
+  const plain = rtr([...CONF, "service timestamps log datetime", "logging host 10.0.0.20", "end"]).state.mgmt!.server.at(-1)!.text;
+  assert.match(plain, /10\.0\.0\.2 Dec 17 \d{2}:\d{2}:\d{2}: %SYS/);
+  const none = rtr([...CONF, "no service timestamps log", "logging host 10.0.0.20", "end"]).state.mgmt!.server.at(-1)!.text;
+  assert.match(none, /10\.0\.0\.2 %SYS-5-CONFIG_I/);
+});
+
+test("the trap level decides what the server receives", () => {
+  const warnings = rtr([...CONF, "logging host 10.0.0.20", "logging trap warnings", "end"]).state;
+  assert.equal(warnings.mgmt!.server.length, 0, "a notice-level message is not sent at level warnings");
+  const notifications = rtr([...CONF, "logging host 10.0.0.20", "logging trap notifications", "end"]).state;
+  assert.equal(notifications.mgmt!.server.length, 1);
+  const debugging = rtr([...CONF, "logging host 10.0.0.20", "logging trap debugging", "end"]).state;
+  assert.equal(debugging.mgmt!.server.length, 1);
+  // A host that does not exist receives nothing.
+  assert.equal(rtr([...CONF, "logging host 10.0.0.99", "end"]).state.mgmt!.server.length, 0);
+  // no logging host stops the flow.
+  const stopped = rtr([...CONF, "logging host 10.0.0.20", "no logging host 10.0.0.20", "end"]).state;
+  assert.equal(stopped.mgmt!.server.length, 0);
+});
+
+test("show logging, output filters and show running-config", () => {
+  const state = fullSetup();
+  const logging = rtr(["show logging"], state).out;
+  assert.match(logging, /Trap logging: level informational/);
+  assert.match(logging, /Logging to 10\.0\.0\.20 {2}\(udp port 514/);
+  assert.match(logging, /Logging source-interface: Loopback0/);
+  assert.equal(rtr(["show logging | include Logging to"], state).out.trim().split("\n").length, 1);
+  assert.match(rtr(["show logging | include Logging to"], state).out, /Logging to 10\.0\.0\.20/);
+  assert.equal(rtr(["show logging | include nothinglikethis"], state).out, "");
+  assert.match(rtr(["show logging | begin Log Buffer"], state).out, /^Log Buffer/);
+  assert.doesNotMatch(rtr(["show logging | exclude Console"], state).out, /Console logging/);
+  assert.match(rtr([...CONF, "show logging | include x"], state).out, /Invalid input/);
+  assert.match(rtr(["show logging | flarp x"], state).out, /Invalid input/);
+  const config = rtr(["show running-config"], state).out;
+  assert.match(config, /service timestamps log datetime msec/);
+  assert.match(config, /clock timezone UTC 0/);
+  assert.match(config, /logging source-interface Loopback0\nlogging host 10\.0\.0\.20\nntp server 10\.0\.0\.10\nntp server 10\.0\.0\.11/);
+  assert.doesNotMatch(config, /logging trap/, "informational is the default, so it is not shown");
+  assert.match(rtr(["ping 10.0.0.20"], state).out, /Success rate is 100 percent/);
+  assert.match(rtr(["ping 10.0.0.99"], state).out, /Success rate is 0 percent/);
+});
+
+test("a learner completing the project", () => {
+  const state = fullSetup();
+  const sent = syslog(["tail -n 3 /var/log/network.log"], state).state;
+  assert.deepEqual(mgmtDone(sent), mgmtProject.tasks.map((task) => task.id));
+});
+
+test("the common mistakes do not complete the tasks", () => {
+  // Debugging level is not accepted, and the stamp has no milliseconds.
+  const debug = rtr([...CONF, ...NTP, "service timestamps log datetime", "logging host 10.0.0.20", "logging trap debugging", "logging source-interface Loopback0", "end", ...WAIT, "show ntp status", "show logging"]).state;
+  const debugDone = mgmtDone(syslog(["tail /var/log/network.log"], debug).state);
+  assert.ok(!debugDone.includes("severity"));
+  assert.ok(!debugDone.includes("timestamps"));
+  assert.ok(!debugDone.includes("arrives"));
+  // Only one NTP server, and a wrong time zone.
+  const half = rtr([...CONF, "ntp server 10.0.0.10", "clock timezone EST -5", "end"]).state;
+  assert.ok(!mgmtDone(half).includes("ntp-servers"));
+  assert.ok(!mgmtDone(half).includes("utc"));
+  assert.match(rtr(["show clock"], half).out, /EST/);
+  // No source interface: messages arrive from the physical address.
+  const noSource = rtr([...CONF, ...NTP, "service timestamps log datetime msec", "logging host 10.0.0.20", "logging trap informational", "end", ...WAIT, "show ntp status", "show logging"]).state;
+  const noSourceDone = mgmtDone(syslog(["tail /var/log/network.log"], noSource).state);
+  assert.ok(!noSourceDone.includes("source"));
+  assert.ok(!noSourceDone.includes("arrives"));
+  assert.match(syslog(["tail -n 1 /var/log/network.log"], noSource).out, /10\.0\.0\.2 /);
+  // Reading the log before the clock is right is not proof, however good the configuration looks.
+  const rushed = rtr([...CONF, ...LOGGING, ...NTP, "end", "show logging"]).state;
+  const rushedDone = mgmtDone(syslog(["tail /var/log/network.log"], rushed).state);
+  assert.ok(rushedDone.includes("source") && rushedDone.includes("syslog-host"));
+  assert.ok(!rushedDone.includes("arrives"));
+  assert.ok(!rushedDone.includes("synchronized"));
+  // Looking at show ntp status too early is not proof either, and neither is reading it without a server.
+  assert.ok(!mgmtDone(rtr(["show ntp status", ...WAIT, "show ntp status"]).state).includes("synchronized"));
+  // A host that is wrong does not pass show logging.
+  assert.ok(!mgmtDone(rtr([...CONF, "logging host 10.0.0.99", "end", "show logging"]).state).includes("verify-logging"));
+});
+
+test("the management lab survives a reload", () => {
+  const state = syslog(["tail /var/log/network.log"], fullSetup()).state;
+  const restored = parseNetwork(serializeNetwork(state));
+  assert.ok(restored);
+  assert.deepEqual(restored, state);
+  assert.equal(restored!.lab, "mgmt");
+  assert.deepEqual(mgmtDone(restored!), mgmtDone(state));
+  assert.equal(parseNetwork(JSON.stringify({ ...state, mgmt: null })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, mgmt: { ...state.mgmt, ntpServers: "10.0.0.10" } })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, history: { syslog1: [] } })), null);
+});
+
+test("the management project is registered and its tasks point at real lessons", () => {
+  assert.equal(mgmtProject.lab, "mgmt");
+  for (const task of mgmtProject.tasks) assert.ok(task.lesson >= 1 && task.lesson <= 5, task.id);
+  assert.equal(new Set(mgmtProject.tasks.map((task) => task.id)).size, mgmtProject.tasks.length);
+  assert.equal(findNetworkProject("network-engineering", "time-and-network-management-protocols", "set-up-central-logging-and-time"), mgmtProject);
+  assert.equal(findNetworkProject("network-engineering", "dns", "set-up-central-logging-and-time"), null);
+});
+
+// ---------------------------------------------------------------- module 14: take over an undocumented router
+
+const devProject = networkProjects.find((item) => item.slug === "take-over-an-undocumented-router")!;
+const devDone = (state: MachineState) => devProject.tasks.filter((task) => task.check(state)).map((task) => task.id);
+const r1 = (lines: string[], start: MachineState = createMachine("device")) => run("r1", lines, start);
+const CFG = ["configure terminal"];
+const BASELINE = [
+  "hostname R1",
+  "enable secret Use-A-Strong-Secret-1",
+  "username admin secret Use-A-Strong-Secret-2",
+  "ip domain-name lab.example",
+  "crypto key generate rsa modulus 2048",
+  "ip ssh version 2",
+  "line vty 0 4",
+  "login local",
+  "transport input ssh",
+  "exit",
+  "banner motd #Authorized access only#",
+  "end",
+];
+const READ = ["enable", "show version", "show running-config", "show startup-config", "show ip interface brief", "show flash:"];
+const BACKUP = "copy running-config scp://backup@192.0.2.10/r1-confg.txt";
+const dev = () => r1([...READ, BACKUP, ...CFG, ...BASELINE, "show ip ssh", "copy running-config startup-config"]).state;
+
+test("R1 prompts follow the mode", () => {
+  const fresh = createMachine("device");
+  assert.equal(prompt(fresh, "r1"), "Router>");
+  assert.equal(prompt(r1(["enable"]).state, "r1"), "Router#");
+  assert.equal(prompt(r1(["enable", ...CFG]).state, "r1"), "Router(config)#");
+  assert.equal(prompt(r1(["enable", ...CFG, "line vty 0 4"]).state, "r1"), "Router(config-line)#");
+  assert.equal(prompt(r1(["enable", ...CFG, "hostname R1", "end"]).state, "r1"), "R1#");
+  assert.match(r1(["show running-config"]).out, /Invalid input detected/, "needs privileged mode");
+  assert.match(r1(["configure terminal"]).out, /Invalid input detected/);
+  assert.match(r1(["enable", "hostname R1"]).out, /Invalid input detected/);
+  assert.equal(r1(["enable", "show"]).out, "% Incomplete command.\n");
+  assert.match(r1(["enable", "sh run | flarp x"]).out, /Invalid input/);
+});
+
+test("nothing is done at the start", () => {
+  assert.deepEqual(devDone(createMachine("device")), []);
+});
+
+test("the inherited configuration is poor, and running differs from startup", () => {
+  const running = r1(["enable", "show running-config"]).out;
+  assert.match(running, /hostname Router/);
+  assert.match(running, /ip route 0\.0\.0\.0 0\.0\.0\.0 192\.0\.2\.1/);
+  assert.match(running, / password 7 0822455D0A16\n login\n transport input all/);
+  assert.doesNotMatch(r1(["enable", "show startup-config"]).out, /ip route/);
+  assert.match(r1(["en", "sh ver"]).out, /Version 15\.1\(4\)M10/);
+  assert.match(r1(["en", "dir flash:"]).out, /c2900-universalk9-mz\.SPA\.151-4\.M10\.bin/);
+  assert.match(r1(["en", "show flash:"]).out, /187823552 bytes free/);
+  assert.match(r1(["en", "show ip int br"]).out, /GigabitEthernet0\/1\s+192\.0\.2\.2/);
+  assert.match(r1(["en", "show ip ssh"]).out, /SSH Disabled/);
+});
+
+test("changes hit the running configuration at once and the startup configuration only when saved", () => {
+  const changed = r1(["enable", ...CFG, "hostname EDGE", "end"]).state;
+  assert.match(r1(["show running-config"], changed).out, /hostname EDGE/);
+  assert.match(r1(["show startup-config"], changed).out, /hostname Router/);
+  const saved = r1(["copy running-config startup-config"], changed);
+  assert.match(saved.out, /\[OK\]/);
+  assert.match(r1(["show startup-config"], saved.state).out, /hostname EDGE/);
+  assert.match(r1(["write memory"], changed).state.device!.startup.hostname, /EDGE/);
+});
+
+test("output filters on show commands", () => {
+  const state = r1(["enable"]).state;
+  assert.equal(r1(["show running-config | include hostname"], state).out, "hostname Router\n");
+  assert.match(r1(["show running-config | section line vty"], state).out, /^line vty 0 4\n password/);
+  assert.match(r1(["show running-config | begin interface"], state).out, /^interface GigabitEthernet0\/0/);
+  assert.equal(r1(["show running-config | include nothinglikethis"], state).out, "");
+});
+
+test("SSH needs a hostname and a domain name before keys can be made", () => {
+  const start = r1(["enable", ...CFG]).state;
+  assert.match(r1(["crypto key generate rsa modulus 2048"], start).out, /define a hostname other than Router/);
+  const named = r1(["hostname R1", "crypto key generate rsa modulus 2048"], start);
+  assert.match(named.out, /define a domain-name first/);
+  assert.equal(named.state.device!.running.keys, false);
+  const ok = r1(["ip domain-name lab.example", "crypto key generate rsa modulus 2048"], named.state);
+  assert.match(ok.out, /The name for the keys will be: R1\.lab\.example/);
+  assert.equal(ok.state.device!.running.keys, true);
+  assert.match(r1(["end", "show ip ssh"], ok.state).out, /SSH Enabled - version 1\.99/);
+  assert.match(r1(["ip ssh version 2", "end", "show ip ssh"], ok.state).out, /SSH Enabled - version 2\.0/);
+});
+
+test("the banner and credentials appear in the configuration as hashes, not clear text", () => {
+  const config = r1(["show running-config"], dev()).out;
+  assert.match(config, /hostname R1/);
+  assert.match(config, /banner motd \^CAuthorized access only\^C/);
+  assert.match(config, /enable secret 5 \$1\$/);
+  assert.match(config, /username admin secret 5 \$1\$/);
+  assert.doesNotMatch(config, /Use-A-Strong-Secret/);
+  assert.match(config, /line vty 0 4\n login local\n transport input ssh/);
+  assert.match(r1(["enable", ...CFG, "banner motd ##"]).out, /provide a banner/);
+});
+
+test("backups go to the backup server only", () => {
+  const start = r1(["enable"]).state;
+  const scp = r1([BACKUP], start);
+  assert.match(scp.out, /bytes copied/);
+  assert.equal(scp.state.device!.backups.length, 1);
+  assert.match(r1(["copy running-config scp://backup@203.0.113.5/x.txt"], start).out, /Timed out/);
+  assert.match(r1(["copy running-config tftp://192.0.2.10/r1-confg.txt"], start).out, /bytes copied/);
+  assert.match(r1(["copy startup-config scp://backup@192.0.2.10/r1-startup.txt"], start).out, /bytes copied/);
+  assert.match(r1(["copy running-config usb:x"], start).out, /Invalid input/);
+});
+
+test("a learner completing the project", () => {
+  assert.deepEqual(devDone(dev()), devProject.tasks.map((task) => task.id));
+});
+
+test("the common mistakes do not complete the tasks", () => {
+  // Backing up after the changes, or over TFTP, is not a backup of what was found.
+  const late = r1([...READ, ...CFG, ...BASELINE, BACKUP, "copy running-config startup-config", "show ip ssh"]).state;
+  assert.ok(!devDone(late).includes("backup"));
+  const tftp = r1([...READ, "copy running-config tftp://192.0.2.10/r1-confg.txt", ...CFG, ...BASELINE, "show ip ssh", "copy running-config startup-config"]).state;
+  assert.ok(!devDone(tftp).includes("backup"));
+  // Changes that are never saved are lost: startup does not match.
+  const unsaved = r1([...READ, BACKUP, ...CFG, ...BASELINE, "show ip ssh"]).state;
+  assert.ok(!devDone(unsaved).includes("save"));
+  // Saving too early saves a half-finished configuration.
+  const early = r1([...READ, BACKUP, ...CFG, "hostname R1", "end", "copy running-config startup-config", ...CFG, ...BASELINE.slice(1)]).state;
+  assert.ok(!devDone(early).includes("save"));
+  // Login on the VTY lines without a user, and Telnet left on, is not the SSH baseline.
+  const noUser = r1([...READ, ...CFG, "hostname R1", "ip domain-name lab.example", "crypto key generate rsa modulus 2048", "ip ssh version 2", "line vty 0 4", "login local", "transport input ssh", "end", "show ip ssh"]).state;
+  assert.ok(!devDone(noUser).includes("ssh"));
+  const telnet = r1([...READ, ...CFG, "hostname R1", "ip domain-name lab.example", "crypto key generate rsa modulus 2048", "ip ssh version 2", "username admin secret x1", "line vty 0 4", "login local", "end"]).state;
+  assert.ok(!devDone(telnet).includes("ssh"));
+  // show ip ssh before SSH exists is not proof.
+  assert.ok(!devDone(r1(["enable", "show ip ssh"]).state).includes("verify-ssh"));
+  // Reading the startup configuration after saving it proves nothing about the difference.
+  assert.ok(!devDone(r1(["enable", "show running-config"]).state).includes("read"));
+});
+
+test("the router lab survives a reload", () => {
+  const state = dev();
+  const restored = parseNetwork(serializeNetwork(state));
+  assert.ok(restored);
+  assert.deepEqual(restored, state);
+  assert.equal(restored!.lab, "device");
+  assert.deepEqual(devDone(restored!), devDone(state));
+  assert.equal(parseNetwork(JSON.stringify({ ...state, device: null })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, device: { ...state.device, backups: "x" } })), null);
+  assert.equal(parseNetwork(JSON.stringify({ ...state, history: { sw1: [] } })), null);
+});
+
+test("the router project is registered and its tasks point at real lessons", () => {
+  assert.equal(devProject.lab, "device");
+  assert.equal(devProject.tasks.length, 10);
+  for (const task of devProject.tasks) assert.ok(task.lesson >= 1 && task.lesson <= 5, task.id);
+  assert.equal(new Set(devProject.tasks.map((task) => task.id)).size, devProject.tasks.length);
+  assert.equal(findNetworkProject("network-engineering", "network-device-fundamentals", "take-over-an-undocumented-router"), devProject);
+});
+
 console.log(`Network simulator: ${passed} tests passed.`);

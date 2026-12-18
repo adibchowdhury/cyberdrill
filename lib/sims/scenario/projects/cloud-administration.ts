@@ -1057,4 +1057,1657 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "microsoft-entra-id-tenants-users-and-groups",
+    slug: "onboard-the-new-starters",
+    ticket: {
+      id: "REQ-3010",
+      title: "Onboard the New Starters",
+      priority: "Normal",
+      from: "Grace Liu, HR Coordinator",
+      request:
+        "Five people start Monday and a contractor joins for a month. They need accounts and the right access to Finance apps. Work through the evidence and settle how you will set them up in Microsoft Entra ID.",
+      requirements: [
+        "Create five users.",
+        "Add them to the Finance group.",
+        "Invite the contractor as a guest.",
+        "Assign licenses.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Grace's message",
+        kind: "email",
+        body:
+          "Subject: Monday starters\n\nHi,\nFive people join Finance on Monday: Ana Silva, Ben Okoye, Chen Wei, Dara Cole and Eli Park. Sam Reyes from Fabrikam is a contractor for one month and only needs the Finance reporting app. Our domain is contoso.com. Everyone is based in the UK except Sam. Please make sure they can sign in and open Microsoft 365 on day one.\nThanks, Grace",
+      },
+      {
+        id: "tenant",
+        title: "Tenant details (example data)",
+        kind: "table",
+        body:
+          "Item | Value\nTenant initial domain | contoso.onmicrosoft.com\nVerified custom domain | contoso.com\nGroup | SG-Finance-Users (assigned membership, no owner)\nMicrosoft 365 licenses | 20 seats, 18 assigned\nEntra ID plan | P1",
+      },
+      {
+        id: "note",
+        title: "Your own notes",
+        kind: "note",
+        body:
+          "Check which tenant the CLI is signed in to before creating anything.\nSam has no account here: invite, do not create.\nSam's work ends in one month.",
+      },
+    ],
+    parts: [
+      {
+        id: "what-is-entra",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Before you start, which statements about Microsoft Entra ID are correct?",
+        options: [
+          { id: "tenant", label: "A tenant is one dedicated instance of Entra ID, identified by a tenant ID" },
+          { id: "rename", label: "It was called Azure Active Directory until it was renamed in 2023" },
+          { id: "roles", label: "Entra roles control the directory; Azure roles control Azure resources" },
+          { id: "gpo", label: "It has domain controllers and Group Policy like Windows Active Directory" },
+          { id: "same", label: "A Global Administrator automatically manages every Azure subscription resource" },
+        ],
+        answer: ["tenant", "rename", "roles"],
+        explanation:
+          "Lesson 1: Entra ID is a cloud identity service, not Active Directory moved to the cloud, and its roles are separate from Azure RBAC roles.",
+      },
+      {
+        id: "right-tenant",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which command shows the tenant and account the Azure CLI is signed in to?",
+        options: [
+          { id: "a", label: "az account show --query \"{tenant:tenantId, user:user.name}\" --output table" },
+          { id: "b", label: "az ad user list" },
+          { id: "c", label: "az group list" },
+          { id: "d", label: "az ad group create" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: confirm the tenant before creating or deleting identities, because administrators who work with several customers mix them up.",
+      },
+      {
+        id: "upn",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which user principal name is right for Ana Silva, using the verified domain?",
+        options: [
+          { id: "a", label: "ana.silva@contoso.com" },
+          { id: "b", label: "ana.silva@contoso.co" },
+          { id: "c", label: "ana silva" },
+          { id: "d", label: "ana.silva@fabrikam.example" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the UPN looks like an email address. A wrong domain is a common mistake and leaves the user unable to sign in.",
+      },
+      {
+        id: "user-properties",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which things should be set or done when you create each of the five users?",
+        options: [
+          { id: "usage", label: "Set usage location to United Kingdom so a license can be assigned" },
+          { id: "dept", label: "Fill in the department as Finance" },
+          { id: "temp", label: "Use a temporary password and require a change at first sign-in" },
+          { id: "chat", label: "Send the password to each person by chat" },
+          { id: "admin", label: "Give each of them an Entra administrator role in case they need it" },
+        ],
+        answer: ["usage", "dept", "temp"],
+        explanation:
+          "Lesson 2: usage location is needed before licensing, a temporary password must be changed at first sign-in and never sent by chat, and most staff should hold no Entra role.",
+      },
+      {
+        id: "create-command",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps for creating one user and checking the result in order.",
+        items: [
+          { id: "show", label: "Find the user by UPN with az ad user show to confirm the object ID" },
+          { id: "tenant", label: "Confirm you are in the right tenant" },
+          { id: "create", label: "Run az ad user create with the display name, UPN and a temporary password" },
+        ],
+        answer: ["tenant", "create", "show"],
+        explanation:
+          "Lesson 2: check the tenant first, create the account with a forced password change, then look it up by UPN to confirm it.",
+      },
+      {
+        id: "group-type",
+        kind: "table",
+        lesson: 3,
+        prompt: "Decide how each group should be set up for this job.",
+        columns: ["Choice"],
+        rows: [
+          { id: "type", label: "Group type for access to Finance apps", cells: [{ id: "type-c", column: "Choice" }] },
+          { id: "membership", label: "Membership for these five starters, since department may be blank at first", cells: [{ id: "membership-c", column: "Choice" }] },
+          { id: "owner", label: "The group currently has no owner", cells: [{ id: "owner-c", column: "Choice" }] },
+        ],
+        options: [
+          { id: "sec", label: "Security group" },
+          { id: "assigned", label: "Assigned: add the people yourself" },
+          { id: "setowner", label: "Set an owner so the group is not abandoned" },
+          { id: "m365", label: "Microsoft 365 group" },
+          { id: "ignore", label: "Leave it, owners are optional" },
+        ],
+        answer: { "type-c": "sec", "membership-c": "assigned", "owner-c": "setowner" },
+        explanation:
+          "Lesson 3: a security group grants access to apps. A dynamic rule that depends on a blank property silently drops people, so assigned membership is safe here. Every group should have an owner.",
+      },
+      {
+        id: "group-commands",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which commands add a user to SG-Finance-Users and check who is in it?",
+        options: [
+          { id: "add", label: "az ad group member add --group \"SG-Finance-Users\" --member-id <user-object-id>" },
+          { id: "list", label: "az ad group member list --group \"SG-Finance-Users\" --query \"[].displayName\" --output table" },
+          { id: "create", label: "az ad group create --display-name \"SG-Finance-Users\" (to add a member to an existing group)" },
+          { id: "user", label: "az ad user create (to add a member to a group)" },
+        ],
+        answer: ["add", "list"],
+        explanation:
+          "Lesson 3: member add puts a user in the group and member list shows who is there. Creating a group again does not add anyone.",
+      },
+      {
+        id: "dynamic",
+        kind: "single",
+        lesson: 3,
+        prompt: "Priya later asks to make Finance membership automatic. Which is the correct dynamic rule and requirement?",
+        options: [
+          { id: "a", label: "user.department -eq \"Finance\", and it needs Entra ID P1" },
+          { id: "b", label: "user.department -eq \"Finance\", and it works on the Free tier" },
+          { id: "c", label: "user.location -eq \"Finance\", and it needs no license" },
+          { id: "d", label: "Dynamic groups cannot use user properties" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: dynamic user groups use rules on properties such as department and need Entra ID P1. People with a blank department would fall out of the group.",
+      },
+      {
+        id: "guest",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Sam Reyes is from another organization. Which actions are right?",
+        options: [
+          { id: "invite", label: "Invite Sam as a guest with New-MgInvitation, so Sam signs in with their own account" },
+          { id: "accept", label: "Expect Sam to accept the invitation email before anything works" },
+          { id: "limit", label: "Add Sam only to the group for the Finance reporting app" },
+          { id: "create", label: "Create a full member account with a contoso.com password for Sam" },
+          { id: "all", label: "Add Sam to every Finance group so access never blocks them" },
+        ],
+        answer: ["invite", "accept", "limit"],
+        explanation:
+          "Lesson 4: a guest uses their own organization's sign-in, must accept the invitation, and has no access until granted. Give only what the project needs.",
+      },
+      {
+        id: "guest-end",
+        kind: "single",
+        lesson: 4,
+        prompt: "Sam leaves after one month. What should you do now so access really ends?",
+        options: [
+          { id: "a", label: "Note the end date and set an expiry or review date, so the guest is removed when the work ends" },
+          { id: "b", label: "Nothing: guest accounts expire by themselves" },
+          { id: "c", label: "Wait for Sam to ask for removal" },
+          { id: "d", label: "Keep the guest, because deleting guests breaks Finance" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: guests that are forgotten last for years. An end date, or an access review on P2, brings the access to a close.",
+      },
+      {
+        id: "guest-upn",
+        kind: "single",
+        lesson: 4,
+        prompt: "In the directory, which user principal name marks Sam as an external guest?",
+        options: [
+          { id: "a", label: "sam_fabrikam.example#EXT#@contoso.onmicrosoft.com" },
+          { id: "b", label: "sam@contoso.com" },
+          { id: "c", label: "sam.reyes" },
+          { id: "d", label: "sam@contoso.onmicrosoft.com" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: guests have a UPN containing #EXT#, which marks them as external.",
+      },
+      {
+        id: "license-seats",
+        kind: "single",
+        lesson: 5,
+        prompt: "The tenant has 20 Microsoft 365 seats with 18 assigned. How many can you give out Monday?",
+        options: [
+          { id: "a", label: "2 seats, so you must free 3 or buy more before all five employees are licensed" },
+          { id: "b", label: "20 seats, because assigned seats are shared" },
+          { id: "c", label: "5 seats, because every license is unlimited" },
+          { id: "d", label: "0 seats, because licenses are only for guests" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: each assigned user uses one seat. Running out is a common mistake that stops the next starter from working, and the leaver's old license should be removed to free a seat.",
+      },
+      {
+        id: "license-method",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which are good ways to license the five starters?",
+        options: [
+          { id: "group", label: "Assign the license to the Finance group (group-based licensing, which needs P1)" },
+          { id: "check", label: "Check the group's licensing page for errors such as a missing usage location or no free seats" },
+          { id: "usage", label: "Set usage location first" },
+          { id: "skip", label: "Skip licenses, since an account is enough to open Microsoft 365" },
+        ],
+        answer: ["group", "check", "usage"],
+        explanation:
+          "Lesson 5: licenses unlock the apps, not the account. Group-based licensing saves manual work, and removing someone from the group frees their seat.",
+      },
+      {
+        id: "domain-verify",
+        kind: "order",
+        lesson: 5,
+        prompt: "If contoso.com were not yet verified, put the steps for adding it in order.",
+        items: [
+          { id: "verify", label: "Select Verify once the DNS change has spread" },
+          { id: "txt", label: "Create the TXT record at the DNS host with the name and value Entra shows" },
+          { id: "add", label: "Add contoso.com under Custom domain names" },
+          { id: "upn", label: "Change user UPNs to the new domain and tell the users" },
+        ],
+        answer: ["add", "txt", "verify", "upn"],
+        explanation:
+          "Lesson 5: prove ownership with a TXT record, wait for DNS, verify, and only then move UPNs to the domain. Deleting the record later can break the verified status.",
+      },
+      {
+        id: "record",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which lines belong in the short record of access granted that Grace asked for?",
+        options: [
+          { id: "users", label: "Five named members in contoso.com, department Finance, usage location United Kingdom" },
+          { id: "grp", label: "Membership of SG-Finance-Users, which now has an owner" },
+          { id: "guest", label: "Sam Reyes as a guest with only the Finance reporting app, end date one month away" },
+          { id: "pw", label: "Each person's temporary password" },
+          { id: "lic", label: "Licenses assigned through the group, with seats checked" },
+        ],
+        answer: ["users", "grp", "guest", "lic"],
+        explanation:
+          "Lessons 2 to 5: the record shows who has what and until when. Passwords are never written down or sent in plain text.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "aws-iam-users-roles-and-policies",
+    slug: "lock-down-the-aws-root-account",
+    ticket: {
+      id: "INC-3012",
+      title: "Lock Down the AWS Account",
+      priority: "High",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "Developers are using the root login on our AWS account. Work through the evidence and settle how to secure root and replace daily use with least-privilege access.",
+      requirements: [
+        "Enable MFA on root.",
+        "Stop using root for daily work.",
+        "Create a role for developers.",
+        "Explain the policy you wrote.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Nina's message",
+        kind: "email",
+        body:
+          "Subject: Root login in use\n\nThe sign-in log shows the root user signing in most days, and a root access key was created last year. Developers need to look at storage and servers in the example account (111122223333) but must not change or delete anything. Production access is wanted for a contractor from another account (999988887777) for a few hours at a time. Please fix it today and write down how staff should sign in.\nThanks, Nina",
+      },
+      {
+        id: "summary",
+        title: "Account findings (example data)",
+        kind: "table",
+        body:
+          "Check | Result\nRoot MFA enabled | No\nRoot access keys | 1 active\nRoot sign-ins last 30 days | 22\nIAM users | ana.silva, ben.okoye (policies attached to each user)\nGroups | none",
+      },
+      {
+        id: "draft-policy",
+        title: "Draft developer policy (example)",
+        kind: "log",
+        body:
+          "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": [\"s3:Get*\", \"s3:List*\", \"ec2:Describe*\"],\n      \"Resource\": \"*\"\n    }\n  ]\n}",
+      },
+      {
+        id: "note",
+        title: "Your own notes",
+        kind: "note",
+        body:
+          "Group to create: Developers.\nRole for the contractor: ContractorReadOnlyRole.\nAccount IDs are examples only.\nNo secrets or keys go in the procedure.",
+      },
+    ],
+    parts: [
+      {
+        id: "root-facts",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which statements about the root user are correct?",
+        options: [
+          { id: "all", label: "It has complete access to the account, and IAM policies cannot limit it" },
+          { id: "few", label: "It should be used only for the few tasks that need it, such as changing account settings" },
+          { id: "mfa", label: "It should have a strong unique password and multi-factor authentication" },
+          { id: "keys", label: "It should be given access keys so scripts can run as root" },
+          { id: "policy", label: "A deny policy attached to a group can stop it" },
+        ],
+        answer: ["all", "few", "mfa"],
+        explanation:
+          "Lesson 1: root is unrestricted, so keep it for rare tasks and protect it with MFA. Do not create access keys for it.",
+      },
+      {
+        id: "root-order",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the steps for securing the root user in the safest order.",
+        items: [
+          { id: "stop", label: "Tell developers to stop signing in as root" },
+          { id: "keys", label: "Delete the root access key" },
+          { id: "mfa", label: "Sign in as root once and turn on MFA" },
+          { id: "check", label: "Check the account summary shows root MFA enabled" },
+        ],
+        answer: ["mfa", "check", "keys", "stop"],
+        explanation:
+          "Lesson 1: protect root with MFA first and confirm it, remove its access keys, then move everyone to everyday identities.",
+      },
+      {
+        id: "check-mfa",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which command checks whether root has MFA enabled?",
+        options: [
+          { id: "a", label: "aws iam get-account-summary --query \"SummaryMap.AccountMFAEnabled\"" },
+          { id: "b", label: "aws sts get-caller-identity" },
+          { id: "c", label: "aws iam list-users" },
+          { id: "d", label: "aws iam create-user --user-name root" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the account summary reports AccountMFAEnabled. get-caller-identity only says who you are signed in as.",
+      },
+      {
+        id: "root-email",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which email address should be the root sign-in address?",
+        options: [
+          { id: "a", label: "A shared mailbox the company controls" },
+          { id: "b", label: "The personal email of the developer who opened the account" },
+          { id: "c", label: "Any address, since MFA protects it" },
+          { id: "d", label: "No address is needed for root" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: use a shared mailbox you control so a leaver does not take the account with them.",
+      },
+      {
+        id: "group-not-user",
+        kind: "single",
+        lesson: 1,
+        prompt: "Policies are attached to each IAM user. What is the better arrangement?",
+        options: [
+          { id: "a", label: "Put the users in a Developers group and attach the policy to the group" },
+          { id: "b", label: "Share one IAM user between all developers" },
+          { id: "c", label: "Put the Developers group inside an Admins group" },
+          { id: "d", label: "Attach AdministratorAccess to every user" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: attach permissions to groups. A group cannot contain another group, and a shared user means no action can be traced to a person.",
+      },
+      {
+        id: "policy-elements",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each part of the draft policy to the element that holds it.",
+        columns: ["Element"],
+        rows: [
+          { id: "r1", label: "Allow", cells: [{ id: "r1-c", column: "Element" }] },
+          { id: "r2", label: "s3:Get*, s3:List*, ec2:Describe*", cells: [{ id: "r2-c", column: "Element" }] },
+          { id: "r3", label: "2012-10-17", cells: [{ id: "r3-c", column: "Element" }] },
+        ],
+        options: [
+          { id: "effect", label: "Effect" },
+          { id: "action", label: "Action" },
+          { id: "version", label: "Version" },
+          { id: "resource", label: "Resource" },
+          { id: "principal", label: "Principal" },
+        ],
+        answer: { "r1-c": "effect", "r2-c": "action", "r3-c": "version" },
+        explanation:
+          "Lesson 2: Effect is Allow or Deny, Action lists the API operations, and Version is the policy language version.",
+      },
+      {
+        id: "draft-does",
+        kind: "multi",
+        lesson: 2,
+        prompt: "What does the draft developer policy let a member do, once attached to a group?",
+        options: [
+          { id: "get", label: "Read objects and list buckets in S3" },
+          { id: "desc", label: "Describe EC2 instances" },
+          { id: "del", label: "Delete objects in S3" },
+          { id: "stop", label: "Stop or terminate EC2 instances" },
+        ],
+        answer: ["get", "desc"],
+        explanation:
+          "Lesson 2: everything is denied by default, so only the wildcard Get, List and Describe actions are allowed. Nothing changes or deletes.",
+      },
+      {
+        id: "bad-policy",
+        kind: "single",
+        lesson: 2,
+        prompt: "A colleague suggests \"Action\": \"*\" and \"Resource\": \"*\" so it works first time. What is wrong with that?",
+        options: [
+          { id: "a", label: "It is full administrator access, far beyond what developers need" },
+          { id: "b", label: "It is not valid JSON" },
+          { id: "c", label: "It only works for the root user" },
+          { id: "d", label: "It cannot be attached to a group" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: that combination grants everything. Write the narrowest actions that do the job.",
+      },
+      {
+        id: "policy-kind",
+        kind: "single",
+        lesson: 2,
+        prompt: "The draft will be written once and attached to the Developers group, and reused later. Which kind of policy is it?",
+        options: [
+          { id: "a", label: "A customer managed policy" },
+          { id: "b", label: "An AWS managed policy" },
+          { id: "c", label: "An inline policy on one user" },
+          { id: "d", label: "A resource-based policy" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a policy you write and reuse is customer managed. AWS managed policies are written by AWS, and inline ones live inside one identity.",
+      },
+      {
+        id: "create-attach",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which pair of commands creates the policy from the file and attaches it to the group?",
+        options: [
+          { id: "a", label: "aws iam create-policy --policy-name DeveloperReadOnly --policy-document file://developer-readonly.json, then aws iam attach-group-policy --group-name Developers --policy-arn <policy-arn>" },
+          { id: "b", label: "aws iam create-group --group-name DeveloperReadOnly, then aws iam attach-user-policy" },
+          { id: "c", label: "aws sts assume-role --role-arn <arn>, then aws iam create-policy" },
+          { id: "d", label: "aws iam create-user --user-name Developers, then aws iam delete-policy" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: create-policy makes the document, and attach-group-policy gives it to every member of the group.",
+      },
+      {
+        id: "role-policies",
+        kind: "table",
+        lesson: 3,
+        prompt: "For the contractor's role, say which policy answers each question.",
+        columns: ["Policy"],
+        rows: [
+          { id: "q1", label: "Who may assume the role (the contractor's account)", cells: [{ id: "q1-c", column: "Policy" }] },
+          { id: "q2", label: "What the role can do once assumed", cells: [{ id: "q2-c", column: "Policy" }] },
+        ],
+        options: [
+          { id: "trust", label: "Trust policy" },
+          { id: "perm", label: "Permission policy" },
+          { id: "boundary", label: "Permission boundary" },
+          { id: "session", label: "Session policy" },
+        ],
+        answer: { "q1-c": "trust", "q2-c": "perm" },
+        explanation:
+          "Lesson 3: the trust policy says who may assume the role. The permission policies say what it can do.",
+      },
+      {
+        id: "role-why",
+        kind: "single",
+        lesson: 3,
+        prompt: "Why give the contractor a role instead of an IAM user with access keys?",
+        options: [
+          { id: "a", label: "Assuming a role gives temporary credentials that expire, so a leaked set stops working" },
+          { id: "b", label: "Roles have a permanent password that is easier to remember" },
+          { id: "c", label: "Roles cannot be limited in what they do" },
+          { id: "d", label: "Roles remove the need for a trust policy" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: STS issues short-lived credentials, which is safer than long-term keys.",
+      },
+      {
+        id: "assume-order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps for setting up and using the contractor role in order.",
+        items: [
+          { id: "assume", label: "The contractor assumes the role with aws sts assume-role" },
+          { id: "attach", label: "Attach the ReadOnlyAccess permission policy to the role" },
+          { id: "create", label: "Create the role with a trust policy for the contractor's account" },
+          { id: "who", label: "Confirm the identity with aws sts get-caller-identity" },
+        ],
+        answer: ["create", "attach", "assume", "who"],
+        explanation:
+          "Lesson 3: create the role with its trust policy, give it permissions, then assume it and check who you are.",
+      },
+      {
+        id: "trust-mistake",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which trust policy is the dangerous mistake for the contractor role?",
+        options: [
+          { id: "a", label: "A Principal of \"*\", so any account can assume the role" },
+          { id: "b", label: "A Principal naming only the contractor's account with sts:AssumeRole" },
+          { id: "c", label: "A role with a one-hour session" },
+          { id: "d", label: "A role with a permission policy attached" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a trust policy that lets any account assume the role is a common mistake. Name only who should be trusted.",
+      },
+      {
+        id: "deny-wins",
+        kind: "single",
+        lesson: 4,
+        prompt: "A developer's group policy allows s3:DeleteObject, but a security policy has an explicit deny on it. What happens when they try?",
+        options: [
+          { id: "a", label: "The request is refused, because an explicit deny always wins over any allow" },
+          { id: "b", label: "It succeeds, because the allow was written first" },
+          { id: "c", label: "It succeeds, because the group is more specific" },
+          { id: "d", label: "It succeeds if they add another allow" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: an explicit deny in any policy overrides every allow, so more allows will not fix it.",
+      },
+      {
+        id: "boundary",
+        kind: "single",
+        lesson: 4,
+        prompt: "A user has a policy allowing s3:* but a permission boundary allowing only s3:Get* and s3:List*. Which is true?",
+        options: [
+          { id: "a", label: "They can read and list but not delete, because only what both allow applies" },
+          { id: "b", label: "The boundary gives them extra permissions" },
+          { id: "c", label: "They can do everything in S3" },
+          { id: "d", label: "They can do nothing at all" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a boundary grants nothing. The identity gets only the permissions that both its policies and its boundary allow.",
+      },
+      {
+        id: "evaluation-order",
+        kind: "table",
+        lesson: 4,
+        prompt: "Say what outcome each situation gives.",
+        columns: ["Outcome"],
+        rows: [
+          { id: "s1", label: "No policy mentions the action", cells: [{ id: "s1-c", column: "Outcome" }] },
+          { id: "s2", label: "One policy allows it and another explicitly denies it", cells: [{ id: "s2-c", column: "Outcome" }] },
+          { id: "s3", label: "An identity policy allows it and nothing denies it", cells: [{ id: "s3-c", column: "Outcome" }] },
+        ],
+        options: [
+          { id: "implicit", label: "Refused (implicit deny)" },
+          { id: "explicit", label: "Refused (explicit deny)" },
+          { id: "allowed", label: "Allowed" },
+          { id: "partial", label: "Allowed only for the first hour" },
+        ],
+        answer: { "s1-c": "implicit", "s2-c": "explicit", "s3-c": "allowed" },
+        explanation:
+          "Lesson 4: every request starts as an implicit deny, an allow can override that, and an explicit deny beats every allow.",
+      },
+      {
+        id: "simulate",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which command tests whether ana.silva could delete an object, without changing anything?",
+        options: [
+          { id: "a", label: "aws iam simulate-principal-policy --policy-source-arn <user-arn> --action-names s3:DeleteObject --resource-arns <bucket-arn>/*" },
+          { id: "b", label: "aws s3 rm s3://example-bucket --recursive" },
+          { id: "c", label: "aws iam delete-user --user-name ana.silva" },
+          { id: "d", label: "aws iam attach-user-policy --user-name ana.silva --policy-arn <arn>" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: simulate-principal-policy tests a policy without risking real changes.",
+      },
+      {
+        id: "identity-center",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Why sign staff in through IAM Identity Center rather than creating an IAM user in every account?",
+        options: [
+          { id: "one", label: "One place manages access across all the accounts in the organization" },
+          { id: "temp", label: "People get temporary credentials through a role created for their permission set" },
+          { id: "leave", label: "Removing someone from the group removes their access everywhere" },
+          { id: "perm", label: "It gives every person permanent access keys" },
+          { id: "noadmin", label: "It means nobody needs a permission set" },
+        ],
+        answer: ["one", "temp", "leave"],
+        explanation:
+          "Lesson 5: Identity Center works with AWS Organizations, issues temporary credentials and makes leavers easy to close out.",
+      },
+      {
+        id: "permission-sets",
+        kind: "table",
+        lesson: 5,
+        prompt: "Choose the permission set to assign for each case.",
+        columns: ["Permission set"],
+        rows: [
+          { id: "p1", label: "Developers in the production account (look only)", cells: [{ id: "p1-c", column: "Permission set" }] },
+          { id: "p2", label: "Developers in the development account (build and test)", cells: [{ id: "p2-c", column: "Permission set" }] },
+        ],
+        options: [
+          { id: "ro", label: "Read-only" },
+          { id: "pu", label: "Power user" },
+          { id: "admin", label: "Administrator for everyone" },
+          { id: "none", label: "No permission set, use a shared IAM user" },
+        ],
+        answer: { "p1-c": "ro", "p2-c": "pu" },
+        explanation:
+          "Lesson 5: assign a user or group to an account with a permission set, matching the access to the account. Do not give everyone an administrator set.",
+      },
+      {
+        id: "sign-in-cli",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps a developer follows to use the command line through single sign-on in order.",
+        items: [
+          { id: "check", label: "Run aws sts get-caller-identity --profile dev-readonly" },
+          { id: "login", label: "Run aws sso login --profile dev-readonly" },
+          { id: "config", label: "Run aws configure sso" },
+        ],
+        answer: ["config", "login", "check"],
+        explanation:
+          "Lesson 5: set up the profile once, sign in, then confirm who you are.",
+      },
+      {
+        id: "procedure",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which lines belong in the short sign-in procedure Nina asked for?",
+        options: [
+          { id: "where", label: "Where to sign in: the AWS access portal" },
+          { id: "mfa", label: "Which MFA to use and who to ask when locked out" },
+          { id: "groups", label: "Who is in each group and why" },
+          { id: "breakglass", label: "How the break-glass sign-in is kept safe for when the identity provider is down" },
+          { id: "pw", label: "The root password and access keys" },
+        ],
+        answer: ["where", "mfa", "groups", "breakglass"],
+        explanation:
+          "Lesson 5: record where, how and who. Passwords and keys never belong in a procedure.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "multi-factor-authentication-and-conditional-access",
+    slug: "require-mfa-for-admins",
+    ticket: {
+      id: "CHG-3013",
+      title: "Require MFA for Administrators",
+      priority: "High",
+      from: "Hannah Brooks, Operations Director",
+      request:
+        "After the phishing attempt last week, I want every admin on MFA by Friday. What is the safest way to do that? Please design the policy, the emergency access plan and the rollout, and tell me what could go wrong.",
+      requirements: [
+        "Target administrator roles first.",
+        "Exclude two emergency accounts.",
+        "Test in report-only mode before enforcing.",
+        "Communicate the change before it happens.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Hannah's note",
+        kind: "email",
+        body:
+          "Subject: Last week's phishing email\n\nHi,\nOne of our admins typed her password into a fake Microsoft sign-in page. We caught it because she reported it, but the password worked from anywhere. I want MFA for all admins by Friday. I do not want us locked out of our own tenant on Friday afternoon, though, and the help desk is two people.\nThanks, Hannah",
+      },
+      {
+        id: "admins",
+        title: "Who needs protecting",
+        kind: "table",
+        body:
+          "Account | Role | Sign-in today\nana.silva | Global Administrator | Password only\nkofi.mensah | User Administrator | Password only\nleila.haddad | Helpdesk Administrator | Password only\nsvc-backup | Service account for nightly backup | Password in a script\nbreakglass1, breakglass2 | Not created yet | n/a",
+      },
+      {
+        id: "logs",
+        title: "Sign-in log excerpt (last 7 days)",
+        kind: "log",
+        body:
+          "Time (UTC)        User            Client app            Result\n02-12 03:14       ana.silva       Browser               Success\n02-12 03:21       ana.silva       Browser (unusual IP)  Success\n02-12 09:02       kofi.mensah     IMAP                  Success\n02-13 11:40       printer-scan    SMTP (legacy)         Success\n02-13 14:15       leila.haddad    Browser               Success\n\nTwo sign-ins used legacy protocols; one sign-in came from an address the company does not use.",
+      },
+    ],
+    parts: [
+      {
+        id: "why-mfa",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why did the fake sign-in page give the attacker a working sign-in?",
+        options: [
+          { id: "a", label: "A password alone is the only proof, and it works from anywhere in the world unless a second factor is checked" },
+          { id: "b", label: "The company's password was too short to be accepted" },
+          { id: "c", label: "Administrators cannot use MFA" },
+          { id: "d", label: "The sign-in page was not on the internet" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a phished password works from anywhere. MFA means the attacker also needs a second kind of proof, which is why administrators come first.",
+      },
+      {
+        id: "methods-order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Order the methods from strongest to weakest for the administrators.",
+        items: [
+          { id: "sms", label: "SMS text message code" },
+          { id: "fido", label: "FIDO2 security key" },
+          { id: "oath", label: "Time-based code from an OATH token" },
+          { id: "auth", label: "Authenticator app push with number matching" },
+        ],
+        answer: ["fido", "auth", "oath", "sms"],
+        explanation:
+          "Lesson 2: phishing-resistant methods such as FIDO2 keys are strongest, then Authenticator with number matching, then OATH codes that can still be phished, and SMS is weakest because of SIM swapping.",
+      },
+      {
+        id: "admin-method",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which choice best fits Hannah's three admins, given that the attack was phishing?",
+        options: [
+          { id: "a", label: "FIDO2 security keys, with a second registered method as a backup" },
+          { id: "b", label: "SMS codes only, because everyone has a phone" },
+          { id: "c", label: "One registered method per admin, to keep it simple" },
+          { id: "d", label: "No second factor for admins, with a longer password" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: administrators should move toward phishing-resistant methods, and users should register more than one method so a lost device does not lock them out.",
+      },
+      {
+        id: "policy-design",
+        kind: "table",
+        lesson: 3,
+        prompt: "Fill in the Conditional Access policy for administrators.",
+        columns: ["Setting"],
+        rows: [
+          { id: "r1", label: "Users (assignment)", cells: [{ id: "r1-c", column: "Setting" }] },
+          { id: "r2", label: "Exclude", cells: [{ id: "r2-c", column: "Setting" }] },
+          { id: "r3", label: "Grant control", cells: [{ id: "r3-c", column: "Setting" }] },
+          { id: "r4", label: "Policy state at first", cells: [{ id: "r4-c", column: "Setting" }] },
+        ],
+        options: [
+          { id: "roles", label: "The administrator directory roles" },
+          { id: "all", label: "All users, with no exclusions" },
+          { id: "bg", label: "The two emergency access accounts" },
+          { id: "mfa", label: "Require multifactor authentication" },
+          { id: "block", label: "Block access" },
+          { id: "report", label: "Report-only" },
+          { id: "on", label: "On" },
+        ],
+        answer: { "r1-c": "roles", "r2-c": "bg", "r3-c": "mfa", "r4-c": "report" },
+        explanation:
+          "Lesson 3: a policy has assignments and access controls. Target the roles, exclude the emergency accounts, require MFA, and start in report-only mode so you see the effect before enforcing.",
+      },
+      {
+        id: "legacy",
+        kind: "single",
+        lesson: 3,
+        prompt: "The log shows IMAP and SMTP sign-ins. What does that mean for the policy?",
+        options: [
+          { id: "a", label: "Legacy authentication cannot do MFA, so attackers use it to dodge MFA; check what depends on it, then block it with a policy" },
+          { id: "b", label: "MFA will work on IMAP once the policy is on" },
+          { id: "c", label: "Nothing, legacy sign-ins are always safe" },
+          { id: "d", label: "Delete the printer account immediately without checking" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: legacy protocols cannot answer an MFA prompt. Blocking them is valuable, but check the sign-in logs first so you do not break something the company relies on, such as the scanner.",
+      },
+      {
+        id: "emergency",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which are right for the two emergency access accounts?",
+        options: [
+          { id: "cloud", label: "Cloud-only accounts that are not tied to any person" },
+          { id: "excluded", label: "Excluded from the Conditional Access policies" },
+          { id: "long", label: "Long random passwords kept securely offline" },
+          { id: "alert", label: "Monitored, with an alert on any sign-in they make" },
+          { id: "daily", label: "Used by the admins for their daily work" },
+          { id: "synced", label: "Synced from the on-premises directory so staff know the password" },
+        ],
+        answer: ["cloud", "excluded", "long", "alert"],
+        explanation:
+          "Lesson 5: emergency accounts are the way back in if a policy goes wrong. They stay outside Conditional Access, are protected and watched, and are tested every few months, never used day to day.",
+      },
+      {
+        id: "service-account",
+        kind: "single",
+        lesson: 5,
+        prompt: "svc-backup runs a script and cannot answer an MFA prompt. What should the plan say?",
+        options: [
+          { id: "a", label: "Identify it before enforcement, because service accounts and automation that cannot answer a prompt will break if forgotten" },
+          { id: "b", label: "Ignore it; it will adapt" },
+          { id: "c", label: "Make it a Global Administrator so the policy covers it" },
+          { id: "d", label: "Turn off the policy for all administrators" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: forgetting service accounts and automation is a common cause of an outage. Find them during report-only mode and plan how each will be handled.",
+      },
+      {
+        id: "rollout",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the rollout steps in a safe order.",
+        items: [
+          { id: "enforce", label: "Enforce the policy for administrators who have registered their methods" },
+          { id: "announce", label: "Tell the admins what changes, when, why and who to ask for help" },
+          { id: "create-bg", label: "Create and test the two emergency accounts, and exclude them" },
+          { id: "report", label: "Create the policy in report-only mode and review the sign-in logs" },
+          { id: "register", label: "Run a registration campaign so each admin registers two methods" },
+        ],
+        answer: ["create-bg", "report", "announce", "register", "enforce"],
+        explanation:
+          "Lesson 5: secure a way back in first, test in report-only mode, communicate, get methods registered, and only then enforce, on a day when the help desk can cover it, with a rollback ready.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "service-principals-and-managed-identities",
+    slug: "remove-a-password-from-a-script",
+    ticket: {
+      id: "INC-3014",
+      title: "Remove a Password from a Script",
+      priority: "High",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "I found a password inside a deployment script on a shared drive. How do we stop doing this? Work out what is wrong, how the script should sign in instead, and what has to happen to the password that was exposed.",
+      requirements: [
+        "Use the evidence on this page: Nina's note, the script excerpt, the identity settings and the role list.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Nina's note",
+        kind: "email",
+        body:
+          "Subject: Password in deploy-nightly.ps1\n\nHi,\nWhile checking a shared drive I found deploy-nightly.ps1. It signs in to the storage account that holds the nightly exports with a password written in the file. The script runs on the virtual machine vm-export01 in Azure, and around 40 people can read that drive. The account is a normal service account used by two other jobs as well.\nNina",
+      },
+      {
+        id: "script",
+        title: "deploy-nightly.ps1 (excerpt)",
+        kind: "log",
+        body:
+          "$user = \"svc-exports@contoso.example\"\n$password = \"Winter2026!Exports\"\n$secure = ConvertTo-SecureString $password -AsPlainText -Force\n$cred = New-Object PSCredential($user, $secure)\nConnect-AzAccount -Credential $cred\n\n$ctx = New-AzStorageContext -StorageAccountName \"stexports01\" -UseConnectedAccount\nGet-AzStorageBlob -Container \"nightly\" -Context $ctx",
+      },
+      {
+        id: "identity",
+        title: "vm-export01 identity settings today",
+        kind: "table",
+        body:
+          "Setting | Value\nSystem-assigned managed identity | Off\nUser-assigned managed identities | None\nWhat the script does with storage | Reads blobs from container \"nightly\" in stexports01",
+      },
+      {
+        id: "roles",
+        title: "Roles the team could assign",
+        kind: "table",
+        body:
+          "Role | What it allows\nOwner | Everything, including assigning roles\nContributor | Create and manage all resources, but not assign roles\nStorage Blob Data Reader | Read and list blobs\nStorage Blob Data Contributor | Read, write and delete blobs",
+      },
+    ],
+    parts: [
+      {
+        id: "problem",
+        kind: "single",
+        lesson: 1,
+        prompt: "What is the main problem with the script, beyond it being untidy?",
+        options: [
+          { id: "a", label: "A hard-coded credential: anyone who could read the file has the password, so it must be treated as exposed." },
+          { id: "b", label: "PowerShell is the wrong language for storage jobs." },
+          { id: "c", label: "The script reads from storage instead of writing to it." },
+          { id: "d", label: "The password is too short, and a longer one would make the file safe." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a password written into a script is copied into backups, repositories and chat, and anyone who could read the file has it. A hard-coded password is a security incident, and a longer password in the same file changes nothing.",
+      },
+      {
+        id: "approaches",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the ways a workload can sign in in order of preference, best first.",
+        items: [
+          { id: "secret", label: "A secret stored in a vault and rotated" },
+          { id: "hardcoded", label: "A password written into the script" },
+          { id: "managed", label: "An identity the platform manages for it (a managed identity)" },
+          { id: "cert", label: "A certificate" },
+        ],
+        answer: ["managed", "cert", "secret", "hardcoded"],
+        explanation:
+          "Lesson 1: prefer an identity the platform manages, then a certificate, then a vaulted and rotated secret. A hard-coded credential is the weakest.",
+      },
+      {
+        id: "identitytype",
+        kind: "single",
+        lesson: 3,
+        prompt: "Only vm-export01 needs this access, and Azure should create, store and rotate the credentials. Which identity fits best?",
+        options: [
+          { id: "a", label: "A system-assigned managed identity on vm-export01." },
+          { id: "b", label: "A new client secret on the existing svc-exports account." },
+          { id: "c", label: "An app registration with a secret that never expires." },
+          { id: "d", label: "A shared user-assigned identity reused by every VM in the subscription." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a system-assigned managed identity is tied to one resource, is created and deleted with it, and has no password for anyone to find. A shared identity would give every VM the same wide access, and a secret that never expires is the problem again.",
+      },
+      {
+        id: "role",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the role to give the identity for each need. Grant only what the job requires.",
+        columns: ["Need", "Role"],
+        rows: [
+          { id: "read", label: "The script only reads blobs in stexports01", cells: [{ id: "read", column: "Role" }] },
+          { id: "write", label: "A different job must also upload and delete blobs in stexports01", cells: [{ id: "write", column: "Role" }] },
+        ],
+        options: [
+          { id: "owner", label: "Owner" },
+          { id: "contrib", label: "Contributor" },
+          { id: "reader", label: "Storage Blob Data Reader" },
+          { id: "blobcontrib", label: "Storage Blob Data Contributor" },
+        ],
+        answer: { read: "reader", write: "blobcontrib" },
+        explanation:
+          "Lesson 3: a managed identity has no access until you assign a role, and the role should be the narrowest that works. Reading blobs needs Storage Blob Data Reader; uploading and deleting needs Storage Blob Data Contributor. Owner and Contributor are far wider than either job needs.",
+      },
+      {
+        id: "afterchange",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Once the identity is enabled and the role is assigned, which changes make the script safe? Choose all that apply.",
+        options: [
+          { id: "remove", label: "Delete the password and credential lines, and sign in with Connect-AzAccount -Identity" },
+          { id: "scope", label: "Assign the role at the storage account, not the whole subscription" },
+          { id: "keep", label: "Leave the old password in a comment in case it is needed later" },
+          { id: "owner", label: "Make the identity an Owner so it never hits an authorization error" },
+        ],
+        answer: ["remove", "scope"],
+        explanation:
+          "Lesson 3: the script no longer needs a password, so remove it and sign in with the identity. Assign the role at the smallest scope that works. Role assignments can take a few minutes to apply, and a password left in a comment is still exposed.",
+      },
+      {
+        id: "rotate",
+        kind: "single",
+        lesson: 4,
+        prompt: "The old password for svc-exports is still valid and two other jobs use that account. What should happen to it?",
+        options: [
+          { id: "a", label: "Treat it as exposed: rotate it now, update the two other jobs to read the new value from a vault, and plan to move them to managed identities too." },
+          { id: "b", label: "Leave it, because the script no longer uses it." },
+          { id: "c", label: "Delete the old password's copy on the shared drive only." },
+          { id: "d", label: "Wait until the next scheduled rotation, since nobody has misused it yet." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: rotation happens on a schedule and immediately after any suspected exposure. Fixing the script is not enough while the old password still works. Update the dependent jobs so the rotation does not break them, and keep the new value in a vault, not in code.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "identity-and-access-fundamentals",
+    slug: "explain-the-access-model",
+    ticket: {
+      id: "REQ-3009",
+      title: "Explain the Access Model",
+      priority: "Normal",
+      from: "Priya Nair, Compliance Lead",
+      request:
+        "Auditors want to know how someone proves who they are and how we decide what they can do in our cloud apps. Please work through the evidence and settle the access model we will describe to them.",
+      requirements: [
+        "Separate authentication from authorization.",
+        "Explain least privilege with two examples.",
+        "Describe single sign-on.",
+        "Keep it audit-ready.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Priya's message",
+        kind: "email",
+        body:
+          "Subject: Audit next month\n\nHi,\nThe auditors will ask how staff sign in to our cloud apps and who can change things. A few items from the incident log worry me: a support technician has Contributor on the whole subscription, one shared admin account is used by the whole platform team, and people keep their old access when they change teams. Please help me describe what we do and what we should fix.\nThanks, Priya",
+      },
+      {
+        id: "log",
+        title: "Sign-in and access log excerpt (example data)",
+        kind: "log",
+        body:
+          "09:02 j.okafor  sign-in succeeded (password + authenticator prompt)\n09:03 j.okafor  open rg-shop-dev    ALLOWED (Reader)\n09:04 j.okafor  delete vm-shop-01   DENIED  (no permission)\n09:15 m.lopez   sign-in FAILED (wrong password)\n09:41 svc-deploy  token issued, expires in 1 hour\n10:20 platform-admin  delete rg-shop-test  ALLOWED (Owner, shared account)",
+      },
+      {
+        id: "roles",
+        title: "Current role assignments (example data)",
+        kind: "table",
+        body:
+          "Identity | Role | Scope\nSupport technician | Contributor | Whole subscription\nPlatform team (shared) | Owner | Whole subscription\nDeveloper group | Reader | rg-shop-dev\nFinance analyst | Reader | Whole subscription",
+      },
+    ],
+    parts: [
+      {
+        id: "authn-authz",
+        kind: "table",
+        lesson: 1,
+        prompt: "Look at the log. For each line, pick whether it shows authentication or authorization.",
+        columns: ["Layer"],
+        rows: [
+          { id: "ok", label: "09:02 j.okafor signs in with a password and an authenticator prompt", cells: [{ id: "ok-layer", column: "Layer" }] },
+          { id: "denied", label: "09:04 j.okafor is denied when deleting vm-shop-01", cells: [{ id: "denied-layer", column: "Layer" }] },
+          { id: "failed", label: "09:15 m.lopez fails to sign in with a wrong password", cells: [{ id: "failed-layer", column: "Layer" }] },
+        ],
+        options: [
+          { id: "authn", label: "Authentication: proving who you are" },
+          { id: "authz", label: "Authorization: deciding what you may do" },
+          { id: "acct", label: "Accounting: recording what was done" },
+        ],
+        answer: { "ok-layer": "authn", "denied-layer": "authz", "failed-layer": "authn" },
+        explanation:
+          "Lesson 1: signing in, or failing to, is authentication. j.okafor proved who they are but has only Reader, so the denied delete is authorization. Fix the two in different places.",
+      },
+      {
+        id: "accounting",
+        kind: "single",
+        lesson: 1,
+        prompt: "The log shows platform-admin deleting a resource group. Why is that a problem for the auditors?",
+        options: [
+          { id: "a", label: "A shared account means the record cannot say which person did it" },
+          { id: "b", label: "Deleting a resource group is never allowed" },
+          { id: "c", label: "Authorization always fails for shared accounts" },
+          { id: "d", label: "Owner cannot be recorded in logs" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: accounting records who did what and when. One account used by several people hides who acted, so each administrator needs their own identity.",
+      },
+      {
+        id: "mfa",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which of these count as two or more kinds of proof for multi-factor authentication?",
+        options: [
+          { id: "pw-phone", label: "A password plus a code from an authenticator app" },
+          { id: "pw-key", label: "A password plus a security key" },
+          { id: "pw-pin", label: "A password plus a second password" },
+          { id: "key-finger", label: "A security key plus a fingerprint" },
+        ],
+        answer: ["pw-phone", "pw-key", "key-finger"],
+        explanation:
+          "Lesson 1: MFA combines different kinds of proof: something you know, something you have and something you are. Two passwords are both something you know, so they are one kind.",
+      },
+      {
+        id: "least-privilege",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which changes to the role table apply least privilege?",
+        options: [
+          { id: "tech", label: "Give the support technician a role that only restarts virtual machines, on the one resource group they support" },
+          { id: "shared", label: "Replace the shared Owner account with a few named administrators" },
+          { id: "all-owner", label: "Make every developer Owner so nothing is blocked" },
+          { id: "finance", label: "Give the finance analyst Reader only on the resource groups they report on" },
+        ],
+        answer: ["tech", "shared", "finance"],
+        explanation:
+          "Lesson 2: least privilege means the narrowest role at the smallest scope, held by identities that can be told apart. Owner for everyone is the opposite.",
+      },
+      {
+        id: "scope-order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put these scopes in order from the widest to the narrowest.",
+        items: [
+          { id: "rg", label: "A resource group" },
+          { id: "resource", label: "A single resource" },
+          { id: "sub", label: "A subscription" },
+          { id: "mg", label: "A management group" },
+        ],
+        answer: ["mg", "sub", "rg", "resource"],
+        explanation:
+          "Lesson 2: a role assigned at a scope applies to everything below it. Assigning at the resource group is far safer than at the whole subscription.",
+      },
+      {
+        id: "separation",
+        kind: "single",
+        lesson: 2,
+        prompt: "Priya wants a separation of duties example for the auditors. Which one fits?",
+        options: [
+          { id: "a", label: "One team writes the code and another team approves the release to production" },
+          { id: "b", label: "One administrator both creates and approves every change" },
+          { id: "c", label: "Everyone shares one password and signs actions in a spreadsheet" },
+          { id: "d", label: "The Owner role is given to the whole team" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: separation of duties splits a sensitive task so that no single person, or stolen account, can complete it alone.",
+      },
+      {
+        id: "sso",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which statements correctly describe single sign-on for the auditors?",
+        options: [
+          { id: "idp", label: "Staff authenticate once to the identity provider, and each app trusts it" },
+          { id: "off", label: "Disabling one directory account cuts off every app that uses SSO" },
+          { id: "mfa-once", label: "MFA can be enforced in one place, at the identity provider" },
+          { id: "same-pw", label: "It means everyone uses the same password for every app" },
+          { id: "local", label: "Apps should keep local passwords as a back-up sign-in" },
+        ],
+        answer: ["idp", "off", "mfa-once"],
+        explanation:
+          "Lesson 3: SSO is one sign-in to a protected identity provider, not one shared password. Leftover local passwords are a back door that bypasses it.",
+      },
+      {
+        id: "tokens",
+        kind: "table",
+        lesson: 4,
+        prompt: "The log shows a token issued to svc-deploy. Match each term to what it does.",
+        columns: ["Meaning"],
+        rows: [
+          { id: "oauth", label: "OAuth 2.0", cells: [{ id: "oauth-m", column: "Meaning" }] },
+          { id: "oidc", label: "OpenID Connect", cells: [{ id: "oidc-m", column: "Meaning" }] },
+          { id: "refresh", label: "Refresh token", cells: [{ id: "refresh-m", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "authz", label: "Delegates limited access and issues access tokens (authorization)" },
+          { id: "authn", label: "Adds an ID token that says who signed in (authentication)" },
+          { id: "renew", label: "Gets a new access token without signing in again" },
+        ],
+        answer: { "oauth-m": "authz", "oidc-m": "authn", "refresh-m": "renew" },
+        explanation:
+          "Lesson 4: OAuth authorizes, OpenID Connect adds authentication on top, and a longer-lived refresh token fetches new short-lived access tokens.",
+      },
+      {
+        id: "token-handling",
+        kind: "single",
+        lesson: 4,
+        prompt: "A colleague wants to paste a working access token into the audit ticket to show how it looks. What should you advise?",
+        options: [
+          { id: "a", label: "Do not. A valid token is a credential, so show only the expiry time or a redacted example" },
+          { id: "b", label: "Go ahead, because tokens expire in an hour anyway" },
+          { id: "c", label: "Go ahead, because decoding it proves it is safe" },
+          { id: "d", label: "Paste it into a public chat so everyone can check it" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: anyone who holds a valid token can use it, so treat it like a password. The lesson's command prints only when the token expires.",
+      },
+      {
+        id: "perimeter",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Priya asks why identity matters more than the office firewall. Which points are right?",
+        options: [
+          { id: "internet", label: "Cloud apps are reached over the internet, so network location no longer proves trust" },
+          { id: "zt", label: "Zero Trust verifies every request, uses least privilege and assumes breach" },
+          { id: "ca", label: "Conditional Access can require MFA or block a sign-in from an unusual place" },
+          { id: "fw", label: "A firewall alone fully protects a cloud service" },
+          { id: "exempt", label: "Senior staff can safely be exempt from MFA" },
+        ],
+        answer: ["internet", "zt", "ca"],
+        explanation:
+          "Lesson 5: with remote work and cloud apps the perimeter is gone, so identity is the control point. The network is one layer, not the only one, and administrators get the strictest rules.",
+      },
+      {
+        id: "audit-fixes",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which fixes would you put in the audit-ready summary?",
+        options: [
+          { id: "named", label: "Replace the shared admin account with named accounts that use MFA" },
+          { id: "review", label: "Review role assignments regularly and remove access when people change teams" },
+          { id: "breakglass", label: "Keep two monitored emergency (break-glass) accounts so a policy mistake cannot lock everyone out" },
+          { id: "logs-off", label: "Turn logging off to save money" },
+          { id: "sub-contrib", label: "Keep Contributor at subscription scope for the support technician" },
+        ],
+        answer: ["named", "review", "breakglass"],
+        explanation:
+          "Lessons 1, 2 and 5: named identities give accounting, reviews stop permissions growing, and break-glass accounts prevent a lock-out. Logs are the evidence an investigation needs, and a subscription-wide Contributor breaks least privilege.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "azure-rbac-roles-and-scopes",
+    slug: "fix-excess-permissions",
+    ticket: {
+      id: "CHG-3011",
+      title: "Fix Excess Permissions",
+      priority: "High",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "Our security review found too many Owners on the Contoso subscription. Work through the evidence and settle how to reduce access without stopping anyone doing their job.",
+      requirements: [
+        "Remove unnecessary Owner assignments.",
+        "Use the narrowest scope that works.",
+        "Use groups, not individuals.",
+        "Record every change.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Marcus's message",
+        kind: "email",
+        body:
+          "Subject: Security review: Owners\n\nThe review found three people with Owner on the whole subscription. Ana deploys the finance web app and only works in the finance resource group. Ben restarts virtual machines for the help desk. Chen reviews spending and should not change anything. Please fix it, add the new access before you remove the old, and keep a record for the auditors.\nThanks, Marcus",
+      },
+      {
+        id: "assignments",
+        title: "Role assignments found (example data)",
+        kind: "table",
+        body:
+          "Who | Role | Scope\nAna Silva (user) | Owner | Subscription\nBen Okoye (user) | Owner | Subscription\nChen Wei (user) | Owner | Subscription\nSG-Auditors (group) | Reader | Subscription",
+      },
+      {
+        id: "note",
+        title: "Your own notes",
+        kind: "note",
+        body:
+          "Resource groups: rg-finance, rg-network-prod.\nGroups to create or reuse: SG-Finance-Deployers, SG-Helpdesk, SG-Finance-Managers.\nGive the new access first, then remove Owner.\nA ticket reference goes in every change.",
+      },
+    ],
+    parts: [
+      {
+        id: "rbac-parts",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which statements about Azure RBAC are correct?",
+        options: [
+          { id: "three", label: "A role assignment is made of a security principal, a role definition and a scope" },
+          { id: "additive", label: "If someone has two assignments, they get the combined permissions of both" },
+          { id: "groups", label: "A principal can be a group, so access can follow team membership" },
+          { id: "ga", label: "A Global Administrator automatically manages every subscription resource" },
+          { id: "deny", label: "A normal role assignment can deny access that another assignment grants" },
+        ],
+        answer: ["three", "additive", "groups"],
+        explanation:
+          "Lesson 1: RBAC is additive and has no deny in a normal assignment. Entra roles such as Global Administrator are separate from Azure roles.",
+      },
+      {
+        id: "list-owners",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which command finds every Owner on the subscription, as a first step?",
+        options: [
+          { id: "a", label: "az role assignment list --role \"Owner\" --scope /subscriptions/<subscription-id> --output table" },
+          { id: "b", label: "az role definition list --name \"Owner\"" },
+          { id: "c", label: "az ad user list" },
+          { id: "d", label: "az group list" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: role assignment list shows who holds a role at a scope. role definition list shows what the role allows, not who has it.",
+      },
+      {
+        id: "roles-table",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the narrowest built-in role that lets each person do their job.",
+        columns: ["Role"],
+        rows: [
+          { id: "ana", label: "Ana deploys and manages finance resources but should not give others access", cells: [{ id: "ana-c", column: "Role" }] },
+          { id: "ben", label: "Ben starts and restarts virtual machines only", cells: [{ id: "ben-c", column: "Role" }] },
+          { id: "chen", label: "Chen reviews spending and must change nothing", cells: [{ id: "chen-c", column: "Role" }] },
+        ],
+        options: [
+          { id: "contrib", label: "Contributor" },
+          { id: "vmc", label: "Virtual Machine Contributor" },
+          { id: "cmr", label: "Cost Management Reader" },
+          { id: "owner", label: "Owner" },
+          { id: "uaa", label: "User Access Administrator" },
+        ],
+        answer: { "ana-c": "contrib", "ben-c": "vmc", "chen-c": "cmr" },
+        explanation:
+          "Lesson 2: Contributor manages resources but cannot assign roles. A resource-specific role fits one job, and a reader role lets a manager review spending without changing anything.",
+      },
+      {
+        id: "why-not-owner",
+        kind: "single",
+        lesson: 2,
+        prompt: "Why is Owner on a whole subscription the wrong choice for Ana?",
+        options: [
+          { id: "a", label: "It includes the right to assign roles to anyone, and applies to everything in the subscription" },
+          { id: "b", label: "It cannot create resources" },
+          { id: "c", label: "It only works for groups" },
+          { id: "d", label: "It stops working after 90 days" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: Owner can grant itself and others anything, so the number of Owners should stay small.",
+      },
+      {
+        id: "scopes-order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the four levels of scope in order from broadest to narrowest.",
+        items: [
+          { id: "rg", label: "Resource group" },
+          { id: "res", label: "Resource" },
+          { id: "mg", label: "Management group" },
+          { id: "sub", label: "Subscription" },
+        ],
+        answer: ["mg", "sub", "rg", "res"],
+        explanation:
+          "Lesson 3: permissions inherit downward, so an assignment high up applies to everything below it.",
+      },
+      {
+        id: "scope-choice",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the narrowest scope that works for each new assignment.",
+        columns: ["Scope"],
+        rows: [
+          { id: "ana", label: "Ana's group deploying the finance app", cells: [{ id: "ana-s", column: "Scope" }] },
+          { id: "net", label: "A contractor's group building the production network", cells: [{ id: "net-s", column: "Scope" }] },
+          { id: "aud", label: "The auditors reading everything (already in place)", cells: [{ id: "aud-s", column: "Scope" }] },
+        ],
+        options: [
+          { id: "rgfin", label: "rg-finance resource group" },
+          { id: "subs", label: "Subscription" },
+          { id: "rgnet", label: "rg-network-prod resource group" },
+          { id: "one", label: "A single virtual machine" },
+        ],
+        answer: { "ana-s": "rgfin", "net-s": "rgnet", "aud-s": "subs" },
+        explanation:
+          "Lesson 3: Ana only works with the finance resources, so rg-finance is enough, and a network contractor needs only rg-network-prod. Auditors who must read everything are the case for a subscription-wide Reader.",
+      },
+      {
+        id: "inheritance",
+        kind: "single",
+        lesson: 3,
+        prompt: "You delete Ana's Contributor assignment on rg-finance, but she can still change resources there. What is the likely cause?",
+        options: [
+          { id: "a", label: "An assignment at a higher scope, such as her Owner on the subscription, still grants access" },
+          { id: "b", label: "The change has not been saved in the Activity log" },
+          { id: "c", label: "Inheritance can be switched off for one person" },
+          { id: "d", label: "Reader roles include write permissions" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: effective access is the union of every assignment at the scope and above, and inheritance cannot be turned off.",
+      },
+      {
+        id: "groups-not-people",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why assign the new roles to SG-Finance-Deployers and SG-Helpdesk rather than to Ana and Ben?",
+        options: [
+          { id: "a", label: "Access follows group membership as people join and leave, so assignments stay manageable" },
+          { id: "b", label: "Roles cannot be given to users at all" },
+          { id: "c", label: "Groups bypass the limit on scopes" },
+          { id: "d", label: "Groups make the assignment take effect instantly" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: prefer groups. Lesson 3 adds that fewer assignments also keeps you under the subscription limit.",
+      },
+      {
+        id: "assign-command",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which command gives the help desk group the Virtual Machine Contributor role on rg-finance?",
+        options: [
+          { id: "a", label: "az role assignment create --assignee-object-id <group-object-id> --assignee-principal-type Group --role \"Virtual Machine Contributor\" --scope /subscriptions/<subscription-id>/resourceGroups/rg-finance" },
+          { id: "b", label: "az role assignment delete --role \"Virtual Machine Contributor\"" },
+          { id: "c", label: "az role definition create --role-definition vm.json" },
+          { id: "d", label: "az ad group member add --group SG-Helpdesk --member-id <id>" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: assignment create takes a principal, a role and a scope. Using the group's object ID avoids confusion between groups with similar names.",
+      },
+      {
+        id: "change-order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the clean-up steps in the safest order.",
+        items: [
+          { id: "remove", label: "Remove the three Owner assignments on the subscription" },
+          { id: "add", label: "Create the new group assignments at rg-finance" },
+          { id: "test", label: "Wait a few minutes and check each person can still do their job" },
+          { id: "list", label: "List the current Owners and note them in the ticket" },
+        ],
+        answer: ["list", "add", "test", "remove"],
+        explanation:
+          "Lesson 4: add the narrower access first so nobody is locked out, allow time for changes to take effect, then remove the broad role.",
+      },
+      {
+        id: "who-can-assign",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which roles let you write role assignments at a scope?",
+        options: [
+          { id: "owner", label: "Owner" },
+          { id: "uaa", label: "User Access Administrator" },
+          { id: "rbacadmin", label: "Role Based Access Control Administrator" },
+          { id: "contrib", label: "Contributor" },
+          { id: "reader", label: "Reader" },
+        ],
+        answer: ["owner", "uaa", "rbacadmin"],
+        explanation:
+          "Lesson 4: Contributor manages resources but cannot assign roles. You must hold one of the access-managing roles at that scope or above.",
+      },
+      {
+        id: "custom-role",
+        kind: "single",
+        lesson: 5,
+        prompt: "Ben's team later needs to start, restart and deallocate virtual machines but not resize them, and no built-in role fits. What should you do?",
+        options: [
+          { id: "a", label: "Check the built-in roles first, then define a custom role listing only those actions, assignable at the subscription" },
+          { id: "b", label: "Give Ben Contributor so it always works" },
+          { id: "c", label: "Use NotActions to deny resizing while keeping Owner" },
+          { id: "d", label: "Create a deny assignment in the portal" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: create a custom role only when no built-in role fits. NotActions is not a deny, and normal users cannot create deny assignments.",
+      },
+      {
+        id: "locks",
+        kind: "single",
+        lesson: 5,
+        prompt: "Chen has Reader but a colleague says a resource could not be deleted even by an Owner. What explains this?",
+        options: [
+          { id: "a", label: "A CanNotDelete resource lock, which applies whatever someone's role says" },
+          { id: "b", label: "Owner cannot delete anything" },
+          { id: "c", label: "Reader overrides Owner" },
+          { id: "d", label: "Role changes always block deletion" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: locks and deny assignments are separate controls that can block someone whose role looks correct.",
+      },
+      {
+        id: "record",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which lines belong in the before-and-after record Marcus asked for?",
+        options: [
+          { id: "before", label: "Before: Ana, Ben and Chen each Owner on the subscription" },
+          { id: "after", label: "After: Contributor, Virtual Machine Contributor and Cost Management Reader to groups at their narrowest scopes" },
+          { id: "reason", label: "The ticket reference and why each person needs that access" },
+          { id: "removed", label: "The three Owner assignments removed, with the date" },
+          { id: "pw", label: "Each person's password" },
+        ],
+        answer: ["before", "after", "reason", "removed"],
+        explanation:
+          "Lessons 4 and 5: keep the principal, role, scope and reason for each change. Passwords never belong in a record.",
+      },
+    ],
+  },
+  {
+    path: "cloud-administration",
+    module: "privileged-access-and-just-in-time-access",
+    slug: "replace-standing-admin-rights",
+    ticket: {
+      id: "CHG-3015",
+      title: "Replace Standing Admin Rights",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "Our auditors dislike permanent admin accounts. Can people get admin only when they need it? Work out what is wrong today, how each administrator should hold the role instead, which activation rules to set, and how we keep emergency access and clean up old access.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the current Global Administrator assignments, the proposed activation rules and the emergency access accounts.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Auditor finding on admin accounts\n\nHi,\nThe auditors found that five people hold Global Administrator all the time, and several of them use the same account for email and browsing. They want admin rights only when needed, a record of why, a second person approving the most powerful role, and a regular check that nobody keeps access they no longer need. We have the licences for Privileged Identity Management and access reviews.\nMarcus",
+      },
+      {
+        id: "assignments",
+        title: "Global Administrator assignments today",
+        kind: "table",
+        body:
+          "Person | Assignment | Daily use\nMarcus Webb (IT Manager) | Active, permanent | Everyday mailbox and admin work\nAnita Rao (Network lead) | Active, permanent | Mostly resets passwords\nTom Eze (Contractor, contract ended in March) | Active, permanent | Account still enabled\nLeah Kim (Security) | Active, permanent | Admin work only\nSam Ortiz (Helpdesk) | Active, permanent | Resets passwords all day",
+      },
+      {
+        id: "rules",
+        title: "Proposed role settings for Global Administrator",
+        kind: "table",
+        body:
+          "Setting | Draft value\nMaximum activation duration | 24 hours\nRequire justification | Off\nRequire MFA on activation | On\nRequire approval | Off\nApprovers | None chosen",
+      },
+      {
+        id: "emergency",
+        title: "Emergency access accounts today",
+        kind: "table",
+        body:
+          "Account | Type | Notes\nbg-admin-01@contoso.onmicrosoft.com | Cloud-only, Global Administrator | Phone number of Marcus is the only MFA method; never tested\nSecond emergency account | Does not exist | -",
+      },
+    ],
+    parts: [
+      {
+        id: "problem",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Looking at the assignments, which are real problems? Choose all that apply.",
+        options: [
+          { id: "standing", label: "Every holder has standing (always-on) Global Administrator access" },
+          { id: "former", label: "A contractor whose contract ended still holds the role" },
+          { id: "shared", label: "Marcus uses the same account for email and administration" },
+          { id: "leah", label: "Leah uses an account for admin work only" },
+          { id: "least", label: "Anita and Sam need only to reset passwords, which a smaller role covers" },
+        ],
+        answer: ["standing", "former", "shared", "least"],
+        explanation:
+          "Lesson 1: a privileged account is dangerous when it is stolen, and standing access makes it dangerous at any hour. Leftover access from role creep, a mixed everyday and admin account, and a role wider than the job needs are the problems to fix. A separate admin-only account, like Leah's, is the good practice.",
+      },
+      {
+        id: "assignmenttype",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the right assignment for each person once PIM is in place.",
+        columns: ["Person", "Assignment"],
+        rows: [
+          { id: "marcus", label: "Marcus and Leah, who sometimes need Global Administrator", cells: [{ id: "marcus", column: "Assignment" }] },
+          { id: "tom", label: "Tom Eze, the contractor whose contract has ended", cells: [{ id: "tom", column: "Assignment" }] },
+          { id: "sam", label: "Anita and Sam, who only reset passwords", cells: [{ id: "sam", column: "Assignment" }] },
+        ],
+        options: [
+          { id: "eligible", label: "Eligible Global Administrator" },
+          { id: "remove", label: "Remove the assignment" },
+          { id: "active", label: "Active, permanent Global Administrator" },
+          { id: "smaller", label: "Eligible for a smaller role such as Helpdesk Administrator" },
+        ],
+        answer: { marcus: "eligible", tom: "remove", sam: "smaller" },
+        explanation:
+          "Lesson 2: an eligible assignment lets a person request the role and lose it automatically, so nobody holds Global Administrator all day. Remove access that is no longer needed, and give people who only reset passwords a smaller role, which is least privilege. Do this by removing the old permanent assignment too, or the person still holds standing access.",
+      },
+      {
+        id: "rulesetup",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the value to set for Global Administrator in each row of the role settings.",
+        columns: ["Setting", "Value"],
+        rows: [
+          { id: "duration", label: "Maximum activation duration", cells: [{ id: "duration", column: "Value" }] },
+          { id: "justify", label: "Require justification and ticket information", cells: [{ id: "justify", column: "Value" }] },
+          { id: "approval", label: "Require approval to activate", cells: [{ id: "approval", column: "Value" }] },
+        ],
+        options: [
+          { id: "short", label: "A short time, such as 2 hours" },
+          { id: "max", label: "The longest allowed, 24 hours" },
+          { id: "on", label: "On" },
+          { id: "off", label: "Off" },
+        ],
+        answer: { duration: "short", justify: "on", approval: "on" },
+        explanation:
+          "Lesson 3: shorter is safer, and the longest duration brings standing access back. Justification and a ticket number let each activation be matched to a request, and approval by a second person is for the highest roles such as Global Administrator, which is exactly what the auditors asked for.",
+      },
+      {
+        id: "approvers",
+        kind: "single",
+        lesson: 3,
+        prompt: "Who should be chosen as approvers for Global Administrator activations?",
+        options: [
+          { id: "a", label: "Two reachable people who do not need to approve their own requests, such as the security lead and a second manager, so one absence does not block an outage fix." },
+          { id: "b", label: "Only Marcus, because he is the IT Manager." },
+          { id: "c", label: "Everyone who is eligible for the role, so they approve each other." },
+          { id: "d", label: "No approvers, so the request is approved automatically after a delay." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: approvers must be reachable, there should be a backup, and they should not be the people asking. One approver on holiday during an outage defeats the rule, and approvers who are themselves holders of the role being approved weaken it.",
+      },
+      {
+        id: "breakglass",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Looking at the emergency access accounts, which steps are right? Choose all that apply.",
+        options: [
+          { id: "second", label: "Create a second cloud-only emergency account, so one lost credential does not lock everyone out" },
+          { id: "mfa", label: "Give each account a phishing-resistant method, such as a FIDO2 key stored in a sealed place, instead of one person's phone" },
+          { id: "alert", label: "Alert on any sign-in by these accounts and test them regularly, recording each test" },
+          { id: "pim", label: "Make the emergency accounts eligible in PIM like everyone else" },
+          { id: "daily", label: "Use the accounts for routine admin work so they stay tested" },
+        ],
+        answer: ["second", "mfa", "alert"],
+        explanation:
+          "Lesson 5: keep at least two cloud-only emergency accounts with a permanent active Global Administrator assignment, protected by a method not tied to one person, monitored and tested. PIM itself depends on sign-in, so these are not eligible, and using them daily removes the warning that any sign-in should give.",
+      },
+      {
+        id: "review",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps of setting up a quarterly review of privileged roles in a sensible order.",
+        items: [
+          { id: "reviewers", label: "Choose reviewers, such as a security lead, and ask for a reason on each decision" },
+          { id: "scope", label: "Choose the scope: the privileged roles to review" },
+          { id: "schedule", label: "Set it to recur every 3 months with a duration to respond, and a default for no response" },
+          { id: "pilot", label: "Run a first review on one role to check reviewers understand it" },
+          { id: "verify", label: "After each review, check that denied users really lost access" },
+        ],
+        answer: ["scope", "reviewers", "schedule", "pilot", "verify"],
+        explanation:
+          "Lesson 4: decide what is reviewed and who reviews it, then set the schedule and the default for no response. Pilot on a small scope first, and close the loop by confirming that denied access was actually removed. Auto apply results helps, but you still check.",
+      },
+    ],
+  },
 ];
