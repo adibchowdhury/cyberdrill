@@ -153,6 +153,8 @@ Stop-Service W3SVC            # on vm-web01
 
 An application gateway is a layer 7 load balancer with extra features for web applications.
 
+{{visual:waf-blocks-injection}}
+
 ### Key ideas
 - **Azure Application Gateway** (v2) provides layer 7 routing by hostname and path, TLS termination, redirects, header rewriting and autoscaling. It sits in its own dedicated subnet.
 - A **web application firewall (WAF)** inspects HTTP requests and blocks common attacks such as SQL injection and cross-site scripting. Azure offers it on Application Gateway and Front Door. In AWS, **AWS WAF** attaches to an Application Load Balancer or CloudFront.
