@@ -8,6 +8,6 @@ finished: 2026-12-19T10:45:06Z
 # [legal-counsel] 2026-12-19 did work
 started: 2026-12-19T22:38:16Z
 finished: 2026-12-19T22:46:01Z
-- Built three Linux scenario labs (simulator lacks mkfs/mount, mdadm and boot commands): L-P20 PR #1020, L-P22 PR #1022, L-P24 (agent/legal-counsel/sprint-L-P24).
+- Built three Linux scenario labs (simulator lacks mkfs/mount, mdadm and boot commands): L-P20 PR #1020, L-P22 PR #1022, L-P24 PR #1024.
 - Lint, test:sims, test:sim, test:diagrams and build passed on each branch.
 - Earlier status said "no items left"; that was wrong, all 30 of my items were still open.
