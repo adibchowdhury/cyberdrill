@@ -1922,7 +1922,7 @@
             "slug": "publish-a-jea-endpoint-for-the-help-desk",
             "title": "Publish a JEA Endpoint for the Help Desk",
             "scenario": "The help desk needs to reset passwords and restart the print spooler without being administrators.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
