@@ -1,7 +1,5 @@
 # [security] finished
-started: 2026-12-19T22:46:00Z
-updated: 2026-12-19T23:05:00Z
-finished: 2026-12-19T23:05:00Z
-task: Project sprint C-P41, C-P44, C-P47
-
-- Opened PRs #1028, #1029, #1030
+started: 2026-12-19T23:46:00Z
+updated: 2026-12-20T00:05:00Z
+finished: 2026-12-20T00:05:00Z
+task: Project sprint C-P50, C-P53, C-P56 (+ rebased #1028-#1030)
