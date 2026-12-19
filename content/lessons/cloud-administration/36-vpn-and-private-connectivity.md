@@ -239,6 +239,8 @@ Resolve-DnsName fileserver.cloud.internal
 
 A single tunnel and a hand-typed list of address ranges work for a small office. Once there are two tunnels or several sites, the gateways need to learn routes from each other automatically, and a second gateway instance keeps one failure from cutting the link.
 
+{{visual:vpn-bgp-failover}}
+
 ### Key ideas
 - **BGP** (Border Gateway Protocol) lets the office device and the cloud gateway tell each other which address ranges they can reach. Add a new subnet on either side and the other side learns it without anyone editing a route table.
 - Each side has an **ASN** (autonomous system number). The two sides must use different ASNs. Azure VPN gateways use 65515 unless you set your own, and a few ASNs are reserved, so check the Azure documentation before choosing one.

@@ -63,6 +63,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "lb-health-probe": load(() => import("./lb-health-probe").then((mod) => mod.LbHealthProbe)),
   "private-dns-privatelink": load(() => import("./private-dns-privatelink").then((mod) => mod.PrivateDnsPrivatelink)),
   "backup-restore-gap": load(() => import("./backup-restore-gap").then((mod) => mod.BackupRestoreGap)),
+  "vpn-bgp-failover": load(() => import("./vpn-bgp-failover").then((mod) => mod.VpnBgpFailover)),
   "aks-node-drain": load(() => import("./aks-node-drain").then((mod) => mod.AksNodeDrain)),
   "bundle-hashing": load(() => import("./bundle-hashing").then((mod) => mod.BundleHashing)),
   "longest-prefix-match": load(() => import("./longest-prefix-match").then((mod) => mod.LongestPrefixMatch)),
