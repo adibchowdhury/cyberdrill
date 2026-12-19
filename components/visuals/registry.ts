@@ -168,4 +168,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "switch-loop-storm": load(() => import("./switch-loop-storm").then((mod) => mod.SwitchLoopStorm)),
   "pmtud-black-hole": load(() => import("./pmtud-black-hole").then((mod) => mod.PmtudBlackHole)),
   "cluster-quorum-witness": load(() => import("./cluster-quorum-witness").then((mod) => mod.ClusterQuorumWitness)),
+  "ids-tap-vs-inline": load(() => import("./ids-tap-vs-inline").then((mod) => mod.IdsTapVsInline)),
 };

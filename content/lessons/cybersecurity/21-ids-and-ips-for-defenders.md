@@ -128,6 +128,8 @@ sudo jq 'select(.event_type=="alert") | {timestamp, src_ip, dest_ip, alert: .ale
 
 A perfect rule set is useless if the sensor never sees the traffic. Where you put sensors decides what you can detect.
 
+{{visual:ids-tap-vs-inline}}
+
 ### Key ideas
 - A network sensor only sees traffic that reaches its interface. On a modern **switched** network, a host sees only its own traffic, so a sensor needs a copy of the traffic.
 - A **SPAN port** (also called a mirror port) copies traffic from chosen ports or VLANs to a monitoring port. It is cheap and easy, but the switch can drop mirrored packets when busy and it adds load to the switch.
