@@ -6,6 +6,8 @@ Production servers rarely have one plain network port. This module covers joinin
 
 A single NIC, cable or switch port is a single point of failure. **Bonding** combines two or more network interfaces into one logical interface so the server survives a failed link, and in some modes uses both links at once.
 
+{{visual:bond-failover}}
+
 ### Key ideas
 - The Linux **bonding** driver creates an interface such as `bond0` made of **ports** (older text calls them slaves). Applications and IP addresses use `bond0` and never see the individual NICs.
 - The **mode** decides how traffic is spread and how failure is handled:

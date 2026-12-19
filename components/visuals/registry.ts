@@ -150,6 +150,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "deploy-in-waves": load(() => import("./deploy-in-waves").then((mod) => mod.DeployInWaves)),
   "stp-root-and-blocking": load(() => import("./stp-root-and-blocking").then((mod) => mod.StpRootAndBlocking)),
   "spine-leaf-ecmp": load(() => import("./spine-leaf-ecmp").then((mod) => mod.SpineLeafEcmp)),
+  "bond-failover": load(() => import("./bond-failover").then((mod) => mod.BondFailover)),
   "hsrp-failover": load(() => import("./hsrp-failover").then((mod) => mod.HsrpFailover)),
   "stateful-session-table": load(() => import("./stateful-session-table").then((mod) => mod.StatefulSessionTable)),
   "qos-priority-queue": load(() => import("./qos-priority-queue").then((mod) => mod.QosPriorityQueue)),
