@@ -866,7 +866,7 @@
             "slug": "let-departments-reach-shared-servers",
             "title": "Let Departments Reach Shared Servers",
             "scenario": "VLANs are isolated, but every department needs the file server. Route between them without opening everything.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
