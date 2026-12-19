@@ -3965,4 +3965,183 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "edr-operations-and-response-at-scale",
+    slug: "fix-edr-coverage-gaps-and-exclusions",
+    ticket: {
+      id: "REQ-4115",
+      title: "Fix EDR Coverage Gaps and Risky Exclusions",
+      priority: "High",
+      from: "Dana Whitfield, Head of IT Security, Northwind Dental Group",
+      request:
+        "The EDR console shows 40 servers with no working sensor, and the file-server team added an exclusion that covers a whole drive. Work out how big the gap really is, fix the gaps in the right order, tighten the exclusion and collect evidence safely from one suspect server.",
+      requirements: [
+        "Use the evidence on this page: the coverage export, the gap list, the exclusion review and the suspect-host note.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "coverage",
+        title: "Coverage export (servers)",
+        kind: "table",
+        body:
+          "Source                          Servers\nActive Directory computers       120\nEDR device list (ever seen)       92\n  sensor health Active            80\n  sensor health Inactive           8\n  sensor health Impaired comms     4\nNever seen by the EDR service     28\n\nNote: 28 + 8 + 4 = 40 servers with no working sensor.",
+      },
+      {
+        id: "gaps",
+        title: "Four of the 40 gaps",
+        kind: "table",
+        body:
+          "Server      Role                      Detail\nDC02        Domain controller         Sensor Inactive for 21 days. Traffic to the EDR cloud service is blocked at the new proxy.\nSQL-PRD02   Production database       Built last week. Never onboarded; not in the build image.\nFS-OLD01    Legacy file server        Windows Server 2008 R2. Vendor sensor does not support it. Owner: Finance.\nPRINT03     Print server              Last seen 40 days ago. CMDB says decommissioned in October.",
+      },
+      {
+        id: "exclusion",
+        title: "Exclusion review",
+        kind: "log",
+        body:
+          "PS> (Get-MpPreference).ExclusionPath\nD:\\\n\nTicket: none. Added by: file-server team. Reason given: \"backup agent scans were slow\".\nVendor documentation for the backup agent lists one folder to exclude: D:\\BackupAgent\\Cache\nD: also holds the department shares (D:\\Shares).",
+      },
+      {
+        id: "suspect",
+        title: "Suspect host note",
+        kind: "note",
+        body:
+          "APP-FIN02 (finance application server) shows an unknown process, svc_update.exe, started from C:\\ProgramData with a connection to an external address. The sensor on APP-FIN02 is healthy. Dana: \"I cannot walk to the data centre. Collect what you need from the console.\"",
+      },
+    ],
+    parts: [
+      {
+        id: "coverage",
+        kind: "single",
+        lesson: 5,
+        prompt: "Dana asks what percentage of servers are really covered. Which figure is right?",
+        options: [
+          { id: "a", label: "92 of 120, about 77%, because 92 servers appear in the EDR console" },
+          { id: "b", label: "80 of 120, about 67%, because only servers with a healthy, reporting sensor count, measured against the Active Directory list" },
+          { id: "c", label: "80 of 92, about 87%, measured against the EDR's own device list" },
+          { id: "d", label: "100%, because every server has been given a sensor installer" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: coverage is the share of real machines with a healthy, reporting sensor, and you need an independent list such as Active Directory to measure it. The EDR's own list cannot show machines it has never seen, and an inactive or impaired sensor protects nothing.",
+      },
+      {
+        id: "causes",
+        kind: "table",
+        lesson: 5,
+        prompt: "For each of the four gaps, pick the right next step.",
+        columns: ["Server", "Next step"],
+        rows: [
+          { id: "dc02", label: "DC02: sensor inactive for 21 days, proxy blocks the EDR cloud service", cells: [{ id: "dc02", column: "Next step" }] },
+          { id: "sql", label: "SQL-PRD02: built last week, never onboarded", cells: [{ id: "sql", column: "Next step" }] },
+          { id: "fs", label: "FS-OLD01: 2008 R2, sensor not supported", cells: [{ id: "fs", column: "Next step" }] },
+          { id: "print", label: "PRINT03: not seen for 40 days, decommissioned in the CMDB", cells: [{ id: "print", column: "Next step" }] },
+        ],
+        options: [
+          { id: "path", label: "Allow the sensor's cloud endpoints through the proxy, then confirm it reports" },
+          { id: "onboard", label: "Onboard it now and add onboarding to the build image" },
+          { id: "accept", label: "Record an accepted risk with an owner and review date, and use network monitoring, network isolation and extra logging instead" },
+          { id: "retire", label: "Retire it: remove the stale record from the console and the inventory" },
+          { id: "ignore", label: "Ignore it, a quiet server is a safe server" },
+        ],
+        answer: { dc02: "path", sql: "onboard", fs: "accept", print: "retire" },
+        explanation:
+          "Lesson 1 and lesson 5: a proxy that blocks the sensor's cloud endpoints leaves a server silently blind, so fix the network path. A never-onboarded server needs onboarding, and the build image fix stops the gap coming back. A machine that cannot run a sensor gets compensating controls and a recorded, owned accepted risk. A decommissioned machine is retired, not chased. An inactive sensor on a server is a blind spot, not a quiet server.",
+      },
+      {
+        id: "priority",
+        kind: "single",
+        lesson: 5,
+        prompt: "You can fix only one of the 40 gaps today. Which comes first?",
+        options: [
+          { id: "a", label: "A spare laptop in the stockroom with no sensor" },
+          { id: "b", label: "DC02, the domain controller whose sensor has been silent for 21 days" },
+          { id: "c", label: "PRINT03, because it has been missing longest" },
+          { id: "d", label: "Whichever is quickest to fix" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: rank gaps by risk. Servers, domain controllers and machines holding sensitive data come before a spare laptop, and a decommissioned machine is a records clean-up, not a risk.",
+      },
+      {
+        id: "findgaps",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which hunting query lists servers whose latest record shows a sensor that is not Active in the last seven days?",
+        options: [
+          { id: "a", label: "DeviceInfo | where Timestamp > ago(7d) | summarize arg_max(Timestamp, *) by DeviceId | project DeviceName, OSPlatform, OnboardingStatus, SensorHealthState, Timestamp | where SensorHealthState != \"Active\"" },
+          { id: "b", label: "DeviceProcessEvents | summarize count() by DeviceName" },
+          { id: "c", label: "DeviceInfo | where SensorHealthState == \"Active\"" },
+          { id: "d", label: "DeviceInfo | where SensorHealthState != \"Active\" | take 10, and treat the ten rows as the whole answer" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 2 and 5: filter by time first, take each device's latest record with arg_max so old records do not mislead, and filter on the health state. A query on process events only lists machines that are producing events. Remember that no query can show a server the console has never seen, which is why you compare with Active Directory.",
+      },
+      {
+        id: "exclusion",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The exclusion D:\\ was added with no ticket. Which statements are true? Choose all that apply.",
+        options: [
+          { id: "unscanned", label: "Everything under D:\\, including the department shares, is skipped by the scanner" },
+          { id: "hide", label: "An attacker who can write to a share can place malware where the scanner will not look" },
+          { id: "vendor", label: "The fix is to exclude only the vendor's documented folder, D:\\BackupAgent\\Cache, and record an owner, a reason, a ticket and a review date" },
+          { id: "keep", label: "It is fine to keep, because slow scans are a good enough reason to exclude a whole drive" },
+          { id: "tamper", label: "Tamper protection means the exclusion cannot be harmful" },
+        ],
+        answer: ["unscanned", "hide", "vendor"],
+        explanation:
+          "Lesson 4: an exclusion is also a place for malware to hide. Keep exclusions narrow (a specific folder or process), use the vendor's published list for the product, and give each one an owner, a reason, a ticket and a review date. Tamper protection stops the setting being changed without authority; it does not make a bad exclusion safe.",
+      },
+      {
+        id: "liveresponse",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps for APP-FIN02 in order.",
+        items: [
+          { id: "release", label: "Release isolation only when the incident lead agrees" },
+          { id: "collect", label: "Collect svc_update.exe, record its hash and collect the relevant logs" },
+          { id: "isolate", label: "Isolate the host, because it may be sending data out" },
+          { id: "note", label: "Write a note of the time, analyst, commands run and files taken" },
+          { id: "list", label: "Open live response and list running processes and network connections, noting the process path and parent" },
+        ],
+        answer: ["isolate", "list", "collect", "note", "release"],
+        explanation:
+          "Lesson 3: isolation cuts the host off from the network but keeps its link to the EDR service, so live response still works. Capture the volatile evidence (processes and connections) before files, record what you collected and what you did, and release isolation only when the incident lead agrees.",
+      },
+      {
+        id: "role",
+        kind: "single",
+        lesson: 3,
+        prompt: "Eight analysts want the right to run live response on every server. What is the safest way to grant it?",
+        options: [
+          { id: "a", label: "Give all eight the response role so nobody waits" },
+          { id: "b", label: "Give the live response role to the few responders who need it, keep the rest on a read-only role, and require multi-factor authentication" },
+          { id: "c", label: "Share one admin account for live response so actions are easy to find" },
+          { id: "d", label: "Let every analyst upload their own scripts to the library" },
+        ],
+        answer: "b",
+        explanation:
+          "Lessons 1 and 3: whoever can run commands on every endpoint can do great damage, and an attacker with one stolen account would have a shell on every machine. Use role-based access with separate view and respond roles and multi-factor authentication. Approved scripts come from a reviewed library that only a few people can add to.",
+      },
+      {
+        id: "detection",
+        kind: "single",
+        lesson: 4,
+        prompt: "Dana wants a new custom detection, \"an Office application starts PowerShell\", to isolate the device automatically from day one. What do you do?",
+        options: [
+          { id: "a", label: "Turn on automatic isolation straight away so response is fast" },
+          { id: "b", label: "Run the query as a hunt over the last 30 days, tune it, start with alert only, and add automatic actions only after it has run cleanly for a while" },
+          { id: "c", label: "Match on the file name of one known malicious document, which is easy to write" },
+          { id: "d", label: "Do not write custom detections, because built-in ones are enough" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: test a query as a hunt first, start with alert only, and add actions such as isolation only after clean runs, because a wrong automatic isolation of a server is an outage. Match behaviour rather than a file name an attacker can change.",
+      },
+    ],
+  },
 ];
