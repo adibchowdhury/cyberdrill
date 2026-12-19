@@ -160,9 +160,37 @@ const COLUMNS: Record<string, Align> = {
   FSAVAIL: "right", "FSUSE%": "right", PARTLABEL: "left", PATH: "left", PTUUID: "left",
 };
 
-type Row = { prefix: string; disk: Disk; part?: Part };
+type Row = { prefix: string; disk: Disk; part?: Part; lv?: { vg: string; name: string; index: number } };
 
-function cell(column: string, row: Row) {
+/** Block-device size of a logical volume, in bytes. */
+function lvBytes(state: MachineState, row: Row) {
+  return (state.lvm!.lvs[row.lv!.index].extents * 4 * 1024 * 1024);
+}
+
+function lvCell(state: MachineState, column: string, row: Row) {
+  const lv = state.lvm!.lvs[row.lv!.index];
+  const free = lv.mount ? lv.fsMiB * 1024 * 0.97 - lv.usedMiB * 1024 : 0;
+  switch (column) {
+    case "NAME": return `${row.prefix}${lv.vg}-${lv.name}`;
+    case "PATH": return `/dev/mapper/${lv.vg}-${lv.name}`;
+    case "MAJ:MIN": return `252:${row.lv!.index}`;
+    case "RM": return "0";
+    case "RO": return "0";
+    case "SIZE": return iec(lvBytes(state, row));
+    case "TYPE": return "lvm";
+    case "MOUNTPOINTS":
+    case "MOUNTPOINT": return lv.mount;
+    case "FSTYPE": return lv.fstype;
+    case "FSVER": return "1.0";
+    case "UUID": return lv.uuid.toLowerCase();
+    case "FSAVAIL": return lv.mount ? iec(free * 1024) : "";
+    case "FSUSE%": return lv.mount ? `${Math.round((lv.usedMiB / (lv.fsMiB * 0.97)) * 100)}%` : "";
+    default: return "";
+  }
+}
+
+function cell(column: string, row: Row, state?: MachineState) {
+  if (row.lv && state) return lvCell(state, column, row);
   const { disk, part, prefix } = row;
   const minor = part ? disk.minor + part.n : disk.minor;
   switch (column) {
@@ -175,10 +203,10 @@ function cell(column: string, row: Row) {
     case "TYPE": return part ? "part" : "disk";
     case "MOUNTPOINTS":
     case "MOUNTPOINT": return part?.mount ?? "";
-    case "FSTYPE": return part?.fstype ?? "";
-    case "FSVER": return part?.fsver ?? "";
+    case "FSTYPE": return part?.fstype ?? (!part && state?.lvm?.pvs.some((pv) => pv.dev === `/dev/${disk.name}`) ? "LVM2_member" : "");
+    case "FSVER": return part?.fsver ?? (!part && state?.lvm?.pvs.some((pv) => pv.dev === `/dev/${disk.name}`) ? "LVM2 001" : "");
     case "LABEL": return part?.label ?? "";
-    case "UUID": return part?.uuid ?? "";
+    case "UUID": return part?.uuid ?? (!part ? state?.lvm?.pvs.find((pv) => pv.dev === `/dev/${disk.name}`)?.uuid ?? "" : "");
     case "PARTUUID": return part?.partuuid ?? "";
     case "PARTLABEL": return part?.name ?? "";
     case "PTTYPE": return disk.table === "none" ? "" : disk.table;
@@ -226,8 +254,18 @@ export function runLsblk(state: MachineState, args: string[]): Result {
     }
     rows.push({ prefix: "", disk });
   };
+  /** Logical volumes that have extents on a device, drawn under it. */
+  const lvRows = (dev: string, indent: string, disk: Disk, part?: Part) => {
+    const lvs = (state.lvm?.lvs ?? []).map((lv, index) => ({ lv, index })).filter((item) => item.lv.pvs.includes(dev));
+    lvs.forEach(({ lv, index }, at) => rows.push({ prefix: `${indent}${at === lvs.length - 1 ? "└─" : "├─"}`, disk, part, lv: { vg: lv.vg, name: lv.name, index } }));
+  };
   const treeOf = (disk: Disk) => {
-    disk.parts.forEach((part, index) => rows.push({ prefix: index === disk.parts.length - 1 ? "└─" : "├─", disk, part }));
+    disk.parts.forEach((part, index) => {
+      const last = index === disk.parts.length - 1;
+      rows.push({ prefix: last ? "└─" : "├─", disk, part });
+      lvRows(`/dev/${partName(disk, part)}`, last ? "  " : "│ ", disk, part);
+    });
+    if (!disk.parts.length) lvRows(`/dev/${disk.name}`, "", disk);
   };
   if (!wanted) {
     for (const disk of disks) {
@@ -250,7 +288,7 @@ export function runLsblk(state: MachineState, args: string[]): Result {
     }
   }
   if (!rows.length) return { out: "", err, code };
-  const body = rows.map((row) => cols.map((c) => cell(c, row)));
+  const body = rows.map((row) => cols.map((c) => cell(c, row, state)));
   const aligns = cols.map((c) => COLUMNS[c]);
   let text = grid(cols, body, aligns);
   if (noHeadings) text = text.split("\n").slice(1).join("\n");

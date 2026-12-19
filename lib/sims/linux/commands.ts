@@ -8,6 +8,7 @@ import { leaveShell, runSu, runSudo, runVisudo } from "./admin";
 import { openEditor } from "./editor";
 import { runSystemctl, runSystemdAnalyze } from "./systemd";
 import { runApropos, runMan, runWhatis } from "./manual";
+import { LVM_COMMANDS, runLvmCommand } from "./lvm";
 import { runBlkid, runDmesg, runFdisk, runLsblk, runParted, runPartprobe, runUdevadm, runWipefs } from "./disks";
 import { runApt, runAptCache, runAptMark, runDpkg, runDpkgQuery } from "./packages";
 import { runGetfacl, runSetfacl } from "./acl";
@@ -34,10 +35,10 @@ export const PROGRAMS = [
   "ps", "top", "pgrep", "pkill", "killall", "kill", "nice", "renice", "sleep", "nohup", "ionice",
   "logger", "du", "truncate",
   "crontab", "at", "atq", "atrm", "df",
-  "lsblk", "udevadm", "dmesg",
+  "lsblk", "udevadm", "dmesg", "umount",
 ];
 /** Administration commands that live in /usr/sbin. */
-const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe"];
+const SBIN_PROGRAMS = ["useradd", "usermod", "userdel", "groupadd", "groupdel", "visudo", "logrotate", "blkid", "wipefs", "fdisk", "parted", "partprobe", "pvs", "vgs", "lvs", "vgdisplay", "lvdisplay", "pvcreate", "vgextend", "lvextend", "resize2fs", "xfs_growfs"];
 
 export function findProgram(state: MachineState, name: string) {
   // With no PATH set, programs are found in the places cron looks.
@@ -1232,6 +1233,7 @@ export function runBuiltinOrProgram(ctx: Ctx, name: string, args: string[]): Res
       return ctx.runChild(child, args[at + 1]);
     }
     default:
+      if (LVM_COMMANDS.includes(name)) return runLvmCommand(state, name, args);
       return PROC_COMMANDS.includes(name) ? runProcCommand(ctx, name, args) : null;
   }
 }

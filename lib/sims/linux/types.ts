@@ -92,6 +92,14 @@ export type Disk = {
   writes: number;
 };
 
+/** LVM: physical volumes, volume groups and logical volumes. Sizes are in 4 MiB physical extents. Created by a project that needs it. */
+export type LvmState = {
+  /** A device prepared for LVM. `pe` is how many extents it offers, `vg` the group it belongs to (none until vgextend or vgcreate). */
+  pvs: { dev: string; pe: number; vg?: string; uuid: string }[];
+  vgs: { name: string; uuid: string }[];
+  lvs: { name: string; vg: string; extents: number; uuid: string; fstype: "ext4"; mount: string; /** Size of the filesystem, MiB. */ fsMiB: number; /** Data in the filesystem, MiB. */ usedMiB: number; /** Devices that hold this volume's extents. */ pvs: string[] }[];
+};
+
 /** An open fdisk or parted session that reads the terminal lines instead of the shell. */
 export type DiskSession = {
   tool: "fdisk" | "parted";
@@ -175,6 +183,8 @@ export type MachineState = {
   shells?: { user: string; cwd: string; home: string }[];
   /** The editor the learner is inside, when one is open. */
   editor?: EditorSession;
+  /** LVM layout, when the project uses it. */
+  lvm?: LvmState;
   /** The disks attached to the server. Created on first use, so older saved machines still load. */
   disks?: Disk[];
   /** The fdisk or parted session the learner is inside, when one is open. */
