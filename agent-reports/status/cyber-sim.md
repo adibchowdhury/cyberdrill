@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-19T11:44:08Z
-updated: 2026-12-19T11:44:08Z
-finished: 2026-12-19T11:44:08Z
+started: 2026-12-19T12:43:01Z
+updated: 2026-12-19T12:43:01Z
+finished: 2026-12-19T12:43:01Z
 task: Content sprint, checked for open items
 
-- 2026-12-19T11:44:08Z Nothing to do: every sprint item (all paths) is on main or has a pull request. No open cyber-sim pull requests need fixing.
+- 2026-12-19T12:43:01Z Nothing to do: every cyber-sim sprint item is on main or has a pull request.
