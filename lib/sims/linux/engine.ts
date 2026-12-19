@@ -4,7 +4,7 @@ import { EDITOR_COMMANDS, editorKey, openEditor } from "./editor";
 import { baseName, children, createNodes, lookup, permits, resolve } from "./fs";
 import { createDisks, sessionLine, sessionPrompt, syncDev } from "./disks";
 import { settleCrontab } from "./schedule";
-import { seedSystemd } from "./systemd";
+import { seedSystemd, settleSystemdEdit } from "./systemd";
 import { SHELL_PID, jobNotices, procsOf, startBackground } from "./procs";
 import { LINUX_STATE_VERSION } from "./types";
 import type { MachineState } from "./types";
@@ -587,6 +587,10 @@ function dispatch(state: MachineState, name: string, args: string[], stdin: stri
     const opened = openEditor(state, "nano", [state.schedule.edit.tmp]);
     return { ...opened, out: result.out + opened.out };
   }
+  if (name === "systemctl" && result?.code === 0 && state.systemd?.edit && !state.editor) {
+    const opened = openEditor(state, "nano", ["+3", state.systemd.edit.tmp]);
+    return { ...opened, out: result.out + opened.out };
+  }
   return result ?? { out: "", err: `${name}: command not found\n`, code: 127 };
 }
 
@@ -668,5 +672,7 @@ export function pressKey(previous: MachineState, key: string): MachineState {
   editorKey(state, key);
   const notice = settleCrontab(state);
   if (notice && state.schedule) state.schedule.notice = notice;
+  const edited = settleSystemdEdit(state);
+  if (edited) state.schedule = { ...(state.schedule ?? { at: [], nextAt: 1 }), notice: edited };
   return state;
 }
