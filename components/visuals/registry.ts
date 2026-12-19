@@ -173,4 +173,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "inter-vlan-routing": load(() => import("./inter-vlan-routing").then((mod) => mod.InterVlanRouting)),
   "vxlan-encapsulation": load(() => import("./vxlan-encapsulation").then((mod) => mod.VxlanEncapsulation)),
   "patch-deployment-rings": load(() => import("./patch-deployment-rings").then((mod) => mod.PatchDeploymentRings)),
+  "entra-connect-sync-cycle": load(() => import("./entra-connect-sync-cycle").then((mod) => mod.EntraConnectSyncCycle)),
 };
