@@ -2979,7 +2979,7 @@
             "slug": "use-a-threat-report",
             "title": "Use a Threat Report",
             "scenario": "A vendor publishes a report on a campaign targeting our sector. Turn it into checks we can run on our own logs.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
