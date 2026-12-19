@@ -2189,7 +2189,7 @@
             "slug": "upgrade-the-cluster-without-downtime",
             "title": "Upgrade the Cluster Without Downtime",
             "scenario": "The AKS version is going out of support and the cluster must be upgraded during business hours without dropping customer traffic.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
