@@ -174,4 +174,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "vxlan-encapsulation": load(() => import("./vxlan-encapsulation").then((mod) => mod.VxlanEncapsulation)),
   "patch-deployment-rings": load(() => import("./patch-deployment-rings").then((mod) => mod.PatchDeploymentRings)),
   "entra-connect-sync-cycle": load(() => import("./entra-connect-sync-cycle").then((mod) => mod.EntraConnectSyncCycle)),
+  "event-collector-to-siem": load(() => import("./event-collector-to-siem").then((mod) => mod.EventCollectorToSiem)),
 };
