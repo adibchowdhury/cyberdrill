@@ -2575,7 +2575,7 @@
             "slug": "trace-the-process-tree-from-a-macro-alert",
             "title": "Trace the Process Tree from a Macro Alert",
             "scenario": "An EDR alert shows Word spawning an encoded PowerShell command. Walk the tree, decode the command, find the network connection and scope other hosts.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
