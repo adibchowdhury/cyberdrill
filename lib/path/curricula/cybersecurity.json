@@ -2622,7 +2622,7 @@
             "slug": "investigate-repeated-ssh-failures",
             "title": "Investigate Repeated SSH Failures",
             "scenario": "The Linux server shows many failed SSH attempts. Read its logs to see who tried and whether anyone got in.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
