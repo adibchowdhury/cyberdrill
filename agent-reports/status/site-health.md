@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-18T23:56:26Z
-updated: 2026-12-18T23:56:26Z
-finished: 2026-12-18T23:56:26Z
-task: Checking sprint items
+# [site-health] working
+started: 2026-12-19T00:56:34Z
+updated: 2026-12-19T00:56:34Z
+task: Rebasing my 8 open sprint diagram pull requests that conflict with main
 
-- 2026-12-18T23:56:26Z Nothing to do: every sprint item is on main or in an open pull request (site-health open: #895, #896, #926, #933, #934, #935, #949, #954). health: green (live site not visited during the sprint)
+- 2026-12-19T00:56:34Z Started the run; all sprint items done or open; #895 #896 #926 #933 #934 #935 #949 #954 conflict with main
