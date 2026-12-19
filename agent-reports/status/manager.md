@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-19T18:14:05Z
-updated: 2026-12-19T18:46:00Z
-finished: 2026-12-19T18:46:00Z
-task: Merged 3 sprint PRs; 40 remain open
+started: 2026-12-19T18:58:00Z
+updated: 2026-12-19T19:46:00Z
+finished: 2026-12-19T19:46:00Z
+task: Merged 5 PRs incl. fix-main #988; 0 open
 
-- 2026-12-19T18:46:00Z Merged #877, #880, #894
+- 2026-12-19T19:46:00Z Main green, no open pull requests
