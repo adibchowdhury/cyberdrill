@@ -155,6 +155,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "netfilter-hooks": load(() => import("./netfilter-hooks").then((mod) => mod.NetfilterHooks)),
   "rd-gateway-broker": load(() => import("./rd-gateway-broker").then((mod) => mod.RdGatewayBroker)),
   "admin-tier-walls": load(() => import("./admin-tier-walls").then((mod) => mod.AdminTierWalls)),
+  "monitoring-pipeline-alert": load(() => import("./monitoring-pipeline-alert").then((mod) => mod.MonitoringPipelineAlert)),
   "email-auth-checks": load(() => import("./email-auth-checks").then((mod) => mod.EmailAuthChecks)),
   "live-migration-rounds": load(() => import("./live-migration-rounds").then((mod) => mod.LiveMigrationRounds)),
   "cluster-fencing": load(() => import("./cluster-fencing").then((mod) => mod.ClusterFencing)),
