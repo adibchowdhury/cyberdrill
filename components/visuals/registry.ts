@@ -135,6 +135,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "conditional-access-gate": load(() => import("./conditional-access-gate").then((mod) => mod.ConditionalAccessGate)),
   "boot-bcd-recovery": load(() => import("./boot-bcd-recovery").then((mod) => mod.BootBcdRecovery)),
   "systemd-ordering": load(() => import("./systemd-ordering").then((mod) => mod.SystemdOrdering)),
+  "raid-mirror-rebuild": load(() => import("./raid-mirror-rebuild").then((mod) => mod.RaidMirrorRebuild)),
   "install-partitions": load(() => import("./install-partitions").then((mod) => mod.InstallPartitions)),
   "memory-cache-oom": load(() => import("./memory-cache-oom").then((mod) => mod.MemoryCacheOom)),
   "ssh-key-exchange-tunnel": load(() => import("./ssh-key-exchange-tunnel").then((mod) => mod.SshKeyExchangeTunnel)),
