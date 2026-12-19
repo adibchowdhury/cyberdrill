@@ -1821,7 +1821,7 @@
             "slug": "recover-from-a-failed-disk-in-a-mirror",
             "title": "Recover From a Failed Disk in a Mirror",
             "scenario": "One disk in a RAID 1 array has failed.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
