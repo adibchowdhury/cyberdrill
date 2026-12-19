@@ -4466,7 +4466,7 @@ export const scenarioProjects: ScenarioProject[] = [
           { id: "firewall", label: "Reachable only through a firewall that must be added" },
           { id: "gateway", label: "Reachable only after a VPN gateway is added" },
         ],
-        answer: { fin_shared: "yes", sales_shared: "yes", shared_fin: "yes", sales_fin: "no" },
+        answer: { fin_shared: "yes", sales_fin: "no", sales_shared: "yes", shared_fin: "yes" },
         explanation:
           "Lessons 3 and 4: a connected peering works in both directions, and it is not transitive, so Sales cannot use the hub to reach Finance. Peering also does not remove security rules: the NSGs on each side still decide what is allowed.",
       },
