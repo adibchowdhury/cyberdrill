@@ -213,6 +213,8 @@ Fix:   replace the adapter, or use a USB dual-band adapter; document it
 
 Wi-Fi shares unlicensed radio spectrum, so other transmitters can degrade it. Two different things get called interference, and they need different fixes.
 
+{{visual:co-channel-airtime}}
+
 ### Key ideas
 - **Co-channel contention** is not noise. It is several APs and clients on the same channel, all able to hear each other, taking turns. Wi-Fi is polite: each device waits until the channel is quiet before it sends. Nothing is corrupted, but everyone's share of airtime shrinks. Too many APs on the same channel make a network slow even though each signal looks strong.
 - **Adjacent-channel interference** happens when nearby channels partly overlap. On 2.4 GHz, only channels **1, 6 and 11** (in the 20 MHz width, in most regions) do not overlap. Using channels such as 3 or 8 overlaps neighbours and corrupts frames, which is worse than sharing a channel because devices cannot take turns.

@@ -6,6 +6,10 @@ Attackers rarely break into a domain controller directly. They start with one or
 
 Both attacks target how Kerberos handles passwords for accounts, and both let an attacker guess passwords **offline**, with no failed sign-ins in your logs. The defence is the same idea twice: make the passwords impossible to guess, and make the tickets harder to use.
 
+In the diagram, an ordinary user requests a service ticket and the ticket is copied out of the network. The weak service-account password is guessed offline; the gMSA's long random password is not.
+
+{{visual:kerberoast-gmsa}}
+
 ### Key ideas
 - **Kerberoasting** targets accounts that have a **service principal name (SPN)**. Any authenticated domain user can ask a domain controller for a service ticket for any SPN. Part of that ticket is encrypted with a key derived from the service account's password.
 - The attacker takes the ticket away and tries passwords against it offline. A weak password falls quickly. A long random password does not.

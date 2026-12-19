@@ -6,6 +6,8 @@ People and applications use names; networks use addresses. When a name stops res
 
 A program does not talk to DNS itself. It asks the C library, which follows a configured order of sources.
 
+{{visual:linux-name-lookup}}
+
 ### Key ideas
 - Applications call a library function such as `getaddrinfo()`. The library consults the sources listed in `/etc/nsswitch.conf`, usually local files first and then DNS.
 - A **stub resolver** is the small client built into the system. It does not look names up on its own: it forwards the question to a **recursive resolver**, such as your router, your company's DNS server or a public one.

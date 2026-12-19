@@ -141,6 +141,8 @@ interface Tunnel0
 
 In asymmetric routing, the forward and return paths differ. Routers do not mind. Stateful devices on the path often do.
 
+{{visual:asymmetric-firewall}}
+
 ### Key ideas
 - **It is normal on its own.** Internet traffic is often asymmetric, because each network chooses its own best path.
 - **It breaks stateful devices.** A firewall or NAT device that sees the outbound packet but not the reply has no matching session and drops the reply.

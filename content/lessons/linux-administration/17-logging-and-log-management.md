@@ -244,6 +244,8 @@ journalctl --disk-usage
 
 On one server, logs can be lost if the server fails or an intruder erases them. Central logging keeps a copy elsewhere.
 
+{{visual:log-ship-alert}}
+
 ### Key ideas
 - A **central log server** receives logs from many hosts. It gives one place to search, a copy that survives a failed machine, and a record that an attacker on a compromised host cannot easily change.
 - With rsyslog, the legacy syntax `@host:port` forwards over UDP and `@@host:port` over TCP. TCP is preferred, because UDP drops messages silently.

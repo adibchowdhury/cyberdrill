@@ -122,6 +122,8 @@ az network nic show-effective-route-table \
 
 Private endpoints only help if names resolve to their private addresses everywhere, including the office. In a large network the DNS design decides whether that works.
 
+{{visual:private-resolver-inbound}}
+
 ### Key ideas
 - Inside a virtual network, the default DNS server is Azure-provided DNS at `168.63.129.16`. It can answer for linked **private DNS zones** but is not reachable from outside Azure, so on-premises servers cannot ask it directly.
 - **Azure DNS Private Resolver** is a managed service that lets on-premises and Azure DNS talk to each other without running DNS servers on VMs.
