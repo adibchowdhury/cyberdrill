@@ -45,7 +45,7 @@ export function EntraConnectSyncCycle() {
       flows={flows}
       tags={tags}
       loop={15}
-      size={{ wide: [740, 420], narrow: [340, 470] }}
+      size={{ wide: [740, 420], narrow: [340, 500] }}
     />
   );
 }
