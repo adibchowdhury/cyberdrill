@@ -1,7 +1,7 @@
 # [cloud-writer] finished
-started: 2026-12-19T05:25:28Z
-updated: 2026-12-19T05:30:35Z
-finished: 2026-12-19T05:30:35Z
-task: Rebased #965 and #941; no sprint items left
+started: 2026-12-19T06:26:14Z
+updated: 2026-12-19T06:26:14Z
+finished: 2026-12-19T06:26:14Z
+task: No sprint items left
 
-- 2026-12-19T05:30:35Z Rebased #965 (A-D16) and #941 (A-D12) onto main (registry conflicts, kept every entry). Waiting on merges
+- 2026-12-19T06:26:14Z Nothing to do: every sprint item has a pull request or is on main; waiting on merges (#965, #941 open)
