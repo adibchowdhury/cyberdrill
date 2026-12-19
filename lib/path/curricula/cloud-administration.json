@@ -2642,7 +2642,7 @@
             "slug": "connect-two-virtual-networks",
             "title": "Connect Two Virtual Networks",
             "scenario": "The finance and sales networks must reach a shared services network but not each other. Design the peering.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

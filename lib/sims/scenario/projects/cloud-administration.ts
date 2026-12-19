@@ -4343,4 +4343,196 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "routing-peering-and-vnet-connectivity",
+    slug: "connect-two-virtual-networks",
+    ticket: {
+      id: "CHG-3029",
+      title: "Connect Two Virtual Networks",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "Finance and Sales both need the shared services network (DNS and management tools), but Sales must not be able to reach Finance. Design the peering, prove the rule with tests, and record the results.",
+      requirements: [
+        "Hub-and-spoke",
+        "No spoke-to-spoke traffic",
+        "Non-overlapping ranges",
+        "Document the routes",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Shared services\n\nHi,\nThe three networks already exist in West Europe and nothing is connected yet. Finance needs the shared tools. Sales needs them too, but the auditors will ask me to show that Sales cannot reach Finance, so I want it provable. HR will also want a network of its own next month.\nThanks, Marcus",
+      },
+      {
+        id: "vnets",
+        title: "Existing virtual networks",
+        kind: "log",
+        body:
+          "$ az network vnet list --query \"[].{name:name, space:addressSpace.addressPrefixes[0]}\" --output table\n\nName          Space\n------------  -------------\nvnet-shared   10.10.0.0/16\nvnet-fin      10.20.0.0/16\nvnet-sales    10.30.0.0/16",
+      },
+      {
+        id: "peerings",
+        title: "Peerings after Friday's first attempt",
+        kind: "log",
+        body:
+          "$ az network vnet peering list --resource-group rg-fin --vnet-name vnet-fin --query \"[].{name:name, state:peeringState}\" --output table\n\nName           State\n-------------  ---------\nfin-to-shared  Initiated\n\n$ az network vnet peering list --resource-group rg-shared --vnet-name vnet-shared --query \"[].{name:name, state:peeringState}\" --output table\n\n(no results)",
+      },
+      {
+        id: "audit",
+        title: "A change from last quarter (different company network)",
+        kind: "note",
+        body:
+          "A hub firewall (10.0.1.4) was added. Spoke A had a user-defined route sending 10.30.0.0/16 to the firewall, but Spoke B had none. Users reported that connections from A to B hang after the first packet. The firewall log shows SYN packets and no SYN-ACK.",
+      },
+    ],
+    parts: [
+      {
+        id: "routes",
+        kind: "table",
+        lesson: 1,
+        prompt:
+          "Once vnet-fin is peered with vnet-shared only, what is the next hop type for traffic from a Finance VM to each destination? Pick one for each address.",
+        columns: ["Destination", "Next hop type"],
+        rows: [
+          { id: "own", label: "10.20.1.4 (another Finance VM)", cells: [{ id: "own", column: "Next hop type" }] },
+          { id: "shared", label: "10.10.1.4 (shared services)", cells: [{ id: "shared", column: "Next hop type" }] },
+          { id: "sales", label: "10.30.1.4 (a Sales VM)", cells: [{ id: "sales", column: "Next hop type" }] },
+          { id: "web", label: "198.51.100.25 (a public website)", cells: [{ id: "web", column: "Next hop type" }] },
+        ],
+        options: [
+          { id: "vnet", label: "Virtual network" },
+          { id: "peer", label: "Peered virtual network (VNetPeering)" },
+          { id: "none", label: "None (the packet is dropped)" },
+          { id: "internet", label: "Internet" },
+          { id: "appliance", label: "Virtual appliance" },
+        ],
+        answer: { own: "vnet", shared: "peer", sales: "none", web: "internet" },
+        explanation:
+          "Lesson 1: the system routes send the network's own range to the virtual network, a peering adds a route to the peered range, public addresses go to the internet, and private ranges that no network or peering covers go to None. Longest prefix match picks the most specific route, so 10.10.0.0/16 beats the broad private-range route.",
+      },
+      {
+        id: "state",
+        kind: "single",
+        lesson: 3,
+        prompt: "Friday's peering from Finance to shared services still shows Initiated and nothing connects. What is wrong?",
+        options: [
+          { id: "a", label: "Only one side was created. A peering needs a link in each direction, so create shared-to-fin on vnet-shared and both sides become Connected." },
+          { id: "b", label: "Peerings take an hour to become Connected, so wait and test again." },
+          { id: "c", label: "The ranges overlap, so the peering must be deleted and rebuilt with a VPN gateway." },
+          { id: "d", label: "Peering only works inside one region, so the networks must be moved." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: each side has its own peering object and traffic flows only when both are Connected. The portal creates both, but the CLI needs one command per side. Here the ranges (10.10, 10.20, 10.30) do not overlap and global peering is supported anyway.",
+      },
+      {
+        id: "design",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which parts belong in the design that meets Marcus's rules? Choose all that apply.",
+        options: [
+          { id: "hub", label: "Make vnet-shared the hub, peered with vnet-fin and with vnet-sales" },
+          { id: "nodirect", label: "Create no peering between vnet-fin and vnet-sales" },
+          { id: "ranges", label: "Keep the three address ranges distinct, with room for more spokes" },
+          { id: "mesh", label: "Peer all three networks to each other, to be safe" },
+          { id: "transit", label: "Rely on the hub to pass Sales traffic through to Finance" },
+          { id: "same", label: "Move Sales into 10.20.0.0/16 so the two spokes share one range" },
+        ],
+        answer: ["hub", "nodirect", "ranges"],
+        explanation:
+          "Lesson 4: a hub-and-spoke design uses non-transitive peering, so two spokes cannot reach each other unless you peer them or route through a firewall. A full mesh is the mistake the lesson warns about, and overlapping ranges cannot be peered at all.",
+      },
+      {
+        id: "reach",
+        kind: "table",
+        lesson: 3,
+        prompt: "With the design in place and both sides of each peering Connected, can each source reach each destination? Pick one for each.",
+        columns: ["From and to", "Result"],
+        rows: [
+          { id: "fin_shared", label: "Finance to shared services", cells: [{ id: "fin_shared", column: "Result" }] },
+          { id: "sales_shared", label: "Sales to shared services", cells: [{ id: "sales_shared", column: "Result" }] },
+          { id: "shared_fin", label: "Shared services to Finance", cells: [{ id: "shared_fin", column: "Result" }] },
+          { id: "sales_fin", label: "Sales to Finance", cells: [{ id: "sales_fin", column: "Result" }] },
+        ],
+        options: [
+          { id: "yes", label: "Reachable, if the security rules allow it" },
+          { id: "no", label: "Not reachable: no peering and no route" },
+          { id: "firewall", label: "Reachable only through a firewall that must be added" },
+          { id: "gateway", label: "Reachable only after a VPN gateway is added" },
+        ],
+        answer: { fin_shared: "yes", sales_shared: "yes", shared_fin: "yes", sales_fin: "no" },
+        explanation:
+          "Lessons 3 and 4: a connected peering works in both directions, and it is not transitive, so Sales cannot use the hub to reach Finance. Peering also does not remove security rules: the NSGs on each side still decide what is allowed.",
+      },
+      {
+        id: "hr",
+        kind: "single",
+        lesson: 4,
+        prompt: "HR will get its own spoke next month and must be peered to the hub. Which range should vnet-hr use?",
+        options: [
+          { id: "a", label: "10.40.0.0/16" },
+          { id: "b", label: "10.20.0.0/16, the same as Finance, to keep things simple" },
+          { id: "c", label: "10.10.5.0/24, inside the hub's range" },
+          { id: "d", label: "10.0.0.0/8" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 3 and 4: the two sides of a peering must not overlap, so each spoke needs its own free block. 10.20.0.0/16 is Finance, 10.10.5.0/24 sits inside the hub, and 10.0.0.0/8 contains every other network.",
+      },
+      {
+        id: "firewall",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "Next quarter Marcus asks for Sales to reach one Finance reporting server, and only that. What is the controlled way to allow it?",
+        options: [
+          { id: "a", label: "Put a firewall in the hub, add a user-defined route on each spoke to send the other spoke's range to it, and turn on allow forwarded traffic on the peerings." },
+          { id: "b", label: "Add a direct peering between Sales and Finance and rely on NSGs alone." },
+          { id: "c", label: "Enable gateway transit on both peerings." },
+          { id: "d", label: "Give the reporting server a public IP address so Sales can reach it." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: to allow spoke-to-spoke traffic in a controlled way you put a firewall in the hub, route the spokes through it and allow forwarded traffic, so the firewall decides what is permitted. Gateway transit is for sharing a VPN gateway.",
+      },
+      {
+        id: "asymmetric",
+        kind: "single",
+        lesson: 6,
+        prompt: "Read the change from last quarter. Why do connections from Spoke A to Spoke B hang after the first packet?",
+        options: [
+          { id: "a", label: "The path is asymmetric: requests go through the firewall but replies take another route, so the stateful firewall sees half a conversation and drops it. Add the matching user-defined route on Spoke B." },
+          { id: "b", label: "The firewall's IP address is wrong, so no packet ever reaches it." },
+          { id: "c", label: "IP forwarding is on, which blocks replies." },
+          { id: "d", label: "The spokes use the same address range." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: a stateful firewall that sees a SYN but not the SYN-ACK has no connection to match. The cause is a route in one direction and not the other, and the fix is the matching route on the return path.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "A Finance VM cannot reach a shared services VM on port 443. Put the troubleshooting in order.",
+        items: [
+          { id: "nsg", label: "Check the security rules with IP flow verify on both sides" },
+          { id: "record", label: "Write down each test and result in the ticket" },
+          { id: "peer", label: "Check that both peerings are Connected" },
+          { id: "routes", label: "Read the effective routes or next hop from the Finance VM" },
+          { id: "basic", label: "Confirm both VMs are running and the addresses are correct" },
+          { id: "guest", label: "Check the guest firewall and the application itself" },
+        ],
+        answer: ["basic", "routes", "peer", "nsg", "guest", "record"],
+        explanation:
+          "Lesson 5: work through the layers in order instead of guessing: resources and addresses, effective routes, peering state, security rules, then the guest firewall and the app. Change one thing at a time and keep the record, because the notes become the deliverable.",
+      },
+    ],
+  },
 ];
