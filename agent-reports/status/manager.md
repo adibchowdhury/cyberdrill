@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-19T17:58:51Z
-updated: 2026-12-19T17:59:07Z
-finished: 2026-12-19T17:59:07Z
-task: Main still red (repeat e2e failure); nothing merged
+started: 2026-12-19T18:14:05Z
+updated: 2026-12-19T18:46:00Z
+finished: 2026-12-19T18:46:00Z
+task: Merged 3 sprint PRs; 40 remain open
 
-- 2026-12-19T17:59:07Z Main e1c1b712 still red after one re-run; merged nothing
+- 2026-12-19T18:46:00Z Merged #877, #880, #894
