@@ -165,4 +165,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "pim-activation": load(() => import("./pim-activation").then((mod) => mod.PimActivation)),
   "switch-loop-storm": load(() => import("./switch-loop-storm").then((mod) => mod.SwitchLoopStorm)),
   "pmtud-black-hole": load(() => import("./pmtud-black-hole").then((mod) => mod.PmtudBlackHole)),
+  "dns-lookup-path": load(() => import("./dns-lookup-path").then((mod) => mod.DnsLookupPath)),
 };
