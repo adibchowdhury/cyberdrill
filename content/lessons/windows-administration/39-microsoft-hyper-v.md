@@ -294,6 +294,8 @@ Start-VMFailover -VMName "HQ-APP02" -AsTest
 
 **Live Migration** moves a running VM from one Hyper-V host to another with no loss of service: users and connections stay up while the VM's memory and state are copied across, then the VM runs on the new host. **Storage Live Migration** moves the VM's files (disks, configuration) to a different storage location while the VM keeps running. Together they let you patch a host, rebalance load or replace storage without scheduling downtime.
 
+{{visual:live-migration-rounds}}
+
 ### Key ideas
 - Live Migration copies the VM's memory to the destination in rounds while the VM keeps running, copies the pages that changed during each round, then pauses the VM for a very short moment to send the last changes and starts it on the destination.
 - In a **failover cluster**, the VM's files sit on shared storage that both hosts can see, so only memory and state move. This is the fastest and most common setup.
