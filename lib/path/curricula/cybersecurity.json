@@ -2793,7 +2793,7 @@
             "slug": "answer-five-questions-from-the-logs",
             "title": "Answer Five Questions from the Logs",
             "scenario": "A manager sends five questions about last week's activity. Write KQL or SPL queries against the sample data to answer each one and keep the queries cheap.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
