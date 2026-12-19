@@ -76,6 +76,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "region-failover-front-door": load(() => import("./region-failover-front-door").then((mod) => mod.RegionFailoverFrontDoor)),
   "autoscale-scale-out-in": load(() => import("./autoscale-scale-out-in").then((mod) => mod.AutoscaleScaleOutIn)),
   "blob-tiering-lifecycle": load(() => import("./blob-tiering-lifecycle").then((mod) => mod.BlobTieringLifecycle)),
+  "iac-pipeline-drift": load(() => import("./iac-pipeline-drift").then((mod) => mod.IacPipelineDrift)),
   "wifi-roaming-80211r": load(() => import("./wifi-roaming-80211r").then((mod) => mod.WifiRoaming80211r)),
   "ipsec-ike-esp": load(() => import("./ipsec-ike-esp").then((mod) => mod.IpsecIkeEsp)),
   "private-resolver-inbound": load(() => import("./private-resolver-inbound").then((mod) => mod.PrivateResolverInbound)),
