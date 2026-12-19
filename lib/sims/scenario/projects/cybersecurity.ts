@@ -3465,17 +3465,6 @@ export const scenarioProjects: ScenarioProject[] = [
   },
   {
     path: "cybersecurity",
-    module: "query-languages-in-depth-kql-and-spl",
-    slug: "answer-five-questions-from-the-logs",
-    ticket: {
-      id: "REQ-4065",
-      title: "Answer Five Questions from the Logs",
-      priority: "Normal",
-      from: "Priya Nair, Head of Operations",
-      request:
-        "I need answers to five questions about last week's activity for Thursday's review. The SOC has Sentinel (KQL) and Splunk (SPL). Choose the query that answers each question correctly and cheaply, and fix the one that returned nothing.",
-      requirements: [
-        "Use the evidence on this page: Priya's questions, the log samples and the draft queries.",
     module: "windows-attack-telemetry-deep-dive",
     slug: "trace-the-process-tree-from-a-macro-alert",
     ticket: {
@@ -3492,25 +3481,6 @@ export const scenarioProjects: ScenarioProject[] = [
     },
     evidence: [
       {
-        id: "questions",
-        title: "Priya's five questions",
-        kind: "email",
-        body:
-          "Subject: Questions for Thursday\n\n1. Which accounts and source addresses had failed Windows logons in the last 24 hours, worst first?\n2. How many successful Windows logons per department in the last 24 hours?\n3. Which VIP accounts signed in last week, and how many sign-ins failed?\n4. Which outside addresses did the firewall deny on remote desktop (port 3389), and how often?\n5. Is today's hourly traffic higher than the same weekday last week?\nPlease keep it light on the platform: other analysts share it.\nThanks, Priya",
-      },
-      {
-        id: "fw",
-        title: "Firewall log lines (Syslog)",
-        kind: "log",
-        body:
-          "Dec 18 03:12:44 fw01 DENY src=203.0.113.50 dst=10.0.0.5 dport=3389 proto=TCP\nDec 18 03:12:45 fw01 DENY src=203.0.113.50 dst=10.0.0.5 dport=3389 proto=TCP\nDec 18 03:13:02 fw01 DENY src=198.51.100.7 dst=10.0.0.8 dport=445 proto=TCP\nDec 18 03:14:10 fw01 ALLOW src=10.0.0.21 dst=10.0.0.5 dport=443 proto=TCP",
-      },
-      {
-        id: "empty",
-        title: "The query that returned nothing",
-        kind: "note",
-        body:
-          "let vips = _GetWatchlist('VipAccounts') | project UserPrincipalName = SearchKey;\nSigninLogs\n| where TimeGenerated > ago(7d)\n| join kind=inner vips on UserPrincipalName\n| summarize Attempts = count() by UserPrincipalName\n\nResult: 0 rows. The watchlist has 14 entries such as Alice.Ng@example.test. SigninLogs holds addresses in lower case, such as alice.ng@example.test.",
         id: "alert",
         title: "EDR alert",
         kind: "note",
@@ -3534,104 +3504,6 @@ export const scenarioProjects: ScenarioProject[] = [
     ],
     parts: [
       {
-        id: "q1",
-        kind: "single",
-        lesson: 1,
-        prompt: "Question 1 in KQL: which query answers it correctly and cheaply?",
-        options: [
-          { id: "a", label: "SecurityEvent | where TimeGenerated > ago(24h) | where EventID == 4625 | summarize Failures = count() by TargetAccount, IpAddress | sort by Failures desc" },
-          { id: "b", label: "SecurityEvent | where EventID == 4625 | take 20" },
-          { id: "c", label: "SecurityEvent | where TargetAccount contains \"a\" | summarize count() | where TimeGenerated > ago(24h)" },
-          { id: "d", label: "SecurityEvent | summarize count() by EventID | sort by count_ desc" },
-        ],
-        answer: "a",
-        explanation:
-          "Lesson 1: put the time filter first so the engine skips data, filter to the event, then summarize by the columns asked for and sort. take returns an arbitrary sample, not the worst accounts, and summarize drops the TimeGenerated column so a filter on it afterwards fails.",
-      },
-      {
-        id: "q2",
-        kind: "single",
-        lesson: 3,
-        prompt: "Question 2 in SPL: the department is in a lookup table, hr_users.csv, keyed on user. Which search answers it?",
-        options: [
-          { id: "a", label: "index=wineventlog EventCode=4624 earliest=-24h | lookup hr_users.csv user AS Account_Name OUTPUT department | stats count BY department" },
-          { id: "b", label: "index=* EventCode=4624 | transaction Account_Name | stats count BY department" },
-          { id: "c", label: "index=wineventlog | join Account_Name [search index=* earliest=-30d] | stats count" },
-          { id: "d", label: "index=wineventlog EventCode=4624 | stats count BY department earliest=-24h" },
-        ],
-        answer: "a",
-        explanation:
-          "Lesson 3: a lookup enriches events from a small reference table at search time and is cheaper than a join over a subsearch. The department is not in the events, so option d finds no field to group by, and a join subsearch is cut off at its limits. Lesson 2 adds that naming the index and a time range keeps searches quick.",
-      },
-      {
-        id: "emptycause",
-        kind: "multi",
-        lesson: 3,
-        prompt: "Question 3 returned 0 rows. Which are true of the draft query and the fix? Choose all that apply.",
-        options: [
-          { id: "case", label: "The watchlist values have capital letters and SigninLogs has lower case, so the join keys never match" },
-          { id: "lower", label: "Applying tolower() to both sides before the join makes the keys comparable" },
-          { id: "silent", label: "A join on keys that do not match returns an empty result without an error, so the check is to count rows on each side" },
-          { id: "filter", label: "Both sides should be filtered before the join, and the smaller table should be the left side" },
-          { id: "leftanti", label: "Changing to kind=leftanti would return the VIP sign-ins" },
-          { id: "bug", label: "An empty result proves no VIP signed in last week" },
-        ],
-        answer: ["case", "lower", "silent", "filter"],
-        explanation:
-          "Lesson 3: joining on keys with different cases silently gives an empty result, so lower-case both sides (the lesson's own example does) and check the row count on each side. Filter before joining and keep the smaller table on the left. leftanti keeps rows with no match, which is the opposite of what Priya asked.",
-      },
-      {
-        id: "parse",
-        kind: "single",
-        lesson: 4,
-        prompt: "Question 4: which KQL pulls the source address and destination port out of the DENY lines and counts denies for port 3389?",
-        options: [
-          { id: "a", label: "Syslog | where TimeGenerated > ago(1d) and SyslogMessage startswith \"DENY\" | parse SyslogMessage with \"DENY src=\" Src \" dst=\" Dst \" dport=\" DstPort:int \" proto=\" Proto | where DstPort == 3389 | summarize Denies = count() by Src | sort by Denies desc" },
-          { id: "b", label: "Syslog | where SyslogMessage contains \"3389\" | summarize count()" },
-          { id: "c", label: "Syslog | extend Src = extract(\".*\", 0, SyslogMessage) | summarize count() by Src" },
-          { id: "d", label: "Syslog | parse SyslogMessage with * \"src=\" Src | take 1" },
-        ],
-        answer: "a",
-        explanation:
-          "Lesson 4: parse matches the fixed pattern and gives named columns, a typed DstPort lets you filter it as a number, and the time filter keeps the scan small. The greedy .* pattern matches the whole line, and contains \"3389\" also matches text that is not the port. Also count lines the parse missed, for example with isempty(Src), so you know what your parsing skipped.",
-      },
-      {
-        id: "baseline",
-        kind: "single",
-        lesson: 3,
-        prompt: "Question 5 asks whether today's hourly traffic is higher than the same weekday last week. What is the right approach?",
-        options: [
-          { id: "a", label: "Count by hour with bin(TimeGenerated, 1h) for today and for the same weekday last week, then compare the two, so \"higher\" has a baseline" },
-          { id: "b", label: "Count today's total and say whether it feels like a lot" },
-          { id: "c", label: "Use a daily bucket for both days so there is one number each" },
-          { id: "d", label: "Use a one-second bucket so no detail is lost" },
-        ],
-        answer: "a",
-        explanation:
-          "Lesson 3: bucket the events (bin in KQL, timechart span=1h in SPL) and compare against a baseline, because without one \"a lot\" is only a feeling. A daily bucket is too coarse to see an hourly pattern and a one-second bucket is too fine to read.",
-      },
-      {
-        id: "cost",
-        kind: "table",
-        lesson: 5,
-        prompt: "Priya asked for light queries. For each costly habit in the draft queries, pick the cheaper replacement.",
-        columns: ["Costly habit", "Replace with"],
-        rows: [
-          { id: "contains", label: "where Account contains \"admin\" in KQL, to match the whole word", cells: [{ id: "contains", column: "Replace with" }] },
-          { id: "transaction", label: "transaction by session_id in SPL, only to get each session's start, end and count", cells: [{ id: "transaction", column: "Replace with" }] },
-          { id: "indexstar", label: "index=* with no sourcetype over a long range", cells: [{ id: "indexstar", column: "Replace with" }] },
-          { id: "bigjoin", label: "A join of two full tables just to add a department name", cells: [{ id: "bigjoin", column: "Replace with" }] },
-        ],
-        options: [
-          { id: "has", label: "has, a term match" },
-          { id: "stats", label: "stats ... by session_id with earliest() and latest()" },
-          { id: "narrow", label: "Name the index, sourcetype and time range" },
-          { id: "lookup", label: "A lookup or watchlist" },
-          { id: "take", label: "take 10, and call it the answer" },
-        ],
-        answer: { contains: "has", transaction: "stats", indexstar: "narrow", bigjoin: "lookup" },
-        explanation:
-          "Lesson 5: prefer has over contains, a plain stats over transaction, name the index and sourcetype rather than searching everything, and use a lookup or watchlist rather than a large join. Test with take or head, but a sample is never the final answer.",
         id: "anomaly",
         kind: "single",
         lesson: 1,
@@ -3736,18 +3608,6 @@ export const scenarioProjects: ScenarioProject[] = [
       {
         id: "steps",
         kind: "order",
-        lesson: 5,
-        prompt: "Put the way to build one of these queries in order.",
-        items: [
-          { id: "save", label: "If it will run often and scans a lot, save the result as a scheduled summary or saved search" },
-          { id: "question", label: "Write down the question and the cheapest data source that can answer it" },
-          { id: "widen", label: "Widen the time range once the counts at each stage look right" },
-          { id: "small", label: "Try a one-hour window with take 10 or head 10 to confirm the logic" },
-          { id: "check", label: "Check the row count at each stage, especially around a join" },
-        ],
-        answer: ["question", "small", "check", "widen", "save"],
-        explanation:
-          "Lesson 5: write the question and pick the cheapest source first, test small before scaling, check how many rows each stage produces, widen the range afterwards and save heavy, repeated work so it is done once. Make the query right first, then make it fast.",
         lesson: 4,
         prompt: "Put the response to the persistence on FIN-LT-07 in the order you would do it.",
         items: [
@@ -3760,6 +3620,164 @@ export const scenarioProjects: ScenarioProject[] = [
         answer: ["record", "enumerate", "confirm", "remove", "recheck"],
         explanation:
           "Lesson 4: only remove an item after you have recorded it as evidence and confirmed it is not business software, and remove the program that created it as well as the item, or it comes back. Look at tasks, Run keys, services and WMI together, because checking only the Run key misses the others.",
+      },
+    ],
+  },
+  {
+    path: "cybersecurity",
+    module: "query-languages-in-depth-kql-and-spl",
+    slug: "answer-five-questions-from-the-logs",
+    ticket: {
+      id: "REQ-4065",
+      title: "Answer Five Questions from the Logs",
+      priority: "Normal",
+      from: "Priya Nair, Head of Operations",
+      request:
+        "I need answers to five questions about last week's activity for Thursday's review. The SOC has Sentinel (KQL) and Splunk (SPL). Choose the query that answers each question correctly and cheaply, and fix the one that returned nothing.",
+      requirements: [
+        "Use the evidence on this page: Priya's questions, the log samples and the draft queries.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "questions",
+        title: "Priya's five questions",
+        kind: "email",
+        body:
+          "Subject: Questions for Thursday\n\n1. Which accounts and source addresses had failed Windows logons in the last 24 hours, worst first?\n2. How many successful Windows logons per department in the last 24 hours?\n3. Which VIP accounts signed in last week, and how many sign-ins failed?\n4. Which outside addresses did the firewall deny on remote desktop (port 3389), and how often?\n5. Is today's hourly traffic higher than the same weekday last week?\nPlease keep it light on the platform: other analysts share it.\nThanks, Priya",
+      },
+      {
+        id: "fw",
+        title: "Firewall log lines (Syslog)",
+        kind: "log",
+        body:
+          "Dec 18 03:12:44 fw01 DENY src=203.0.113.50 dst=10.0.0.5 dport=3389 proto=TCP\nDec 18 03:12:45 fw01 DENY src=203.0.113.50 dst=10.0.0.5 dport=3389 proto=TCP\nDec 18 03:13:02 fw01 DENY src=198.51.100.7 dst=10.0.0.8 dport=445 proto=TCP\nDec 18 03:14:10 fw01 ALLOW src=10.0.0.21 dst=10.0.0.5 dport=443 proto=TCP",
+      },
+      {
+        id: "empty",
+        title: "The query that returned nothing",
+        kind: "note",
+        body:
+          "let vips = _GetWatchlist('VipAccounts') | project UserPrincipalName = SearchKey;\nSigninLogs\n| where TimeGenerated > ago(7d)\n| join kind=inner vips on UserPrincipalName\n| summarize Attempts = count() by UserPrincipalName\n\nResult: 0 rows. The watchlist has 14 entries such as Alice.Ng@example.test. SigninLogs holds addresses in lower case, such as alice.ng@example.test.",
+      },
+    ],
+    parts: [
+      {
+        id: "q1",
+        kind: "single",
+        lesson: 1,
+        prompt: "Question 1 in KQL: which query answers it correctly and cheaply?",
+        options: [
+          { id: "a", label: "SecurityEvent | where TimeGenerated > ago(24h) | where EventID == 4625 | summarize Failures = count() by TargetAccount, IpAddress | sort by Failures desc" },
+          { id: "b", label: "SecurityEvent | where EventID == 4625 | take 20" },
+          { id: "c", label: "SecurityEvent | where TargetAccount contains \"a\" | summarize count() | where TimeGenerated > ago(24h)" },
+          { id: "d", label: "SecurityEvent | summarize count() by EventID | sort by count_ desc" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: put the time filter first so the engine skips data, filter to the event, then summarize by the columns asked for and sort. take returns an arbitrary sample, not the worst accounts, and summarize drops the TimeGenerated column so a filter on it afterwards fails.",
+      },
+      {
+        id: "q2",
+        kind: "single",
+        lesson: 3,
+        prompt: "Question 2 in SPL: the department is in a lookup table, hr_users.csv, keyed on user. Which search answers it?",
+        options: [
+          { id: "a", label: "index=wineventlog EventCode=4624 earliest=-24h | lookup hr_users.csv user AS Account_Name OUTPUT department | stats count BY department" },
+          { id: "b", label: "index=* EventCode=4624 | transaction Account_Name | stats count BY department" },
+          { id: "c", label: "index=wineventlog | join Account_Name [search index=* earliest=-30d] | stats count" },
+          { id: "d", label: "index=wineventlog EventCode=4624 | stats count BY department earliest=-24h" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a lookup enriches events from a small reference table at search time and is cheaper than a join over a subsearch. The department is not in the events, so option d finds no field to group by, and a join subsearch is cut off at its limits. Lesson 2 adds that naming the index and a time range keeps searches quick.",
+      },
+      {
+        id: "emptycause",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Question 3 returned 0 rows. Which are true of the draft query and the fix? Choose all that apply.",
+        options: [
+          { id: "case", label: "The watchlist values have capital letters and SigninLogs has lower case, so the join keys never match" },
+          { id: "lower", label: "Applying tolower() to both sides before the join makes the keys comparable" },
+          { id: "silent", label: "A join on keys that do not match returns an empty result without an error, so the check is to count rows on each side" },
+          { id: "filter", label: "Both sides should be filtered before the join, and the smaller table should be the left side" },
+          { id: "leftanti", label: "Changing to kind=leftanti would return the VIP sign-ins" },
+          { id: "bug", label: "An empty result proves no VIP signed in last week" },
+        ],
+        answer: ["case", "lower", "silent", "filter"],
+        explanation:
+          "Lesson 3: joining on keys with different cases silently gives an empty result, so lower-case both sides (the lesson's own example does) and check the row count on each side. Filter before joining and keep the smaller table on the left. leftanti keeps rows with no match, which is the opposite of what Priya asked.",
+      },
+      {
+        id: "parse",
+        kind: "single",
+        lesson: 4,
+        prompt: "Question 4: which KQL pulls the source address and destination port out of the DENY lines and counts denies for port 3389?",
+        options: [
+          { id: "a", label: "Syslog | where TimeGenerated > ago(1d) and SyslogMessage startswith \"DENY\" | parse SyslogMessage with \"DENY src=\" Src \" dst=\" Dst \" dport=\" DstPort:int \" proto=\" Proto | where DstPort == 3389 | summarize Denies = count() by Src | sort by Denies desc" },
+          { id: "b", label: "Syslog | where SyslogMessage contains \"3389\" | summarize count()" },
+          { id: "c", label: "Syslog | extend Src = extract(\".*\", 0, SyslogMessage) | summarize count() by Src" },
+          { id: "d", label: "Syslog | parse SyslogMessage with * \"src=\" Src | take 1" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: parse matches the fixed pattern and gives named columns, a typed DstPort lets you filter it as a number, and the time filter keeps the scan small. The greedy .* pattern matches the whole line, and contains \"3389\" also matches text that is not the port. Also count lines the parse missed, for example with isempty(Src), so you know what your parsing skipped.",
+      },
+      {
+        id: "baseline",
+        kind: "single",
+        lesson: 3,
+        prompt: "Question 5 asks whether today's hourly traffic is higher than the same weekday last week. What is the right approach?",
+        options: [
+          { id: "a", label: "Count by hour with bin(TimeGenerated, 1h) for today and for the same weekday last week, then compare the two, so \"higher\" has a baseline" },
+          { id: "b", label: "Count today's total and say whether it feels like a lot" },
+          { id: "c", label: "Use a daily bucket for both days so there is one number each" },
+          { id: "d", label: "Use a one-second bucket so no detail is lost" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: bucket the events (bin in KQL, timechart span=1h in SPL) and compare against a baseline, because without one \"a lot\" is only a feeling. A daily bucket is too coarse to see an hourly pattern and a one-second bucket is too fine to read.",
+      },
+      {
+        id: "cost",
+        kind: "table",
+        lesson: 5,
+        prompt: "Priya asked for light queries. For each costly habit in the draft queries, pick the cheaper replacement.",
+        columns: ["Costly habit", "Replace with"],
+        rows: [
+          { id: "contains", label: "where Account contains \"admin\" in KQL, to match the whole word", cells: [{ id: "contains", column: "Replace with" }] },
+          { id: "transaction", label: "transaction by session_id in SPL, only to get each session's start, end and count", cells: [{ id: "transaction", column: "Replace with" }] },
+          { id: "indexstar", label: "index=* with no sourcetype over a long range", cells: [{ id: "indexstar", column: "Replace with" }] },
+          { id: "bigjoin", label: "A join of two full tables just to add a department name", cells: [{ id: "bigjoin", column: "Replace with" }] },
+        ],
+        options: [
+          { id: "has", label: "has, a term match" },
+          { id: "stats", label: "stats ... by session_id with earliest() and latest()" },
+          { id: "narrow", label: "Name the index, sourcetype and time range" },
+          { id: "lookup", label: "A lookup or watchlist" },
+          { id: "take", label: "take 10, and call it the answer" },
+        ],
+        answer: { contains: "has", transaction: "stats", indexstar: "narrow", bigjoin: "lookup" },
+        explanation:
+          "Lesson 5: prefer has over contains, a plain stats over transaction, name the index and sourcetype rather than searching everything, and use a lookup or watchlist rather than a large join. Test with take or head, but a sample is never the final answer.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the way to build one of these queries in order.",
+        items: [
+          { id: "save", label: "If it will run often and scans a lot, save the result as a scheduled summary or saved search" },
+          { id: "question", label: "Write down the question and the cheapest data source that can answer it" },
+          { id: "widen", label: "Widen the time range once the counts at each stage look right" },
+          { id: "small", label: "Try a one-hour window with take 10 or head 10 to confirm the logic" },
+          { id: "check", label: "Check the row count at each stage, especially around a join" },
+        ],
+        answer: ["question", "small", "check", "widen", "save"],
+        explanation:
+          "Lesson 5: write the question and pick the cheapest source first, test small before scaling, check how many rows each stage produces, widen the range afterwards and save heavy, repeated work so it is done once. Make the query right first, then make it fast.",
       },
     ],
   },
