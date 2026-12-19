@@ -4168,4 +4168,179 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "kubernetes-workloads-scaling-and-gitops",
+    slug: "upgrade-the-cluster-without-downtime",
+    ticket: {
+      id: "CHG-3025",
+      title: "Upgrade the Cluster Without Downtime",
+      priority: "High",
+      from: "Priya Nair, Platform Lead",
+      request:
+        "The AKS version is going out of support and the cluster has to be upgraded during business hours without dropping customer traffic. Before we start, check that the shop workloads will survive node drains, and tell me which settings must be fixed first. Everything is deployed from Git, so changes go in as pull requests.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the Deployment summary, the pod listing and the repository layout.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: AKS upgrade on Thursday at 11:00\n\nHi,\nThe node pool upgrade drains nodes one at a time, which evicts the pods on each node. Last time we upgraded, the checkout service went offline for about two minutes. The shop namespace is deployed by Flux from the shop-config repository. Please tell me what is wrong with how the workloads are set up and what order to do things in.\nThanks, Priya",
+      },
+      {
+        id: "deploy",
+        title: "Deployment summary (namespace shop)",
+        kind: "table",
+        body:
+          "Deployment | Replicas | Image | Readiness probe | Requests | PodDisruptionBudget\nweb | 3 | shop/web:1.4.2 | /healthz | cpu 250m, memory 256Mi | none\ncheckout | 1 | shop/checkout:latest | none | none | none\nreports | 2 | shop/reports:2.0.1 | /ready | cpu 500m, memory 1Gi | minAvailable 1",
+      },
+      {
+        id: "pods",
+        title: "Pod listing during last month's drain",
+        kind: "log",
+        body:
+          "$ kubectl get pods --namespace shop\n\nNAME                        READY   STATUS    RESTARTS   AGE\nweb-6d9f7c5b8-4kx2p         1/1     Running   0          6d\nweb-6d9f7c5b8-9tqmv         1/1     Running   0          6d\nweb-6d9f7c5b8-zw7sd         1/1     Running   0          6d\ncheckout-7c4b6d9f5-p8n2x    0/1     Running   0          9s\nreports-5b8f6c7d4-2jhq9     1/1     Running   0          6d\nreports-5b8f6c7d4-m6vcb     1/1     Running   0          6d\n\nThe checkout pod shows Running but not Ready; the service sent it traffic anyway.",
+      },
+      {
+        id: "repo",
+        title: "shop-config repository",
+        kind: "note",
+        body:
+          "apps/web/        Deployment, Service\napps/checkout/   Deployment, Service\napps/reports/    Deployment, Service, PodDisruptionBudget\nclusters/prod/   Flux Kustomization (prune enabled, path ./apps)\n\nChanges go in through pull requests to main. Flux reconciles the cluster from main.",
+      },
+    ],
+    parts: [
+      {
+        id: "replicas",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why did checkout go offline during the last drain?",
+        options: [
+          { id: "a", label: "It has one replica, so when its node was drained the only pod was evicted and nothing was left to take traffic until the new pod started." },
+          { id: "b", label: "Deployments cannot be moved between nodes." },
+          { id: "c", label: "The Service type must be NodePort for drains to work." },
+          { id: "d", label: "The ConfigMap was missing." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a Deployment keeps the replica count right by starting a new pod elsewhere, but with one replica there is a gap while it starts. Several replicas, spread across nodes, let a drain take one pod at a time.",
+      },
+      {
+        id: "readiness",
+        kind: "single",
+        lesson: 1,
+        prompt: "The pod listing shows checkout Running but 0/1 Ready, and the Service still sent it traffic. Which fix belongs in the pull request?",
+        options: [
+          { id: "a", label: "Add a readiness probe to checkout so the Service sends traffic only when the pod can answer." },
+          { id: "b", label: "Change the Service to type LoadBalancer." },
+          { id: "c", label: "Remove the label selector from the Service." },
+          { id: "d", label: "Restart the pod by hand with kubectl and leave the Deployment alone." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a readiness probe tells Kubernetes when a new pod can receive traffic, so a rollout or a replacement pod does not send users to a pod that is still starting. Note that checkout has no probe in the Deployment summary.",
+      },
+      {
+        id: "tag",
+        kind: "single",
+        lesson: 1,
+        prompt: "checkout uses the image shop/checkout:latest. What should change?",
+        options: [
+          { id: "a", label: "Pin the image to a version tag or digest so every pod, including the replacement pods, runs the same code and a rollout can be repeated or undone." },
+          { id: "b", label: "Nothing: latest is always the safest tag." },
+          { id: "c", label: "Use a different tag on every node." },
+          { id: "d", label: "Put the image tag in a Secret so it is hidden." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the latest tag means two pods can run different code, which makes rollouts unpredictable. A pinned version also makes kubectl rollout undo and a Git revert meaningful.",
+      },
+      {
+        id: "pdb",
+        kind: "table",
+        lesson: 2,
+        prompt: "Decide what each workload needs in the pull request so a drain never takes all of its pods at once.",
+        columns: ["Deployment", "Change needed"],
+        rows: [
+          { id: "web", label: "web (3 replicas, no PodDisruptionBudget)", cells: [{ id: "web", column: "Change needed" }] },
+          { id: "checkout", label: "checkout (1 replica, no PodDisruptionBudget)", cells: [{ id: "checkout", column: "Change needed" }] },
+          { id: "reports", label: "reports (2 replicas, minAvailable 1)", cells: [{ id: "reports", column: "Change needed" }] },
+        ],
+        options: [
+          { id: "pdb", label: "Add a PodDisruptionBudget (for example minAvailable 2)" },
+          { id: "scale", label: "Raise replicas to at least 2, then add a PodDisruptionBudget" },
+          { id: "none", label: "Nothing: it is already protected" },
+        ],
+        answer: { web: "pdb", checkout: "scale", reports: "none" },
+        explanation:
+          "Lesson 2: a PodDisruptionBudget limits how many pods may be down during a node drain or upgrade. A single replica with a budget of one available would block the drain, so checkout needs more replicas first. reports already has two replicas and minAvailable 1.",
+      },
+      {
+        id: "requests",
+        kind: "single",
+        lesson: 2,
+        prompt: "checkout has no requests or limits, and Priya wants an autoscaler for the day of the upgrade. What must be set first?",
+        options: [
+          { id: "a", label: "CPU and memory requests: the scheduler places pods by them, and the HPA's CPU percentage is a percentage of the request." },
+          { id: "b", label: "Only a memory limit; the HPA needs nothing else." },
+          { id: "c", label: "A Helm chart; autoscalers work only on Helm releases." },
+          { id: "d", label: "Nothing: with no settings the pod is Guaranteed and always scheduled." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a pod with no requests is BestEffort, so it is first to be evicted when a node runs short of memory, and the HPA cannot calculate a percentage without a CPU request.",
+      },
+      {
+        id: "capacity",
+        kind: "single",
+        lesson: 2,
+        prompt: "During an upgrade the pool temporarily has less room, and pods may be Pending. Which setting helps the replacement pods find room?",
+        options: [
+          { id: "a", label: "The cluster autoscaler on the node pool, with a maximum high enough for the HPA's maximum replicas." },
+          { id: "b", label: "Lowering the memory limit to 1Mi." },
+          { id: "c", label: "Deleting the readiness probes." },
+          { id: "d", label: "Setting the HPA maximum much higher than the cluster autoscaler maximum." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the HPA adds pods and the cluster autoscaler adds the room for them. An HPA maximum higher than the node pool maximum leaves new pods Pending.",
+      },
+      {
+        id: "gitops",
+        kind: "single",
+        lesson: 4,
+        prompt: "Priya's colleague wants to fix checkout quickly with kubectl scale during the change window. What will happen with Flux and how should the fix be made?",
+        options: [
+          { id: "a", label: "Flux will put the old replica count back at the next reconciliation, so make the change in a pull request to the shop-config repository." },
+          { id: "b", label: "The manual change is kept forever because Flux only watches for new files." },
+          { id: "c", label: "Flux deletes the whole namespace." },
+          { id: "d", label: "Delete the Flux Kustomization first, then edit in the cluster." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: GitOps makes Git the single place for desired state. A manual change that drifts from Git is detected and can be reverted by self-heal, so manual fixes made during an incident must be written back to Git.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the work in order for Thursday.",
+        items: [
+          { id: "upgrade", label: "Upgrade the node pool during the agreed window and watch the pods stay Ready" },
+          { id: "pr", label: "Open a pull request with the pinned image, readiness probe, replicas and PodDisruptionBudget" },
+          { id: "test", label: "Check in a test namespace that a drain keeps the app available" },
+          { id: "merge", label: "Have the pull request reviewed and merged so Flux applies it" },
+          { id: "verify", label: "Confirm kubectl get pods shows every shop pod Ready before starting" },
+        ],
+        answer: ["pr", "merge", "verify", "test", "upgrade"],
+        explanation:
+          "Lessons 1, 2 and 4: fix the workloads through Git first, let Flux apply it, confirm the pods are healthy, test the drain behaviour safely, and only then change the nodes. Upgrading before the fixes land would repeat last month's outage.",
+      },
+    ],
+  },
 ];
