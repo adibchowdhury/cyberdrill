@@ -6,6 +6,10 @@ Setting up a new laptop by hand takes an hour of a technician's time: image it, 
 
 Autopilot does not install an image. It takes the Windows that the manufacturer already put on the device and **customises it in the cloud**: it joins the device to your organisation, enrols it in Intune and applies the apps and settings you chose. The device is the same one that came out of the box, so there is no imaging step and no technician touching it.
 
+In the diagram, a vendor registers a new laptop and ships it sealed. At home it asks Autopilot who owns it, then Intune pushes apps and policies while the setup progress fills.
+
+{{visual:autopilot-provisioning}}
+
 ### Key ideas
 - The flow has four steps: the device is **registered** with your tenant, a **deployment profile** is assigned to it, the user turns it on and goes through the **out-of-box experience (OOBE)**, and Intune then delivers apps and policies.
 - During OOBE the device connects to the internet and asks the Windows Autopilot service whether it is registered. If it is, the service returns the tenant and the profile, and the device shows your company's sign-in page instead of the generic setup screens.
