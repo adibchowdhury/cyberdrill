@@ -58,6 +58,8 @@ Moving data by hand does not scale. A lifecycle rule tells the service to move o
 - Use a **prefix** so the rule only touches the data you mean. A rule on the whole account that deletes after 30 days is a data-loss incident waiting to happen.
 - Lifecycle rules are cost tools, not backups. Test a rule on a small prefix first.
 
+{{visual:blob-tiering-lifecycle}}
+
 ### In practice
 - A policy that cools logs after 30 days, archives after 180 and deletes after 2,555 days (about seven years):
 
