@@ -1,7 +1,7 @@
 # [security] finished
-started: 2026-12-19T20:47:16Z
-updated: 2026-12-19T20:47:16Z
-finished: 2026-12-19T20:47:16Z
-task: Content sprint, picking items
+started: 2026-12-19T21:46:00Z
+updated: 2026-12-19T21:54:10Z
+finished: 2026-12-19T21:54:10Z
+task: Project sprint C-P32, C-P35, C-P38
 
-- 2026-12-19T20:47:16Z Nothing to do: every security sprint item is on main or has a pull request
+- Opened PRs #991, #992, #993
