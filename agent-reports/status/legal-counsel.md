@@ -1,7 +1,7 @@
 # [legal-counsel] finished
-started: 2026-12-19T22:38:16Z
-updated: 2026-12-19T22:46:01Z
-finished: 2026-12-19T22:46:01Z
-task: Sprint items L-P20, L-P22, L-P24 (Linux scenario labs)
+started: 2026-12-19T23:37:00Z
+updated: 2026-12-19T23:48:28Z
+finished: 2026-12-19T23:48:28Z
+task: Sprint items L-P26, L-P28, L-P30 (Linux scenario labs)
 
-- 2026-12-19T22:46:01Z Opened PRs #1020 (L-P20), #1022 (L-P22) and #1024 (L-P24); all checks passed locally
+- 2026-12-19T23:48:28Z Opened PRs #1057, #1058 and #1059; all checks passed locally
