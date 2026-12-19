@@ -6,7 +6,7 @@ import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapT
 // The same admin working from a privileged access workstation (PAW) reaches the domain controller.
 const nodes: MapNode[] = [
   { id: "ws", glyph: "laptop", label: "Office workstation", detail: "10.0.20.45", mono: true, wide: { x: 90, y: 80 }, narrow: { x: 70, y: 70 } },
-  { id: "paw", glyph: "laptop", label: "PAW", detail: "10.0.50.10", mono: true, wide: { x: 90, y: 270 }, narrow: { x: 70, y: 400 } },
+  { id: "paw", glyph: "laptop", label: "PAW", detail: "10.0.50.10", mono: true, wide: { x: 90, y: 270 }, narrow: { x: 70, y: 386 } },
   { id: "srv", glyph: "server", label: "App server", detail: "10.0.10.30", mono: true, wide: { x: 350, y: 80 }, narrow: { x: 170, y: 170 } },
   { id: "dc", glyph: "server", label: "Domain controller", detail: "10.0.0.5", mono: true, wide: { x: 610, y: 190 }, narrow: { x: 250, y: 300 } },
 ];
@@ -19,7 +19,7 @@ const links: MapLink[] = [
 
 const zones: MapZone[] = [
   { label: "Tier 2: workstations", tone: "lan", wide: { x: 14, y: 14, w: 160, h: 166 }, narrow: { x: 8, y: 8, w: 324, h: 112 } },
-  { label: "Privileged access", tone: "lan2", wide: { x: 14, y: 196, w: 160, h: 164 }, narrow: { x: 8, y: 340, w: 324, h: 100 } },
+  { label: "Privileged access", tone: "lan2", wide: { x: 14, y: 196, w: 160, h: 164 }, narrow: { x: 8, y: 340, w: 324, h: 108 } },
   { label: "Tier 1: servers", tone: "wan", wide: { x: 240, y: 14, w: 220, h: 166 }, narrow: { x: 8, y: 128, w: 324, h: 112 } },
   { label: "Tier 0: identity", tone: "internet", wide: { x: 500, y: 14, w: 196, h: 346 }, narrow: { x: 8, y: 248, w: 324, h: 84 } },
 ];
@@ -50,7 +50,7 @@ export function AdminTierWalls() {
       flows={flows}
       tags={tags}
       loop={14}
-      size={{ wide: [710, 374], narrow: [340, 450] }}
+      size={{ wide: [710, 374], narrow: [340, 462] }}
     />
   );
 }
