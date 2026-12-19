@@ -134,6 +134,8 @@ az backup job list --resource-group rg-prod --vault-name rsv-prod --output table
 
 Different incidents need different restores. The skill is to choose the smallest restore that fixes the problem.
 
+{{visual:backup-restore-gap}}
+
 ### Key ideas
 - Azure Backup gives several restore options for a VM: **create a new VM**, **restore disks** (you then build the VM yourself, or attach the disks to another machine), **replace existing** (swap the disks of the current VM) and **file recovery**.
 - **File recovery** mounts a recovery point as a drive through a script, so you can copy one file out. You do not need to restore the whole VM.
