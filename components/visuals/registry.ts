@@ -179,4 +179,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "event-collector-to-siem": load(() => import("./event-collector-to-siem").then((mod) => mod.EventCollectorToSiem)),
   "redistribution-loop-tags": load(() => import("./redistribution-loop-tags").then((mod) => mod.RedistributionLoopTags)),
   "co-channel-airtime": load(() => import("./co-channel-airtime").then((mod) => mod.CoChannelAirtime)),
+  "dot1x-eap-exchange": load(() => import("./dot1x-eap-exchange").then((mod) => mod.Dot1xEapExchange)),
 };
