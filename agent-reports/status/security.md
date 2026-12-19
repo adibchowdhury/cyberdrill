@@ -1,7 +1,7 @@
 # [security] finished
-started: 2026-12-19T07:50:14Z
-updated: 2026-12-19T07:50:14Z
-finished: 2026-12-19T07:50:14Z
+started: 2026-12-19T08:47:20Z
+updated: 2026-12-19T08:47:20Z
+finished: 2026-12-19T08:47:20Z
 task: Content sprint, picking items
 
-- 2026-12-19T07:50:14Z Nothing to do: every Cybersecurity sprint item is on main or has an open pull request (C-D15 #876, C-D21 #894); other paths have no item without a pull request
+- 2026-12-19T08:47:20Z Nothing to do: every Cybersecurity sprint item in the security section is on main (C-M62 has all 5 lessons on main) or has a pull request; other diagram items are covered by open pull requests
