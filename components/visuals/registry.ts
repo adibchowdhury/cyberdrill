@@ -59,6 +59,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "tcp-retransmit-timeline": load(() => import("./tcp-retransmit-timeline").then((mod) => mod.TcpRetransmitTimeline)),
   "sdwan-failover": load(() => import("./sdwan-failover").then((mod) => mod.SdwanFailover)),
   "cloud-route-table": load(() => import("./cloud-route-table").then((mod) => mod.CloudRouteTable)),
+  "asymmetric-firewall": load(() => import("./asymmetric-firewall").then((mod) => mod.AsymmetricFirewall)),
   "vlan-tagging": load(() => import("./vlan-tagging").then((mod) => mod.VlanTagging)),
   "lb-health-probe": load(() => import("./lb-health-probe").then((mod) => mod.LbHealthProbe)),
   "private-dns-privatelink": load(() => import("./private-dns-privatelink").then((mod) => mod.PrivateDnsPrivatelink)),
