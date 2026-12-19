@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-19T21:43:46Z
-updated: 2026-12-19T21:43:46Z
-finished: 2026-12-19T21:43:46Z
-task: Content sprint check
+started: 2026-12-19T22:51:23Z
+updated: 2026-12-19T22:51:23Z
+finished: 2026-12-19T22:51:23Z
+task: Project sprint C-P15, C-P33, C-P36
 
-- 2026-12-19T21:43:46Z Every sprint item in the cyber-sim section is on main or has a pull request. Nothing to take.
+- 2026-12-19T22:51:23Z Opened #1025 (C-P15), #1026 (C-P33), #1027 (C-P36) as scenario labs. Checks passed.
