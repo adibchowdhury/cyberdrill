@@ -169,4 +169,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "pmtud-black-hole": load(() => import("./pmtud-black-hole").then((mod) => mod.PmtudBlackHole)),
   "cluster-quorum-witness": load(() => import("./cluster-quorum-witness").then((mod) => mod.ClusterQuorumWitness)),
   "ids-tap-vs-inline": load(() => import("./ids-tap-vs-inline").then((mod) => mod.IdsTapVsInline)),
+  "inter-vlan-routing": load(() => import("./inter-vlan-routing").then((mod) => mod.InterVlanRouting)),
 };
