@@ -156,4 +156,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "admin-tier-walls": load(() => import("./admin-tier-walls").then((mod) => mod.AdminTierWalls)),
   "email-auth-checks": load(() => import("./email-auth-checks").then((mod) => mod.EmailAuthChecks)),
   "live-migration-rounds": load(() => import("./live-migration-rounds").then((mod) => mod.LiveMigrationRounds)),
+  "log-ship-alert": load(() => import("./log-ship-alert").then((mod) => mod.LogShipAlert)),
 };
