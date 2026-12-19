@@ -1580,4 +1580,219 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "switch-security",
+    slug: "lock-down-the-access-layer",
+    ticket: {
+      id: "NET-21001",
+      title: "Lock Down the Access Layer",
+      priority: "High",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "Last week an unknown device turned up on the office network, and since then we have had a desk that kept losing its network port, staff getting odd addresses, and a scare about someone listening in on the finance VLAN. The auditor says our access switches are \"wide open\". Work through the evidence, say what protections each problem calls for, and get the access layer to a standard I can show the auditor.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the port-security output, the DHCP snooping log and status, the ARP log, the traffic baseline and the Router Advertisement capture.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: Strange things on the office network\n\nHi,\nThree things this week. First, Priya at desk 10 plugged in her new IP phone and her PC behind it and her network port went dead; she says it worked until the phone arrived. Second, two laptops got an address from a range we do not use and could not reach the file server. Third, the finance team's gateway looked wrong on one laptop for a few minutes. Also, last Friday a contractor found an empty wall socket in the meeting room and plugged in his own laptop; it worked straight away.\nSwitch SW1 has 24 access ports (Gi1/0/1 to 24) and an uplink to the distribution switch on Gi1/0/48. Our real DHCP server is beyond the uplink. Printers and the file server use static addresses.\nThanks, Marta",
+      },
+      {
+        id: "portsec",
+        title: "SW1 port security at desk 10",
+        kind: "log",
+        body:
+          "SW1# show port-security interface GigabitEthernet1/0/10\nPort Security              : Enabled\nPort Status                : Secure-shutdown\nViolation Mode             : Shutdown\nMaximum MAC Addresses      : 1\nTotal MAC Addresses        : 1\nConfigured MAC Addresses   : 0\nSticky MAC Addresses       : 1\nLast Source Address:Vlan   : 0050.7966.6a11:10\nSecurity Violation Count   : 1\n\nSW1# show interfaces status err-disabled\nPort      Name               Status       Reason               Err-disabled Vlans\nGi1/0/10  Priya desk 10      err-disabled psecure-violation",
+      },
+      {
+        id: "snooplog",
+        title: "SW1 DHCP snooping status and log",
+        kind: "log",
+        body:
+          "SW1# show ip dhcp snooping\nSwitch DHCP snooping is enabled\nDHCP snooping is configured on following VLANs:\nnone\nInterface                  Trusted    Allow option    Rate limit (pps)\nGigabitEthernet1/0/17      no         no              unlimited\nGigabitEthernet1/0/48      no         no              unlimited\n\nLast week's rogue server, seen from a packet capture on VLAN 10:\nDHCPOFFER from 192.0.2.77 (MAC 0050.7966.6b22), offered 192.0.2.150, gateway 192.0.2.77\nThe offer entered SW1 on Gi1/0/17, a meeting-room port.",
+      },
+      {
+        id: "arplog",
+        title: "ARP seen on SW1 port Gi1/0/22 (finance laptop)",
+        kind: "log",
+        body:
+          "Binding table entry for the real gateway: 192.0.2.1 is at 0050.7966.6800 (static, learned from the router)\nBinding table entry for the finance laptop: 192.0.2.60 is at 0050.7966.6a33, VLAN 10, Gi1/0/22, from DHCP\n\nARP reply received on Gi1/0/22:\n  sender IP 192.0.2.1, sender MAC 0050.7966.6a33\n  (the laptop is claiming to be the gateway)",
+      },
+      {
+        id: "baseline",
+        title: "Broadcast traffic baseline on the access ports",
+        kind: "table",
+        body:
+          "Measurement | Share of port bandwidth\nNormal broadcast peak | 1.8%\nBurst after a power cut, all PCs waking up | 3.5%\nBroadcast during last month's accidental loop | about 80%\nMulticast | Only the building's multicast video system uses it, up to 30%",
+      },
+      {
+        id: "ra",
+        title: "IPv6 capture on the finance VLAN",
+        kind: "log",
+        body:
+          "Capture on a finance PC:\n  ICMPv6 type 134 (Router Advertisement) from fe80::250:79ff:fe66:6a33, router lifetime 1800 s\n\nThe source is a laptop on Gi1/0/22 with Internet Connection Sharing switched on by mistake. The real router's RAs arrive through the uplink Gi1/0/48. The network is dual-stack, but nobody planned the IPv6 side, and DHCP snooping and Dynamic ARP Inspection are already set up for IPv4.",
+      },
+    ],
+    parts: [
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why did Priya's port go dead when she plugged in her phone and PC?",
+        options: [
+          { id: "a", label: "Port security allows 1 MAC address by default, and with the phone and PC there were two, so the shutdown violation mode err-disabled the port." },
+          { id: "b", label: "Storm control shut the port because the phone sent too many broadcasts." },
+          { id: "c", label: "DHCP snooping blocked the phone because the port is untrusted." },
+          { id: "d", label: "The port was in VLAN 1, which cannot carry a phone." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the default maximum is 1, a new MAC beyond the maximum is a violation, and the default violation mode, shutdown, puts the port in the err-disabled state. A desk with a phone and a PC behind it needs a maximum of 2 (or more, depending on the platform).",
+      },
+      {
+        id: "recover",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the steps in order for fixing desk 10 properly.",
+        items: [
+          { id: "verify", label: "Check the result with show port-security interface" },
+          { id: "bounce", label: "Run shutdown, then no shutdown, on the port" },
+          { id: "find", label: "Find which devices caused the violation, from the port-security output" },
+          { id: "max", label: "Set the maximum to 2 on the port so the phone and PC both fit" },
+        ],
+        answer: ["find", "max", "bounce", "verify"],
+        explanation:
+          "Lesson 1: do not just recover an err-disabled port, because it trips again. Find the cause, fix the setting, then bounce the port with shutdown and no shutdown and check it. Remember to save the configuration so sticky addresses survive a reload.",
+      },
+      {
+        id: "trust",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which port should be set with ip dhcp snooping trust on SW1?",
+        options: [
+          { id: "a", label: "Gi1/0/17, the meeting-room port where the rogue offer arrived." },
+          { id: "b", label: "Gi1/0/48, the uplink toward the real DHCP server." },
+          { id: "c", label: "Gi1/0/10, Priya's desk port." },
+          { id: "d", label: "Every port, so that clients on any port can get an address." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: server messages (Offer, ACK, NAK) are allowed only from trusted ports, so trust the uplink toward the legitimate server and leave access ports untrusted. Trusting the meeting-room port would let the rogue server keep answering.",
+      },
+      {
+        id: "vlan",
+        kind: "single",
+        lesson: 2,
+        prompt: "The status output says snooping is enabled, yet the rogue server could still answer. What is missing?",
+        options: [
+          { id: "a", label: "Snooping was enabled globally but not on the VLANs, so add ip dhcp snooping vlan 10,20." },
+          { id: "b", label: "A DHCP binding database cannot be created until the uplink is shut down." },
+          { id: "c", label: "Port security has to be turned off first." },
+          { id: "d", label: "Snooping only protects ports in VLAN 1." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: snooping is enabled globally and then per VLAN, and enabling it globally but not on the VLAN means nothing is protected. The status shows the list of VLANs as none.",
+      },
+      {
+        id: "dai-needs",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which of these are needed before enabling Dynamic ARP Inspection on VLAN 10 without dropping valid hosts?",
+        options: [
+          { id: "snoop", label: "DHCP snooping running on VLAN 10 so the binding table is populated" },
+          { id: "trust", label: "The inter-switch uplink set as trusted for ARP inspection" },
+          { id: "acl", label: "An ARP access list for the printers and the file server with static addresses" },
+          { id: "psec", label: "Port security turned off on all access ports" },
+          { id: "storm", label: "Storm control set to shutdown on every port" },
+        ],
+        answer: ["snoop", "trust", "acl"],
+        explanation:
+          "Lesson 3: DAI checks ARP against the DHCP snooping binding table, so the table must exist first. Uplinks between switches are normally trusted, and devices with static addresses are not in the table, so they need an ARP ACL.",
+      },
+      {
+        id: "arp",
+        kind: "single",
+        lesson: 3,
+        prompt: "With DAI on, what happens to the ARP reply from the finance laptop claiming to be 192.0.2.1?",
+        options: [
+          { id: "a", label: "It is dropped and logged, because the sender IP and MAC do not match a valid record for that port." },
+          { id: "b", label: "It is forwarded, because ARP on access ports is never inspected." },
+          { id: "c", label: "The laptop is removed from the DHCP snooping binding table." },
+          { id: "d", label: "The switch replaces the MAC address with the gateway's." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: DAI intercepts ARP on untrusted ports and checks the IP-to-MAC pairing against the binding table or an ARP ACL. A packet that does not match is dropped and logged, which stops this ARP spoofing attempt.",
+      },
+      {
+        id: "storm",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which broadcast storm-control level on the access ports is best, given the baseline?",
+        options: [
+          { id: "a", label: "storm-control broadcast level 0.50, below the normal peak so it catches storms early." },
+          { id: "b", label: "storm-control broadcast level 5.00, above the 3.5% burst with room to spare." },
+          { id: "c", label: "storm-control broadcast level 90.00, just above the loop." },
+          { id: "d", label: "No storm control, because spanning tree stops every storm." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: set the threshold above your normal peak with room to spare (the 3.5% power-cut burst) so legitimate bursts are not dropped. It is a damage limiter, not a loop fix, and a limit of 90% would not protect anything. Do not apply the same tight limit to multicast: the video system legitimately uses up to 30%.",
+      },
+      {
+        id: "unused",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which settings belong in the standard for unused ports such as the meeting-room socket?",
+        options: [
+          { id: "shut", label: "Administratively shut the port down" },
+          { id: "vlan", label: "Put it in an unused VLAN such as 999 that has no Layer 3 interface" },
+          { id: "nonego", label: "switchport mode access and switchport nonegotiate" },
+          { id: "vlan1", label: "Leave it in VLAN 1 so it is easy to find" },
+          { id: "dtp", label: "Leave dynamic trunking on so the port can be reused quickly" },
+        ],
+        answer: ["shut", "vlan", "nonego"],
+        explanation:
+          "Lesson 5: every unused port should be shut down, parked in an unused VLAN that goes nowhere (not VLAN 1), and set to access mode with nonegotiate so a host cannot negotiate a trunk. Review the standard regularly, because ports drift.",
+      },
+      {
+        id: "raguard",
+        kind: "single",
+        lesson: 6,
+        prompt: "DHCP snooping and DAI are in place, yet a laptop is advertising itself as the IPv6 router. What is the right protection?",
+        options: [
+          { id: "a", label: "RA Guard: a host-role policy on the access ports and a router-role policy on the uplink Gi1/0/48." },
+          { id: "b", label: "Raise the DAI rate limit, because DAI covers IPv6 Router Advertisements." },
+          { id: "c", label: "Turn IPv6 off on every PC, which is the dependable control." },
+          { id: "d", label: "Mark every access port with the router role so the RAs are accepted." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: DHCP snooping and DAI protect IPv4 only. RA Guard drops Router Advertisements on ports where no router should be, and the uplink toward the real router gets the router role. Turning IPv6 off on hosts is not a security control, and the router role on a host port removes the protection.",
+      },
+      {
+        id: "gateway-lost",
+        kind: "single",
+        lesson: 6,
+        prompt: "After the RA Guard rollout, the whole finance VLAN loses its IPv6 default gateway. What is the likely cause?",
+        options: [
+          { id: "a", label: "The uplink was given the host-role policy, so the real router's RAs are dropped." },
+          { id: "b", label: "RA Guard changed the VLAN's IPv4 addresses." },
+          { id: "c", label: "The binding table was too full." },
+          { id: "d", label: "Storm control shut the uplink." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: marking an uplink or router-facing port as a host port drops the real router's RAs and breaks IPv6 for the VLAN. Roll out on a test VLAN first and confirm the real router's RAs still reach hosts before widening.",
+      },
+    ],
+  },
 ];

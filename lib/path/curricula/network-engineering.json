@@ -1017,7 +1017,7 @@
             "slug": "lock-down-the-access-layer",
             "title": "Lock Down the Access Layer",
             "scenario": "An unknown device appeared on the network last week. Harden the access switches against rogue devices and spoofing.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
