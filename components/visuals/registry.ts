@@ -177,4 +177,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "patch-deployment-rings": load(() => import("./patch-deployment-rings").then((mod) => mod.PatchDeploymentRings)),
   "entra-connect-sync-cycle": load(() => import("./entra-connect-sync-cycle").then((mod) => mod.EntraConnectSyncCycle)),
   "event-collector-to-siem": load(() => import("./event-collector-to-siem").then((mod) => mod.EventCollectorToSiem)),
+  "redistribution-loop-tags": load(() => import("./redistribution-loop-tags").then((mod) => mod.RedistributionLoopTags)),
 };
