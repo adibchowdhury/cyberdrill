@@ -187,4 +187,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "dot1x-eap-exchange": load(() => import("./dot1x-eap-exchange").then((mod) => mod.Dot1xEapExchange)),
   "storage-redundancy-copies": load(() => import("./storage-redundancy-copies").then((mod) => mod.StorageRedundancyCopies)),
   "linux-name-lookup": load(() => import("./linux-name-lookup").then((mod) => mod.LinuxNameLookup)),
+  "container-namespaces-cgroups": load(() => import("./container-namespaces-cgroups").then((mod) => mod.ContainerNamespacesCgroups)),
 };
