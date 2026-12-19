@@ -176,3 +176,51 @@ Get-MgAuditLogSignIn -Filter "userPrincipalName eq 'jlee@example.com'" -Top 10 |
 
 ### Key terms
 **Sign-in log**, **audit log**, **error code**, **Conditional Access**, **password spray**, **Log Analytics**.
+
+## Lesson 6: Break-glass accounts, administrative units and custom roles
+
+Handing out roles safely is not only about who gets Global Administrator. It is also about keeping a way in when everything else fails, and about giving each administrator only the slice of the tenant they run.
+
+### Key ideas
+- A **break-glass (emergency access) account** is a highly privileged account used only when normal administrator sign-in is impossible, for example when a Conditional Access mistake locks everyone out or the multifactor service is unavailable. Microsoft recommends having **two** of them.
+- Make them **cloud-only** and sign in with the `*.onmicrosoft.com` domain, so they do not depend on your on-premises Active Directory, a federation server or a custom domain. Give them the **Global Administrator** role as a permanent assignment, not an eligible one that needs PIM activation.
+- Protect them with a **phishing-resistant method** such as a FIDO2 security key or a passkey, stored in a safe, not with a phone tied to one person. Microsoft now requires multifactor authentication for admin portals, so do not rely on excluding these accounts from it. Keep at least one of them out of any policy that could block it, and test that the exclusions work.
+- Monitor them: send sign-in logs to **Log Analytics** and create an alert for **any** sign-in by these accounts. A break-glass sign-in should be rare and always explained.
+- An **administrative unit (AU)** is a container for users, groups or devices, used to scope an admin role. Assign **User Administrator** or **Helpdesk Administrator** over the "Berlin office" AU, and that person can manage only those users, not the whole tenant.
+- Entra ID has no OUs, so AUs are how you delegate by site or department. A **restricted management** AU goes further and stops tenant-wide admins from changing its members, which suits executives or sensitive accounts.
+- **Custom roles** let you build a role from individual permissions when no built-in role fits, for example one that can only update the properties of app registrations. They need Entra ID **P1** licensing and can be scoped to the tenant, an AU or a single object. Prefer built-in roles first.
+
+### In practice
+- Create the break-glass account and give it Global Administrator (do this once, then store the credentials and key offline, and record who may open the safe):
+
+```powershell
+Connect-MgGraph -Scopes "User.ReadWrite.All","RoleManagement.ReadWrite.Directory"
+$pw = @{ Password = "<long random value>"; ForceChangePasswordNextSignIn = $false }
+New-MgUser -DisplayName "Emergency Access 1" `
+    -UserPrincipalName "emergency1@contoso.onmicrosoft.com" `
+    -MailNickname "emergency1" -AccountEnabled -PasswordProfile $pw
+```
+
+  Then assign the role in the admin center under **Roles & admins**, **Global Administrator**, **Add assignments**.
+- Create an AU and put a user in it:
+
+```powershell
+Connect-MgGraph -Scopes "AdministrativeUnit.ReadWrite.All"
+$au = New-MgDirectoryAdministrativeUnit -DisplayName "Berlin office"
+$user = Get-MgUser -UserId "jlee@example.com"
+New-MgDirectoryAdministrativeUnitMemberByRef -AdministrativeUnitId $au.Id `
+    -BodyParameter @{ "@odata.id" = "https://graph.microsoft.com/v1.0/directoryObjects/$($user.Id)" }
+```
+
+- In the admin center open **Roles & admins**, pick **Helpdesk Administrator**, choose **Add assignments**, and select the AU as the scope. Then sign in as that helpdesk user and confirm they cannot reset a password outside Berlin.
+- Review role use: run a test sign-in of the break-glass account on a schedule, confirm the alert fires, and rotate the password and keys after any real use.
+
+### Common mistakes
+- Having only one break-glass account, or none, and finding out during an outage.
+- Tying the account to one person's phone, to on-premises Active Directory or to a custom domain that may be the thing that failed.
+- Creating the account but never alerting on its sign-ins, so misuse goes unseen.
+- Assigning tenant-wide Helpdesk Administrator to site staff instead of scoping the role to an administrative unit.
+- Building a custom role when a built-in role already does the job, then forgetting what it allows.
+
+### Key terms
+**Break-glass account**, **emergency access**, **administrative unit**, **restricted management**, **custom role**, **scope**, **phishing-resistant MFA**.

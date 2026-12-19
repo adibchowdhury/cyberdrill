@@ -144,6 +144,8 @@ aws ec2 create-vpc-endpoint --vpc-id vpc-0example \
 
 A private endpoint only helps if the service's name resolves to the private address, not the public one.
 
+{{visual:private-dns-privatelink}}
+
 ### Key ideas
 - Applications connect by name, such as `sql-shop.database.windows.net`. Without a DNS change, that name still resolves to the public address, and the traffic never uses the private endpoint.
 - Azure solves this with a **private DNS zone** named after the service's special private name: for example `privatelink.database.windows.net` for SQL and `privatelink.blob.core.windows.net` for blob storage. The public name becomes an alias (a CNAME) to the `privatelink` name, and the zone returns the private IP.

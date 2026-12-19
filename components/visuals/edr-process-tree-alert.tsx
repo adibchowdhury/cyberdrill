@@ -45,7 +45,7 @@ const rows = [
 
 const tables: MapTable[] = [
   { node: "console", title: "Process tree", place: "right", width: 210, shift: { x: 20, y: 0 }, only: "wide", rows },
-  { node: "console", title: "Process tree", place: "below", width: 210, narrowShift: { x: 70, y: 24 }, only: "narrow", rows },
+  { node: "console", title: "Process tree", place: "below", width: 210, narrowShift: { x: 70, y: 10 }, only: "narrow", rows },
 ];
 
 const tags: MapTag[] = [
@@ -64,7 +64,7 @@ export function EdrProcessTreeAlert() {
       tags={tags}
       tables={tables}
       loop={15}
-      size={{ wide: [700, 404], narrow: [340, 270] }}
+      size={{ wide: [700, 404], narrow: [340, 360] }}
     />
   );
 }

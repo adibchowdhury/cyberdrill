@@ -163,6 +163,8 @@ sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address
 
 `nftables` is the current packet filtering framework in the Linux kernel. `ufw` and `firewalld` use it, and you can also write rules for it directly.
 
+{{visual:netfilter-hooks}}
+
 ### Key ideas
 - `nftables` replaces the older `iptables`, `ip6tables`, `arptables` and `ebtables` tools with one command, `nft`. On many systems `iptables` is now a compatibility command that writes `nftables` rules.
 - Its structure has three levels. A **table** holds **chains**, and a chain holds **rules**. A table belongs to an address family, such as `ip`, `ip6` or `inet`, which handles both IPv4 and IPv6 in one table.

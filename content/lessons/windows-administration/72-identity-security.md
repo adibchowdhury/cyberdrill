@@ -44,6 +44,8 @@ Get-MgUserAuthenticationMethod -UserId "avery.chen@contoso.com"
 
 **Conditional Access** is Entra ID's policy engine. Each policy is an if-then rule: if a user signs in under these conditions, then require this control. It lets you ask for MFA when it matters instead of every time, and block what should never be allowed.
 
+{{visual:conditional-access-gate}}
+
 ### Key ideas
 - A policy has **assignments** (who, which apps, which conditions) and **access controls**. The conditions, called **signals**, include user or group, target application, device platform, location, client app and sign-in risk.
 - The **grant controls** are: block access, or allow it after requiring MFA, a **compliant device** (one Intune reports as meeting your rules), a Microsoft Entra hybrid joined device, or an **authentication strength**. **Session controls** limit what happens after sign-in, such as sign-in frequency.
