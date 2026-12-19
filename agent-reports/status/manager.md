@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-18T23:58:51Z
-updated: 2026-12-19T00:18:42Z
-finished: 2026-12-19T00:18:42Z
-task: Merge run; merged #875, rebased #880
+started: 2026-12-19T00:58:30Z
+updated: 2026-12-19T01:12:00Z
+finished: 2026-12-19T01:12:00Z
+task: Merge run; merged #931, #955, #957
 
-- 2026-12-19T00:18:42Z Merged #875; #880 blocked by flaky 375px e2e
+- 2026-12-19T01:12:00Z Merged 3; rest conflicting or CI failing
