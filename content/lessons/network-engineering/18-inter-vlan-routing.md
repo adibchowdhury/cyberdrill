@@ -76,6 +76,8 @@ R1(config-subif)# end
 
 A Layer 3 switch does the routing inside the switch itself, in hardware, so traffic between VLANs does not have to leave the box.
 
+{{visual:inter-vlan-routing}}
+
 ### Key ideas
 - A **Layer 3 switch** can switch frames at Layer 2 and route packets at Layer 3. Most enterprise campus networks route between VLANs this way.
 - An **SVI** (switched virtual interface) is a virtual Layer 3 interface for one VLAN. On Cisco IOS it is `interface vlan 10`. Its IP address is the default gateway for VLAN 10.

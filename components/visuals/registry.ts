@@ -163,4 +163,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "ospf-neighbor-states": load(() => import("./ospf-neighbor-states").then((mod) => mod.OspfNeighborStates)),
   "service-bus-dead-letter": load(() => import("./service-bus-dead-letter").then((mod) => mod.ServiceBusDeadLetter)),
   "pim-activation": load(() => import("./pim-activation").then((mod) => mod.PimActivation)),
+  "inter-vlan-routing": load(() => import("./inter-vlan-routing").then((mod) => mod.InterVlanRouting)),
 };
