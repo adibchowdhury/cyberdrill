@@ -7,7 +7,7 @@ const nodes: MapNode[] = [
   { id: "vm", glyph: "server", label: "VM", detail: "Monitor agent", wide: { x: 80, y: 70 }, narrow: { x: 60, y: 70 } },
   { id: "kv", glyph: "server", label: "Key Vault", detail: "Diagnostic setting", wide: { x: 80, y: 170 }, narrow: { x: 60, y: 160 } },
   { id: "act", glyph: "cloud", label: "Activity log", detail: "Diagnostic setting", wide: { x: 80, y: 270 }, narrow: { x: 60, y: 250 } },
-  { id: "ws", glyph: "controller", label: "Workspace", detail: "Log Analytics", wide: { x: 390, y: 170 }, narrow: { x: 180, y: 165 } },
+  { id: "ws", glyph: "controller", label: "Workspace", detail: "Log Analytics", wide: { x: 390, y: 170 }, narrow: { x: 168, y: 165 } },
   { id: "analyst", glyph: "laptop", label: "Analyst", detail: "KQL query", wide: { x: 690, y: 70 }, narrow: { x: 290, y: 75 } },
   { id: "phone", glyph: "phone", label: "Phone", detail: "SMS", wide: { x: 590, y: 270 }, narrow: { x: 290, y: 215 } },
   { id: "mail", glyph: "laptop", label: "Email", detail: "On-call", wide: { x: 700, y: 270 }, narrow: { x: 290, y: 325 } },
@@ -23,8 +23,8 @@ const links: MapLink[] = [
 ];
 
 const zones: MapZone[] = [
-  { label: "Azure", tone: "lan", wide: { x: 8, y: 8, w: 500, h: 340 }, narrow: { x: 8, y: 8, w: 218, h: 290 } },
-  { label: "Action group", tone: "lan2", wide: { x: 530, y: 212, w: 222, h: 136 }, narrow: { x: 230, y: 165, w: 102, h: 250 } },
+  { label: "Azure", tone: "lan", wide: { x: 8, y: 8, w: 500, h: 340 }, narrow: { x: 8, y: 8, w: 202, h: 290 } },
+  { label: "Action group", tone: "lan2", wide: { x: 530, y: 212, w: 222, h: 136 }, narrow: { x: 216, y: 165, w: 116, h: 250 } },
 ];
 
 const LOG = { color: COLORS.blue, label: "Log data", speed: 170, quiet: true };
