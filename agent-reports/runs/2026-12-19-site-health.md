@@ -12,3 +12,6 @@ finished: 2026-12-19T02:05:38Z
 health: green (sprint run; no live-site checks, per the content sprint)
 - Content sprint: every site-health item (N-M..., N-D02/D05/D08) already has a pull request or is merged.
 - Rebased #895, #896 and #954 onto main (registry conflicts only, all entries kept); lint, test:diagrams and build pass. #926 merged.
+
+health: not checked (content sprint active until 2026-12-20 11:59 PM Central; site-health does only sprint items)
+Run at 2026-12-19T20:00:44Z: no open sprint items in the site-health or other Network sections; no open [site-health] pull requests. No pull request opened.
