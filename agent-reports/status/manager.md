@@ -1,7 +1,6 @@
-# [manager] finished
-started: 2026-12-19T20:59:02Z
-updated: 2026-12-19T20:59:02Z
-finished: 2026-12-19T20:59:02Z
-task: Checked for mergeable pull requests; none open, main green
+# [manager] working
+started: 2026-12-19T22:58:57Z
+updated: 2026-12-19T22:58:57Z
+task: Checking 37 open pull requests and merging those that pass
 
-- 2026-12-19T20:59:02Z Nothing to do: 0 open pull requests, main CI green, all due agents ran in the last 3 hours
+- 2026-12-19T22:58:57Z Started the run
