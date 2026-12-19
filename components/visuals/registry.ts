@@ -73,6 +73,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "bgp-inbound-outbound": load(() => import("./bgp-inbound-outbound").then((mod) => mod.BgpInboundOutbound)),
   "hub-firewall-routing": load(() => import("./hub-firewall-routing").then((mod) => mod.HubFirewallRouting)),
   "region-failover-front-door": load(() => import("./region-failover-front-door").then((mod) => mod.RegionFailoverFrontDoor)),
+  "autoscale-scale-out-in": load(() => import("./autoscale-scale-out-in").then((mod) => mod.AutoscaleScaleOutIn)),
   "wifi-roaming-80211r": load(() => import("./wifi-roaming-80211r").then((mod) => mod.WifiRoaming80211r)),
   "ipsec-ike-esp": load(() => import("./ipsec-ike-esp").then((mod) => mod.IpsecIkeEsp)),
   "private-resolver-inbound": load(() => import("./private-resolver-inbound").then((mod) => mod.PrivateResolverInbound)),

@@ -64,6 +64,8 @@ A rule says "when this number crosses this line, add or remove this many instanc
 - Host-level metrics such as CPU percentage need nothing extra. Guest metrics such as memory need a monitoring agent or diagnostics extension to be collected.
 - AWS Auto Scaling groups have a minimum, a **desired** capacity and a maximum. Instead of writing rules you often use **target tracking**: you choose a metric and a target value, such as average CPU of 50%, and AWS adds or removes instances to hold it. **Step scaling** uses threshold bands like Azure rules.
 
+{{visual:autoscale-scale-out-in}}
+
 ### In practice
 - Create an autoscale setting for a scale set with a minimum of two, a maximum of ten and a default of two:
 
