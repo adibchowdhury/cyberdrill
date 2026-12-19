@@ -40,6 +40,8 @@ Get-ADUser -Filter * | Group-Object { $_.UserPrincipalName.Split('@')[1] } |
 
 **Microsoft Entra Connect Sync** is software you install on a Windows Server in your own network. On a schedule, it reads the on-premises directory and writes users, groups and devices to Entra ID.
 
+{{visual:entra-connect-sync-cycle}}
+
 ### Key ideas
 - Install it on a **domain-joined member server** (for example `HQ-SYNC01`), not on a domain controller where possible. Check Microsoft's current requirements for the supported Windows Server version, a SQL Server database (a bundled LocalDB is used for smaller deployments) and the .NET version.
 - Setup needs two accounts: an **on-premises account** that can read the directory (the installer can create it) and a **cloud account** with the Hybrid Identity Administrator role (or Global Administrator for older versions) to write to Entra ID.
