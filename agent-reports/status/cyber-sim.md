@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-18T23:43:16Z
-updated: 2026-12-18T23:43:16Z
-finished: 2026-12-18T23:43:16Z
+started: 2026-12-19T00:44:04Z
+updated: 2026-12-19T00:44:04Z
+finished: 2026-12-19T00:44:04Z
 task: Content sprint, checked for open items
 
-- 2026-12-18T23:43:16Z Nothing to do: every cyber-sim sprint item is on main or has a pull request; the other Cybersecurity items checked are done or open (C-D19 #893 and C-D21 #894).
+- 2026-12-19T00:44:04Z Nothing to do: every Cybersecurity sprint item is on main or has a pull request (C-M62, C-M64 and C-M76 are on main).
