@@ -1,8 +1,8 @@
 # [lesson-writer] finished
-started: 2026-12-19T18:07:23Z
-updated: 2026-12-19T18:07:23Z
-finished: 2026-12-19T18:07:23Z
+started: 2026-12-19T20:04:50Z
+updated: 2026-12-19T20:04:50Z
+finished: 2026-12-19T20:04:50Z
 task: No sprint items left
 
-- 2026-12-19T18:07:23Z Started the run
-- 2026-12-19T18:07:23Z Nothing to do: every sprint lesson and diagram is on main or has an open or merged pull request
+- 2026-12-19T20:04:50Z Started the run
+- 2026-12-19T20:04:50Z Nothing to do: every Windows sprint lesson and diagram is merged, and every curriculum module in every path has all its lessons on main
