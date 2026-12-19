@@ -74,6 +74,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "longest-prefix-match": load(() => import("./longest-prefix-match").then((mod) => mod.LongestPrefixMatch)),
   "bgp-inbound-outbound": load(() => import("./bgp-inbound-outbound").then((mod) => mod.BgpInboundOutbound)),
   "hub-firewall-routing": load(() => import("./hub-firewall-routing").then((mod) => mod.HubFirewallRouting)),
+  "cloud-entra-connect-sync": load(() => import("./cloud-entra-connect-sync").then((mod) => mod.CloudEntraConnectSync)),
   "region-failover-front-door": load(() => import("./region-failover-front-door").then((mod) => mod.RegionFailoverFrontDoor)),
   "autoscale-scale-out-in": load(() => import("./autoscale-scale-out-in").then((mod) => mod.AutoscaleScaleOutIn)),
   "blob-tiering-lifecycle": load(() => import("./blob-tiering-lifecycle").then((mod) => mod.BlobTieringLifecycle)),
