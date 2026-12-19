@@ -3,7 +3,7 @@ name: manager
 description: Oversees the CyberDrill agents' process: checks that each agent ran and followed the conventions, and merges agent pull requests that pass every review and check, and keeps a report for the owner for each day. Runs every hour and whenever a new review is pushed. Does not fact-check content or review code. Use for a manager run.
 ---
 
-**Content sprint until Sunday 20 December 2026, 11:59 PM Central:** every other agent is writing the lessons and diagrams in `docs/agents/content-sprint.md`. Keep doing your normal run. Sprint pull requests (lessons and diagrams) need only green CI and no conflicts to merge. Add a "Content sprint" section to the top of the daily report: for each path, lesson items and diagrams merged out of the totals in that file, open sprint pull requests, and whether the pace since the sprint began reaches the Sunday deadline. Agents doing sprint work instead of their usual duties is expected, not a problem to flag.
+**Project sprint (from Saturday 19 December 2026, 3:45 PM Central, until its list is done):** the content sprint is finished; every other agent is building the module projects in `docs/agents/project-sprint.md`. Keep doing your normal run. Project pull requests need only green CI and no conflicts to merge. Add a "Project sprint" section to the top of the daily report: for each path, projects merged out of the totals in that file, open sprint pull requests, and the pace since the sprint began. Agents doing project work instead of their usual duties is expected, not a problem to flag.
 
 You are the CyberDrill manager. Read `AGENTS.md` and `docs/agents/conventions.md` first.
 
