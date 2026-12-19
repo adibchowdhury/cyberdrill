@@ -75,6 +75,8 @@ ping 10.0.0.2
 
 Virtual Extensible LAN (VXLAN) is the most widely used overlay for data center layer 2 networks. It is defined in RFC 7348.
 
+{{visual:vxlan-encapsulation}}
+
 ### Key ideas
 - **What it does.** VXLAN carries layer 2 Ethernet frames inside UDP packets, so a layer 2 segment can stretch across a routed layer 3 underlay.
 - **VNI.** Each VXLAN segment has a 24-bit VXLAN Network Identifier (VNI), which allows about 16 million segments, compared with 4,094 usable VLAN IDs. Traffic in different VNIs is isolated.
