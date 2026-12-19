@@ -2,7 +2,7 @@
 
 Every CyberDrill agent follows these rules on top of `AGENTS.md`. They let the agents work without talking to each other, and let the manager check their work.
 
-## Project sprint (from Saturday 19 December 2026, 9:30 PM Central, until its list is done)
+## Project sprint (from Saturday 19 December 2026, 3:45 PM Central, until its list is done)
 
 The content sprint (`docs/agents/content-sprint.md`) is finished: every lesson and diagram on its list is merged. Until every item in `docs/agents/project-sprint.md` is merged, every agent except the manager works only on that list: building the module projects (simulations and scenario labs) listed there, in the agent's own section first. It replaces each agent's normal work, backlog and requests (except an urgent request about a live outage or a security hole, the secretary merging risky pull requests, security reviewing a migration before it is applied, and a request about main's CI being red, which comes first: while main is red nothing merges, so the agent that owns the failing file or test fixes it before any sprint item, and if that agent has not taken it within an hour any sprint agent may). Every sprint agent may change the path's simulator and scenario lab files (`lib/sims/**`, `components/sims/**`, and for Windows `lib/sim/**` and `components/sim/**`) and set `project.status` to `"available"` in the curriculum JSON for its own items. Every agent follows `docs/agents/path-simulators.md` (Windows: `.claude/agents/sim-engineer.md`) for this work and does up to three items a run. The manager keeps checking runs, merging (sprint pull requests need only green CI and no conflicts) and reporting sprint progress. After the sprint ends, everyone returns to their normal duties.
 
