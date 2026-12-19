@@ -36,7 +36,7 @@ const flows: MapFlow[] = [
 ];
 
 const tags: MapTag[] = [
-  { node: "laptop", text: "Same account, 3 SPNs", color: COLORS.red, place: "below", from: 8.5, to: 15, shift: { x: 0, y: 0 }, narrowShift: { x: 0, y: 0 } },
+  { node: "laptop", text: "Same account, 3 SPNs", color: COLORS.red, place: "below", from: 8.5, to: 15, shift: { x: 0, y: 0 }, narrowShift: { x: 45, y: 0 } },
 ];
 
 const tables: MapTable[] = [

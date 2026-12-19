@@ -38,7 +38,7 @@ const flows: MapFlow[] = [
 
 const tags: MapTag[] = [
   { node: "wall", text: "blocked", place: "above", color: COLORS.red, from: 3.5, to: 6.5, shift: { x: 0, y: -8 }, narrowShift: { x: 0, y: -8 } },
-  { node: "ws", text: "applies: local, Enforced, OU", place: "below", color: COLORS.green, from: 12.5, to: 16, narrowShift: { x: 0, y: 4 } },
+  { node: "ws", text: "applies: local, Enforced, OU", place: "below", color: COLORS.green, from: 12.5, to: 16, narrowShift: { x: 20, y: 4 } },
 ];
 
 export function GpoPrecedence() {
@@ -52,7 +52,7 @@ export function GpoPrecedence() {
       flows={flows}
       tags={tags}
       loop={16}
-      size={{ wide: [740, 420], narrow: [340, 540] }}
+      size={{ wide: [740, 420], narrow: [340, 570] }}
     />
   );
 }
