@@ -3623,4 +3623,188 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "threat-intelligence",
+    slug: "use-a-threat-report",
+    ticket: {
+      id: "REQ-4033",
+      title: "Use a Threat Report",
+      priority: "Normal",
+      from: "Aisha Rahman, Operations Director",
+      request:
+        "A vendor report describes a campaign aimed at our industry. Tell us whether it affects us, which of its indicators are worth the effort, and what to check in our logs.",
+      requirements: [
+        "Use the evidence on this page: the report extract, our environment and the log coverage note.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "report",
+        title: "Vendor report REP-2026-114 (extract, marked TLP:AMBER)",
+        kind: "note",
+        body:
+          "Campaign: invoice-themed intrusions against regional distributors.\nSummary for leaders: attackers in this campaign target distribution firms for ransom.\nHow it works: a phishing email carries a document that starts a script, which downloads a loader and later dumps credentials from LSASS. A scheduled task runs the loader from a user's temporary folder.\nIndicators:\n- Dropper SHA-256: 9f2c...e41a (one sample)\n- Command-and-control IP: 198.51.100.77 (hosted at a shared cloud provider)\n- Staging domain: update-check[.]example\n- Beacon uses the User-Agent string CorpSync/1.0 and the URL path /api/v2/ping\n- Credential dumping tool: a freely available tool, renamed on disk\nSource rating: B2. First seen: 2026-12-03.",
+      },
+      {
+        id: "env",
+        title: "Our environment",
+        kind: "table",
+        body:
+          "Item | Detail\nSector | Regional distribution, 120 staff\nEmail | Cloud email with attachments allowed\nEndpoints | Windows laptops with an EDR agent\nLogs | Proxy logs kept 30 days; firewall logs kept 90 days; EDR network events kept 90 days\nSecurity team | Two analysts and a SIEM",
+      },
+      {
+        id: "feed",
+        title: "Free feed trial (one week in detect-only mode)",
+        kind: "table",
+        body:
+          "Result | Matches\nConfirmed malicious | 3\nBenign (CDN, public DNS resolver and an update server) | 41\nUnknown | 9\nNote | Entries have no first-seen or expiry date. The provider does not say how the list is built.",
+      },
+    ],
+    parts: [
+      {
+        id: "levels",
+        kind: "table",
+        lesson: 1,
+        prompt: "Sort the parts of the report by the level of intelligence they are. Pick the level for each.",
+        columns: ["Part of the report", "Level"],
+        rows: [
+          { id: "lead", label: "\"Attackers in this campaign target distribution firms for ransom\"", cells: [{ id: "lead", column: "Level" }] },
+          { id: "campaign", label: "A phishing email, then a script, a loader and credential dumping, in that order", cells: [{ id: "campaign", column: "Level" }] },
+          { id: "behaviour", label: "A scheduled task that runs a loader from a user's temporary folder", cells: [{ id: "behaviour", column: "Level" }] },
+          { id: "raw", label: "The IP address, the domain and the file hash", cells: [{ id: "raw", column: "Level" }] },
+        ],
+        options: [
+          { id: "strategic", label: "Strategic" },
+          { id: "operational", label: "Operational" },
+          { id: "tactical", label: "Tactical" },
+          { id: "technical", label: "Technical" },
+        ],
+        answer: { lead: "strategic", campaign: "operational", behaviour: "tactical", raw: "technical" },
+        explanation:
+          "Lesson 1: strategic intelligence is for leaders, operational describes campaigns (who, when and how), tactical covers TTPs that help design detections, and technical is the raw data such as addresses, domains and hashes. The more technical it is, the faster it goes out of date.",
+      },
+      {
+        id: "relevance",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Does the report affect us? Which of these relevance checks does the evidence support? Choose all that apply.",
+        options: [
+          { id: "sector", label: "We are a regional distributor, the sector the campaign targets" },
+          { id: "email", label: "We allow email attachments and run Windows laptops, the entry route and the platform described" },
+          { id: "logs", label: "Our proxy, firewall and EDR network logs let us search for the network indicators" },
+          { id: "reliable", label: "The report is rated B2, a usually reliable source and probably true information, so it is worth acting on" },
+          { id: "nothing", label: "A clean search would prove we are safe" },
+          { id: "marketing", label: "The summary alone is enough evidence, so no checking is needed" },
+        ],
+        answer: ["sector", "email", "logs", "reliable"],
+        explanation:
+          "Lessons 1, 5 and 6: judge relevance by sector, software and region, and the source by its reliability and credibility (B2 is a usually reliable source and probably true information). Lesson 2 warns that no match is not proof of safety, and lesson 1 warns against treating a marketing summary as intelligence without evidence.",
+      },
+      {
+        id: "pyramid",
+        kind: "table",
+        lesson: 3,
+        prompt: "Place each indicator from the report on the Pyramid of Pain. Pick the level it belongs to.",
+        columns: ["Indicator", "Level"],
+        rows: [
+          { id: "hash", label: "The dropper's SHA-256 hash", cells: [{ id: "hash", column: "Level" }] },
+          { id: "ip", label: "198.51.100.77", cells: [{ id: "ip", column: "Level" }] },
+          { id: "domain", label: "update-check.example", cells: [{ id: "domain", column: "Level" }] },
+          { id: "artefact", label: "User-Agent CorpSync/1.0 with the path /api/v2/ping", cells: [{ id: "artefact", column: "Level" }] },
+          { id: "ttp", label: "A script starting from an Office document and credential dumping from LSASS", cells: [{ id: "ttp", column: "Level" }] },
+        ],
+        options: [
+          { id: "hashes", label: "Hash values (trivial)" },
+          { id: "ips", label: "IP addresses (easy)" },
+          { id: "domains", label: "Domain names (simple)" },
+          { id: "artefacts", label: "Network or host artefacts (annoying)" },
+          { id: "tools", label: "Tools (challenging)" },
+          { id: "ttps", label: "TTPs (tough)" },
+        ],
+        answer: { hash: "hashes", ip: "ips", domain: "domains", artefact: "artefacts", ttp: "ttps" },
+        explanation:
+          "Lesson 3: from the bottom up the pyramid runs hash values, IP addresses, domain names, network and host artefacts, tools and TTPs. Denying a hash costs the attacker almost nothing, while detecting the behaviour forces them to change their whole method, so spend the effort towards the top.",
+      },
+      {
+        id: "priority",
+        kind: "single",
+        lesson: 3,
+        prompt: "You have a day. How should you split the effort between the report's indicators?",
+        options: [
+          { id: "a", label: "Search for the IP, domain and hash now because they are quick, and spend most of the time on behaviour detections such as a script started by an Office document and a task running from a temporary folder" },
+          { id: "b", label: "Load only the hash into a blocklist, because hashes are the most precise" },
+          { id: "c", label: "Skip the IP, domain and hash because the top of the pyramid replaces the bottom" },
+          { id: "d", label: "Write one very broad rule that alerts on every PowerShell start" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a mature team uses all levels, cheap indicators for quick checks while they last and behaviour detections for lasting value. The lesson's common mistakes include spending all effort on hash lists, thinking the top replaces the bottom, and writing a rule so broad it fires on normal administration.",
+      },
+      {
+        id: "handling",
+        kind: "multi",
+        lesson: 2,
+        prompt: "How should the analysts handle the indicators? Choose all that apply.",
+        options: [
+          { id: "defang", label: "Write them defanged, for example update-check[.]example, when sharing or noting them" },
+          { id: "context", label: "Record the source, first-seen date, confidence and an expiry date with each one" },
+          { id: "shared", label: "Check that 198.51.100.77 is not shared hosting for legitimate sites before blocking it" },
+          { id: "isolated", label: "Look up a suspicious URL with a reputation service, never by opening it on a normal work computer" },
+          { id: "open", label: "Open the staging domain in a browser on a laptop to see what it hosts" },
+          { id: "forever", label: "Keep every indicator on the blocklist for ever in case it comes back" },
+        ],
+        answer: ["defang", "context", "shared", "isolated"],
+        explanation:
+          "Lesson 2: defang indicators, give each one a date and an expiry, check it against what is normal before blocking (shared cloud hosting can serve innocent sites), and never open a suspicious URL on a normal work computer. Indicators kept forever fill the list with noise.",
+      },
+      {
+        id: "feed",
+        kind: "single",
+        lesson: 6,
+        prompt: "The free feed matched 3 confirmed malicious, 41 benign and 9 unknown events. What should happen to it?",
+        options: [
+          { id: "a", label: "Keep it in detect-only mode, do not let it block anything, ask the provider for its method and dates, and drop it if it stays noisy at the quarterly review" },
+          { id: "b", label: "Switch it to blocking, because it found three real hits" },
+          { id: "c", label: "Keep it, because a long list means high quality" },
+          { id: "d", label: "Forward the whole feed to partner companies to show we use it" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: most matches here were benign (a CDN, a public DNS resolver and an update server), the entries have no first-seen or expiry date, and the provider does not say how it is built. Test in detect-only mode, treat bulk lists as leads, and drop a feed that has not earned its place. Check the licence and any TLP label before sharing any feed.",
+      },
+      {
+        id: "sharing",
+        kind: "single",
+        lesson: 4,
+        prompt: "Aisha wants to forward the report to the trade association's public newsletter. It is marked TLP:AMBER. What is right?",
+        options: [
+          { id: "a", label: "Do not forward it publicly. TLP:AMBER limits it to your organisation and clients who need it, so ask the vendor first, and remove internal hostnames and usernames from anything that leaves" },
+          { id: "b", label: "Forward it, because the indicators are only addresses" },
+          { id: "c", label: "Forward it, but change the label to TLP:CLEAR" },
+          { id: "d", label: "Forward it, because STIX is an open standard" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: the Traffic Light Protocol labels how far information may go. TLP:AMBER is your organisation and the clients who need it, and TLP:CLEAR is the only label with no limit. Check the label before you forward a report, and keep internal names out of anything shared.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the work of turning the report into checks in order.",
+        items: [
+          { id: "write", label: "Write up what you found, what you searched, how far back the logs go and your confidence, and recommend defences" },
+          { id: "search", label: "Search the proxy, firewall and EDR logs back as far as they go for the IP, domain, User-Agent and path" },
+          { id: "relevance", label: "Decide whether the report applies to us, from our sector, software and entry routes" },
+          { id: "lead", label: "Treat any match as a lead: check whether the connection completed and what else the host did" },
+          { id: "detect", label: "Turn the behaviours into detections, set an expiry on the indicator-based ones and note the ATT&CK technique each covers" },
+        ],
+        answer: ["relevance", "search", "lead", "detect", "write"],
+        explanation:
+          "Lesson 5: start with relevance, run indicator searches retrospectively, treat a match as a lead rather than a verdict, turn tactical content into behaviour detections, and write up the result with its limits. Our proxy logs cover only 30 days, so say that when you report no matches.",
+      },
+    ],
+  },
 ];
