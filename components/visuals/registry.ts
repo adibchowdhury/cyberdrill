@@ -32,6 +32,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "replication-sites": load(() => import("./replication-sites").then((mod) => mod.ReplicationSites)),
   "kerberos-clock-skew": load(() => import("./kerberos-clock-skew").then((mod) => mod.KerberosClockSkew)),
   "dfs-referral": load(() => import("./dfs-referral").then((mod) => mod.DfsReferral)),
+  "kerberoast-gmsa": load(() => import("./kerberoast-gmsa").then((mod) => mod.KerberoastGmsa)),
   "kerberos-tickets": load(() => import("./kerberos-tickets").then((mod) => mod.KerberosTickets)),
   "arp-exchange": load(() => import("./arp-exchange").then((mod) => mod.ArpExchange)),
   "dns-resolution": load(() => import("./dns-resolution").then((mod) => mod.DnsResolution)),
