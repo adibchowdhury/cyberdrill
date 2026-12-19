@@ -22,7 +22,7 @@ const links: MapLink[] = [
 
 const zones: MapZone[] = [
   { label: "Offsite", tone: "wan", wide: { x: 14, y: 14, w: 150, h: 346 }, narrow: { x: 8, y: 8, w: 92, h: 424 } },
-  { label: "Isolated recovery network", tone: "lan2", wide: { x: 220, y: 14, w: 250, h: 346 }, narrow: { x: 108, y: 8, w: 118, h: 424 } },
+  { label: "Recovery", tone: "lan2", wide: { x: 220, y: 14, w: 250, h: 346 }, narrow: { x: 108, y: 8, w: 118, h: 424 } },
   { label: "Office", tone: "lan", wide: { x: 520, y: 14, w: 166, h: 346 }, narrow: { x: 234, y: 8, w: 98, h: 424 } },
 ];
 
