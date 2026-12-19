@@ -101,6 +101,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "leaked-key-audit-trail": load(() => import("./leaked-key-audit-trail").then((mod) => mod.LeakedKeyAuditTrail)),
   "restore-priority-order": load(() => import("./restore-priority-order").then((mod) => mod.RestorePriorityOrder)),
   "committed-key-scanned": load(() => import("./committed-key-scanned").then((mod) => mod.CommittedKeyScanned)),
+  "vulnerability-lifecycle-sweep": load(() => import("./vulnerability-lifecycle-sweep").then((mod) => mod.VulnerabilityLifecycleSweep)),
   "callback-verification": load(() => import("./callback-verification").then((mod) => mod.CallbackVerification)),
   "mfa-second-factor": load(() => import("./mfa-second-factor").then((mod) => mod.MfaSecondFactor)),
   "shared-responsibility-map": load(() => import("./shared-responsibility-map").then((mod) => mod.SharedResponsibilityMap)),
