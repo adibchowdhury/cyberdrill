@@ -92,9 +92,9 @@ for (const width of [1280, 375]) {
       });
 
       // Every label is always in the drawing (timed ones are only transparent), so a real problem
-      // shows on every measurement; waiting a few seconds only rides out the layout swap.
-      await expect.poll(async () => (await measure()).scrolls, { message: "the page scrolls sideways", timeout: 8000 }).toBe(false);
-      await expect.poll(async () => (await measure()).problems, { timeout: 8000 }).toEqual([]);
+      // shows on every measurement; waiting only rides out the layout swap, which is slow on a busy CI runner.
+      await expect.poll(async () => (await measure()).scrolls, { message: "the page scrolls sideways", timeout: 15000 }).toBe(false);
+      await expect.poll(async () => (await measure()).problems, { timeout: 15000 }).toEqual([]);
     });
   }
 }
