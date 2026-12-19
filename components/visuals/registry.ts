@@ -192,4 +192,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "linux-name-lookup": load(() => import("./linux-name-lookup").then((mod) => mod.LinuxNameLookup)),
   "container-namespaces-cgroups": load(() => import("./container-namespaces-cgroups").then((mod) => mod.ContainerNamespacesCgroups)),
   "log-ship-alert": load(() => import("./log-ship-alert").then((mod) => mod.LogShipAlert)),
+  "management-group-inheritance": load(() => import("./management-group-inheritance").then((mod) => mod.ManagementGroupInheritance)),
 };
