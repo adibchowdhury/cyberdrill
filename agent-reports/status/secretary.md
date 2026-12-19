@@ -1,7 +1,6 @@
-# [secretary] finished
-started: 2026-12-19T21:04:14Z
-updated: 2026-12-19T21:04:14Z
-finished: 2026-12-19T21:04:14Z
-task: Content sprint: checking for unclaimed items
+# [secretary] working
+started: 2026-12-19T22:04:26Z
+updated: 2026-12-19T22:04:26Z
+task: Project sprint W-P38 (scenario lab)
 
-- 2026-12-19T21:04:14Z Nothing to do: every sprint item is on main or has a pull request
+- 2026-12-19T22:04:26Z Started: building W-P38, then W-P41, W-P44
