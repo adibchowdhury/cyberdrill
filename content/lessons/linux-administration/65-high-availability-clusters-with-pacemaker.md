@@ -6,6 +6,8 @@ A high availability cluster keeps a service running when a server fails. Two or 
 
 A cluster must answer one question safely: is that node really dead, or can I just not reach it? Getting this wrong corrupts data.
 
+{{visual:cluster-fencing}}
+
 ### Key ideas
 - **Quorum** means a majority of votes. A three-node cluster keeps quorum with two nodes. A cluster without quorum stops its resources, so a minority group cannot act on its own.
 - **Split brain** is when nodes lose contact with each other but both keep running. If two nodes mount the same filesystem or claim the same IP, data is damaged.

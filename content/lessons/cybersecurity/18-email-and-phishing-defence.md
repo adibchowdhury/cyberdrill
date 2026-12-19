@@ -100,6 +100,8 @@ Practical steps:
 
 Email was designed with no proof of identity, so anyone could put any address in `From`. Three DNS-based standards close that gap. They protect your domain from being spoofed and help you decide whether to trust incoming mail.
 
+{{visual:email-auth-checks}}
+
 ### Key ideas
 - **SPF (Sender Policy Framework)** lists which servers may send mail for a domain, in a DNS TXT record. The receiver checks whether the sending IP address is on the list for the **envelope sender** domain. It is defined in RFC 7208.
 - An SPF record ends with a rule for everything else: `-all` (hard fail: reject), `~all` (soft fail: treat as suspicious) or `?all` (neutral). SPF allows only **10 DNS lookups** while it is evaluated; going over gives an error.
