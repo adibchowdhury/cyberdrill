@@ -2159,7 +2159,7 @@
             "slug": "upgrade-the-domain-to-windows-server-2025",
             "title": "Upgrade the Domain to Windows Server 2025",
             "scenario": "Introduce 2025 domain controllers, move the FSMO roles, demote the 2016 domain controllers and raise the functional levels.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

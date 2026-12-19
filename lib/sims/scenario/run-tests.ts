@@ -133,7 +133,7 @@ for (const project of allScenarioProjects) {
 }
 
 test("a part can only be solved by checking, and incomplete answers are not checked", () => {
-  const project = allScenarioProjects[0];
+  const project = allScenarioProjects.find((item) => item.parts.some((part) => part.kind === "order"))!;
   const order = project.parts.find((part) => part.kind === "order")!;
   assert.equal(order.kind, "order");
   const partial = setAnswer(createScenarioState(), order.id, [order.answer[0], "", "", ""]);
@@ -223,6 +223,20 @@ test("Wi-Fi lab: the mistakes the lessons warn about are rejected", () => {
   // A new SSID on the staff VLAN is not a guest network, and the evil twin is not a rogue AP.
   assert.equal(isCorrect(part("guestdesign"), "a"), false);
   assert.equal(isCorrect(part("scanclass"), { a7: "rogue", c3: "twin", e0: "neighbour", n11: "approved" }), false);
+});
+
+test("Server 2025 upgrade lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "windows-server-2025-and-modern-features", "upgrade-the-domain-to-windows-server-2025")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Upgrading on top of unresolved replication errors, and raising the functional level early, are wrong.
+  assert.equal(isCorrect(part("first"), "b"), false);
+  assert.equal(isCorrect(part("level"), "b"), false);
+  // "Hotpatching means no reboots" and a self-signed certificate with TCP 443 are wrong.
+  assert.equal(isCorrect(part("hotpatch"), ["a", "b", "c", "d", "e"]), false);
+  assert.equal(isCorrect(part("quic"), ["a", "b", "c", "d", "e", "f"]), false);
+  // Treating 2025 as a drop-in replacement is wrong.
+  assert.equal(isCorrect(part("printer"), "b"), false);
 });
 
 console.log(`scenario: ${passed} tests passed`);
