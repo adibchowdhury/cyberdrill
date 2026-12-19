@@ -170,4 +170,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "cluster-quorum-witness": load(() => import("./cluster-quorum-witness").then((mod) => mod.ClusterQuorumWitness)),
   "ids-tap-vs-inline": load(() => import("./ids-tap-vs-inline").then((mod) => mod.IdsTapVsInline)),
   "inter-vlan-routing": load(() => import("./inter-vlan-routing").then((mod) => mod.InterVlanRouting)),
+  "vxlan-encapsulation": load(() => import("./vxlan-encapsulation").then((mod) => mod.VxlanEncapsulation)),
 };
