@@ -80,6 +80,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "wifi-roaming-80211r": load(() => import("./wifi-roaming-80211r").then((mod) => mod.WifiRoaming80211r)),
   "ipsec-ike-esp": load(() => import("./ipsec-ike-esp").then((mod) => mod.IpsecIkeEsp)),
   "private-resolver-inbound": load(() => import("./private-resolver-inbound").then((mod) => mod.PrivateResolverInbound)),
+  "waf-blocks-injection": load(() => import("./waf-blocks-injection").then((mod) => mod.WafBlocksInjection)),
   "traceroute-ttl": load(() => import("./traceroute-ttl").then((mod) => mod.TracerouteTtl)),
   "ipv6-shortener": load(() => import("./ipv6-shortener").then((mod) => mod.Ipv6Shortener)),
   "ipv6-address-types": load(() => import("./ipv6-address-types").then((mod) => mod.Ipv6AddressTypes)),
