@@ -4456,9 +4456,9 @@ export const scenarioProjects: ScenarioProject[] = [
         columns: ["From and to", "Result"],
         rows: [
           { id: "fin_shared", label: "Finance to shared services", cells: [{ id: "fin_shared", column: "Result" }] },
+          { id: "sales_fin", label: "Sales to Finance", cells: [{ id: "sales_fin", column: "Result" }] },
           { id: "sales_shared", label: "Sales to shared services", cells: [{ id: "sales_shared", column: "Result" }] },
           { id: "shared_fin", label: "Shared services to Finance", cells: [{ id: "shared_fin", column: "Result" }] },
-          { id: "sales_fin", label: "Sales to Finance", cells: [{ id: "sales_fin", column: "Result" }] },
         ],
         options: [
           { id: "yes", label: "Reachable, if the security rules allow it" },
