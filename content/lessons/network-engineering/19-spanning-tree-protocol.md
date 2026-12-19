@@ -6,6 +6,8 @@ Redundant links keep a switched network alive when a cable or switch fails. They
 
 Two switches joined by two cables form a loop. Nothing in an Ethernet frame stops it from circling that loop forever.
 
+{{visual:switch-loop-storm}}
+
 ### Key ideas
 - An Ethernet frame has **no time to live (TTL)**. An IP packet's TTL (Module 8) is reduced at every router and the packet is dropped at zero. A frame has no such counter, so a looping frame can circle until the loop is broken.
 - Switches flood broadcasts, multicasts and frames for unknown destinations out of every port except the one they arrived on (Module 3). In a loop, each switch keeps flooding the copies it receives from the other, so one broadcast becomes thousands. This is a **broadcast storm**.
