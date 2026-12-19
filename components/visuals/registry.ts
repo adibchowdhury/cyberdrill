@@ -64,6 +64,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "private-dns-privatelink": load(() => import("./private-dns-privatelink").then((mod) => mod.PrivateDnsPrivatelink)),
   "backup-restore-gap": load(() => import("./backup-restore-gap").then((mod) => mod.BackupRestoreGap)),
   "aks-node-drain": load(() => import("./aks-node-drain").then((mod) => mod.AksNodeDrain)),
+  "log-analytics-pipeline": load(() => import("./log-analytics-pipeline").then((mod) => mod.LogAnalyticsPipeline)),
   "bundle-hashing": load(() => import("./bundle-hashing").then((mod) => mod.BundleHashing)),
   "longest-prefix-match": load(() => import("./longest-prefix-match").then((mod) => mod.LongestPrefixMatch)),
   "bgp-inbound-outbound": load(() => import("./bgp-inbound-outbound").then((mod) => mod.BgpInboundOutbound)),
