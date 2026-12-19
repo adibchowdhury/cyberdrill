@@ -110,7 +110,11 @@ export type DiskSession = {
 export type SystemdState = {
   /** Unit file text as systemd last loaded it, to warn when the file changed on disk. */
   loaded: Record<string, string>;
-  active: Record<string, "active" | "inactive" | "failed">;
+  active: Record<string, "active" | "inactive" | "failed" | "activating">;
+  /** Automatic restarts since the unit was last started by hand (systemctl show -p NRestarts). */
+  restarts?: Record<string, number>;
+  /** A drop-in opened with `systemctl edit`, written when the editor closes. */
+  edit?: { unit: string; tmp: string; target: string; existing: string };
   pids: Record<string, number>;
   failure: Record<string, { status: string; exec: string; pid: number }>;
   journal: Record<string, string[]>;
