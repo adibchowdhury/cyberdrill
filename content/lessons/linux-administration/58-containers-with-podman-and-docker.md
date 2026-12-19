@@ -6,6 +6,8 @@ A container runs an application in an isolated environment that carries its own 
 
 A container is not a small virtual machine. It is a normal Linux process with restricted views of the system.
 
+{{visual:container-namespaces-cgroups}}
+
 ### Key ideas
 - A **virtual machine** runs its own kernel on emulated hardware, managed by a hypervisor. A **container** shares the host kernel, so it starts faster and uses less memory, but it is isolated less strongly.
 - The kernel provides the isolation. **Namespaces** give a process its own view of process IDs, network, mounts, hostname and users. **Control groups (cgroups)** limit how much CPU, memory and I/O it can use.
