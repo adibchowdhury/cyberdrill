@@ -5461,4 +5461,220 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "alert-triage-and-the-soc-workflow",
+    slug: "triage-a-queue-of-alerts",
+    ticket: {
+      id: "INC-4035",
+      title: "Triage a Queue of Alerts",
+      priority: "High",
+      from: "Tom Reyes, SOC Manager, Northwind Dental Group (queue auto-generated at shift start)",
+      request:
+        "Twelve alerts are waiting at shift start. Six were closed by the automatic duplicate rule overnight. Triage the six that are left: close what is benign, escalate what is not, and make sure each ticket says why.",
+      requirements: [
+        "Use the evidence on this page: the queue, the enrichment for alert ALR-7701, the alert from LT-0231 and the shift notes.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "queue",
+        title: "Alert queue at shift start (times in UTC)",
+        kind: "table",
+        body:
+          "ID       Rule                                  Asset / user            Facts\nALR-7701 Failed logons followed by success     FS-02 (finance file server), jlee   41 x event 4625 from 203.0.113.58 between 02:11 and 02:14, then event 4624 (logon type 3) at 02:14\nALR-7702 Port scan detected                    Source 10.20.5.15 (VS-03)  Sweeps 10.20.0.0/16 from 01:00 to 02:40\nALR-7703 Spike in failed logons on FS-02       FS-02                   41 x event 4625 from 203.0.113.58, 02:11 to 02:14 (same events as ALR-7701)\nALR-7704 Office application started PowerShell LT-0231, a.khan         WINWORD.EXE started powershell.exe with an encoded command at 03:02; the command downloads from 203.0.113.99\nALR-7705 Sign-in from a new country            s.patel                 Sign-in at 06:40 from a country never seen for this user, MFA satisfied, device registered\nALR-7706 Possible DNS tunnelling               WS-0145                 About 300 queries to long hash-like subdomains of lookup.avvendor.example, 04:00 to 04:30",
+      },
+      {
+        id: "enrich",
+        title: "Enrichment for ALR-7701",
+        kind: "note",
+        body:
+          "Host FS-02     File server, owner Finance IT, criticality high, EDR installed\nUser jlee      Accounts payable, normal hours 08:00-17:00, no admin rights, no leave or travel booked\nAddress        203.0.113.58: not in company ranges, no match in the threat intelligence feed (a new address has no history)\nHistory        No earlier alerts for jlee in 90 days\nChange record  None found for FS-02 tonight\nLog time zone  The firewall exports in US Central time (UTC-6 in December). It shows the first failure at 20:11 on 18 December.",
+      },
+      {
+        id: "notes",
+        title: "Shift notes and records",
+        kind: "note",
+        body:
+          "Change record CHG-1182: authorised vulnerability scan from VS-03 (10.20.5.15), 01:00 to 03:00 UTC, all internal ranges. Approved by the IT change board.\nHR travel record: s.patel is on approved business travel to the country in ALR-7705 from 17 to 21 December.\nTuning ticket TUN-88: lookup.avvendor.example is the endpoint protection vendor's cloud lookup service. Its long subdomains are normal. The rule has produced this alert on most workstations every night this month. The detection engineer is Priya Shah.\nRunbook (suspicious activity): Tier 1 triages and writes the ticket. Isolating a host or resetting a password is requested from Tier 2 or the on-call responder and recorded in the ticket. Escalate by phone as well as by ticket when a critical asset or likely compromise is involved.\nOn call tonight: Tier 2 responder Mei Ling Zhou.",
+      },
+      {
+        id: "alert7704",
+        title: "ALR-7704 details",
+        kind: "log",
+        body:
+          "03:02:11 UTC  LT-0231  user a.khan\nParent process:  WINWORD.EXE  (opened Invoice-3318.docm from an email attachment at 03:01)\nChild process:   powershell.exe -NoProfile -EncodedCommand JABjAD0A...\nDecoded:         downloads a file from http://203.0.113.99/u.ps1\nNetwork:         connection from LT-0231 to 203.0.113.99:80 at 03:02:13, allowed\nEDR:             sensor healthy; no isolation applied; no other alerts on this host\nUser:            a.khan, sales; laptop is a normal user device; business hours 08:00-17:00",
+      },
+    ],
+    parts: [
+      {
+        id: "dispositions",
+        kind: "table",
+        lesson: 2,
+        prompt: "Decide each alert in the queue. Use the evidence and the questions from lesson 2.",
+        columns: ["Alert", "Decision"],
+        rows: [
+          { id: "a7701", label: "ALR-7701: failed logons then success on FS-02", cells: [{ id: "a7701", column: "Decision" }] },
+          { id: "a7702", label: "ALR-7702: port scan from VS-03", cells: [{ id: "a7702", column: "Decision" }] },
+          { id: "a7703", label: "ALR-7703: spike in failed logons on FS-02", cells: [{ id: "a7703", column: "Decision" }] },
+          { id: "a7704", label: "ALR-7704: Word started PowerShell on LT-0231", cells: [{ id: "a7704", column: "Decision" }] },
+          { id: "a7705", label: "ALR-7705: s.patel signs in from a new country", cells: [{ id: "a7705", column: "Decision" }] },
+          { id: "a7706", label: "ALR-7706: DNS tunnelling on WS-0145", cells: [{ id: "a7706", column: "Decision" }] },
+        ],
+        options: [
+          { id: "escalate", label: "Escalate to Tier 2" },
+          { id: "btp", label: "Close as benign true positive" },
+          { id: "fp", label: "Close as false positive" },
+          { id: "dup", label: "Close as duplicate and link it to the main ticket" },
+          { id: "wait", label: "Leave it open and see whether it fires again" },
+          { id: "reset", label: "Reset the user's password and close it" },
+        ],
+        answer: { a7701: "escalate", a7702: "btp", a7703: "dup", a7704: "escalate", a7705: "btp", a7706: "fp" },
+        explanation:
+          "Lesson 2: the rule worked in ALR-7702 and ALR-7705, but the activity is real and authorised (change record CHG-1182, the HR travel record), so they are benign true positives. ALR-7703 repeats the same events as ALR-7701, so it is a duplicate. The long vendor subdomains in ALR-7706 are normal (tuning ticket TUN-88), so it is a false positive. ALR-7701 and ALR-7704 meet the escalation criteria of lesson 4.",
+      },
+      {
+        id: "worksteps",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps for working ALR-7701 in order.",
+        items: [
+          { id: "request", label: "Escalate with the ticket and a phone call to the on-call responder" },
+          { id: "read", label: "Read the raw evidence: the log entries, user, source, destination and time" },
+          { id: "decide", label: "Decide, using the facts and the asset's importance" },
+          { id: "enrich", label: "Enrich: asset, user, address, history and change records" },
+          { id: "write", label: "Write the escalation note, including what you have and have not done" },
+        ],
+        answer: ["read", "enrich", "decide", "write", "request"],
+        explanation:
+          "Lessons 2 to 4: begin with the raw evidence, not the title; enrich only as far as the runbook needs; decide; then write the note so it stands alone and hand it on. A phone call alone, or a ticket alone, can sit unread, so do both for a critical asset.",
+      },
+      {
+        id: "enrichment",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which enrichment steps are right for ALR-7701? Choose all that apply.",
+        options: [
+          { id: "asset", label: "Check FS-02 in the CMDB: owner, role and criticality" },
+          { id: "user", label: "Check jlee's normal hours, role and any leave or travel" },
+          { id: "addr", label: "Check 203.0.113.58 against company ranges, threat intelligence and a WHOIS or ASN lookup" },
+          { id: "history", label: "Look for earlier alerts and tickets for jlee and FS-02, and for a change record" },
+          { id: "paste", label: "Paste the internal hostname and username into a public website to see what it says" },
+          { id: "clean", label: "Treat the clean reputation of 203.0.113.58 as proof the logon was safe" },
+        ],
+        answer: ["asset", "user", "addr", "history"],
+        explanation:
+          "Lesson 3: asset, identity, network, history and change records are the context that turns an alert into a decision. A public lookup service may keep what you submit, so do not paste internal names into one, and a clean reputation proves nothing because new infrastructure has no history.",
+      },
+      {
+        id: "timezone",
+        kind: "single",
+        lesson: 3,
+        prompt: "The firewall export shows the first failure at 20:11 on 18 December in US Central time (UTC-6). How do you write it in the ticket?",
+        options: [
+          { id: "a", label: "20:11, with no time zone, because the SOC knows the firewall is in Central" },
+          { id: "b", label: "02:11 UTC on 19 December, noting that the source log is in US Central time" },
+          { id: "c", label: "14:11 UTC on 18 December, because UTC is behind local time" },
+          { id: "d", label: "Whichever time the person reading the ticket will find easiest" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: SOCs usually work in UTC, and mixing local time with UTC is a common cause of wrong conclusions. Central time is six hours behind UTC in December, so 20:11 on the 18th is 02:11 UTC on the 19th, which also matches the Windows events on FS-02.",
+      },
+      {
+        id: "escalatewhen",
+        kind: "single",
+        lesson: 4,
+        prompt: "A colleague says to wait until you can prove jlee's password was guessed before escalating ALR-7701. What is the right answer?",
+        options: [
+          { id: "a", label: "Wait: escalating without proof wastes Tier 2's time" },
+          { id: "b", label: "Escalate now because the alert meets the criteria: a critical asset, a likely compromise and an unexplained external logon" },
+          { id: "c", label: "Reset jlee's password yourself first, then escalate" },
+          { id: "d", label: "Close it and watch for a second alert" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: escalate when the alert meets the criteria, not only when you feel certain, because waiting for proof can cost hours in a live attack. Resetting the password is containment that the runbook says you request from Tier 2 and record.",
+      },
+      {
+        id: "role",
+        kind: "single",
+        lesson: 1,
+        prompt: "ALR-7704 looks like a real attack on LT-0231. What does a Tier 1 analyst do about isolating the laptop?",
+        options: [
+          { id: "a", label: "Isolate it at once without telling anyone, to stop the spread" },
+          { id: "b", label: "Ask Tier 2 or the on-call responder to isolate it, in the ticket and by phone, and note that no containment has been taken yet" },
+          { id: "c", label: "Leave it alone: monitoring analysts never ask for containment" },
+          { id: "d", label: "Delete the document from the user's mailbox and close the ticket" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1 and the runbook: Tier 1 usually recommends or requests containment, and isolating a host often needs approval. Lesson 4: record what you did and did not do, and never take containment you are not authorised to take.",
+      },
+      {
+        id: "note",
+        kind: "multi",
+        lesson: 6,
+        prompt: "Which belong in the escalation note for ALR-7704? Choose all that apply.",
+        options: [
+          { id: "conclusion", label: "The conclusion first: probable malicious macro, confidence, and what you need from Tier 2" },
+          { id: "evidence", label: "The evidence: alert ID, user, host, UTC times, the parent and child processes and the address contacted" },
+          { id: "ruledout", label: "What you checked and ruled out, including checks that found nothing, such as no other alerts on the host" },
+          { id: "notdone", label: "What has not been done: the user has not been contacted and the host is not isolated" },
+          { id: "body", label: "The full text of the user's email and the attachment contents" },
+          { id: "vague", label: "A one-line request to \"please investigate\"" },
+        ],
+        answer: ["conclusion", "evidence", "ruledout", "notdone"],
+        explanation:
+          "Lesson 6: conclusion first, then evidence with UTC times, then what you checked and ruled out, then what has and has not been done. Keep personal data and message bodies out of a ticket many people can read, and never send a note with no evidence, because the receiver starts from zero.",
+      },
+      {
+        id: "closenote",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which closing note should go on ALR-7702?",
+        options: [
+          { id: "a", label: "Closed: looks fine." },
+          { id: "b", label: "Closed as benign true positive. Scan came from VS-03 (10.20.5.15) between 01:00 and 02:40 UTC and matches change record CHG-1182 (01:00 to 03:00 UTC). No action needed." },
+          { id: "c", label: "Closed as false positive. The rule is wrong, please delete it." },
+          { id: "d", label: "Closed. Same as yesterday." },
+        ],
+        answer: "b",
+        explanation:
+          "Lessons 2 and 4: a close note gives the disposition and the reason, with the source, the time and the change record, so someone can check it later. \"Same as yesterday\" is the mistake of closing on history, and the rule worked as written, so it is not a false positive.",
+      },
+      {
+        id: "tuning",
+        kind: "single",
+        lesson: 5,
+        prompt: "ALR-7706 has fired on most workstations every night this month and is always closed. What should you do?",
+        options: [
+          { id: "a", label: "Keep closing it each night; it is only noise" },
+          { id: "b", label: "Close it as a false positive and tell the detection engineer, Priya Shah, with the rule name and examples so the rule can be tuned" },
+          { id: "c", label: "Switch the rule off yourself" },
+          { id: "d", label: "Escalate it to Tier 2 every night to be safe" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: do not simply close the same false positive again and again. Send the rule name and examples to the detection engineer so it can be tuned without losing real detections. Alert fatigue is how real attacks slip through.",
+      },
+      {
+        id: "metrics",
+        kind: "multi",
+        lesson: 7,
+        prompt: "Tom wants to reward the analyst who closes the most alerts per shift and show mean time to respond on the dashboard. Which statements are true? Choose all that apply.",
+        options: [
+          { id: "goodhart", label: "When closing speed becomes a target, analysts learn to close quickly, not to investigate well (Goodhart's law)" },
+          { id: "sample", label: "Pair speed measures with a quality check, such as a supervisor reviewing a sample of closed tickets" },
+          { id: "median", label: "A mean can hide one incident that took days, so also report the median and a high percentile" },
+          { id: "volume", label: "A high alert volume always means a high workload" },
+          { id: "nomiss", label: "A very low false positive rate proves the detections are working" },
+        ],
+        answer: ["goodhart", "sample", "median"],
+        explanation:
+          "Lesson 7: a measure that becomes a target stops being a good measure, averages hide the tail, and speed needs a quality counter-measure. Volume is not workload (count analyst time), and a rule tuned so tightly that it never fires has an excellent false positive rate and no value.",
+      },
+    ],
+  },
 ];

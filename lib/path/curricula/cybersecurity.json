@@ -3248,7 +3248,7 @@
             "slug": "triage-a-queue-of-alerts",
             "title": "Triage a Queue of Alerts",
             "scenario": "Twelve alerts are waiting at shift start. Triage each, close the false positives and escalate the real ones with notes.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
