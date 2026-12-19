@@ -239,6 +239,8 @@ test("Forest recovery lab: the mistakes the lessons warn about are rejected", ()
   assert.equal(isCorrect(part("order"), ["isolate", "restore", "seize", "promote", "reset1", "wait"]), false);
   // Bringing the old holders back is wrong.
   assert.equal(isCorrect(part("after"), ["a", "b", "c", "d", "e"]), false);
+});
+
 test("Server 2025 upgrade lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "windows-server-2025-and-modern-features", "upgrade-the-domain-to-windows-server-2025")!;
   assert.ok(project);
