@@ -2340,7 +2340,7 @@ test("systemd-analyze verify reports unit file mistakes", () => {
   const relative = writeUnit(base, GOOD_UNIT.map((line) => line.replace("/opt/inventory/bin/inventory", "bin/inventory")));
   assert.match(run(["systemd-analyze verify /etc/systemd/system/inventory.service"], relative).out, /Neither a valid executable name nor an absolute path: bin\/inventory/);
   assert.equal(run(["systemd-analyze verify /etc/systemd/system/nope.service"]).code, 1);
-  assert.equal(run(["systemd-analyze blame"]).code, 1);
+  assert.equal(run(["systemd-analyze security"]).code, 1);
 });
 
 test("useradd --system makes a system account", () => {
@@ -2970,6 +2970,183 @@ test("data disk project: the common mistakes do not count", () => {
   // An fdisk session that is quit without writing leaves the disk blank.
   const unsaved = run(["lsblk", "sudo fdisk /dev/sdc", "g", "n", "", "", "", "q", "lsblk"], diskStart()).state;
   assert.deepEqual(diskStatus(unsaved), [true, false, false, false]);
+});
+
+// ---- systemd in depth: drop-ins and the "payroll API restarts every 30 seconds" project ---------
+
+const payProject = findLinuxProject("linux-administration", "systemd-in-depth", "stop-the-payroll-api-from-restarting-every-30-seconds");
+const payStart = () => startingMachine(payProject);
+const payStatus = (state: MachineState) => payProject!.tasks.map((task) => task.check(state));
+const DROPIN = "/etc/systemd/system/payroll-api.service.d/override.conf";
+const GOOD_DROPIN = ["[Unit]", "Wants=network-online.target", "After=network-online.target", "", "[Service]", "ExecStart=", "ExecStart=/opt/payroll/bin/payroll-api --config /etc/payroll/api.conf"];
+const PAY_VENDOR = "/usr/lib/systemd/system/payroll-api.service";
+
+/** Writes the drop-in the way the lesson shows: sudo systemctl edit, type, save, exit. */
+function editDropin(state: MachineState, lines: string[]) {
+  let current = run(["sudo systemctl edit payroll-api"], state).state;
+  assert.ok(current.editor, "systemctl edit opens an editor");
+  current = keys(current, `${lines.join("<CR>")}<CR><C-o><CR><C-x>`);
+  assert.equal(current.editor, undefined);
+  return current;
+}
+
+test("systemd drop-ins: systemctl cat shows overrides, an empty ExecStart= clears the old one", () => {
+  const start = payStart();
+  assert.ok(payProject);
+  assert.deepEqual(payStatus(start), [false, false, false, false, true, false, false, false]);
+  assert.match(out("systemctl cat ssh", createMachine()), /^# \/usr\/lib\/systemd\/system\/ssh\.service\n\[Unit\]/);
+  const edited = editDropin(start, GOOD_DROPIN);
+  assert.equal(fileText(edited, DROPIN), `${GOOD_DROPIN.join("\n")}\n`);
+  const cat = out("systemctl cat payroll-api", edited);
+  assert.match(cat, new RegExp(`^# ${PAY_VENDOR.replaceAll("/", "\\/")}\n\\[Unit\\]`));
+  assert.match(cat, /\n\n# \/etc\/systemd\/system\/payroll-api\.service\.d\/override\.conf\n\[Unit\]\nWants=network-online\.target\n/);
+  assert.equal(fileText(edited, PAY_VENDOR), fileText(start, PAY_VENDOR), "the vendor file is not touched");
+});
+
+test("systemctl edit: needs root, writes only when something was typed, daemon-reload is done for you", () => {
+  const start = payStart();
+  const denied = run(["systemctl edit payroll-api"], start);
+  assert.match(denied.out, /Failed to edit payroll-api\.service: Interactive authentication required\./);
+  assert.equal(denied.state.editor, undefined);
+  // Leaving without typing anything writes nothing and leaves no folder or temporary file behind.
+  let state = run(["sudo systemctl edit payroll-api"], start).state;
+  assert.match(state.editor!.lines.join("\n"), /### Editing \/etc\/systemd\/system\/payroll-api\.service\.d\/override\.conf/);
+  assert.match(state.editor!.lines.join("\n"), /### \[Service\]\n### User=payroll/);
+  state = keys(state, "<C-x>");
+  assert.equal(state.editor, undefined);
+  assert.equal(state.nodes[DROPIN], undefined);
+  assert.equal(state.nodes["/etc/systemd/system/payroll-api.service.d"], undefined);
+  // After saving, systemd has already re-read the unit: no warning on status.
+  const edited = editDropin(start, GOOD_DROPIN);
+  assert.doesNotMatch(out("systemctl status payroll-api", edited), /Warning/);
+  assert.equal(out("sudo systemctl edit --full payroll-api", start), "systemctl: 'edit --full' is not simulated in this lab.\n");
+});
+
+test("systemd drop-ins: editing by hand needs daemon-reload, a second ExecStart= is refused", () => {
+  let state = run(["sudo mkdir -p /etc/systemd/system/payroll-api.service.d"], payStart()).state;
+  state = run(["sudo nano /etc/systemd/system/payroll-api.service.d/override.conf"], state).state;
+  state = keys(state, "[Service]<CR>ExecStart=/opt/payroll/bin/payroll-api --config /etc/payroll/api.conf<CR><C-o><CR><C-x>");
+  assert.match(out("systemctl status payroll-api", state), /^Warning: The unit file, source configuration file or drop-ins of payroll-api\.service changed on disk\. Run 'systemctl daemon-reload' to reload units\.\n/);
+  assert.match(out("systemctl status payroll-api", state), /Drop-In: \/etc\/systemd\/system\/payroll-api\.service\.d\n +└─override\.conf/);
+  // Without the empty ExecStart= there are two, which systemd refuses.
+  const verify = run(["systemd-analyze verify payroll-api.service"], state);
+  assert.match(verify.out, /payroll-api\.service: Service has more than one ExecStart= setting, which is only allowed for Type=oneshot services\. Refusing\./);
+  assert.equal(verify.code, 1);
+  const reloaded = run(["sudo systemctl daemon-reload", "sudo systemctl restart payroll-api"], state);
+  assert.match(reloaded.out, /Failed to restart payroll-api\.service: Unit payroll-api\.service has a bad unit file setting\./);
+  assert.match(out("systemctl status payroll-api", reloaded.state), /Loaded: bad-setting \(Reason: Unit payroll-api\.service has a bad unit file setting\.\)/);
+  assert.match(out("journalctl -u payroll-api --no-pager", reloaded.state), /more than one ExecStart= setting/);
+});
+
+test("systemctl revert removes the overrides; list-dependencies and show report what systemd settled on", () => {
+  const edited = editDropin(payStart(), GOOD_DROPIN);
+  const reverted = run(["sudo systemctl revert payroll-api"], edited);
+  assert.equal(reverted.out, `Removed "${DROPIN}".\nRemoved "/etc/systemd/system/payroll-api.service.d".\n`);
+  assert.equal(reverted.state.nodes[DROPIN], undefined);
+  assert.equal(run(["systemctl revert payroll-api"], edited).out, "Failed to revert unit: Interactive authentication required.\n");
+  const show = out("systemctl show -p ExecStart,Restart,RestartUSec,NRestarts payroll-api", payStart());
+  assert.match(show, /^ExecStart=\{ path=\/opt\/payroll\/payroll-api ; argv\[\]=\/opt\/payroll\/payroll-api --config \/etc\/payroll\/api\.conf ; ignore_errors=no ;/);
+  assert.match(show, /\nRestart=always\n/);
+  assert.match(show, /\nRestartUSec=30s\n/);
+  assert.match(show, /\nNRestarts=214\n/);
+  const deps = out("systemctl list-dependencies payroll-api", edited);
+  assert.match(deps, /^payroll-api\.service\n/);
+  assert.match(deps, /network-online\.target/);
+  assert.match(out("systemctl list-dependencies --reverse payroll-api", payStart()), /└─multi-user\.target\n$/);
+  assert.match(out("systemctl list-dependencies nonesuch", payStart()), /Unit nonesuch\.service not found\./);
+});
+
+test("systemd-analyze: the summary, blame and critical-chain", () => {
+  const edited = editDropin(payStart(), GOOD_DROPIN);
+  assert.match(out("systemd-analyze"), /^Startup finished in 2\.416s \(kernel\) \+ [\d.]+s \(userspace\) = [\d.]+s \nmulti-user\.target reached after [\d.]+s in userspace\.\n$/);
+  assert.match(out("systemd-analyze blame"), /^ *[\d.]+m?s [a-z-]+\.service\n/);
+  const chain = out("systemd-analyze critical-chain payroll-api.service", edited);
+  assert.match(chain, /^The time when unit became active or started is printed after the "@" character\.\nThe time the unit took to start is printed after the "\+" character\.\n\npayroll-api\.service @[\d.]+s \+\d+ms\n└─network-online\.target @5\.181s\n {2}└─systemd-networkd-wait-online\.service @2\.970s \+2\.211s\n/);
+  const without = out("systemd-analyze critical-chain payroll-api.service", payStart());
+  assert.match(without, /payroll-api\.service @3\.\d+s \+\d+ms\n└─basic\.target @3\.480s\n/);
+  assert.match(out("systemd-analyze critical-chain nonesuch.service", payStart()), /Unit nonesuch\.service not found\./);
+  assert.match(out("systemd-analyze plot"), /not simulated in this lab/);
+});
+
+test("payroll project: the service starts out flapping with the wrong path", () => {
+  const start = payStart();
+  assert.equal(out("systemctl is-active payroll-api", start), "activating\n");
+  const status = out("systemctl status payroll-api", start);
+  assert.match(status, /^● payroll-api\.service - Payroll API\n {5}Loaded: loaded \(\/usr\/lib\/systemd\/system\/payroll-api\.service; enabled; preset: enabled\)\n {5}Active: activating \(auto-restart\) \(Result: exit-code\)/);
+  assert.match(status, /status=203\/EXEC/);
+  assert.match(status, /Scheduled restart job, restart counter is at 214\./);
+  assert.match(out("sudo journalctl -u payroll-api --no-pager", start), /Unable to locate executable '\/opt\/payroll\/payroll-api': No such file or directory/);
+  assert.match(out("systemctl list-units", start), /payroll-api\.service +loaded +activating +auto-restart +Payroll API/);
+  assert.equal(enablementOf(start), "enabled");
+  // Restarting without fixing anything does not help, and the counter keeps going.
+  const again = run(["sudo systemctl restart payroll-api"], start);
+  assert.match(again.out, /Job for payroll-api\.service failed/);
+  assert.equal(out("systemctl show -p NRestarts --value payroll-api", again.state), "1\n");
+  assert.equal(out("systemctl is-active payroll-api", again.state), "activating\n");
+  assert.deepEqual(payStatus(start).filter(Boolean).length, 1);
+});
+
+function enablementOf(state: MachineState) {
+  return out("systemctl is-enabled payroll-api", state).trim();
+}
+
+test("payroll project: a learner completes it with a drop-in", () => {
+  let state = payStart();
+  state = run(["systemctl cat payroll-api"], state).state;
+  assert.deepEqual(payStatus(state).slice(0, 2), [true, false]);
+  state = run(["sudo journalctl -u payroll-api --no-pager -n 20"], state).state;
+  assert.deepEqual(payStatus(state).slice(0, 2), [true, true]);
+  state = editDropin(state, GOOD_DROPIN);
+  assert.deepEqual(payStatus(state), [true, true, true, true, true, false, false, false]);
+  state = run(["systemd-analyze verify payroll-api.service"], state).state;
+  assert.equal(payStatus(state)[5], true);
+  assert.equal(run(["systemd-analyze verify payroll-api.service"], state).code, 0);
+  state = run(["sudo systemctl restart payroll-api"], state).state;
+  assert.deepEqual(payStatus(state), [true, true, true, true, true, true, true, false]);
+  assert.equal(out("systemctl is-active payroll-api", state), "active\n");
+  assert.equal(out("systemctl show -p NRestarts --value payroll-api", state), "0\n");
+  state = run(["systemd-analyze critical-chain payroll-api.service"], state).state;
+  assert.equal(payStatus(state)[7], false, "the status check is still missing");
+  state = run(["systemctl status payroll-api"], state).state;
+  assert.deepEqual(payStatus(state), [true, true, true, true, true, true, true, true]);
+  // The vendor file was never touched, the learner's progress survives a reload.
+  const reloaded = parseLinux(serializeLinux(state));
+  assert.ok(reloaded);
+  assert.deepEqual(payStatus(reloaded), [true, true, true, true, true, true, true, true]);
+  assert.equal(out("systemctl is-active payroll-api", reloaded), "active\n");
+});
+
+test("payroll project: the common mistakes are not accepted", () => {
+  // Editing the vendor unit directly fixes the symptom but fails the task, and so does a full copy in /etc.
+  const edited = payStart();
+  const vendorNode = edited.nodes[PAY_VENDOR];
+  assert.equal(vendorNode.type, "file");
+  if (vendorNode.type === "file") vendorNode.content = vendorNode.content.replace("/opt/payroll/payroll-api", "/opt/payroll/bin/payroll-api");
+  let state = run(["sudo systemctl daemon-reload", "sudo systemctl restart payroll-api"], edited).state;
+  assert.equal(out("systemctl is-active payroll-api", state), "active\n");
+  assert.equal(payStatus(state)[4], false, "vendor file edited");
+  // A drop-in without the empty ExecStart= is refused by verify and by systemd.
+  state = run(["sudo mkdir -p /etc/systemd/system/payroll-api.service.d"], payStart()).state;
+  state = run(["sudo nano /etc/systemd/system/payroll-api.service.d/10-fix.conf"], state).state;
+  state = keys(state, "[Service]<CR>ExecStart=/opt/payroll/bin/payroll-api --config /etc/payroll/api.conf<CR><C-o><CR><C-x>");
+  assert.equal(payStatus(state)[2], false, "two ExecStart lines is not a fix");
+  // Ordering only: the path is still wrong, so the service still flaps.
+  state = editDropin(payStart(), ["[Unit]", "Wants=network-online.target", "After=network-online.target"]);
+  assert.deepEqual(payStatus(state).slice(2, 4), [false, true]);
+  state = run(["sudo systemctl restart payroll-api"], state).state;
+  assert.equal(out("systemctl is-active payroll-api", state), "activating\n");
+  assert.equal(payStatus(state)[6], false);
+  // The path fixed but After= only (no Wants=) is not enough, and neither is network.target.
+  state = editDropin(payStart(), ["[Unit]", "After=network-online.target", "", "[Service]", "ExecStart=", "ExecStart=/opt/payroll/bin/payroll-api --config /etc/payroll/api.conf"]);
+  assert.deepEqual(payStatus(state).slice(2, 4), [true, false]);
+  state = editDropin(payStart(), ["[Unit]", "Wants=network.target", "After=network.target", "", "[Service]", "ExecStart=", "ExecStart=/opt/payroll/bin/payroll-api --config /etc/payroll/api.conf"]);
+  assert.deepEqual(payStatus(state).slice(2, 4), [true, false]);
+  // Fixed on disk but not reloaded or restarted: the service is still flapping.
+  state = editDropin(payStart(), GOOD_DROPIN);
+  assert.equal(payStatus(state)[6], false);
+  // Reverting the drop-in puts the failure back.
+  const back = run(["sudo systemctl revert payroll-api", "sudo systemctl restart payroll-api"], editDropin(payStart(), GOOD_DROPIN));
+  assert.equal(out("systemctl is-active payroll-api", back.state), "activating\n");
 });
 
 console.log(`linux simulator: ${passed} tests passed`);

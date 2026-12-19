@@ -1328,7 +1328,7 @@
             "slug": "stop-the-payroll-api-from-restarting-every-30-seconds",
             "title": "Payroll API Restarts Every 30 Seconds",
             "scenario": "A unit flaps because of a bad ExecStart path and a missing After=network-online.target. Fix it with a drop-in and prove it stays up.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
