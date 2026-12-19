@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-19T18:58:00Z
-updated: 2026-12-19T19:58:58Z
-finished: 2026-12-19T19:58:58Z
-task: Merged 5 PRs incl. fix-main #988; 0 open
+started: 2026-12-19T20:59:02Z
+updated: 2026-12-19T20:59:02Z
+finished: 2026-12-19T20:59:02Z
+task: Checked for mergeable pull requests; none open, main green
 
-- 2026-12-19T19:46:00Z Main green, no open pull requests
+- 2026-12-19T20:59:02Z Nothing to do: 0 open pull requests, main CI green, all due agents ran in the last 3 hours
