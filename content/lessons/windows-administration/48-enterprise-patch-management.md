@@ -141,6 +141,8 @@ Get-CimInstance -Namespace root\ccm\clientsdk -ClassName CCM_SoftwareUpdate |
 
 A **ring** is a group of machines that receive an update at the same stage. The idea is simple: send each update to a small, tolerant group first, watch for problems, and only then send it wider. A bad update then harms five computers, not five hundred.
 
+{{visual:patch-deployment-rings}}
+
 ### Key ideas
 - A common design has three rings: **Test** (a handful of machines run by IT), **Pilot** (a broader, representative group) and **Broad** (everyone else). Larger organisations add more.
 - The rings are separated by **approval delays**: Test gets the update on day 0, Pilot a few days later, Broad about a week after that. The delay is the time you have to notice a problem.
