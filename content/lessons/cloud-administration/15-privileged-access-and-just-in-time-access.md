@@ -50,6 +50,8 @@ az role assignment list --role Owner --scope /subscriptions/<subscription-id> --
 
 Instead of holding a powerful role all the time, a person can ask for it when they need it and lose it automatically afterwards. This is **just-in-time (JIT) access**.
 
+{{visual:pim-activation}}
+
 ### Key ideas
 - **Privileged Identity Management (PIM)** is the Entra feature that provides JIT access. It needs a Microsoft Entra ID P2 or Microsoft Entra ID Governance license for the people it manages. Check the current licensing page before you promise it to a customer.
 - PIM has two kinds of assignment. An **eligible** assignment means the person *can* get the role, but does not hold it yet. An **active** assignment means the person holds the role now.

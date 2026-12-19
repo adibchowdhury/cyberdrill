@@ -33,6 +33,10 @@ Forensics answers questions after the fact: what happened, when, how, and who or
 
 Some evidence vanishes in seconds. You collect in the order it would disappear.
 
+In the diagram, a running laptop gives up its evidence to the examiner from the most short-lived to the most lasting: RAM, then network state and processes, then disk, then remote logs.
+
+{{visual:order-of-volatility}}
+
 ### Key ideas
 - The **order of volatility** ranks data from most to least short-lived. RFC 3227 (guidelines for evidence collection) lists, roughly: CPU registers and cache, then memory (RAM), network state and running processes, then disk, then remote logs and monitoring data, then physical configuration, then archival media.
 - A practical version for a laptop: **RAM** (running programs, network connections, encryption keys), then **running state** (processes, open connections, logged-on users), then the **disk** (files, logs, deleted data), then **cloud and remote logs** (which are often kept elsewhere and last longer).

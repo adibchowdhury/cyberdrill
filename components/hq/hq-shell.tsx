@@ -11,6 +11,7 @@ import { useResolvedTodos } from "@/lib/hq/resolved";
 import { CLEAR_WEATHER, loadWeather, type Weather } from "@/components/hq/ambient";
 import { DEFAULT_SOUNDS, loadSoundChoices, saveSoundChoices, useHqSound, type SoundChoices } from "@/components/hq/hq-sound";
 import { SoundPanel } from "@/components/hq/sound-panel";
+import { AgentSwitch, readSwitch } from "@/components/hq/agent-switch";
 import { DESK_FLIGHT_MS } from "@/lib/hq/life";
 import { agentStatus, isLive, formatClock, formatMinutes, formatTime, loadHqData, minuteOfDay, sunPosition, type AgentStatus, type HqData } from "@/lib/hq/data";
 
@@ -54,6 +55,17 @@ export function HqShell() {
     return () => window.clearTimeout(timer);
   }, [seated, selection]);
   const [cardOpen, setCardOpen] = useState(false);
+  // Whether the agents' schedules are on, as the switch on the agent-reports branch says (null until read).
+  const [agentsOn, setAgentsOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    void readSwitch().then((value) => {
+      if (live) setAgentsOn(value);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -198,6 +210,7 @@ export function HqShell() {
             <span className="truncate text-muted">
               {now ? formatClock(now) : "Connecting…"}
               {todoCount ? ` · ${todoCount} to do` : ""}
+              {agentsOn === false ? " · agents off" : ""}
             </span>
             <ChevronDown className={`ml-auto h-4 w-4 shrink-0 text-muted transition-transform ${cardOpen ? "rotate-180" : ""}`} aria-hidden />
           </button>
@@ -212,6 +225,7 @@ export function HqShell() {
                   </span>
                 ) : null}
               </p>
+              <AgentSwitch onChange={setAgentsOn} />
               <p>
                 {working ? `${working} agent${working === 1 ? "" : "s"} working now` : "Nobody is working right now"}
               </p>

@@ -77,6 +77,8 @@ WantedBy=timers.target
 
 Two separate questions decide how units start: does this unit need another one, and must it come after it? systemd keeps these questions separate, and mixing them up causes many boot problems.
 
+{{visual:systemd-ordering}}
+
 ### Key ideas
 - **Requirement** says what must also be started. `Requires=` and `Wants=` pull other units in. `Wants=` is the soft form: if the other unit fails, this one still starts. `Requires=` is the hard form: if the other unit fails to start, this one is not started, and if it is later stopped, this one is stopped too.
 - **Ordering** says in which sequence units start. `After=` means this unit starts after the named unit has finished starting; `Before=` is the reverse.

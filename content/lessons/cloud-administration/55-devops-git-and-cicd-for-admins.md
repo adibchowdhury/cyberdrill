@@ -161,6 +161,8 @@ The two tools you will meet most are GitHub Actions and Azure Pipelines. They ha
 - Give the pipeline's identity the least privilege it needs and scope it to the resource group, not the subscription.
 - Use **environments** (called the same in both tools) such as `test` and `production`, so approvals and secrets are attached to the right target.
 
+{{visual:iac-pipeline-drift}}
+
 ### In practice
 - A GitHub Actions workflow that validates on a PR and deploys to test on a merge:
 

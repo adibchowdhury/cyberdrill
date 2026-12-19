@@ -114,6 +114,8 @@ Failover moves the service to the DR site. Failback moves it home again. Both ar
 - Traffic switching is part of the plan. Lower **DNS TTLs** ahead of time, and use Azure Traffic Manager, Azure Front Door or Route 53 health checks and failover routing to move users.
 - Do not forget the people: who may declare a disaster, how to reach them without the affected systems, and who communicates with users.
 
+{{visual:region-failover-front-door}}
+
 ### In practice
 - A failover checklist:
 

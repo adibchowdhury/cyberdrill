@@ -30,7 +30,7 @@ const flows: MapFlow[] = [
 const tags: MapTag[] = [
   { node: "dc1", text: "Password reset", color: COLORS.green, from: 0, to: 2.6, place: "above" },
   { node: "dc2", text: "~15 s notify", color: COLORS.green, from: 3, to: 5.6, place: "above", narrowShift: { x: -70, y: 0 } },
-  { node: "dc3", text: "Schedule opens", color: COLORS.amber, from: 9.4, to: 11.8, place: "below", narrowShift: { x: 70, y: 0 } },
+  { node: "dc3", text: "Schedule opens", color: COLORS.amber, from: 9.4, to: 11.8, place: "below", narrowShift: { x: -30, y: 0 } },
 ];
 
 const tables: MapTable[] = [

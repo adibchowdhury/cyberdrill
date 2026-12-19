@@ -99,6 +99,8 @@ sudo mdadm --examine /dev/sdb1
 
 An array only protects you if you notice a failure and fix it before a second disk dies.
 
+{{visual:raid-mirror-rebuild}}
+
 ### Key ideas
 - `/proc/mdstat` shows every array and its state. In the member list, `[UU]` means both members are up and `[U_]` or `[_U]` means one is missing. A failed member is marked `(F)`.
 - `mdadm --detail /dev/md0` shows the state (`clean`, `degraded`, `recovering`), the number of working and failed devices, and each member's role.

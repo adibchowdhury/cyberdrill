@@ -35,6 +35,8 @@ A meeting room has a wall jack that anyone can use. Without NAC, a visitor plugs
 
 IEEE 802.1X is the standard for port-based network access control. It lets a switch port or wireless association stay closed until the device proves who it is. RADIUS is the protocol that carries the proof to the server.
 
+{{visual:dot1x-eap-exchange}}
+
 ### Key ideas
 - **A port starts unauthorized.** Until authentication succeeds, an 802.1X port passes only EAPOL (Extensible Authentication Protocol over LAN) frames, plus a few other frames if configured. All other traffic is dropped.
 - **EAP carries the login.** The Extensible Authentication Protocol is a framework that supports different methods. The switch does not understand the method. It relays EAP messages between the supplicant and the server.

@@ -93,6 +93,8 @@ configure terminal
 
 An MTU problem has a distinctive pattern: small packets work, large ones silently disappear.
 
+{{visual:pmtud-black-hole}}
+
 ### Key ideas
 - **MTU** is the largest IP packet a link can send without fragmenting. Ethernet's standard is 1500 bytes.
 - **Path MTU discovery (PMTUD)** finds the smallest MTU on the path. Senders set the Don't Fragment (DF) bit. A router that cannot forward such a packet drops it and sends back an ICMP "fragmentation needed" message (type 3, code 4). IPv6 routers never fragment; they send ICMPv6 "Packet Too Big".
@@ -138,6 +140,8 @@ interface Tunnel0
 ## Lesson 4: Asymmetric routing
 
 In asymmetric routing, the forward and return paths differ. Routers do not mind. Stateful devices on the path often do.
+
+{{visual:asymmetric-firewall}}
 
 ### Key ideas
 - **It is normal on its own.** Internet traffic is often asymmetric, because each network chooses its own best path.

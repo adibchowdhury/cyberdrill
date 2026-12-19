@@ -46,6 +46,8 @@ Add-DnsServerPrimaryZone -Name "harborline.local" -ReplicationScope "Domain"
 
 A zone is a set of **resource records**. Each record answers one kind of question. Fixing name resolution mostly means finding the wrong record and correcting it.
 
+{{visual:dc-locator-srv}}
+
 ### Key ideas
 - **A** record: a name to an IPv4 address. **AAAA** record: a name to an IPv6 address.
 - **CNAME** record: an alias that points one name at another name, not at an address. `intranet` can point to `HQ-APP01`, so you only update the address in one place.
