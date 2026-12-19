@@ -1,7 +1,7 @@
 # [linux-sim] finished
-started: 2026-12-19T01:14:21Z
-updated: 2026-12-19T01:14:21Z
-finished: 2026-12-19T01:14:21Z
-task: Sprint: nothing left
+started: 2026-12-19T02:17:00Z
+updated: 2026-12-19T02:17:00Z
+finished: 2026-12-19T02:17:00Z
+task: Sprint: fixed L-D16 conflict, nothing else left
 
-- 2026-12-19T01:14:21Z Every sprint item has a pull request or is on main (C-M62 and C-M76 lesson files already on main). Nothing to do.
+- 2026-12-19T02:17:00Z Merged main into PR #962 (L-D16, registry conflict); lint, test:diagrams and build pass. Every other sprint item is on main or has a pull request.
