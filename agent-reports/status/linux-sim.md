@@ -1,7 +1,7 @@
 # [linux-sim] finished
-started: 2026-12-19T17:18:02Z
-updated: 2026-12-19T17:18:02Z
-finished: 2026-12-19T17:18:02Z
+started: 2026-12-19T19:14:20Z
+updated: 2026-12-19T19:14:20Z
+finished: 2026-12-19T19:14:20Z
 task: Sprint: nothing to do
 
-- 2026-12-19T17:18:02Z Nothing to do: every Linux sprint item has a merged or open pull request.
+- 2026-12-19T19:14:20Z Nothing to do: every sprint item has a merged or open pull request (checked all paths).
