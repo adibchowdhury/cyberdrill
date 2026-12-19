@@ -181,4 +181,5 @@ export const visualRegistry: Record<string, ComponentType> = {
   "redistribution-loop-tags": load(() => import("./redistribution-loop-tags").then((mod) => mod.RedistributionLoopTags)),
   "co-channel-airtime": load(() => import("./co-channel-airtime").then((mod) => mod.CoChannelAirtime)),
   "dot1x-eap-exchange": load(() => import("./dot1x-eap-exchange").then((mod) => mod.Dot1xEapExchange)),
+  "storage-redundancy-copies": load(() => import("./storage-redundancy-copies").then((mod) => mod.StorageRedundancyCopies)),
 };

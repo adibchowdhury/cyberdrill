@@ -85,6 +85,8 @@ aws s3api put-public-access-block --bucket stcontracts01-example \
 
 Disks fail, data centres lose power and, rarely, whole regions go down. Redundancy decides which of those your data survives.
 
+{{visual:storage-redundancy-copies}}
+
 ### Key ideas
 - **LRS** (locally redundant storage) keeps three copies in one data centre of one region. It survives a failed disk or rack, but not the loss of the data centre.
 - **ZRS** (zone-redundant storage) keeps copies in three **availability zones** (module 4) in the primary region. It survives the loss of a whole zone, and the data stays available.
