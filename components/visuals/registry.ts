@@ -34,6 +34,7 @@ export const visualRegistry: Record<string, ComponentType> = {
   "dfs-referral": load(() => import("./dfs-referral").then((mod) => mod.DfsReferral)),
   "pki-issue-and-revoke": load(() => import("./pki-issue-and-revoke").then((mod) => mod.PkiIssueAndRevoke)),
   "kerberoast-gmsa": load(() => import("./kerberoast-gmsa").then((mod) => mod.KerberoastGmsa)),
+  "autopilot-provisioning": load(() => import("./autopilot-provisioning").then((mod) => mod.AutopilotProvisioning)),
   "kerberos-tickets": load(() => import("./kerberos-tickets").then((mod) => mod.KerberosTickets)),
   "arp-exchange": load(() => import("./arp-exchange").then((mod) => mod.ArpExchange)),
   "dns-resolution": load(() => import("./dns-resolution").then((mod) => mod.DnsResolution)),
