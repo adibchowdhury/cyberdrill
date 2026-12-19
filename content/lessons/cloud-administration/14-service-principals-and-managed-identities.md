@@ -86,6 +86,8 @@ A managed identity is a service principal whose credentials Azure creates, store
 - A managed identity can only be used from the Azure resource it is attached to. That is why it is safer than a secret that can be copied anywhere.
 - Many Azure services support them, including virtual machines, App Service, Azure Functions and Azure Automation. Check that the service you are connecting to accepts Entra authentication; a few still require a key or connection string.
 
+{{visual:managed-identity-token}}
+
 ### In practice
 - Turn on a system-assigned identity for a virtual machine and give it read access to a storage account:
 
