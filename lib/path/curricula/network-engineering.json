@@ -820,7 +820,7 @@
             "slug": "connect-switches-across-floors",
             "title": "Connect Switches Across Floors",
             "scenario": "VLANs work on one switch but not across floors. Build trunks between the switches and fix the mismatch.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

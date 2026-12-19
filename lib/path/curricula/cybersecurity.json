@@ -1180,7 +1180,7 @@
             "slug": "fix-edr-coverage-gaps-and-exclusions",
             "title": "Fix EDR Coverage Gaps and Risky Exclusions",
             "scenario": "The EDR console shows 40 servers with no sensor and an exclusion that covers a whole drive. Find the gaps, tighten the exclusion and run a remote collection on one suspect host.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
