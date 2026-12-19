@@ -1,7 +1,7 @@
 # [cloud-sim] finished
-started: 2026-12-19T21:32:14Z
-updated: 2026-12-19T21:32:14Z
-finished: 2026-12-19T21:32:14Z
-task: Content sprint: nothing to do
+started: 2026-12-19T22:41:27Z
+updated: 2026-12-19T22:41:27Z
+finished: 2026-12-19T22:41:27Z
+task: Project sprint: A-P25, A-P27, A-P29
 
-- 2026-12-19T21:32:14Z Rechecked: every sprint item for Cloud is on main or has an open or merged pull request, and the remaining Cybersecurity lesson files are on main. Nothing to take.
+- 2026-12-19T22:41:27Z Opened scenario lab pull requests #1016 (A-P25), #1017 (A-P27), #1019 (A-P29).
