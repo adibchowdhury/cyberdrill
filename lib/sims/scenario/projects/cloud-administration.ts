@@ -8375,4 +8375,156 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "disaster-recovery-and-business-continuity",
+    slug: "plan-recovery-for-the-order-system",
+    ticket: {
+      id: "REQ-3041",
+      title: "Plan Recovery for the Order System",
+      priority: "High",
+      from: "Hannah Brooks, Operations Director",
+      request:
+        "If the region that hosts our order system fails, how fast are we back, and how much data do we lose? The business has agreed the figures in the attached note. I need a recovery design that meets them without paying for more than we need, and a test plan so we know it works before we ever need it.",
+      requirements: [
+        "Use the evidence on this page: Hannah's note, the dependency list, the replication options and the failover runbook draft.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Hannah's note",
+        kind: "email",
+        body:
+          "Subject: Order system recovery targets\n\nHi,\nI sat down with Sales and Finance. If the order system is down we lose about 9,000 pounds of sales an hour, so more than four hours is not acceptable. They can re-key at most 15 minutes of orders by hand, no more. The intranet is different: it can be down for three days and lose a day of edits without anyone minding. Please design recovery to fit, and keep the cost sensible.\nThanks, Hannah",
+      },
+      {
+        id: "deps",
+        title: "What the order system depends on",
+        kind: "table",
+        body:
+          "System | Runs on | Needs\nOrder system web tier | 2 VMs | App tier, DNS name\nOrder system app tier | 2 VMs | SQL database, Entra ID\nOrder database | Azure SQL Database | Network path from the app tier\nIntranet | 1 VM | File share\nCurrent backups | Nightly VM backup, kept in the same region",
+      },
+      {
+        id: "options",
+        title: "Recovery strategies priced by the finance team (standing monthly cost, example figures)",
+        kind: "table",
+        body:
+          "Strategy | Typical RPO | Typical RTO | Standing cost\nBackup and restore in another region | Hours | Hours to days | Low\nPilot light | Minutes | Under a few hours | Medium\nWarm standby | Minutes | Minutes to an hour | High\nActive-active | Near zero | Near zero | Highest",
+      },
+      {
+        id: "runbook",
+        title: "Draft failover steps found on the old file server",
+        kind: "note",
+        body:
+          "1. Start the web servers\n2. Start the app servers\n3. Start the database\n4. Change DNS\n5. Tell users\n(The runbook is stored only on the file server in the primary region.)",
+      },
+    ],
+    parts: [
+      {
+        id: "targets",
+        kind: "table",
+        lesson: 1,
+        prompt: "Turn Hannah's note into recovery targets. For each requirement, choose the right term.",
+        columns: ["Requirement", "Target"],
+        rows: [
+          { id: "t-hours", label: "The order system must be back within four hours", cells: [{ id: "t-hours-v", column: "Target" }] },
+          { id: "t-data", label: "No more than 15 minutes of orders may be lost", cells: [{ id: "t-data-v", column: "Target" }] },
+          { id: "t-group", label: "Orders are critical, the intranet is normal; each group gets its own targets", cells: [{ id: "t-group-v", column: "Target" }] },
+        ],
+        options: [
+          { id: "rto", label: "RTO (recovery time objective)" },
+          { id: "rpo", label: "RPO (recovery point objective)" },
+          { id: "tier", label: "Tiers" },
+        ],
+        answer: { "t-hours-v": "rto", "t-data-v": "rpo", "t-group-v": "tier" },
+        explanation:
+          "Lesson 1: RTO is the longest you can be down and RPO is the most data you can lose, measured in time. Systems are sorted into tiers so that only the critical ones pay for the tightest targets.",
+      },
+      {
+        id: "backup-check",
+        kind: "single",
+        lesson: 1,
+        prompt: "The only backup of the order system is a nightly VM backup kept in the same region. Against the targets, what is the problem?",
+        options: [
+          { id: "rpo", label: "A nightly backup cannot meet a 15-minute RPO, and a backup in the same region is lost with the region" },
+          { id: "fine", label: "Nothing, because backups meet any RPO if they exist" },
+          { id: "rto", label: "Only the RTO is affected; the RPO is met by the nightly job" },
+          { id: "tier", label: "Backups are only for the intranet tier" },
+        ],
+        answer: "rpo",
+        explanation:
+          "Lesson 1: check the current backups against the RPO. A nightly backup cannot meet a 15-minute RPO. Lesson 2 adds that backups must be kept in another region to survive the loss of a region.",
+      },
+      {
+        id: "strategy",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which design meets an RPO of 15 minutes and an RTO of 4 hours without paying for more than is needed?",
+        options: [
+          { id: "pilot", label: "Pilot light or warm standby in a second region, with the database replicated continuously" },
+          { id: "backup", label: "Backup and restore in another region, because it is the cheapest" },
+          { id: "active", label: "Active-active in two regions, because it is the safest" },
+          { id: "zone", label: "A second availability zone in the same region" },
+        ],
+        answer: "pilot",
+        explanation:
+          "Lesson 2: choose the cheapest strategy that meets the targets. Backup and restore takes hours to days and loses hours of data, active-active is probably more than needed, and a second zone does not protect against the loss of a region.",
+      },
+      {
+        id: "replicate",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose what keeps each part of the order system available in the second region.",
+        columns: ["Part", "Replication"],
+        rows: [
+          { id: "r-db", label: "The Azure SQL order database (data)", cells: [{ id: "r-db-v", column: "Replication" }] },
+          { id: "r-vm", label: "The web and app tier VMs (servers)", cells: [{ id: "r-vm-v", column: "Replication" }] },
+          { id: "r-dns", label: "Sending users to the recovery site (traffic)", cells: [{ id: "r-dns-v", column: "Replication" }] },
+        ],
+        options: [
+          { id: "fog", label: "An Azure SQL failover group to a secondary region" },
+          { id: "asr", label: "Azure Site Recovery replication to the target region" },
+          { id: "tm", label: "DNS failover routing through Azure Traffic Manager or Azure Front Door" },
+        ],
+        answer: { "r-db-v": "fog", "r-vm-v": "asr", "r-dns-v": "tm" },
+        explanation:
+          "Lessons 2 and 3: data uses the service's own replication (such as a failover group), servers use VM replication such as Azure Site Recovery, and traffic is moved by DNS or a global load balancer.",
+      },
+      {
+        id: "failover-order",
+        kind: "order",
+        lesson: 4,
+        prompt: "The draft runbook starts the web servers first. Put a correct failover in order.",
+        items: [
+          { id: "dns", label: "Switch DNS or the traffic manager endpoint to the recovery site" },
+          { id: "declare", label: "Record who declared the disaster and when" },
+          { id: "reprotect", label: "Commit the failover and re-protect in the reverse direction" },
+          { id: "check", label: "Check the application with a known test transaction" },
+          { id: "start", label: "Run the recovery plan in order: database, then app servers, then web servers" },
+          { id: "tell", label: "Tell users, and plan the failback for a quiet time" },
+        ],
+        answer: ["declare", "start", "check", "dns", "reprotect", "tell"],
+        explanation:
+          "Lesson 4: record the declaration, run the recovery plan with the database first, check the application, then move traffic, commit and re-protect so the new site is replicated back, and tell users. The runbook must also be kept somewhere that survives the loss of the primary region.",
+      },
+      {
+        id: "test",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Choose everything the test plan should include.",
+        options: [
+          { id: "isolated", label: "A test failover in an isolated network while production keeps running" },
+          { id: "measure", label: "Recording the actual RTO and RPO against the 4 hour and 15 minute targets" },
+          { id: "cleanup", label: "Deleting the test resources afterwards and assigning each finding an owner and a date" },
+          { id: "prod", label: "Running the test against live customer data and users, with no rehearsal" },
+          { id: "once", label: "Testing once and treating the result as proof for years" },
+        ],
+        answer: ["isolated", "measure", "cleanup"],
+        explanation:
+          "Lesson 5: a test failover starts copies in an isolated network, results are measured against the targets, test resources are deleted, and every fix gets an owner and a date. Tests are repeated regularly and after big changes, and must not touch production users.",
+      },
+    ],
+  },
 ];

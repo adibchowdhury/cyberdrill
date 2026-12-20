@@ -3793,7 +3793,7 @@
             "slug": "plan-recovery-for-the-order-system",
             "title": "Plan Recovery for the Order System",
             "scenario": "The order system must recover within 4 hours with at most 15 minutes of data loss. Design the DR approach.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
