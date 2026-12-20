@@ -6607,6 +6607,164 @@ export const scenarioProjects: ScenarioProject[] = [
           "Lesson 5: documents go stale when nobody owns them. Owners, versions, review dates and intervals, one searchable home with history, and a change process that is not closed until the SOPs, diagrams and baselines are updated or confirmed unchanged make accuracy a habit rather than a one-time project. A final check is to have someone new complete a task using only the documents.",
       },
     ],
+  },  {
+    path: "windows-administration",
+    module: "windows-autopilot",
+    slug: "ship-laptops-straight-to-new-hires",
+    ticket: {
+      id: "REQ-2065",
+      title: "Ship Laptops Straight to New Hires",
+      priority: "Normal",
+      from: "Grace Kim, Office Manager",
+      request:
+        "New hires should unbox a laptop and have it set itself up. Ten laptops arrive next week. Work out how to register them, which profile they get, what the Enrollment Status Page should wait for, and why the test laptop does not show our sign-in page.",
+      requirements: [
+        "Use the evidence on this page: Grace's note, the laptop list and the app list.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Grace's note",
+        kind: "email",
+        body:
+          "Subject: Laptops for the new hires\n\nHi,\nTen Windows 11 laptops arrive Monday and the new hires start Wednesday. They will work from home for the first week, so they will not be in the office. I never want to image a laptop again. One test laptop was switched on this morning and it showed a plain Microsoft sign-in, not our logo.\nThanks, Grace",
+      },
+      {
+        id: "laptops",
+        title: "Laptop and test device notes",
+        kind: "table",
+        body:
+          "Item | Detail\nLaptops | 10 x Windows 11, TPM 2.0, vendor does not register devices for us\nServer-side | No on-premises domain access for home workers\nSerial numbers | 11 characters, for example 5CG4120ABCD\nTest laptop | Registered 4 minutes ago. Profile status in Intune: Assigning\nLicences | Intune licences assigned to every new hire",
+      },
+      {
+        id: "apps",
+        title: "Apps assigned to new hires",
+        kind: "table",
+        body:
+          "App | Assignment | Size | Needed on day one\nEndpoint protection agent | Required, device | Small | Yes\nVPN client | Required, device | Small | Yes\nMicrosoft 365 apps | Required, device | Large | Yes\nDesign suite | Required, device | Very large | No, needed in week 2\nPDF reader | Available | Small | No",
+      },
+    ],
+    parts: [
+      {
+        id: "register",
+        kind: "single",
+        lesson: 2,
+        prompt: "The vendor does not register devices for you. How do you get the ten laptops known to Autopilot?",
+        options: [
+          { id: "a", label: "Collect each laptop's hardware hash, for example with Get-WindowsAutopilotInfo, put them in one CSV with a single header row and import it in Intune." },
+          { id: "b", label: "Enrol each laptop in Intune by hand and Autopilot will notice it." },
+          { id: "c", label: "Image each laptop with the company build and skip registration." },
+          { id: "d", label: "Delete the laptops from Intune and Entra ID so they register themselves." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: without a vendor registering them, you collect the hardware hash and import a CSV (or use Get-WindowsAutopilotInfo -Online). A device must be registered before Autopilot recognises it, and Autopilot does not install an image.",
+      },
+      {
+        id: "csv",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Select every problem that would make the CSV import fail or the laptops not match.",
+        options: [
+          { id: "a", label: "Two header rows, because ten single-laptop files were pasted together." },
+          { id: "b", label: "An empty Device Serial Number on one row." },
+          { id: "c", label: "Extra columns that are not in the template." },
+          { id: "d", label: "A hash taken before a motherboard replacement on one laptop." },
+          { id: "e", label: "A blank Windows Product ID." },
+          { id: "f", label: "A Group Tag column." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 2: extra columns, an empty serial number and two header rows make the import fail, and a hash changes with the hardware so a repaired device must be registered again. The Windows Product ID can be blank and the Group Tag is an optional column.",
+      },
+      {
+        id: "profile",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the profile setting that fits these new hires working from home.",
+        columns: ["Setting"],
+        rows: [
+          { id: "mode", label: "Deployment mode", cells: [{ id: "mode-s", column: "Setting" }] },
+          { id: "join", label: "Join type", cells: [{ id: "join-s", column: "Setting" }] },
+          { id: "acct", label: "User account type", cells: [{ id: "acct-s", column: "Setting" }] },
+        ],
+        options: [
+          { id: "ud", label: "User-driven" },
+          { id: "sd", label: "Self-deploying" },
+          { id: "entra", label: "Microsoft Entra joined" },
+          { id: "hybrid", label: "Microsoft Entra hybrid joined" },
+          { id: "std", label: "Standard" },
+          { id: "admin", label: "Administrator" },
+        ],
+        answer: { "mode-s": "ud", "join-s": "entra", "acct-s": "std" },
+        explanation:
+          "Lesson 3: each hire signs in, so user-driven; they have no line of sight to a domain controller from home, so Entra joined (hybrid join needs one); and Standard keeps the first user from becoming a local administrator.",
+      },
+      {
+        id: "name",
+        kind: "single",
+        lesson: 3,
+        prompt: "The name template is HL-%SERIAL%. With 11-character serial numbers, what happens?",
+        options: [
+          { id: "a", label: "The name HL- plus 11 characters is 14 characters, within the 15-character limit, so it works." },
+          { id: "b", label: "The name is 14 characters and Autopilot rejects it." },
+          { id: "c", label: "%SERIAL% only works for hybrid joined devices." },
+          { id: "d", label: "Names are always random, so the template is ignored." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a device name can be at most 15 characters. HL- is 3 characters and the serial is 11, so 14 fits. A 14-character serial would not fit, and the template does not apply to hybrid joined devices.",
+      },
+      {
+        id: "esp",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Select every setting that belongs in the Enrollment Status Page for these laptops.",
+        options: [
+          { id: "a", label: "Show app and profile configuration progress." },
+          { id: "b", label: "Block device use until the selected required apps are installed." },
+          { id: "c", label: "Select the endpoint protection agent, the VPN client and Microsoft 365 apps as blocking apps." },
+          { id: "d", label: "Leave the design suite out of the blocking list so it installs after the user reaches the desktop." },
+          { id: "e", label: "Select every app, including the design suite, as blocking." },
+          { id: "f", label: "Make the PDF reader a blocking app by assigning it as Available." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 4: block on the few things needed on day one and let large apps install afterwards. Blocking on every app means one slow install holds up the whole device, and an Available app is not tracked by the ESP.",
+      },
+      {
+        id: "brand",
+        kind: "single",
+        lesson: 5,
+        prompt: "The test laptop shows the generic Microsoft sign-in, and its profile status says Assigning. What is the most likely cause and next step?",
+        options: [
+          { id: "a", label: "Profile assignment takes time after registration; wait until the status is Assigned, check the laptop has network access, restart and try again." },
+          { id: "b", label: "The laptop is broken; reimage it." },
+          { id: "c", label: "Retry setup repeatedly until it works." },
+          { id: "d", label: "Delete the laptop from Autopilot and register it again straight away." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a device registered a minute ago may not be ready, because profile assignment takes time (Not assigned, Assigning, Assigned). Reimaging at the first error and retrying without reading the report are listed mistakes.",
+      },
+      {
+        id: "method",
+        kind: "single",
+        lesson: 6,
+        prompt: "Which provisioning method would let you skip hardware hash registration for this rollout, and is it a good fit?",
+        options: [
+          { id: "a", label: "Autopilot device preparation: the devices are Windows 11, Entra joined and user-driven, so it fits, though the group and policy setup must be done correctly." },
+          { id: "b", label: "Classic Autopilot, because it never needs registration." },
+          { id: "c", label: "Self-deploying mode, because the laptops have a TPM." },
+          { id: "d", label: "Neither: skipping registration is not possible." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: device preparation uses groups and a policy instead of registered hashes and suits Windows 11, Entra joined, user-driven devices. Classic Autopilot needs registered devices, and self-deploying mode is for no-user devices such as kiosks.",
+      },
+    ],
   },
   {
     path: "windows-administration",

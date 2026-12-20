@@ -1091,6 +1091,28 @@ test("malware triage lab: progress survives a reload", () => {
   assert.equal(isProjectComplete(project, solveAll(project, loaded)), true);
 });
 
+test("Autopilot lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "windows-autopilot", "ship-laptops-straight-to-new-hires")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Imaging, or deleting from Intune, is not registration.
+  assert.equal(isCorrect(part("register"), "c"), false);
+  assert.equal(isCorrect(part("register"), "d"), false);
+  // A blank product ID and a group tag are fine, so selecting them is wrong.
+  assert.equal(isCorrect(part("csv"), ["a", "b", "c", "d", "e"]), false);
+  assert.equal(isCorrect(part("csv"), ["a", "b", "c", "d", "f"]), false);
+  // Self-driving, hybrid join and administrator are wrong for home workers.
+  assert.equal(isCorrect(part("profile"), { "mode-s": "sd", "join-s": "entra", "acct-s": "std" }), false);
+  assert.equal(isCorrect(part("profile"), { "mode-s": "ud", "join-s": "hybrid", "acct-s": "std" }), false);
+  assert.equal(isCorrect(part("profile"), { "mode-s": "ud", "join-s": "entra", "acct-s": "admin" }), false);
+  // Blocking on every app, or on an Available app, is wrong.
+  assert.equal(isCorrect(part("esp"), ["a", "b", "c", "d", "e"]), false);
+  assert.equal(isCorrect(part("esp"), ["a", "b", "c", "d", "f"]), false);
+  // Reimaging at the first error, and retrying blindly, are wrong.
+  assert.equal(isCorrect(part("brand"), "b"), false);
+  assert.equal(isCorrect(part("brand"), "c"), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
