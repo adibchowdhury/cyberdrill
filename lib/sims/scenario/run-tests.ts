@@ -1177,6 +1177,32 @@ test("Compliance audit lab: the mistakes the lessons warn about are rejected", (
   assert.equal(isCorrect(part("gaps"), { access: "noevid", retention: "ok", training: "partial", card: "ok" }), false);
 });
 
+test("Board reporting lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "security-communication-and-reporting", "report-security-to-the-board")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // One report for every audience is wrong.
+  assert.equal(isCorrect(part("audience"), { v1: "tech", v2: "manager", v3: "board" }), false);
+  // A raw activity count is not one of the five measures.
+  assert.equal(isCorrect(part("metrics"), ["mfa", "patch", "crit", "contain", "blocked"]), false);
+  assert.equal(isCorrect(part("metrics"), ["mfa", "patch", "crit", "contain", "restore", "blocked"]), false);
+  // Hiding the worst group or changing the definition is wrong.
+  assert.equal(isCorrect(part("honest"), "b"), false);
+  assert.equal(isCorrect(part("honest"), "d"), false);
+  // Every chart, and a misleading axis, are wrong.
+  assert.equal(isCorrect(part("dash"), ["target", "trend", "words", "all"]), false);
+  assert.equal(isCorrect(part("dash"), ["target", "trend", "axis"]), false);
+  // Claiming "fully secure", jargon and blaming a person are wrong.
+  assert.equal(isCorrect(part("summary"), "a"), false);
+  assert.equal(isCorrect(part("summary"), "c"), false);
+  assert.equal(isCorrect(part("summary"), "d"), false);
+  // Answering "yes" or guessing is wrong.
+  assert.equal(isCorrect(part("qa"), { secure: "yes", mfa100: "legacy", compare: "unknown" }), false);
+  assert.equal(isCorrect(part("qa"), { secure: "measure", mfa100: "legacy", compare: "guess" }), false);
+  // Telling the story in time order, with the decision last, is wrong.
+  assert.equal(isCorrect(part("exec"), ["head", "known", "impact", "done", "decide", "legal", "next"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {

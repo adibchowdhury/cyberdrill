@@ -13321,4 +13321,170 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "security-communication-and-reporting",
+    slug: "report-security-to-the-board",
+    ticket: {
+      id: "REQ-4067",
+      title: "Report Security to the Board",
+      priority: "Normal",
+      from: "Helen Cho, Managing Director",
+      request:
+        "The board meets next week. Give them a short, honest view of our security position, with a few useful measures and answers to the questions they are likely to ask.",
+      requirements: [
+        "Use the evidence on this page: Helen's note, the numbers IT collected and the draft summary.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Helen's note",
+        kind: "email",
+        body:
+          "Subject: Board security update\n\nHi,\nI have ten minutes with the board on Thursday. Last time IT sent them eleven pages about firewalls and they asked nothing. This time I want them to understand where we stand and decide on one thing: whether to fund MFA for the two legacy systems. They will certainly ask whether we are secure. Please help me prepare something honest, not frightening.\nThanks, Helen",
+      },
+      {
+        id: "numbers",
+        title: "Numbers collected by IT (150 staff)",
+        kind: "table",
+        body:
+          "Item | Value | Source\nEmails blocked this quarter | 2,100,000 | Mail gateway\nStaff accounts with MFA | 141 of 150 (94%); 9 on two legacy systems that cannot support it | Identity provider\nLaptops with all critical patches within 14 days | 91% (target 95%) | Endpoint management\nCritical vulnerabilities open more than 30 days | 4 (target 0), all on one legacy system | Scanner export\nMedian time to contain an incident | 3 hours (target under 4 hours) | Incident tickets\nLast backup restore test | Passed, 28 days ago | Backup log\nPhishing emails reaching inboxes per month | 12, then 9, then 5 over three months | Mail gateway",
+      },
+      {
+        id: "draft",
+        title: "Draft one-line summary (IT's version)",
+        kind: "note",
+        body:
+          "\"Following the implementation of defence-in-depth, the SOC leveraged telemetry to remediate 4 CVEs on a legacy asset, and our stack is fully secure.\"",
+      },
+    ],
+    parts: [
+      {
+        id: "audience",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match each version of the same finding to its audience. The finding is an unpatched, internet-facing server.",
+        columns: ["Version", "Audience"],
+        rows: [
+          { id: "v1", label: "\"One customer-facing system is missing a critical fix. We need approval for a one-hour weekend window.\"", cells: [{ id: "v1", column: "Audience" }] },
+          { id: "v2", label: "\"Web team: patch the server by Friday. Tell me if the window clashes with a release.\"", cells: [{ id: "v2", column: "Audience" }] },
+          { id: "v3", label: "\"Server web-02 lacks the October update. Apply it, restart the service, re-scan to confirm.\"", cells: [{ id: "v3", column: "Audience" }] },
+        ],
+        options: [
+          { id: "board", label: "The board" },
+          { id: "manager", label: "A manager" },
+          { id: "tech", label: "Technical staff" },
+          { id: "all", label: "All staff" },
+        ],
+        answer: { v1: "board", v2: "manager", v3: "tech" },
+        explanation:
+          "Lesson 1: the same fact needs different words. The board needs impact and a decision, a manager needs the action and deadline, and technical staff need exact systems and steps. One report for everyone suits nobody.",
+      },
+      {
+        id: "metrics",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Helen wants five measures for the board. Which five from the IT list are the best choices?",
+        options: [
+          { id: "mfa", label: "MFA coverage: 94% of accounts, target 100%" },
+          { id: "patch", label: "Patch currency: 91% within 14 days, target 95%" },
+          { id: "crit", label: "Critical vulnerabilities open more than 30 days: 4, target 0" },
+          { id: "contain", label: "Median time to contain an incident: 3 hours, target under 4" },
+          { id: "restore", label: "Last backup restore test: passed, 28 days ago" },
+          { id: "blocked", label: "Emails blocked this quarter: 2,100,000" },
+        ],
+        answer: ["mfa", "patch", "crit", "contain", "restore"],
+        explanation:
+          "Lesson 2: boards need outcome measures tied to a goal, with a target and a clear definition. A raw count of blocked emails is an activity or vanity metric: it has no target and does not change any decision. The phishing trend is also useful, but five measures are enough.",
+      },
+      {
+        id: "honest",
+        kind: "single",
+        lesson: 2,
+        prompt: "MFA coverage is 94%, and every one of the nine missing accounts is on a legacy system. How should the report show it?",
+        options: [
+          { id: "a", label: "Show 94%, name the worst group (two legacy systems), and say what is planned" },
+          { id: "b", label: "Show only the average and colour it green, because 94% is high" },
+          { id: "c", label: "Leave the measure out until it reaches 100%" },
+          { id: "d", label: "Change the definition to count only accounts on modern systems, which gives 100%" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: show bad numbers honestly and show the worst group as well as the average. A metric that always looks green is probably measuring the wrong thing, and changing a definition between reports breaks trends.",
+      },
+      {
+        id: "dash",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which design choices suit the one-page board dashboard? Choose all that apply.",
+        options: [
+          { id: "target", label: "Show the target next to each current value" },
+          { id: "trend", label: "Show a three-month trend, with units, time range and data source labelled" },
+          { id: "words", label: "Add words such as 'On target' or 'Overdue', not just red or green" },
+          { id: "all", label: "Include every chart the tool can produce, so nothing is hidden" },
+          { id: "axis", label: "Start the chart axis at a high value so small changes look dramatic" },
+        ],
+        answer: ["target", "trend", "words"],
+        explanation:
+          "Lesson 4: make the target visible, label units, range and source, and never rely on colour alone, because some readers cannot tell the colours apart. Too many charts and exaggerated axes are the mistakes the lesson names.",
+      },
+      {
+        id: "summary",
+        kind: "single",
+        lesson: 3,
+        prompt: "IT's draft one-liner is shown in the evidence. Which rewrite is best for a board that must decide on funding?",
+        options: [
+          { id: "a", label: "\"We are fully secure, so no further action is needed.\"" },
+          { id: "b", label: "\"Nine staff accounts on two legacy systems cannot use MFA, and four serious vulnerabilities on one of them are overdue. We are asking you to fund its replacement.\"" },
+          { id: "c", label: "\"Our SIEM correlated telemetry from the EDR to remediate four CVEs.\"" },
+          { id: "d", label: "\"The previous IT manager neglected the legacy system, which is why we are exposed.\"" },
+        ],
+        answer: "b",
+        explanation:
+          "Lessons 1 and 3: lead with the conclusion in plain language, give numbers, separate facts from assessments and ask for the decision. Claiming 'fully secure' cannot be proved, jargon hides the point, and naming a person breaks the blameless approach.",
+      },
+      {
+        id: "qa",
+        kind: "table",
+        lesson: 5,
+        prompt: "Choose the best response to each question a board member might ask.",
+        columns: ["Question", "Best response"],
+        rows: [
+          { id: "secure", label: "\"Are we secure?\"", cells: [{ id: "secure", column: "Best response" }] },
+          { id: "mfa100", label: "\"Why is MFA not at 100%?\"", cells: [{ id: "mfa100", column: "Best response" }] },
+          { id: "compare", label: "\"How many staff were affected by the attack in the news?\" (IT has no data)", cells: [{ id: "compare", column: "Best response" }] },
+        ],
+        options: [
+          { id: "measure", label: "No organisation can promise that. Here is what we measure, where we are strong, where the gaps are and what we are doing" },
+          { id: "legacy", label: "Two legacy systems cannot support it. Replacement is scheduled and compensating controls are in place" },
+          { id: "unknown", label: "I do not know yet. I will find out and reply by Friday" },
+          { id: "yes", label: "Yes, we are secure" },
+          { id: "guess", label: "Probably about fifty, I think" },
+        ],
+        answer: { secure: "measure", mfa100: "legacy", compare: "unknown" },
+        explanation:
+          "Lesson 5: avoid claiming 'we are secure', answer from facts, and say 'I do not know yet' with a date rather than guessing. A confident guess costs you credibility the next time.",
+      },
+      {
+        id: "exec",
+        kind: "order",
+        lesson: 6,
+        prompt: "Put the sections of the one-page executive incident summary in the order the lesson recommends.",
+        items: [
+          { id: "next", label: "Next update: the exact time" },
+          { id: "decide", label: "Decision needed, with options, a recommendation and a deadline" },
+          { id: "head", label: "Headline: the situation and its status" },
+          { id: "known", label: "What we know and what we do not know yet" },
+          { id: "legal", label: "Legal and regulatory position" },
+          { id: "impact", label: "Business impact in plain terms" },
+          { id: "done", label: "What we have done and what happens next" },
+        ],
+        answer: ["head", "impact", "known", "done", "decide", "legal", "next"],
+        explanation:
+          "Lesson 6: a fixed structure puts the most important thing first, keeps uncertainty visible, and ends with the decision, the notification position and the time of the next update. A summary with no ask is only a news bulletin.",
+      },
+    ],
+  },
 ];
