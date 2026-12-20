@@ -5630,7 +5630,7 @@
             "slug": "review-an-existing-architecture",
             "title": "Review an Existing Architecture",
             "scenario": "Review a proposed three-tier architecture against the well-architected pillars and list the improvements.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

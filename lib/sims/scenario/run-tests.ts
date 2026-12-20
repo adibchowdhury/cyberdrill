@@ -1238,7 +1238,21 @@ test("Network monitoring lab: the mistakes the lessons warn about are rejected",
   assert.equal(isCorrect(part("route"), { internet: "page", psu: "page", behind: "suppress", forecast: "ticket" }), false);
   // Planning on the physical limit is wrong.
   assert.equal(isCorrect(part("capacity"), "c"), false);
-  assert.equal(isCorrect(part("capacity"), "a"), false);
+  assert.equal(isCorrect(part("capacity"), "a"), false);});
+
+test("well-architected review lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cloud-administration", "well-architected-design", "review-an-existing-architecture")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // A bigger single VM or an unrequested second region is not the reliability fix.
+  assert.equal(isCorrect(part("reliability"), ["zones", "db", "restore", "autoscale", "bigger"]), false);
+  assert.equal(isCorrect(part("reliability"), ["zones", "db", "restore", "autoscale", "tworegions"]), false);
+  // Renaming the admin account and trusting the provider are not security fixes.
+  assert.equal(isCorrect(part("security"), ["ips", "segment", "kv", "mfa", "rename"]), false);
+  // Cutting backups to save money is not an allowed saving.
+  assert.equal(isCorrect(part("cost"), "b"), false);
+  // Rebuilding everything first is not the highest priority.
+  assert.equal(isCorrect(part("priority"), ["iac", "ips", "db", "zones", "devshut"]), false);
 });
 
 test("Vendor assessment lab: the mistakes the lessons warn about are rejected", () => {
