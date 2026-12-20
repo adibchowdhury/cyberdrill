@@ -8209,4 +8209,156 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "boot-and-startup-troubleshooting",
+    slug: "fix-a-server-that-will-not-boot",
+    ticket: {
+      id: "INC-2076",
+      title: "Fix a Server That Will Not Boot",
+      priority: "Critical",
+      from: "Priya Raman, IT Director",
+      request:
+        "HQ-FS02, the finance file server, shows a boot error after last night's maintenance and the finance team cannot reach their files. Get it running, and write down what caused it.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the error screen and the WinRE command prompt output.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: HQ-FS02 down\n\nHi,\nThe server is a UEFI virtual machine. Last night we installed updates and someone cleaned up disk partitions to free space. This morning it shows the error below and loops back to it. It did power on and show the manufacturer logo. The backup from two nights ago is good, but a restore takes about six hours and I would rather not use it unless we have to. A Windows Server installation ISO is attached to the console.\nThanks, Priya",
+      },
+      {
+        id: "screen",
+        title: "Error screen",
+        kind: "log",
+        body:
+          "Recovery\nThe Boot Configuration Data file is missing required information.\nFile: \\EFI\\Microsoft\\Boot\\BCD\nError code: 0xc000000f\nYou'll need to use recovery tools.",
+      },
+      {
+        id: "winre",
+        title: "WinRE command prompt: diskpart, list volume",
+        kind: "log",
+        body:
+          "  Volume ###  Ltr  Label       Fs     Type        Size     Status\n  Volume 0     E   SSS_X64FRE  UDF    DVD-ROM     5 GB\n  Volume 1                 SYSTEM      FAT32  Partition   100 MB   Hidden\n  Volume 2     D   Windows     NTFS   Partition   126 GB   Healthy\n  Volume 3                 Recovery    NTFS   Partition   800 MB   Hidden",
+      },
+      {
+        id: "fixboot",
+        title: "What the engineer on call already tried",
+        kind: "log",
+        body:
+          "X:\\Sources> bootrec /fixboot\nAccess is denied.\nX:\\Sources> dir D:\\Windows\\System32\\config\\SYSTEM\n SYSTEM  (file present, 12 MB)",
+      },
+    ],
+    parts: [
+      {
+        id: "stage",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "The logo appeared, then this error. Which stage of the boot process failed?",
+        options: [
+          { id: "a", label: "Firmware: the disk is missing, so no boot device was found." },
+          { id: "b", label: "The boot manager: it started from the ESP but could not read the BCD." },
+          { id: "c", label: "The Windows loader: a boot-start driver failed to load." },
+          { id: "d", label: "Logon: a service or startup item is hanging." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: a Boot Manager error naming the BCD file points to the BCD or the ESP. Firmware problems show no boot device, loader problems appear at the spinning dots or a blue screen, and logon problems appear after sign-in.",
+      },
+      {
+        id: "volumes",
+        kind: "table",
+        lesson: 2,
+        prompt:
+          "Match each item to the right volume in the diskpart listing from WinRE.",
+        columns: ["Volume"],
+        rows: [
+          { id: "windows", label: "The offline Windows installation (the path to use with bcdboot)", cells: [{ id: "windows-v", column: "Volume" }] },
+          { id: "esp", label: "The EFI System Partition that holds the BCD (it has no drive letter yet)", cells: [{ id: "esp-v", column: "Volume" }] },
+          { id: "re", label: "The partition that holds winre.wim", cells: [{ id: "re-v", column: "Volume" }] },
+        ],
+        options: [
+          { id: "v1", label: "Volume 1: SYSTEM, 100 MB, FAT32" },
+          { id: "v2", label: "Volume 2: D:, Windows, 126 GB, NTFS" },
+          { id: "v3", label: "Volume 3: Recovery, 800 MB, NTFS" },
+          { id: "v0", label: "Volume 0: E:, DVD-ROM" },
+        ],
+        answer: { "windows-v": "v2", "esp-v": "v1", "re-v": "v3" },
+        explanation:
+          "Lesson 2: drive letters in WinRE differ from the running system, so list the volumes first. The Windows volume is D: here, and the small FAT32 partition is the ESP, which needs a letter before bcdboot can write to it.",
+      },
+      {
+        id: "tool",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "bootrec /fixboot returned Access is denied on this UEFI server. What should the engineer do next?",
+        options: [
+          { id: "a", label: "Run bootrec /fixmbr, because the disk must have a damaged master boot record." },
+          { id: "b", label: "Reinstall Windows over the existing installation." },
+          { id: "c", label: "Repeat bootrec /fixboot until it succeeds." },
+          { id: "d", label: "Assign a drive letter to the ESP and use bcdboot D:\\Windows /s S: /f UEFI to recreate the boot files and BCD." },
+        ],
+        answer: "d",
+        explanation:
+          "Lesson 3: bootrec /fixboot often returns Access is denied on UEFI systems, and the bootrec steps are for BIOS and MBR disks. On UEFI, bcdboot copies fresh boot files onto the mounted ESP and builds a new BCD from the Windows folder.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the repair in the right order.",
+        items: [
+          { id: "restart", label: "Remove the media, restart and check that Windows boots normally" },
+          { id: "bcdboot", label: "Run bcdboot D:\\Windows /s S: /f UEFI" },
+          { id: "list", label: "Run diskpart and list volume to find the Windows volume and the ESP" },
+          { id: "assign", label: "In diskpart, select the 100 MB FAT32 volume and assign letter=S" },
+          { id: "winre", label: "Boot from the ISO, choose Repair your computer, Troubleshoot, then Command Prompt" },
+        ],
+        answer: ["winre", "list", "assign", "bcdboot", "restart"],
+        explanation:
+          "Lesson 3 and lesson 2: reach the recovery command prompt, find the volumes first because the drive letters differ, mount the ESP, rebuild the boot files and BCD from the Windows folder, then test a normal start.",
+      },
+      {
+        id: "safemode",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "After the repair the server starts, but it shows a low-resolution display and has no network. The previous engineer had run bcdedit /set {current} safeboot minimal while troubleshooting. What fixes it?",
+        options: [
+          { id: "a", label: "Reinstall the display and network drivers." },
+          { id: "b", label: "Run bcdedit /deletevalue {current} safeboot and restart, because the Safe Mode setting stays on until it is removed." },
+          { id: "c", label: "Run Startup Repair again from WinRE." },
+          { id: "d", label: "Restore the backup from two nights ago." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: a machine set to start in Safe Mode keeps doing so until the setting is undone. A basic display and no network drivers are the signs of Safe Mode, not of broken drivers.",
+      },
+      {
+        id: "document",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "Priya wants the cause documented and a plan for next time. Which of these are right? Choose all that apply.",
+        options: [
+          { id: "a", label: "Record the symptom and error code, the stage that failed, the repair steps and the result." },
+          { id: "b", label: "Note that partition clean-up during maintenance is the likely cause, and ask that ESP and recovery partitions are left alone." },
+          { id: "c", label: "If a repair had failed, read SrtTrail.txt before trying anything else, and consider the good backup instead of hours of manual repair." },
+          { id: "d", label: "Run Startup Repair again and again until it works." },
+          { id: "e", label: "Keep a bootable ISO available for servers, and store BitLocker recovery keys in Active Directory beforehand." },
+        ],
+        answer: ["a", "b", "c", "e"],
+        explanation:
+          "Lesson 5 and lesson 2: document the symptom, the stage, the steps and the cause. Read SrtTrail.txt rather than repeating Startup Repair, know when a tested backup is faster, and prepare recovery media and keys before they are needed.",
+      },
+    ],
+  },
 ];

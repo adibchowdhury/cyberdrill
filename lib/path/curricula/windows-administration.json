@@ -7554,7 +7554,7 @@
             "slug": "fix-a-server-that-will-not-boot",
             "title": "Fix a Server That Will Not Boot",
             "scenario": "A server shows a boot error after maintenance. Get it running again.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
