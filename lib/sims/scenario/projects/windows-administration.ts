@@ -6772,4 +6772,157 @@ export const scenarioProjects: ScenarioProject[] = [
     ],
   },
 
+  {
+    path: "windows-administration",
+    module: "hybrid-identity-design-and-authentication",
+    slug: "move-off-ad-fs",
+    ticket: {
+      id: "REQ-2073",
+      title: "Move Off AD FS",
+      priority: "Normal",
+      from: "Priya Raman, IT Director",
+      request:
+        "Our two AD FS servers and their proxies are old and every certificate renewal is a scare. Plan the move of sign-in to Entra ID so the farm can be retired, and make sure staff keep single sign-on on their office PCs and can still reach file shares.",
+      requirements: [
+        "Use the evidence on this page: the current design, the domain settings and the device check from a pilot laptop.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "current",
+        title: "Current design",
+        kind: "note",
+        body:
+          "Domains: corp.example.com and shop.example.com, both Federated through AD FS (2 servers, 2 proxies in the DMZ)\nSync: Entra Connect, password hash synchronization is not enabled\nStaff PCs: domain-joined, in the office; file servers still use on-premises Active Directory\nReason AD FS was chosen: 'it was the default in the old guide'. No smartcard-only or third-party MFA requirement exists today.",
+      },
+      {
+        id: "domains",
+        title: "Get-MgDomain output",
+        kind: "log",
+        body:
+          "Id                 AuthenticationType  IsDefault\n--                 ------------------  ---------\ncorp.example.com   Federated           True\nshop.example.com   Federated           False\ncontoso.onmicrosoft.com Managed        False",
+      },
+      {
+        id: "dsreg",
+        title: "dsregcmd /status on a pilot laptop (extract)",
+        kind: "log",
+        body:
+          "+----------------------------------------------------------------------+\n| Device State                                                         |\n+----------------------------------------------------------------------+\n         AzureAdJoined : YES\n          DomainJoined : YES\n\n+----------------------------------------------------------------------+\n| User State                                                           |\n+----------------------------------------------------------------------+\n                NgcSet : NO\n\n+----------------------------------------------------------------------+\n| SSO State                                                            |\n+----------------------------------------------------------------------+\n                AzureAdPrt : YES\n              CloudTgt : NO",
+      },
+    ],
+    parts: [
+      {
+        id: "method",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "Nothing requires smartcard-only sign-in or a third-party MFA product. Which sign-in method should replace AD FS, and why?",
+        options: [
+          { id: "a", label: "Password hash synchronization: it is the simplest, needs no on-premises servers at sign-in, keeps cloud sign-in working if every domain controller is down, and is the method Microsoft generally recommends." },
+          { id: "b", label: "Stay federated, because federation is the only method that works with Seamless SSO." },
+          { id: "c", label: "Pass-through authentication with a single agent, because it needs no inbound firewall rule." },
+          { id: "d", label: "Password hash synchronization, because it sends users' cleartext passwords to the cloud for faster sign-in." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: PHS lets Entra ID check the sign-in itself and keeps working with all domain controllers down; federation is mainly kept for requirements the others cannot meet. PHS sends a salted hash of the existing hash, never the password. Seamless SSO works with PHS or PTA, not federation, and a single PTA agent is a single point of failure.",
+      },
+      {
+        id: "prereq",
+        kind: "multi",
+        lesson: 1,
+        prompt:
+          "Before the farm can be retired, pick everything that the lesson says must be right about the sign-in method.",
+        options: [
+          { id: "phs", label: "Password hash synchronization is turned on in Entra Connect and confirmed as running." },
+          { id: "both", label: "Both domains are changed from Federated to Managed, because the method is set per verified domain." },
+          { id: "only-corp", label: "Only corp.example.com is converted; shop.example.com can stay federated unnoticed." },
+          { id: "document", label: "A one-page decision is written: which method, what happens when a domain controller is down, and who is on call." },
+          { id: "single", label: "Install a single agent on one server to save effort." },
+        ],
+        answer: ["phs", "both", "document"],
+        explanation:
+          "Lesson 1: the method is set per domain, and leaving a second domain on federation by accident is a listed mistake. PHS has to be synchronizing before cloud sign-in can rely on it, and the decision, with the outage behaviour and the person on call, is written down. A single PTA agent is the mistake to avoid, not a plan.",
+      },
+      {
+        id: "sso",
+        kind: "table",
+        lesson: 2,
+        prompt: "Seamless SSO is the replacement for the sign-in experience AD FS gave office PCs. Decide each detail.",
+        columns: ["Answer"],
+        rows: [
+          { id: "works-with", label: "Works with which sign-in methods", cells: [{ id: "works-with-cell", column: "Answer" }] },
+          { id: "account", label: "Computer account created in each synced forest", cells: [{ id: "account-cell", column: "Answer" }] },
+          { id: "browser", label: "What the browser needs to offer the Kerberos ticket", cells: [{ id: "browser-cell", column: "Answer" }] },
+          { id: "key", label: "How the account's Kerberos decryption key is looked after", cells: [{ id: "key-cell", column: "Answer" }] },
+        ],
+        options: [
+          { id: "phs-pta", label: "PHS or PTA, not federation" },
+          { id: "fed-only", label: "Federation only" },
+          { id: "azureadssoacc", label: "AZUREADSSOACC" },
+          { id: "krbtgt", label: "A second krbtgt account" },
+          { id: "intranet", label: "Entra sign-in URLs in the Intranet zone, usually pushed by Group Policy" },
+          { id: "cert", label: "A client certificate on every PC" },
+          { id: "roll", label: "Rolled over regularly (about every 30 days) and never moved or deleted" },
+          { id: "never", label: "Left alone: it rotates itself" },
+        ],
+        answer: { "works-with-cell": "phs-pta", "account-cell": "azureadssoacc", "browser-cell": "intranet", "key-cell": "roll" },
+        explanation:
+          "Lesson 2: Seamless SSO works with PHS or PTA, uses the AZUREADSSOACC computer account, needs the Entra sign-in URLs in the Intranet zone, and its key does not rotate by itself.",
+      },
+      {
+        id: "hello",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The pilot laptop shows NgcSet : NO and CloudTgt : NO. Priya wants Windows Hello for Business, and users must open file shares without typing a password. Which design fits?",
+        options: [
+          { id: "a", label: "Windows Hello for Business with cloud Kerberos trust: confirm the Entra Kerberos server exists first, enable the policy with cloud trust for on-premises authentication, and require MFA at enrolment. No certificate infrastructure is needed." },
+          { id: "b", label: "Certificate trust, because it is the newest model and needs no PKI." },
+          { id: "c", label: "Key trust, because the PIN is sent to the domain controller to check." },
+          { id: "d", label: "Do not enable Hello; the PIN works on any device the user signs in to." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: cloud Kerberos trust uses the Entra Kerberos server, needs no certificates and is recommended for hybrid. The PIN is local to one device and is never sent anywhere. NgcSet shows whether the Hello key exists, and CloudTgt shows whether a cloud Kerberos ticket was issued.",
+      },
+      {
+        id: "join",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "The pilot laptop shows AzureAdJoined : YES and DomainJoined : YES. What is it, and what should the plan say about new laptops?",
+        options: [
+          { id: "a", label: "Entra hybrid joined, which suits devices that still depend on the domain. For brand-new laptops where nothing needs the domain, Entra join is the usual choice; hybrid join is a transitional state." },
+          { id: "b", label: "Entra registered, which is the right choice for every company laptop." },
+          { id: "c", label: "Entra joined only, because DomainJoined : YES is a display error." },
+          { id: "d", label: "Not joined, because AzureAdPrt can only appear on registered devices." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: both YES means hybrid joined, which is common while apps and file servers still depend on the domain. It is a transitional state, so new devices that need nothing from the domain should be Entra joined, and registered is for personal devices. A PRT (AzureAdPrt : YES) was issued at sign-in.",
+      },
+      {
+        id: "authority",
+        kind: "table",
+        lesson: 5,
+        prompt: "After the move, staff ask where each change should be made. Pick the right place for each.",
+        columns: ["Where to make the change"],
+        rows: [
+          { id: "synced-user", label: "Change the department of a user synced from Active Directory", cells: [{ id: "synced-user-cell", column: "Where to make the change" }] },
+          { id: "cloud-user", label: "Change a user created only in Entra ID", cells: [{ id: "cloud-user-cell", column: "Where to make the change" }] },
+          { id: "writeback", label: "Edit membership of a cloud-created security group written back to Active Directory", cells: [{ id: "writeback-cell", column: "Where to make the change" }] },
+        ],
+        options: [
+          { id: "onprem", label: "On-premises Active Directory" },
+          { id: "cloud", label: "In Entra ID" },
+          { id: "either", label: "Either, the sync tool merges both" },
+        ],
+        answer: { "synced-user-cell": "onprem", "cloud-user-cell": "cloud", "writeback-cell": "cloud" },
+        explanation:
+          "Lesson 5: a synced user is owned on-premises and a cloud edit would be blocked or overwritten; a cloud-only user is owned in the cloud; and for a written-back group, cloud membership is the master and the on-premises object is not managed by hand.",
+      },
+    ],
+  },
 ];

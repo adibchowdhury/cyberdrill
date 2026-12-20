@@ -6421,7 +6421,7 @@
             "slug": "move-off-ad-fs",
             "title": "Move Off AD FS",
             "scenario": "Migrate sign-in from AD FS to password hash sync with a staged rollout, then decommission the farm.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
