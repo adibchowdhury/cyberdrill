@@ -8462,4 +8462,153 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "load-balancing",
+    slug: "keep-a-web-app-up-during-traffic-spikes",
+    ticket: {
+      id: "NET-5701",
+      title: "Keep a Web App Up During Traffic Spikes",
+      priority: "High",
+      from: "Priya Nair, E-commerce Manager",
+      request:
+        "The company website goes down every time we run a sale. It runs on one server today. We have two more servers ready, one of them newer and stronger. I want sales to stay up, patching to stop causing downtime, and customers' baskets not to vanish. Please design the load balancing and tell me what to verify.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the servers, the sale-night log and the app notes.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Note from Priya",
+        kind: "email",
+        body:
+          "Hi,\nLast sale the site fell over within ten minutes and stayed down. We bought two more servers. The site takes payments, so security matters. Marketing wants the next sale in three weeks.\nThanks,\nPriya",
+      },
+      {
+        id: "servers",
+        title: "Servers",
+        kind: "table",
+        body:
+          "Server | Address | Capacity | Notes\nweb1 | 10.0.50.11 | 4 cores | existing\nweb2 | 10.0.50.12 | 4 cores | new\nweb3 | 10.0.50.13 | 8 cores | new, stronger\nVIP planned | 10.0.50.10 | | www.example.com will point here",
+      },
+      {
+        id: "log",
+        title: "Sale-night log",
+        kind: "log",
+        body:
+          "20:02 web1 CPU 100%, requests queue\n20:09 web1 process crashed, port 443 still open for 40 s, then closed\n20:10 site unreachable\nTest from the lab: curl -s -o /dev/null -w \"%{http_code}\" http://10.0.50.11/health prints 503 while the database is down, even though port 80 accepts connections.",
+      },
+      {
+        id: "app",
+        title: "App notes from the developers",
+        kind: "note",
+        body:
+          "The basket is stored in memory on the server that created it. Checkout requests vary a lot in length, from 50 ms to 20 s. The certificate for www.example.com must be managed in one place. Developers want the real client address in their logs. The internal network is shared with other teams.",
+      },
+    ],
+    parts: [
+      {
+        id: "design",
+        kind: "single",
+        lesson: 1,
+        prompt: "What is the basic fix for the sale-night outage?",
+        options: [
+          { id: "a", label: "Put a load balancer with a VIP in front of a pool of the three web servers, and point www.example.com at the VIP" },
+          { id: "b", label: "Point www.example.com at web3 only, because it is the strongest" },
+          { id: "c", label: "Give each customer a different server address to type in" },
+          { id: "d", label: "Buy a bigger single server and keep one address" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: clients connect to one VIP and the balancer spreads requests over the pool, removing both the capacity limit and the single point of failure of one server. To add capacity later, add servers to the pool.",
+      },
+      {
+        id: "method",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the balancing feature that fits each need.",
+        columns: ["Feature"],
+        rows: [
+          { id: "strong", label: "web3 has twice the cores of the other two", cells: [{ id: "strong", column: "Feature" }] },
+          { id: "uneven", label: "Checkout requests last anywhere from 50 ms to 20 s", cells: [{ id: "uneven", column: "Feature" }] },
+          { id: "basket", label: "The basket lives in the memory of one server", cells: [{ id: "basket", column: "Feature" }] },
+          { id: "paths", label: "Requests for /api should go to a separate pool", cells: [{ id: "paths", column: "Feature" }] },
+        ],
+        options: [
+          { id: "weight", label: "Weighted distribution" },
+          { id: "least", label: "Least connections" },
+          { id: "persist", label: "Persistence (sticky sessions)" },
+          { id: "l7", label: "Layer 7 routing by URL path" },
+          { id: "rr", label: "Plain round robin" },
+        ],
+        answer: { strong: "weight", uneven: "least", basket: "persist", paths: "l7" },
+        explanation:
+          "Lesson 2: a weight gives a stronger server a larger share, least connections suits requests of different lengths, persistence keeps a client on the server that holds its session, and a layer 7 balancer can route by URL path.",
+      },
+      {
+        id: "health",
+        kind: "single",
+        lesson: 3,
+        prompt: "In the lab, web1's port 80 accepts connections but /health returns 503. Which health check should the pool use, and why?",
+        options: [
+          { id: "a", label: "An HTTP check on /health with failure and success thresholds, because a TCP connect only proves the port is open, not that the application works" },
+          { id: "b", label: "A TCP connect on port 80, because it is the fastest" },
+          { id: "c", label: "No health check, since the balancer can tell when a server is down" },
+          { id: "d", label: "A ping check, because an answering host is a healthy application" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a TCP connect would keep sending customers to a server whose application is failing. An HTTP check on a path such as /health proves the application answers, and thresholds avoid flapping on one lost probe.",
+      },
+      {
+        id: "tls",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The site takes payments and the internal network is shared. Which choices fit the TLS design? Pick all that apply.",
+        options: [
+          { id: "term", label: "Terminate TLS on the balancer so the certificate is managed in one place" },
+          { id: "reenc", label: "Re-encrypt to the servers (bridging), because plain HTTP on a shared internal network is exposed" },
+          { id: "xff", label: "Pass the real client address in a header such as X-Forwarded-For for the developers' logs" },
+          { id: "plain", label: "Send plain HTTP to the servers, because the internal network is always safe" },
+          { id: "pass", label: "Use passthrough, which still lets the balancer route by URL path" },
+        ],
+        answer: ["term", "reenc", "xff"],
+        explanation:
+          "Lesson 4: termination centralises the certificate, bridging keeps traffic encrypted between devices, and after termination servers see only the balancer's address unless it passes X-Forwarded-For. Passthrough cannot read the request, so it cannot route by path.",
+      },
+      {
+        id: "patch",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps to patch one web server without dropping customers in the order you would do them.",
+        items: [
+          { id: "return", label: "Return the server to the pool once its health check passes" },
+          { id: "patch", label: "Patch and restart the server" },
+          { id: "wait", label: "Wait for the existing connections to finish" },
+          { id: "drain", label: "Start draining it, so new connections go to the other servers" },
+          { id: "verify", label: "Check that /health returns 200 on the patched server" },
+        ],
+        answer: ["drain", "wait", "patch", "verify", "return"],
+        explanation:
+          "Lesson 3: connection draining lets existing sessions finish while new ones go elsewhere, so the server is only patched when idle, and it should rejoin the pool only after a passing health check.",
+      },
+      {
+        id: "ha",
+        kind: "single",
+        lesson: 5,
+        prompt: "With one balancer in front of the pool, what is still a single point of failure and how do you remove it?",
+        options: [
+          { id: "a", label: "The balancer itself: deploy an active-standby pair sharing the VIP, with synced configuration, heartbeats and a second heartbeat path to avoid split brain" },
+          { id: "b", label: "Nothing, because a load balancer cannot fail" },
+          { id: "c", label: "The pool; add a third balancer with a different VIP and give customers the address" },
+          { id: "d", label: "The VIP; replace it with the address of web1" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: if the only balancer fails, everything behind it is unreachable. A pair shares the VIP, the standby takes over when heartbeats stop, and a second heartbeat path prevents both units claiming the VIP.",
+      },
+    ],
+  },
 ];

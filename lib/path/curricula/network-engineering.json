@@ -2832,7 +2832,7 @@
             "slug": "keep-a-web-app-up-during-traffic-spikes",
             "title": "Keep a Web App Up During Traffic Spikes",
             "scenario": "The company website goes down during sales. Put load balancing in front of it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
