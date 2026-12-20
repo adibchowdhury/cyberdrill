@@ -9648,4 +9648,149 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "packet-analysis",
+    slug: "find-the-cause-of-slow-application-responses",
+    ticket: {
+      id: "NET-6601",
+      title: "Find the Cause of Slow Application Responses",
+      priority: "High",
+      from: "Priya Nair, Head of Application Support",
+      request:
+        "The order-entry app takes about eight seconds to answer for the Riverside office, and the developers say it is the network. I need evidence either way before this goes to a vendor. Two captures were taken at the same time: one on a Riverside desktop and one on the app server. Read the notes below and tell me where the delay is.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the capture summary, the server-side capture and the DNS excerpt.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Note from Priya",
+        kind: "email",
+        body:
+          "Hi,\nUsers in Riverside wait about eight seconds after pressing Save. Head office users are fine. Both clocks were synchronised with NTP before we captured. The desktop is 198.51.100.25 and the app server is 192.0.2.10. Please do not blame the network without proof, and do not send me the capture files: they contain order data.\nThanks,\nPriya",
+      },
+      {
+        id: "summary",
+        title: "Client capture, stream 4 (timings)",
+        kind: "table",
+        body:
+          "Step | Time after first packet\nSYN sent by client | 0.000 s\nSYN-ACK received | 0.021 s\nACK and HTTPS request sent | 0.022 s\nFirst byte of reply received | 7.540 s\nPacket retransmissions in the stream | 0\nZero window packets | 0",
+      },
+      {
+        id: "server",
+        title: "Server capture, same stream (timings)",
+        kind: "table",
+        body:
+          "Step | Time after first packet\nSYN received from client | 0.010 s\nRequest received | 0.032 s\nFirst byte of reply sent | 7.531 s\n(The server capture started 10 ms after the client capture because of how the two files were opened; the clocks agree.)",
+      },
+      {
+        id: "dns",
+        title: "DNS excerpt from the client capture",
+        kind: "log",
+        body:
+          "t=0.000 query app.example.test (resolver 192.0.2.53)\nt=0.004 response NOERROR\n\nThe same lookup on the first page load of the day took 3.0 s because the first resolver in the DHCP options, 192.0.2.99, never answered, and the client fell back to the second.",
+      },
+    ],
+    parts: [
+      {
+        id: "points",
+        kind: "single",
+        lesson: 6,
+        prompt: "Why did the team capture at the client and the server at the same time rather than only at the client?",
+        options: [
+          { id: "a", label: "One capture shows one point on the path; comparing two shows whether a packet was lost or delayed between them or only later at the server" },
+          { id: "b", label: "A capture at the client alone shows everything the server did" },
+          { id: "c", label: "Two captures are needed because Wireshark cannot read one file" },
+          { id: "d", label: "The server capture proves the client's clock is correct" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: a capture is a view from one point. A packet seen at the client but not at the server was lost or blocked in between, and one seen at both with a long gap was delayed in between. A single capture cannot say which side is at fault.",
+      },
+      {
+        id: "network",
+        kind: "single",
+        lesson: 3,
+        prompt: "Look at the client capture. What does the handshake tell you about the network?",
+        options: [
+          { id: "a", label: "The round trip is about 21 ms, so the network path is healthy" },
+          { id: "b", label: "The round trip is 7.5 seconds, so the network is slow" },
+          { id: "c", label: "Nothing, because the handshake does not measure round-trip time" },
+          { id: "d", label: "The handshake failed, because there was no RST" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: the time between SYN and SYN-ACK is a good first measure of round-trip time. 21 ms is fine, so the long wait comes later.",
+      },
+      {
+        id: "gap",
+        kind: "table",
+        lesson: 3,
+        prompt: "Use both captures to place the delay. For each interval, pick what it shows.",
+        columns: ["What it shows"],
+        rows: [
+          { id: "hs", label: "Client SYN to SYN-ACK (0.000 to 0.021 s)", cells: [{ id: "hs-c", column: "What it shows" }] },
+          { id: "srv", label: "Request received by the server (0.032 s) to first reply byte sent (7.531 s)", cells: [{ id: "srv-c", column: "What it shows" }] },
+          { id: "req", label: "Request sent by the client (0.022 s) to request received by the server (0.032 s)", cells: [{ id: "req-c", column: "What it shows" }] },
+        ],
+        options: [
+          { id: "net", label: "Normal network delay" },
+          { id: "app", label: "Time spent inside the server or application" },
+          { id: "loss", label: "Packet loss on the path" },
+        ],
+        answer: { "hs-c": "net", "srv-c": "app", "req-c": "net" },
+        explanation:
+          "Lessons 3 and 6: the handshake and the request cross the network in milliseconds. The request was in the server's hands for seven and a half seconds before the first reply byte left it, so the delay is in the server or application. Both captures agree because the clocks were synchronised.",
+      },
+      {
+        id: "flags",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which findings in the client capture rule out the usual network causes? Pick all that apply.",
+        options: [
+          { id: "retx", label: "No retransmissions in the stream, so no packet loss to repeat" },
+          { id: "zero", label: "No zero window packets, so the receiver buffers were not the limit" },
+          { id: "rst", label: "A normal reply started, with no RST or repeated SYN from the client" },
+          { id: "hs", label: "The 21 ms handshake would not be this fast if the server were overloaded" },
+          { id: "loss", label: "The server capture started 10 ms later, which proves packets were lost" },
+        ],
+        answer: ["retx", "zero", "rst"],
+        explanation:
+          "Lesson 4: retransmissions point to loss, a zero window points to a slow receiver, and resets or repeated SYNs point to a refusal or a drop. None appear here. A fast handshake says nothing about server load, and a 10 ms difference in when the files were started is not loss.",
+      },
+      {
+        id: "dns",
+        kind: "single",
+        lesson: 5,
+        prompt: "The DNS excerpt shows a 3 second lookup on the first page of the day. What is the right conclusion?",
+        options: [
+          { id: "a", label: "A real but separate problem: the dead first resolver in the DHCP options adds a 3 s delay on a first lookup, and it should be removed, but it does not explain the 7.5 s wait after the handshake" },
+          { id: "b", label: "It explains the whole eight seconds, so close the ticket" },
+          { id: "c", label: "It proves the application is at fault" },
+          { id: "d", label: "NXDOMAIN means the application name does not exist" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: the order of events is DNS, handshake, request, response, and each step has its own timing. The lookup in this stream took 4 ms, so the dead resolver is a side issue to fix in DHCP options. It does not explain the delay inside the stream.",
+      },
+      {
+        id: "report",
+        kind: "single",
+        lesson: 1,
+        prompt: "How should the evidence go to Priya and the vendor?",
+        options: [
+          { id: "a", label: "Send a short summary with the timings and the finding, and keep the capture files restricted, since they can contain order data and credentials" },
+          { id: "b", label: "Email both capture files to the vendor so they can see everything" },
+          { id: "c", label: "Say the network is fine without any numbers" },
+          { id: "d", label: "Post the captures on the shared drive for the whole company" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: capture files can contain passwords and personal data, so share the findings and the timings, and keep the files themselves restricted. Priya also asked for proof, so include the numbers that place the delay.",
+      },
+    ],
+  },
 ];
