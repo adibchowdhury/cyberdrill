@@ -7018,4 +7018,249 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "wireless-troubleshooting",
+    slug: "fix-wi-fi-that-drops-when-users-walk",
+    ticket: {
+      id: "NET-39001",
+      title: "Fix Wi-Fi That Drops When Users Walk",
+      priority: "High",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "Calls on our warehouse handsets freeze or drop whenever someone walks from Packing to Dispatch. It started after the wireless settings were changed last month. Work out why roaming fails, decide the fix and show how you would prove it works. There are two smaller Wi-Fi complaints in Dispatch as well; please say what each one is, so we do not fix the wrong thing.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the controller record, the AP settings, the packet capture, the laptop output, the 2.4 GHz scan and the test results.",
+        "Complete all eleven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: Handsets drop calls between Packing and Dispatch\n\nHi,\nAt the Harbour Street depot our 12 warehouse handsets (Wi-Fi phones) use the SSID Warehouse-Voice, which is 5 GHz only and uses WPA2-Enterprise. Calls are fine while standing in Packing or in Dispatch. Every time someone walks from Packing to Dispatch the call freezes for several seconds or drops. Every handset does it, and it started after someone raised the AP power last month to get \"more coverage\". The office floor upstairs, on other APs, has no problem.\nTwo other things in Dispatch: video calls on laptops are choppy at busy times, and the shift supervisor's old laptop cannot see Warehouse-Voice at all, though it connects to Dispatch-Staff.\nWe have a wired test laptop and a spare handset you can use.\nMarta",
+      },
+      {
+        id: "controller",
+        title: "Controller client record (shortened)",
+        kind: "log",
+        body:
+          "Handset H-14, MAC aaaa.bbbb.cccc, standing at the Dispatch door\nSSID: Warehouse-Voice   VLAN: 20   Radio: 5 GHz\nConnected AP: AP-Pack   Channel: 36   Signal at AP-Pack: -78 dBm   SNR: 17 dB\nSignal heard by AP-Disp (not connected to it): -52 dBm\nRoams in the last hour: 0\nHandset still on AP-Pack after 40 seconds at the door.",
+      },
+      {
+        id: "aps",
+        title: "AP settings",
+        kind: "table",
+        body:
+          "Setting          AP-Pack            AP-Disp\nSSID             Warehouse-Voice    Warehouse-Voice\nSecurity         WPA2-Enterprise    WPA2-Enterprise\nVLAN             20                 30\n5 GHz channel    36                 44\nChannel width    20 MHz             20 MHz\nTransmit power   Highest level      Highest level\n802.11k          Off                Off\n802.11v          Off                Off\n802.11r          Enabled            Disabled",
+      },
+      {
+        id: "capture",
+        title: "Packet capture at the Dispatch door",
+        kind: "log",
+        body:
+          "Monitor-mode adapter on channel 44, placed at the Dispatch door while a colleague walked the route.\nHandset MAC aa:bb:cc:dd:ee:ff. AP-Disp BSSID 02:00:5e:00:00:44.\n\nNo.  Time(s)  Source              Destination         Info                                    Signal    Retry\n41   0.000    aa:bb:cc:dd:ee:ff   02:00:5e:00:00:44   Reassociation Request                   -51 dBm   0\n42   0.002    02:00:5e:00:00:44   aa:bb:cc:dd:ee:ff   Reassociation Response, status: nonzero  -51 dBm   0\n43   0.020    aa:bb:cc:dd:ee:ff   02:00:5e:00:00:44   Deauthentication                        -51 dBm   0\n\nNo other frames from the handset on this channel.",
+      },
+      {
+        id: "laptop",
+        title: "Supervisor's laptop",
+        kind: "log",
+        body:
+          "C:\\> netsh wlan show drivers   (shortened)\n    Driver                : Example 802.11n Wireless Adapter\n    Radio types supported : 802.11n 802.11g 802.11b\n\nC:\\> netsh wlan show networks mode=bssid   (shortened)\nSSID 1 : Dispatch-Staff\n    Radio type : 802.11n   Channel : 6\nWarehouse-Voice is not in the list.",
+      },
+      {
+        id: "scan",
+        title: "2.4 GHz scan in Dispatch",
+        kind: "table",
+        body:
+          "Heard on 2.4 GHz at a Dispatch desk (shortened):\nChannel 6:  Dispatch-Staff -58 dBm, Dispatch-Guest -58 dBm, Packing-Staff -61 dBm, Office-Staff -63 dBm, Lobby-Guest -65 dBm\nChannel 11: Cafe-Next-Door -80 dBm\nChannel 1:  nothing\n\nController, 2.4 GHz radio in Dispatch: channel utilization 86%, retry rate 9%. Noise floor -94 dBm, steady all day. Dispatch-Staff, Dispatch-Guest, Packing-Staff, Office-Staff and Lobby-Guest are our own SSIDs, broadcast by our own APs.",
+      },
+      {
+        id: "tests",
+        title: "Test results",
+        kind: "log",
+        body:
+          "Wireless test laptop, 5 GHz, standing in Dispatch (link speed shown: 866 Mbps)\niperf3 to 192.168.10.50: download 310 Mbps, upload 290 Mbps\n\nping -n 100 192.168.10.1 from the same laptop, walking from Packing to Dispatch:\n  Minimum = 2 ms, Maximum = 420 ms, Average = 31 ms, 4 lost (4% loss)\n\nping -n 100 192.168.10.1 from the wired test laptop on the same VLAN:\n  Minimum = 1 ms, Maximum = 2 ms, Average = 1 ms, 0 lost (0% loss)",
+      },
+    ],
+    parts: [
+      {
+        id: "scope",
+        kind: "single",
+        lesson: 1,
+        prompt: "From Marta's note, where should the investigation start?",
+        options: [
+          { id: "a", label: "One handset's driver and power settings, because a client fault is the most common." },
+          { id: "b", label: "The move between AP-Pack and AP-Disp: every handset fails at the same place and the same action, while other areas are fine." },
+          { id: "c", label: "DHCP, DNS and the RADIUS server, because shared services break for everyone everywhere." },
+          { id: "d", label: "The 2.4 GHz band, because it is the most crowded." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: scope decides where to look. Many clients in one place doing one thing point at the APs and the roam between them, not at one client or at shared services that would fail everywhere. Warehouse-Voice is also 5 GHz only, so 2.4 GHz is not involved.",
+      },
+      {
+        id: "sticky",
+        kind: "single",
+        lesson: 2,
+        prompt: "The handset is at the Dispatch door, hears AP-Disp far better than AP-Pack, yet stays on AP-Pack. What explains it?",
+        options: [
+          { id: "a", label: "AP-Disp is down, because a working AP would have taken the client already." },
+          { id: "b", label: "The handset is a sticky client: it chooses when to roam, waits for a very weak signal, and the high AP power makes AP-Pack still sound acceptable." },
+          { id: "c", label: "The handset has not authenticated, because -78 dBm is too weak to log in." },
+          { id: "d", label: "This is normal, because a client must stay on its first AP until the call ends." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: the client decides when to roam, and sticky clients hold on to a weak AP while a much better one is in range, often because high AP power keeps the old AP sounding fine. The controller hears the handset at AP-Disp at -52 dBm, so AP-Disp is working.",
+      },
+      {
+        id: "standards",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each fast-roaming standard to what it does.",
+        columns: ["What it does"],
+        rows: [
+          { id: "k", label: "802.11k", cells: [{ id: "k-c", column: "What it does" }] },
+          { id: "v", label: "802.11v", cells: [{ id: "v-c", column: "What it does" }] },
+          { id: "r", label: "802.11r", cells: [{ id: "r-c", column: "What it does" }] },
+        ],
+        options: [
+          { id: "fast", label: "Lets the client set up its keys with the next AP before it moves" },
+          { id: "list", label: "Gives the client a list of nearby APs, so it need not scan every channel" },
+          { id: "lower", label: "Makes the client roam at a lower signal level" },
+          { id: "suggest", label: "Lets the network suggest that the client move to a better AP" },
+        ],
+        answer: { "k-c": "list", "v-c": "suggest", "r-c": "fast" },
+        explanation:
+          "Lesson 2: 802.11k gives the neighbor report, 802.11v lets the network suggest a move (BSS transition management) and 802.11r (Fast BSS Transition) sets up the keys in advance, which matters most on 802.1X networks where a full re-authentication can drop a call. None of them changes the client's own threshold.",
+      },
+      {
+        id: "differences",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which differences between AP-Pack and AP-Disp can stop a roam from working?",
+        options: [
+          { id: "vlan", label: "Warehouse-Voice is on VLAN 20 on AP-Pack and VLAN 30 on AP-Disp." },
+          { id: "ft", label: "802.11r is enabled on AP-Pack and disabled on AP-Disp." },
+          { id: "chan", label: "The two APs use different 5 GHz channels, 36 and 44." },
+          { id: "name", label: "The two APs have different names." },
+        ],
+        answer: ["vlan", "ft"],
+        explanation:
+          "Lesson 2: the same SSID must map to the same VLAN wherever a user can roam, or the client's address stops being valid, and the roaming settings must match on neighbouring APs. Different channels and names are normal for neighbouring APs.",
+      },
+      {
+        id: "capture",
+        kind: "single",
+        lesson: 6,
+        prompt: "What does the capture show?",
+        options: [
+          { id: "a", label: "The handset is too far from any AP: the signal is weak and most frames are retried." },
+          { id: "b", label: "The capture adapter was on the wrong channel, so frames are missing." },
+          { id: "c", label: "The roam failed at AP-Disp: the AP answered the reassociation request with a nonzero status code and the handset then deauthenticated, so AP-Disp's settings need checking." },
+          { id: "d", label: "The handset reached AP-Disp but DHCP did not answer." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 6: a nonzero status code in the reassociation response means the AP refused the request, and the handset then sent a deauthentication frame. The signal is a strong -51 dBm with no retries, the frames were captured, and no IP stage was reached, so the next step is to compare the AP settings, such as 802.11r and the VLAN.",
+      },
+      {
+        id: "filter",
+        kind: "single",
+        lesson: 6,
+        prompt: "You want the capture to show only the connection steps: authentication, association, reassociation, disassociation and deauthentication. Which display filter does that?",
+        options: [
+          { id: "a", label: "wlan.fc.retry == 1" },
+          { id: "b", label: "wlan.fc.type_subtype in {0 1 2 3 10 11 12}" },
+          { id: "c", label: "wlan.addr == aa:bb:cc:dd:ee:ff" },
+          { id: "d", label: "tcp.port == 5201" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 6: the management frame subtypes 0 to 3, 10, 11 and 12 are association, reassociation, disassociation, authentication and deauthentication. The retry filter shows retransmissions, the address filter shows every frame of one device, and port 5201 is iperf3.",
+      },
+      {
+        id: "plan",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which changes belong in the fix plan for the roaming problem?",
+        options: [
+          { id: "power", label: "Lower the AP transmit power so the cells are smaller and the handsets leave a weak AP sooner." },
+          { id: "kv", label: "Enable 802.11k and 802.11v so the handsets get a neighbor list and a suggestion to move." },
+          { id: "vlan", label: "Put Warehouse-Voice on the same VLAN on both APs." },
+          { id: "ft", label: "Make the 802.11r setting the same on both APs and test it with the handset model." },
+          { id: "more", label: "Raise the power on both APs further, so the handsets always have strong signal." },
+          { id: "untested", label: "Enable 802.11r on every AP at once and skip testing, because newer is better." },
+          { id: "ssids", label: "Give each AP its own SSID, so the handsets choose the closer name." },
+        ],
+        answer: ["power", "kv", "vlan", "ft"],
+        explanation:
+          "Lesson 2: smaller cells, neighbor lists and network suggestions help clients roam, the SSID must keep one VLAN, and 802.11r should be consistent and tested with the real devices because some clients mishandle it. More power makes clients stick longer and different SSIDs stop roaming entirely.",
+      },
+      {
+        id: "verify",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps for proving the fix in order.",
+        items: [
+          { id: "walk", label: "Walk the real route with the real handset while a call or a continuous ping runs" },
+          { id: "compare", label: "Compare the lost replies with the baseline" },
+          { id: "base", label: "Record a baseline of the lost replies and delays on the route before changing anything" },
+          { id: "change", label: "Make one change and write it down" },
+          { id: "count", label: "Count the lost replies and note where the BSSID changes at each roam" },
+        ],
+        answer: ["base", "change", "walk", "count", "compare"],
+        explanation:
+          "Lesson 1 and Lesson 5: record a baseline so a fix can be judged, change one thing at a time, test with the real device on the real route as lesson 2 advises, count what was lost at each roam, then compare. Revert any change that did not help.",
+      },
+      {
+        id: "client",
+        kind: "single",
+        lesson: 3,
+        prompt: "The supervisor's laptop cannot see Warehouse-Voice. What is the right response?",
+        options: [
+          { id: "a", label: "Reboot AP-Disp, because the AP is not broadcasting." },
+          { id: "b", label: "Forget the network profile and reconnect, because a stale profile hides 5 GHz networks." },
+          { id: "c", label: "Treat it as a client limit: the adapter supports only 802.11n and 2.4 GHz, so replace it or add a dual-band adapter, and leave the network alone." },
+          { id: "d", label: "Update the AP firmware, because old firmware hides the 5 GHz SSID." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 3: netsh wlan show drivers lists the radio types a device supports, and this adapter has no 5 GHz support, so it cannot see a 5 GHz-only SSID. Rebooting the AP for one laptop is a listed mistake, and other devices on the same AP are fine.",
+      },
+      {
+        id: "contention",
+        kind: "single",
+        lesson: 4,
+        prompt: "Video calls on laptops in Dispatch are choppy at busy times. What does the 2.4 GHz scan show, and what is the fix?",
+        options: [
+          { id: "a", label: "A microwave or another non-Wi-Fi source; use a spectrum analyzer to find it." },
+          { id: "b", label: "Co-channel contention between our own APs on channel 6; use channels 1, 6 and 11 across the APs, remove unused SSIDs and low data rates, and move capable clients to 5 GHz." },
+          { id: "c", label: "Adjacent-channel interference; move the APs to channels 3 and 8 so they sit apart." },
+          { id: "d", label: "Too little channel width; widen the 2.4 GHz channel to 40 MHz." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: many strong APs on one channel take turns, which gives high utilization and retries with a steady noise floor, and that is contention, not a non-Wi-Fi source. The fix is the 1, 6 and 11 plan, fewer SSIDs and rates, and more use of 5 GHz. Channels 3 and 8 overlap neighbours, and wider channels leave fewer non-overlapping ones.",
+      },
+      {
+        id: "measure",
+        kind: "single",
+        lesson: 5,
+        prompt: "The laptop downloads at 310 Mbps and shows an 866 Mbps link speed, but the handsets' calls fail. What do the test results show?",
+        options: [
+          { id: "a", label: "The wireless link is healthy, because the link speed is 866 Mbps." },
+          { id: "b", label: "The wired network is at fault, because downloads are fast on Wi-Fi." },
+          { id: "c", label: "Throughput is fine, but while walking the delay swings from 2 to 420 ms with 4% loss, while the wired laptop shows none, so the roam is the problem and calls depend on latency and loss." },
+          { id: "d", label: "An internet speed test would settle it, because it measures the same path." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 5: link speed is not throughput, calls care about latency, jitter and loss rather than download speed, and a large swing between minimum and maximum points to roaming, retries or contention. The wired laptop on the same VLAN is clean, so the wireless side is the cause. An internet speed test also measures the internet.",
+      },
+    ],
+  },
 ];
