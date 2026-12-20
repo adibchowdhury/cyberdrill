@@ -7342,4 +7342,146 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "patch-and-update-management",
+    slug: "create-a-patching-routine",
+    ticket: {
+      id: "CHG-3040",
+      title: "Create a Patching Routine",
+      priority: "High",
+      from: "Elena Park, IT Director",
+      request:
+        "Several servers are months behind on updates. Bring them current and define a monthly patch process with a rollback plan, without taking the customer portal down at a bad time.",
+      requirements: [
+        "Use the evidence on this page: Elena's note, the server list and the web01 check.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Elena's note",
+        kind: "email",
+        body:
+          "Subject: CHG-3040 patching\n\nHi,\nAn auditor asked when we last patched and we could not answer. web01 and web02 face the internet. db01 is the database primary and must not reboot without a plan. test01 is a copy of web01 that nobody uses. Maintenance windows are the first Sunday of the month, 02:00 to 04:00. Please keep a record the auditor can read.\nElena",
+      },
+      {
+        id: "servers",
+        title: "Server list",
+        kind: "table",
+        body:
+          "Host | Release | Exposure | Role | Last patched\nweb01 | Ubuntu 24.04 | Internet | Customer portal | Unknown\nweb02 | Ubuntu 24.04 | Internet | Customer portal | Unknown\ndb01 | Rocky Linux 9 | Internal | Database primary | Unknown\ntest01 | Ubuntu 24.04 | Internal | Test copy of web01 | Unknown",
+      },
+      {
+        id: "web01",
+        title: "Check on web01",
+        kind: "log",
+        body:
+          "$ uname -r\n6.8.0-31-generic\n\n$ dpkg -l 'linux-image-*' | grep ^ii\nii  linux-image-6.8.0-31-generic\nii  linux-image-6.8.0-45-generic\n\n$ cat /var/run/reboot-required\n*** System restart required ***\n\n$ apt list --upgradable 2>/dev/null | head -3\nopenssl/noble-security 3.0.13-0ubuntu3.4 amd64 [upgradable from: 3.0.13-0ubuntu3.1]",
+      },
+    ],
+    parts: [
+      {
+        id: "priority",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which servers should get security updates first, and why?",
+        options: [
+          { id: "a", label: "web01 and web02, because internet-facing services are the most exposed to flaws that already have a fix." },
+          { id: "b", label: "db01 first, because it holds the most data and should never wait." },
+          { id: "c", label: "test01 only, because the others are too important to touch." },
+          { id: "d", label: "Whichever server has the oldest hardware." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: patch the network-facing services first, after testing. A database primary needs a plan, not neglect, and a test copy is where the update is tried, not the priority.",
+      },
+      {
+        id: "kernel",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "web01 runs kernel 6.8.0-31 and 6.8.0-45 is installed. Is the server protected by the new kernel?",
+        options: [
+          { id: "a", label: "No. The running kernel is still the old one until the server reboots, as /var/run/reboot-required also says." },
+          { id: "b", label: "Yes, because the package is installed." },
+          { id: "c", label: "Yes, as soon as nginx restarts." },
+          { id: "d", label: "No, and the old kernel must be removed first." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: the kernel is loaded at boot, so uname -r shows what is running. Reboot in a change window and keep the older kernel installed as a fallback.",
+      },
+      {
+        id: "type",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the command that fits each need.",
+        columns: ["Command"],
+        rows: [
+          { id: "r-list", label: "List pending updates on web01 (Ubuntu), with fresh package lists", cells: [{ id: "c-list", column: "Command" }] },
+          { id: "r-sec", label: "Install only security updates on db01 (Rocky Linux)", cells: [{ id: "c-sec", column: "Command" }] },
+          { id: "r-hold", label: "Keep nginx at its current version for now", cells: [{ id: "c-hold", column: "Command" }] },
+        ],
+        options: [
+          { id: "apt", label: "sudo apt update && apt list --upgradable" },
+          { id: "dnf", label: "sudo dnf upgrade --security" },
+          { id: "mark", label: "sudo apt-mark hold nginx" },
+          { id: "full", label: "sudo apt full-upgrade -y on every server" },
+          { id: "unhold", label: "sudo apt-mark unhold nginx" },
+        ],
+        answer: { "c-list": "apt", "c-sec": "dnf", "c-hold": "mark" },
+        explanation:
+          "Lesson 2: apt update refreshes the lists before you read them, dnf upgrade --security installs only security errata, and apt-mark hold keeps a package where it is. Record the reason and a review date for any hold.",
+      },
+      {
+        id: "auto",
+        kind: "multi",
+        lesson: 3,
+        prompt:
+          "Which automation fits this estate? Choose all that apply.",
+        options: [
+          { id: "a", label: "Enable unattended-upgrades for security updates on web01 and web02, with a report someone reads." },
+          { id: "b", label: "Test it with unattended-upgrade --dry-run first." },
+          { id: "c", label: "Let db01 update and reboot itself at any time." },
+          { id: "d", label: "Update and reboot every server in the same minute." },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 3: automatic security updates suit ordinary servers when reports are read, and a dry run proves the setting. A database primary needs a person to choose the moment, and servers should be staggered.",
+      },
+      {
+        id: "routine",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the monthly routine for the web servers in order.",
+        items: [
+          { id: "verify", label: "Verify services, logs and the portal, then record the change" },
+          { id: "prod", label: "Patch web02 first, then web01 in the same window" },
+          { id: "test", label: "Patch test01 and run the checks" },
+          { id: "snap", label: "Take a snapshot and write the rollback plan" },
+        ],
+        answer: ["test", "snap", "prod", "verify"],
+        explanation:
+          "Lesson 5: try the update on the test system, have a snapshot and a written rollback plan, then move to production in stages and verify. A snapshot is removed once the change is accepted.",
+      },
+      {
+        id: "undo",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "After patching, db01 (Rocky Linux) misbehaves. What is the quickest documented way to reverse the last update transaction?",
+        options: [
+          { id: "a", label: "Review it with sudo dnf history info last, then run sudo dnf history undo last if it can be reversed." },
+          { id: "b", label: "Run apt install with an older version number, because dnf has no history." },
+          { id: "c", label: "Delete /var/log/dnf.log to clear the problem." },
+          { id: "d", label: "Disable all further updates permanently." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: dnf history lists every transaction and undo reverses one when possible. On Ubuntu you would read /var/log/apt/history.log and install the previous version.",
+      },
+    ],
+  },
 ];
