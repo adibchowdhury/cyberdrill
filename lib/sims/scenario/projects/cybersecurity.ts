@@ -7357,6 +7357,239 @@ export const scenarioProjects: ScenarioProject[] = [
   },
   {
     path: "cybersecurity",
+    module: "incident-command-and-crisis-management",
+    slug: "lead-the-incident-bridge",
+    ticket: {
+      id: "INC-4074",
+      title: "Lead the Incident Bridge",
+      priority: "Critical",
+      from: "Sam Okoye, Chief Information Security Officer",
+      request:
+        "Ransomware is spreading on our file servers and the bridge is already chaotic. You are the incident commander. Set up the roles and the rhythm, protect the evidence and the legal position, get the notification clocks right and tell us what to say to customers.",
+      requirements: [
+        "Use the evidence on this page: Sam's note, the bridge notes, the timeline of what has arrived and the company profile.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sam's note",
+        kind: "email",
+        body:
+          "Subject: Please take command\n\nHi,\nI am on the bridge but I have never run an incident this size and half the company has joined. Aisha Rahman (security manager, trained as an incident commander) is here too. I would rather you led. The facts are in the notes below. Everything is real and this is our own network, so you have full authority to direct the response. Please get us organised.\nSam",
+      },
+      {
+        id: "bridge",
+        title: "Bridge notes at 02:25 UTC",
+        kind: "note",
+        body:
+          "- 02:00Z: EDR alert; file server FS01 is encrypting files.\n- Eleven people are on the bridge, including several managers who have no role in the response.\n- Everyone is talking on the company chat and email, which use the same directory as the compromised domain admin account.\n- Nobody is writing anything down; actions are being agreed by voice.\n- The IC has been reading firewall logs for twenty minutes.\n- There is no plan for when the next update will happen.",
+      },
+      {
+        id: "timeline",
+        title: "What has arrived since (UTC)",
+        kind: "log",
+        body:
+          "03:10Z  Analyst confirms customer names and addresses (EU residents) are on the encrypted share.\n03:25Z  Analyst: \"The attacker probably got in through the VPN\" (no evidence yet).\n03:40Z  Insurance broker's out-of-hours line identified; policy requires prompt notice and approved vendors.\n04:05Z  Customer Northgate Retail rings asking whether their data is affected.\n04:30Z  Draft customer message needed.",
+      },
+      {
+        id: "profile",
+        title: "Company and obligations",
+        kind: "table",
+        body:
+          "Item | Detail\nCompany | Harbourview Logistics, privately owned, 400 staff, EU and UK customers\nPersonal data | Customer names and addresses held on the file share\nNIS2 | Covered entity (transport sector)\nNorthgate Retail contract | Supplier must tell Northgate within 48 hours of becoming aware of an incident affecting their data\nUS listing | None; not an SEC registrant\nPolicy | Cyber insurance with notice conditions and approved vendor panel\nCounsel | An outside law firm is on retainer",
+      },
+    ],
+    parts: [
+      {
+        id: "ic",
+        kind: "single",
+        lesson: 1,
+        prompt: "Sam (CISO, no incident command training) and Aisha Rahman (security manager, trained incident commander) are both on the bridge. Who should run it, and how?",
+        options: [
+          { id: "a", label: "Aisha is incident commander after a clear handover (\"You are now IC\"), and Sam backs her up and handles executive briefings." },
+          { id: "b", label: "Sam, because he is the most senior person present." },
+          { id: "c", label: "Whoever speaks the loudest, so that decisions are fast." },
+          { id: "d", label: "No single person: the managers on the bridge vote on each action." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the IC is the person with the skill to run the incident, not the most senior person present, and takes over by an explicit handover. Roles belong to functions, not titles, and one named person decides.",
+      },
+      {
+        id: "roles",
+        kind: "table",
+        lesson: 1,
+        prompt: "Assign each duty to the right role.",
+        columns: ["Duty", "Role"],
+        rows: [
+          { id: "analysts", label: "Directs the analysts and responders", cells: [{ id: "analysts", column: "Role" }] },
+          { id: "log", label: "Keeps the timestamped record of events and decisions", cells: [{ id: "log", column: "Role" }] },
+          { id: "messages", label: "Writes and sends the messages to staff and customers", cells: [{ id: "messages", column: "Role" }] },
+          { id: "breach", label: "Advises on whether this is a reportable breach", cells: [{ id: "breach", column: "Role" }] },
+          { id: "insurer", label: "Is the contact for the insurer and regulators", cells: [{ id: "insurer", column: "Role" }] },
+        ],
+        options: [
+          { id: "tech", label: "Technical lead" },
+          { id: "scribe", label: "Scribe" },
+          { id: "comms", label: "Communications lead" },
+          { id: "legal", label: "Legal and privacy lead" },
+          { id: "liaison", label: "Liaison" },
+          { id: "ic", label: "Incident commander" },
+          { id: "business", label: "Business or operations lead" },
+        ],
+        answer: { analysts: "tech", log: "scribe", messages: "comms", breach: "legal", insurer: "liaison" },
+        explanation:
+          "Lesson 1: the technical lead directs analysts, the scribe records, the communications lead owns messages, the legal and privacy lead decides what is reportable, and the liaison deals with regulators, the insurer and other outside parties. The IC coordinates and does not do the hands-on work.",
+      },
+      {
+        id: "bridge",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which changes should the IC make to the bridge described in the notes? Choose all that apply.",
+        options: [
+          { id: "scribe", label: "Name a scribe to keep a timestamped log and a decision log" },
+          { id: "oob", label: "Move the response to an out-of-band channel, such as a phone bridge or a separate tenant, because the attacker may read company email and chat" },
+          { id: "roles", label: "Limit the bridge to people with a role and give everyone else a read-only summary" },
+          { id: "delegate", label: "Hand the log reading to the technical lead and stay on coordination" },
+          { id: "cadence", label: "Set a check-in cadence, such as every 30 minutes, and say when the next one is" },
+          { id: "chat", label: "Keep using company chat, since it is faster" },
+          { id: "open", label: "Keep all eleven people on the live bridge so that nobody feels left out" },
+        ],
+        answer: ["scribe", "oob", "roles", "delegate", "cadence"],
+        explanation:
+          "Lesson 2: keep a scribe and a decision log, use out-of-band communication when normal tools may be compromised, keep spectators off the bridge, and set a cadence. Lesson 1: the IC coordinates and does not read logs.",
+      },
+      {
+        id: "checkin",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the parts of a check-in in order.",
+        items: [
+          { id: "decisions", label: "Decisions needed from the IC" },
+          { id: "new", label: "What is new since the last check-in" },
+          { id: "readback", label: "Read back the actions and owners" },
+          { id: "blocked", label: "What is blocked" },
+          { id: "next", label: "What each lead is doing next" },
+        ],
+        answer: ["new", "next", "blocked", "decisions", "readback"],
+        explanation:
+          "Lesson 2: a check-in covers what is new, what each lead does next, what is blocked and the decisions needed, and ends by reading back the actions and owners. The IC keeps it to minutes.",
+      },
+      {
+        id: "facts",
+        kind: "table",
+        lesson: 2,
+        prompt: "How should the scribe record each statement from the timeline?",
+        columns: ["Statement", "Type"],
+        rows: [
+          { id: "pii", label: "Customer names and addresses are on the encrypted share (confirmed 03:10Z)", cells: [{ id: "pii", column: "Type" }] },
+          { id: "vpn", label: "The attacker probably got in through the VPN", cells: [{ id: "vpn", column: "Type" }] },
+          { id: "email", label: "The attacker can read company email, so treat it as unsafe", cells: [{ id: "email", column: "Type" }] },
+        ],
+        options: [
+          { id: "fact", label: "Fact" },
+          { id: "hypothesis", label: "Hypothesis" },
+          { id: "assumption", label: "Assumption" },
+          { id: "decision", label: "Decision" },
+          { id: "action", label: "Action" },
+        ],
+        answer: { pii: "fact", vpn: "hypothesis", email: "assumption" },
+        explanation:
+          "Lesson 2: separate facts, assumptions and hypotheses. The confirmed data location is a fact, the VPN entry is a hypothesis until evidence shows it, and treating email as unsafe is a working assumption you plan around.",
+      },
+      {
+        id: "legal",
+        kind: "multi",
+        lesson: 3,
+        prompt: "What should the IC do about the legal and insurance side? Choose all that apply.",
+        options: [
+          { id: "counsel", label: "Involve outside counsel now, and ask counsel whether it should engage the forensic firm and direct its work" },
+          { id: "insurer", label: "Notify the insurer promptly through its incident line and use approved vendors" },
+          { id: "hold", label: "Issue a legal hold so that logs, tickets and messages about the incident are kept" },
+          { id: "speculate", label: "Keep written messages to facts and avoid guessing at blame or calling it a \"breach\" before counsel decides" },
+          { id: "report", label: "Email the full forensic report to all managers as soon as it exists" },
+          { id: "clean", label: "Delete the ransom note and temporary files to tidy up" },
+          { id: "pay", label: "Decide on a ransom payment on the bridge, since it is a technical matter" },
+        ],
+        answer: ["counsel", "insurer", "hold", "speculate"],
+        explanation:
+          "Lesson 3: involve legal and counsel early, meet the insurer's notice conditions, preserve records with a legal hold and avoid written speculation. Spreading the forensic report weakens any protection, deleting evidence is wrong, and a ransom payment is a business and legal decision.",
+      },
+      {
+        id: "matrix",
+        kind: "table",
+        lesson: 4,
+        prompt: "Complete the notification matrix for Harbourview. Pick the deadline for each notice, counted from when the company becomes aware.",
+        columns: ["Notice", "Deadline"],
+        rows: [
+          { id: "gdpr", label: "Supervisory authority, for the personal data breach (GDPR)", cells: [{ id: "gdpr", column: "Deadline" }] },
+          { id: "nis2", label: "Early warning of a significant incident (NIS2)", cells: [{ id: "nis2", column: "Deadline" }] },
+          { id: "northgate", label: "Northgate Retail, under its contract", cells: [{ id: "northgate", column: "Deadline" }] },
+        ],
+        options: [
+          { id: "h24", label: "24 hours" },
+          { id: "h48", label: "48 hours" },
+          { id: "h72", label: "72 hours" },
+          { id: "d4", label: "Four business days" },
+          { id: "d60", label: "60 days" },
+        ],
+        answer: { gdpr: "h72", nis2: "h24", northgate: "h48" },
+        explanation:
+          "Lesson 4: GDPR is within 72 hours of becoming aware where feasible, a NIS2 early warning is within 24 hours, and the contract in the profile says 48 hours. The four business days and 60 days belong to SEC and HIPAA rules, which do not apply. Confirm every date with counsel, since rules change.",
+      },
+      {
+        id: "clock",
+        kind: "single",
+        lesson: 4,
+        prompt: "The scribe logged 03:10Z, \"confirmed customer personal data in the encrypted share\". What is the IC's job about the notification clocks?",
+        options: [
+          { id: "a", label: "Give counsel the facts quickly, make sure the time of each key discovery is logged, and let counsel decide when each clock started." },
+          { id: "b", label: "Wait until the investigation finishes so the notice is complete, then decide." },
+          { id: "c", label: "Decide alone that the clock starts when the final report is signed." },
+          { id: "d", label: "Skip regulator notices and send only the customer message." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: when the clock starts is a legal decision for counsel, and the IC gives them facts fast and records the time of each key discovery. An initial notice with what is known, updated later, is normal, and waiting for the full investigation is a listed mistake.",
+      },
+      {
+        id: "holding",
+        kind: "single",
+        lesson: 5,
+        prompt: "Northgate has asked about their data. Which draft is the best holding message to send at 04:30Z?",
+        options: [
+          { id: "a", label: "\"We detected a security incident on some of our systems and have contained part of it. We are investigating with external experts and do not yet know whether your data was affected. We will update you by 10:00 UTC. Contact: incident@example.com.\"" },
+          { id: "b", label: "\"We can confirm that no customer data was taken.\"" },
+          { id: "c", label: "\"A supplier's careless update caused this. We will say more when the investigation is over.\"" },
+          { id: "d", label: "No message until the investigation is complete." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a good update says what we know, what we do not know, what we are doing and when you will hear next. Do not promise \"no data was taken\" without evidence, do not blame others before the facts are clear, and do not go silent.",
+      },
+      {
+        id: "exec",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What goes in the executive briefing? Choose all that apply.",
+        options: [
+          { id: "status", label: "Current status" },
+          { id: "impact", label: "Business impact" },
+          { id: "decisions", label: "Decisions needed from the executives" },
+          { id: "next", label: "The time of the next update" },
+          { id: "logs", label: "The full firewall log excerpt, so they can see for themselves" },
+          { id: "attacker", label: "Our best guess at which criminal group is responsible" },
+        ],
+        answer: ["status", "impact", "decisions", "next"],
+        explanation:
+          "Lesson 5: executive briefings are short: status, business impact, decisions needed and the next update time. Raw logs are for analysts, and naming an attacker without evidence is speculation.",
+      },
+    ],
+  },
+  {
+    path: "cybersecurity",
     module: "memory-forensics",
     slug: "find-the-injected-process-in-a-memory-image",
     ticket: {
