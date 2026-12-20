@@ -11158,4 +11158,535 @@ export const scenarioProjects: ScenarioProject[] = [
       }
     ]
   },
+  {
+    "path": "cloud-administration",
+    "module": "resilience-engineering-and-chaos-testing",
+    "slug": "run-the-region-outage-game-day",
+    "ticket": {
+      "id": "REQ-3070",
+      "title": "Run the Region Outage Game Day",
+      "priority": "High",
+      "from": "Marcus Webb, Head of Retail Platforms",
+      "request": "Leadership wants proof that the order system survives losing its primary region, West Europe. Find the weak points, fix the client behaviour, design a safe experiment and prepare a game day we can run on Thursday.",
+      "requirements": [
+        "Use the evidence on this page: Marcus's note, the resource inventory, the client code review, the draft experiment template and the game day plan.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like."
+      ]
+    },
+    "evidence": [
+      {
+        "id": "note",
+        "title": "Marcus's note",
+        "kind": "email",
+        "body": "Subject: Region outage proof\n\nHi,\nThe order system must resume in North Europe within 30 minutes with under 5 minutes of data loss if West Europe is lost. We have never tested it. Support and leadership must know in advance, and real customers must not be hurt. Please get us ready for a game day on Thursday morning.\nThanks, Marcus"
+      },
+      {
+        "id": "inventory",
+        "title": "Order system inventory",
+        "kind": "table",
+        "body": "Component | Setting\nvm-web-1, vm-web-2 | Both created with --zone 1\nvmss-api | Zones 1 2 3, three instances, each zone near 70% busy\nSQL database | Single-zone tier, no failover group\nStorage account stcontosoprod | SKU Standard_LRS\nKey Vault | Single region, no secrets cached by the app\nPayment partner | Third-party service, sometimes slow"
+      },
+      {
+        "id": "code",
+        "title": "Client code review notes",
+        "kind": "log",
+        "body": "orders-api calls the payment partner:\n- No timeout is set on the call\n- On any error it retries immediately, up to 10 times, with no wait\n- It retries HTTP 400 and 404 as well as 503 and 429\n- A charge request has no idempotency key and is retried\n- Retry-After headers are ignored\n- There is no fallback when the partner keeps failing"
+      },
+      {
+        "id": "template",
+        "title": "Draft experiment template",
+        "kind": "log",
+        "body": "description: Stop web instances\ntargets: all instances in the subscription tagged env=prod\nactions: aws:ec2:stop-instances, no restart after duration\nstopConditions: none\nrole: administrator access\nhypothesis: not written"
+      },
+      {
+        "id": "plan",
+        "title": "Draft game day plan",
+        "kind": "note",
+        "body": "Scenario: West Europe unavailable\nWindow: Thursday 10:00 to 12:00\nRoles: Sam (commander), Priya (communications)\nFailure injected: disable the primary Front Door origin\nMeasure: time to failover\nNot yet in the plan: abort criteria, a scribe, a facilitator, who has been told, how data loss is measured"
+      }
+    ],
+    "parts": [
+      {
+        "id": "modes",
+        "kind": "table",
+        "lesson": 1,
+        "prompt": "Match each failure in the order system to the best mitigation.",
+        "columns": [
+          "Mitigation"
+        ],
+        "rows": [
+          {
+            "id": "pay",
+            "label": "Payment partner responds slowly",
+            "cells": [
+              {
+                "id": "pay",
+                "column": "Mitigation"
+              }
+            ]
+          },
+          {
+            "id": "zone",
+            "label": "One availability zone fails",
+            "cells": [
+              {
+                "id": "zone",
+                "column": "Mitigation"
+              }
+            ]
+          },
+          {
+            "id": "vault",
+            "label": "Key Vault throttles requests with HTTP 429",
+            "cells": [
+              {
+                "id": "vault",
+                "column": "Mitigation"
+              }
+            ]
+          },
+          {
+            "id": "cert",
+            "label": "The TLS certificate expires",
+            "cells": [
+              {
+                "id": "cert",
+                "column": "Mitigation"
+              }
+            ]
+          }
+        ],
+        "options": [
+          {
+            "id": "breaker",
+            "label": "Timeout and circuit breaker with a fallback"
+          },
+          {
+            "id": "zoneup",
+            "label": "A zone-redundant scale set that can carry the load"
+          },
+          {
+            "id": "cache",
+            "label": "Cache secrets and retry with backoff"
+          },
+          {
+            "id": "renew",
+            "label": "Expiry alert and automatic renewal"
+          },
+          {
+            "id": "bigger",
+            "label": "Buy a bigger VM size"
+          }
+        ],
+        "answer": {
+          "pay": "breaker",
+          "zone": "zoneup",
+          "vault": "cache",
+          "cert": "renew"
+        },
+        "explanation": "Lesson 1: for each component ask how it fails and what you do about it. Slow dependencies need timeouts and breakers, throttling needs caching and backoff, and expiry needs an alert and automation."
+      },
+      {
+        "id": "spof",
+        "kind": "multi",
+        "lesson": 1,
+        "prompt": "Which items in the inventory are single points of failure for losing a zone or a region? Choose all that apply.",
+        "options": [
+          {
+            "id": "web",
+            "label": "vm-web-1 and vm-web-2, both in zone 1"
+          },
+          {
+            "id": "sql",
+            "label": "The SQL database on a single-zone tier with no failover group"
+          },
+          {
+            "id": "lrs",
+            "label": "The storage account on Standard_LRS"
+          },
+          {
+            "id": "vault",
+            "label": "Key Vault in one region with nothing cached"
+          },
+          {
+            "id": "vmss",
+            "label": "vmss-api spread across zones 1, 2 and 3 with three instances"
+          }
+        ],
+        "answer": [
+          "web",
+          "sql",
+          "lrs",
+          "vault"
+        ],
+        "explanation": "Lesson 1 and 2: two instances in the same zone are not highly available, and a single-zone database, LRS storage and a single-region vault all fail with their zone or region. A scale set across three zones is the pattern to copy."
+      },
+      {
+        "id": "shape",
+        "kind": "table",
+        "lesson": 2,
+        "prompt": "Name the resilience shape of each resource.",
+        "columns": [
+          "Shape"
+        ],
+        "rows": [
+          {
+            "id": "zrs",
+            "label": "A storage account with SKU Standard_ZRS",
+            "cells": [
+              {
+                "id": "zrs",
+                "column": "Shape"
+              }
+            ]
+          },
+          {
+            "id": "zonal",
+            "label": "A VM created with --zone 1",
+            "cells": [
+              {
+                "id": "zonal",
+                "column": "Shape"
+              }
+            ]
+          },
+          {
+            "id": "lrs",
+            "label": "A storage account with SKU Standard_LRS",
+            "cells": [
+              {
+                "id": "lrs",
+                "column": "Shape"
+              }
+            ]
+          },
+          {
+            "id": "nonzonal",
+            "label": "A resource where no zone was chosen and the platform placed it",
+            "cells": [
+              {
+                "id": "nonzonal",
+                "column": "Shape"
+              }
+            ]
+          }
+        ],
+        "options": [
+          {
+            "id": "zr",
+            "label": "Zone-redundant"
+          },
+          {
+            "id": "zonal",
+            "label": "Zonal"
+          },
+          {
+            "id": "one",
+            "label": "Not zone-safe: copies in one datacenter"
+          },
+          {
+            "id": "nz",
+            "label": "Non-zonal: the platform decides, do not assume it survives a zone failure"
+          }
+        ],
+        "answer": {
+          "zrs": "zr",
+          "zonal": "zonal",
+          "lrs": "one",
+          "nonzonal": "nz"
+        },
+        "explanation": "Lesson 2: ZRS is spread across zones by the platform, a pinned VM is zonal, LRS is three copies in one datacenter and a non-zonal resource gives you no guarantee."
+      },
+      {
+        "id": "headroom",
+        "kind": "single",
+        "lesson": 2,
+        "prompt": "vmss-api runs in three zones, each near 70% busy. One zone fails. What happens, and what is the fix?",
+        "options": [
+          {
+            "id": "a",
+            "label": "Nothing, because it is zone-redundant"
+          },
+          {
+            "id": "b",
+            "label": "The two survivors would need about 105% of their capacity, so size for N+1 or let autoscaling add instances"
+          },
+          {
+            "id": "c",
+            "label": "Traffic stops until the zone returns"
+          },
+          {
+            "id": "d",
+            "label": "Move everything to one bigger zone"
+          }
+        ],
+        "answer": "b",
+        "explanation": "Lesson 2: if a zone fails the remaining zones must carry the full load. Size for N+1 and use autoscaling, because zone redundancy does not add capacity."
+      },
+      {
+        "id": "retry",
+        "kind": "multi",
+        "lesson": 3,
+        "prompt": "Which fixes does the payment client need? Choose all that apply.",
+        "options": [
+          {
+            "id": "timeout",
+            "label": "Set a timeout a little above the normal worst-case latency"
+          },
+          {
+            "id": "backoff",
+            "label": "Use exponential backoff with jitter and honour Retry-After"
+          },
+          {
+            "id": "transient",
+            "label": "Retry only transient faults such as timeouts, 429 and 503, not 400 or 404"
+          },
+          {
+            "id": "idem",
+            "label": "Add an idempotency key so a retried charge cannot charge twice"
+          },
+          {
+            "id": "breaker",
+            "label": "Add a circuit breaker with a fallback and an alert"
+          },
+          {
+            "id": "more",
+            "label": "Raise the retry count so it tries harder"
+          },
+          {
+            "id": "every",
+            "label": "Retry at every layer for safety"
+          }
+        ],
+        "answer": [
+          "timeout",
+          "backoff",
+          "transient",
+          "idem",
+          "breaker"
+        ],
+        "explanation": "Lesson 3: timeouts, backoff with jitter, retrying only transient faults, idempotent operations and a circuit breaker with a fallback. More retries at more layers multiply load and cause retry storms."
+      },
+      {
+        "id": "breakerstates",
+        "kind": "table",
+        "lesson": 3,
+        "prompt": "Match each circuit breaker state to what it does.",
+        "columns": [
+          "State"
+        ],
+        "rows": [
+          {
+            "id": "closed",
+            "label": "Calls pass through and failures are counted",
+            "cells": [
+              {
+                "id": "closed",
+                "column": "State"
+              }
+            ]
+          },
+          {
+            "id": "open",
+            "label": "Calls fail immediately so the dependency can recover",
+            "cells": [
+              {
+                "id": "open",
+                "column": "State"
+              }
+            ]
+          },
+          {
+            "id": "half",
+            "label": "A few trial calls are let through to test recovery",
+            "cells": [
+              {
+                "id": "half",
+                "column": "State"
+              }
+            ]
+          }
+        ],
+        "options": [
+          {
+            "id": "closed",
+            "label": "Closed"
+          },
+          {
+            "id": "open",
+            "label": "Open"
+          },
+          {
+            "id": "half",
+            "label": "Half-open"
+          }
+        ],
+        "answer": {
+          "closed": "closed",
+          "open": "open",
+          "half": "half"
+        },
+        "explanation": "Lesson 3: the breaker is closed in normal use, opens after too many failures, and goes half-open after a wait to test whether the dependency has recovered."
+      },
+      {
+        "id": "method",
+        "kind": "order",
+        "lesson": 4,
+        "prompt": "Put the steps of a safe chaos experiment in order.",
+        "items": [
+          {
+            "id": "hyp",
+            "label": "Write the hypothesis"
+          },
+          {
+            "id": "stop",
+            "label": "Define the stop condition and how to abort"
+          },
+          {
+            "id": "record",
+            "label": "Record what happened and fix the weaknesses it exposed"
+          },
+          {
+            "id": "steady",
+            "label": "Define the steady state, such as 99.9% of checkouts under 2 seconds"
+          },
+          {
+            "id": "scope",
+            "label": "Choose a tagged target and give the experiment a least-privilege identity"
+          },
+          {
+            "id": "run",
+            "label": "Run it in non-production on one target for a short time while watching the dashboard"
+          }
+        ],
+        "answer": [
+          "steady",
+          "hyp",
+          "scope",
+          "stop",
+          "run",
+          "record"
+        ],
+        "explanation": "Lesson 4: the method is scientific. Define normal, state a hypothesis, limit the scope and permissions, set the safety net, start small and then act on the result."
+      },
+      {
+        "id": "template",
+        "kind": "multi",
+        "lesson": 4,
+        "prompt": "What is wrong with the draft experiment template? Choose all that apply.",
+        "options": [
+          {
+            "id": "stop",
+            "label": "There is no stop condition"
+          },
+          {
+            "id": "all",
+            "label": "It targets every instance tagged env=prod instead of one chaos-ready target"
+          },
+          {
+            "id": "role",
+            "label": "The role is administrator access instead of least privilege"
+          },
+          {
+            "id": "hyp",
+            "label": "The hypothesis is not written"
+          },
+          {
+            "id": "restart",
+            "label": "The instances are never restarted after the duration"
+          },
+          {
+            "id": "tags",
+            "label": "It uses tags to choose targets, which is not allowed"
+          }
+        ],
+        "answer": [
+          "stop",
+          "all",
+          "role",
+          "hyp",
+          "restart"
+        ],
+        "explanation": "Lesson 4: always define a stop condition, start with one target, use a least-privilege role and write a hypothesis. Using tags to choose targets is good practice, not a mistake."
+      },
+      {
+        "id": "plan",
+        "kind": "multi",
+        "lesson": 5,
+        "prompt": "What must be added to the game day plan before Thursday? Choose all that apply.",
+        "options": [
+          {
+            "id": "abort",
+            "label": "Abort criteria, such as real checkout errors above an agreed rate"
+          },
+          {
+            "id": "scribe",
+            "label": "A scribe and a facilitator, as well as the commander and communications lead"
+          },
+          {
+            "id": "told",
+            "label": "An announcement to support, on-call staff and leadership"
+          },
+          {
+            "id": "loss",
+            "label": "A way to measure data lost against the 5-minute target"
+          },
+          {
+            "id": "coach",
+            "label": "A plan to coach responders through each step"
+          },
+          {
+            "id": "script",
+            "label": "A script of steps everyone has rehearsed"
+          }
+        ],
+        "answer": [
+          "abort",
+          "scribe",
+          "told",
+          "loss"
+        ],
+        "explanation": "Lesson 5: a plan states abort criteria, roles, who has been told and the success measures. Responders should find the failure themselves, so a rehearsed script or coaching turns the game day into a demo."
+      },
+      {
+        "id": "checks",
+        "kind": "multi",
+        "lesson": 5,
+        "prompt": "For a region outage, what should the game day check? Choose all that apply.",
+        "options": [
+          {
+            "id": "traffic",
+            "label": "Whether traffic moves to North Europe through Front Door or Traffic Manager"
+          },
+          {
+            "id": "db",
+            "label": "Whether the database is promoted or failed over"
+          },
+          {
+            "id": "config",
+            "label": "Whether secrets, container images and configuration exist in the second region"
+          },
+          {
+            "id": "rpo",
+            "label": "How much data was lost compared with the RPO"
+          },
+          {
+            "id": "zrs",
+            "label": "Nothing else, because zone-redundant storage already covers a region loss"
+          },
+          {
+            "id": "debrief",
+            "label": "Nothing else, because the failover passing once means it will always work"
+          }
+        ],
+        "answer": [
+          "traffic",
+          "db",
+          "config",
+          "rpo"
+        ],
+        "explanation": "Lesson 5 and 2: a region outage tests traffic, data, supporting configuration and the RPO. Zone redundancy does not protect against region loss, and a passed game day does not stay valid, so schedule it again."
+      }
+    ]
+  },
 ];

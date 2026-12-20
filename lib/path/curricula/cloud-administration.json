@@ -5719,7 +5719,7 @@
             "slug": "run-the-region-outage-game-day",
             "title": "Run the Region Outage Game Day",
             "scenario": "Leadership wants proof that the order system survives losing its primary region.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
