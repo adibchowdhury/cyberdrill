@@ -4209,7 +4209,7 @@
             "slug": "rebuild-the-environment-from-a-template",
             "title": "Rebuild an Environment from a Template",
             "scenario": "The test environment is rebuilt by hand every time. Write a Bicep template so it can be deployed in minutes.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

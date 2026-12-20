@@ -9158,4 +9158,173 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "infrastructure-as-code-with-arm-and-bicep",
+    slug: "rebuild-the-environment-from-a-template",
+    ticket: {
+      id: "REQ-3045",
+      title: "Rebuild an Environment from a Template",
+      priority: "Normal",
+      from: "Jamal Okafor, Developer",
+      request:
+        "Can we deploy the test environment with one command instead of two hours of clicking? It needs a storage account and a VM, the names must change per environment, and I want to be able to run it again and trust it.",
+      requirements: [
+        "Storage account and VM, described as code.",
+        "Parameters for names, no secrets in the files.",
+        "Repeatable: a second run changes nothing.",
+        "Stored in version control and previewed before it is applied.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Jamal's note",
+        kind: "email",
+        body:
+          "Subject: Test environment\n\nEvery sprint I rebuild rg-erp-test by hand in the portal: storage account, VM, the lot. Last time I mistyped the storage name and nobody noticed for a day. Last month somebody changed the storage TLS setting in the portal and we never knew. I have started a Bicep file. I also have a deploy script that runs az commands one after another, but it fails if I run it twice.\nJamal",
+      },
+      {
+        id: "draft",
+        title: "Jamal's first draft, main.bicep",
+        kind: "log",
+        body:
+          "resource stg 'Microsoft.Storage/storageAccounts@2023-05-01' = {\n  name: 'ERP-Test-Storage'\n  location: 'uksouth'\n  sku: {\n    name: 'Standard_LRS'\n  }\n  kind: 'StorageV2'\n}\n\nparam adminPassword string = 'Welcome123!'",
+      },
+      {
+        id: "error",
+        title: "First deployment attempt",
+        kind: "log",
+        body:
+          "$ az deployment group create --name deploy-test-001 --resource-group rg-erp-test --template-file main.bicep\n\n{\n  \"code\": \"DeploymentFailed\",\n  \"message\": \"At least one resource deployment operation failed. Please list deployment operations for details.\"\n}\n\n$ az deployment operation group list --resource-group rg-erp-test --name deploy-test-001 --query \"[?properties.provisioningState=='Failed'].properties.statusMessage\"\n\"Storage account name must be between 3 and 24 characters in length and use numbers and lower-case letters only.\"",
+      },
+      {
+        id: "whatif",
+        title: "What-if for the proposed template against rg-erp-test",
+        kind: "log",
+        body:
+          "Scope: /subscriptions/<sub-id>/resourceGroups/rg-erp-test\n\n  + Create   Microsoft.Compute/virtualMachines/vm-erp-test\n  ~ Modify   Microsoft.Storage/storageAccounts/sterptest001\n             ~ properties.minimumTlsVersion: \"TLS1_0\" => \"TLS1_2\"\n  - Delete   Microsoft.Storage/storageAccounts/sterpdata01\n\nResource changes: 1 to create, 1 to modify, 1 to delete.",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which problems from Jamal's note does a template kept in Git solve?",
+        options: [
+          { id: "a", label: "A mistyped name: the name is written once, reviewed and reused." },
+          { id: "b", label: "The portal change nobody knew about: the template is the source of truth, so the difference can be seen and corrected." },
+          { id: "c", label: "Two hours of clicking: one command deploys the same environment every time." },
+          { id: "d", label: "The need for an Azure subscription." },
+          { id: "e", label: "Resource names having to be globally unique." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 1: repeatable, reviewable and versioned environments, with less drift. A template does not remove the subscription or the uniqueness rule for names.",
+      },
+      {
+        id: "style",
+        kind: "single",
+        lesson: 1,
+        prompt: "Jamal's az script fails when it is run twice. Which approach is idempotent?",
+        options: [
+          { id: "a", label: "A declarative Bicep template: it describes the end state, so running it again leaves the same state." },
+          { id: "b", label: "A longer script of az commands run one after another." },
+          { id: "c", label: "Deleting the resource group first every time, by hand." },
+          { id: "d", label: "Running the script until it stops failing." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: declarative IaC says what should exist and the platform works out how to get there, so a second run should report no changes. Step lists do not say what should exist.",
+      },
+      {
+        id: "draft",
+        kind: "table",
+        lesson: 2,
+        prompt: "Review the draft main.bicep. Give each problem its fix.",
+        columns: ["Fix"],
+        rows: [
+          { id: "r1", label: "name: 'ERP-Test-Storage' failed with a name error", cells: [{ id: "r1c", column: "Fix" }] },
+          { id: "r2", label: "The name and location are typed in, so a second environment would collide", cells: [{ id: "r2c", column: "Fix" }] },
+          { id: "r3", label: "param adminPassword string = 'Welcome123!'", cells: [{ id: "r3c", column: "Fix" }] },
+        ],
+        options: [
+          { id: "lower", label: "Use 3 to 24 lowercase letters and numbers only, for example built with toLower and take" },
+          { id: "params", label: "Make them parameters, with the values in a parameter file for each environment" },
+          { id: "secure", label: "Mark it @secure(), remove the default and supply it at deployment, ideally from Key Vault" },
+          { id: "api", label: "Change the API version" },
+        ],
+        answer: { r1c: "lower", r2c: "params", r3c: "secure" },
+        explanation:
+          "Lessons 2 and 3: storage account names must be 3 to 24 lowercase letters and numbers, values that change per environment belong in parameters, and a secret must never be a default in a file in Git.",
+      },
+      {
+        id: "name",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which variable gives a valid, repeatable, globally unique storage name for each environment?",
+        options: [
+          { id: "a", label: "var storageName = take(toLower('st${appName}${environment}${uniqueString(resourceGroup().id)}'), 24)" },
+          { id: "b", label: "var storageName = '${appName}-${environment}-storage'" },
+          { id: "c", label: "var storageName = toUpper(appName)" },
+          { id: "d", label: "var storageName = 'sterptest'" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: toLower and take keep the name valid and within 24 characters, and uniqueString gives a repeatable suffix for global uniqueness. Hyphens, capitals and a fixed name fail or collide.",
+      },
+      {
+        id: "preview",
+        kind: "table",
+        lesson: 4,
+        prompt: "Read the what-if output. For each line, decide what you do.",
+        columns: ["Decision"],
+        rows: [
+          { id: "w1", label: "Create vm-erp-test", cells: [{ id: "w1c", column: "Decision" }] },
+          { id: "w2", label: "Modify sterptest001: minimumTlsVersion TLS1_0 to TLS1_2", cells: [{ id: "w2c", column: "Decision" }] },
+          { id: "w3", label: "Delete sterpdata01, which is not in the template", cells: [{ id: "w3c", column: "Decision" }] },
+        ],
+        options: [
+          { id: "expected", label: "Expected: this is the point of the template" },
+          { id: "fix", label: "Expected, and it corrects the drift from the portal change" },
+          { id: "stop", label: "Stop: find out why before anything is deployed" },
+        ],
+        answer: { w1c: "expected", w2c: "fix", w3c: "stop" },
+        explanation:
+          "Lessons 4 and 6: read what-if like a code review. A delete you did not expect is a reason to stop. It usually means complete mode, or a resource group that holds things the template does not know about.",
+      },
+      {
+        id: "deploy",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which command deploys main.bicep to rg-erp-test with the test values after the preview looks right?",
+        options: [
+          { id: "a", label: "az deployment group create --name deploy-test-001 --resource-group rg-erp-test --template-file main.bicep --parameters main.bicepparam" },
+          { id: "b", label: "az deployment sub create --template-file main.bicep" },
+          { id: "c", label: "az group create --name rg-erp-test --template-file main.bicep" },
+          { id: "d", label: "az bicep build --file main.bicep" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 4 and 6: a resource group deployment uses az deployment group. The sub scope needs a --location and a subscription-level file, and az bicep build only produces the ARM JSON without deploying anything.",
+      },
+      {
+        id: "errors",
+        kind: "order",
+        lesson: 5,
+        prompt: "The first deployment failed with DeploymentFailed. Put the response in order.",
+        items: [
+          { id: "redeploy", label: "Redeploy and confirm a second run shows no changes" },
+          { id: "ops", label: "List the failed deployment operations and read the inner status message" },
+          { id: "fix", label: "Fix the template (the name), not the live resource" },
+          { id: "note", label: "Write the cause and the fix in the ticket" },
+          { id: "top", label: "Notice the top-level message only says the deployment failed" },
+        ],
+        answer: ["top", "ops", "fix", "note", "redeploy"],
+        explanation:
+          "Lesson 5: the top-level message is rarely the cause, so read the failed operation. Fix the template rather than patching resources by hand, record it, then redeploy and check that a second run changes nothing.",
+      },
+    ],
+  },
 ];
