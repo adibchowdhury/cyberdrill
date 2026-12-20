@@ -4612,7 +4612,7 @@
             "slug": "stop-the-pipeline-leaking-deploy-rights",
             "title": "Stop the Pipeline Leaking Deploy Rights",
             "scenario": "An audit found that the infrastructure pipeline uses a long-lived credential and any contributor can trigger a production apply.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
