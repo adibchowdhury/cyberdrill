@@ -1,7 +1,7 @@
 # [cyber-sim] finished
-started: 2026-12-20T01:42:31Z
-updated: 2026-12-20T01:53:45Z
-finished: 2026-12-20T01:53:45Z
-task: Project sprint C-P57, C-P60, C-P63
+started: 2026-12-20T02:42:24Z
+updated: 2026-12-20T02:58:00Z
+finished: 2026-12-20T02:58:00Z
+task: Project sprint rebases
 
-- 2026-12-20T01:53:45Z Opened #1112 (C-P57), #1114 (C-P60), #1115 (C-P63) as scenario labs. Lint, tests and build passed.
+- 2026-12-20T02:58:00Z Rebased #1060, #1061, #1062 onto main and pushed. Next in my list: C-P66.
