@@ -7011,4 +7011,201 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "azure-files-and-managed-disks",
+    slug: "replace-the-office-file-server-share",
+    ticket: {
+      id: "REQ-3036",
+      title: "Replace an Office File Share",
+      priority: "Normal",
+      from: "Daniel Reyes, Finance Analyst",
+      request:
+        "The Finance share is on an old server that keeps failing. Can we use the cloud and keep the same drive letter? Only the Finance group should see it, and a few of us work from home on Fridays.",
+      requirements: [
+        "SMB share",
+        "Same drive letter",
+        "Access by Finance group only",
+        "Document the migration",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Daniel's email",
+        kind: "email",
+        body:
+          "Subject: Finance drive\n\nHi,\nThe share is \\\\fin-srv01\\finance, mapped as F: on everyone's laptop. It holds about 120 GB and 14 people use it, all in the Finance security group. The laptops are domain joined. Last month the server's disk failed and we lost a day. Please do not make us change how we work.\nThanks, Daniel",
+      },
+      {
+        id: "home",
+        title: "A test from Daniel's home network",
+        kind: "log",
+        body:
+          "PS> Test-NetConnection -ComputerName stfinance01.file.core.windows.net -Port 445\n\nComputerName     : stfinance01.file.core.windows.net\nRemotePort       : 445\nTcpTestSucceeded : False\n\nThe same test from the office laptop shows TcpTestSucceeded : True.",
+      },
+      {
+        id: "inventory",
+        title: "What else the team keeps",
+        kind: "table",
+        body:
+          "Item                                   Reads it                      Notes\n-------------------------------------  ----------------------------  ------------------------------\nFinance department share               14 people, Windows laptops    mapped as F:\nOS disk of the accounting SQL VM       the VM only                   needs fast, steady disk\nSeven years of invoice PDF exports     an app, over HTTPS            rarely opened\nLinux web server logs                  an app, over HTTPS            grow every day",
+      },
+    ],
+    parts: [
+      {
+        id: "shapes",
+        kind: "table",
+        lesson: 1,
+        prompt: "Pick the storage type that fits each item in the inventory.",
+        columns: ["Item", "Storage type"],
+        rows: [
+          { id: "share", label: "Finance department share (users, drive letter)", cells: [{ id: "share", column: "Storage type" }] },
+          { id: "osdisk", label: "OS disk of the accounting SQL VM", cells: [{ id: "osdisk", column: "Storage type" }] },
+          { id: "pdf", label: "Seven years of invoice PDF exports", cells: [{ id: "pdf", column: "Storage type" }] },
+          { id: "logs", label: "Linux web server logs", cells: [{ id: "logs", column: "Storage type" }] },
+        ],
+        options: [
+          { id: "block", label: "Block storage (a managed disk)" },
+          { id: "file", label: "File storage (a file share)" },
+          { id: "object", label: "Object storage (blobs)" },
+          { id: "archive", label: "A tape archive off site" },
+        ],
+        answer: { share: "file", osdisk: "block", pdf: "object", logs: "object" },
+        explanation:
+          "Lesson 1: a department share used by people is file storage, OS and database disks are block, and backups, logs and rarely opened data belong in cheap object tiers.",
+      },
+      {
+        id: "service",
+        kind: "single",
+        lesson: 2,
+        prompt: "What should replace the share on fin-srv01?",
+        options: [
+          { id: "a", label: "An Azure Files share over SMB in a storage account, with a quota of about 500 GB" },
+          { id: "b", label: "A blob container, mapped as F: through the portal" },
+          { id: "c", label: "A new managed disk attached to one VM that shares a folder" },
+          { id: "d", label: "An NFS-only share, because the laptops will manage" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 1 and 2: Windows laptops need SMB and a service that owns the file system and handles locking. A blob container has no drive letters, and a VM disk brings back a server to patch.",
+      },
+      {
+        id: "layers",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each access need to the layer that controls it.",
+        columns: ["Need", "Control"],
+        rows: [
+          { id: "connect", label: "Who may connect to the share at all", cells: [{ id: "connect", column: "Control" }] },
+          { id: "inside", label: "What each person may do in each folder", cells: [{ id: "inside", column: "Control" }] },
+          { id: "setup", label: "Initial setup by an administrator only", cells: [{ id: "setup", column: "Control" }] },
+          { id: "undo", label: "Getting back an earlier version of a file", cells: [{ id: "undo", column: "Control" }] },
+        ],
+        options: [
+          { id: "rbac", label: "Share-level role (Storage File Data SMB Share Contributor)" },
+          { id: "ntfs", label: "NTFS permissions on the folders" },
+          { id: "key", label: "The storage account key" },
+          { id: "snap", label: "A share snapshot" },
+          { id: "quota", label: "The share quota" },
+        ],
+        answer: { connect: "rbac", inside: "ntfs", setup: "key", undo: "snap" },
+        explanation:
+          "Lesson 2: permissions work in two layers, and both must allow the action. The account key gives full control and is for setup only, and snapshots are the read-only point-in-time copies users restore from.",
+      },
+      {
+        id: "finance",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which steps give access to the Finance group only? Choose all that apply.",
+        options: [
+          { id: "role", label: "Assign Storage File Data SMB Share Contributor to the Finance group at the share" },
+          { id: "acl", label: "Set the NTFS permissions on the folders so only Finance has access" },
+          { id: "nokey", label: "Keep the storage account key out of users' hands" },
+          { id: "everyone", label: "Give All Users the Contributor role on the subscription, to be safe" },
+          { id: "keyshare", label: "Email the storage account key to the 14 Finance users" },
+        ],
+        answer: ["role", "acl", "nokey"],
+        explanation:
+          "Lesson 2: the role decides who may connect and the NTFS permissions decide what they can do, and the key bypasses both, so it never goes to users.",
+      },
+      {
+        id: "home",
+        kind: "single",
+        lesson: 3,
+        prompt: "Daniel's home test shows TcpTestSucceeded : False on port 445, and the office test succeeds. What is wrong and what is the proper fix?",
+        options: [
+          { id: "a", label: "Many home networks block outbound port 445. Connect remote users through a VPN or private link instead of opening a port to the internet." },
+          { id: "b", label: "The share is broken, so recreate it." },
+          { id: "c", label: "The storage account key has expired." },
+          { id: "d", label: "Windows cannot map drives from home, so use NFS." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: SMB uses TCP 445, which many home and public networks block. The fix is the VPN or ExpressRoute from module 36, not a risky open port.",
+      },
+      {
+        id: "map",
+        kind: "single",
+        lesson: 3,
+        prompt: "How should the drive letter stay the same for everyone after the move?",
+        options: [
+          { id: "a", label: "A persistent mapping for F: to \\\\stfinance01.file.core.windows.net\\finance, pushed by a logon script or policy, using each user's own sign-in and no key in the script." },
+          { id: "b", label: "Ask each user to type the new path every morning." },
+          { id: "c", label: "A logon script that maps F: with the storage account key written in it." },
+          { id: "d", label: "Rename the storage account to fin-srv01." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: users keep their letter and only the path behind it changes. The mapping must be persistent, and a key in a script is the mistake the lesson warns about.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the migration in order.",
+        items: [
+          { id: "retire", label: "Keep the old server read-only for an agreed period, then retire it" },
+          { id: "create", label: "Create the share with the right quota and set the roles and NTFS permissions" },
+          { id: "pilot", label: "Test with one real Finance user, including from home over the VPN" },
+          { id: "copy", label: "Copy the data with robocopy and check the log" },
+          { id: "cutover", label: "Map F: for all users to the new share (the cutover)" },
+          { id: "doc", label: "Write the mapping guide and rollback steps into the ticket" },
+        ],
+        answer: ["create", "copy", "pilot", "doc", "cutover", "retire"],
+        explanation:
+          "Lesson 5: build and fill the share, prove it with one user, write the mapping guide and the rollback plan before the cutover, then keep the old server read-only for a while so you can go back.",
+      },
+      {
+        id: "mir",
+        kind: "single",
+        lesson: 5,
+        prompt: "The data was copied with robocopy /MIR on Friday. On Monday someone wants to re-run it, but users have been saving new files in the cloud share. What is the danger?",
+        options: [
+          { id: "a", label: "/MIR makes the target match the source, so it deletes anything in the share that is not on the old server. Stop writes to the old server and never mirror into a share that holds newer files." },
+          { id: "b", label: "Nothing. /MIR only adds files." },
+          { id: "c", label: "It encrypts the share." },
+          { id: "d", label: "It copies the NTFS permissions to the wrong group." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5 warns about this: /MIR into a share that already holds newer files deletes what is not in the source. Make the old server read-only before the final copy so two copies cannot diverge.",
+      },
+      {
+        id: "branch",
+        kind: "single",
+        lesson: 4,
+        prompt: "Next year the Leeds branch wants fast local access to a large part of the same data. What fits best?",
+        options: [
+          { id: "a", label: "Azure File Sync: a Windows Server in Leeds joins a sync group with the Azure share, with cloud tiering to keep cold files off the local disk, and snapshots or backups kept as well." },
+          { id: "b", label: "Azure File Sync as the only backup, since it copies everything." },
+          { id: "c", label: "A second, separate share that Leeds fills by hand." },
+          { id: "d", label: "A server endpoint on the root of the boot volume." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: File Sync keeps a local server and the cloud share in step, and tiering lets a small disk front a large share. Sync is not a backup, because a delete on the server is a delete in Azure, and the root of the boot volume is a mistake the lesson names.",
+      },
+    ],
+  },
 ];
