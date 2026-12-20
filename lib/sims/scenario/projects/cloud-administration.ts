@@ -9327,4 +9327,158 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "infrastructure-as-code-at-scale",
+    slug: "recover-from-a-broken-terraform-state",
+    ticket: {
+      id: "INC-3056",
+      title: "Recover From a Broken Terraform State",
+      priority: "High",
+      from: "Priya Nair, Platform Lead",
+      request:
+        "A teammate's Terraform state got out of sync and the next plan wants to recreate production resources. Repair the state safely before anyone applies anything. The real resources must not be touched.",
+      requirements: [
+        "Use the evidence on this page: the failed run, the plan output and the state listing.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+        "Terraform cannot run inside CyberDrill, so you choose the right commands and reading here; nothing is executed.",
+      ],
+    },
+    evidence: [
+      {
+        id: "error",
+        title: "Pipeline run that failed this morning",
+        kind: "log",
+        body:
+          "$ terraform plan\n\nError: Error acquiring the state lock\n\nError message: state blob is already locked\nLock Info:\n  ID:        3f1c9a52-8d7e-4b0a-9c6e-1d2f5a7b8c90\n  Path:      tfstate/network-prod.tfstate\n  Operation: OperationTypeApply\n  Who:       build-agent-04\n  Created:   2026-12-18 22:14:09 UTC\n\nThe pipeline log shows the apply on build-agent-04 was killed when the agent was recycled at 22:15 UTC. No other run is listed for network-prod.",
+      },
+      {
+        id: "plan",
+        title: "Plan after the lock was released",
+        kind: "log",
+        body:
+          "  # azurerm_storage_account.logs will be destroyed\n  - resource \"azurerm_storage_account\" \"logs\" { name = \"stlogsprod001\" ... }\n\n  # azurerm_storage_account.logs_archive will be created\n  + resource \"azurerm_storage_account\" \"logs_archive\" { name = \"stlogsprod001\" ... }\n\n  # azurerm_resource_group.legacy will be created\n  + resource \"azurerm_resource_group\" \"legacy\" { name = \"rg-legacy\" ... }\n\n  # azurerm_sql_database.orders must be replaced\n-/+ resource \"azurerm_sql_database\" \"orders\" {\n      ~ collation = \"SQL_Latin1_General_CP1_CI_AS\" -> \"Latin1_General_100_CI_AS\" # forces replacement\n    }\n\nPlan: 3 to add, 0 to change, 2 to destroy.",
+      },
+      {
+        id: "state",
+        title: "terraform state list and what changed",
+        kind: "note",
+        body:
+          "azurerm_resource_group.main\nazurerm_virtual_network.main\nazurerm_storage_account.logs\nazurerm_sql_database.orders\n\nA teammate renamed the code block azurerm_storage_account.logs to azurerm_storage_account.logs_archive in a pull request. The storage account stlogsprod001 is running in Azure with live logs. The resource group rg-legacy was created by hand in the portal two years ago and holds a running VM; nobody ever added it to the code. The orders database collation was changed in the code by mistake and must stay as it is in Azure.",
+      },
+      {
+        id: "backend",
+        title: "Where state lives",
+        kind: "table",
+        body:
+          "Item | Value\nBackend | azurerm, storage account sttfstate001, container tfstate, key network-prod.tfstate\nBlob versioning on the container | Enabled\nAuthentication | Entra ID (use_azuread_auth = true)\nTerraform version | 1.9",
+      },
+    ],
+    parts: [
+      {
+        id: "lock",
+        kind: "single",
+        lesson: 2,
+        prompt: "The lock is left by an apply that was killed. What is the safe way to release it?",
+        options: [
+          { id: "a", label: "Confirm no run is active for network-prod, then run terraform force-unlock with the lock ID from the error message." },
+          { id: "b", label: "Delete the whole state blob so the lock goes away." },
+          { id: "c", label: "Run terraform apply again immediately to override the lock." },
+          { id: "d", label: "Edit the state file by hand to remove the lock information." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a crashed run can leave a lock. After you confirm nobody else is running, release it with force-unlock and the lock ID. Force-unlocking while someone's apply is still running, deleting the state or editing it by hand are the mistakes the lesson warns about.",
+      },
+      {
+        id: "backup",
+        kind: "single",
+        lesson: 2,
+        prompt: "Before any repair, how do you keep a way back if a state command goes wrong?",
+        options: [
+          { id: "a", label: "Rely on blob versioning of the state container, which can restore an earlier version of the state file." },
+          { id: "b", label: "Nothing is needed because state commands never change anything." },
+          { id: "c", label: "Commit the state file to Git as a backup." },
+          { id: "d", label: "Run terraform destroy first so there is nothing left to break." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: blob versioning on the state container lets you roll a bad change back to an earlier version. State can hold secrets, so it must never be committed to Git, and destroy would delete the real resources.",
+      },
+      {
+        id: "diagnose",
+        kind: "table",
+        lesson: 3,
+        prompt: "Read the plan and the notes. Pick the cause for each unexpected line.",
+        columns: ["Cause"],
+        rows: [
+          { id: "r1", label: "Destroy of azurerm_storage_account.logs and create of logs_archive (same name)", cells: [{ id: "r1c", column: "Cause" }] },
+          { id: "r2", label: "Create of azurerm_resource_group.legacy (rg-legacy)", cells: [{ id: "r2c", column: "Cause" }] },
+          { id: "r3", label: "azurerm_sql_database.orders must be replaced (collation forces replacement)", cells: [{ id: "r3c", column: "Cause" }] },
+        ],
+        options: [
+          { id: "rename", label: "A code block was renamed, so state still tracks the old address" },
+          { id: "unmanaged", label: "A real resource that was never attached to state" },
+          { id: "codeerror", label: "The code now asks for a change that forces replacement" },
+          { id: "lockissue", label: "The leftover lock corrupted the file" },
+        ],
+        answer: { r1c: "rename", r2c: "unmanaged", r3c: "codeerror" },
+        explanation:
+          "Lessons 2 and 3: a rename in code without a record in state looks like destroy plus create; a resource made by hand is not in state, so it looks new; and the words forces replacement mean the change would delete and rebuild the resource, which for a database is data loss.",
+      },
+      {
+        id: "fix",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the right repair for each problem, so the real resources are never touched.",
+        columns: ["Repair"],
+        rows: [
+          { id: "f1", label: "Storage account logs renamed to logs_archive in code", cells: [{ id: "f1c", column: "Repair" }] },
+          { id: "f2", label: "rg-legacy exists in Azure but not in state", cells: [{ id: "f2c", column: "Repair" }] },
+          { id: "f3", label: "Orders database collation changed in code by mistake", cells: [{ id: "f3c", column: "Repair" }] },
+        ],
+        options: [
+          { id: "moved", label: "Add a moved block (or run terraform state mv) from the old address to the new one" },
+          { id: "import", label: "Add an import block with the resource ID, then review the plan" },
+          { id: "revert", label: "Revert the collation line in the code to match Azure" },
+          { id: "staterm", label: "Run terraform state rm on the resource" },
+        ],
+        answer: { f1c: "moved", f2c: "import", f3c: "revert" },
+        explanation:
+          "Lesson 2: a moved block or state mv records a rename so nothing is destroyed; an import block attaches an existing resource to state. Lesson 3: when the code is what is wrong, you fix the code and the plan stops asking for replacement. state rm would leave a running resource unmanaged.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the safe recovery routine in order.",
+        items: [
+          { id: "apply", label: "Apply exactly the saved plan file" },
+          { id: "unlock", label: "Confirm the apply is dead and force-unlock with the lock ID" },
+          { id: "review", label: "Read the new plan, starting with any destroy or replacement lines, and confirm it is empty or expected" },
+          { id: "repair", label: "Add the moved and import blocks and fix the collation in code" },
+          { id: "save", label: "Run terraform plan -out=tfplan and show it" },
+        ],
+        answer: ["unlock", "repair", "save", "review", "apply"],
+        explanation:
+          "Lessons 2 and 3: release the stale lock, repair the link between code and reality, save the plan, review destroys first, and only then apply the plan you reviewed. Re-running plan between review and apply risks applying something different.",
+      },
+      {
+        id: "prevent",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which changes stop this happening again?",
+        options: [
+          { id: "a", label: "Run terraform plan -refresh-only -detailed-exitcode nightly, so exit code 2 on a night with no merged code reports drift." },
+          { id: "b", label: "Add prevent_destroy = true to the production database and storage resources." },
+          { id: "c", label: "Keep state in a local file on each engineer's laptop." },
+          { id: "d", label: "Use lifecycle ignore_changes on every argument so plans are always empty." },
+          { id: "e", label: "Require a reviewer to read the saved plan, destroy lines first, before every apply." },
+        ],
+        answer: ["a", "b", "e"],
+        explanation:
+          "Lessons 2 and 3: scheduled drift checks, prevent_destroy on critical resources and a reviewed saved plan all catch this early. Local state breaks teams, and ignoring every argument means Terraform no longer manages anything real.",
+      },
+    ],
+  },
 ];
