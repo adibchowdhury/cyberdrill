@@ -8229,4 +8229,150 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "managed-databases",
+    slug: "move-the-database-to-a-managed-service",
+    ticket: {
+      id: "REQ-3039",
+      title: "Move the Database to a Managed Service",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "Our order database runs on a SQL Server VM that someone has to patch every month, and last month's patch window overran. Is there a service that handles that for us? I need a recommendation I can take to the budget meeting: which service, how to size it, how it is backed up, and how we keep it off the internet.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the current VM facts, the compatibility report and the proposed settings.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: The database patching burden\n\nHi,\nThe orders database lives on a Windows Server VM with SQL Server. Every month we patch the OS and then the SQL engine, and we run our own backup job. The finance team wants to be able to undo a bad bulk update from up to two weeks ago. The data must not be reachable from the internet. Please tell me what a managed service would take off our plate and what we would still own.\nThanks, Marcus",
+      },
+      {
+        id: "vm",
+        title: "Current database VM facts",
+        kind: "table",
+        body:
+          "Item | Today\nHosting | SQL Server on one Windows Server VM\nDatabases | 1 (orders)\nPeak CPU over the last 30 days | 22%\nPeak memory used | 9 GB of 32 GB\nData size | 60 GB\nVM size | 8 vCPU, 32 GB RAM\nBackups | Nightly job written by IT, kept 3 days\nPatching | OS and engine patched by IT each month",
+      },
+      {
+        id: "compat",
+        title: "Compatibility report for the orders database",
+        kind: "log",
+        body:
+          "Assessment target: Azure SQL Database\n\nFindings\n  Cross-database queries ........ none found\n  SQL Server Agent jobs ......... 1 (nightly backup job only)\n  File system access (xp_cmdshell) none found\n  Linked servers ................ none found\n\nNo blocking issues found for a single database.",
+      },
+      {
+        id: "proposal",
+        title: "Proposed settings from the first draft",
+        kind: "note",
+        body:
+          "Public network access: enabled\nFirewall rule: 0.0.0.0 - 255.255.255.255 (\"to make testing easy\")\nSQL admin password: stored in the deployment script\nPoint-in-time restore retention: 7 days (the default)\nSizing: copy the VM, 8 vCores",
+      },
+    ],
+    parts: [
+      {
+        id: "owner",
+        kind: "table",
+        lesson: 1,
+        prompt: "A managed database changes who does what. For each job, choose who is responsible once the orders database is on Azure SQL Database.",
+        columns: ["Job", "Responsible"],
+        rows: [
+          { id: "patch", label: "Patching the operating system and the database engine", cells: [{ id: "patch-v", column: "Responsible" }] },
+          { id: "users", label: "Deciding who can sign in and what they can read or change", cells: [{ id: "users-v", column: "Responsible" }] },
+          { id: "queries", label: "Tuning slow queries and indexes", cells: [{ id: "queries-v", column: "Responsible" }] },
+        ],
+        options: [
+          { id: "provider", label: "The cloud provider" },
+          { id: "us", label: "Us (the customer)" },
+          { id: "nobody", label: "Nobody; a managed database makes this job unnecessary" },
+        ],
+        answer: { "patch-v": "provider", "users-v": "us", "queries-v": "us" },
+        explanation:
+          "Lesson 1: with a managed database the provider patches the operating system and the engine, takes automated backups and provides built-in high availability. You still own the data, users and permissions, query performance, network access rules and cost.",
+      },
+      {
+        id: "service",
+        kind: "single",
+        lesson: 1,
+        prompt: "The compatibility report shows one database, no cross-database queries and no instance-level features. Which service fits best?",
+        options: [
+          { id: "sqldb", label: "Azure SQL Database, a single database" },
+          { id: "mi", label: "Azure SQL Managed Instance, because the app needs nearly full SQL Server compatibility" },
+          { id: "vm", label: "Keep SQL Server on a VM and patch it more carefully" },
+          { id: "cosmos", label: "Azure Cosmos DB, because it scales" },
+        ],
+        answer: "sqldb",
+        explanation:
+          "Lesson 1: Azure SQL Database suits an application that needs one database only. Managed Instance is for lift-and-shift apps that need instance-level features, and moving a relational app to NoSQL needs a redesign, not a quick move.",
+      },
+      {
+        id: "size",
+        kind: "single",
+        lesson: 2,
+        prompt: "The first draft copies the VM and asks for 8 vCores. The VM facts show 22% peak CPU and 9 GB of memory used. What is the right way to choose the size?",
+        options: [
+          { id: "measure", label: "Start from the measured demand (CPU, memory, I/O) and choose a smaller General Purpose size, then resize later if needed" },
+          { id: "copy", label: "Copy the VM size to be safe" },
+          { id: "max", label: "Choose the largest tier so it never needs resizing" },
+          { id: "guess", label: "Choose the smallest possible size and never look at metrics" },
+        ],
+        answer: "measure",
+        explanation:
+          "Lesson 2: start from measured demand and do not copy the VM size. Oversizing to be safe means paying for idle capacity, and both providers let you scale later, ideally in a quiet period because a resize can cause a short disconnect.",
+      },
+      {
+        id: "restore",
+        kind: "single",
+        lesson: 4,
+        prompt: "Finance wants to undo a bad bulk update from up to 14 days ago. The first draft keeps point-in-time restore at 7 days. What should the plan say?",
+        options: [
+          { id: "pitr14", label: "Set point-in-time restore retention to at least 14 days (the range is 1 to 35), and expect the restore to create a new database" },
+          { id: "keep7", label: "Keep 7 days, because that is the maximum" },
+          { id: "az", label: "Rely on zone redundancy, because every copy can be rolled back" },
+          { id: "overwrite", label: "Restore over the live database so the app needs no change" },
+        ],
+        answer: "pitr14",
+        explanation:
+          "Lesson 4: point-in-time restore keeps backups for 1 to 35 days (7 by default), so raise it to cover 14 days. A restore never overwrites the original; it creates a new database that you check before switching the application. Zone redundancy and replicas are for availability, not backup.",
+      },
+      {
+        id: "secure",
+        kind: "multi",
+        lesson: 5,
+        prompt: "The first draft opens the database to every address and puts the admin password in a script. Choose all the changes that fix it.",
+        options: [
+          { id: "private", label: "Create a private endpoint and turn public network access off" },
+          { id: "kv", label: "Keep any remaining secret in Azure Key Vault, and prefer Microsoft Entra authentication to a shared password" },
+          { id: "tls", label: "Require encrypted (TLS) connections" },
+          { id: "range", label: "Keep 0.0.0.0 to 255.255.255.255 open but rename the rule" },
+          { id: "script", label: "Leave the password in the deployment script because the repository is private" },
+        ],
+        answer: ["private", "kv", "tls"],
+        explanation:
+          "Lesson 5: prefer private access with a private endpoint and public access off, use TLS, and keep secrets in Key Vault (or use Entra identities). An all-addresses firewall rule is never acceptable, and passwords do not belong in scripts or tickets.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the migration plan in order.",
+        items: [
+          { id: "cutover", label: "Switch the application's connection string to the new database and retire the VM database" },
+          { id: "secure", label: "Create the database with a private endpoint, public access off and retention set to 14 days" },
+          { id: "assess", label: "Run the compatibility assessment on the current database" },
+          { id: "test", label: "Test the application against the new database and test a point-in-time restore" },
+          { id: "size", label: "Review a week of CPU, memory and I/O metrics and choose a size" },
+        ],
+        answer: ["assess", "size", "secure", "test", "cutover"],
+        explanation:
+          "Lessons 1, 2, 4 and 5: assess compatibility first so nothing blocks the move, choose the size from measured demand, create the database securely, prove the application and the restore work, and only then cut over and retire the old VM.",
+      },
+    ],
+  },
 ];

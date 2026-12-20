@@ -3613,7 +3613,7 @@
             "slug": "move-the-database-to-a-managed-service",
             "title": "Move the Database to a Managed Service",
             "scenario": "A SQL Server on a VM needs patching every month. Plan a move to a managed database.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
