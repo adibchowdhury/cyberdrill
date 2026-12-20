@@ -14502,4 +14502,153 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "scripting-and-automation-with-cli-and-powershell",
+    slug: "stop-dev-vms-every-evening",
+    ticket: {
+      id: "REQ-3047",
+      title: "Stop Dev VMs Every Evening",
+      priority: "Normal",
+      from: "Sofia Patel, Cloud Finance Lead",
+      request:
+        "Dev VMs cost us money overnight and weekends. Can they shut down by themselves? Review the draft script and the test results, and tell me how it should be fixed, scheduled and tested before it touches anything real.",
+      requirements: [
+        "Use the evidence on this page: Sofia's note, the VM inventory, the draft script and the test run.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sofia's note",
+        kind: "email",
+        body:
+          "Subject: Dev VMs all night\n\nHi,\nOur developers leave their VMs running all night and at weekends and we pay for it. Anything tagged environment=dev should be off by 19:00 on weekdays. Production must never be touched. A colleague started a script but I do not trust it yet, and I want to know it will not fail quietly.\nThanks, Sofia",
+      },
+      {
+        id: "inventory",
+        title: "VM inventory (subscription Contoso-Dev)",
+        kind: "table",
+        body:
+          "Name | Tag environment | Power state\nvm-dev-api | dev | VM running\nvm-dev-web | dev | VM running\nvm-dev-old | dev | VM deallocated\nvm-test-db | Dev | VM running\nvm-prod-web | prod | VM running\nvm-lab-01 | (no tags) | VM running",
+      },
+      {
+        id: "script",
+        title: "Draft script from a colleague",
+        kind: "note",
+        body:
+          "$vms = Get-AzVM -Status\n\nforeach ($vm in $vms) {\n    Stop-AzVM -Name $vm.Name -ResourceGroupName $vm.ResourceGroupName -Force\n}\n\nWrite-Output \"Done\"",
+      },
+      {
+        id: "testrun",
+        title: "Test run on a laptop",
+        kind: "log",
+        body:
+          "PS> .\\Stop-DevVms.ps1\nStopping... vm-dev-api\nStopping... vm-dev-web\nStopping... vm-dev-old\nStopping... vm-test-db\nStopping... vm-prod-web\nStopping... vm-lab-01\nDone\n\nThe test was run while signed in as a subscription Owner, and the subscription selected was whichever one was used last.",
+      },
+    ],
+    parts: [
+      {
+        id: "problems",
+        kind: "multi",
+        lesson: 2,
+        prompt: "What is wrong with the draft script? Choose all that apply.",
+        options: [
+          { id: "nofilter", label: "It has no tag filter, so it stops every VM including vm-prod-web." },
+          { id: "nosub", label: "It never sets the subscription, so it runs against whatever was selected last." },
+          { id: "noerror", label: "It has no error handling and no log of what it stopped, and reports Done whatever happened." },
+          { id: "loop", label: "A foreach loop cannot be used with Stop-AzVM." },
+          { id: "output", label: "Write-Output is not allowed in an automation script." },
+        ],
+        answer: ["nofilter", "nosub", "noerror"],
+        explanation:
+          "Lessons 1 to 3: filter by tag before you act, choose the subscription before anything runs, and handle and report errors. A foreach loop with Stop-AzVM is exactly the right pattern, and Write-Output is how a run keeps its record.",
+      },
+      {
+        id: "filter",
+        kind: "table",
+        lesson: 2,
+        prompt: "With the filter Where-Object { $_.Tags['environment'] -eq 'dev' } (PowerShell compares strings without regard to case by default), what does the script do to each VM? Pick the result.",
+        columns: ["Result"],
+        rows: [
+          { id: "r1", label: "vm-dev-api (running, environment=dev)", cells: [{ id: "r1c1", column: "Result" }] },
+          { id: "r2", label: "vm-prod-web (running, environment=prod)", cells: [{ id: "r2c1", column: "Result" }] },
+          { id: "r3", label: "vm-lab-01 (running, no tags)", cells: [{ id: "r3c1", column: "Result" }] },
+          { id: "r4", label: "vm-dev-old (already deallocated, environment=dev)", cells: [{ id: "r4c1", column: "Result" }] },
+        ],
+        options: [
+          { id: "stop", label: "Selected and stopped" },
+          { id: "skip", label: "Selected, but should be skipped as already deallocated" },
+          { id: "left", label: "Not selected: left running" },
+          { id: "delete", label: "Selected and deleted" },
+        ],
+        answer: { r1c1: "stop", r2c1: "left", r3c1: "left", r4c1: "skip" },
+        explanation:
+          "Lessons 2 and 3: the tag filter picks only environment=dev, so production and the untagged VM are left alone. vm-dev-old matches the filter but is already deallocated, so a safe-to-run-twice script checks the state first and skips it instead of failing. Note the filter does not match spellings such as development, so agree on tag values.",
+      },
+      {
+        id: "deallocate",
+        kind: "single",
+        lesson: 1,
+        prompt: "A developer proposes to save money by running shutdown from inside each VM's operating system. Will that stop the compute charge?",
+        options: [
+          { id: "a", label: "No. The VM stays allocated and billed for compute. Deallocate it instead: Stop-AzVM deallocates by default, and in the CLI use az vm deallocate, not az vm stop." },
+          { id: "b", label: "Yes. Once the operating system is off, nothing is billed for the VM." },
+          { id: "c", label: "Yes, but only on weekends." },
+          { id: "d", label: "No. Only deleting the VM stops the charge." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: stopping a VM from inside its operating system leaves it allocated and billed for compute, while a deallocated VM releases the compute. Stop-AzVM deallocates by default; az vm stop does not.",
+      },
+      {
+        id: "errors",
+        kind: "single",
+        lesson: 3,
+        prompt: "One VM fails to stop because of a lock. How should the script behave?",
+        options: [
+          { id: "a", label: "Use -ErrorAction Stop (or $ErrorActionPreference = 'Stop') so try/catch sees the error, log it for that VM, carry on with the others, and raise an error at the end listing the failures." },
+          { id: "b", label: "Wrap the command in try/catch with no other change: a catch block always sees the error." },
+          { id: "c", label: "Use -ErrorAction SilentlyContinue so the job never reports failures." },
+          { id: "d", label: "Stop the whole script on the first failure and report nothing." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: many cmdlets raise non-terminating errors, so try/catch needs -ErrorAction Stop. For many independent VMs, continuing and listing the failures at the end is usually right, and hiding errors means the team never finds out.",
+      },
+      {
+        id: "schedule",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps in order to run the script at 19:00 on weekdays without a stored password.",
+        items: [
+          { id: "link", label: "Link a weekday 19:00 schedule, with the right time zone, to the runbook" },
+          { id: "identity", label: "Turn on a system-assigned managed identity for the Automation account" },
+          { id: "alert", label: "Add an alert on failed runs and check the job history after the first scheduled run" },
+          { id: "role", label: "Grant that identity Virtual Machine Contributor at the narrowest scope that works" },
+          { id: "runbook", label: "Create the runbook that calls Connect-AzAccount -Identity, then the filter and loop" },
+        ],
+        answer: ["identity", "role", "runbook", "link", "alert"],
+        explanation:
+          "Lesson 4: the Automation account gets a managed identity, which gets a narrowly scoped role, the runbook signs in with Connect-AzAccount -Identity, the schedule is linked with its time zone and weekdays, and an alert plus a look at the job history catch a broken job.",
+      },
+      {
+        id: "test",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Before the schedule is switched on, which tests should Sofia see? Choose all that apply.",
+        options: [
+          { id: "whatif", label: "Run with -WhatIf and read the list of VMs it would deallocate" },
+          { id: "nonprod", label: "Run it for real on throw-away VMs in a non-production resource group, including VMs that must not match" },
+          { id: "twice", label: "Run it twice in a row and confirm the second run changes nothing and reports no errors" },
+          { id: "identity", label: "Test with the automation identity, not an Owner account, and confirm the right VMs are deallocated and the others still run" },
+          { id: "prod", label: "Test it first in production, because it is only a stop command" },
+        ],
+        answer: ["whatif", "nonprod", "twice", "identity"],
+        explanation:
+          "Lesson 5: preview with -WhatIf, test on throw-away VMs including the edge cases, check the result and not just the exit code, test the second run, and test the identity the script will really use. Testing in production because it is only a stop command is a listed mistake.",
+      },
+    ],
+  },
 ];

@@ -4437,7 +4437,7 @@
             "slug": "stop-dev-vms-every-evening",
             "title": "Stop Dev VMs Every Evening",
             "scenario": "Development VMs run all night. Write and schedule a script to stop them outside working hours.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
