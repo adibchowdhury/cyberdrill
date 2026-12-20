@@ -12,3 +12,9 @@ started: 2026-12-20T01:21:30Z
 finished: 2026-12-20T01:26:45Z
 - Rebased #1044 (W-P45), #1046 (W-P48), #1047 (W-P51): each conflicted with main in the scenario lab file (both sides add projects); kept both. test:sims, test:sim, lint and build pass.
 - No new sprint items started: the three rebases used the run's three tasks. Next run: W-P63, W-P66, W-P69.
+
+## Run 2026-12-20T02:20:33Z
+started: 2026-12-20T02:20:33Z
+finished: 2026-12-20T02:31:17Z
+- Rebased conflicting PRs #1009 (W-P21), #1011 (W-P39), #1012 (W-P42) onto main (kept both sides in the scenario lab file); lint, test:sims, test:sim, test:diagrams (W-P21) and build passed.
+- Still conflicting with main, left for the next run: #1046 (W-P48), #1047 (W-P51), #1081 (W-P57), #1082 (W-P60).
