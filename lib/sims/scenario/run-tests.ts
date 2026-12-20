@@ -555,6 +555,28 @@ test("Security hardening lab: the mistakes the lessons warn about are rejected",
   assert.equal(isCorrect(part("rollout"), ["a", "b", "c", "d", "e"]), false);
 });
 
+test("Identity security lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "identity-security", "roll-out-mfa-and-conditional-access")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Enforcing before registering, or skipping report-only, is wrong.
+  assert.equal(isCorrect(part("enforce-order"), ["report", "week", "review", "on", "register"]), false);
+  assert.equal(isCorrect(part("enforce-order"), ["on", "register", "report", "week", "review"]), false);
+  // Doubling MFA for legacy clients, or turning policies off, does not close the legacy door.
+  assert.equal(isCorrect(part("legacy"), "b"), false);
+  assert.equal(isCorrect(part("legacy"), "c"), false);
+  // Excluding nobody, or mixing per-user MFA with Conditional Access, is wrong.
+  assert.equal(isCorrect(part("policy-set"), ["a", "b", "c", "d", "e"]), false);
+  assert.equal(isCorrect(part("policy-set"), ["a", "b", "c", "d", "f"]), false);
+  // Everyone eligible for Global Administrator with maximum time is wrong.
+  assert.equal(isCorrect(part("pim"), "b"), false);
+  // Blocking medium risk is wrong.
+  assert.equal(isCorrect(part("risk"), { "signin-r": "block", "user-r": "pwd", "confirmed-r": "reset" }), false);
+  // One account used for routine work, or unmonitored exclusions, is wrong.
+  assert.equal(isCorrect(part("breakglass"), ["a", "b", "c", "d", "e"]), false);
+  assert.equal(isCorrect(part("breakglass"), ["a", "b", "c", "d", "f"]), false);
+});
+
 test("Incident timeline lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("cybersecurity", "forensic-timelines-and-reporting", "reconstruct-an-incident-timeline")!;
   assert.ok(project);
