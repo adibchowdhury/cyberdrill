@@ -4366,7 +4366,7 @@
             "slug": "reduce-active-directory-risk",
             "title": "Reduce Active Directory Risk",
             "scenario": "An audit shows too many domain admins and old service accounts. Tighten the directory and plan monitoring.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

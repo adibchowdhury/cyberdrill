@@ -10349,4 +10349,168 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "directory-and-active-directory-security",
+    slug: "reduce-active-directory-risk",
+    ticket: {
+      id: "CHG-4047",
+      title: "Reduce Active Directory Risk",
+      priority: "High",
+      from: "Marcus Lee, Internal Auditor",
+      request:
+        "The audit found 40 domain admins and stale service accounts. Reduce the risk and add monitoring.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the audit findings and the service account list.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: AD audit result\n\nHi,\nOur domain is corp.example. The audit counted 40 members in Domain Admins, several service accounts with old passwords, and no alert when anyone is added to a privileged group. I want a plan that cuts the risk without stopping the business, and a monitoring list I can show the board.\nThanks, Marcus",
+      },
+      {
+        id: "findings",
+        title: "Audit findings",
+        kind: "table",
+        body:
+          "Finding | Detail\nDomain Admins | 40 members, including 9 help desk staff and 3 people who left\nAdmin accounts | Administrators use one account for email and for domain work\nNTLM | No audit of NTLM use; NTLMv1 not restricted\nAudit log retention on DCs | 3 days\nGroup change alerts | None",
+      },
+      {
+        id: "service",
+        title: "Service accounts with an SPN",
+        kind: "table",
+        body:
+          "Account | Password last set | Notes\nsvc-sql | 2019 | In Domain Admins; password never expires\nsvc-backup | 2021 | Domain Admins; used by the backup server\nsvc-web | 2018 | Standard user; runs the intranet\nsvc-print | 2020 | Standard user; the owner left in 2022",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "Marcus asks why the directory gets more attention than an ordinary file server. What is the best answer?",
+        options: [
+          { id: "a", label: "The domain controllers hold the password hashes for every account, and many systems trust AD, so a compromise of the directory is a compromise of the organisation." },
+          { id: "b", label: "Domain controllers are expensive to replace." },
+          { id: "c", label: "AD holds only the user list, but auditors like to check it." },
+          { id: "d", label: "AD has more software flaws than other systems." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: DCs hold the password hashes, and file servers, email and synced cloud sign-in all trust AD. Most weaknesses are misconfigurations that build up over time, such as too many privileged accounts, not software flaws.",
+      },
+      {
+        id: "kerberos",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put a normal Kerberos sign-in and service access in order.",
+        items: [
+          { id: "service", label: "The user presents the service ticket to the service" },
+          { id: "tgs", label: "The user presents the TGT and asks for a ticket for a service (TGS request)" },
+          { id: "as", label: "The user signs in to the KDC on a domain controller (AS request)" },
+          { id: "tgt", label: "The KDC replies with a Ticket Granting Ticket" },
+          { id: "svcticket", label: "The KDC replies with a service ticket encrypted with a key from the service account's password" },
+        ],
+        answer: ["as", "tgt", "tgs", "svcticket", "service"],
+        explanation:
+          "Lesson 2: sign in to get a TGT, use the TGT to ask for a service ticket, then present that ticket to the service. The service ticket is built from the service account's password, which is why weak service account passwords matter.",
+      },
+      {
+        id: "ntlm",
+        kind: "single",
+        lesson: 2,
+        prompt: "The audit found no NTLM audit. What should you do first about NTLM?",
+        options: [
+          { id: "a", label: "Block NTLM on every server today to remove the risk." },
+          { id: "b", label: "Set the Restrict NTLM policies to audit, read the logs to find what still depends on it, then restrict, and disable NTLMv1." },
+          { id: "c", label: "Leave it alone because Kerberos is always secure." },
+          { id: "d", label: "Delete the clients that use NTLM." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: audit before you restrict, so you find old applications that depend on NTLM instead of breaking them. NTLMv1 is the weaker version and should be disabled.",
+      },
+      {
+        id: "paths",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each service account in the list to the problem and the best fix. Pick one fix for every cell.",
+        columns: ["Best fix"],
+        rows: [
+          { id: "sql", label: "svc-sql: SPN, password from 2019, Domain Admins member (Kerberoasting risk)", cells: [{ id: "sql", column: "Best fix" }] },
+          { id: "web", label: "svc-web: SPN, standard user, runs on one web server, password from 2018", cells: [{ id: "web", column: "Best fix" }] },
+          { id: "print", label: "svc-print: SPN, the owner left, no known use", cells: [{ id: "print", column: "Best fix" }] },
+        ],
+        options: [
+          { id: "remove", label: "Take out of Domain Admins, give only the rights it needs and set a long random password (25+ characters)" },
+          { id: "gmsa", label: "Replace with a group managed service account so AD rotates the password" },
+          { id: "disable", label: "Confirm it is unused, then disable it and remove its SPN" },
+          { id: "never", label: "Set the password to never expire" },
+        ],
+        answer: { sql: "remove", web: "gmsa", print: "disable" },
+        explanation:
+          "Lesson 3: Kerberoasting cracks a service account's password offline, so remove excess privilege and use long random passwords or gMSAs, and retire accounts nobody owns. A never-expiring password makes the risk worse.",
+      },
+      {
+        id: "tiers",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which changes cut the privileged groups and protect admin accounts? Pick all that apply.",
+        options: [
+          { id: "review", label: "Review each Domain Admins member, record a reason and remove anyone without one, including leavers" },
+          { id: "two", label: "Give every administrator a separate admin account with no email or internet access" },
+          { id: "delegate", label: "Delegate specific tasks, such as password resets for one OU, instead of adding the help desk to Domain Admins" },
+          { id: "protected", label: "Put admin accounts in Protected Users and deny their interactive logon on lower-tier machines, after testing" },
+          { id: "all", label: "Add the help desk to Domain Admins so password resets stop failing" },
+          { id: "same", label: "Keep one account for email and administration to avoid confusion" },
+        ],
+        answer: ["review", "two", "delegate", "protected"],
+        explanation:
+          "Lesson 4: cut the privileged groups to what is needed, use separate admin accounts, delegate narrow tasks and protect admin accounts. Widening Domain Admins or sharing one account for everything rebuilds the original risk.",
+      },
+      {
+        id: "events",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each thing you want to see to the Windows event that records it. Pick one event for every cell.",
+        columns: ["Event"],
+        rows: [
+          { id: "member", label: "A member is added to a privileged security group", cells: [{ id: "member", column: "Event" }] },
+          { id: "clear", label: "Someone clears the audit log", cells: [{ id: "clear", column: "Event" }] },
+          { id: "tickets", label: "A burst of service ticket requests from one account", cells: [{ id: "tickets", column: "Event" }] },
+        ],
+        options: [
+          { id: "e4728", label: "4728 / 4732 / 4756" },
+          { id: "e1102", label: "1102" },
+          { id: "e4769", label: "4769" },
+          { id: "e4740", label: "4740" },
+        ],
+        answer: { member: "e4728", clear: "e1102", tickets: "e4769" },
+        explanation:
+          "Lesson 5: 4728, 4732 and 4756 record group membership additions, 1102 means the audit log was cleared and 4769 is a service ticket request. 4740 is an account lockout.",
+      },
+      {
+        id: "monitoring",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What goes on the monitoring plan for the board? Pick all that apply.",
+        options: [
+          { id: "group", label: "Alert on any change to Domain Admins and other privileged groups, especially outside change windows" },
+          { id: "retention", label: "Send DC logs to the SIEM and keep them for much longer than 3 days" },
+          { id: "baseline", label: "Record a baseline of who is in each privileged group so a change stands out" },
+          { id: "gpo", label: "Restrict who can edit Group Policy and treat a GPO change as a change to be approved" },
+          { id: "everyfail", label: "Page the on-call engineer for every single failed sign-in" },
+          { id: "nolog", label: "Turn off audit logging on DCs to save disk space" },
+        ],
+        answer: ["group", "retention", "baseline", "gpo"],
+        explanation:
+          "Lesson 5: high-value alerts such as privileged group changes, central logs with long retention, baselines and GPO change control. Alerting on every failed sign-in buries the signal in noise, and switching logging off removes the evidence.",
+      },
+    ],
+  },
 ];
