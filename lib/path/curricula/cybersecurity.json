@@ -5533,7 +5533,7 @@
             "slug": "build-a-timeline-from-windows-artefacts",
             "title": "Build a Timeline from Windows Artefacts",
             "scenario": "From parsed Prefetch, Amcache, MFT and event log extracts, reconstruct when an attacker tool was dropped and run.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
