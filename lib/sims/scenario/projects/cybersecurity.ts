@@ -11490,4 +11490,188 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "digital-forensics-basics",
+    slug: "preserve-evidence-from-a-laptop",
+    ticket: {
+      id: "INC-4057",
+      title: "Preserve Evidence from a Laptop",
+      priority: "High",
+      from: "Dana Whitfield, HR Manager",
+      request:
+        "A laptop may be linked to a data leak. Collect evidence correctly so it can be used if needed. You are the first responder: preserve the scene, record custody, plan the capture and verify the copies.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the scene notes, the custody log and the hash record.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Laptop EC-LT-0317\n\nHi,\nA customer list appeared on a competitor's website and our logs point to Sam Okafor's laptop. It is on his desk, switched on, and I am meeting him at 2 p.m. IT offered to log in and have a quick look through his files first. I may need this for a disciplinary hearing, so I want it done properly. Please tell me what to do and what to hand over.\nThanks, Dana",
+      },
+      {
+        id: "scene",
+        title: "Scene notes (at 10:05 UTC)",
+        kind: "note",
+        body:
+          "Item: laptop, asset EC-LT-0317, desk 4B\nState: powered on, screen locked, connected to Wi-Fi, one USB drive plugged in\nDisk: full-disk encryption (BitLocker) is enabled; the recovery key is stored in the company directory\nAuthority: written request from HR Manager, approved by the legal counsel\nForensic lead: Ravi Menon, on site at 11:00",
+      },
+      {
+        id: "custody",
+        title: "Custody log (draft)",
+        kind: "table",
+        body:
+          "Date/time (UTC) | From | To | Reason | Signatures\n2026-12-17 10:22 | A. Analyst | Evidence safe | Secure storage | AA / RK\n2026-12-17 14:00 | Evidence safe | IT manager | Borrowed to check email | none\n2026-12-18 09:00 | Evidence safe | F. Examiner | Disk imaging | RK / FE",
+      },
+      {
+        id: "hashes",
+        title: "Hash record",
+        kind: "log",
+        body:
+          "source drive (at acquisition)  sha256 9f2c...e41a\nimage disk.dd (at acquisition)  sha256 9f2c...e41a\nimage disk.dd (re-checked 2026-12-18 09:40)  sha256 71b8...03cd\ncollection.zip (triage)  md5 only: 4e1d...9b20",
+      },
+    ],
+    parts: [
+      {
+        id: "goal",
+        kind: "single",
+        lesson: 1,
+        prompt: "IT offers to log in and browse Sam's files first. What should you do?",
+        options: [
+          { id: "a", label: "Let them look, but only at folders that seem relevant." },
+          { id: "b", label: "Do not touch the original: confirm authority, write down what you are trying to establish, and preserve the device for a forensic examiner." },
+          { id: "c", label: "Restart the laptop so it can be searched with a clean session." },
+          { id: "d", label: "Ask Sam to open the files himself so nothing is blamed on IT." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: browsing the original changes timestamps and weakens the evidence. Good practice is to minimise changes, document every action, keep a verifiable copy and make the work repeatable, after checking authority and scope.",
+      },
+      {
+        id: "authority",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which of these should be settled and written down before anyone touches the device? Choose all that apply.",
+        options: [
+          { id: "who", label: "Who asked for the work, and under what authority" },
+          { id: "what", label: "What the examination is meant to establish" },
+          { id: "privacy", label: "That policy and privacy rules allow the examination of an employee's device" },
+          { id: "guess", label: "Which employee you think is guilty" },
+        ],
+        answer: ["who", "what", "privacy"],
+        explanation:
+          "Lesson 1: write down who asked, under what authority and what you are trying to establish, and check that policy and the law allow it. Deciding on a culprit first is a listed mistake: drawing conclusions early and looking only for proof of them.",
+      },
+      {
+        id: "volatility",
+        kind: "order",
+        lesson: 2,
+        prompt: "The laptop is on. Order the evidence to collect from most to least volatile.",
+        items: [
+          { id: "cloud", label: "Cloud and remote audit logs" },
+          { id: "disk", label: "Disk image" },
+          { id: "ram", label: "Memory (RAM)" },
+          { id: "net", label: "Network connections and running processes" },
+        ],
+        answer: ["ram", "net", "disk", "cloud"],
+        explanation:
+          "Lesson 2: the order of volatility runs memory, then network state and processes, then disk, then remote logs. Remote logs last longest, but they rotate on a schedule so they still need requesting.",
+      },
+      {
+        id: "scene-actions",
+        kind: "table",
+        lesson: 2,
+        prompt: "Decide how to handle the laptop at the scene.",
+        columns: ["Action", "Decision"],
+        rows: [
+          { id: "power", label: "Shut the laptop down properly so it stays safe", cells: [{ id: "power", column: "Decision" }] },
+          { id: "network", label: "Disconnect Wi-Fi and Ethernet so it cannot be wiped remotely", cells: [{ id: "network", column: "Decision" }] },
+          { id: "usb", label: "Plug in your own USB drive to copy the files across", cells: [{ id: "usb", column: "Decision" }] },
+          { id: "photo", label: "Photograph the screen, ports and serial label and note the time", cells: [{ id: "photo", column: "Decision" }] },
+        ],
+        options: [
+          { id: "do", label: "Do this" },
+          { id: "dont", label: "Do not do this" },
+          { id: "later", label: "Do this only after the examiner has imaged it" },
+          { id: "ask", label: "Ask Sam first" },
+        ],
+        answer: { power: "dont", network: "do", usb: "dont", photo: "do" },
+        explanation:
+          "Lesson 2: shutting down loses RAM, and your own USB drive changes the device and may carry malware. Disconnecting the network, not powering off, stops remote wiping, and photographs and a time check record the state as found.",
+      },
+      {
+        id: "custody-gaps",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which problems in the draft custody log would let someone doubt the evidence? Choose all that apply.",
+        options: [
+          { id: "borrow", label: "The IT manager borrowed the laptop for a day with no signatures" },
+          { id: "seal", label: "No seal number or evidence identifier is recorded" },
+          { id: "storage", label: "The laptop is stored in the evidence safe between transfers" },
+          { id: "reason", label: "Each transfer states a reason" },
+        ],
+        answer: ["borrow", "seal"],
+        explanation:
+          "Lesson 3: any handover not on the form breaks the chain, and each item needs a unique identifier and a recorded seal number. Locked storage and a stated reason for each transfer are what a good log contains.",
+      },
+      {
+        id: "plan",
+        kind: "table",
+        lesson: 4,
+        prompt: "Plan the acquisition: choose the right action for each situation.",
+        columns: ["Situation", "Action"],
+        rows: [
+          { id: "enc", label: "The disk is BitLocker-encrypted and the laptop is on", cells: [{ id: "enc", column: "Action" }] },
+          { id: "mem", label: "Capturing RAM from the running laptop", cells: [{ id: "mem", column: "Action" }] },
+          { id: "disk", label: "Copying the removed drive", cells: [{ id: "disk", column: "Action" }] },
+          { id: "dest", label: "Choosing where to save the image", cells: [{ id: "dest", column: "Action" }] },
+        ],
+        options: [
+          { id: "live", label: "Capture live data first, and check where the recovery key is held" },
+          { id: "trusted", label: "Run a trusted tool from write-protected media and record its name and version" },
+          { id: "wb", label: "Image it bit for bit through a write blocker, once" },
+          { id: "clean", label: "A separate, clean drive that is large enough" },
+          { id: "suspect", label: "The suspect's own laptop disk" },
+        ],
+        answer: { enc: "live", mem: "trusted", disk: "wb", dest: "clean" },
+        explanation:
+          "Lesson 4: encryption is a main reason to capture live data first and to find the recovery key. Memory tools change RAM a little, so document them and run them from trusted media. Image the original once through a write blocker, to a separate clean drive, never to the suspect's disk.",
+      },
+      {
+        id: "hashcheck",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Read the hash record. Which conclusions are correct? Choose all that apply.",
+        options: [
+          { id: "match", label: "At acquisition the image matched the source drive" },
+          { id: "mismatch", label: "The 09:40 re-check does not match, so stop using that copy, keep both items and tell the forensic lead" },
+          { id: "md5", label: "The triage collection needs a SHA-256 hash, because an MD5 alone is weak" },
+          { id: "proof", label: "A matching hash proves Sam leaked the list" },
+        ],
+        answer: ["match", "mismatch", "md5"],
+        explanation:
+          "Lesson 5: matching hashes show a faithful copy, and a later mismatch means stop, record it and report it. MD5 alone is not strong proof, so add SHA-256. Hashes prove integrity, not who did something.",
+      },
+      {
+        id: "method",
+        kind: "single",
+        lesson: 6,
+        prompt: "Dana may use this in a disciplinary hearing, and this is the key device. Which collection method fits?",
+        options: [
+          { id: "a", label: "Triage collection only, and report the laptop as clean if nothing is found." },
+          { id: "b", label: "Wipe and reinstall it so it is safe to reissue, then triage." },
+          { id: "c", label: "A full image of the device, with memory captured first, involving legal counsel and noting what any triage did not cover." },
+          { id: "d", label: "Ask Sam to copy his documents to a shared folder." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 6: if the evidence may be used in a legal or disciplinary case, lean towards a full image of the key devices and involve legal counsel early. Triage is partial, and a clean result does not prove a machine is clean. Never wipe before the imaging decision is made.",
+      },
+    ],
+  },
 ];

@@ -859,4 +859,22 @@ test("Cloud guardrails lab: the mistakes the lessons warn about are rejected", (
   assert.equal(isCorrect(part("baseline"), ["logs", "idp", "network", "tags", "owner"]), false);
 });
 
+test("Forensics lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "digital-forensics-basics", "preserve-evidence-from-a-laptop")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Browsing the original or restarting it destroys evidence.
+  assert.equal(isCorrect(part("goal"), "a"), false);
+  assert.equal(isCorrect(part("goal"), "c"), false);
+  assert.equal(isCorrect(part("authority"), ["who", "what", "privacy", "guess"]), false);
+  // Disk before memory is the wrong order of volatility.
+  assert.equal(isCorrect(part("volatility"), ["disk", "ram", "net", "cloud"]), false);
+  assert.equal(isCorrect(part("scene-actions"), { power: "do", network: "do", usb: "dont", photo: "do" }), false);
+  assert.equal(isCorrect(part("custody-gaps"), ["borrow", "seal", "storage"]), false);
+  assert.equal(isCorrect(part("plan"), { enc: "live", mem: "trusted", disk: "wb", dest: "suspect" }), false);
+  // A match does not prove who did it.
+  assert.equal(isCorrect(part("hashcheck"), ["match", "mismatch", "md5", "proof"]), false);
+  assert.equal(isCorrect(part("method"), "a"), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
