@@ -813,4 +813,21 @@ test("Hybrid identity lab: the mistakes the lessons warn about are rejected", ()
   assert.equal(isCorrect(part("fix"), ["find", "fix", "confirm", "delta"]), false);
 });
 
+test("Security career lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "cybersecurity-careers-and-certification", "plan-your-first-security-role")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Exam dumps and unchecked prices are wrong.
+  assert.equal(isCorrect(part("study"), ["objectives", "official", "practice", "renew", "dumps"]), false);
+  // Publishing a real employer's material, or a copied walkthrough, is wrong.
+  assert.equal(isCorrect(part("portfolio"), { phish: "sanitise", detect: "include", copy: "include", script: "finish", ticket: "sanitise" }), false);
+  // Bluffing and criticising a past employer are wrong.
+  assert.equal(isCorrect(part("interview-do"), ["dontknow", "cv", "ask", "research", "bluff"]), false);
+  // An entry target must not be CISSP.
+  assert.equal(isCorrect(part("cert-choice"), "b"), false);
+  assert.equal(isCorrect(part("cert-fit"), { secplus: "senior", cysa: "analyst", cissp: "entry", oscp: "offensive" }), false);
+  // The right plan order is accepted.
+  assert.equal(isCorrect(part("plan"), ["goals", "sources", "practise", "review"]), true);
+});
+
 console.log(`scenario: ${passed} tests passed`);

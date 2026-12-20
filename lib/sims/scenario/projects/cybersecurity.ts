@@ -10673,4 +10673,226 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "cybersecurity-careers-and-certification",
+    slug: "plan-your-first-security-role",
+    ticket: {
+      id: "REQ-4068",
+      title: "Plan Your First Security Role",
+      priority: "Normal",
+      from: "Ben Alvarez, Security Team Lead",
+      request:
+        "We have a junior analyst opening. Show how a candidate with your background would present themselves: the role you target, the certification you choose, your portfolio, your interview answers and your study plan.",
+      requirements: [
+        "Use the evidence on this page: the job posting, the candidate's background and the portfolio drafts.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "posting",
+        title: "Job posting: Junior Security Analyst",
+        kind: "note",
+        body:
+          "Duties: watch alerts in the SIEM, triage them, escalate real incidents, write short incident notes.\nWe look for: networking and Windows or Linux fundamentals, log reading, some scripting, clear writing, calm communication.\nNice to have: CompTIA Security+ or similar.",
+      },
+      {
+        id: "background",
+        title: "Candidate background",
+        kind: "note",
+        body:
+          "Two years on an IT help desk (accounts, patching, basic hardening). Completed the CyberDrill course. Has a home lab on their own computer. No security job yet. Budget for one exam this year.",
+      },
+      {
+        id: "drafts",
+        title: "Portfolio drafts",
+        kind: "table",
+        body:
+          "Draft | State\nPhishing email investigation in the home lab, with incident report | Complete; screenshots show a real work email address\nDetection for repeated failed logons, tested in the lab | Complete, with goal, environment, steps, findings and lessons\nCopy of a public walkthrough for a training machine, presented as own work | Complete\nPython script that parses authentication logs | Half finished\nNotes from the previous employer's internal ticket system | Complete",
+      },
+    ],
+    parts: [
+      {
+        id: "roles",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which role is the most common entry point into security and matches the posting?",
+        options: [
+          { id: "a", label: "SOC analyst, tier 1: watching and triaging alerts in a SIEM and escalating real incidents" },
+          { id: "b", label: "Senior penetration tester" },
+          { id: "c", label: "Chief information security officer" },
+          { id: "d", label: "Lead digital forensics investigator" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a tier 1 SOC analyst is the most common entry-level security role. Senior and specialist roles usually need an operational base first.",
+      },
+      {
+        id: "applications",
+        kind: "multi",
+        lesson: 1,
+        prompt: "How should the candidate search for a first job? Choose all that apply.",
+        options: [
+          { id: "read", label: "Read the duties in postings, not only the titles, because titles vary between employers" },
+          { id: "it", label: "Also apply to IT roles with security duties, which are a common route into security" },
+          { id: "count", label: "Count which duties and tools postings ask for most and compare them with what they have studied" },
+          { id: "title", label: "Apply only to roles titled \"security analyst\"" },
+          { id: "senior", label: "Aim straight for senior specialist roles" },
+          { id: "tools", label: "List every tool they have heard of, whether or not they can explain it" },
+        ],
+        answer: ["read", "it", "count"],
+        explanation:
+          "Lesson 1: read duties, treat IT roles with security duties as a valid route, and use posting counts to find your gaps. Applying only by title, skipping the operational base, and listing tools you cannot explain are the mistakes the lesson names.",
+      },
+      {
+        id: "cert-fit",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each certification to what it fits.",
+        columns: ["Certification", "Fit"],
+        rows: [
+          { id: "secplus", label: "CompTIA Security+", cells: [{ id: "secplus", column: "Fit" }] },
+          { id: "cysa", label: "CompTIA CySA+", cells: [{ id: "cysa", column: "Fit" }] },
+          { id: "cissp", label: "(ISC)2 CISSP", cells: [{ id: "cissp", column: "Fit" }] },
+          { id: "oscp", label: "OSCP or CEH", cells: [{ id: "oscp", column: "Fit" }] },
+        ],
+        options: [
+          { id: "entry", label: "Widely recognised entry-level certification, often named in junior postings" },
+          { id: "analyst", label: "A step up focused on analyst work, once you have some experience or deep lab practice" },
+          { id: "senior", label: "Senior, management-oriented, needs several years of paid security experience" },
+          { id: "offensive", label: "Offensive, for people targeting penetration testing" },
+        ],
+        answer: { secplus: "entry", cysa: "analyst", cissp: "senior", oscp: "offensive" },
+        explanation:
+          "Lesson 2: Security+ is the common entry certification, CySA+ is the analyst step up, CISSP has an experience requirement so it is not an entry target, and offensive certifications suit penetration testing targets only.",
+      },
+      {
+        id: "cert-choice",
+        kind: "single",
+        lesson: 2,
+        prompt: "The candidate has one exam in the budget and wants a SOC analyst role. What is the sensible choice?",
+        options: [
+          { id: "a", label: "Security+ first, with the exam objectives as the syllabus, and CySA+ later" },
+          { id: "b", label: "CISSP now, because it is the most respected" },
+          { id: "c", label: "Several entry-level badges, to make the CV longer" },
+          { id: "d", label: "OSCP, because attackers know the most" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: choose by target role, postings and budget. One well-chosen certification plus demonstrable labs beats a list of badges, and an advanced certification with an experience requirement you cannot meet is a mistake.",
+      },
+      {
+        id: "study",
+        kind: "multi",
+        lesson: 2,
+        prompt: "How should the candidate prepare for the exam? Choose all that apply.",
+        options: [
+          { id: "objectives", label: "Download the exam objectives and tick off what the course covered" },
+          { id: "official", label: "Use official or reputable study resources" },
+          { id: "practice", label: "Book the exam only when practice questions are consistently passing" },
+          { id: "renew", label: "Check the renewal requirements and what they cost over time" },
+          { id: "dumps", label: "Use exam dumps (leaked questions) to save time" },
+          { id: "price", label: "Rely on a price remembered from a forum, without checking the vendor's website" },
+        ],
+        answer: ["objectives", "official", "practice", "renew"],
+        explanation:
+          "Lesson 2: the objectives are the real syllabus, dumps breach exam rules and teach nothing, renewal has a cost, and details such as prices must be checked on the vendor's own site.",
+      },
+      {
+        id: "portfolio",
+        kind: "table",
+        lesson: 3,
+        prompt: "Decide what to do with each portfolio draft.",
+        columns: ["Draft", "Action"],
+        rows: [
+          { id: "phish", label: "Phishing investigation (screenshots show a real work email address)", cells: [{ id: "phish", column: "Action" }] },
+          { id: "detect", label: "Failed-logon detection with goal, environment, steps, findings and lessons", cells: [{ id: "detect", column: "Action" }] },
+          { id: "copy", label: "Copied public walkthrough presented as own work", cells: [{ id: "copy", column: "Action" }] },
+          { id: "script", label: "Half-finished log-parsing script", cells: [{ id: "script", column: "Action" }] },
+          { id: "ticket", label: "Notes from the previous employer's ticket system", cells: [{ id: "ticket", column: "Action" }] },
+        ],
+        options: [
+          { id: "sanitise", label: "Include after removing the sensitive details" },
+          { id: "include", label: "Include as it is" },
+          { id: "finish", label: "Finish it first, or leave it out" },
+          { id: "leave", label: "Leave it out: it is not your own work" },
+          { id: "never", label: "Never publish: it is a real employer's material" },
+        ],
+        answer: { phish: "sanitise", detect: "include", copy: "leave", script: "finish", ticket: "never" },
+        explanation:
+          "Lesson 3: sanitise screenshots before sharing, show complete write-ups in the goal, environment, steps, findings and lessons structure, never present a walkthrough as your own, do not leave projects half finished, and never publish a real employer's material.",
+      },
+      {
+        id: "portfolio-form",
+        kind: "multi",
+        lesson: 3,
+        prompt: "What makes a portfolio strong? Choose all that apply.",
+        options: [
+          { id: "few", label: "A few clear, complete write-ups rather than many thin ones" },
+          { id: "why", label: "Explaining why, not only listing the steps" },
+          { id: "own", label: "Using only your own lab, course exercises and legal training platforms" },
+          { id: "secrets", label: "Keeping passwords, keys and real personal data out of anything you publish" },
+          { id: "volume", label: "As many items as possible, even unfinished ones" },
+          { id: "real", label: "Testing a real company's website to show a real finding" },
+        ],
+        answer: ["few", "why", "own", "secrets"],
+        explanation:
+          "Lesson 3: quality beats volume, explain your reasoning, and only use systems you own or that are built for practice. Never test systems without written permission.",
+      },
+      {
+        id: "interview",
+        kind: "table",
+        lesson: 4,
+        prompt: "Match each interview question to the way to answer it.",
+        columns: ["Question", "Approach"],
+        rows: [
+          { id: "q-phish", label: "\"An analyst reports a user clicked a phishing link. What do you do?\"", cells: [{ id: "q-phish", column: "Approach" }] },
+          { id: "q-mistake", label: "\"Tell me about a time you made a mistake.\"", cells: [{ id: "q-mistake", column: "Approach" }] },
+          { id: "q-sym", label: "\"What is the difference between symmetric and asymmetric encryption?\"", cells: [{ id: "q-sym", column: "Approach" }] },
+        ],
+        options: [
+          { id: "lifecycle", label: "Walk through identify, contain, investigate, eradicate, recover and learn, saying what you would check and escalate" },
+          { id: "star", label: "Situation, task, action, result" },
+          { id: "fund", label: "Explain the fundamental clearly and show how it applies" },
+          { id: "bluff", label: "Give a confident answer even if you are guessing" },
+        ],
+        answer: { "q-phish": "lifecycle", "q-mistake": "star", "q-sym": "fund" },
+        explanation:
+          "Lesson 4: scenario questions get the response lifecycle, behavioural questions get situation, task, action, result, and technical questions test fundamentals. Showing how you would apply them beats reciting definitions.",
+      },
+      {
+        id: "interview-do",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The candidate does not know an answer in the interview, and is asked if they have questions. Which responses are right? Choose all that apply.",
+        options: [
+          { id: "dontknow", label: "Say \"I do not know, but here is how I would find out\"" },
+          { id: "cv", label: "Be ready to explain every tool or project on the CV" },
+          { id: "ask", label: "Ask how the team handles alerts, what training is offered and how on-call works" },
+          { id: "research", label: "Research the employer and the data rules that apply to them beforehand" },
+          { id: "bluff", label: "Bluff, because admitting a gap looks weak" },
+          { id: "criticise", label: "Explain why the last employer was bad at security" },
+        ],
+        answer: ["dontknow", "cv", "ask", "research"],
+        explanation:
+          "Lesson 4: admitting a gap and showing how you would find out beats bluffing, know your own CV, do due diligence and prepare questions. Criticising a past employer and claiming experience you do not have are named mistakes.",
+      },
+      {
+        id: "plan",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps of the candidate's learning plan in order.",
+        items: [
+          { id: "review", label: "Review the plan every quarter and adjust it" },
+          { id: "practise", label: "Practise in the lab and write up the results" },
+          { id: "goals", label: "Set one or two goals for six months, each with a deliverable" },
+          { id: "sources", label: "Choose trusted sources to read weekly, such as vendor documentation, NIST, MITRE ATT&CK or CISA advisories" },
+        ],
+        answer: ["goals", "sources", "practise", "review"],
+        explanation:
+          "Lesson 5: write goals with deliverables, pick trustworthy sources, keep practising in a lab so skills do not fade, and review the plan each quarter. Specialise gradually rather than learning everything at once.",
+      },
+    ],
+  },
 ];
