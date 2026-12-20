@@ -5232,7 +5232,7 @@
             "slug": "balance-traffic-across-two-web-servers",
             "title": "Balance Traffic Across Two Web Servers",
             "scenario": "The company intranet slows to a crawl every Monday morning because one web server carries all the traffic, and a restart takes the site offline.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
