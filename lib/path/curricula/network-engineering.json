@@ -3469,7 +3469,7 @@
             "slug": "document-an-inherited-network",
             "title": "Document an Inherited Network",
             "scenario": "You are the new engineer and nothing is documented. Produce the diagrams and records the team needs.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
