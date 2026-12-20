@@ -3769,7 +3769,7 @@
             "slug": "connect-servers-to-shared-storage",
             "title": "Connect Servers to Shared Storage",
             "scenario": "Attach two servers to shared iSCSI storage with redundant paths.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
