@@ -6381,4 +6381,218 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "tabletop-exercises-and-lessons-learned",
+    slug: "run-a-tabletop-exercise",
+    ticket: {
+      id: "REQ-4062",
+      title: "Run a Tabletop Exercise",
+      priority: "Normal",
+      from: "Helen Cho, Managing Director",
+      request:
+        "Leadership wants to rehearse a data breach. Prepare a short exercise and record what we should improve.",
+      requirements: [
+        "Use the evidence on this page: Helen's note, the draft exercise plan and the facilitator's log.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Helen's note",
+        kind: "email",
+        body:
+          "Subject: Rehearsing a data breach\n\nHi,\nThe board asked whether we could cope with a breach. We have an incident response plan but nobody has ever used it. I would like a two-hour session next month with the leadership team, IT and the help desk. I am worried it will turn into a show of how good we are, or that people will feel they are being marked. Please set it up so we learn something and so the fixes do not get forgotten.\nThanks, Helen",
+      },
+      {
+        id: "draft",
+        title: "Draft exercise plan",
+        kind: "note",
+        body:
+          "Invitees: security team only\nGoals: none written yet\nScenario: a ransomware gang encrypts the file server FILESRV01 (192.0.2.25) after an attacker at 203.0.113.50 logs in with a stolen account\nInjects: all details handed out on a single sheet at the start\nNotes: the facilitator will also take notes\nAfter the session: the facilitator will write the report from memory whenever there is time",
+      },
+      {
+        id: "log",
+        title: "Facilitator's log (from a rehearsal run)",
+        kind: "table",
+        body:
+          "Time | Inject / question | Decision / answer | Observation\n08:55 | Who may take FILESRV01 off the network? | IT lead, after calling the director | No deputy is named in the plan\n09:10 | Who tells customers? | \"Probably marketing\" | Nobody holds the communications lead role\n09:25 | Who can approve a payment freeze? | \"I think finance has the number\" | Nobody checked the contact list\n09:40 | How do we reach the IT lead at night? | Mobile number from memory | The contact list has no out-of-hours numbers",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "Helen asks what a tabletop exercise actually tests, and how it is run. Which answer is accurate?",
+        options: [
+          { id: "a", label: "It is a discussion-based rehearsal that tests people and process using the real plan, with no system attacked or touched." },
+          { id: "b", label: "It is a penetration test of the file server that shows whether the firewall holds." },
+          { id: "c", label: "It is a full-scale exercise on live systems to prove the backups work." },
+          { id: "d", label: "It is a performance review that scores each person on how well they know the plan." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a tabletop is discussion-based, safe and cheap to repeat. It tests people and process (who decides, who is called, what is written down), not technology, and it is for learning rather than grading.",
+      },
+      {
+        id: "problems",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which problems in Helen's draft plan should be fixed before the session? Choose all that apply.",
+        options: [
+          { id: "goals", label: "No goals are written, so there is nothing to measure" },
+          { id: "invitees", label: "Only the security team is invited, but a real incident needs managers, legal, communications and a business owner" },
+          { id: "notes", label: "The facilitator is also taking the notes" },
+          { id: "ip", label: "The scenario uses a documentation address range" },
+          { id: "fiction", label: "The scenario describes an incident that has not really happened" },
+        ],
+        answer: ["goals", "invitees", "notes"],
+        explanation:
+          "Lessons 1 and 3: write goals first, invite the decision makers, and appoint note-takers separate from the facilitator. Documentation addresses and an invented incident are exactly how a safe exercise should be built.",
+      },
+      {
+        id: "goal",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which is the best exercise goal for this session?",
+        options: [
+          { id: "a", label: "Test whether we can reach the on-call lead within 15 minutes and who may take a server off the network." },
+          { id: "b", label: "Show the board that our plan is good." },
+          { id: "c", label: "Improve security." },
+          { id: "d", label: "Find out which team member knows the most commands." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a goal is a specific capability the exercise tests, such as reaching the on-call lead in 15 minutes. \"Improve security\" cannot be measured, proving the plan is good defeats the purpose, and testing command trivia is a gotcha.",
+      },
+      {
+        id: "scenario",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which changes make the scenario and its injects better? Choose all that apply.",
+        options: [
+          { id: "timed", label: "Feed in new information in timed injects so decisions develop as in a real incident" },
+          { id: "expected", label: "Write the expected action and the goal each inject tests on a timeline (the master scenario events list)" },
+          { id: "complication", label: "Add a realistic complication, such as the lead being unreachable" },
+          { id: "spare", label: "Keep a spare inject in case the group moves fast, and one to cut if time runs out" },
+          { id: "all", label: "Hand out everything at the start so nobody is surprised" },
+          { id: "tool", label: "Build the story around a clever exploit so the group is impressed" },
+        ],
+        answer: ["timed", "expected", "complication", "spare"],
+        explanation:
+          "Lesson 2: injects are timed, planned on an events list with expected actions and goals, and complications and spare injects keep the exercise realistic and on time. Handing out everything at once removes decisions, and the scenario should centre on decisions, not tools.",
+      },
+      {
+        id: "injects",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each inject to the goal it tests.",
+        columns: ["Inject", "Goal tested"],
+        rows: [
+          { id: "alert", label: "T+00: the help desk reports files renamed on FILESRV01", cells: [{ id: "alert", column: "Goal tested" }] },
+          { id: "login", label: "T+15: an alert shows the same account logged in from 203.0.113.50 overnight", cells: [{ id: "login", column: "Goal tested" }] },
+          { id: "press", label: "T+30: a reporter emails the press office asking about a cyber attack", cells: [{ id: "press", column: "Goal tested" }] },
+          { id: "backup", label: "T+45: the backup admin says last night's job failed on two servers", cells: [{ id: "backup", column: "Goal tested" }] },
+        ],
+        options: [
+          { id: "detection", label: "Detection and first triage" },
+          { id: "scoping", label: "Scoping the incident" },
+          { id: "communication", label: "Communication" },
+          { id: "recovery", label: "Recovery priorities" },
+        ],
+        answer: { alert: "detection", login: "scoping", press: "communication", backup: "recovery" },
+        explanation:
+          "Lesson 2: the example inject plan pairs each inject with a goal: triage for the first report, scoping for the suspicious login, communication for the reporter and recovery for the failed backups.",
+      },
+      {
+        id: "facilitate",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which are good facilitation practices? Choose all that apply.",
+        options: [
+          { id: "briefing", label: "Open with a briefing: the goals, the ground rules, and that this is not a test of individuals" },
+          { id: "open", label: "Ask open questions such as \"Who needs to approve that?\" and \"Where is that written down?\"" },
+          { id: "quiet", label: "Ask quieter participants directly so everyone speaks" },
+          { id: "hotwash", label: "Close with a hot wash: one thing that worked and one that did not" },
+          { id: "answer", label: "Give the group the right answer when they hesitate" },
+          { id: "dominate", label: "Let the most senior person decide so the session is quicker" },
+        ],
+        answer: ["briefing", "open", "quiet", "hotwash"],
+        explanation:
+          "Lesson 3: brief first, ask open what, who and how questions, make sure everyone speaks and finish with a hot wash. The facilitator stays neutral rather than solving the problem, and senior voices should not dominate.",
+      },
+      {
+        id: "classify",
+        kind: "table",
+        lesson: 3,
+        prompt: "Classify each line of the facilitator's log as a gap in the plan or an assumption people made without checking.",
+        columns: ["Observation", "Type"],
+        rows: [
+          { id: "deputy", label: "No deputy is named for the IT lead in the plan", cells: [{ id: "deputy", column: "Type" }] },
+          { id: "number", label: "\"I think finance has the number\" for the payment freeze approver", cells: [{ id: "number", column: "Type" }] },
+          { id: "owner", label: "\"Probably marketing\" will tell customers, but nobody holds the communications lead role", cells: [{ id: "owner", column: "Type" }] },
+          { id: "night", label: "The contact list has no out-of-hours numbers", cells: [{ id: "night", column: "Type" }] },
+        ],
+        options: [
+          { id: "gap", label: "Gap: the plan does not cover it" },
+          { id: "assumption", label: "Assumption: believed without checking" },
+          { id: "worked", label: "Worked as the plan intends" },
+          { id: "finding", label: "Not an issue: it matches the written plan" },
+        ],
+        answer: { deputy: "gap", number: "assumption", owner: "gap", night: "gap" },
+        explanation:
+          "Lesson 3: gaps are things the plan does not cover (no deputy, no named role, no out-of-hours numbers), while assumptions are things people believed without checking. \"I think finance has the number\" is an assumption: nobody opened the contact list.",
+      },
+      {
+        id: "aar",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the steps of the after-action review in order.",
+        items: [
+          { id: "share", label: "Share the short after-action report with attendees and the managers who must fund the fixes" },
+          { id: "causes", label: "Find the root cause of each difference and write findings as facts about the process, not people" },
+          { id: "meet", label: "Hold the review within a few days, while memories are fresh, using the log from the session" },
+          { id: "compare", label: "Compare what was supposed to happen with what actually happened, goal by goal" },
+          { id: "rate", label: "Rate findings by impact and effort and recommend actions" },
+        ],
+        answer: ["meet", "compare", "causes", "rate", "share"],
+        explanation:
+          "Lesson 4: hold the review soon after, compare the plan with what happened for each goal, find root causes and write blameless findings, rate them by impact and effort, then share a short report. Writing it weeks later from memory is a common mistake.",
+      },
+      {
+        id: "tracker",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which action item is written the way lesson 5 recommends?",
+        options: [
+          { id: "a", label: "Name a communications lead and a deputy and add them to the on-call contact list. Owner: HR director. Due: 31 January." },
+          { id: "b", label: "Improve communications. Owner: the team." },
+          { id: "c", label: "Fix the contact list soon." },
+          { id: "d", label: "Make people more aware of who to call." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: an action needs a specific, verifiable description, one named owner and a due date. \"The team\" as owner means nobody, and vague actions cannot be checked.",
+      },
+      {
+        id: "close",
+        kind: "multi",
+        lesson: 5,
+        prompt: "How should leadership make sure the improvements actually happen? Choose all that apply.",
+        options: [
+          { id: "review", label: "Review progress at a regular meeting and escalate overdue items to someone who can unblock them" },
+          { id: "plan", label: "Update the incident response plan and contact list, and record the new version and date" },
+          { id: "evidence", label: "Close an item only when there is evidence, such as the updated page or a test result" },
+          { id: "retest", label: "Retest by reusing the same inject in the next exercise" },
+          { id: "said", label: "Close an item as soon as someone says it is done" },
+          { id: "once", label: "Treat one exercise as enough" },
+        ],
+        answer: ["review", "plan", "evidence", "retest"],
+        explanation:
+          "Lesson 5: track actions at a regular meeting, change the plan itself, close items on evidence and retest later to close the loop. Closing on someone's word, or running a single exercise as a tick-box, are the common mistakes.",
+      },
+    ],
+  },
 ];
