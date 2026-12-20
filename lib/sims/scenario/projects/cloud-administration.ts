@@ -8527,4 +8527,151 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "terraform-fundamentals",
+    slug: "deploy-a-network-with-terraform",
+    ticket: {
+      id: "REQ-3046",
+      title: "Deploy a Network with Terraform",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "We want to build networks the same way every time. Our developers use Terraform. Can you do the same? Review the configuration and the plan below, and tell me what is safe to apply and how the team should keep the state.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the configuration, the plan output and the state settings.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Same network, every time\n\nHi,\nThe developers build their test networks with Terraform and I want ours to match. Two of us will work on the same configuration. Last week someone pasted the subscription ID and a storage key straight into main.tf and it nearly went into Git. I would like a plan I can read before anything is built, and I do not want anyone to be able to wipe the network by accident.\nThanks, Marcus",
+      },
+      {
+        id: "config",
+        title: "main.tf (draft)",
+        kind: "note",
+        body:
+          "terraform {\n  required_providers {\n    azurerm = {\n      source = \"hashicorp/azurerm\"\n    }\n  }\n}\n\nprovider \"azurerm\" {\n  features {}\n  subscription_id = \"00000000-0000-0000-0000-000000000000\"\n}\n\nresource \"azurerm_resource_group\" \"main\" {\n  name     = \"rg-net-test\"\n  location = \"uksouth\"\n}\n\nresource \"azurerm_virtual_network\" \"main\" {\n  name                = \"vnet-test\"\n  location            = azurerm_resource_group.main.location\n  resource_group_name = azurerm_resource_group.main.name\n  address_space       = [\"10.20.0.0/16\"]\n}",
+      },
+      {
+        id: "plan",
+        title: "terraform plan output",
+        kind: "log",
+        body:
+          "$ terraform plan -out=tfplan\n\nTerraform will perform the following actions:\n\n  # azurerm_resource_group.main will be created\n  + resource \"azurerm_resource_group\" \"main\" { ... }\n\n  # azurerm_virtual_network.main will be created\n  + resource \"azurerm_virtual_network\" \"main\" { ... }\n\n  # azurerm_virtual_network.old must be replaced\n-/+ resource \"azurerm_virtual_network\" \"old\" {\n      ~ address_space = [\"10.10.0.0/16\"] -> [\"10.30.0.0/16\"] # forces replacement\n    }\n\nPlan: 3 to add, 0 to change, 1 to destroy.",
+      },
+      {
+        id: "state",
+        title: "How state is kept today",
+        kind: "table",
+        body:
+          "Item | Today\nBackend | None configured: terraform.tfstate sits in Marcus's project folder\nGit | The folder is in Git; .gitignore is empty\nPeople applying | Two\nBackend storage | Not created yet",
+      },
+    ],
+    parts: [
+      {
+        id: "secrets",
+        kind: "single",
+        lesson: 2,
+        prompt: "The subscription ID is written into provider \"azurerm\" in main.tf. What should the team do?",
+        options: [
+          { id: "a", label: "Move it to a variable (or the Azure CLI login) so no ID or credential is written in the files that go to Git." },
+          { id: "b", label: "Leave it: a subscription ID is not secret enough to matter, and storage keys can go in the file too." },
+          { id: "c", label: "Rename the provider block so the ID is harder to find." },
+          { id: "d", label: "Commit it now and remove it from Git history later." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: authenticate through the Azure CLI, a service principal or a managed identity, never with credentials written in the files, and pass values such as the subscription ID in as variables. Keys and secrets must never be in .tf files that go to Git.",
+      },
+      {
+        id: "pin",
+        kind: "single",
+        lesson: 2,
+        prompt: "The required_providers block has no version for azurerm. What is the risk and the fix?",
+        options: [
+          { id: "a", label: "A new provider release can change behaviour under you; add a version constraint such as ~> 4.0 and run terraform init." },
+          { id: "b", label: "There is no risk: terraform init always installs the version that was used last time." },
+          { id: "c", label: "The configuration will not validate until a version is added." },
+          { id: "d", label: "The risk is only cosmetic: the plan will be slower." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: pin the provider version so a new release does not change behaviour under you. The constraint belongs in required_providers, and terraform init downloads the provider that matches it.",
+      },
+      {
+        id: "workflow",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the commands in the order the team should run them to deploy the reviewed network.",
+        items: [
+          { id: "apply", label: "terraform apply tfplan" },
+          { id: "plan", label: "terraform plan -out=tfplan" },
+          { id: "validate", label: "terraform validate" },
+          { id: "init", label: "terraform init" },
+          { id: "review", label: "Read the plan in a pull request and agree it" },
+        ],
+        answer: ["init", "validate", "plan", "review", "apply"],
+        explanation:
+          "Lesson 4: init prepares the folder and downloads the providers, validate checks the files, plan -out saves exactly what was reviewed, a person reads it, and apply runs that saved file so what ran is what was reviewed.",
+      },
+      {
+        id: "plan-read",
+        kind: "table",
+        lesson: 4,
+        prompt: "Read the plan. What does Terraform do to each resource? Pick the action.",
+        columns: ["Action"],
+        rows: [
+          { id: "r1", label: "azurerm_resource_group.main", cells: [{ id: "r1c1", column: "Action" }] },
+          { id: "r2", label: "azurerm_virtual_network.main", cells: [{ id: "r2c1", column: "Action" }] },
+          { id: "r3", label: "azurerm_virtual_network.old", cells: [{ id: "r3c1", column: "Action" }] },
+        ],
+        options: [
+          { id: "create", label: "Create (+)" },
+          { id: "change", label: "Change in place (~)" },
+          { id: "replace", label: "Replace: destroy then create (-/+)" },
+          { id: "nothing", label: "No change" },
+        ],
+        answer: { r3c1: "replace", r1c1: "create", r2c1: "create" },
+        explanation:
+          "Lesson 4: + creates, ~ changes in place, and -/+ replaces. The address space change on the old network forces a replacement, which can mean downtime or lost resources attached to it.",
+      },
+      {
+        id: "old-vnet",
+        kind: "single",
+        lesson: 4,
+        prompt: "Nobody on the team meant to touch vnet \"old\". What should happen before anyone applies?",
+        options: [
+          { id: "a", label: "Do not apply. Find out why the plan wants to replace it (a code change or drift), and apply only when every listed change is intended." },
+          { id: "b", label: "Type yes: Terraform only does what is safe." },
+          { id: "c", label: "Run terraform destroy to start clean." },
+          { id: "d", label: "Delete terraform.tfstate so the plan stops listing it." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: only change resources the plan lists, and if the plan wants to change something you did not touch, find out why before applying. Deleting state makes Terraform forget what it built, and destroy removes everything it manages.",
+      },
+      {
+        id: "state-fix",
+        kind: "multi",
+        lesson: 6,
+        prompt: "Two people will apply from the same configuration. Which changes make the state safe to share? Choose all that apply.",
+        options: [
+          { id: "backend", label: "Create a storage account and container outside this configuration, then add an azurerm backend that points at it" },
+          { id: "aad", label: "Turn on blob versioning and restrict access to the people and pipelines that deploy, preferring Entra ID authentication over account keys" },
+          { id: "ignore", label: "Add terraform.tfstate and .terraform/ to .gitignore and keep them out of Git" },
+          { id: "nolock", label: "Run apply with -lock=false so the two people never block each other" },
+          { id: "email", label: "Email the state file to the other person before each apply" },
+        ],
+        answer: ["backend", "aad", "ignore"],
+        explanation:
+          "Lessons 3 and 6: remote state in a private, versioned store gives everyone the same state, and the backend locks with a blob lease so two applies cannot collide. Create the backend storage first, because Terraform cannot store state in a place it has not built. State can contain secrets, so never commit or email it, and never use -lock=false to get past a lock.",
+      },
+    ],
+  },
 ];
