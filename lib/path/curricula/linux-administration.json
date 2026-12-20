@@ -2616,7 +2616,7 @@
             "slug": "move-ssh-to-key-only-access",
             "title": "Move SSH to Key-Only Access",
             "scenario": "Password logins to SSH are being attacked.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
