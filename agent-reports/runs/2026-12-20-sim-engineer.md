@@ -49,3 +49,11 @@ finished: 2026-12-20T07:33:16Z
 - W-P75 Windows Autopilot scenario lab: https://github.com/adibchowdhury/cyberdrill/pull/1216
 - W-P78 Azure Arc scenario lab: https://github.com/adibchowdhury/cyberdrill/pull/1217 (first push had a failing generic test; fixed in a follow-up commit)
 - All are scenario labs because Entra, Intune and Azure are not modelled by the Windows Server simulator.
+
+# [sim-engineer] 2026-12-20 did work
+started: 2026-12-20T08:21:34Z
+finished: 2026-12-20T08:31:23Z
+- W-P81 Windows module 81 scenario lab: https://github.com/adibchowdhury/cyberdrill/pull/1237
+- W-P84 Windows module 84 scenario lab: https://github.com/adibchowdhury/cyberdrill/pull/1238
+- W-P87 Windows module 87 scenario lab: https://github.com/adibchowdhury/cyberdrill/pull/1239
+- lint, test:sims, test:sim, test:diagrams and build passed on each branch. Nothing went wrong.
