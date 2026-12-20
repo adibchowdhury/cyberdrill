@@ -8674,4 +8674,166 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "platform-engineering-and-self-service",
+    slug: "build-a-golden-path-for-new-services",
+    ticket: {
+      id: "REQ-3073",
+      title: "Build a Golden Path for New Services",
+      priority: "Normal",
+      from: "Priya Nair, Head of Engineering",
+      request:
+        "Developers wait days for a new environment and the cloud team is buried in tickets. Design a golden path that gives a developer a compliant environment on request, and tell me how we will know it worked.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the ticket queue, the draft template and the scorecard.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Environments take too long\n\nHi,\nA developer on the orders team told me a new dev environment took four days last month, and each one is built a little differently. The cloud team says it has no time to do anything else. I want something developers can use without waiting for us, but I do not want a free-for-all: everything must stay private, tagged, inside budget and in an approved region.\nThanks, Priya",
+      },
+      {
+        id: "queue",
+        title: "Cloud team ticket queue, last four weeks",
+        kind: "table",
+        body:
+          "Request type | Tickets | Typical wait\nNew dev environment | 46 | 4 days\nExtra access to a resource group | 21 | 1 day\nProduction firewall change | 6 | 3 days\nNew storage account (standard settings) | 18 | 2 days\nOne-off migration question | 4 | 1 day",
+      },
+      {
+        id: "draft",
+        title: "Draft template (first version)",
+        kind: "log",
+        body:
+          "// main.bicep parameters\nparam serviceName string\nparam owner string\nparam sku string\nparam location string\nparam vnetId string\nparam subnetPrefix string\nparam logWorkspaceId string\nparam tlsVersion string\nparam publicNetworkAccess string\nparam tagCostCentre string\nparam tagEnvironment string\nparam tagExpires string\n// ... 48 more parameters",
+      },
+      {
+        id: "scorecard",
+        title: "Platform scorecard, first month",
+        kind: "table",
+        body:
+          "Measure | Before | Now\nTime to a new dev environment | 4 days | 25 minutes\nServices on a golden path | 10% | 55%\nSelf-service workflow success rate | - | 94%\nPlatform-related tickets per week | 42 | 15\nDeployments per developer per week (ranked per person, bonus planned) | 3 | 7",
+      },
+    ],
+    parts: [
+      {
+        id: "start",
+        kind: "single",
+        lesson: 1,
+        prompt: "The team could build a full portal, a plugin library and a dozen templates. Which first step fits what a platform team should do?",
+        options: [
+          { id: "a", label: "Start with the one or two things that slow developers most, using the queue numbers (new dev environments), build those well and grow from evidence." },
+          { id: "b", label: "Build everything the team finds interesting first, then announce it." },
+          { id: "c", label: "Make the platform team the approver of every request so quality stays high." },
+          { id: "d", label: "Force all teams onto the platform immediately with no exceptions." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: start with the thinnest viable platform, the pain that slows developers most, and treat the platform as a product for internal customers. A gatekeeper team and a forced rollout both push teams to work around the platform.",
+      },
+      {
+        id: "candidates",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which requests in the queue are the best first candidates for self-service? Choose all that apply.",
+        options: [
+          { id: "env", label: "New dev environment (46 tickets, repeated and predictable)" },
+          { id: "storage", label: "New storage account with standard settings (18 tickets, repeated and predictable)" },
+          { id: "firewall", label: "Production firewall change (6 tickets, risky and varied)" },
+          { id: "question", label: "One-off migration question (4 tickets, never the same twice)" },
+        ],
+        answer: ["env", "storage"],
+        explanation:
+          "Lesson 1: requests that are repeated and predictable are the first candidates to turn into self-service. Risky production changes and one-off questions stay with a person.",
+      },
+      {
+        id: "template",
+        kind: "single",
+        lesson: 2,
+        prompt: "The draft template has sixty parameters, including subnet prefixes and TLS versions. How should it change?",
+        options: [
+          { id: "a", label: "Ask the developer only for a name, a size (small, medium, large) and an owner, and map the size to the right SKU inside the template; the standards are built in." },
+          { id: "b", label: "Keep every parameter so developers have full control." },
+          { id: "c", label: "Remove the template and give developers the Contributor role on the subscription." },
+          { id: "d", label: "Document the sixty parameters in a wiki page instead." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a golden path is opinionated, with sensible defaults and few choices. The platform maps small, medium or large to a SKU and encodes private networking, tags and diagnostics itself.",
+      },
+      {
+        id: "versioning",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each practice to the problem it prevents.",
+        columns: ["Practice", "Problem it prevents"],
+        rows: [
+          { id: "version", label: "Publish the template as a versioned template spec (1.0.0, 1.1.0) with a changelog", cells: [{ id: "version", column: "Problem it prevents" }] },
+          { id: "test", label: "Deploy the template to a test subscription in a pipeline before publishing a new version", cells: [{ id: "test", column: "Problem it prevents" }] },
+          { id: "escape", label: "Document a way to step off the path, with extra review", cells: [{ id: "escape", column: "Problem it prevents" }] },
+        ],
+        options: [
+          { id: "silent", label: "One change silently altering every environment built from it" },
+          { id: "broken", label: "Publishing a template that was never deployed and does not work" },
+          { id: "shadow", label: "Teams building outside the platform (shadow IT) when the path cannot meet a real need" },
+          { id: "cost", label: "Development environments never being deleted" },
+        ],
+        answer: { version: "silent", test: "broken", escape: "shadow" },
+        explanation:
+          "Lesson 2: version templates so a change does not surprise every team, test them like software before publishing, and keep the path opinionated but escapable, with policy still applying off the path.",
+      },
+      {
+        id: "flow",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the self-service request flow in order.",
+        items: [
+          { id: "report", label: "Report back with links, access details, owner and expiry" },
+          { id: "provision", label: "Provision the environment with the golden-path template" },
+          { id: "ask", label: "The developer asks through a form, a pull request or a button" },
+          { id: "check", label: "The platform checks the request: policy, quota, cost limit, approval only if risky" },
+        ],
+        answer: ["ask", "check", "provision", "report"],
+        explanation:
+          "Lesson 3: the developer asks, the platform checks, then provisions with the template, then reports back. Most requests should need no manual approval.",
+      },
+      {
+        id: "safety",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which design choices keep the self-service workflow safe and affordable? Choose all that apply.",
+        options: [
+          { id: "oidc", label: "The pipeline signs in with workload identity federation (OIDC), not a stored secret, with permission only for the target scope." },
+          { id: "ttl", label: "Each environment gets an owner tag and an expiry (time to live), with a scheduled clean-up and a budget alert." },
+          { id: "input", label: "Workflow inputs are passed as environment variables and checked against a naming pattern, not pasted into the script." },
+          { id: "owner", label: "The pipeline runs as an identity with Owner on the whole subscription so it never fails." },
+          { id: "forever", label: "Environments stay until someone remembers to delete them." },
+        ],
+        answer: ["oidc", "ttl", "input"],
+        explanation:
+          "Lesson 3: use OIDC and a narrow scope, give development environments a time to live and a budget, and treat inputs as untrusted. A pipeline with wide permissions can be abused by changing its inputs, and environments without expiry pile up.",
+      },
+      {
+        id: "scorecard",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Priya asks how to read the first-month scorecard. Which statements are right? Choose all that apply.",
+        options: [
+          { id: "baseline", label: "The Before column is a baseline, so the improvement from 4 days to 25 minutes can be shown." },
+          { id: "slo", label: "The platform is a service, so the 94% workflow success rate should be compared with a target such as 99%." },
+          { id: "goodhart", label: "Ranking individual developers by deployments and paying a bonus on it invites Goodhart's law; use the numbers to find problems in the system, not to judge people." },
+          { id: "templates", label: "The best measure of success is the number of templates the platform team has published." },
+          { id: "survey", label: "Survey comments can be ignored when the numbers look good." },
+        ],
+        answer: ["baseline", "slo", "goodhart"],
+        explanation:
+          "Lesson 5: record a baseline, give the platform SLOs, and avoid comparing individual developers, because a measure that becomes a target stops being a good measure. Activity such as templates published says little, and survey comments show friction the numbers hide.",
+      },
+    ],
+  },
 ];
