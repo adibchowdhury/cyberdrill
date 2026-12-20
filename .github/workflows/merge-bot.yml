@@ -1,0 +1,112 @@
+name: Merge bot
+
+# Merges project sprint pull requests as soon as they are ready, so they do not
+# wait for the manager's hourly run. It is a plain script, not an AI agent, and
+# it merges only what the manager would: see "Merge bot" in
+# docs/agents/conventions.md. Anything it skips is left for the manager.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: merge-bot
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  merge:
+    name: Merge ready sprint pull requests
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Merge
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          # main must be green: the latest finished CI run on main (cancelled runs aside) must not have failed.
+          # A red main is the manager's to fix (or re-run, if flaky) first.
+          main_ci=$(gh run list --workflow ci.yml --branch main --limit 20 \
+            --json status,conclusion \
+            --jq '[.[] | select(.status == "completed" and .conclusion != "cancelled")][0].conclusion // "none"')
+          echo "Latest finished CI on main: $main_ci"
+          if [ "$main_ci" = "failure" ] || [ "$main_ci" = "timed_out" ]; then
+            echo "main is red, so nothing merges until it is fixed."
+            exit 0
+          fi
+
+          # Files a sprint pull request may change and the bot may merge. Anything else waits for the manager.
+          allowed='^(lib/sims/|components/sims/|lib/sim/|components/sim/|lib/path/curricula/(windows-administration|network-engineering|linux-administration|cybersecurity|cloud-administration)\.json$)'
+          risky='(pay|checkout|subscri|stripe|billing)'
+
+          merged=0
+          gh pr list --base main --state open --limit 200 \
+            --json number,headRefName,title,createdAt,isDraft \
+            --jq 'sort_by(.createdAt) | .[] | select(.isDraft | not)
+                  | select(.headRefName | test("^agent/[a-z-]+/sprint-[A-Z]-P[0-9]+$"))
+                  | "\(.number)\t\(.headRefName)\t\(.title)"' > prs.tsv
+          echo "Open sprint pull requests: $(wc -l < prs.tsv)"
+
+          while IFS=$'\t' read -r n branch title; do
+            agent=$(echo "$branch" | cut -d/ -f2)
+            case "$title" in
+              "[$agent] "*) ;;
+              *) echo "#$n: title does not start with [$agent], skipped"; continue ;;
+            esac
+
+            # GitHub works out mergeability lazily: ask again while it is UNKNOWN.
+            for try in 1 2 3 4; do
+              read -r sha mergeable < <(gh pr view "$n" --json headRefOid,mergeable --jq '"\(.headRefOid) \(.mergeable)"')
+              [ "$mergeable" != "UNKNOWN" ] && break
+              sleep 5
+            done
+            if [ "$mergeable" != "MERGEABLE" ]; then
+              echo "#$n: $mergeable, left for its author or the manager"
+              continue
+            fi
+
+            ci=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=Lint,%20test%20and%20build" \
+              --jq '.check_runs | sort_by(.started_at) | last | .conclusion // "pending"')
+            if [ "$ci" != "success" ]; then
+              echo "#$n: CI is $ci on $sha, skipped"
+              continue
+            fi
+
+            files=$(gh pr view "$n" --json files --jq '.files[].path')
+            bad=$(echo "$files" | grep -Ev "$allowed" ; echo "$files" | grep -Ei "$risky")
+            if [ -n "$bad" ]; then
+              echo "#$n: changes files the bot does not merge ($(echo $bad)), left for the manager"
+              continue
+            fi
+            # A curriculum change may set a project's status, never a module's access tier.
+            if gh pr diff "$n" | grep -E '^[+-][^+-]' | grep -q '"tier"'; then
+              echo "#$n: changes a tier, left for the manager"
+              continue
+            fi
+
+            if gh pr merge "$n" --squash --delete-branch --match-head-commit "$sha"; then
+              echo "#$n: merged ($title)"
+              merged=$((merged + 1))
+            else
+              echo "#$n: merge refused, skipped"
+            fi
+          done < prs.tsv
+
+          echo "Merged $merged pull request(s)."
+          # Merges made with this workflow's token do not start CI on main by themselves, so start it.
+          if [ "$merged" -gt 0 ]; then
+            gh workflow run ci.yml --ref main
+          fi

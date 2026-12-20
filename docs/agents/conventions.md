@@ -211,6 +211,10 @@ The manager merges, so finished work does not wait for the owner. Each run it go
 
 Merge with a squash merge and delete the branch (`gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`). After each merge, look again before the next one: an earlier merge can leave the next pull request conflicting (see below). Never merge with a failing or missing check, never bypass a check, never push to `main`, never close a pull request. If the merge is refused (permissions), say why in the report.
 
+### Merge bot
+
+During the project sprint, a GitHub Actions job (`.github/workflows/merge-bot.yml`, a script, not an agent) also merges, every 10 minutes and whenever CI finishes, so ready work does not wait for the manager's hourly run. It merges only open pull requests from `agent/<agent>/sprint-<item id>` branches whose title starts with `[<agent>]`, that GitHub reports mergeable, whose CI passed on the head commit, that change only `lib/sims/`, `components/sims/`, `lib/sim/`, `components/sim/` and the five path curricula (never a `tier`), and only while `main` is green. After merging it starts CI on `main`. Everything else (conflicts, red `main`, other files) is still the manager's, as above. Authors rebase their own conflicting sprint pull requests at the start of each run so the bot can merge them.
+
 ### Conflicts and rebases
 
 Most pull requests of a kind add a line to the same shared file (`components/visuals/registry.ts`, `docs/agents/backlog.md`, `lib/sim/projects/index.ts`, `lib/sims/registry.ts`), so every merge leaves the others conflicting. Rebasing changes the head commit, and waiting an hour for new reviews lets the next merge break it again. So:
