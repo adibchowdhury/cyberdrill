@@ -3527,7 +3527,7 @@
             "slug": "cut-the-storage-bill",
             "title": "Cut the Storage Bill",
             "scenario": "Storage costs grew 40% this year. Introduce tiering and lifecycle rules for old data.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
