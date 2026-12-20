@@ -8093,7 +8093,7 @@
             "slug": "fix-a-line-of-business-app",
             "title": "Fix a Line-of-Business App",
             "scenario": "A key application stopped working after a change. Find what broke and fix it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
