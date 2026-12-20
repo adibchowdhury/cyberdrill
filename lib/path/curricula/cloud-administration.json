@@ -5383,7 +5383,7 @@
             "slug": "cut-the-compute-bill-by-a-fifth",
             "title": "Cut the Compute Bill",
             "scenario": "Finance wants compute costs down 20% without risking production. Find and propose savings.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
