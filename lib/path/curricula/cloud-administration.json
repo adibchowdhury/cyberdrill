@@ -5246,7 +5246,7 @@
             "slug": "lock-down-the-teams-ai-endpoint",
             "title": "Lock Down the Team's AI Endpoint",
             "scenario": "A team deployed an AI model endpoint with a public address and a shared key, and security wants it private and charged back.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
