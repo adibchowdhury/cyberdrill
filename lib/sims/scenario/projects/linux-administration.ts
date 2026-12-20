@@ -2906,4 +2906,152 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "authentication-pam-and-password-policy",
+    slug: "enforce-a-password-and-lockout-policy",
+    ticket: {
+      id: "CHG-3038",
+      title: "Enforce a Password and Lockout Policy",
+      priority: "Normal",
+      from: "Rosa Delgado, Security Analyst",
+      request:
+        "The audit found weak password rules on app01 (Ubuntu). Require 12-character passwords, expire passwords after 90 days and lock an account after five failed attempts. Do not lock out the admins while doing it.",
+      requirements: [
+        "Use the evidence on this page: Rosa's requirement, the current settings and the PAM extract.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "req",
+        title: "Rosa's requirement",
+        kind: "email",
+        body:
+          "Subject: CHG-3038 audit finding\n\nHi,\nThe policy is: at least 12 characters with at least one digit, passwords expire after 90 days, five failed logins within 15 minutes lock the account for 15 minutes. It applies to every human account, which starts at UID 1000. Service accounts are excluded. Please test on a throwaway user, never on a real person's account.\nRosa",
+      },
+      {
+        id: "now",
+        title: "Current state (console)",
+        kind: "log",
+        body:
+          "$ grep -E '^PASS_(MAX|MIN|WARN)' /etc/login.defs\nPASS_MAX_DAYS   99999\nPASS_MIN_DAYS   0\nPASS_WARN_AGE   7\n\n$ sudo chage -l alice\nMaximum number of days between password change\t\t: 99999\n\n$ echo 'Summer2024' | pwscore\nPassword quality check failed:\n The password is shorter than 12 characters",
+      },
+      {
+        id: "pam",
+        title: "Planned /etc/pam.d/common-auth (extract)",
+        kind: "log",
+        body:
+          "auth    [success=1 default=ignore]      pam_unix.so nullok\nauth    requisite                       pam_deny.so\nauth    required                        pam_permit.so\n\n(the faillock lines are not in the file yet)",
+      },
+    ],
+    parts: [
+      {
+        id: "safe",
+        kind: "single",
+        lesson: 1,
+        prompt: "Before editing anything in /etc/pam.d, what should you do?",
+        options: [
+          { id: "a", label: "Open a second root session and leave it open, back up the file, make one change and test with a new login." },
+          { id: "b", label: "Edit the file from your only session, then log out to test it." },
+          { id: "c", label: "Restart the server first so the change is fresh." },
+          { id: "d", label: "Edit /etc/pam.d/common-password without a backup, since PAM is forgiving." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a mistake in PAM can lock out every user including you. A spare root session, a backup and a test through a new login are the safeguards.",
+      },
+      {
+        id: "quality",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the pwquality setting that meets each requirement.",
+        columns: ["Setting"],
+        rows: [
+          { id: "r-len", label: "At least 12 characters", cells: [{ id: "c-len", column: "Setting" }] },
+          { id: "r-dig", label: "At least one digit", cells: [{ id: "c-dig", column: "Setting" }] },
+          { id: "r-root", label: "Apply the rules to root as well", cells: [{ id: "c-root", column: "Setting" }] },
+        ],
+        options: [
+          { id: "minlen", label: "minlen = 12" },
+          { id: "dcredit", label: "dcredit = -1" },
+          { id: "enforce", label: "enforce_for_root" },
+          { id: "difok", label: "difok = 12" },
+          { id: "retry", label: "retry = 12" },
+        ],
+        answer: { "c-len": "minlen", "c-dig": "dcredit", "c-root": "enforce" },
+        explanation:
+          "Lesson 2: minlen sets the length, a negative dcredit requires digits, and enforce_for_root applies the rules to root, which otherwise only sees a warning. Test the policy with pwscore first.",
+      },
+      {
+        id: "age",
+        kind: "multi",
+        lesson: 2,
+        prompt:
+          "Alice and the other existing users must expire after 90 days. Which actions are correct? Choose all that apply.",
+        options: [
+          { id: "a", label: "Set PASS_MAX_DAYS 90 in /etc/login.defs for accounts created from now on." },
+          { id: "b", label: "Run sudo chage -M 90 on each existing human account (UID 1000 and up)." },
+          { id: "c", label: "Rely on login.defs alone, because it updates existing accounts." },
+          { id: "d", label: "Run chage -M 90 on service accounts too, whatever they run." },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 2: login.defs only sets defaults for new accounts, so existing ones need chage. Service accounts with hard-coded passwords can break when they expire, so read the list and exclude them.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 3,
+        prompt:
+          "Put the faillock lines in the order they must appear in the auth stack.",
+        items: [
+          { id: "fail", label: "auth [default=die] pam_faillock.so authfail" },
+          { id: "unix", label: "auth [success=1 default=ignore] pam_unix.so nullok" },
+          { id: "pre", label: "auth required pam_faillock.so preauth" },
+        ],
+        answer: ["pre", "unix", "fail"],
+        explanation:
+          "Lesson 3: preauth runs before the password check so the lock is checked first, pam_unix checks the password, and authfail runs after it to record the failure.",
+      },
+      {
+        id: "lock",
+        kind: "table",
+        lesson: 3,
+        prompt: "Pick the faillock.conf setting for each part of the policy.",
+        columns: ["Setting"],
+        rows: [
+          { id: "r-deny", label: "Five failures lock the account", cells: [{ id: "c-deny", column: "Setting" }] },
+          { id: "r-win", label: "Failures counted within 15 minutes", cells: [{ id: "c-win", column: "Setting" }] },
+          { id: "r-unlock", label: "Lock lasts 15 minutes", cells: [{ id: "c-unlock", column: "Setting" }] },
+        ],
+        options: [
+          { id: "deny", label: "deny = 5" },
+          { id: "fi", label: "fail_interval = 900" },
+          { id: "ut", label: "unlock_time = 900" },
+          { id: "ut0", label: "unlock_time = 0" },
+          { id: "deny15", label: "deny = 15" },
+        ],
+        answer: { "c-deny": "deny", "c-win": "fi", "c-unlock": "ut" },
+        explanation:
+          "Lesson 3: deny is the number of failures, fail_interval the counting window in seconds and unlock_time the lock length in seconds. unlock_time = 0 would lock until an administrator resets the account.",
+      },
+      {
+        id: "test",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "A throwaway user has failed five times from a second terminal. How do you confirm the policy worked and then unlock them?",
+        options: [
+          { id: "a", label: "Check sudo faillock --user testuser and the Failed password lines in /var/log/auth.log, then run sudo faillock --user testuser --reset." },
+          { id: "b", label: "Read /var/log/secure on Ubuntu, then reboot to clear the lock." },
+          { id: "c", label: "Lock a real user's account to be certain, then reset it." },
+          { id: "d", label: "Delete /etc/pam.d/common-auth to remove the lock." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 3 and 5: faillock shows the counter and --reset clears it, and Ubuntu records authentication events in /var/log/auth.log (RHEL uses /var/log/secure). Test on a throwaway account only.",
+      },
+    ],
+  },
 ];
