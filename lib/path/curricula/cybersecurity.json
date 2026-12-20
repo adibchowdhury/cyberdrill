@@ -3648,7 +3648,7 @@
             "slug": "set-up-a-patch-cycle",
             "title": "Set Up a Patch Cycle",
             "scenario": "Servers are patched whenever someone remembers. Define a vulnerability management cycle with owners and deadlines.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
