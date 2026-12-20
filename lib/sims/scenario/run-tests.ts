@@ -1313,6 +1313,21 @@ test("Architecture review lab: the mistakes the lessons warn about are rejected"
   assert.equal(isCorrect(part("stride"), { t1: "s", t2: "t", t3: "r", t4: "i", t5: "e" }), true);
 });
 
+test("cloud incident response lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cloud-administration", "cloud-incident-response", "respond-to-a-compromised-vm")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Deleting the VM or restarting it first destroys evidence.
+  assert.equal(isCorrect(part("contain"), "b"), false);
+  assert.equal(isCorrect(part("contain"), "c"), false);
+  // Rebuilding before snapshots and browsing the original are not evidence handling.
+  assert.equal(isCorrect(part("evidence"), ["snap", "store", "hash", "copy", "browse"]), false);
+  // A password reset alone is not containment of the identity.
+  assert.equal(isCorrect(part("identity"), ["rotate", "roles", "revoke", "persist", "passwordonly"]), false);
+  // Blaming a person is not a good action item.
+  assert.equal(isCorrect(part("action"), "c"), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
