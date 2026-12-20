@@ -3531,7 +3531,7 @@
             "slug": "detect-changes-to-sensitive-files",
             "title": "Detect Changes to Sensitive Files",
             "scenario": "Security wants to know who changes key files.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
