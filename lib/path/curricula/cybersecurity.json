@@ -2705,7 +2705,7 @@
             "slug": "onboard-a-log-source-to-the-siem",
             "title": "Onboard a Log Source to the SIEM",
             "scenario": "A new application must send logs to the SIEM. Plan the collection, check parsing and build a basic dashboard.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
