@@ -7208,4 +7208,201 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "storage-lifecycle-and-data-tiering",
+    slug: "cut-the-storage-bill",
+    ticket: {
+      id: "REQ-3038",
+      title: "Cut the Storage Bill",
+      priority: "Normal",
+      from: "Sofia Patel, Cloud Finance Lead",
+      request:
+        "We keep everything in the most expensive tier and storage costs grew 40% this year. Please reduce the cost without losing data, keep seven years of records, and estimate the saving.",
+      requirements: [
+        "Move cold data automatically",
+        "Keep recent data fast",
+        "Keep seven years of records",
+        "Estimate the savings",
+      ],
+    },
+    evidence: [
+      {
+        id: "mail",
+        title: "Sofia's email",
+        kind: "email",
+        body:
+          "Subject: Storage bill\n\nHi,\nThe contracts storage account is now our biggest storage line. The legal team says invoices and contracts must be kept for seven years. Logs only matter for a few months. Finance staff open this year's invoices all the time and older ones a few times a year. Last year someone also deleted a folder of contracts by mistake.\nThanks, Sofia",
+      },
+      {
+        id: "inventory",
+        title: "What is stored in stcontracts01 (all Hot, Standard_GRS)",
+        kind: "table",
+        body:
+          "Prefix        Size     Age of most data     Read how often\nlogs/         4 TB     0 to 3 years         almost never after 30 days\ninvoices/     6 TB     0 to 7 years         this year's daily; older rarely\ncontracts/    2 TB     0 to 7 years         legal hold cases only\nscratch/      1 TB     under 14 days        temporary exports",
+      },
+      {
+        id: "account",
+        title: "Current settings",
+        kind: "log",
+        body:
+          "$ az storage account show --name stcontracts01 --resource-group rg-docs --query \"{sku:sku.name, tier:accessTier}\"\n{ \"sku\": \"Standard_GRS\", \"tier\": \"Hot\" }\n\n$ az storage account management-policy show --account-name stcontracts01 --resource-group rg-docs\n(ResourceNotFound) The specified management policy does not exist.\n\n$ az storage account blob-service-properties show --account-name stcontracts01 --query \"{softDelete:deleteRetentionPolicy.enabled, versioning:isVersioningEnabled}\"\n{ \"softDelete\": false, \"versioning\": false }",
+      },
+    ],
+    parts: [
+      {
+        id: "tiers",
+        kind: "table",
+        lesson: 1,
+        prompt: "Pick the best tier for each kind of data, using how often it is read.",
+        columns: ["Data", "Tier"],
+        rows: [
+          { id: "inv_new", label: "invoices from this year, opened daily", cells: [{ id: "inv_new", column: "Tier" }] },
+          { id: "logs_old", label: "logs older than 180 days, almost never read", cells: [{ id: "logs_old", column: "Tier" }] },
+          { id: "contracts_old", label: "contracts older than a year, read rarely but needed within hours if a case opens", cells: [{ id: "contracts_old", column: "Tier" }] },
+        ],
+        options: [
+          { id: "hot", label: "Hot" },
+          { id: "cool", label: "Cool" },
+          { id: "archive", label: "Archive" },
+        ],
+        answer: { inv_new: "hot", logs_old: "archive", contracts_old: "cool" },
+        explanation:
+          "Lesson 1: hot suits frequent access. Archive is cheapest to hold but offline, with rehydration taking up to about 15 hours, so it fits data nobody needs quickly, such as old logs. Contracts that may be needed within hours stay online in cool.",
+      },
+      {
+        id: "archive",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why should contracts not simply go to Archive to save the most?",
+        options: [
+          { id: "a", label: "Archive blobs are offline and must be rehydrated first, which can take hours, and moving or deleting early can add an early deletion charge." },
+          { id: "b", label: "Archive deletes data after 30 days." },
+          { id: "c", label: "Archive cannot hold PDF files." },
+          { id: "d", label: "Archive is more expensive to store than Hot." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: colder tiers are cheaper to store but dearer to read, archive cannot be read until rehydrated, and minimum storage periods apply.",
+      },
+      {
+        id: "rule",
+        kind: "table",
+        lesson: 2,
+        prompt: "Write the lifecycle rule for logs/. Pick a value for each setting.",
+        columns: ["Setting", "Value"],
+        rows: [
+          { id: "filter", label: "Filter (prefixMatch)", cells: [{ id: "filter", column: "Value" }] },
+          { id: "cool", label: "tierToCool after", cells: [{ id: "cool", column: "Value" }] },
+          { id: "archive", label: "tierToArchive after", cells: [{ id: "archive", column: "Value" }] },
+          { id: "delete", label: "delete after (logs only matter a few months, but never lose them before 180 days in archive)", cells: [{ id: "delete", column: "Value" }] },
+        ],
+        options: [
+          { id: "logs", label: "logs/" },
+          { id: "all", label: "No prefix (whole account)" },
+          { id: "d30", label: "30 days" },
+          { id: "d180", label: "180 days" },
+          { id: "d365", label: "365 days" },
+        ],
+        answer: { filter: "logs", cool: "d30", archive: "d180", delete: "d365" },
+        explanation:
+          "Lesson 2: a prefix keeps the rule from touching invoices and contracts, and a delete rule on the whole account is a data-loss incident. Cool at 30 days matches the cool minimum, archive at 180 days, and delete at 365 days is after the 180-day archive minimum has passed, so there is no early deletion charge.",
+      },
+      {
+        id: "delay",
+        kind: "single",
+        lesson: 2,
+        prompt: "Sofia applies the policy at 9am and sees nothing has moved at noon. What is happening?",
+        options: [
+          { id: "a", label: "Lifecycle policies are evaluated about once a day, so the first changes can take up to 24 hours." },
+          { id: "b", label: "The policy is broken and must be deleted." },
+          { id: "c", label: "Policies only run on the first day of the month." },
+          { id: "d", label: "The data must first be copied to a new account." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the service evaluates the policy about once a day. Test on a small prefix first, then wait for the next run.",
+      },
+      {
+        id: "scratch",
+        kind: "single",
+        lesson: 2,
+        prompt: "scratch/ holds temporary exports that are under 14 days old. What should be done with it?",
+        options: [
+          { id: "a", label: "Add a rule scoped to scratch/ that deletes blobs after 14 days, and leave tiers alone because the data is short-lived." },
+          { id: "b", label: "Move it to Archive for the whole 14 days." },
+          { id: "c", label: "Turn on a seven-year retention policy for the container." },
+          { id: "d", label: "Nothing can be done without deleting it by hand." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a lifecycle delete rule with a prefix cleans up temporary data safely. Archiving short-lived data would cost early deletion charges, and retention would stop the deletion.",
+      },
+      {
+        id: "retention",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Legal says invoices and contracts must be kept for seven years. Which settings belong in the plan? Choose all that apply.",
+        options: [
+          { id: "policy", label: "A time-based retention policy of about seven years on the records container (confirm the exact period with legal)" },
+          { id: "test", label: "Test the policy unlocked first, because a locked policy cannot be shortened" },
+          { id: "norule", label: "Make sure no lifecycle delete rule removes invoices or contracts before the period ends" },
+          { id: "lock", label: "Lock the policy straight away so nobody can check it" },
+          { id: "logs", label: "Apply the same seven-year policy to logs/ and scratch/ to be safe" },
+        ],
+        answer: ["policy", "test", "norule"],
+        explanation:
+          "Lesson 4: retention is chosen from the rule you must meet, tested before locking, and must not conflict with a lifecycle delete. Applying it to logs and scratch data would keep paying for data nobody needs kept.",
+      },
+      {
+        id: "undo",
+        kind: "single",
+        lesson: 3,
+        prompt: "Someone deleted a folder of contracts by mistake last year. Which setting would have let you undo it?",
+        options: [
+          { id: "a", label: "Blob soft delete (and versioning), with a retention period long enough to notice the mistake, remembering that retained data is billed." },
+          { id: "b", label: "Changing the account to GRS." },
+          { id: "c", label: "Moving the folder to Archive." },
+          { id: "d", label: "Nothing, a deleted blob is always gone." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: redundancy copies a deletion to every copy, so soft delete and versioning are the undo. They cost storage, so add a lifecycle action for old versions.",
+      },
+      {
+        id: "redundancy",
+        kind: "table",
+        lesson: 5,
+        prompt: "Choose a redundancy level for each prefix by what happens if the data is lost.",
+        columns: ["Data", "Redundancy"],
+        rows: [
+          { id: "logs", label: "logs/ (can be regenerated)", cells: [{ id: "logs", column: "Redundancy" }] },
+          { id: "contracts", label: "contracts/ and invoices/ (the only copy, seven-year records)", cells: [{ id: "contracts", column: "Redundancy" }] },
+        ],
+        options: [
+          { id: "lrs", label: "LRS" },
+          { id: "grs", label: "GRS (or GZRS)" },
+        ],
+        answer: { logs: "lrs", contracts: "grs" },
+        explanation:
+          "Lesson 5: choose redundancy by recovery needs, not habit. Paying for geo-redundancy on data that can be recreated wastes money, while records that cannot be recreated deserve a second region. Because redundancy is set per account, the plan puts logs in a separate LRS account.",
+      },
+      {
+        id: "estimate",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What goes into the savings estimate Sofia asked for? Choose all that apply.",
+        options: [
+          { id: "gb", label: "GB in each tier before and after, multiplied by the current per-GB prices from the pricing page" },
+          { id: "ops", label: "Read, write and retrieval costs, which are higher in cooler tiers" },
+          { id: "early", label: "Any early deletion charges" },
+          { id: "guess", label: "A price remembered from a lesson" },
+          { id: "free", label: "Nothing for soft delete and versions, because they are free" },
+        ],
+        answer: ["gb", "ops", "early"],
+        explanation:
+          "Lessons 1 and 5: use current prices rather than remembered figures, and include transaction and retrieval charges, which can cancel a saving. Soft-deleted and old versioned data is billed too.",
+      },
+    ],
+  },
 ];
