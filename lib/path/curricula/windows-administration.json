@@ -6739,7 +6739,7 @@
             "slug": "fix-email-for-a-department",
             "title": "Fix Email for a Department",
             "scenario": "A department reports missing emails and wrong mailbox access. Trace and fix both.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
