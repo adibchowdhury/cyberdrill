@@ -7734,7 +7734,7 @@
             "slug": "solve-an-intermittent-network-problem",
             "title": "Solve an Intermittent Network Problem",
             "scenario": "Users lose connection a few times a day. Capture evidence and find the cause.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

@@ -7907,4 +7907,162 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "advanced-network-troubleshooting",
+    slug: "solve-an-intermittent-network-problem",
+    ticket: {
+      id: "INC-2078",
+      title: "Solve an Intermittent Network Problem",
+      priority: "High",
+      from: "Sam Ortiz, Warehouse Supervisor",
+      request:
+        "The warehouse scanners lose their connection to the stock application a few times a day, for a minute or two, then work again. Nobody can say why. Capture evidence, find the cause and fix it, and write it up so it does not come back.",
+      requirements: [
+        "Use the evidence on this page: Sam's note, the timestamped tests and the capture summary.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sam's note",
+        kind: "email",
+        body:
+          "Subject: Scanners dropping\n\nHi,\nAbout 8 of our 30 scanners drop out for a minute or two, a few times a day. It started about two weeks ago. Last Tuesday we plugged in a new label printer at the packing bench; IT set it up with a fixed address. The rest of the warehouse network is unchanged.\n\nSam",
+      },
+      {
+        id: "tests",
+        title: "Timestamped tests from a warehouse laptop",
+        kind: "log",
+        body:
+          "10:41:05 ping 192.0.2.1 (gateway)         reply 1 ms\n10:41:05 ping 198.51.100.20 (APP01)       reply 2 ms\n10:41:05 Resolve-DnsName app01 -Server 192.0.2.53   198.51.100.20\n10:41:05 Resolve-DnsName app01 -Server 192.0.2.54   198.51.100.20\n10:52:40 ping 198.51.100.20 (APP01)       Request timed out\n10:52:40 Resolve-DnsName app01 -Server 192.0.2.53   198.51.100.20\n10:52:41 ping 192.0.2.1 (gateway)         reply 1 ms\n10:52:41 Get-NetRoute: one default route 0.0.0.0/0 via 192.0.2.1 on Ethernet\n10:52:48 tracert -d 198.51.100.20          1  192.0.2.1  1 ms, 2  198.51.100.20  2 ms\n10:54:10 ping 198.51.100.20 (APP01)       reply 2 ms",
+      },
+      {
+        id: "capture",
+        title: "Capture summary from a scanner's switch port (taken during a drop)",
+        kind: "table",
+        body:
+          "Time | Observation\n10:52:38 | ARP: 'who has 192.0.2.150' answered by two different MAC addresses (aa:bb:cc:00:00:07 and aa:bb:cc:00:00:2d)\n10:52:39 | Scanner 192.0.2.150 sends TCP SYN to 198.51.100.20:443, no SYN-ACK, three SYN retransmissions\n10:52:45 | Same SYN, still no reply\n10:53:55 | ARP replies settle on one MAC address, SYN-ACK arrives, session opens\nNotes | The packing bench label printer has the fixed address 192.0.2.150. The DHCP scope hands out 192.0.2.100 to 192.0.2.199.",
+      },
+    ],
+    parts: [
+      {
+        id: "dns",
+        kind: "single",
+        lesson: 1,
+        prompt: "What do the tests say about DNS as the cause?",
+        options: [
+          { id: "ruled-out", label: "DNS is ruled out: both servers return the same address for app01, including during the drop, and the ping by address fails at the same time." },
+          { id: "dns-bad", label: "DNS is the cause: the ping failed, so the name could not be resolved." },
+          { id: "cache", label: "DNS is the cause: flush every scanner's cache and the problem will go away." },
+          { id: "hosts", label: "Add a hosts file entry for app01 on every scanner to be safe." },
+        ],
+        answer: "ruled-out",
+        explanation:
+          "Lesson 1: test the name and the address separately. The name resolves correctly at 10:52:40 while the ping to the address fails, so resolution is not the fault. A hosts entry would only hide a name problem that does not exist.",
+      },
+      {
+        id: "routing",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Pick the evidence that rules out a routing problem.",
+        options: [
+          { id: "gw", label: "The ping to the default gateway still answers during the drop." },
+          { id: "route", label: "There is one default route, via 192.0.2.1." },
+          { id: "trace", label: "tracert reaches APP01 in two hops during the drop window." },
+          { id: "ping", label: "The ping to APP01 timed out once, so the route must be missing." },
+          { id: "stars", label: "A hop that does not answer a probe is proof that the path is broken." },
+        ],
+        answer: ["gw", "route", "trace"],
+        explanation:
+          "Lesson 2: a working gateway, a single default route and a traceroute that reaches the destination show the path is fine. One timed-out ping is not proof of a missing route, and a hop that does not reply to probes may simply not answer them.",
+      },
+      {
+        id: "capture-table",
+        kind: "table",
+        lesson: 3,
+        prompt: "Read the capture. Match each pattern to what it means.",
+        columns: ["Meaning"],
+        rows: [
+          { id: "syn", label: "SYN sent, no SYN-ACK, retransmitted", cells: [{ id: "syn-c", column: "Meaning" }] },
+          { id: "rst", label: "SYN answered by RST", cells: [{ id: "rst-c", column: "Meaning" }] },
+          { id: "arp", label: "One address answered by two MAC addresses", cells: [{ id: "arp-c", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "lost", label: "The request is not getting an answer: a block, an unreachable host, or the reply going to the wrong device" },
+          { id: "closed", label: "The host is reachable but nothing listens on that port" },
+          { id: "conflict", label: "Two devices are using the same IP address" },
+          { id: "apipa", label: "The client has no DHCP lease and gave itself a 169.254 address" },
+        ],
+        answer: { "syn-c": "lost", "rst-c": "closed", "arp-c": "conflict" },
+        explanation:
+          "Lesson 3: a SYN with no reply points to a block or an unreachable host, a SYN answered by RST means the port is closed, and the same address answered by two hardware addresses means two devices are claiming it. Here the conflict explains the unanswered SYNs.",
+      },
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 4,
+        prompt: "What is the root cause of the dropouts?",
+        options: [
+          { id: "conflict", label: "A duplicate IP address: the label printer's fixed address 192.0.2.150 is inside the DHCP scope, so a scanner sometimes gets the same address." },
+          { id: "cable", label: "A failing cable on the warehouse switch." },
+          { id: "duplex", label: "A duplex mismatch on APP01's switch port." },
+          { id: "wifi", label: "Wi-Fi interference in the warehouse." },
+        ],
+        answer: "conflict",
+        explanation:
+          "Lesson 4: the pattern (a few scanners, started when the printer was added, two MAC addresses for one IP, recovery when the lease changes) is an IP address conflict. A cable, duplex or interference fault would not produce two different MAC addresses answering for one address.",
+      },
+      {
+        id: "fix",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Pick the fixes. Change one thing at a time and treat the cause, not just the symptom.",
+        options: [
+          { id: "exclude", label: "Exclude 192.0.2.150 from the DHCP scope (or move the printer to an address outside 192.0.2.100 to 192.0.2.199)." },
+          { id: "renew", label: "Renew the leases of the affected scanners so they stop using the conflicting address." },
+          { id: "restart", label: "Restart the scanners' network adapters every hour with a scheduled task." },
+          { id: "dns-change", label: "Change the DNS servers in the scope." },
+          { id: "cables", label: "Replace the switch and every cable in the warehouse." },
+        ],
+        answer: ["exclude", "renew"],
+        explanation:
+          "Lesson 4: remove the cause by keeping the fixed address out of the DHCP range, then let the scanners get a clean address. Restarting adapters is a workaround, and changing DNS or replacing hardware changes things that the evidence shows are fine.",
+      },
+      {
+        id: "method",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the investigation in the order the lessons recommend.",
+        items: [
+          { id: "verify", label: "Verify the fix with continuous tests and watch for new drops" },
+          { id: "capture", label: "Capture a short trace while reproducing a drop, and read it" },
+          { id: "facts", label: "Collect the facts: who is affected, when, what changed" },
+          { id: "dns-route", label: "Rule out DNS and routing with timestamped tests" },
+          { id: "fix", label: "Fix the cause, changing one thing at a time" },
+        ],
+        answer: ["facts", "dns-route", "capture", "fix", "verify"],
+        explanation:
+          "Lessons 1 to 4: gather the facts, test the name and the path separately, capture a short trace of one failure, fix the cause one change at a time, then prove the fix with tests. Starting with a capture before the cheap checks buries you in data.",
+      },
+      {
+        id: "document",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Pick what the write-up for INC-2078 must contain.",
+        options: [
+          { id: "symptom", label: "The symptom and scope: about 8 of 30 scanners, a few minutes at a time, since the printer was added." },
+          { id: "tests", label: "The tests with times and results, with facts kept separate from guesses." },
+          { id: "cause", label: "The root cause and how it was confirmed, not just the restart that hid it." },
+          { id: "follow", label: "A follow-up: audit the DHCP scope for other fixed addresses and add a conflict check to monitoring." },
+          { id: "fixed", label: "Only the word 'fixed'." },
+          { id: "capture-file", label: "The whole capture file attached to the ticket, with no review of what it contains." },
+        ],
+        answer: ["symptom", "tests", "cause", "follow"],
+        explanation:
+          "Lesson 5: record symptom, scope, tests, cause, fix and how it was verified, keep facts apart from hypotheses, and feed the result back so the fault is caught sooner. A capture can hold personal data and passwords, so it is shared only with people who need it.",
+      },
+    ],
+  },
 ];

@@ -1113,6 +1113,21 @@ test("Autopilot lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("brand"), "c"), false);
 });
 
+test("Network troubleshooting lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "advanced-network-troubleshooting", "solve-an-intermittent-network-problem")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Blaming DNS, a missing route, hardware or a restart workaround is wrong; so is documenting only 'fixed'.
+  assert.equal(isCorrect(part("dns"), "dns-bad"), false);
+  assert.equal(isCorrect(part("routing"), ["gw", "route", "trace", "stars"]), false);
+  assert.equal(isCorrect(part("routing"), ["ping"]), false);
+  assert.equal(isCorrect(part("cause"), "cable"), false);
+  assert.equal(isCorrect(part("fix"), ["exclude", "renew", "restart"]), false);
+  assert.equal(isCorrect(part("fix"), ["restart"]), false);
+  assert.equal(isCorrect(part("document"), ["symptom", "tests", "cause", "follow", "fixed"]), false);
+  assert.equal(isCorrect(part("document"), ["fixed"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
