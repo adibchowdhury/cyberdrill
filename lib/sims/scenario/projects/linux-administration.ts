@@ -7641,4 +7641,290 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "virtualisation-with-kvm",
+    slug: "host-test-vms-on-a-linux-server",
+    ticket: {
+      id: "REQ-3054",
+      title: "Host Test VMs on a Linux Server",
+      priority: "Normal",
+      from: "Dana Fisher, Application Owner",
+      request:
+        "Developers need three identical test VMs. Check that the new server can host them, build one base VM, clone it three times from that template and manage them with virsh.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the host check output and the clone attempt.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Three test VMs\n\nHi,\nThe developers want three Debian 12 test VMs on the new server kvm01. They must be independent, each reachable from the host, and I want the commands written down so anyone can repeat them. Please do not hand-install the OS three times.\nThanks, Dana",
+      },
+      {
+        id: "host",
+        title: "Host check on kvm01",
+        kind: "log",
+        body:
+          "$ grep -E -c '(vmx|svm)' /proc/cpuinfo\n0\n$ ls -l /dev/kvm\nls: cannot access '/dev/kvm': No such file or directory\n$ virsh list --all   (run as a normal user)\n Id   Name   State\n--------------------\n\n$ sudo virsh list --all\n Id   Name        State\n------------------------\n -    test-base   shut off",
+      },
+      {
+        id: "clone",
+        title: "Clone attempt",
+        kind: "log",
+        body:
+          "$ sudo virt-clone --original test-base --name test-01 --auto-clone\n(works)\n$ sudo virsh start test-01 && ssh dev@192.168.122.57\nhostname: debian\n$ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub   (on test-01, and again on test-02)\n256 SHA256:Hb3... root@debian   <- same fingerprint on both clones\n\n$ sudo virsh destroy test-01\nDomain 'test-01' destroyed\n(Dana asks: \"did that delete the VM?\")",
+      },
+    ],
+    parts: [
+      {
+        id: "hardware",
+        kind: "single",
+        lesson: 1,
+        prompt: "The vmx/svm count is 0 and /dev/kvm is missing. What is the most likely cause and the next step?",
+        options: [
+          { id: "a", label: "The CPU's virtualisation extension (Intel VT-x or AMD-V) is switched off in firmware, or kvm01 is itself a VM without nested virtualisation. Enable it in the BIOS or UEFI (or turn nested virtualisation on) and check again." },
+          { id: "b", label: "libvirtd is not installed. Installing it creates /dev/kvm." },
+          { id: "c", label: "The user is not in the libvirt group, which hides the CPU flags." },
+          { id: "d", label: "KVM needs the vmx flag removed from /proc/cpuinfo." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: KVM uses Intel VT-x (vmx) or AMD-V (svm). Without them, or with them off in firmware, /dev/kvm does not exist. Inside another VM, nested virtualisation must be enabled. Installing libvirt does not add the CPU feature.",
+      },
+      {
+        id: "visible",
+        kind: "single",
+        lesson: 3,
+        prompt: "virsh list --all as a normal user shows nothing, but sudo virsh list --all shows test-base. Why?",
+        options: [
+          { id: "a", label: "Without sudo, virsh connects to the user session (qemu:///session) instead of the system connection (qemu:///system), so the VMs created as root are in the other one." },
+          { id: "b", label: "The VM was destroyed and sudo restored it." },
+          { id: "c", label: "virsh list only works as root on every distribution." },
+          { id: "d", label: "The VM is hidden until autostart is enabled." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 1 and 3: the user session and the system connection are separate. Use sudo, or virsh -c qemu:///system, or join the libvirt group so system VMs can be managed without sudo.",
+      },
+      {
+        id: "template",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps to turn test-base into three independent test VMs in a sensible order.",
+        items: [
+          { id: "clone", label: "virt-clone --original test-base --name test-01 --auto-clone (and again for 02 and 03)" },
+          { id: "update", label: "Build test-base once, update it and clean it" },
+          { id: "sysprep", label: "sudo virt-sysprep -d test-base" },
+          { id: "shutdown", label: "sudo virsh shutdown test-base" },
+          { id: "list", label: "sudo virsh list --all" },
+        ],
+        answer: ["update", "shutdown", "sysprep", "clone", "list"],
+        explanation:
+          "Lesson 5: build and clean a template once, shut it down (cloning a running VM gives an inconsistent disk), run virt-sysprep so clones do not share a hostname, SSH host keys and machine ID, clone for each request, and then check with virsh list --all.",
+      },
+      {
+        id: "identity",
+        kind: "single",
+        lesson: 5,
+        prompt: "test-01 and test-02 show the same hostname and SSH host key fingerprint. What went wrong?",
+        options: [
+          { id: "a", label: "The template was cloned without virt-sysprep, so every clone kept the original's hostname, SSH host keys and machine ID." },
+          { id: "b", label: "virt-clone does not copy disks, so both machines share one." },
+          { id: "c", label: "The VMs are on the NAT network, which copies SSH keys between guests." },
+          { id: "d", label: "Snapshots always duplicate host keys." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: virt-clone gives a new name, UUID and MAC address, but the guest's hostname, SSH host keys and machine ID are inside the disk. virt-sysprep (or cloud-init for cloud images) removes them so each clone is unique.",
+      },
+      {
+        id: "destroy",
+        kind: "table",
+        lesson: 3,
+        prompt: "Dana asked whether virsh destroy deleted test-01. Match each command to what it really does.",
+        columns: ["What it does"],
+        rows: [
+          { id: "r-destroy", label: "virsh destroy test-01", cells: [{ id: "c-destroy", column: "What it does" }] },
+          { id: "r-shutdown", label: "virsh shutdown test-01", cells: [{ id: "c-shutdown", column: "What it does" }] },
+          { id: "r-undefine", label: "virsh undefine test-01 --remove-all-storage", cells: [{ id: "c-undefine", column: "What it does" }] },
+          { id: "r-auto", label: "virsh autostart test-01", cells: [{ id: "c-auto", column: "What it does" }] },
+        ],
+        options: [
+          { id: "poweroff", label: "Immediate power-off, like pulling the plug; the VM and its disk remain" },
+          { id: "clean", label: "A clean shutdown, like pressing the power button" },
+          { id: "remove", label: "Removes the definition and its disk images" },
+          { id: "boot", label: "Starts the VM when the host boots" },
+        ],
+        answer: { "c-destroy": "poweroff", "c-shutdown": "clean", "c-undefine": "remove", "c-auto": "boot" },
+        explanation:
+          "Lesson 3: destroy only powers a VM off and can corrupt the guest's filesystem, so prefer shutdown. undefine removes the definition, and the disks too only with --remove-all-storage. autostart starts the VM when the host boots.",
+      },
+      {
+        id: "network",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The VMs get 192.168.122.x addresses. Which statements are true about this setup? Choose all that apply.",
+        options: [
+          { id: "a", label: "The default network is NAT behind the virbr0 bridge, with its own DHCP and DNS, so the host and guests can reach each other and guests reach out." },
+          { id: "b", label: "Machines elsewhere on the LAN cannot reach these VMs unless ports are forwarded or the VM is attached to a bridge that includes the host's physical interface." },
+          { id: "c", label: "virsh domifaddr test-01 shows the address to use with ssh from the host." },
+          { id: "d", label: "qcow2 images take their full virtual size on disk immediately." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 4: the default network is NAT on virbr0, usually 192.168.122.0/24, so outside machines cannot reach in without a bridge such as --network bridge=br0. Lesson 3: virsh domifaddr shows addresses. qcow2 grows as data is written (thin provisioning), which is why host disk space needs watching.",
+      },
+    ],
+  },
+  {
+    path: "linux-administration",
+    module: "apparmor",
+    slug: "confine-a-service-with-apparmor",
+    ticket: {
+      id: "REQ-3037",
+      title: "Confine a Service With AppArmor",
+      priority: "Normal",
+      from: "Rosa Delgado, Security Analyst",
+      request:
+        "Put the reporting daemon under AppArmor and prove it cannot read other users' files. Start in complain mode, move to enforce once it runs cleanly, and show the evidence.",
+      requirements: [
+        "Use the evidence on this page: Rosa's note, the status output, the profile draft and the log excerpts.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Rosa's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3037 reportd confinement\n\nHi,\nreportd is our in-house reporting daemon at /usr/local/bin/reportd, run by systemd as the unit reportd. It reads /etc/reportd/, keeps its queue under /var/lib/reportd/ and writes /var/log/reportd.log. It must never read anyone's home directory. The server is Ubuntu 24.04 with AppArmor.\nRosa",
+      },
+      {
+        id: "status",
+        title: "sudo aa-status (excerpt)",
+        kind: "log",
+        body:
+          "apparmor module is loaded.\n38 profiles are loaded.\n35 profiles are in enforce mode.\n3 profiles are in complain mode.\n...\n2 processes are unconfined but have a profile defined.\n\n$ cat /proc/$(pidof -s reportd)/attr/current\nunconfined",
+      },
+      {
+        id: "profile",
+        title: "/etc/apparmor.d/usr.local.bin.reportd (draft)",
+        kind: "log",
+        body:
+          "#include <tunables/global>\n\n/usr/local/bin/reportd {\n  #include <abstractions/base>\n  /etc/reportd/** r,\n  /var/lib/reportd/** rw\n  /var/log/reportd.log w,\n\n  deny /home/** rwklx,\n  deny /root/** rwklx,\n}",
+      },
+      {
+        id: "logs",
+        title: "Kernel log lines",
+        kind: "log",
+        body:
+          "During the complain-mode run:\naudit: type=1400 apparmor=\"ALLOWED\" operation=\"open\" profile=\"/usr/local/bin/reportd\" name=\"/etc/reportd/reportd.conf\" comm=\"reportd\" requested_mask=\"r\"\naudit: type=1400 apparmor=\"ALLOWED\" operation=\"open\" profile=\"/usr/local/bin/reportd\" name=\"/var/lib/reportd/queue.db\" comm=\"reportd\" requested_mask=\"rw\"\naudit: type=1400 apparmor=\"ALLOWED\" operation=\"open\" profile=\"/usr/local/bin/reportd\" name=\"/home/bob/.bash_history\" comm=\"reportd\" requested_mask=\"r\"\n\nAfter enforce, when a monthly report ran:\naudit: type=1400 apparmor=\"DENIED\" operation=\"mknod\" profile=\"/usr/local/bin/reportd\" name=\"/srv/reports/2026-11.csv\" comm=\"reportd\" requested_mask=\"c\" denied_mask=\"c\"",
+      },
+    ],
+    parts: [
+      {
+        id: "unconfined",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why does /proc/<pid>/attr/current say unconfined for reportd?",
+        options: [
+          { id: "a", label: "No profile for /usr/local/bin/reportd is loaded yet, and a program with no profile is not restricted by AppArmor." },
+          { id: "b", label: "AppArmor is switched off on the server." },
+          { id: "c", label: "reportd runs as root, and AppArmor never confines root." },
+          { id: "d", label: "The profile is in complain mode." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: confinement is per program and needs a loaded profile; without one the program is unconfined. The status shows the module is loaded, and a profile applies whatever user the program runs as.",
+      },
+      {
+        id: "learn-order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps in the order that builds the profile safely.",
+        items: [
+          { id: "enforce", label: "Switch it to enforce with aa-enforce and restart reportd" },
+          { id: "exercise", label: "In a second terminal, run reportd and use every feature it has" },
+          { id: "genprof", label: "Start sudo aa-genprof /usr/local/bin/reportd, which uses complain mode" },
+          { id: "clean", label: "Repeat a run and confirm it produces no new ALLOWED events" },
+          { id: "review", label: "Scan the log in aa-genprof and review each suggested rule" },
+        ],
+        answer: ["genprof", "exercise", "review", "clean", "enforce"],
+        explanation:
+          "Lesson 3: let complain mode record real use, review each rule instead of accepting everything, check a fresh run is quiet, and only then move to enforce. A service that has not been restarted keeps the old, unconfined state.",
+      },
+      {
+        id: "review-events",
+        kind: "table",
+        lesson: 3,
+        prompt: "For each access logged in complain mode, decide what goes into the profile.",
+        columns: ["Decision"],
+        rows: [
+          { id: "r-conf", label: "Read /etc/reportd/reportd.conf", cells: [{ id: "c-conf", column: "Decision" }] },
+          { id: "r-queue", label: "Read and write /var/lib/reportd/queue.db", cells: [{ id: "c-queue", column: "Decision" }] },
+          { id: "r-hist", label: "Read /home/bob/.bash_history", cells: [{ id: "c-hist", column: "Decision" }] },
+        ],
+        options: [
+          { id: "narrow", label: "Allow with a narrow rule for that path" },
+          { id: "deny", label: "Do not allow it; the ticket forbids it" },
+          { id: "wide", label: "Allow with /** rw," },
+        ],
+        answer: { "c-conf": "narrow", "c-hist": "deny", "c-queue": "narrow" },
+        explanation:
+          "Lesson 3: allow the narrowest path that works, and never accept an access the requirement rules out just because it was logged. Someone's shell history is exactly the other-user data reportd must not touch, and /** rw would defeat the profile.",
+      },
+      {
+        id: "profile-fault",
+        kind: "single",
+        lesson: 4,
+        prompt: "The profile will not load. Which line is the problem, and how do you check it without loading it?",
+        options: [
+          { id: "a", label: "/var/lib/reportd/** rw is missing its comma. Check with sudo apparmor_parser -p on the file, which prints the result without loading it." },
+          { id: "b", label: "deny /home/** rwklx, is wrong, because deny rules are not allowed in a profile." },
+          { id: "c", label: "#include <abstractions/base> must be removed. Check by rebooting." },
+          { id: "d", label: "/var/log/reportd.log w, needs Ux. Check with aa-status." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: every rule ends with a comma, and apparmor_parser -p checks syntax without loading. The deny rules are the part that keeps reportd out of /home and /root, and Ux would run a program unconfined.",
+      },
+      {
+        id: "denied-fix",
+        kind: "single",
+        lesson: 5,
+        prompt: "After enforce, the monthly report fails with the DENIED line for /srv/reports/2026-11.csv. What is the right fix?",
+        options: [
+          { id: "a", label: "Add /srv/reports/** rw, to the profile (or its local override), reload with sudo apparmor_parser -r, restart reportd and keep it in enforce mode." },
+          { id: "b", label: "Run sudo aa-disable on the profile so the report works." },
+          { id: "c", label: "Move the profile back to complain mode and leave it there." },
+          { id: "d", label: "Add /** rw, so it cannot be denied again." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: the denial names the profile, the operation and the path, so add the smallest rule that covers that path, reload, restart the service and stay in enforce. Disabling, staying in complain mode or a wildcard all remove the protection Rosa asked for.",
+      },
+      {
+        id: "prove",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which evidence proves reportd is confined and cannot read other users' files? Select every one.",
+        options: [
+          { id: "a", label: "sudo aa-status lists /usr/local/bin/reportd under the profiles in enforce mode." },
+          { id: "b", label: "cat /proc/$(pidof -s reportd)/attr/current shows the profile with (enforce), after a service restart." },
+          { id: "c", label: "An attempt by reportd to read /home/bob/.bash_history fails, and the kernel log shows an apparmor=\"DENIED\" line for that path." },
+          { id: "d", label: "The profile file exists in /etc/apparmor.d/." },
+          { id: "e", label: "systemctl status apparmor shows active, with no check of the reportd profile." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 2 and lesson 5: a file on disk is not a loaded profile, and the apparmor service running says nothing about reportd. Proof is the enforce status, the process label after a restart, and a real blocked access recorded as DENIED.",
+      },
+    ],
+  },
 ];
