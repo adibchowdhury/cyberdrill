@@ -8613,7 +8613,7 @@
             "slug": "document-an-environment-for-a-handover",
             "title": "Document an Environment for a Handover",
             "scenario": "The only admin is leaving. Document the environment so someone else can run it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

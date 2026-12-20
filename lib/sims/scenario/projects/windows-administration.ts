@@ -6287,4 +6287,163 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "technical-documentation",
+    slug: "document-an-environment-for-a-handover",
+    ticket: {
+      id: "REQ-2087",
+      title: "Document an Environment for a Handover",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "Our only senior admin leaves in two weeks. Document the environment so someone else can run it. Use the ticket queue, the draft notes and the server details below to decide what to write and how, and be ready for a new hire to follow it on day one.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the last 30 days of tickets, the logical network notes, the HQ-FS01 export and the review register.",
+        "Complete all five parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Note from Priya",
+        kind: "email",
+        body:
+          "Hi,\nSam leaves on the 18th and most of what he knows is in his head. A new administrator, Dana, starts on the 4th and will have the wiki and nothing else. I want Dana to be able to handle the routine requests in her first week and to cope with the worst outages without phoning Sam. Everything goes in the shared IT wiki, not on anyone's desktop.\nThanks,\nPriya",
+      },
+      {
+        id: "tickets",
+        title: "Ticket queue, last 30 days (by request type)",
+        kind: "table",
+        body:
+          "Request type | Tickets | Usually done by\nNew starter account | 38 | Sam\nPassword reset or unlock | 61 | Service desk\nAdd a user to a shared folder | 27 | Sam\nInstall or move a printer | 19 | Sam\nPatch a server (monthly window) | 4 | Sam\nDomain controller will not respond | 1 | Sam (night call)\nBackup job failed | 3 | Sam",
+      },
+      {
+        id: "net",
+        title: "Sam's sketch of the network (draft, undated)",
+        kind: "note",
+        body:
+          "Internet - firewall - core switch.\nServers on 10.10.10.0/24: DC01, DC02, HQ-FS01.\nStaff on 10.10.20.0/24.\nThe Branch office connects by VPN, and I think it uses 10.20.0.0/16.\nThe drawing is a screenshot on my desktop. I call the file server 'File1'.\nDNS and monitoring both call it HQ-FS01.",
+      },
+      {
+        id: "export",
+        title: "Output saved from HQ-FS01 yesterday",
+        kind: "log",
+        body:
+          "CsName      : HQ-FS01\nOsName      : Microsoft Windows Server 2022 Standard\nOsVersion   : 10.0.20348\nCsDomain    : corp.example.com\nRoles       : File-Services, FS-FileServer, Windows-Server-Backup\nAutomatic services running: LanmanServer, DFSR, Spooler, WinDefend\nLatest hotfix installed: 2026-11-12\nDisk E: normal use: 41% full\nThe server has been slow since Monday's patch. This is the first time anyone has exported its settings.",
+      },
+      {
+        id: "register",
+        title: "Review register on the wiki",
+        kind: "table",
+        body:
+          "Document | Owner | Last reviewed | Next review\nSOP-001 Create a user | S. Okafor | 2025-03-02 | none set\nRB-003 Users cannot sign in | (blank) | 2024-10-15 | none set\nNET-LOGICAL | (blank) | undated | none set",
+      },
+    ],
+    parts: [
+      {
+        id: "sops",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Priya wants SOPs for the routine tasks first. Which request types from the ticket queue should get an SOP first? Pick all that apply.",
+        options: [
+          { id: "reset", label: "Password reset or unlock (61 tickets)" },
+          { id: "starter", label: "New starter account (38 tickets)" },
+          { id: "folder", label: "Add a user to a shared folder (27 tickets)" },
+          { id: "printer", label: "Install or move a printer (19 tickets)" },
+          { id: "dc", label: "Domain controller will not respond (1 ticket)" },
+          { id: "backup", label: "Backup job failed (3 tickets)" },
+        ],
+        answer: ["reset", "starter", "folder", "printer"],
+        explanation:
+          "Lesson 1: SOPs are for work that happens often and must be done the same way each time, so start from the most common request types in the queue: the four routine requests here. An unresponsive domain controller and a failed backup job are things going wrong, so they belong in runbooks (Lesson 4), not SOPs.",
+      },
+      {
+        id: "sop-shape",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the parts of the new-starter SOP in the order a reader should meet them.",
+        items: [
+          { id: "verify", label: "How to verify: Get-ADUser <name> -Properties MemberOf shows the department group" },
+          { id: "steps", label: "Numbered steps, one action each, with the exact names shown on screen" },
+          { id: "purpose", label: "Purpose, document owner, version and last-reviewed date" },
+          { id: "fail", label: "What to do if it fails, and who to raise a ticket to" },
+          { id: "needs", label: "Prerequisites: the approved HR ticket and Account Operators rights" },
+        ],
+        answer: ["purpose", "needs", "steps", "verify", "fail"],
+        explanation:
+          "Lesson 1: a good SOP has a fixed shape. It states its purpose and who owns it, lists the prerequisites, gives the numbered steps, ends with a real verification check, and says what to do if it fails. Dana can then follow it without guessing.",
+      },
+      {
+        id: "diagram",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Sam's network sketch is not ready for the wiki. What must change before it is a handover document? Pick all that apply.",
+        options: [
+          { id: "names", label: "Use the same device names as DNS and monitoring (HQ-FS01, not File1)" },
+          { id: "meta", label: "Date it, record who drew it, and add a legend" },
+          { id: "source", label: "Store the editable source file, not only a screenshot" },
+          { id: "views", label: "Draw separate views, such as a physical view and a logical view, instead of one cluttered picture" },
+          { id: "secret", label: "Add the domain administrator password to the diagram so it is all in one place" },
+          { id: "intended", label: "Draw the network as it was meant to be built, not as it is now" },
+        ],
+        answer: ["names", "meta", "source", "views"],
+        explanation:
+          "Lesson 2: names must match DNS, monitoring and the inventory; every diagram needs a date, an author and a legend; keep the editable source; and draw one level of detail per view. Passwords never go in a diagram, and a diagram must show how the network really is.",
+      },
+      {
+        id: "baseline",
+        kind: "table",
+        lesson: 3,
+        prompt: "Sort each item from the HQ-FS01 sheet into the kind of baseline information it is.",
+        columns: ["Kind"],
+        rows: [
+          { id: "version", label: "Windows Server 2022 Standard, build 10.0.20348, with the File Services role", cells: [{ id: "version-c", column: "Kind" }] },
+          { id: "disk", label: "Drive E: normally 41% full, typical CPU during the working day about 20%", cells: [{ id: "disk-c", column: "Kind" }] },
+          { id: "owner", label: "Owner: Finance systems, criticality high, backed up nightly, call the on-call admin", cells: [{ id: "owner-c", column: "Kind" }] },
+          { id: "secret", label: "The BitLocker recovery key for drive E:", cells: [{ id: "secret-c", column: "Kind" }] },
+        ],
+        options: [
+          { id: "config", label: "Configuration baseline" },
+          { id: "perf", label: "Performance baseline" },
+          { id: "identity", label: "Ownership and dependency details for the server sheet" },
+          { id: "vault", label: "Does not belong in the sheet: store it in the password vault" },
+        ],
+        answer: { "version-c": "config", "disk-c": "perf", "owner-c": "identity", "secret-c": "vault" },
+        explanation:
+          "Lesson 3: a configuration baseline lists settings such as the OS, roles and patch level; a performance baseline records normal CPU, memory and disk use; ownership, criticality, backups and contacts turn a server name into something supportable; and secrets such as recovery keys never go in a baseline sheet. Note that this export was taken after the server became slow, so it is not a known-good baseline and should be marked that way.",
+      },
+      {
+        id: "runbook",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the sections of runbook RB-003, \"Users cannot sign in\", in the order a tired responder should work through them.",
+        items: [
+          { id: "fix", label: "Fix: restart the failed service or fail over per the DC recovery SOP" },
+          { id: "diagnose", label: "Diagnose: check DC01 and DC02 are up, DNS answers, then run dcdiag, cheapest and safest first" },
+          { id: "symptom", label: "Symptom and impact: what the responder sees and how serious it is" },
+          { id: "escalate", label: "Verify and escalate: a test user signs in at each site; if not, page AD on-call after 15 minutes" },
+          { id: "triage", label: "Triage: is it one site or all, and what does nltest /dsgetdc show" },
+        ],
+        answer: ["symptom", "triage", "diagnose", "fix", "escalate"],
+        explanation:
+          "Lesson 4: begin with the symptom the responder sees, then triage to confirm and size the problem, diagnose from cheapest and safest to most invasive, fix, verify, and give a clear escalation path with who and when. Dangerous steps get a warning and a required approval.",
+      },
+      {
+        id: "current",
+        kind: "single",
+        lesson: 5,
+        prompt: "The review register shows blank owners and no review dates, and SOP-001 was last reviewed in 2025. What is the most effective way to keep the new documents trustworthy after Sam leaves?",
+        options: [
+          { id: "a", label: "Give every document an owner, a version, a last-reviewed date and a review interval, keep one copy in the wiki, and make the change template require \"documentation updated or confirmed unchanged\" before a change is closed" },
+          { id: "b", label: "Ask Dana to rewrite everything once in her first month and then leave it alone" },
+          { id: "c", label: "Keep a copy on each administrator's desktop so there is always a local version" },
+          { id: "d", label: "Remove the dates from the pages so old documents do not look out of date" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: documents go stale when nobody owns them. Owners, versions, review dates and intervals, one searchable home with history, and a change process that is not closed until the SOPs, diagrams and baselines are updated or confirmed unchanged make accuracy a habit rather than a one-time project. A final check is to have someone new complete a task using only the documents.",
+      },
+    ],
+  },
 ];
