@@ -4530,7 +4530,7 @@
             "slug": "trace-an-authentication-failure",
             "title": "Trace an Authentication Failure",
             "scenario": "A service account keeps failing to authenticate. Follow the flow and find the cause.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
