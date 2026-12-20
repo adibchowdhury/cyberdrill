@@ -3612,4 +3612,160 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "compliance-management",
+    slug: "prepare-for-a-compliance-assessment",
+    ticket: {
+      id: "REQ-2058",
+      title: "Prepare for a Compliance Assessment",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "An assessor visits next month. Find the gaps, fix what we can and document the rest.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the self-assessment results and the findings register.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "The assessor will compare our member servers with the Microsoft security baseline for Windows Server. Scope is the three member servers HQ-FS01, HQ-APP01 and HQ-APP02. The domain controllers are covered by a separate review. Please run our own check first. HQ-FS01 still needs SMB1 for the 2014 document scanner; a replacement is budgeted for the third quarter. The assessor arrives on 25 January 2027. Today is 19 December 2026.",
+      },
+      {
+        id: "results",
+        title: "Self-assessment results",
+        kind: "table",
+        body:
+          "Setting                         Baseline   HQ-FS01   HQ-APP01   HQ-APP02\nWindows Firewall (all profiles) On         On        On         Off (Public)\nSMB1 protocol                   Disabled   Enabled   Disabled   Disabled\nAccount lockout threshold       10 or less 10        0 (never)  10\nAudit logon events              Success+Failure  Success+Failure  Success+Failure  Success only",
+      },
+      {
+        id: "register",
+        title: "Findings register",
+        kind: "table",
+        body:
+          "ID     Finding                              Severity  Owner      Status\nF-001  SMB1 enabled on HQ-FS01               High      A. Khan    Open\nF-002  Firewall off on Public profile        High      A. Khan    Open\nF-003  No account lockout on HQ-APP01        Medium    J. Moore   Open\nF-004  Logon failures not audited, HQ-APP02  Low       J. Moore   Open",
+      },
+    ],
+    parts: [
+      {
+        id: "scope",
+        kind: "single",
+        lesson: 1,
+        prompt: "Before running the self-assessment, what should you do first?",
+        options: [
+          { id: "a", label: "Write down the scope (the three member servers) and confirm with Priya which standard applies." },
+          { id: "b", label: "Check only HQ-FS01, because the other servers are probably the same." },
+          { id: "c", label: "Pick the benchmark you like best, then run it on every server in the domain." },
+          { id: "d", label: "Wait for the assessor to say what to check." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: every assessment starts with a scope, and the standard is chosen by the IT director or compliance team, not by you. Checking one server and assuming the rest match is a common mistake.",
+      },
+      {
+        id: "gaps",
+        kind: "table",
+        lesson: 2,
+        prompt: "Compare each server with the baseline. Which servers fail each setting?",
+        columns: ["Result"],
+        rows: [
+          { id: "smb", label: "SMB1 protocol (baseline: Disabled)", cells: [{ id: "smb-r", column: "Result" }] },
+          { id: "fw", label: "Windows Firewall on all profiles (baseline: On)", cells: [{ id: "fw-r", column: "Result" }] },
+          { id: "lock", label: "Account lockout threshold (baseline: 10 or less)", cells: [{ id: "lock-r", column: "Result" }] },
+        ],
+        options: [
+          { id: "fs01", label: "Only HQ-FS01 fails" },
+          { id: "app01", label: "Only HQ-APP01 fails" },
+          { id: "app02", label: "Only HQ-APP02 fails" },
+          { id: "none", label: "All servers pass" },
+        ],
+        answer: { "smb-r": "fs01", "fw-r": "app02", "lock-r": "app01" },
+        explanation:
+          "Lesson 2: a baseline turns the question into a yes or no for each setting on each server. A lockout threshold of 0 means accounts never lock, so HQ-APP01 fails even though the number looks small.",
+      },
+      {
+        id: "priority",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the four findings in the order the team should work them.",
+        items: [
+          { id: "f4", label: "F-004 Logon failures not audited on HQ-APP02 (Low)" },
+          { id: "f3", label: "F-003 No account lockout on HQ-APP01 (Medium)" },
+          { id: "f2", label: "F-002 Firewall off on the Public profile (High, a quick change)" },
+          { id: "f1", label: "F-001 SMB1 enabled on HQ-FS01 (High, needs the scanner replaced)" },
+        ],
+        answer: ["f2", "f1", "f3", "f4"],
+        explanation:
+          "Lesson 3: work by risk, not by how easy a fix is, so the High findings come first and the Low one last. A quick win on a Low finding must not push back a High one. F-001 cannot be fixed yet, so it moves to an exception (see the exception part), but it still ranks above the Medium finding.",
+      },
+      {
+        id: "verify",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps for closing F-002 (firewall off) in order.",
+        items: [
+          { id: "close", label: "Mark the finding Verified closed and keep the output as evidence" },
+          { id: "recheck", label: "Run Get-NetFirewallProfile again and confirm the Public profile shows Enabled True" },
+          { id: "change", label: "Approve a change request with a rollback plan, then turn the Public profile on" },
+          { id: "before", label: "Save the output showing the Public profile disabled" },
+        ],
+        answer: ["before", "change", "recheck", "close"],
+        explanation:
+          "Lesson 3: make changes through the change process with a rollback plan, and a fix is not done until the same check that found the gap is re-run. Lesson 5: the 'before' output proves the problem existed.",
+      },
+      {
+        id: "exception",
+        kind: "multi",
+        lesson: 4,
+        prompt:
+          "F-001 (SMB1 on HQ-FS01) cannot be fixed before 25 January. Select everything the exception record needs.",
+        options: [
+          { id: "a", label: "The business reason: the 2014 scanner only supports SMB1 and replacement is budgeted for the third quarter." },
+          { id: "b", label: "An approval by Priya Raman, who has authority over the business impact." },
+          { id: "c", label: "An expiry date, so it is reviewed or fixed by then." },
+          { id: "d", label: "Approval by A. Khan, who would otherwise have to make the fix." },
+          { id: "e", label: "A note that SMB1 is safe enough, so the finding can be deleted from the register." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 4: a good exception states the business reason, the risk, who approved it and an expiry date. The approver must be someone with authority over the business impact, not the person who would do the fix. The finding stays on the register as an Exception; it is not deleted.",
+      },
+      {
+        id: "compensating",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which are real compensating controls for F-001? Select all that apply.",
+        options: [
+          { id: "a", label: "Put HQ-FS01 on its own network segment for the scanner." },
+          { id: "b", label: "Allow only the scanner's address through the firewall to port 445." },
+          { id: "c", label: "Log and review access to the server each month." },
+          { id: "d", label: "Install a second antivirus product on the workstations." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 4: a compensating control must address the same risk as the requirement it replaces. Isolating the server, limiting who can reach SMB, and watching access all reduce the SMB1 exposure. An unrelated control on workstations does not.",
+      },
+      {
+        id: "evidence",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which items belong in the evidence package for the assessor? Select all that apply.",
+        options: [
+          { id: "a", label: "Before and after outputs for each fixed finding, with the date and server name visible." },
+          { id: "b", label: "An index listing each finding, its status and where its proof is." },
+          { id: "c", label: "A hash list of the evidence files, to show they were not altered afterwards." },
+          { id: "d", label: "A configuration export containing a service account password." },
+          { id: "e", label: "A statement that the servers are secure, with no outputs attached." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: evidence is something that can be checked, so each fix needs before and after output with a visible date. An index lets the assessor find proof quickly, and file hashes show the files were not changed. Passwords must be removed before sharing, and a claim with no output is not evidence.",
+      },
+    ],
+  },
 ];
