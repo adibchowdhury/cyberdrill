@@ -1957,7 +1957,7 @@
             "slug": "recover-a-server-that-will-not-boot-to-multi-user",
             "title": "Recover a Server That Will Not Boot to Multi-User",
             "scenario": "A server stops at an emergency prompt after a change.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
