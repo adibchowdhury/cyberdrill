@@ -5575,4 +5575,228 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "monitoring-with-azure-monitor-and-cloudwatch",
+    slug: "build-a-health-dashboard",
+    ticket: {
+      id: "REQ-3042",
+      title: "Build a Health Dashboard",
+      priority: "Normal",
+      from: "Hannah Brooks, Operations Director",
+      request:
+        "I want to look at one page and know if anything is wrong. Right now I find out a server is in trouble when someone phones me. Please put CPU, memory, disk and availability on one dashboard with clear thresholds, and share it with the IT team.",
+      requirements: [
+        "CPU, memory, disk and availability",
+        "One dashboard",
+        "Clear thresholds",
+        "Shared with the team",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Hannah's note",
+        kind: "email",
+        body:
+          "Subject: One page for server health\n\nHi,\nLast month vm-files01 ran out of disk space on a Friday night and nobody knew until Monday. I would like one page that tells me, in a few seconds, whether anything is wrong. The IT team (about six people) should all be able to open it, but I do not want to give them the ability to change the servers. Our servers are in the rg-prod resource group.\nThanks, Hannah",
+      },
+      {
+        id: "portal",
+        title: "What the portal shows today for vm-files01",
+        kind: "table",
+        body:
+          "Metric | Available without setup?\nPercentage CPU | Yes (host metric)\nNetwork In / Network Out | Yes (host metric)\nDisk Read / Write Operations | Yes (host metric)\nAvailable Memory | No: nothing collected\nLogical disk free space | No: nothing collected",
+      },
+      {
+        id: "usage",
+        title: "A week of normal behaviour (vm-files01)",
+        kind: "table",
+        body:
+          "Signal | Usual | Highest this week\nCPU, 5-minute average | 15% | 62%\nMemory available | 55% free | 38% free\nD: drive free space | 24% free | 21% free, falling about 1% a day\nAgent heartbeat | every minute | one gap of 2 minutes during patching",
+      },
+      {
+        id: "heartbeat",
+        title: "Heartbeat query result in the workspace",
+        kind: "log",
+        body:
+          "Heartbeat\n| summarize LastSeen = max(TimeGenerated) by Computer\n| order by LastSeen asc\n\nComputer      LastSeen (UTC)\nvm-web02      2026-12-18 09:41\nvm-app01      2026-12-19 09:58\nvm-files01    2026-12-19 09:59\n\nNow: 2026-12-19 10:00 UTC",
+      },
+    ],
+    parts: [
+      {
+        id: "data-type",
+        kind: "single",
+        lesson: 1,
+        prompt: "Hannah wants to know that a disk is nearly full before it fails. Which kind of data answers that on a dashboard?",
+        options: [
+          { id: "a", label: "A metric: free space sampled over time, which is cheap to graph and can raise an alert" },
+          { id: "b", label: "A log: search the event log for the word \"full\" every morning" },
+          { id: "c", label: "A trace of one request through the application" },
+          { id: "d", label: "The activity log, because it records everything that happens in the VM" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a metric tells you that something is wrong, is small and fast to query, and suits graphs and alerts. Logs explain why afterwards. The activity log records what was done to the resource, not what happens inside the guest.",
+      },
+      {
+        id: "gap",
+        kind: "table",
+        lesson: 3,
+        prompt: "Using the portal table, say where each signal comes from for vm-files01.",
+        columns: ["Source"],
+        rows: [
+          { id: "cpu", label: "Percentage CPU", cells: [{ id: "cpu-src", column: "Source" }] },
+          { id: "mem", label: "Memory available", cells: [{ id: "mem-src", column: "Source" }] },
+          { id: "disk", label: "D: drive free space", cells: [{ id: "disk-src", column: "Source" }] },
+        ],
+        options: [
+          { id: "host", label: "Host metric (automatic)" },
+          { id: "guest", label: "Guest metric (needs an agent)" },
+          { id: "activity", label: "Activity log" },
+        ],
+        answer: { "cpu-src": "host", "mem-src": "guest", "disk-src": "guest" },
+        explanation:
+          "Lesson 3: the hypervisor sees CPU, network and disk operations from outside, so those are free. Memory and free space inside a volume are only visible to software in the guest operating system, so they need an agent.",
+      },
+      {
+        id: "collect",
+        kind: "order",
+        lesson: 6,
+        prompt: "Put the steps in order so memory and disk data reach the workspace.",
+        items: [
+          { id: "check", label: "Query the workspace for recent Perf data from vm-files01 and confirm it is arriving" },
+          { id: "assoc", label: "Associate the rule with vm-files01" },
+          { id: "agent", label: "Install the Azure Monitor Agent extension on the VM" },
+          { id: "rule", label: "Create a data collection rule with the counters and the workspace destination" },
+        ],
+        answer: ["rule", "agent", "assoc", "check"],
+        explanation:
+          "Lessons 3 and 6: define what to collect and where to send it (the rule), put the agent on the machine, link the two with an association, then verify. The agent collects nothing until a rule is associated, and a quiet line is not proof of health.",
+      },
+      {
+        id: "counters",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which counters should the rule collect so the dashboard can show memory and disk? Choose all that apply.",
+        options: [
+          { id: "mem", label: "\\Memory\\Available MBytes" },
+          { id: "disk", label: "\\LogicalDisk(_Total)\\% Free Space" },
+          { id: "cpu", label: "\\Processor(_Total)\\% Processor Time" },
+          { id: "all", label: "Every event log at full detail, to be safe" },
+          { id: "net", label: "Nothing: host metrics already include memory and free space" },
+        ],
+        answer: ["mem", "disk", "cpu"],
+        explanation:
+          "Lesson 3 lists these three counters as the essentials. Collecting every log at full detail raises cost and noise (lesson 6), and host metrics do not include memory or free space.",
+      },
+      {
+        id: "thresholds",
+        kind: "single",
+        lesson: 5,
+        prompt: "Choose warning and critical thresholds for D: drive free space on vm-files01, using the week of normal behaviour.",
+        options: [
+          { id: "a", label: "Warning at 20% free, critical at 10% free" },
+          { id: "b", label: "Warning at 50% free, critical at 40% free" },
+          { id: "c", label: "Warning at 5% free, critical at 1% free" },
+          { id: "d", label: "No thresholds: let Hannah judge each number" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: set thresholds from normal behaviour, above its usual peak, with 20% and 10% free as a common start. The drive normally sits near 24% and is falling about 1% a day, so a 20% warning fires in days, while 50% would be permanently red and 5% would leave no time to react.",
+      },
+      {
+        id: "tiles",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which tiles belong on the first version of the dashboard? Choose all that apply.",
+        options: [
+          { id: "hb", label: "Heartbeat age per server, so a silent VM stands out" },
+          { id: "cpu", label: "CPU, 5-minute average, with the warning line drawn" },
+          { id: "mem", label: "Memory available, with units and thresholds" },
+          { id: "disk", label: "Disk free space for each volume" },
+          { id: "forty", label: "Every metric the VMs expose, in case it is useful later" },
+        ],
+        answer: ["hb", "cpu", "mem", "disk"],
+        explanation:
+          "Lessons 4 and 5: start with availability, CPU, memory and disk space and label units and thresholds. Putting every metric on the page answers no question at a glance.",
+      },
+      {
+        id: "silent",
+        kind: "single",
+        lesson: 5,
+        prompt: "In the heartbeat result, which server needs attention first, and why?",
+        options: [
+          { id: "web02", label: "vm-web02: its last heartbeat is about 24 hours old, so it is down or its agent has stopped; no data is not the same as healthy" },
+          { id: "app01", label: "vm-app01: it reported 2 minutes ago, which is too recent to trust" },
+          { id: "files01", label: "vm-files01: it is the newest, so it must have just restarted" },
+          { id: "none", label: "None: the graphs would simply show flat lines, which means healthy" },
+        ],
+        answer: "web02",
+        explanation:
+          "Lessons 3 and 5: a silent VM looks like a healthy one on a graph until you notice the line ends. A heartbeat that is older than the 15-minute critical level means a broken agent or a machine that is down.",
+      },
+      {
+        id: "design",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which design choices make the dashboard readable in ten seconds? Choose all that apply.",
+        options: [
+          { id: "tl", label: "Put the most important signal at the top left" },
+          { id: "range", label: "Use the same time range on every chart" },
+          { id: "units", label: "Label units and draw the threshold lines" },
+          { id: "status", label: "Show a simple healthy or unhealthy status tile beside the trends" },
+          { id: "mixed", label: "Give each chart a different time range to show more history" },
+        ],
+        answer: ["tl", "range", "units", "status"],
+        explanation:
+          "Lesson 4: the good rules are most important signal top left, one time range, labelled units with thresholds, and current status next to the trends. Different ranges make graphs impossible to compare.",
+      },
+      {
+        id: "share",
+        kind: "single",
+        lesson: 4,
+        prompt: "How should the dashboard be shared so the IT team can open it but not change the servers?",
+        options: [
+          { id: "a", label: "Publish it to a shared resource group (not a private dashboard) and give the IT team group a read-only role such as Reader there" },
+          { id: "b", label: "Leave it as a private dashboard and send everyone screenshots" },
+          { id: "c", label: "Give the IT team Owner on the subscription so they can see it" },
+          { id: "d", label: "Email Hannah's sign-in details to the team" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: an Azure dashboard is a resource, so you publish it to a resource group and give people an RBAC role there. Reader lets them view it without changing anything. A private dashboard that nobody else can open is a listed mistake, and shared sign-ins are never acceptable.",
+      },
+      {
+        id: "aws",
+        kind: "single",
+        lesson: 2,
+        prompt: "The company later adds a few AWS instances. Which pair is the correct equivalent of the Azure pieces used here (Log Analytics workspace and Azure Monitor Agent)?",
+        options: [
+          { id: "a", label: "CloudWatch Logs and the CloudWatch agent" },
+          { id: "b", label: "CloudTrail and the CloudWatch agent" },
+          { id: "c", label: "CloudWatch Alarms and CloudTrail" },
+          { id: "d", label: "There is no AWS equivalent" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the AWS log store is CloudWatch Logs and the in-VM collector is the CloudWatch agent. CloudTrail is the equivalent of the Azure activity log: who called the API, not what the software wrote.",
+      },
+      {
+        id: "owner",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the hand-over steps in order.",
+        items: [
+          { id: "note", label: "Tell the team where the dashboard lives, who owns it and when it is reviewed" },
+          { id: "show", label: "Show it to Hannah and simplify it if she cannot tell in ten seconds whether anything is wrong" },
+          { id: "build", label: "Build the dashboard with the agreed tiles and thresholds and publish it to the shared resource group" },
+          { id: "review", label: "Review it weekly for the first month and remove tiles nobody uses" },
+        ],
+        answer: ["build", "show", "note", "review"],
+        explanation:
+          "Lessons 4 and 5: build and publish, test it on the person who asked, tell the team where it is and who owns it (a dashboard with no owner decays), then review it and prune unused tiles.",
+      },
+    ],
+  },
 ];
