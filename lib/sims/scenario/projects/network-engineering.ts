@@ -8754,4 +8754,171 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "the-senior-network-engineer",
+    slug: "write-the-design-review-for-a-core-refresh",
+    ticket: {
+      id: "NET-7601",
+      title: "Write the Design Review for the Core Refresh",
+      priority: "High",
+      from: "Hannah Brooks, Head of IT",
+      request:
+        "Our two headquarters core switches reach end of support next year, and leadership wants a recommendation at the next planning meeting. Two vendors have answered our request for proposals. Please review the evidence and build the pieces of the design review: how the vendors score, what the real cost includes, what the decision record says and how the refresh is planned.",
+      requirements: [
+        "Use the evidence on this page: Hannah's note, the weighted scoring table, the quote summary and the hardware inventory.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Hannah's note",
+        kind: "email",
+        body:
+          "Subject: Core switch recommendation\n\nHi,\nLeadership meets in six weeks. They will read the summary and the cost, and Imran's team will read the detail. I want to see the options we rejected and what we have not yet verified, not only the winner. We also have a junior engineer, Leo, who is writing his first change review for the migration. Hannah",
+      },
+      {
+        id: "scoring",
+        title: "Weighted scoring (scores out of 10, weights add to 100)",
+        kind: "table",
+        body:
+          "Criterion | Weight | Vendor A | Vendor B\nFeatures | 30 | 8 | 7\nSupport quality | 25 | 7 | 9\nTotal cost | 30 | 6 | 8\nRoadmap | 15 | 8 | 7",
+      },
+      {
+        id: "quote",
+        title: "Quote summary",
+        kind: "table",
+        body:
+          "Item | Vendor A | Vendor B\nPurchase price | Lower | Higher\nLicences and support over the lifetime | Not in the quote | Included for 5 years\nPower and cooling | Not stated | Not stated\nMigration and training effort | Not stated | Not stated\nProof of concept in our lab | Not done | Not done",
+      },
+      {
+        id: "inventory",
+        title: "Hardware inventory excerpt",
+        kind: "table",
+        body:
+          "Device | Role | End of support\nACC-SW-04 | Access switch, floor 2 | Already passed\nCORE-1 and CORE-2 | Headquarters core | Next year\nACC-SW-09 | Access switch, floor 4 | In four years",
+      },
+    ],
+    parts: [
+      {
+        id: "first",
+        kind: "single",
+        lesson: 2,
+        prompt: "Before talking to more vendors about products, what should the design review start from?",
+        options: [
+          { id: "a", label: "The requirements: capacity, availability, security, budget, timeline and who will run it" },
+          { id: "b", label: "The product each vendor's salesperson recommends" },
+          { id: "c", label: "The cheapest purchase price on the market" },
+          { id: "d", label: "The brand the team used at its previous employer" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 1 and 2: a design is only good against its requirements, and listing them first stops sales presentations from setting the agenda.",
+      },
+      {
+        id: "scores",
+        kind: "table",
+        lesson: 2,
+        prompt: "Multiply each score by its weight and add the results. Pick each vendor's overall score.",
+        columns: ["Weighted total"],
+        rows: [
+          { id: "va", label: "Vendor A", cells: [{ id: "va", column: "Weighted total" }] },
+          { id: "vb", label: "Vendor B", cells: [{ id: "vb", column: "Weighted total" }] },
+        ],
+        options: [
+          { id: "715", label: "715" },
+          { id: "780", label: "780" },
+          { id: "29", label: "29" },
+          { id: "31", label: "31" },
+        ],
+        answer: { va: "715", vb: "780" },
+        explanation:
+          "Lesson 2: Vendor A is 8x30 + 7x25 + 6x30 + 8x15 = 240 + 175 + 180 + 120 = 715. Vendor B is 7x30 + 9x25 + 8x30 + 7x15 = 210 + 225 + 240 + 105 = 780. Adding the raw scores (29 and 31) ignores the weights. Use the number to start the discussion, not to end it.",
+      },
+      {
+        id: "tco",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Vendor A has the lower purchase price. Which items must be added before the two quotes can be compared fairly as total cost of ownership? Choose all that apply.",
+        options: [
+          { id: "lic", label: "Licences and support over the whole lifetime" },
+          { id: "power", label: "Power and cooling" },
+          { id: "migrate", label: "Migration effort and training" },
+          { id: "logo", label: "How attractive the vendor's brochure is" },
+        ],
+        answer: ["lic", "power", "migrate"],
+        explanation:
+          "Lesson 2: hardware is only part of the cost. Add licences, support, power, training and the effort of migration over the whole lifetime. The quote summary shows Vendor A leaves most of these out, so its lower purchase price is not yet a lower cost.",
+      },
+      {
+        id: "process",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps of a defensible vendor choice in order.",
+        items: [
+          { id: "poc", label: "Run a proof of concept in the lab with the shortlisted vendors" },
+          { id: "score", label: "Score the answers with weighted criteria and compare total cost of ownership" },
+          { id: "rfp", label: "Send the same request for proposals to each vendor" },
+          { id: "recommend", label: "Write the recommendation with the alternatives, risks and unknowns" },
+          { id: "req", label: "List the requirements" },
+        ],
+        answer: ["req", "rfp", "score", "poc", "recommend"],
+        explanation:
+          "Lessons 1 and 2: requirements first, then the same questions to every vendor, then weighted scoring and total cost, a proof of concept to test the claims, and finally a written recommendation that includes the alternatives and unknowns. Neither vendor has had a proof of concept yet, which belongs in the risks.",
+      },
+      {
+        id: "adr",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which parts belong in an architecture decision record for the core switch choice? Choose all that apply.",
+        options: [
+          { id: "title", label: "A title that names the decision" },
+          { id: "context", label: "The context: why a decision is needed" },
+          { id: "decision", label: "The decision itself" },
+          { id: "conseq", label: "The consequences, including the cost and what is given up" },
+          { id: "chat", label: "A transcript of every meeting about the decision" },
+        ],
+        answer: ["title", "context", "decision", "conseq"],
+        explanation:
+          "Lesson 1: an ADR is a short document with a title, context, decision and consequences, kept with the project so later engineers know why. It records one decision; it is not a transcript.",
+      },
+      {
+        id: "refresh",
+        kind: "table",
+        lesson: 3,
+        prompt: "Use the inventory to choose the action for each device.",
+        columns: ["Action"],
+        rows: [
+          { id: "acc04", label: "ACC-SW-04, support already passed", cells: [{ id: "acc04", column: "Action" }] },
+          { id: "core", label: "CORE-1 and CORE-2, support ends next year", cells: [{ id: "core", column: "Action" }] },
+          { id: "acc09", label: "ACC-SW-09, support ends in four years", cells: [{ id: "acc09", column: "Action" }] },
+        ],
+        options: [
+          { id: "now", label: "Replace now" },
+          { id: "fund", label: "Start a funded plan with a migration and rollback plan this year" },
+          { id: "later", label: "Schedule it in the rolling refresh" },
+          { id: "ignore", label: "Leave it until support ends" },
+        ],
+        answer: { acc04: "now", core: "fund", acc09: "later" },
+        explanation:
+          "Lesson 3: equipment already past support gets no security fixes and goes first, the core needs a funded plan started a year or more before end of support, and later devices are scheduled over the coming years so cost and workload are smoothed.",
+      },
+      {
+        id: "review",
+        kind: "single",
+        lesson: 4,
+        prompt: "Leo's change names a VLAN in a way that breaks the team naming standard. Which review comment is best?",
+        options: [
+          { id: "a", label: "Nice clean config. One suggestion: this VLAN name does not follow our naming standard, so monitoring and scripts will miss it. Can you rename it to match?" },
+          { id: "b", label: "Wrong name. Fix it." },
+          { id: "c", label: "I have renamed it for you, since it is faster than explaining." },
+          { id: "d", label: "Standards are only guidelines, so leave it and see what happens." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: review kindly and specifically. Say what is good, point out the issue and explain why. Doing the work yourself teaches nothing, and a bare rule gets worked around.",
+      },
+    ],
+  },
 ];
