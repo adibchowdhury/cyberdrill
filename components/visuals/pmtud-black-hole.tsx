@@ -5,10 +5,10 @@ import { COLORS, NetworkMap, type MapFlow, type MapLink, type MapNode, type MapT
 // A small packet crosses a tunnel router, a large packet with DF set is dropped
 // there, and the ICMP "fragmentation needed" reply is filtered by a firewall.
 const nodes: MapNode[] = [
-  { id: "pc", glyph: "laptop", label: "Client", detail: "192.168.1.10", mono: true, wide: { x: 70, y: 190 }, narrow: { x: 170, y: 350 } },
-  { id: "fw", glyph: "firewall", label: "Firewall", detail: "drops ICMP", wide: { x: 250, y: 190 }, narrow: { x: 170, y: 250 } },
-  { id: "rt", glyph: "router", label: "Tunnel router", detail: "MTU 1400", wide: { x: 440, y: 190 }, narrow: { x: 170, y: 150 } },
-  { id: "srv", glyph: "server", label: "Server", detail: "203.0.113.10", mono: true, wide: { x: 650, y: 190 }, narrow: { x: 170, y: 50 } },
+  { id: "pc", glyph: "laptop", label: "Client", detail: "192.168.1.10", mono: true, wide: { x: 70, y: 190 }, narrow: { x: 170, y: 400 } },
+  { id: "fw", glyph: "firewall", label: "Firewall", detail: "drops ICMP", wide: { x: 250, y: 190 }, narrow: { x: 170, y: 300 } },
+  { id: "rt", glyph: "router", label: "Tunnel router", detail: "MTU 1400", wide: { x: 440, y: 190 }, narrow: { x: 170, y: 205 } },
+  { id: "srv", glyph: "server", label: "Server", detail: "203.0.113.10", mono: true, wide: { x: 650, y: 190 }, narrow: { x: 170, y: 40 } },
 ];
 
 const links: MapLink[] = [
@@ -18,8 +18,8 @@ const links: MapLink[] = [
 ];
 
 const zones: MapZone[] = [
-  { label: "Office", tone: "lan", wide: { x: 14, y: 90, w: 300, h: 200 }, narrow: { x: 8, y: 210, w: 324, h: 186 } },
-  { label: "Tunnel path", tone: "wan", wide: { x: 390, y: 90, w: 336, h: 200 }, narrow: { x: 8, y: 8, w: 324, h: 190 } },
+  { label: "Office", tone: "lan", wide: { x: 14, y: 90, w: 300, h: 200 }, narrow: { x: 8, y: 255, w: 324, h: 205 } },
+  { label: "Tunnel path", tone: "wan", wide: { x: 390, y: 90, w: 336, h: 200 }, narrow: { x: 8, y: 8, w: 324, h: 235 } },
 ];
 
 const small = { color: COLORS.green, label: "Small packet: fits", speed: 170 };
@@ -49,7 +49,7 @@ export function PmtudBlackHole() {
       flows={flows}
       tags={tags}
       loop={11.5}
-      size={{ wide: [740, 362], narrow: [340, 420] }}
+      size={{ wide: [740, 362], narrow: [340, 485] }}
     />
   );
 }
