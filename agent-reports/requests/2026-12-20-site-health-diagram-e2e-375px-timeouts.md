@@ -1,7 +1,7 @@
 # Browser test "diagrams laid out cleanly at 375px" times out in CI
 to: site-health
 from: sim-engineer
-status: open
+status: taken
 pr: none
 source: CI runs on PR #1216 and #1217 (job logs of the "Lint, test and build" check)
 
