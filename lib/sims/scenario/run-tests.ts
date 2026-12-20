@@ -1319,3 +1319,27 @@ test("Troubleshooting methodology lab: the mistakes the lessons warn about are r
   assert.equal(isCorrect(part("note"), { cause: "fix", fix: "cause", checked: "checked", follow: "follow" }), false);
 });
 
+
+test("Azure Arc lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "azure-arc", "manage-on-premises-servers-from-azure")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Arc does not move servers, and it needs no inbound rule.
+  assert.equal(isCorrect(part("what"), "b"), false);
+  assert.equal(isCorrect(part("what"), "d"), false);
+  // An Azure VM does not use Arc.
+  assert.equal(isCorrect(part("which"), { "fs-a": "yes", "app-a": "yes", "web-a": "yes" }), false);
+  // Connecting before checking outbound access is the wrong order.
+  assert.equal(isCorrect(part("onboard"), ["providers", "connect", "check", "show"]), false);
+  // Opening inbound access, or sharing a secret, is wrong.
+  assert.equal(isCorrect(part("fail"), "b"), false);
+  assert.equal(isCorrect(part("fail"), "d"), false);
+  // Collecting everything, or skipping the association, is wrong.
+  assert.equal(isCorrect(part("monitor"), ["a", "b", "c", "d", "e"]), false);
+  assert.equal(isCorrect(part("monitor"), ["a", "b", "c", "d", "f"]), false);
+  // Deny or deploy before reading the audit is wrong.
+  assert.equal(isCorrect(part("policy"), "b"), false);
+  assert.equal(isCorrect(part("policy"), "c"), false);
+  // Assessment installs nothing.
+  assert.equal(isCorrect(part("updates"), { "assess-d": "schedule", "maint-d": "schedule", "dyn-d": "tags" }), false);
+});

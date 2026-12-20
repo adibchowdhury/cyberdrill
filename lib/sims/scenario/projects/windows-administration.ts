@@ -8361,4 +8361,164 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "azure-arc",
+    slug: "manage-on-premises-servers-from-azure",
+    ticket: {
+      id: "REQ-2068",
+      title: "Manage On-Premises Servers From Azure",
+      priority: "Normal",
+      from: "Priya Raman, IT Director",
+      request:
+        "Manage our on-premises servers from Azure for monitoring and policy. HQ-FS01 and HQ-APP01 stay in the head office; we only want one place to see their health, check their settings and track missing updates.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the server list and the first connection attempt.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: One view of the servers\n\nHi,\nThe auditors keep asking which of our servers are patched and whether they match our security baseline, and I currently have to ask three people. I do not want to move the servers anywhere and I do not want the firewall team to open anything inbound. Please also make sure nobody gets an alert flood or a surprise bill.\nThanks, Priya",
+      },
+      {
+        id: "servers",
+        title: "Server list",
+        kind: "table",
+        body:
+          "Server | Where it runs | Role | Notes\nHQ-FS01 | Head office, physical | File server | Windows Server 2025\nHQ-APP01 | Head office, Hyper-V VM | Line-of-business app | Windows Server 2025\nAZ-WEB01 | Already in Azure | Web server | An Azure virtual machine\nFirewall | Outbound HTTPS allowed, inbound closed | |",
+      },
+      {
+        id: "connect",
+        title: "First attempt on HQ-FS01",
+        kind: "log",
+        body:
+          "PS> azcmagent connect --resource-group \"rg-arc-servers\" --tenant-id \"<tenant-id>\" --location \"westeurope\" --subscription-id \"<subscription-id>\"\nERROR  Unable to reach https://management.azure.com : connection timed out\n\nPS> azcmagent check --location \"westeurope\"\nEndpoint check    Result\nmanagement.azure.com (443)    Unreachable (proxy required)",
+      },
+    ],
+    parts: [
+      {
+        id: "what",
+        kind: "single",
+        lesson: 1,
+        prompt: "What does Azure Arc do for HQ-FS01 and HQ-APP01?",
+        options: [
+          { id: "a", label: "It installs the Connected Machine agent so each server appears as an Azure resource, while the server keeps running in the head office; Azure then reaches it through the agent's outbound HTTPS connection." },
+          { id: "b", label: "It moves the servers and their storage into Azure." },
+          { id: "c", label: "It replaces the on-premises tools, so the servers no longer need administering." },
+          { id: "d", label: "It needs an inbound firewall rule so Azure can connect to each server." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: Arc projects the machine into Azure without moving it, and the agent connects outbound over HTTPS (port 443), so no inbound rule is needed. It adds a view and extra services; you still run the server.",
+      },
+      {
+        id: "which",
+        kind: "table",
+        lesson: 2,
+        prompt: "Which of these machines belong in Azure Arc?",
+        columns: ["Arc?"],
+        rows: [
+          { id: "fs", label: "HQ-FS01 (physical server in the head office)", cells: [{ id: "fs-a", column: "Arc?" }] },
+          { id: "web", label: "AZ-WEB01 (virtual machine already in Azure)", cells: [{ id: "web-a", column: "Arc?" }] },
+          { id: "app", label: "HQ-APP01 (Hyper-V VM in the head office)", cells: [{ id: "app-a", column: "Arc?" }] },
+        ],
+        options: [
+          { id: "yes", label: "Onboard to Arc" },
+          { id: "no", label: "Not needed: already an Azure resource" },
+          { id: "move", label: "Migrate to Azure first, then manage" },
+        ],
+        answer: { "fs-a": "yes", "web-a": "no", "app-a": "yes" },
+        explanation:
+          "Lesson 2: physical and virtual machines outside Azure are Arc-enabled. An Azure VM is already an Azure resource and does not use Arc.",
+      },
+      {
+        id: "onboard",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the onboarding of the two servers in order.",
+        items: [
+          { id: "connect", label: "Run azcmagent connect with the resource group, tenant and subscription, and tags for the site and owner" },
+          { id: "show", label: "Run azcmagent show to confirm the agent is connected and sending heartbeats" },
+          { id: "providers", label: "Register the resource providers Microsoft.HybridCompute, Microsoft.GuestConfiguration and Microsoft.HybridConnectivity in the subscription" },
+          { id: "check", label: "Run azcmagent check on the server to test outbound access to the Arc endpoints" },
+        ],
+        answer: ["providers", "check", "connect", "show"],
+        explanation:
+          "Lesson 2: register the providers first, test outbound access with azcmagent check before connecting (as the failed attempt in the evidence shows), connect with tags, then confirm with azcmagent show.",
+      },
+      {
+        id: "fail",
+        kind: "single",
+        lesson: 2,
+        prompt: "The connect attempt timed out and azcmagent check says a proxy is required. What is the right next step?",
+        options: [
+          { id: "a", label: "Configure the agent to use the company proxy for outbound HTTPS, run azcmagent check again, then connect." },
+          { id: "b", label: "Ask the firewall team to open inbound access from Azure." },
+          { id: "c", label: "Delete the server and onboard it as an Azure VM." },
+          { id: "d", label: "Put the service principal secret in a shared script so another account can try." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1 and 2: the agent connects outbound over HTTPS and can use a proxy when the network requires one. Test with azcmagent check first, and never leave a service principal secret in a shared script.",
+      },
+      {
+        id: "monitor",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Select every step needed to monitor CPU, memory and disk on the two servers without a surprise bill or silent alerts.",
+        options: [
+          { id: "a", label: "Create a Log Analytics workspace to receive the data." },
+          { id: "b", label: "Create a data collection rule with only the CPU, memory and free disk counters, plus Error and Warning events." },
+          { id: "c", label: "Associate the rule with both Arc-enabled servers so the Azure Monitor Agent extension is installed." },
+          { id: "d", label: "Create an alert on free disk space that sends to an action group that reaches the on-call person." },
+          { id: "e", label: "Collect every counter and every event, in case it is useful." },
+          { id: "f", label: "Create the data collection rule but leave out the association." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 3: collect what you will use, associate the rule with the machines, and add an action group so the alert reaches someone. Collecting everything raises cost, and a rule that is not associated collects nothing.",
+      },
+      {
+        id: "policy",
+        kind: "single",
+        lesson: 4,
+        prompt: "Priya wants the servers checked against a security baseline without breaking anything. How do you assign it?",
+        options: [
+          { id: "a", label: "Assign the built-in baseline audit initiative at the resource group that holds the two servers, with the Audit effect, then read the compliance results." },
+          { id: "b", label: "Assign a deny effect at the subscription so non-compliant settings are blocked." },
+          { id: "c", label: "Assign a deploy effect straight away to fix every setting." },
+          { id: "d", label: "Wait: audit results are shown the moment the policy is assigned, so there is nothing to check." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: start with a built-in initiative on the Audit effect at a sensible scope. Deny or deploy before reading the audit can block work, and results take a while to appear after assignment.",
+      },
+      {
+        id: "updates",
+        kind: "table",
+        lesson: 5,
+        prompt: "For missing updates, say what each Update Manager feature does.",
+        columns: ["What it does"],
+        rows: [
+          { id: "assess", label: "Periodic assessment", cells: [{ id: "assess-d", column: "What it does" }] },
+          { id: "maint", label: "Maintenance configuration", cells: [{ id: "maint-d", column: "What it does" }] },
+          { id: "dyn", label: "Dynamic scoping", cells: [{ id: "dyn-d", column: "What it does" }] },
+        ],
+        options: [
+          { id: "report", label: "Reports missing updates about every day and installs nothing" },
+          { id: "schedule", label: "Schedules installs in a window with classifications and a reboot setting" },
+          { id: "tags", label: "Selects machines for a schedule by tags and locations so new servers join automatically" },
+          { id: "host", label: "Hosts the update files itself" },
+        ],
+        answer: { "assess-d": "report", "maint-d": "schedule", "dyn-d": "tags" },
+        explanation:
+          "Lesson 5: assessment only reports, a maintenance configuration schedules installs in a maintenance window, and dynamic scoping uses tags and locations. Update Manager does not host updates; the server uses its normal update source.",
+      },
+    ],
+  },
 ];
