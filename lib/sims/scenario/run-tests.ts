@@ -1016,6 +1016,22 @@ test("MPLS circuit lab: the mistakes the lessons warn about are rejected", () =>
   assert.equal(isCorrect(part("order"), ["ping", "layer", "bgp", "advert", "ticket"]), false);
 });
 
+test("performance monitoring lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "performance-monitoring", "diagnose-a-slow-server")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Sampling everything every second, or watching only the CPU, is wrong.
+  assert.equal(isCorrect(part("counters"), ["cpu", "mem", "disk", "net", "all"]), false);
+  assert.equal(isCorrect(part("counters"), ["one"]), false);
+  // One-second sampling for days and an expiring personal account are wrong.
+  assert.equal(isCorrect(part("dcs-setup"), ["interval", "size", "drive", "schedule", "second", "user"]), false);
+  // Reading CPU as abnormal because it is the usual suspect is wrong.
+  assert.equal(isCorrect(part("baseline-compare"), { "cpu-v": "abnormal", "mem-v": "normal", "disk-v": "abnormal", "net-v": "normal" }), false);
+  // Blaming CPU, and buying hardware before proving the cause, are wrong.
+  assert.equal(isCorrect(part("bottleneck"), "b"), false);
+  assert.equal(isCorrect(part("fix"), ["record", "measure", "change", "prove"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
