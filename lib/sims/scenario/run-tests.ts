@@ -636,4 +636,23 @@ test("Application control lab: the mistakes the lessons warn about are rejected"
   assert.equal(isCorrect(part("appid"), "c"), false);
 });
 
+test("Vulnerability management lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "vulnerability-management", "run-a-vulnerability-management-cycle")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Opening the firewall to everyone is wrong.
+  assert.equal(isCorrect(part("creds"), { "fs01-f": "any", "app02-f": "reg", "db01-f": "unlock" }), false);
+  // A personal or Domain Admins account is wrong for scanning.
+  assert.equal(isCorrect(part("account"), "b"), false);
+  assert.equal(isCorrect(part("account"), "c"), false);
+  // Sorting by score alone is wrong.
+  assert.equal(isCorrect(part("priority"), { "a-p": "schedule", "b-p": "first", "c-p": "soon" }), false);
+  // Hiding a host is not a risk acceptance.
+  assert.equal(isCorrect(part("accept"), "c"), false);
+  // Closing before the rescan is the wrong order.
+  assert.equal(isCorrect(part("order"), ["confirm", "approve", "apply", "close", "rescan"]), false);
+  // A rescan with a different policy is not verification.
+  assert.equal(isCorrect(part("verify"), "a"), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
