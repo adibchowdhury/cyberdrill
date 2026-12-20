@@ -5677,4 +5677,176 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "security-automation-and-soar",
+    slug: "design-a-phishing-playbook",
+    ticket: {
+      id: "REQ-4037",
+      title: "Design a Phishing Playbook",
+      priority: "Normal",
+      from: "Tom Reyes, SOC Manager",
+      request:
+        "Analysts handle the same reported phishing steps by hand each time. Draft a playbook that automates enrichment and requires approval before blocking.",
+      requirements: [
+        "Use the evidence on this page: Tom's note, the current manual steps and the volume figures.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Tom's note",
+        kind: "email",
+        body:
+          "Subject: Phishing reports are eating the day\n\nHi,\nStaff forward suspicious emails to the phishing mailbox and an analyst works each one by hand. It is the same routine every time and two analysts do it differently. I want a SOAR playbook, but I do not want a machine deleting mail or blocking a partner on a weak signal. Show me which steps are automatic and where a person decides, and how we will know it helped.\nTom",
+      },
+      {
+        id: "manual",
+        title: "Today's manual steps",
+        kind: "table",
+        body:
+          "Step | What the analyst does\nA | Opens the email and copies out the sender, URLs and attachments\nB | Looks up each URL, domain and file hash on a reputation service\nC | Searches other mailboxes for the same message\nD | Decides whether it is malicious\nE | Removes the message from mailboxes and blocks the sender\nF | Replies to the person who reported it and closes the ticket",
+      },
+      {
+        id: "volume",
+        title: "Volume and timing",
+        kind: "table",
+        body:
+          "Item | Figure\nReported emails per month | 400\nAnalyst time per report today (timed by Tom) | about 15 minutes\nTime per report with enrichment done automatically (estimate) | about 3 minutes\nMean time from report to closure today | 6 hours",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which steps are the best candidates to automate first?",
+        options: [
+          { id: "a", label: "Repetitive, rule-based, low-risk steps such as pulling out the sender and URLs and looking up reputation" },
+          { id: "b", label: "The decision to disable an executive's account, because it is the most important" },
+          { id: "c", label: "Everything at once, before the manual process is written down" },
+          { id: "d", label: "Taking a production server offline whenever an alert fires" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: automate the same first steps every time, which are rule-based and low risk. Judgement-heavy steps depend on business context, and you need a process that already works by hand before automating it.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the playbook steps in order, from the trigger to the end.",
+        items: [
+          { id: "remove", label: "Remove the message and block the sender, after approval" },
+          { id: "search", label: "Search other mailboxes for the same message" },
+          { id: "lookup", label: "Look up the URLs, domains and file hashes" },
+          { id: "extract", label: "Extract the sender, URLs and attachments" },
+          { id: "reply", label: "Reply to the reporter and close the case" },
+          { id: "approve", label: "If it looks malicious, ask an analyst to approve removal" },
+        ],
+        answer: ["extract", "lookup", "search", "approve", "remove", "reply"],
+        explanation:
+          "Lesson 2: a playbook is a defined sequence that a trigger (here, an email to the phishing mailbox) starts. The read-only steps come first, the approval step pauses until a person decides, and the change comes only after it.",
+      },
+      {
+        id: "levels",
+        kind: "table",
+        lesson: 4,
+        prompt: "For each action, choose how much automation it should have.",
+        columns: ["Action", "Level"],
+        rows: [
+          { id: "note", label: "Adding the reputation results to the case", cells: [{ id: "note", column: "Level" }] },
+          { id: "quarantine", label: "Removing the message from all mailboxes and blocking the sender", cells: [{ id: "quarantine", column: "Level" }] },
+          { id: "exec", label: "Disabling the account of a senior executive who clicked the link", cells: [{ id: "exec", column: "Level" }] },
+        ],
+        options: [
+          { id: "auto", label: "Fully automatic" },
+          { id: "approve", label: "Human approves first" },
+          { id: "manual", label: "Manual decision by a person" },
+        ],
+        answer: { note: "auto", quarantine: "approve", exec: "manual" },
+        explanation:
+          "Lesson 4: match the level of automation to the confidence of the signal and the impact of the action. Adding a note is low impact, removing mail changes something so a person approves, and an executive's account depends on business context.",
+      },
+      {
+        id: "enrich",
+        kind: "single",
+        lesson: 3,
+        prompt: "The reputation lookup for a link returns \"no known bad\". What should the playbook do with that?",
+        options: [
+          { id: "a", label: "Record it as evidence in the case; a clean result means not known to be bad, not safe, because new attacker infrastructure has no history" },
+          { id: "b", label: "Treat it as proof the email is safe and close the case" },
+          { id: "c", label: "Treat it as proof the email is malicious" },
+          { id: "d", label: "Upload the reporter's whole mailbox to the lookup site to be sure" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a reputation result is evidence, not a verdict. Enrichment is read-only and safe to automate, but it can leak data to a public service, and lookups can fail, so the playbook should note a failed lookup and carry on.",
+      },
+      {
+        id: "guardrails",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which guardrails should the blocking part of the playbook have?",
+        options: [
+          { id: "limit", label: "A limit on how many mailboxes or senders it can change in an hour" },
+          { id: "allow", label: "An allow-list of senders and domains it must never block without a person, such as partners and executives" },
+          { id: "kill", label: "A kill switch to turn the playbook off quickly" },
+          { id: "undo", label: "An undo step, so a removed message can be restored" },
+          { id: "delete", label: "Permanent deletion of messages, to save storage" },
+          { id: "trust", label: "Trusting the sender field in the email as always correct" },
+        ],
+        answer: ["limit", "allow", "kill", "undo"],
+        explanation:
+          "Lesson 4: use limits, allow-lists, a kill switch and reversible actions with a tested rollback. Deleting cannot be undone, and playbook input is untrusted: an attacker who can make a detection fire on purpose could use a blocking playbook to cause an outage.",
+      },
+      {
+        id: "partner",
+        kind: "single",
+        lesson: 4,
+        prompt: "An attacker sends phishing from a look-alike of a partner's domain. What does this show about the design?",
+        options: [
+          { id: "a", label: "Playbook input is untrusted: a weak signal must not automatically block a partner's domain, so blocking needs approval and an allow-list check" },
+          { id: "b", label: "Nothing; the playbook should block every domain it sees at once" },
+          { id: "c", label: "The approval step should be removed to respond faster" },
+          { id: "d", label: "The playbook should reply to the sender to ask whether it is real" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: automation expands what an attacker can abuse. Keep a person in the loop for actions that change something, prefer reversible actions and keep a record of who approved what.",
+      },
+      {
+        id: "metrics",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Tom needs to show the playbook works. Which measures should the plan include?",
+        options: [
+          { id: "median", label: "Median and mean time from report to closure, measured before and after, with the start and end points written down" },
+          { id: "saved", label: "Time saved: runs per month multiplied by minutes saved per run, using the timed manual process" },
+          { id: "reversed", label: "How often analysts reverse or correct the playbook's decision, and the false positives it caused" },
+          { id: "runs", label: "The number of times the playbook ran, on its own" },
+          { id: "feel", label: "Analysts' guess at how much faster it feels" },
+        ],
+        answer: ["median", "saved", "reversed"],
+        explanation:
+          "Lesson 5: choose metrics before automating so you can compare, report the median as well as the mean, estimate time saved from timed figures, and measure quality too. \"It ran 10,000 times\" is a vanity metric that says nothing about whether it helped.",
+      },
+      {
+        id: "saved",
+        kind: "single",
+        lesson: 5,
+        prompt: "Using Tom's figures (400 reports a month, about 15 minutes by hand, about 3 minutes with enrichment automated), how much analyst time does the playbook save each month?",
+        options: [
+          { id: "a", label: "About 80 hours (400 x 12 minutes = 4,800 minutes)" },
+          { id: "b", label: "About 100 hours (400 x 15 minutes)" },
+          { id: "c", label: "About 20 hours (400 x 3 minutes)" },
+          { id: "d", label: "About 12 hours (400 x 12 minutes / 400)" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: time saved is runs per month multiplied by minutes saved per run. 15 minus 3 is 12 minutes saved, and 400 x 12 = 4,800 minutes, which is 80 hours. The 3 minutes is an estimate, so it should be measured after launch.",
+      },
+    ],
+  },
 ];
