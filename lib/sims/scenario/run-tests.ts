@@ -1128,6 +1128,35 @@ test("Network troubleshooting lab: the mistakes the lessons warn about are rejec
   assert.equal(isCorrect(part("document"), ["fixed"]), false);
 });
 
+test("risk register lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "risk-assessment-and-management", "build-a-risk-register")!;
+  assert.ok(project);
+  assert.equal(project.parts.length, 10);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Calling a vulnerability a risk, and listing only servers or letting security value assets alone, are wrong.
+  assert.equal(isCorrect(part("terms"), { records: "asset", crews: "threat", nomfa: "risk", chance: "vuln", after: "residual" }), false);
+  assert.equal(isCorrect(part("inventory"), ["all", "owner", "evidence", "servers"]), false);
+  assert.equal(isCorrect(part("inventory"), ["all", "owner", "evidence", "secalone"]), false);
+  // A scanner finding, a threat or an asset alone is not a risk scenario.
+  assert.equal(isCorrect(part("scenario"), "a"), false);
+  assert.equal(isCorrect(part("scenario"), "b"), false);
+  // Adding instead of multiplying, and a wrong band, are wrong.
+  assert.equal(isCorrect(part("score"), { s01s: "p8", s01b: "high", s02s: "p16", s02b: "high", s03s: "p6", s03b: "medium", s04s: "p2", s04b: "low" }), false);
+  assert.equal(isCorrect(part("score"), { s01s: "p15", s01b: "critical", s02s: "p16", s02b: "high", s03s: "p6", s03b: "medium", s04s: "p2", s04b: "low" }), false);
+  // Using the asset value instead of the SLE, and buying the control on that number, are wrong.
+  assert.equal(isCorrect(part("ale"), "b"), false);
+  assert.equal(isCorrect(part("ale"), "c"), false);
+  // Insurance is transfer, not reduce, and accepting by silence or closing a risk after buying insurance are wrong.
+  assert.equal(isCorrect(part("treat"), { mfa: "reduce", ftp: "avoid", printer: "accept", insure: "reduce" }), false);
+  assert.equal(isCorrect(part("decisions"), ["record", "options", "residual", "review", "quiet"]), false);
+  assert.equal(isCorrect(part("decisions"), ["record", "options", "residual", "review", "insured"]), false);
+  // A register built once, shared widely, and a full dump or recommendation-free pack for the board, are wrong.
+  assert.equal(isCorrect(part("register"), ["fields", "current", "links", "access", "once"]), false);
+  assert.equal(isCorrect(part("register"), ["fields", "current", "links", "access", "wide"]), false);
+  assert.equal(isCorrect(part("board"), "b"), false);
+  assert.equal(isCorrect(part("board"), "d"), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
