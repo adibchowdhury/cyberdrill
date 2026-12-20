@@ -5574,7 +5574,7 @@
             "slug": "write-the-postmortem-for-last-nights-outage",
             "title": "Write the Postmortem for Last Night's Outage",
             "scenario": "A certificate expired and the site was down for two hours, and you are leading the blameless review.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
