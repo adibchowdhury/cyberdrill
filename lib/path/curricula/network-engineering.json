@@ -1786,7 +1786,7 @@
             "slug": "deploy-wi-fi-for-a-new-office",
             "title": "Deploy Wi-Fi for a New Office",
             "scenario": "A new office needs staff and guest Wi-Fi. Choose the architecture and map the networks correctly.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
