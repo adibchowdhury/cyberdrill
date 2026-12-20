@@ -40,8 +40,11 @@ const flows: MapFlow[] = [
 const tags: MapTag[] = [
   { node: "r1", text: "Active", place: "right", color: COLORS.green, to: 5.2 },
   { node: "r1", text: "Failed", place: "right", color: COLORS.red, from: 5.2 },
-  { node: "r2", text: "Standby", place: "right", color: COLORS.amber, to: 8.4 },
-  { node: "r2", text: "Now active", place: "right", color: COLORS.green, from: 8.4 },
+  // On a phone R2 sits at the right edge, so its tags go below it instead.
+  { node: "r2", text: "Standby", place: "right", color: COLORS.amber, to: 8.4, only: "wide" },
+  { node: "r2", text: "Now active", place: "right", color: COLORS.green, from: 8.4, only: "wide" },
+  { node: "r2", text: "Standby", place: "below", color: COLORS.amber, to: 8.4, only: "narrow" },
+  { node: "r2", text: "Now active", place: "below", color: COLORS.green, from: 8.4, only: "narrow" },
   { node: "host", text: "Same gateway", place: "above", color: COLORS.green, from: 9.4, narrowShift: { x: 0, y: 0 } },
 ];
 
