@@ -1685,4 +1685,153 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "remote-administration-with-ssh",
+    slug: "enable-secure-remote-access",
+    ticket: {
+      id: "REQ-3028",
+      title: "Enable Secure Remote Access",
+      priority: "Normal",
+      from: "Sam Okafor, Senior Sysadmin",
+      request:
+        "app01 is a new Ubuntu server and Priya will manage it from her laptop. Make SSH work, make sure she is talking to the real server, and show that she can copy files and reach the internal dashboard that only app01 can see.",
+      requirements: [
+        "Use the evidence on this page: Sam's note, the status output from app01 and the errors Priya saw.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sam's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3028 SSH to app01\n\nHi,\napp01 is at 192.168.10.20 on Ubuntu. I built it from the template, but I never installed an SSH server, and I want Priya to check the fingerprint on first connect rather than just typing yes. She also needs to push the release folder to it, and open the monitoring dashboard on 10.0.1.20 port 3000, which only app01 can reach.\nSam",
+      },
+      {
+        id: "errors",
+        title: "What Priya saw from her laptop",
+        kind: "log",
+        body:
+          "$ ssh priya@192.168.10.20\nssh: connect to host 192.168.10.20 port 22: Connection refused\n\n[later, after Sam fixed the server and then rebuilt it from the template]\n$ ssh priya@192.168.10.20\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nHost key verification failed.",
+      },
+      {
+        id: "status",
+        title: "On app01 (console)",
+        kind: "log",
+        body:
+          "$ systemctl status ssh\nUnit ssh.service could not be found.\n\n$ ss -tlnp | grep ':22'\n(no output)\n\n$ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub\nssh-keygen: /etc/ssh/ssh_host_ed25519_key.pub: No such file or directory",
+      },
+    ],
+    parts: [
+      {
+        id: "refused",
+        kind: "single",
+        lesson: 5,
+        prompt: "Priya's first error was \"Connection refused\". What does it tell you, using Sam's console output?",
+        options: [
+          { id: "a", label: "The host answered but nothing listens on port 22, because openssh-server is not installed. Install it and start the ssh service." },
+          { id: "b", label: "There was no reply at all, so the router is dropping packets and the server is fine." },
+          { id: "c", label: "The password was wrong, so reset Priya's password." },
+          { id: "d", label: "The host key changed, so remove the line from known_hosts." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: refused means the host replied but no service listens on that port, while a timeout means no reply at all. The console shows no ssh unit and nothing on port 22, so the server package is missing. A wrong password reads Permission denied.",
+      },
+      {
+        id: "install",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the steps in the order that brings SSH up on app01 safely.",
+        items: [
+          { id: "ss", label: "Confirm it is listening with ss -tlnp | grep ':22'" },
+          { id: "fw", label: "Allow SSH through the firewall, for example sudo ufw allow ssh" },
+          { id: "enable", label: "Run sudo systemctl enable --now ssh" },
+          { id: "install", label: "Run sudo apt install openssh-server" },
+          { id: "test", label: "Run sudo sshd -t to check the configuration" },
+        ],
+        answer: ["install", "test", "enable", "fw", "ss"],
+        explanation:
+          "Lesson 1: install openssh-server, check the configuration with sshd -t, enable and start the service (named ssh on Ubuntu, sshd on Red Hat systems), allow the port in the firewall, then confirm that something listens on port 22.",
+      },
+      {
+        id: "fingerprint",
+        kind: "single",
+        lesson: 2,
+        prompt: "How should Priya verify the host key on her first connection?",
+        options: [
+          { id: "a", label: "Run ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub on the server console, and compare that fingerprint with the one in the prompt before typing yes." },
+          { id: "b", label: "Type yes, since the prompt only appears when something is wrong." },
+          { id: "c", label: "Set StrictHostKeyChecking no so the prompt never appears." },
+          { id: "d", label: "Copy the server's private host key to her laptop." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the first-contact prompt is the protection. Get the fingerprint from a trusted source (the console or the builder) and compare. Turning checking off removes protection against impersonation, and a private host key never leaves the server.",
+      },
+      {
+        id: "changed",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "After the rebuild Priya sees REMOTE HOST IDENTIFICATION HAS CHANGED. Sam confirms the server was rebuilt and shows the new fingerprint. What is the right fix?",
+        options: [
+          { id: "a", label: "Remove only the stale entry with ssh-keygen -R 192.168.10.20, then connect and verify the new fingerprint." },
+          { id: "b", label: "Delete the whole ~/.ssh/known_hosts file." },
+          { id: "c", label: "Set StrictHostKeyChecking no in ~/.ssh/config." },
+          { id: "d", label: "Ignore the warning, since it always appears after a reboot." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the warning means the server was rebuilt or someone is impersonating it. Once the rebuild is confirmed, remove just that host's line with ssh-keygen -R and accept the new key after checking it. Deleting everything or disabling checking throws away protection for every other host.",
+      },
+      {
+        id: "copy",
+        kind: "table",
+        lesson: 3,
+        prompt: "Pick the command for each file-copy job (Priya is user priya on 192.168.10.20; the SSH port is 22).",
+        columns: ["Command"],
+        rows: [
+          { id: "one", label: "Copy one file, notes.txt, to /tmp on app01", cells: [{ id: "one-v", column: "Command" }] },
+          { id: "dir", label: "Copy the whole /var/log/app directory from app01 to her laptop", cells: [{ id: "dir-v", column: "Command" }] },
+          { id: "dry", label: "Preview what a release-folder synchronisation would change, without changing anything", cells: [{ id: "dry-v", column: "Command" }] },
+          { id: "sync", label: "Synchronise the contents of release/ into /srv/app/ on app01", cells: [{ id: "sync-v", column: "Command" }] },
+        ],
+        options: [
+          { id: "scp-file", label: "scp notes.txt priya@192.168.10.20:/tmp/" },
+          { id: "scp-nocolon", label: "scp notes.txt priya@192.168.10.20" },
+          { id: "scp-r", label: "scp -r priya@192.168.10.20:/var/log/app ./app-logs" },
+          { id: "rsync-n", label: "rsync -avzn release/ priya@192.168.10.20:/srv/app/" },
+          { id: "rsync", label: "rsync -avz release/ priya@192.168.10.20:/srv/app/" },
+          { id: "rsync-del", label: "rsync -avz --delete release/ priya@192.168.10.20:/srv/app/" },
+        ],
+        answer: {
+          "one-v": "scp-file",
+          "dir-v": "scp-r",
+          "dry-v": "rsync-n",
+          "sync-v": "rsync",
+        },
+        explanation:
+          "Lesson 3: scp needs the colon to mean a remote path (without it you create a local file named priya@192.168.10.20), -r copies directories, and rsync -n is a dry run. The trailing slash on release/ copies its contents. --delete would remove extra files on the destination, which Sam did not ask for and which should be tested with -n first.",
+      },
+      {
+        id: "tunnel",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "The monitoring dashboard is on 10.0.1.20 port 3000, reachable only from app01. Which command lets Priya open it at http://localhost:8080 in her browser?",
+        options: [
+          { id: "a", label: "ssh -N -L 8080:10.0.1.20:3000 priya@192.168.10.20" },
+          { id: "b", label: "ssh -N -L 3000:10.0.1.20:8080 priya@192.168.10.20" },
+          { id: "c", label: "ssh -N -R 8080:10.0.1.20:3000 priya@192.168.10.20" },
+          { id: "d", label: "scp -P 3000 priya@192.168.10.20:10.0.1.20 ./" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: -L takes the local port first, then the destination host and port, and the destination is resolved from the server (app01), which is why 10.0.1.20 works. Swapping the two sides opens the wrong port, and -R is the reverse direction, exposing a port on the server.",
+      },
+    ],
+  },
 ];
