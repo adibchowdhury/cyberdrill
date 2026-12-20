@@ -162,3 +162,14 @@ health: red: main CI fails (End-to-end tests: monitoring-pipeline-alert "page se
 - Fixed it by making the narrow drawing and On call zone taller: https://github.com/adibchowdhury/cyberdrill/pull/1297. lint, test:sim, test:sims, test:diagrams, build and the diagram e2e check pass locally.
 - Open earlier site-health PRs for the same kind of failure: #1294, #1295, #1296.
 - Sprint run: skipped project items because red main comes first. Live-site checks, npm audit and alerts not done this run.
+
+## Run at 2026-12-20T22:56:43Z
+health: green. Main status success (latest CI on the newest main commit still running; the one before it passed). Live site healthy.
+started: 2026-12-20T22:56:09Z
+finished: 2026-12-20T22:56:43Z
+- Live site (8 plain GETs): / 200 1.1s, /path 200 2.5s (slowest, under 3s), /sitemap.xml 200, /robots.txt 200, made-up path 404; HTTP redirects 308 to HTTPS; certificate valid until 17 Jan 2027 (28 days); HSTS, nosniff, Referrer-Policy, X-Frame-Options and frame-ancestors all present. No lesson page checked (lessons need sign-in).
+- GitHub shows no Production deployments through the API, so the address came from the repository homepage field.
+- npm audit: 0 vulnerabilities. Dependabot: 0 open alerts. Secret and code scanning alerts not readable with this access.
+- Sprint list done; no fixes needed, no pull request this run. #1287 (mine) is waiting on the merge bot.
+## For the owner
+- Secret scanning alerts cannot be read by agents here; check them in GitHub settings now and then.
