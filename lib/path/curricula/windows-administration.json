@@ -5227,7 +5227,7 @@
             "slug": "run-a-vulnerability-management-cycle",
             "title": "Run a Vulnerability Management Cycle",
             "scenario": "The first credentialed scan fails. Fix it, scan, prioritize the findings and verify the fixes.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
