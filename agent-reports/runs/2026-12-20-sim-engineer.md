@@ -73,3 +73,9 @@ finished: 2026-12-20T11:34:14Z
 - W-P91 scenario lab: https://github.com/adibchowdhury/cyberdrill/pull/1280
 - Lint, test:sim, test:sims, test:diagrams and build passed on each.
 - The pull requests list endpoint returned 503 for a while; used search instead.
+
+# [sim-engineer] 2026-12-20 did work
+started: 2026-12-20T12:21:19Z
+finished: 2026-12-20T12:29:25Z
+- At the open PR cap (10), so no new items. Rebased my three conflicting PRs onto main by re-applying only my commit: W-P63 (#1162), W-P66 (#1163), W-P69 (#1164). Lint, test:sims, test:sim, test:diagrams and build pass on each.
+- W-P66 and W-P69 had a stray quote in the curriculum JSON ("available"") that broke the build; fixed in a follow-up commit on each branch.
