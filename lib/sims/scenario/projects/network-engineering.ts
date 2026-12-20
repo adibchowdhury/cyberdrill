@@ -3943,4 +3943,188 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "advanced-ospf",
+    slug: "scale-ospf-for-a-larger-company",
+    ticket: {
+      id: "NET-26001",
+      title: "Scale OSPF for a Larger Company",
+      priority: "High",
+      from: "Priya Nair, head of infrastructure",
+      request:
+        "Northwind Logistics has grown to 70 routers, all in OSPF area 0. Every time a warehouse link flaps, every router recalculates and the core slows down. The routing tables are also full of warehouse subnets and internet routes the branches never need. Redesign the network into areas, tell us which kind of area each one should be, and what to summarize and secure.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the address plan and the output from the core router.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "plan",
+        title: "Address plan and sites",
+        kind: "table",
+        body:
+          "Site | Addresses | Notes\nHQ and data centre | 10.0.0.0/16 | Core routers R1 and R2\nWarehouse region (12 routers) | 10.1.0.0/24 to 10.1.3.0/24 | Dual-homed to the core through ABR R3\nBranch offices (30 routers) | 10.2.0.0/16 | Each branch has one exit, through ABR R4; no router there redistributes anything\nPartner extranet | 172.16.0.0/16 | Learned by static routes on R5, which sits in the warehouse region",
+      },
+      {
+        id: "db",
+        title: "R1: show ip ospf database (trimmed)",
+        kind: "log",
+        body:
+          "R1# show ip ospf database\n            OSPF Router with ID (1.1.1.1) (Process ID 1)\n\n                Router Link States (Area 0)\nLink ID  ADV Router  Age  Seq#  Checksum Link count\n1.1.1.1  1.1.1.1     312  0x80000044  0x00A1B2 5\n... 69 more router LSAs ...\n\n                Summary Net Link States (Area 0)\n... 214 type 3 LSAs ...\n\n                Type-5 AS External Link States\n172.16.0.0  5.5.5.5   88  0x80000003  0x00C4D1  0",
+      },
+      {
+        id: "route",
+        title: "A branch router: show ip route ospf (trimmed)",
+        kind: "log",
+        body:
+          "BR12# show ip route ospf\nO IA  10.1.0.0/24 [110/34] via 10.2.0.1\nO IA  10.1.1.0/24 [110/34] via 10.2.0.1\nO IA  10.1.2.0/24 [110/34] via 10.2.0.1\nO IA  10.1.3.0/24 [110/34] via 10.2.0.1\nO E2  172.16.0.0/16 [110/20] via 10.2.0.1\n... 200 more lines ...",
+      },
+      {
+        id: "audit",
+        title: "Security review note",
+        kind: "email",
+        body:
+          "Subject: OSPF audit\n\nAny device plugged into a core link can form an OSPF adjacency, and the audit tool captured the current setup: area 0 uses a plain password, shown in clear text in a packet capture. Please fix that as part of the redesign.\nThanks, Priya",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why does a flapping warehouse link slow every router in the core today?",
+        options: [
+          { id: "a", label: "Every router in one area holds the same database, so any link change makes all of them run SPF again" },
+          { id: "b", label: "OSPF floods link changes through every area but runs SPF only on the ABR" },
+          { id: "c", label: "Area 0 is always limited to 30 routers" },
+          { id: "d", label: "The warehouse routers use E2 routes, which flap more" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: every router in an area has an identical LSDB and runs SPF on it. A change inside an area makes every router in that area recalculate, and other areas do not rerun SPF for it, which is why splitting the network into areas contains the damage.",
+      },
+      {
+        id: "design",
+        kind: "table",
+        lesson: 1,
+        prompt: "Choose where each part of the network should sit.",
+        columns: ["Part of the network", "Area"],
+        rows: [
+          { id: "core", label: "HQ and data centre core links", cells: [{ id: "core", column: "Area" }] },
+          { id: "wh", label: "Warehouse region routers", cells: [{ id: "wh", column: "Area" }] },
+          { id: "br", label: "Branch office routers", cells: [{ id: "br", column: "Area" }] },
+        ],
+        options: [
+          { id: "a0", label: "Area 0, the backbone" },
+          { id: "a1", label: "Area 1, connected to area 0 through ABR R3" },
+          { id: "a2", label: "Area 2, connected to area 0 through ABR R4" },
+          { id: "a3", label: "A new area with no link to area 0" },
+        ],
+        answer: { core: "a0", wh: "a1", br: "a2" },
+        explanation:
+          "Lesson 1: area 0 is the centre and every other area connects to it through an ABR. Following the addressing plan (10.1.0.0 for the warehouses, 10.2.0.0 for the branches) gives each area a block it can summarize. An area with no connection to area 0 cannot exchange routes.",
+      },
+      {
+        id: "lsa",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each piece of evidence to the LSA type that carries it.",
+        columns: ["What the router learned", "LSA type"],
+        rows: [
+          { id: "ia", label: "BR12 learns 10.1.0.0/24 from another area", cells: [{ id: "ia", column: "LSA type" }] },
+          { id: "ext", label: "R1 learns 172.16.0.0/16 from the router that has the static routes", cells: [{ id: "ext", column: "LSA type" }] },
+          { id: "asbr", label: "R4 tells the branch area how to reach R5, the router with the static routes", cells: [{ id: "asbr", column: "LSA type" }] },
+          { id: "links", label: "R1 lists its own links and their costs within its area", cells: [{ id: "links", column: "LSA type" }] },
+        ],
+        options: [
+          { id: "t1", label: "Type 1, router LSA" },
+          { id: "t3", label: "Type 3, summary LSA" },
+          { id: "t4", label: "Type 4, ASBR summary LSA" },
+          { id: "t5", label: "Type 5, external LSA" },
+          { id: "t7", label: "Type 7, NSSA external LSA" },
+        ],
+        answer: { ia: "t3", ext: "t5", asbr: "t4", links: "t1" },
+        explanation:
+          "Lesson 2: an ABR creates type 3 LSAs for prefixes from another area (the O IA routes) and type 4 LSAs so other areas can find the ASBR. The ASBR's static routes become type 5 LSAs shown as O E2, and each router's own links are in its type 1 LSA, which never leaves the area.",
+      },
+      {
+        id: "branchtype",
+        kind: "single",
+        lesson: 3,
+        prompt: "Branch routers have one exit, none of them redistributes anything, and they only need their own routes plus a way out. What type should the branch area be to shrink their tables the most?",
+        options: [
+          { id: "a", label: "A totally stubby area: area 2 stub no-summary on the ABR, and stub on every router inside" },
+          { id: "b", label: "An NSSA, because the branches are small" },
+          { id: "c", label: "A normal area with area 2 stub only on the ABR" },
+          { id: "d", label: "Area 0 as a stub area" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a stub area blocks type 4 and 5 LSAs, and no-summary on the ABR also blocks type 3 LSAs, so the branches keep only their own routes and a default route. Every router in the area must be set the same, or adjacencies fail. An NSSA is for an area that contains a redistributing router, and area 0 cannot be a stub.",
+      },
+      {
+        id: "nssa",
+        kind: "single",
+        lesson: 3,
+        prompt: "R5 sits in the warehouse area and redistributes the partner extranet. What area type lets the warehouse area stop receiving other external routes and still carry R5's routes?",
+        options: [
+          { id: "a", label: "An NSSA, where R5's routes travel as type 7 LSAs and the ABR converts them to type 5" },
+          { id: "b", label: "A stub area, because stub areas allow an ASBR" },
+          { id: "c", label: "A totally stubby area, which allows type 5 LSAs from inside" },
+          { id: "d", label: "Area 0" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a stub area cannot contain an ASBR. A not-so-stubby area blocks type 5 LSAs from outside but lets an internal ASBR send type 7 LSAs, which the ABR converts to type 5 for the rest of OSPF. It does not get a default route automatically, so add default-information-originate on the ABR.",
+      },
+      {
+        id: "summary",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which command on ABR R3 hides warehouse link flaps from the backbone by advertising the whole warehouse block as one route?",
+        options: [
+          { id: "a", label: "area 1 range 10.1.0.0 255.255.252.0" },
+          { id: "b", label: "summary-address 10.1.0.0 255.255.252.0" },
+          { id: "c", label: "area 0 range 10.1.0.0 255.255.252.0" },
+          { id: "d", label: "area 1 range 10.1.0.0 255.255.0.0" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: inter-area summarization uses area range on the ABR, and the area number is the area the routes come from, area 1 here. Four contiguous /24 networks from 10.1.0.0 fit 10.1.0.0/22. summary-address is for external routes on an ASBR, and a /16 would cover far more than the warehouses own.",
+      },
+      {
+        id: "ext",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which statements about summarization on this network are true? Pick all that apply.",
+        options: [
+          { id: "abr", label: "Inter-area summaries are configured on the ABR" },
+          { id: "asbr", label: "External routes such as 172.16.0.0/16 are summarized on the ASBR with summary-address" },
+          { id: "discard", label: "The ABR installs a discard route to Null0 for the summary" },
+          { id: "auto", label: "OSPF summarizes on its own once areas are created" },
+          { id: "any", label: "An area range can be configured on any router in the area" },
+        ],
+        answer: ["abr", "asbr", "discard"],
+        explanation:
+          "Lesson 4: summarization happens only at area borders, on an ABR for inter-area routes and on an ASBR for external routes, and the ABR adds a discard route so traffic for unused addresses in the block does not loop. OSPF never summarizes automatically.",
+      },
+      {
+        id: "auth",
+        kind: "single",
+        lesson: 5,
+        prompt: "The audit found a clear-text password in packet captures. What should replace it on the core links?",
+        options: [
+          { id: "a", label: "Cryptographic authentication with a shared key on both ends of each link, with HMAC-SHA where supported" },
+          { id: "b", label: "A longer simple password" },
+          { id: "c", label: "Authentication on one router only, to avoid an outage" },
+          { id: "d", label: "No authentication, because passive interfaces are enough" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a simple password is sent in clear text in every OSPF packet. Cryptographic authentication adds a digest calculated from a shared key and never sends the key. Both neighbours must use the same type, key ID and key, or the adjacency does not form. It authenticates neighbours; it does not encrypt routing data.",
+      },
+    ],
+  },
 ];
