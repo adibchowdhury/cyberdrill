@@ -4720,7 +4720,7 @@
             "slug": "lock-down-server-network-access",
             "title": "Lock Down Server Network Access",
             "scenario": "Servers accept far more traffic than they need. Restrict them to required services only.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

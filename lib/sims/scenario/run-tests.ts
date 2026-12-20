@@ -257,6 +257,24 @@ test("Endpoint management lab: the mistakes the lessons warn about are rejected"
   assert.equal(isCorrect(part("gaps"), { "pc022-f": "poweron", "pc031-f": "poweron", "pc040-f": "swinv" }), false);
 });
 
+test("Windows Firewall lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "windows-firewall", "lock-down-server-network-access")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Leaving the firewall off, or allowing everything, is wrong.
+  assert.equal(isCorrect(part("fs02"), "b"), false);
+  assert.equal(isCorrect(part("fs02"), "d"), false);
+  // A block-all rule and an Any-address SMB rule are wrong.
+  assert.equal(isCorrect(part("rules"), ["a", "b", "c", "d", "e"]), false);
+  assert.equal(isCorrect(part("rules"), ["a", "b", "c", "d", "f"]), false);
+  // There is no rule order in Windows Firewall.
+  assert.equal(isCorrect(part("broad"), "b"), false);
+  // Requiring IPsec before clients have the policy is wrong.
+  assert.equal(isCorrect(part("ipsec"), "b"), false);
+  // Widening before testing is the wrong order.
+  assert.equal(isCorrect(part("order"), ["export", "build", "widen", "link", "test"]), false);
+});
+
 test("Server 2025 upgrade lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "windows-server-2025-and-modern-features", "upgrade-the-domain-to-windows-server-2025")!;
   assert.ok(project);
