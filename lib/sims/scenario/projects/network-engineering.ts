@@ -1988,4 +1988,179 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "advanced-bgp-policy-and-scale",
+    slug: "stop-leaking-customer-routes-to-the-transit-provider",
+    ticket: {
+      id: "NET-29001",
+      title: "We Are Leaking Customer Routes to Our Transit Provider",
+      priority: "Urgent",
+      from: "Dana Ortiz, network operations lead",
+      request:
+        "Our transit provider's NOC says we are advertising prefixes that belong to our customers and that they may drop our session. We run AS 64500 and own only 192.0.2.0/24. Two customers peer with us. Find out why this is happening, decide what must go out to the provider, and add the protection we should have had from the start.",
+      requirements: [
+        "Use the evidence on this page: the provider's complaint, the router output and the policy that is in place.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "complaint",
+        title: "Message from the transit provider's NOC",
+        kind: "email",
+        body:
+          "Subject: Unexpected prefixes from AS 64500\n\nYour session at 192.0.2.254 is sending us 198.51.100.0/24 and 203.0.113.0/24 with AS_PATH 64500 64510 and 64500 64511. These are not in your registered route objects. Please filter them within 24 hours or we will apply a prefix limit and shut the session if it is exceeded.",
+      },
+      {
+        id: "sent",
+        title: "R1: show ip bgp neighbors 192.0.2.254 advertised-routes",
+        kind: "log",
+        body:
+          "R1# show ip bgp neighbors 192.0.2.254 advertised-routes\n   Network          Next Hop      Path\n*> 192.0.2.0/24     0.0.0.0       i\n*> 198.51.100.0/24  10.9.0.2      64510 i\n*> 203.0.113.0/24   10.9.0.6      64511 i",
+      },
+      {
+        id: "config",
+        title: "R1: the BGP configuration",
+        kind: "log",
+        body:
+          "router bgp 64500\n neighbor 192.0.2.254 remote-as 64496\n neighbor 10.9.0.2 remote-as 64510\n neighbor 10.9.0.6 remote-as 64511\n address-family ipv4\n  network 192.0.2.0 mask 255.255.255.0\n  neighbor 192.0.2.254 activate\n  neighbor 10.9.0.2 activate\n  neighbor 10.9.0.6 activate\n  neighbor 192.0.2.254 route-map TO-TRANSIT out\n!\nroute-map TO-TRANSIT permit 10",
+      },
+      {
+        id: "fromisp",
+        title: "R1: routes received from the provider (trimmed)",
+        kind: "log",
+        body:
+          "R1# show ip bgp neighbors 192.0.2.254 routes\n   Network            Path\n*> 0.0.0.0/0          64496 i\n*> 10.50.0.0/16       64496 65010 i\n*> 198.51.100.128/25  64496 64999 i\n*> 100.64.0.0/10      64496 64999 i",
+      },
+    ],
+    parts: [
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 3,
+        prompt: "Why is R1 sending the customers' prefixes to the transit provider?",
+        options: [
+          { id: "a", label: "The TO-TRANSIT route map has only a permit with no match, so it permits every route R1 learns, which makes R1 a transit network between customers and provider" },
+          { id: "b", label: "The customers sent their prefixes with the no-export community" },
+          { id: "c", label: "The provider's maximum-prefix limit was too high" },
+          { id: "d", label: "R1 prepends its AS number to routes it learns from customers" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: advertise only your own prefixes. A route map that permits everything passes on whatever R1 learned from other neighbours, so R1 carries traffic between the customers and the provider and becomes a transit network, which is a route leak.",
+      },
+      {
+        id: "aspath",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which filter, matched in TO-TRANSIT, allows only routes that originated in AS 64500 itself?",
+        options: [
+          { id: "a", label: "An AS-path access list that permits ^$ (an empty AS_PATH), used with match as-path" },
+          { id: "b", label: "An AS-path access list that permits 64510" },
+          { id: "c", label: "A local-preference of 200 on every route" },
+          { id: "d", label: "set as-path prepend 64500 on every route" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a route that R1 originates has an empty AS_PATH when it is advertised, while customer routes carry their AS number. Matching ^$ lets only R1's own routes out. Prepending and local preference change preference, not what is allowed.",
+      },
+      {
+        id: "prefixlist",
+        kind: "single",
+        lesson: 4,
+        prompt: "As a second layer, which prefix list, applied outbound, permits only the company's own aggregate?",
+        options: [
+          { id: "a", label: "ip prefix-list OWN seq 5 permit 192.0.2.0/24 (no ge or le, so only that exact prefix)" },
+          { id: "b", label: "ip prefix-list OWN seq 5 permit 0.0.0.0/0 le 32" },
+          { id: "c", label: "ip prefix-list OWN seq 5 permit 198.51.100.0/24" },
+          { id: "d", label: "ip prefix-list OWN seq 5 permit 192.0.2.0/24 le 32 and a second line permitting 203.0.113.0/24" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: filter by ownership. A prefix list with only the company's own block, matched exactly, is the strictest outbound filter. Permitting 0.0.0.0/0 le 32 permits everything again, and the other options include space that belongs to customers.",
+      },
+      {
+        id: "inbound",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The routes received from the provider include 10.50.0.0/16 and 100.64.0.0/10 and a /25. Which inbound checks should R1 apply to the provider? Pick all that apply.",
+        options: [
+          { id: "bogon", label: "Reject bogons such as private space (10.0.0.0/8 and its more-specifics) and other reserved blocks" },
+          { id: "len", label: "Reject prefixes longer than /24" },
+          { id: "default", label: "Accept a default route only when the provider was asked to send one" },
+          { id: "maxp", label: "Set maximum-prefix so a leaking neighbour cannot fill the table" },
+          { id: "all", label: "Accept everything, because the provider is trusted" },
+        ],
+        answer: ["bogon", "len", "default", "maxp"],
+        explanation:
+          "Lesson 4: BGP trusts what neighbours say, so every session needs limits and filters: bogons out, nothing longer than /24, a default only when asked for, and a maximum-prefix limit. 10.50.0.0/16 is private space, and 198.51.100.128/25 is longer than /24.",
+      },
+      {
+        id: "maxprefix",
+        kind: "single",
+        lesson: 4,
+        prompt: "Each customer should send at most five prefixes. Which maximum-prefix setting protects R1 without ending the session on normal growth?",
+        options: [
+          { id: "a", label: "A limit with headroom (for example 10) and a warning threshold, so a leak is caught and normal growth is not" },
+          { id: "b", label: "A limit of exactly 1, so any new prefix ends the session" },
+          { id: "c", label: "No limit, because customers are known" },
+          { id: "d", label: "A limit of 1,000,000 on customers, to be safe" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: maximum-prefix protects memory and stops a neighbour that leaks a full table. Too tight a limit ends the session on normal growth, and too loose a limit protects nothing.",
+      },
+      {
+        id: "rpki",
+        kind: "table",
+        lesson: 4,
+        prompt: "R1 is told the RPKI state of each received route. Decide what the policy should do with each.",
+        columns: ["Route state", "Policy"],
+        rows: [
+          { id: "valid", label: "Valid: a ROA matches the prefix, length and origin AS", cells: [{ id: "valid", column: "Policy" }] },
+          { id: "invalid", label: "Invalid: a ROA exists but the origin AS or length does not match", cells: [{ id: "invalid", column: "Policy" }] },
+          { id: "notfound", label: "Not found: no ROA covers the prefix", cells: [{ id: "notfound", column: "Policy" }] },
+        ],
+        options: [
+          { id: "accept", label: "Accept" },
+          { id: "reject", label: "Reject" },
+          { id: "shut", label: "Shut the whole session down" },
+        ],
+        answer: { valid: "accept", invalid: "reject", notfound: "accept" },
+        explanation:
+          "Lesson 4: the usual advice is to reject invalid routes and accept valid and not-found ones, because many prefixes still have no ROA. Origin validation checks only who originated the route, not the whole path.",
+      },
+      {
+        id: "community",
+        kind: "single",
+        lesson: 2,
+        prompt: "Dana wants a customer's route kept inside AS 64500 as a safety net if a filter is ever missed. Which setting does that?",
+        options: [
+          { id: "a", label: "set community no-export additive in the inbound policy for customer routes, keeping existing communities" },
+          { id: "b", label: "set community no-advertise, which stops the route going to the customer's own router too" },
+          { id: "c", label: "set community 64500:666" },
+          { id: "d", label: "Remove send-community from the transit neighbour so communities are ignored" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the well-known no-export community asks the next AS not to pass the route on, and additive keeps any communities already on it. No-advertise would stop the route being advertised to any peer, including ones that should have it, and 64500:666 means nothing to anyone unless a policy defines it.",
+      },
+      {
+        id: "converge",
+        kind: "single",
+        lesson: 5,
+        prompt: "Dana also wants the session to the provider to fail over quickly if the path breaks while the interface stays up. What helps most?",
+        options: [
+          { id: "a", label: "BFD on both ends, with neighbor fall-over bfd on R1, because BGP's default hold time can take up to three minutes" },
+          { id: "b", label: "Raise the BGP hold time" },
+          { id: "c", label: "Turn on route flap damping on the transit routes" },
+          { id: "d", label: "BFD on R1 only, since the provider will respond anyway" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: BFD checks the forwarding path in well under a second and tells BGP to tear down the session at once. Both ends must run it with compatible settings. Route flap damping is discouraged by current guidance, and a longer hold time makes detection slower.",
+      },
+    ],
+  },
 ];
