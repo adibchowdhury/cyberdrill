@@ -6312,4 +6312,161 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "dmvpn-and-overlay-vpn-designs",
+    slug: "fix-branches-that-cannot-reach-each-other-over-dmvpn",
+    ticket: {
+      id: "NET-4401",
+      title: "Spoke-to-Spoke Traffic Hairpins Through the Hub",
+      priority: "High",
+      from: "Dana Whitfield, Network Operations Lead",
+      request:
+        "Branches Leeds and Bristol exchange big files all day, and the traffic goes through the hub in London instead of directly between them. The hub link is saturated, and large transfers stall even though ping works. We run DMVPN with a hub at 203.0.113.2. Please find out why the spokes are not building direct tunnels and why large packets stall, and tell me exactly what to change.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the hub and spoke tunnel configuration, the DMVPN table and the ping tests.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: Leeds to Bristol goes via London\n\nHi,\nWe built the DMVPN last quarter and it has run fine for small things. But the Leeds spoke (172.16.0.11) and the Bristol spoke (172.16.0.12) never talk directly. A traceroute from Leeds to Bristol shows the hub, 172.16.0.1, as the first hop every time. Also, copying a 50 MB file from Leeds to Bristol hangs after a few seconds, while ping and DNS work. Our firewall at the hub drops all ICMP to keep the logs quiet.\nThanks,\nDana",
+      },
+      {
+        id: "hubconf",
+        title: "Hub tunnel configuration (HUB-LON)",
+        kind: "log",
+        body:
+          "interface Tunnel0\n ip address 172.16.0.1 255.255.255.0\n ip nhrp network-id 1\n ip nhrp map multicast dynamic\n tunnel source GigabitEthernet0/0\n tunnel mode gre multipoint\n tunnel protection ipsec profile VPN-PROFILE\n!\nrouter bgp 65001\n network 10.0.0.0 mask 255.255.0.0",
+      },
+      {
+        id: "spokeconf",
+        title: "Spoke tunnel configuration (SPOKE-LDS)",
+        kind: "log",
+        body:
+          "interface Tunnel0\n ip address 172.16.0.11 255.255.255.0\n ip nhrp network-id 1\n ip nhrp nhs 172.16.0.1 nbma 203.0.113.2 multicast\n tunnel source GigabitEthernet0/0\n tunnel mode gre multipoint\n tunnel protection ipsec profile VPN-PROFILE",
+      },
+      {
+        id: "dmvpn",
+        title: "show dmvpn on SPOKE-LDS",
+        kind: "log",
+        body:
+          "Peer NBMA Addr  Peer Tunnel Add  State  Attrb\n203.0.113.2     172.16.0.1       UP     S\n\nNo dynamic entries: no spoke-to-spoke tunnels have ever been built.",
+      },
+      {
+        id: "pings",
+        title: "Ping tests from SPOKE-LDS to a Bristol host (10.3.0.10)",
+        kind: "log",
+        body:
+          "SPOKE-LDS# ping 10.3.0.10 size 100 df-bit\nSuccess rate is 100 percent (5/5)\n\nSPOKE-LDS# ping 10.3.0.10 size 1400 df-bit\nSuccess rate is 100 percent (5/5)\n\nSPOKE-LDS# ping 10.3.0.10 size 1450 df-bit\nSuccess rate is 0 percent (0/5)\n\nTunnel0: ip mtu is 1476 (the default). No ip tcp adjust-mss is set.",
+      },
+    ],
+    parts: [
+      {
+        id: "symptom",
+        kind: "single",
+        lesson: 2,
+        prompt: "What do the empty dynamic section of show dmvpn and the traceroute through 172.16.0.1 tell you?",
+        options: [
+          { id: "a", label: "The network behaves like phase 1: spoke-to-spoke traffic is forwarded through the hub and no direct tunnels are built." },
+          { id: "b", label: "The IPsec profile is wrong, because the hub tunnel is the only one that is UP." },
+          { id: "c", label: "The underlay is down between Leeds and Bristol." },
+          { id: "d", label: "BGP has failed, because DMVPN needs BGP to build tunnels." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: in phase 1 all spoke traffic, including spoke-to-spoke, goes through the hub. Direct tunnels appear as dynamic entries in show dmvpn only when a phase 2 or phase 3 design triggers them. The spoke-to-hub tunnel is UP, so IPsec and the underlay work.",
+      },
+      {
+        id: "phase",
+        kind: "single",
+        lesson: 2,
+        prompt: "Dana wants the hub to keep sending only summaries, so the design can grow to fifty branches. Which phase should you move the network to?",
+        options: [
+          { id: "p1", label: "Stay in phase 1 and add more hub bandwidth" },
+          { id: "p2", label: "Phase 2, because spokes build direct tunnels and the hub still summarizes routes" },
+          { id: "p3", label: "Phase 3, because the hub redirects and the spokes install shortcuts while the hub can send summaries" },
+          { id: "p4", label: "Replace DMVPN with a separate GRE tunnel from every spoke to every other spoke" },
+        ],
+        answer: "p3",
+        explanation:
+          "Lesson 2: phase 2 needs the original spoke as next hop, so the hub cannot summarize and the design is limited. Phase 3 lets the hub send an NHRP redirect, the spokes build a direct tunnel and install a shortcut, and the hub can send summaries or a default route. That scales much better.",
+      },
+      {
+        id: "commands",
+        kind: "table",
+        lesson: 2,
+        prompt: "For phase 3, pick the missing command for each device. The hub config and the spoke config each lack one NHRP line.",
+        columns: ["Device", "Command to add under interface Tunnel0"],
+        rows: [
+          { id: "hub", label: "HUB-LON (hub)", cells: [{ id: "hub", column: "Command to add under interface Tunnel0" }] },
+          { id: "lds", label: "SPOKE-LDS (spoke)", cells: [{ id: "lds", column: "Command to add under interface Tunnel0" }] },
+        ],
+        options: [
+          { id: "redirect", label: "ip nhrp redirect" },
+          { id: "shortcut", label: "ip nhrp shortcut" },
+          { id: "nhs", label: "ip nhrp nhs 172.16.0.11" },
+          { id: "netid", label: "ip nhrp network-id 2" },
+        ],
+        answer: { hub: "redirect", lds: "shortcut" },
+        explanation:
+          "Lesson 2: the hub needs ip nhrp redirect so it tells spokes a better path exists, and each spoke needs ip nhrp shortcut so it installs the direct route. A different network ID would stop the spoke and the hub sharing one NHRP cloud, and a spoke is never the next hop server for the hub.",
+      },
+      {
+        id: "design",
+        kind: "multi",
+        lesson: 3,
+        prompt: "The company is also deciding how to protect traffic on these tunnels. Which statements are true for this design? Pick all that apply.",
+        options: [
+          { id: "rb", label: "A route-based design applies IPsec to anything the routing table sends out the tunnel interface" },
+          { id: "dyn", label: "A route-based tunnel can carry a routing protocol, which a policy-based tunnel cannot" },
+          { id: "acl", label: "A policy-based VPN needs mirrored access lists at both ends, and a mismatch can leave a tunnel that is up but passes nothing" },
+          { id: "gre", label: "GRE alone is private enough for the internet" },
+          { id: "pb", label: "A policy-based VPN is the best fit for fifty branches that reach each other" },
+        ],
+        answer: ["rb", "dyn", "acl"],
+        explanation:
+          "Lesson 3: route-based VPNs use a tunnel interface, so routes, multicast and failover work, while policy-based VPNs need an access list per pair of subnets that must mirror at both ends. Lesson 1: GRE carries no security by itself, so add IPsec.",
+      },
+      {
+        id: "mtu",
+        kind: "single",
+        lesson: 5,
+        prompt: "Pings of 1400 bytes pass with the DF bit set and 1450 fail, yet the 50 MB copy stalls. What explains the stall, and what should you check first?",
+        options: [
+          { id: "a", label: "The tunnel overhead leaves a usable size near 1400 bytes, and the hub firewall drops the ICMP fragmentation needed messages, so path MTU discovery fails. Lower ip mtu and set the TCP MSS to match." },
+          { id: "b", label: "BGP is down, so large packets have no route" },
+          { id: "c", label: "The NHRP network ID differs, so only small packets can cross" },
+          { id: "d", label: "The spoke's CPU cannot handle files over 10 MB" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: GRE over IPsec reduces the usable payload to about 1400 bytes, and path MTU discovery relies on ICMP type 3 code 4. When a firewall drops ICMP, the sender never learns to send smaller packets, so connections hang while small pings and DNS still work.",
+      },
+      {
+        id: "fix",
+        kind: "table",
+        lesson: 5,
+        prompt: "Set the tunnel values on every device. The largest packet that passes is 1400 bytes, and TCP needs 40 bytes for its IP and TCP headers.",
+        columns: ["Setting", "Value to configure"],
+        rows: [
+          { id: "ipmtu", label: "ip mtu on Tunnel0", cells: [{ id: "ipmtu", column: "Value to configure" }] },
+          { id: "mss", label: "ip tcp adjust-mss on Tunnel0", cells: [{ id: "mss", column: "Value to configure" }] },
+        ],
+        options: [
+          { id: "1400", label: "1400" },
+          { id: "1360", label: "1360" },
+          { id: "1500", label: "1500" },
+          { id: "1440", label: "1440" },
+        ],
+        answer: { ipmtu: "1400", mss: "1360" },
+        explanation:
+          "Lesson 5: set the tunnel MTU to the largest size that passes, 1400, and clamp the TCP MSS to the MTU minus 40 bytes, so 1360. Setting the MSS to 1400 would let TCP segments grow past the MTU, and 1500 or 1440 would not fit in the tunnel. Make the same change on the other end and use a change window.",
+      },
+    ],
+  },
 ];
