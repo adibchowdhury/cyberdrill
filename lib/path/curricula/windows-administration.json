@@ -7001,7 +7001,7 @@
             "slug": "modernize-patching",
             "title": "Modernize Patching",
             "scenario": "Replace manual patching with cloud-managed update rings and reporting.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
