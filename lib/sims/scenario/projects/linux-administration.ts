@@ -8848,4 +8848,160 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "monitoring-and-alerting",
+    slug: "set-up-basic-server-monitoring",
+    ticket: {
+      id: "REQ-3061",
+      title: "Set Up Basic Server Monitoring",
+      priority: "High",
+      from: "Elena Park, IT Director",
+      request:
+        "We have no monitoring and found out about last month's full disk from a customer. Monitor CPU, memory and disk on the Linux servers, show them on a dashboard, and alert when a disk passes 85 percent, without waking people for things that can wait.",
+      requirements: [
+        "Use the evidence on this page: Elena's note, the two servers' checks, the draft alert rules and the on-call notes.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Elena's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3061 monitoring\n\nHi,\nWe run two Linux servers: files01 (192.0.2.10) and app01 (192.0.2.11), plus a new monitoring host running Prometheus, Grafana and Alertmanager. Last month files01 filled its disk on a Saturday and nobody knew until Monday. I want CPU, memory and disk on a dashboard and an alert when a disk passes 85 percent. Rosa on the helpdesk is on call this week. Please do not page her for anything that can wait until morning.\nThanks, Elena",
+      },
+      {
+        id: "servers",
+        title: "First check on each server",
+        kind: "log",
+        body:
+          "files01$ systemctl is-active prometheus-node-exporter\nactive\nfiles01$ curl -s http://localhost:9100/metrics | grep -E '^node_load1'\nnode_load1 0.42\n\napp01$ systemctl is-active prometheus-node-exporter\ninactive\napp01$ curl -s http://localhost:9100/metrics | head -n 1\ncurl: (7) Failed to connect to localhost port 9100: Connection refused\n\nmonitoring$ (Prometheus targets page)\nlinux-servers  192.0.2.10:9100  UP\nlinux-servers  192.0.2.11:9100  DOWN  connection refused",
+      },
+      {
+        id: "rules",
+        title: "Draft alert rules",
+        kind: "log",
+        body:
+          "- alert: DiskFull\n  expr: 100 - (node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"} * 100) > 85\n  labels:\n    severity: page\n\n- alert: HighCPU\n  expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100) > 80\n  labels:\n    severity: page\n  annotations:\n    summary: \"CPU above 80%\"",
+      },
+      {
+        id: "oncall",
+        title: "Rosa's note from last night",
+        kind: "note",
+        body:
+          "02:10 Paged: web checkout returning errors for most customers. 02:12 Acknowledged. 02:15 No runbook linked in the page, so I searched the wiki. 02:30 Found the app was out of workers. Restarted it and the errors stopped. 02:35 I did not tell the sales team, who had customers on the phone. I did not write down what the logs looked like before the restart.",
+      },
+    ],
+    parts: [
+      {
+        id: "watch",
+        kind: "multi",
+        lesson: 1,
+        prompt:
+          "Elena asks what the basic monitoring for each server should cover. Select every item that belongs.",
+        options: [
+          { id: "a", label: "Free disk space and free inodes, and how fast the disk is filling." },
+          { id: "b", label: "Memory available, not just memory free." },
+          { id: "c", label: "The state of the key services and an outside check that the application really answers." },
+          { id: "d", label: "Only whether the server answers a ping." },
+          { id: "e", label: "Every metric every tool can produce, so nothing is missed." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 1: watch CPU, memory (available), disk space and inodes, I/O, network, load and the services that must run, and add a black-box check that the application answers. A ping can succeed while the application is dead, and collecting everything leads to looking at nothing.",
+      },
+      {
+        id: "tools",
+        kind: "table",
+        lesson: 2,
+        prompt:
+          "Match each piece of the monitoring setup to its job.",
+        columns: ["Job"],
+        rows: [
+          { id: "ne", label: "node_exporter", cells: [{ id: "ne-v", column: "Job" }] },
+          { id: "prom", label: "Prometheus server", cells: [{ id: "prom-v", column: "Job" }] },
+          { id: "graf", label: "Grafana", cells: [{ id: "graf-v", column: "Job" }] },
+          { id: "tool", label: "promtool check config", cells: [{ id: "tool-v", column: "Job" }] },
+        ],
+        options: [
+          { id: "exp", label: "Serves a machine's metrics on port 9100 at /metrics" },
+          { id: "store", label: "Scrapes targets, stores the time series and evaluates rules (port 9090)" },
+          { id: "draw", label: "Draws panels and dashboards from a data source (port 3000)" },
+          { id: "check", label: "Checks the YAML before you reload Prometheus" },
+          { id: "page", label: "Pages the on-call person by phone call" },
+        ],
+        answer: { "ne-v": "exp", "prom-v": "store", "graf-v": "draw", "tool-v": "check" },
+        explanation:
+          "Lesson 2 and 3: node_exporter exposes metrics, Prometheus pulls and stores them, Grafana draws them, and promtool catches a YAML mistake that would stop Prometheus loading. Alertmanager, not these, routes notifications.",
+      },
+      {
+        id: "down",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Prometheus shows 192.0.2.11:9100 as DOWN with connection refused, and the exporter is inactive on app01. What is the correct fix?",
+        options: [
+          { id: "a", label: "Install and start prometheus-node-exporter on app01, then check it with systemctl is-active and curl localhost:9100/metrics." },
+          { id: "b", label: "Open port 9100 to the whole internet so Prometheus can reach it." },
+          { id: "c", label: "Change the target to port 9090, which is Prometheus's own port." },
+          { id: "d", label: "Wrap the target in rate() so it counts as a counter." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: connection refused on the server itself means nothing is listening, so the exporter must run there. Metrics have no authentication by default, so port 9100 should be allowed only from the monitoring host, never the internet, and rate() is a PromQL function for counters, not a way to fix a scrape target.",
+      },
+      {
+        id: "panel",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Which query gives a dashboard panel the percentage of the root filesystem that is used?",
+        options: [
+          { id: "a", label: "rate(node_filesystem_avail_bytes{mountpoint=\"/\"}[5m])" },
+          { id: "b", label: "100 - (node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"} * 100)" },
+          { id: "c", label: "node_load1" },
+          { id: "d", label: "node_filesystem_avail_bytes{mountpoint=\"/\"}" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: available divided by size gives the free share, and 100 minus that gives percent used. rate() belongs on counters, not on a gauge such as available bytes, and the raw available bytes value is not a percentage.",
+      },
+      {
+        id: "rules",
+        kind: "multi",
+        lesson: 6,
+        prompt:
+          "Review the draft alert rules against Elena's request that nobody is woken for what can wait. Select every problem.",
+        options: [
+          { id: "a", label: "Neither rule has a for: duration, so a short spike would fire and resolve over and over (flapping)." },
+          { id: "b", label: "HighCPU is a cause-based alert set to page, so Rosa would be woken for CPU use that may hurt nobody." },
+          { id: "c", label: "Neither rule links to a runbook in its annotations, so the person paged has to search." },
+          { id: "d", label: "The rule files are YAML, so they cannot be checked before reload." },
+          { id: "e", label: "The 85 percent disk threshold is invalid because thresholds must be a round 90." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lessons 4 and 6: a for: duration stops flapping, pages should come from symptoms users feel while causes such as high CPU go to tickets and dashboards, and every alert should link to its runbook. promtool check rules validates the files, and 85 percent is a normal warning level that Elena asked for.",
+      },
+      {
+        id: "oncall",
+        kind: "order",
+        lesson: 5,
+        prompt:
+          "Rosa's note shows what went wrong at 02:10. Put a good response in order, from the page to the follow-up.",
+        items: [
+          { id: "review", label: "Hold a blameless post-incident review and fix the missing alert, runbook or fragile service" },
+          { id: "restore", label: "Restore service (for example restart the app) after noting what the logs showed before the restart" },
+          { id: "ack", label: "Acknowledge the page so others know you have it" },
+          { id: "tell", label: "Tell the people affected what is wrong and when the next update will come" },
+          { id: "impact", label: "Open the linked runbook and decide who is affected and how badly" },
+        ],
+        answer: ["ack", "impact", "restore", "tell", "review"],
+        explanation:
+          "Lesson 5: acknowledge, check the impact with the runbook, restore service while recording what you saw, communicate with the people affected, and afterwards review without blame so the process improves.",
+      },
+    ],
+  },
 ];
