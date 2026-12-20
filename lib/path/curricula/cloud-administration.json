@@ -4299,7 +4299,7 @@
             "slug": "deploy-a-network-with-terraform",
             "title": "Deploy a Network with Terraform",
             "scenario": "Define a virtual network and subnets in Terraform, review the plan and apply it safely.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
