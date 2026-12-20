@@ -1,7 +1,6 @@
-# [manager] finished
-started: 2026-12-20T14:58:54Z
-updated: 2026-12-20T15:03:00Z
-finished: 2026-12-20T15:03:00Z
-task: Checked main and the sprint queue, merged #1146 and #1157, updated the report
+# [manager] working
+started: 2026-12-20T15:58:57Z
+updated: 2026-12-20T15:58:57Z
+task: Checking main CI and sprint pull requests for merging
 
-- 2026-12-20T15:03:00Z Run finished: main green, merged 2
+- 2026-12-20T15:58:57Z Started the run
