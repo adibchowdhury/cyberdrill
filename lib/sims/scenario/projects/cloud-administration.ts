@@ -14651,4 +14651,179 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "cloud-certification-and-career-readiness",
+    slug: "plan-a-cloud-career-path",
+    ticket: {
+      id: "REQ-3092",
+      title: "Plan Your Cloud Career Path",
+      priority: "Normal",
+      from: "Grace Liu, HR Coordinator",
+      request:
+        "We would like to hire a junior cloud administrator and need to know what skills to ask for. You have just finished the cloud path and are applying for this kind of role yourself, so please turn what you know into a plan: which certification to aim for, how to study it, what to build for a portfolio and what to expect in the interview.",
+      requirements: [
+        "Use the evidence on this page: Grace's note, the exam skills outline, your self-rating and the draft portfolio repository.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Grace's note",
+        kind: "email",
+        body:
+          "Subject: Junior cloud administrator\n\nHi,\nThe job advert will go out next week. We use Azure. I have seen AZ-900, AZ-104 and SAA-C03 mentioned and I do not know which one matters. I would also like to know what a good candidate would show us besides a certificate, and how the interview will test them. Please keep it plain.\nThanks, Grace",
+      },
+      {
+        id: "outline",
+        title: "Exam skills outline (domains and weightings, example figures)",
+        kind: "table",
+        body:
+          "Domain | Weighting\nManage identities and governance | 20-25%\nImplement and manage storage | 15-20%\nDeploy and manage compute resources | 20-25%\nImplement and manage virtual networking | 15-20%\nMonitor and maintain resources | 10-15%\n\nThese figures are examples. Always use the current outline on the provider's certification page.",
+      },
+      {
+        id: "selfrating",
+        title: "Your self-rating against the outline",
+        kind: "table",
+        body:
+          "Task | Confidence | Lab done\nCreate and assign a custom role | Partly | No\nConfigure a storage account | Can do | Yes\nConfigure a network security group | Partly | No\nSet up an alert on a metric | No | No",
+      },
+      {
+        id: "repo",
+        title: "Draft portfolio repository",
+        kind: "log",
+        body:
+          "$ git status\nChanges to be committed:\n  new file:   README.md\n  new file:   main.bicep\n  new file:   parameters.json\n  new file:   .env\n\n$ cat parameters.json\n{ \"adminPassword\": { \"value\": \"Winter2026!\" }, \"subscriptionId\": { \"value\": \"(a real subscription id)\" } }",
+      },
+    ],
+    parts: [
+      {
+        id: "which-cert",
+        kind: "single",
+        lesson: 1,
+        prompt: "Grace asks which certification matches a junior cloud administrator job at an Azure company. Which is the closest match?",
+        options: [
+          { id: "a", label: "AZ-104, Azure Administrator Associate" },
+          { id: "b", label: "SAA-C03 only, because it is the most popular" },
+          { id: "c", label: "Several fundamentals badges and nothing else" },
+          { id: "d", label: "No certification, because exams never matter" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: AZ-104 is the closest match to a cloud administrator role (identity, governance, storage, compute, networking and monitoring). Pick the exam that matches the job and the provider the employer uses, not the one that is simply popular.",
+      },
+      {
+        id: "cert-truths",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which statements about certifications are true? Choose all that apply.",
+        options: [
+          { id: "proves", label: "A certification shows you studied a defined set of skills; labs and projects show practical ability" },
+          { id: "expire", label: "Most certifications expire and need renewing, so check the current rules" },
+          { id: "start", label: "AZ-900 is a sensible first step but rarely enough for an administrator job on its own" },
+          { id: "dumps", label: "Memorising practice-dump answers is a good way to pass" },
+          { id: "forever", label: "A certification never needs renewing" },
+        ],
+        answer: ["proves", "expire", "start"],
+        explanation:
+          "Lesson 1: a certification shows you studied, most expire, and fundamentals are a start rather than the finish. Practice dumps go against exam rules and fail you in interviews.",
+      },
+      {
+        id: "weights",
+        kind: "single",
+        lesson: 2,
+        prompt: "Using the outline, you have two weeks of study time left and four domains to cover. How should you split your time?",
+        options: [
+          { id: "a", label: "Roughly by weighting, with most effort on the lines you rated partly or no" },
+          { id: "b", label: "Equal time for every domain, whatever the weighting" },
+          { id: "c", label: "Only the topics you find most interesting" },
+          { id: "d", label: "Only the domain you already do well, to build confidence" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a domain worth 20 to 25 percent deserves roughly that share of your time, and the weakest lines (partly or no) need the most work. Studying what is interesting instead of what is weighted is a common mistake.",
+      },
+      {
+        id: "verbs",
+        kind: "table",
+        lesson: 2,
+        prompt: "The outline's verbs tell you the depth expected. Match each verb to what it means for your study.",
+        columns: ["What you need to be able to do"],
+        rows: [
+          { id: "describe", label: "Describe", cells: [{ id: "describe-c", column: "What you need to be able to do" }] },
+          { id: "configure", label: "Configure", cells: [{ id: "configure-c", column: "What you need to be able to do" }] },
+        ],
+        options: [
+          { id: "idea", label: "Know the idea and explain it" },
+          { id: "do", label: "Be able to do it yourself, in practice" },
+          { id: "skip", label: "Skip it, it will not be tested" },
+        ],
+        answer: { "describe-c": "idea", "configure-c": "do" },
+        explanation:
+          "Lesson 2: \"describe\" means knowing the idea, \"configure\" means you must be able to do it. Ignoring the verbs and learning only definitions leaves you unready for the hands-on tasks.",
+      },
+      {
+        id: "lab-order",
+        kind: "order",
+        lesson: 3,
+        prompt: "You are about to start a hands-on lab in a trial account. Put the steps in a sensible order.",
+        items: [
+          { id: "teardown", label: "Delete the resource group and check nothing remains" },
+          { id: "build", label: "Build the lab, ideally from a template so it can be repeated" },
+          { id: "budget", label: "Create a budget and an alert" },
+          { id: "note", label: "Write a short note on what you built and what went wrong" },
+        ],
+        answer: ["budget", "build", "note", "teardown"],
+        explanation:
+          "Lesson 3: set a budget alert before you build anything, build repeatably, write up what you learned while it is fresh, then tear it down and check nothing is left running.",
+      },
+      {
+        id: "interview",
+        kind: "single",
+        lesson: 4,
+        prompt: "In an interview you are asked: \"A VM cannot reach the internet. What do you do?\" Which answer shows the best method?",
+        options: [
+          { id: "a", label: "Check the VM is running with an address, then outbound security rules, routes or a firewall in the path, then DNS, then test from inside and read the logs" },
+          { id: "b", label: "Reboot it and hope" },
+          { id: "c", label: "Say it is the provider's fault" },
+          { id: "d", label: "Delete the VM and build a new one without looking at the cause" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: scenario questions test a method: clarify, check the likely causes from simple to complex, and say what you would look at. Jumping to a fix without checking basics is a common mistake.",
+      },
+      {
+        id: "repo-problems",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Look at the draft portfolio repository. Which problems must be fixed before it is made public? Choose all that apply.",
+        options: [
+          { id: "password", label: "parameters.json holds a real-looking admin password" },
+          { id: "subid", label: "parameters.json holds a real subscription ID" },
+          { id: "env", label: ".env is staged and may hold keys; it belongs in .gitignore" },
+          { id: "readme", label: "Having a README.md is a problem" },
+          { id: "bicep", label: "Including main.bicep is a problem" },
+        ],
+        answer: ["password", "subid", "env"],
+        explanation:
+          "Lesson 5: never publish secrets or real subscription IDs. Use an example parameter file and a .gitignore, and check `git status` and `git diff --staged` before each push. The README and the template are exactly what a portfolio needs.",
+      },
+      {
+        id: "design-first",
+        kind: "single",
+        lesson: 6,
+        prompt: "Later, for an architect role, you are asked in a system-design interview to \"design a highly available web application\". What should you do first?",
+        options: [
+          { id: "a", label: "Ask about requirements: users, availability target, data location, budget, acceptable recovery time" },
+          { id: "b", label: "Draw the largest design you can, with as many services as possible" },
+          { id: "c", label: "Name one service and defend it whatever is asked" },
+          { id: "d", label: "Wait for the interviewer to bring up security and cost" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: clarify requirements first, state assumptions, start simple, then cover failures, security and cost. Jumping straight to a diagram, or naming many services without a reason, is the common mistake.",
+      },
+    ],
+  },
 ];
