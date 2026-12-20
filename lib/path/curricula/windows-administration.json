@@ -8293,7 +8293,7 @@
             "slug": "work-the-service-desk-queue",
             "title": "Work the Service Desk Queue",
             "scenario": "A full day's queue of tickets. Prioritize, resolve and document each one properly.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

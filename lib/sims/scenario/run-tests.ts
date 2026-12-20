@@ -781,4 +781,20 @@ test("Lateral movement lab: the mistakes the lessons warn about are rejected", (
   assert.equal(isCorrect(part("stages"), { "pth-phase": "cred", "dns-phase": "recon", "dcsync-phase": "dominance" }), false);
 });
 
+test("Service desk queue lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "it-service-management", "work-the-service-desk-queue")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Treating everything as an incident, and the cause as a request, is rejected.
+  assert.equal(isCorrect(part("classify"), { "t1-type": "incident", "t2-type": "incident", "t4-type": "incident", "t7-type": "request" }), false);
+  // Making every ticket high priority is rejected.
+  assert.equal(isCorrect(part("priority"), { "t1-p": "p1", "t5-p": "p1", "t7-p": "p1", "t8-p": "p1" }), false);
+  // Working in arrival order is rejected.
+  assert.equal(isCorrect(part("order"), ["t6", "t1", "t8", "t5"]), false);
+  // A password in the ticket and a one-word closure are rejected.
+  assert.equal(isCorrect(part("notes"), ["a", "b", "c", "d", "e", "f"]), false);
+  assert.equal(isCorrect(part("escalate"), ["a", "b", "c", "d", "f"]), false);
+  assert.equal(isCorrect(part("kb"), ["a", "b", "c", "d", "e"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
