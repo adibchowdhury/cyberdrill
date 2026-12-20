@@ -935,4 +935,18 @@ test("Hybrid identity lab: the mistakes the lessons warn about are rejected", ()
   assert.equal(isCorrect(part("authority"), { "synced-user-cell": "cloud", "cloud-user-cell": "cloud", "writeback-cell": "onprem" }), false);
 });
 
+test("Microsoft 365 lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "microsoft-365-administration", "onboard-a-team-to-microsoft-365")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Buying seats for a usage-location error, assigning all six with two seats free and handing out Global Administrator are wrong.
+  assert.equal(isCorrect(part("licence"), "b"), false);
+  assert.equal(isCorrect(part("seats"), "b"), false);
+  assert.equal(isCorrect(part("lead"), "b"), false);
+  assert.equal(isCorrect(part("lead"), "c"), false);
+  assert.equal(isCorrect(part("health"), "d"), false);
+  // Licensing before the usage location is set is the wrong order.
+  assert.equal(isCorrect(part("joiner"), ["create", "licence", "location", "groups", "mfa", "handover"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
