@@ -9418,4 +9418,234 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "network-virtualization",
+    slug: "extend-networks-between-data-centers",
+    ticket: {
+      id: "NET-5801",
+      title: "Extend Networks Between Data Centers",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "We are moving some applications between our two data centers, and we cannot readdress them. Plan an overlay that stretches the application networks between DC-A and DC-B, and work out why the first test stalled.",
+      requirements: [
+        "Use the design notes, the VNI plan, the test results and the switch excerpt on this page.",
+        "Complete all eleven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "notes",
+        title: "Design notes from the platform team",
+        kind: "note",
+        body:
+          "The two data centers are joined by a routed link. There is no layer 2 link between them, and we do not want one.\nApplication network 192.168.50.0/24 uses VLAN 50 in both data centers. VM A (192.168.50.10) is in DC-A and VM B (192.168.50.20) is in DC-B. They must reach each other without changing either address.\nVTEPs: leaf switch at DC-A 10.0.0.1, leaf switch at DC-B 10.0.0.2 (example underlay addresses).\nThe underlay link MTU is 1500 bytes.",
+      },
+      {
+        id: "vni",
+        title: "VNI plan for the second application network, 192.168.60.0/24 (example values)",
+        kind: "table",
+        body:
+          "Site | VLAN | VNI\nDC-A leaf | 60 | 10060\nDC-B leaf | 60 | 10061\n\nAfter the move, the VMs on 192.168.60.0/24 in the two data centers cannot reach each other.",
+      },
+      {
+        id: "tests",
+        title: "First test between VM A and VM B",
+        kind: "log",
+        body:
+          "ping 192.168.50.20            -> replies, 4 of 4\nping -s 1472 192.168.50.20    -> no replies (don't-fragment set)\nfile copy of 200 MB           -> starts, then stalls\nUnderlay: ping 10.0.0.2 from 10.0.0.1 -> replies, 4 of 4",
+      },
+      {
+        id: "trunk",
+        title: "New host esx-b4 and its switch port (example values)",
+        kind: "log",
+        body:
+          "Virtual switch port group APP-70: VLAN ID 70\nPhysical switch port Gi1/0/9 facing esx-b4:\n switchport mode trunk\n switchport trunk allowed vlan 10,50\n\nVM app-70 on esx-b4: has an address in 192.168.70.0/24, cannot reach its gateway.",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 2,
+        prompt: "Why build an overlay between the data centers instead of extending VLAN 50 over a layer 2 link?",
+        options: [
+          { id: "overlay", label: "An overlay wraps the layer 2 traffic in packets that the routed underlay carries, so the segment stretches without a layer 2 link and the VM addresses stay the same." },
+          { id: "encrypt", label: "An overlay encrypts the traffic, so no other protection is needed." },
+          { id: "readdress", label: "An overlay changes each VM's address to match the data center it is in." },
+          { id: "mtu", label: "An overlay removes the need to think about the underlay." },
+        ],
+        answer: "overlay",
+        explanation:
+          "Lesson 2: the underlay only has to route ordinary IP packets, and the overlay's traffic is encapsulated inside them. Encapsulation hides addresses from the underlay's routing but does not encrypt, and the underlay still has to work.",
+      },
+      {
+        id: "vxlan",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each VXLAN term to its meaning.",
+        columns: ["Meaning"],
+        rows: [
+          { id: "vni", label: "VNI", cells: [{ id: "vni", column: "Meaning" }] },
+          { id: "vtep", label: "VTEP", cells: [{ id: "vtep", column: "Meaning" }] },
+          { id: "port", label: "UDP 4789", cells: [{ id: "port", column: "Meaning" }] },
+        ],
+        options: [
+          { id: "id", label: "The 24-bit identifier of a VXLAN segment" },
+          { id: "endpoint", label: "The device that adds and removes the VXLAN encapsulation" },
+          { id: "dest", label: "The IANA-assigned destination port of the outer packet" },
+          { id: "vlan", label: "A 12-bit VLAN tag with about 4,094 usable values" },
+        ],
+        answer: { vni: "id", vtep: "endpoint", port: "dest" },
+        explanation:
+          "Lesson 3: a VNI is 24 bits, about 16 million segments, compared with 4,094 usable VLAN IDs. A VTEP encapsulates frames into the overlay and removes the wrapping on the way out, and the outer packet is UDP with destination port 4789.",
+      },
+      {
+        id: "vnifault",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The underlay ping works, but the VMs on 192.168.60.0/24 cannot reach each other across the data centers. What is wrong with the VNI plan, and what is the fix?",
+        options: [
+          { id: "mismatch", label: "VLAN 60 maps to VNI 10060 at DC-A but 10061 at DC-B. Map it to the same VNI at both ends." },
+          { id: "vlan", label: "Both sites use VLAN 60. Use a different VLAN ID at each site." },
+          { id: "ip", label: "The VMs share one subnet. Give each data center its own subnet." },
+          { id: "port", label: "The VNI must equal the VLAN ID, so change both to 60." },
+        ],
+        answer: "mismatch",
+        explanation:
+          "Lesson 3: traffic in different VNIs is isolated, so the same segment must use the same VNI on both VTEPs. Mapping a VLAN to different VNIs on the two ends is a common mistake. The VLAN ID is only locally significant, and sharing one subnet across both sites is the whole point of the overlay.",
+      },
+      {
+        id: "mtu",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Small pings work, but a 1,472-byte ping with don't-fragment set fails and a large file copy stalls. What is the cause and the fix?",
+        options: [
+          { id: "mtu", label: "VXLAN adds about 50 bytes to each frame and the underlay MTU is only 1500. Raise the underlay MTU to about 1550 or more, or use jumbo frames." },
+          { id: "firewall", label: "A firewall blocks pings of any size. Open ICMP." },
+          { id: "vtep", label: "The VTEPs are unreachable. Fix the underlay routing." },
+          { id: "buffer", label: "The jitter buffer is too small. Enlarge it." },
+        ],
+        answer: "mtu",
+        explanation:
+          "Lesson 3: with a 1,500-byte inner packet the underlay needs an MTU of about 1,550 bytes or more, and many data centers use jumbo frames such as 9,000. Leaving it at 1,500 makes large transfers stall while small pings work. The underlay ping already works, so reachability is not the problem.",
+      },
+      {
+        id: "needs",
+        kind: "multi",
+        lesson: 2,
+        prompt: "What must the underlay provide for the overlay between DC-A and DC-B to work? Choose all that apply.",
+        options: [
+          { id: "reach", label: "IP reachability between the two VTEPs, 10.0.0.1 and 10.0.0.2" },
+          { id: "udp", label: "UDP 4789 not blocked between the VTEPs" },
+          { id: "mtu", label: "An MTU large enough for the extra header bytes" },
+          { id: "l2", label: "A layer 2 link carrying VLAN 50 between the sites" },
+        ],
+        answer: ["reach", "udp", "mtu"],
+        explanation:
+          "Lessons 2 and 3: the underlay only needs to route IP between the endpoints, pass UDP 4789 and carry the larger frames. A layer 2 link is exactly what the overlay replaces.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 3,
+        prompt: "After a change, two VMs in the same VNI cannot talk. Put the checks in a sensible order.",
+        items: [
+          { id: "mtu", label: "Check the underlay MTU against the encapsulated frame size" },
+          { id: "udp", label: "Check that UDP 4789 is not blocked between the VTEPs" },
+          { id: "underlay", label: "Ping from one VTEP to the other across the underlay" },
+          { id: "vni", label: "Check that both ends map the VLAN to the same VNI, for example with show nve vni" },
+          { id: "peers", label: "Check show nve peers lists the remote VTEP" },
+        ],
+        answer: ["underlay", "vni", "peers", "udp", "mtu"],
+        explanation:
+          "Lessons 2 and 3: test the underlay first, because the overlay cannot work without it. Then confirm the VNI on both ends, that the VTEPs see each other, that UDP 4789 gets through, and that the MTU is large enough.",
+      },
+      {
+        id: "secure",
+        kind: "single",
+        lesson: 3,
+        prompt: "The security team asks whether the traffic between the data centers is now encrypted. What is the right answer?",
+        options: [
+          { id: "no", label: "No. VXLAN does not encrypt. If confidentiality is needed, add IPsec or MACsec." },
+          { id: "yes", label: "Yes. Encapsulation in UDP hides the data from the underlay." },
+          { id: "vni", label: "Yes. The VNI works as an encryption key." },
+          { id: "port", label: "Yes. Port 4789 is an encrypted port." },
+        ],
+        answer: "no",
+        explanation:
+          "Lessons 2 and 3: an overlay hides addresses from the underlay's routing, but it does not protect the contents. Use IPsec or MACsec where confidentiality is needed.",
+      },
+      {
+        id: "trunk",
+        kind: "single",
+        lesson: 1,
+        prompt: "VM app-70 on the new host esx-b4 cannot reach its gateway. What is wrong, and what is the fix?",
+        options: [
+          { id: "trunk", label: "The port group uses VLAN 70, but the physical trunk allows only VLANs 10 and 50. Allow VLAN 70 on the trunk." },
+          { id: "access", label: "The uplink should be an access port, because trunks cannot carry VM traffic." },
+          { id: "stp", label: "The virtual switch must run Spanning Tree Protocol first." },
+          { id: "mac", label: "The VM's MAC address is the same as its gateway's." },
+        ],
+        answer: "trunk",
+        explanation:
+          "Lesson 1: the physical switch port facing a host must be a trunk that allows the same VLANs as the virtual switch. Configuring a VLAN on the virtual switch but not on the physical trunk is the classic mistake. Putting the uplink on an access port when the virtual switch sends tags is another.",
+      },
+      {
+        id: "firewall",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "A virtual firewall was deployed in DC-A to inspect traffic between two application VMs, yet they share a virtual switch and VLAN. What happens, and what is the fix?",
+        options: [
+          { id: "bypass", label: "Their traffic never reaches the firewall. Place the VMs in separate segments so the traffic is routed through it, and test the firewall's throughput." },
+          { id: "fine", label: "It is inspected, because all VM traffic passes the firewall." },
+          { id: "ha", label: "It works, but only because virtual appliances need no patching." },
+          { id: "chain", label: "Service chaining is impossible with virtual appliances." },
+        ],
+        answer: "bypass",
+        explanation:
+          "Lesson 4: VMs on the same virtual switch and VLAN exchange frames without leaving the host, so a virtual firewall placed beside them is bypassed. Steer traffic through it, and remember that a virtual appliance still needs sizing, patching and monitoring.",
+      },
+      {
+        id: "planes",
+        kind: "table",
+        lesson: 5,
+        prompt: "Match each job to the plane that does it.",
+        columns: ["Plane"],
+        rows: [
+          { id: "forward", label: "Forwarding packets", cells: [{ id: "forward", column: "Plane" }] },
+          { id: "tables", label: "Building routing and forwarding tables", cells: [{ id: "tables", column: "Plane" }] },
+          { id: "config", label: "Configuring and monitoring devices", cells: [{ id: "config", column: "Plane" }] },
+        ],
+        options: [
+          { id: "data", label: "Data plane" },
+          { id: "control", label: "Control plane" },
+          { id: "mgmt", label: "Management plane" },
+          { id: "south", label: "Southbound interface" },
+        ],
+        answer: { forward: "data", tables: "control", config: "mgmt" },
+        explanation:
+          "Lesson 5: the data plane forwards, the control plane decides how by building tables, and the management plane is how administrators configure and monitor. A southbound interface is how a controller talks to devices, not a plane.",
+      },
+      {
+        id: "drift",
+        kind: "single",
+        lesson: 5,
+        prompt: "An engineer fixes a problem by typing a change directly on a leaf switch that a controller manages. What is the risk, and what is the right approach?",
+        options: [
+          { id: "controller", label: "The controller may overwrite the change, or the configuration drifts out of sync. Make the change through the controller." },
+          { id: "none", label: "There is no risk. Controllers never reprogram devices." },
+          { id: "faster", label: "The change is safer, because device changes beat the controller's intent." },
+          { id: "token", label: "The fix is to put the API token in a shared script." },
+        ],
+        answer: "controller",
+        explanation:
+          "Lesson 5: changing a managed device by hand lets the controller overwrite the change or leaves the two out of sync. Keep tokens out of scripts and shared files, and protect the controller with redundancy and backups.",
+      },
+    ],
+  },
 ];
