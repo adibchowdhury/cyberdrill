@@ -4074,4 +4074,175 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "regular-expressions-sed-and-awk",
+    slug: "summarise-log-data-for-management",
+    ticket: {
+      id: "REQ-3046",
+      title: "Summarise Log Data for Management",
+      priority: "Normal",
+      from: "Jo Alvarez, Support Lead",
+      request:
+        "Management wants a table of application errors by hour for yesterday. Produce an errors-per-hour table from the application log that I can open in a spreadsheet.",
+      requirements: [
+        "Use awk",
+        "Sort by hour",
+        "Output as CSV",
+        "Use the evidence on this page: Jo's note and the log sample. Complete all seven parts; a part counts only when it is correct, and you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Jo's note",
+        kind: "email",
+        body:
+          "Subject: Errors by hour\n\nHi,\nThe director asked how many errors the payment app threw at each hour yesterday. The log is app.log on the app server. I just need a CSV with a header, one row per hour, in time order. I will paste it into the weekly report, so please check the numbers before you send it. We also want to attach a few lines of the log to the report, but customer email addresses must not appear in it.\nThanks, Jo",
+      },
+      {
+        id: "sample",
+        title: "Sample of app.log",
+        kind: "log",
+        body:
+          "2026-12-16 13:58:41 INFO  order 8841 accepted\n2026-12-16 14:03:22 ERROR payment failed for amira.khan@example.com\n2026-12-16 14:09:10 INFO  cleared ERROR flag on queue 4\n2026-12-16 14:47:55 ERROR timeout calling card gateway\n2026-12-16 15:01:03 ERROR payment failed for l.ortiz@example.com\n2026-12-16 15:20:36 WARN  slow response 2.4s",
+      },
+    ],
+    parts: [
+      {
+        id: "regex",
+        kind: "table",
+        lesson: 1,
+        prompt:
+          "Match each regular expression piece to what it matches.",
+        columns: ["Matches"],
+        rows: [
+          { id: "caret", label: "^", cells: [{ id: "caret-cell", column: "Matches" }] },
+          { id: "dollar", label: "$", cells: [{ id: "dollar-cell", column: "Matches" }] },
+          { id: "dot", label: ".", cells: [{ id: "dot-cell", column: "Matches" }] },
+          { id: "escdot", label: "\\.", cells: [{ id: "escdot-cell", column: "Matches" }] },
+          { id: "digit", label: "[0-9]", cells: [{ id: "digit-cell", column: "Matches" }] },
+        ],
+        options: [
+          { id: "start", label: "the start of a line" },
+          { id: "end", label: "the end of a line" },
+          { id: "any", label: "any single character" },
+          { id: "literal", label: "a real dot" },
+          { id: "onedigit", label: "one digit" },
+          { id: "many", label: "zero or more of the previous item" },
+        ],
+        answer: { "caret-cell": "start", "dollar-cell": "end", "dot-cell": "any", "escdot-cell": "literal", "digit-cell": "onedigit" },
+        explanation:
+          "Lesson 1: ^ and $ anchor to the start and end of a line, an unescaped . matches any single character, \\. matches a real dot, and [0-9] is a bracket expression for one digit. * is the one that means zero or more.",
+      },
+      {
+        id: "select",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Which command selects only the ERROR-level lines? Look at the sample: line 3 is an INFO line that contains the word ERROR.",
+        options: [
+          { id: "a", label: "grep -E '^[0-9-]+ [0-9:]+ ERROR ' app.log" },
+          { id: "b", label: "grep 'ERROR' app.log" },
+          { id: "c", label: "grep '^ERROR' app.log" },
+          { id: "d", label: "grep '^[0-9-]+ [0-9:]+ ERROR ' app.log" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: -E turns on extended expressions, so + means one or more, and anchoring to the level field keeps the INFO line out. Option b also matches line 3, option c matches nothing because lines start with a date, and option d is a basic expression, where + is an ordinary character.",
+      },
+      {
+        id: "mask",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Jo will attach sample lines, but customer addresses must be masked. Which command shows every address replaced by [email] and leaves app.log unchanged?",
+        options: [
+          { id: "a", label: "sed -E 's/[[:alnum:]._]+@[[:alnum:].]+/[email]/g' app.log | head" },
+          { id: "b", label: "sed -E 's/[[:alnum:]._]+@[[:alnum:].]+/[email]/' app.log | head" },
+          { id: "c", label: "sed -i -E 's/[[:alnum:]._]+@[[:alnum:].]+/[email]/g' app.log" },
+          { id: "d", label: "sed -i.bak -E 's/[[:alnum:]._]+@[[:alnum:].]+/[email]/g' app.log" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: without -i, sed writes to standard output and leaves the file alone, which makes it a safe preview. The g flag replaces every match on a line, not only the first. -i edits the real log, with or without a .bak copy.",
+      },
+      {
+        id: "fields",
+        kind: "table",
+        lesson: 4,
+        prompt:
+          "awk splits a line into fields on spaces. For the line 2026-12-16 14:03:22 ERROR payment failed, match each awk expression to its value.",
+        columns: ["Value"],
+        rows: [
+          { id: "f1", label: "$1", cells: [{ id: "f1-cell", column: "Value" }] },
+          { id: "f2", label: "$2", cells: [{ id: "f2-cell", column: "Value" }] },
+          { id: "f3", label: "$3", cells: [{ id: "f3-cell", column: "Value" }] },
+          { id: "nf", label: "$NF", cells: [{ id: "nf-cell", column: "Value" }] },
+          { id: "nfc", label: "NF", cells: [{ id: "nfc-cell", column: "Value" }] },
+        ],
+        options: [
+          { id: "date", label: "2026-12-16" },
+          { id: "time", label: "14:03:22" },
+          { id: "level", label: "ERROR" },
+          { id: "failed", label: "failed" },
+          { id: "five", label: "5" },
+          { id: "payment", label: "payment" },
+        ],
+        answer: { "f1-cell": "date", "f2-cell": "time", "f3-cell": "level", "nf-cell": "failed", "nfc-cell": "five" },
+        explanation:
+          "Lesson 4: $1 is the date, $2 the time and $3 the level. $NF is the last field, failed, and NF is the number of fields, which is 5 here. split($2, t, \":\") then gives the hour as t[1].",
+      },
+      {
+        id: "sort",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "The awk program counts with count[$1 \" \" t[1]]++ and prints the array in an END block, but the hours come out in a random order. Jo needs them in time order. What is the fix?",
+        options: [
+          { id: "a", label: "Pipe the output through sort, because the order of for (h in count) is not defined." },
+          { id: "b", label: "Nothing: awk always prints array keys in the order it first saw them." },
+          { id: "c", label: "Pipe the output through sort -rn, which puts the largest counts first." },
+          { id: "d", label: "Pipe the output through uniq -c, which orders the lines." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: the order of for (key in array) is not defined, so sort the result. Dates and hours written as 2026-12-16 14 sort correctly as text. sort -rn orders by number, and uniq only collapses adjacent duplicates.",
+      },
+      {
+        id: "pipeline",
+        kind: "order",
+        lesson: 5,
+        prompt:
+          "Put the stages of the report in the order you would build and run them.",
+        items: [
+          { id: "csv", label: "Add the header and commas with a final awk" },
+          { id: "save", label: "Redirect to errors-per-hour.csv only once the output looks right" },
+          { id: "count", label: "Count errors per date and hour with an awk array" },
+          { id: "sort", label: "Sort the hours" },
+          { id: "grep", label: "Select the ERROR-level lines with grep -E" },
+        ],
+        answer: ["grep", "count", "sort", "csv", "save"],
+        explanation:
+          "Lesson 5: build the pipeline one stage at a time, checking each stage's output: select, count, sort, format as CSV, and write the file last.",
+      },
+      {
+        id: "check",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "Before the CSV goes into the management report, what should you do? Select every one.",
+        options: [
+          { id: "a", label: "Add up the hourly counts and compare the total with grep -Ec '^[0-9-]+ [0-9:]+ ERROR ' app.log." },
+          { id: "b", label: "Run the pipeline on a small sample of the log first." },
+          { id: "c", label: "Assume every service logs timestamps in the same layout as this one." },
+          { id: "d", label: "Save the working pipeline in a commented script." },
+          { id: "e", label: "Use uniq -c without sorting first to save time." },
+        ],
+        answer: ["a", "b", "d"],
+        explanation:
+          "Lesson 5: spot-check a total a second, independent way, test on a sample, and keep the pipeline in a commented script. Different services use different timestamp layouts, and uniq only collapses adjacent duplicates, so sort first.",
+      },
+    ],
+  },
 ];
