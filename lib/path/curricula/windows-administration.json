@@ -7098,7 +7098,7 @@
             "slug": "find-the-cause-in-the-logs",
             "title": "Find the Cause in the Logs",
             "scenario": "A server restarted unexpectedly overnight. Use the logs to find out why.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

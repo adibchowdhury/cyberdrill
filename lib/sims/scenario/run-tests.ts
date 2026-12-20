@@ -696,6 +696,22 @@ test("AD attack paths lab: the mistakes the lessons warn about are rejected", ()
   assert.equal(isCorrect(part("path"), "a"), false);
 });
 
+test("Event logs lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "windows-event-logs", "find-the-cause-in-the-logs")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Calling a requested restart a crash, and clearing the log, are wrong.
+  assert.equal(isCorrect(part("verdict"), "b"), false);
+  assert.equal(isCorrect(part("where"), "b"), false);
+  // A view filtered to errors only, or to every log, is wrong.
+  assert.equal(isCorrect(part("view"), ["a", "b", "c", "e"]), false);
+  assert.equal(isCorrect(part("view"), ["a", "b", "c", "d", "f"]), false);
+  // Filtering after reading the whole log is the slow way.
+  assert.equal(isCorrect(part("query"), "b"), false);
+  // Collecting whole logs and expecting old events are wrong.
+  assert.equal(isCorrect(part("collect"), ["a", "b", "c", "e"]), false);
+});
+
 test("Monitoring lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "enterprise-monitoring", "set-up-monitoring-and-alerts")!;
   assert.ok(project);
