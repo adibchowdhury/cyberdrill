@@ -975,6 +975,21 @@ test("Recovery plan lab: the mistakes the lessons warn about are rejected", () =
   assert.equal(isCorrect(part("tests"), { read: "tabletop", table: "readthrough", rest: "restore", full: "interruption" }), false);
 });
 
+test("device hardening lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("network-engineering", "secure-network-device-management", "harden-the-network-devices")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  assert.equal(isCorrect(part("findings"), ["enable", "snmp", "http", "vty", "ssh"]), false);
+  assert.equal(isCorrect(part("type7"), "strong"), false);
+  // Testing in a second session comes before closing the first.
+  assert.equal(isCorrect(part("aaa"), ["local", "servers", "authn", "save", "second"]), false);
+  assert.equal(isCorrect(part("telnetopen"), "ssh"), false);
+  assert.equal(isCorrect(part("copp"), "enforce"), false);
+  // grep -L lists the files that do not contain the pattern.
+  assert.equal(isCorrect(part("grep"), "L"), false);
+  assert.equal(isCorrect(part("exception"), "hide"), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
