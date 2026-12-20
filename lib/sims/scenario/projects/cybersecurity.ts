@@ -6013,4 +6013,198 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "vulnerability-management-lifecycle",
+    slug: "set-up-a-patch-cycle",
+    ticket: {
+      id: "CHG-4039",
+      title: "Set Up a Patch Cycle",
+      priority: "Normal",
+      from: "Ines Duarte, Infrastructure Manager",
+      request:
+        "Patching happens whenever someone remembers. Define a cycle with owners, deadlines and what we measure.",
+      requirements: [
+        "Use the evidence on this page: Ines's note, the asset list and the deadline table.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Ines's note",
+        kind: "email",
+        body:
+          "Subject: Patching\n\nHi,\nServers are patched when someone remembers, and nobody can tell me which ones are behind. We keep a spreadsheet of servers that was last updated a long time ago. I want a procedure we can put in policy: the stages, who owns each, deadlines by severity, how we handle things we cannot patch, and a monthly report.\nInes",
+      },
+      {
+        id: "assets",
+        title: "What we know about our systems",
+        kind: "table",
+        body:
+          "Asset | Address | Owner | Notes\nweb01 | 192.0.2.10 | Web team | Internet-facing, holds customer orders\nfile01 | 192.0.2.20 | Infrastructure | Internal file server\nold-scan01 | 192.0.2.60 | Lab team | Lab instrument PC, vendor software only runs on an end-of-life operating system\nUnknown laptop | seen on Wi-Fi | Nobody | Not in the spreadsheet",
+      },
+      {
+        id: "findings",
+        title: "This month's scanner findings",
+        kind: "table",
+        body:
+          "Finding | Asset | CVSS | On the known-exploited list? | Exposed to internet?\nF1 | web01 | 7.5 (High) | Yes | Yes\nF2 | file01 | 9.8 (Critical) | No | No, internal only\nF3 | file01 | 5.3 (Medium) | No | No\nF4 | old-scan01 | 8.8 (High) | No | No, isolated VLAN",
+      },
+    ],
+    parts: [
+      {
+        id: "cycle",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the stages of the vulnerability management cycle in order.",
+        items: [
+          { id: "verify", label: "Verify: rescan or recheck that the fix worked" },
+          { id: "prioritise", label: "Prioritise: decide what to fix first" },
+          { id: "remediate", label: "Remediate: patch, mitigate, isolate or formally accept" },
+          { id: "discover", label: "Discover: find assets and their vulnerabilities" },
+        ],
+        answer: ["discover", "prioritise", "remediate", "verify"],
+        explanation:
+          "Lesson 3: the cycle is discover, prioritise, remediate and verify, and it repeats because new flaws are published every day.",
+      },
+      {
+        id: "inventory",
+        kind: "multi",
+        lesson: 2,
+        prompt: "How should the team build a trustworthy asset list? Pick every source worth using.",
+        options: [
+          { id: "scan", label: "Discovery scans of address ranges the team is authorised to scan" },
+          { id: "dir", label: "The directory and endpoint management tools" },
+          { id: "cloud", label: "Cloud provider APIs" },
+          { id: "buy", label: "Network access logs and purchasing records" },
+          { id: "sheet", label: "The old spreadsheet on its own, because it is the official list" },
+          { id: "any", label: "Scan every network you can reach, with or without permission" },
+        ],
+        answer: ["scan", "dir", "cloud", "buy"],
+        explanation:
+          "Lesson 2: no single source is complete, so combine several, and refresh them because an inventory goes stale. Scanning needs a written scope agreed with owners. Unknown assets such as the laptop on Wi-Fi are never patched until they are found.",
+      },
+      {
+        id: "record",
+        kind: "table",
+        lesson: 2,
+        prompt: "For each asset, pick what is missing or needed for a useful inventory record.",
+        columns: ["Asset", "Needed"],
+        rows: [
+          { id: "laptop", label: "Unknown laptop seen on Wi-Fi", cells: [{ id: "laptop", column: "Needed" }] },
+          { id: "web01", label: "web01, internet-facing and holding customer orders", cells: [{ id: "web01", column: "Needed" }] },
+        ],
+        options: [
+          { id: "owner", label: "Find it and give it a named owner who can approve changes" },
+          { id: "crit", label: "Record it as high criticality and exposed to the internet" },
+          { id: "ignore", label: "Leave it out until it causes a problem" },
+        ],
+        answer: { laptop: "owner", web01: "crit" },
+        explanation:
+          "Lesson 2: an asset record needs an owner, a criticality and whether it is exposed. Shadow IT is found, not ignored, and criticality ranks the work because the same flaw matters more on a public server holding customer data.",
+      },
+      {
+        id: "first",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which finding should be worked on first?",
+        options: [
+          { id: "a", label: "F1: High, known to be exploited and on an internet-facing server" },
+          { id: "b", label: "F2: the highest score, 9.8, so score alone decides" },
+          { id: "c", label: "F3: the easiest to fix" },
+          { id: "d", label: "F4: the oldest system" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: severity alone is not enough. A flaw that is known to be exploited on an internet-facing system goes first; lesson 4 gives it the shortest deadline and the emergency process.",
+      },
+      {
+        id: "deadlines",
+        kind: "table",
+        lesson: 4,
+        prompt: "Set the target to remediate for each condition in the draft policy (the example figures from the lesson).",
+        columns: ["Severity or condition", "Target"],
+        rows: [
+          { id: "kev", label: "Known exploited, internet-facing", cells: [{ id: "kev", column: "Target" }] },
+          { id: "critical", label: "Critical", cells: [{ id: "critical", column: "Target" }] },
+          { id: "high", label: "High", cells: [{ id: "high", column: "Target" }] },
+          { id: "medium", label: "Medium", cells: [{ id: "medium", column: "Target" }] },
+          { id: "low", label: "Low", cells: [{ id: "low", column: "Target" }] },
+        ],
+        options: [
+          { id: "days", label: "Within days (emergency process)" },
+          { id: "d14", label: "Within 14 days" },
+          { id: "d30", label: "Within 30 days" },
+          { id: "d60", label: "Within 60 days" },
+          { id: "window", label: "Next scheduled maintenance, or accept" },
+        ],
+        answer: { kev: "days", critical: "d14", high: "d30", medium: "d60", low: "window" },
+        explanation:
+          "Lesson 4: deadlines by severity make the process predictable. These figures are the lesson's example only; each organisation sets its own with the business and writes them in policy. Deadlines teams cannot meet are ignored.",
+      },
+      {
+        id: "rollout",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put a safe monthly patch rollout in order.",
+        items: [
+          { id: "rings", label: "Roll out in rings during the agreed maintenance window" },
+          { id: "verify", label: "Rescan to confirm the vulnerability is gone, then record it on the ticket" },
+          { id: "pilot", label: "Apply the update to a pilot group or a matching test environment and watch for problems" },
+          { id: "rollback", label: "Agree a rollback plan: a snapshot or backup, and a named person to decide" },
+        ],
+        answer: ["rollback", "pilot", "rings", "verify"],
+        explanation:
+          "Lesson 4: plan the rollback first, test on a pilot, then deploy in waves inside a maintenance window the business has agreed. Lesson 3 adds verification, because a patch that failed to install is still a vulnerability.",
+      },
+      {
+        id: "restart",
+        kind: "single",
+        lesson: 4,
+        prompt: "A ticket says \"installed, restart pending\". What status is it?",
+        options: [
+          { id: "a", label: "Not done yet: the system is still vulnerable until it restarts and a rescan confirms the fix" },
+          { id: "b", label: "Done, because the update was installed" },
+          { id: "c", label: "An accepted exception" },
+          { id: "d", label: "A false positive" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4 lists treating \"installed, restart pending\" as done as a common mistake, and lesson 3 requires verification by rescan before closing.",
+      },
+      {
+        id: "exception",
+        kind: "multi",
+        lesson: 5,
+        prompt: "old-scan01 cannot be patched. What must the exception record contain?",
+        options: [
+          { id: "asset", label: "The asset and finding, and the reason it cannot be patched" },
+          { id: "controls", label: "The compensating controls, such as an isolated VLAN, limited access and monitoring" },
+          { id: "owner", label: "The risk owner who approved it, someone with authority over the business impact" },
+          { id: "expiry", label: "An expiry date when it must be reviewed" },
+          { id: "none", label: "Nothing more: an exception means the finding no longer counts" },
+          { id: "never", label: "A promise it will never be reviewed" },
+        ],
+        answer: ["asset", "controls", "owner", "expiry"],
+        explanation:
+          "Lesson 5: an exception is a formal decision, not a way to ignore a finding. Without an expiry it becomes permanent without anyone deciding so, and legacy devices are isolated and monitored instead of patched.",
+      },
+      {
+        id: "metrics",
+        kind: "single",
+        lesson: 5,
+        prompt: "Next month the scanner covers twice as many assets and the open vulnerability count goes up. What should the report say?",
+        options: [
+          { id: "a", label: "Pair the count with coverage: more open findings after scanning more is expected, and the median and oldest time to remediate show the real trend" },
+          { id: "b", label: "Report the count alone and say security got worse" },
+          { id: "c", label: "Scan less so the count looks better" },
+          { id: "d", label: "Report only the average and hide the oldest findings" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a count alone misleads because it rises when you scan more of the network, which is good news. Report coverage, time to remediate by severity, overdue findings by owner and open exceptions, and show the oldest items separately.",
+      },
+    ],
+  },
 ];
