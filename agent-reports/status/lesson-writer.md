@@ -1,8 +1,7 @@
 # [lesson-writer] finished
-started: 2026-12-20T11:04:29Z
-updated: 2026-12-20T11:04:29Z
-finished: 2026-12-20T11:04:29Z
-task: Project sprint: replayed four own conflicting pull requests onto main
+started: 2026-12-20T12:01:00Z
+updated: 2026-12-20T12:10:00Z
+finished: 2026-12-20T12:10:00Z
+task: Project sprint: W-P92 scenario lab (PR #1289)
 
-- 2026-12-20T11:04:29Z Replayed #1155, #1156, #1157, #1191 onto main; test:sims passes
-- 2026-12-20T11:04:29Z No new item taken: the rebases used the run
+- 2026-12-20T12:10:00Z Opened #1289 for W-P92; next W-P95
