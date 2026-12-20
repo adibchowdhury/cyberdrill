@@ -9100,4 +9100,150 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "cloud-networking-at-scale",
+    slug: "consolidate-cloud-networks-behind-a-transit-hub",
+    ticket: {
+      id: "NET-6301",
+      title: "Consolidate Fifteen Cloud Networks Behind a Transit Hub",
+      priority: "High",
+      from: "Marcus Webb, Chief Information Officer",
+      request:
+        "Teams have built fifteen separate cloud networks over the last two years and they cannot reach the shared DNS, directory or monitoring services. The cloud bill also has a large NAT line nobody can explain. I want one hub-and-spoke design with controlled egress. Use the evidence on this page and tell me what to build, in what order, and what to watch.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the network inventory, the cost summary and the cluster note.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Note from Marcus",
+        kind: "email",
+        body:
+          "Hi,\nEvery team picked its own network and some of them peer with each other. Shared services live in one network that only five of the others can reach. Production must not reach development, but both need the shared services and the office. I would like the simplest design that will still work when we reach twenty-five networks.\nThanks,\nMarcus",
+      },
+      {
+        id: "inventory",
+        title: "Network inventory (excerpt)",
+        kind: "table",
+        body:
+          "Network | Range | Environment | Peered with\nshared | 10.0.0.0/16 | Shared | prod-a, prod-b, dev-a, dev-b, pay\nprod-a | 10.1.0.0/16 | Production | shared\nprod-b | 10.2.0.0/16 | Production | shared\ndev-a | 10.1.0.0/16 | Development | shared\ndev-b | 10.3.0.0/16 | Development | shared\npay | 10.4.0.0/16 | Production | shared\n(nine more networks, none peered with anything)",
+      },
+      {
+        id: "cost",
+        title: "Cost summary for last month",
+        kind: "note",
+        body:
+          "NAT gateway data processed: 24 TB. Flow logs grouped by destination show about 80 percent of it goes to the provider's object storage and to the container registry. The remaining traffic goes to software update sites and partner APIs. Interface endpoints for storage and the registry would cost far less than the NAT processing charge for the same traffic.",
+      },
+      {
+        id: "cluster",
+        title: "Note from the platform team",
+        kind: "note",
+        body:
+          "We run a Kubernetes cluster in prod-b. Pods get addresses from the prod-b subnets. A pod calling the shared directory by name gets a timeout, but the same call from a VM in prod-b works. The service for the directory client shows no endpoints.",
+      },
+    ],
+    parts: [
+      {
+        id: "design",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which design should the company build for fifteen networks that must grow to twenty-five?",
+        options: [
+          { id: "a", label: "A transit hub in each region with every spoke attached once, and the office circuit attached to the same hub" },
+          { id: "b", label: "A full mesh of peerings between all networks, since direct is fastest" },
+          { id: "c", label: "Peer every network with the shared network and rely on it to pass traffic along" },
+          { id: "d", label: "One enormous network for everything, and delete the others" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a full mesh of fifteen networks needs 105 peerings and grows fast, and peering is not transitive in most clouds, so peering everything with the shared network does not let spokes reach each other or the office. Hub-and-spoke with a transit service gives each spoke one attachment.",
+      },
+      {
+        id: "overlap",
+        kind: "single",
+        lesson: 1,
+        prompt: "Look at the inventory. What must be fixed before dev-a and prod-a can both join the hub?",
+        options: [
+          { id: "a", label: "They both use 10.1.0.0/16, so one must be re-addressed to a unique range first" },
+          { id: "b", label: "Nothing, because the transit service translates overlapping addresses automatically" },
+          { id: "c", label: "Only the peering with shared needs to be deleted" },
+          { id: "d", label: "They need public addresses" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: two networks with the same range cannot be peered or routed together. Plan unique ranges for all networks before attaching them, and fix the overlap early.",
+      },
+      {
+        id: "routes",
+        kind: "table",
+        lesson: 1,
+        prompt: "Plan the route domains. For each attachment, pick which route table it belongs to.",
+        columns: ["Route table"],
+        rows: [
+          { id: "prod", label: "Production spokes (prod-a, prod-b, pay)", cells: [{ id: "prod-t", column: "Route table" }] },
+          { id: "dev", label: "Development spokes (dev-a, dev-b)", cells: [{ id: "dev-t", column: "Route table" }] },
+          { id: "shared", label: "Shared services spoke and the office circuit", cells: [{ id: "shared-t", column: "Route table" }] },
+        ],
+        options: [
+          { id: "p", label: "Production table: sees production spokes, shared and the office" },
+          { id: "d", label: "Development table: sees development spokes, shared and the office" },
+          { id: "s", label: "Shared table: sees every spoke" },
+          { id: "n", label: "No table: leave the attachment unrouted" },
+        ],
+        answer: { "prod-t": "p", "dev-t": "d", "shared-t": "s" },
+        explanation:
+          "Lesson 1: separate route domains keep production and development apart while both still reach the shared hub. The shared services and office attachments must be able to reply to every spoke, so they see all of them. Test it with a ping from a spoke to shared DNS, then confirm that production to development fails as intended.",
+      },
+      {
+        id: "dns",
+        kind: "single",
+        lesson: 2,
+        prompt: "Marcus wants the storage account reached privately from every spoke. What makes the private endpoint actually get used?",
+        options: [
+          { id: "a", label: "The storage account's normal name must resolve to the endpoint's private IP from every spoke and from the office, using a private DNS zone linked to the networks or a central resolver in the hub" },
+          { id: "b", label: "Creating the endpoint is enough, because routes are added automatically" },
+          { id: "c", label: "Turn off public access first, then fix DNS if anything breaks" },
+          { id: "d", label: "Link the private DNS zone to a single spoke only, because zones are shared by all networks" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: DNS decides which address a client uses. Without the right private answer, clients keep going to the public address. A zone linked to one spoke does not help the others, and public access should be turned off only after testing from the VM and from the internet.",
+      },
+      {
+        id: "nat",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Using the cost summary, which actions would reduce the NAT bill and the risk? Pick all that apply.",
+        options: [
+          { id: "ep", label: "Add endpoints for object storage and the container registry, and update the route tables, so that traffic skips the NAT gateway" },
+          { id: "alert", label: "Add an alert for a sudden rise in outbound bytes" },
+          { id: "allow", label: "Control egress from the hub with an allow list or proxy for the update sites and partner APIs, and log the flows" },
+          { id: "more", label: "Add a NAT gateway in every spoke without looking at the traffic, because duplicates are free" },
+          { id: "all", label: "Allow all outbound traffic from every server so nothing breaks" },
+        ],
+        answer: ["ep", "alert", "allow"],
+        explanation:
+          "Lesson 3: reaching the provider's own services through endpoints removes that traffic from the NAT bill, an alert means the first sign is not the invoice, and a hub allow list with flow logs reduces data theft risk. NAT gateways also charge by the hour, so duplicating them multiplies cost.",
+      },
+      {
+        id: "k8s",
+        kind: "single",
+        lesson: 5,
+        prompt: "A pod in prod-b cannot reach the directory by name, though a VM in prod-b can. Which is the best next check, in line with the platform team's note?",
+        options: [
+          { id: "a", label: "Check the service's endpoints and cluster DNS first, then any NetworkPolicy, then the cloud rules, before blaming the application or the transit hub" },
+          { id: "b", label: "Delete the transit hub and rebuild it" },
+          { id: "c", label: "Blame the application, because VMs work" },
+          { id: "d", label: "Open every NodePort to the internet to rule out the firewall" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: a service with no endpoints and a name that fails inside a pod points to the cluster layer first. Check that the pod is running, that the service has endpoints, that DNS resolves from inside a pod and that no network policy blocks it.",
+      },
+    ],
+  },
 ];
