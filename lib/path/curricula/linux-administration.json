@@ -6218,7 +6218,7 @@
             "slug": "deliver-a-production-ready-web-server",
             "title": "Deliver a Production-Ready Web Server",
             "scenario": "The business is launching an internal web application next month and needs a new Linux server built, secured and handed over, with no gaps.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
