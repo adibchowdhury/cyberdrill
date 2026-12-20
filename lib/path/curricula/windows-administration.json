@@ -3575,7 +3575,7 @@
             "slug": "build-a-hyper-v-host",
             "title": "Build a Hyper-V Host",
             "scenario": "Set up a Hyper-V host, create the first virtual machines and protect them with replication.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

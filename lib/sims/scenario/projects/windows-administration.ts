@@ -1671,4 +1671,146 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "microsoft-hyper-v",
+    slug: "build-a-hyper-v-host",
+    ticket: {
+      id: "REQ-2037",
+      title: "Build a Hyper-V Host",
+      priority: "Normal",
+      from: "Priya Raman, IT Director",
+      request:
+        "Set up our first Hyper-V host, HV-HOST01, and the first two virtual machines, and protect the application VM with replication to HV-HOST02. Work out the plan and the order, and show that the failover has been tested before we depend on it.",
+      requirements: [
+        "Use the evidence on this page: Priya's requirements, the host's hardware check and the draft of the build commands.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "requirements",
+        title: "Requirements from Priya",
+        kind: "note",
+        body:
+          "Host: HV-HOST01 (replica partner HV-HOST02, same domain)\nSwitches: external 'LAN' for production, internal 'Mgmt' for the host and VMs only\nVMs: HQ-APP02 (4 GB, 2 vCPU, Windows Server 2025) and HQ-TEST01\nCheckpoints: production checkpoints only, because HQ-APP02 runs a database\nReplica: HQ-APP02 to HV-HOST02, changes sent every 5 minutes\nHV-HOST01 has one network adapter, Ethernet, and the team manages it remotely.",
+      },
+      {
+        id: "hardware",
+        title: "Hardware check on HV-HOST01",
+        kind: "log",
+        body:
+          "PS> systeminfo | Select-String \"Hyper-V\"\n\nHyper-V Requirements:      VM Monitor Mode Extensions: Yes\n                           Virtualization Enabled In Firmware: No\n                           Second Level Address Translation: Yes\n                           Data Execution Prevention Available: Yes",
+      },
+      {
+        id: "draft",
+        title: "Draft build commands",
+        kind: "log",
+        body:
+          "Install-WindowsFeature -Name Hyper-V -IncludeManagementTools -Restart\nNew-VMSwitch -Name \"LAN\" -NetAdapterName \"Ethernet\" -AllowManagementOS $false\nNew-VMSwitch -Name \"Mgmt\" -SwitchType Internal\nNew-VM -Name \"HQ-APP02\" -Generation 1 -MemoryStartupBytes 4GB -SwitchName \"LAN\"\nSet-VM -Name \"HQ-APP02\" -CheckpointType Standard\nEnable-VMReplication -VMName \"HQ-APP02\" -ReplicaServerName \"HV-HOST02\" -ReplicaServerPort 80 -AuthenticationType Kerberos -ReplicationFrequencySec 300",
+      },
+    ],
+    parts: [
+      {
+        id: "firmware",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "The hardware check shows \"Virtualization Enabled In Firmware: No\". What must happen before the Hyper-V role can run virtual machines on HV-HOST01?",
+        options: [
+          { id: "a", label: "Turn on hardware virtualization (Intel VT-x or AMD-V) in the UEFI firmware, then install the role and restart." },
+          { id: "b", label: "Nothing. Installing the role switches the firmware setting on automatically." },
+          { id: "c", label: "Install only Hyper-V Manager. The role is not needed when the tools are present." },
+          { id: "d", label: "Replace the server, because Second Level Address Translation is the only requirement and it is missing." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the processor needs SLAT and hardware virtualization, and the virtualization setting must be turned on in the UEFI firmware. Without it the hypervisor is not running. The role also needs a restart so the hypervisor can load at boot.",
+      },
+      {
+        id: "switch",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The draft creates the external switch LAN with -AllowManagementOS $false on the host's only adapter, and the team manages the host remotely. What is the problem and the fix?",
+        options: [
+          { id: "a", label: "The host would lose its own network connection and the team would be locked out. Create the switch with -AllowManagementOS $true so the host shares it." },
+          { id: "b", label: "Nothing is wrong. Production VMs never need the host to share the switch." },
+          { id: "c", label: "An external switch cannot be bound to a physical adapter, so use a private switch instead." },
+          { id: "d", label: "The switch should be named Mgmt, because the host always needs an internal switch." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: clearing the management operating system option on a remote host with a single adapter cuts the host's own connection. Share the switch with the host, or keep a second adapter for management.",
+      },
+      {
+        id: "switchtypes",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each requirement to the kind of virtual switch that fits it.",
+        columns: ["Switch type"],
+        rows: [
+          { id: "lan", label: "LAN: production VMs must reach the office network and be reached from it", cells: [{ id: "lan-type", column: "Switch type" }] },
+          { id: "mgmt", label: "Mgmt: the VMs and the host talk to each other, but not the outside network", cells: [{ id: "mgmt-type", column: "Switch type" }] },
+          { id: "lab", label: "A future lab: VMs talk only to each other, and the host cannot reach them", cells: [{ id: "lab-type", column: "Switch type" }] },
+        ],
+        options: [
+          { id: "external", label: "External" },
+          { id: "internal", label: "Internal" },
+          { id: "private", label: "Private" },
+        ],
+        answer: { "lan-type": "external", "mgmt-type": "internal", "lab-type": "private" },
+        explanation:
+          "Lesson 3: an external switch is bound to a physical adapter and reaches the real network, an internal switch connects the VMs and the host only, and a private switch connects only the VMs that use it.",
+      },
+      {
+        id: "vm",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "The draft creates HQ-APP02 with -Generation 1 for a Windows Server 2025 guest. What should it be, and why does it matter now?",
+        options: [
+          { id: "a", label: "Generation 2, because the generation cannot be changed after the VM is created and a modern guest needs UEFI and Secure Boot." },
+          { id: "b", label: "Generation 1 is correct, because it can be converted to Generation 2 later with Set-VM." },
+          { id: "c", label: "Generation 2 is only for Linux guests, so Windows Server needs Generation 1." },
+          { id: "d", label: "The generation only affects the disk size and can be left as it is." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: choose the generation first because it cannot be changed. Generation 2 (UEFI, Secure Boot) is right for modern 64-bit Windows Server and current Linux guests; Generation 1 is for older or 32-bit guests.",
+      },
+      {
+        id: "checkpoint",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "The draft sets -CheckpointType Standard on HQ-APP02, which runs a database. Priya asked for production checkpoints. Which statement is right?",
+        options: [
+          { id: "a", label: "Use Set-VM -CheckpointType ProductionOnly or Production. Production checkpoints use VSS for an application-consistent point; standard checkpoints do not coordinate with applications." },
+          { id: "b", label: "Standard checkpoints are safer for databases, because they save the memory too." },
+          { id: "c", label: "Checkpoints are a backup, so keep them for months and delete the real backups." },
+          { id: "d", label: "Disabled is the only safe value, so a checkpoint can never be taken." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: production checkpoints take a consistent, application-aware snapshot with VSS, which is why they suit servers with databases. A checkpoint is not a backup and should be kept only a short, defined time.",
+      },
+      {
+        id: "replica",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps to protect HQ-APP02 with Hyper-V Replica in the right order.",
+        items: [
+          { id: "initial", label: "Start the first full copy with Start-VMInitialReplication on HV-HOST01" },
+          { id: "testfailover", label: "Run Start-VMFailover -AsTest on HV-HOST02, confirm the test copy starts, then remove it with Stop-VMFailover" },
+          { id: "receive", label: "On HV-HOST02, run Set-VMReplicationServer to allow replication with Kerberos, and enable the Hyper-V Replica HTTP Listener firewall rule" },
+          { id: "enable", label: "On HV-HOST01, run Enable-VMReplication for HQ-APP02 with a 300 second frequency" },
+          { id: "health", label: "Check Get-VMReplication until Health reads Normal" },
+        ],
+        answer: ["receive", "enable", "initial", "health", "testfailover"],
+        explanation:
+          "Lesson 5: the replica host must be set up to receive replication, with the firewall rule enabled, before the primary can enable it. After the initial copy and a Normal health check, a test failover proves the plan works without interrupting replication.",
+      },
+    ],
+  },
 ];
