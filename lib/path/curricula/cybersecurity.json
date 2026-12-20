@@ -4809,7 +4809,7 @@
             "slug": "secure-a-first-cloud-workload",
             "title": "Secure a First Cloud Workload",
             "scenario": "The company is moving a web app to the cloud. Define who is responsible for what and the first security settings to enable.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

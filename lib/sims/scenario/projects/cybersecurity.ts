@@ -11319,4 +11319,175 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "cloud-security-fundamentals",
+    slug: "secure-a-first-cloud-workload",
+    ticket: {
+      id: "REQ-4051",
+      title: "Secure a First Cloud Workload",
+      priority: "Normal",
+      from: "Helen Cho, Managing Director",
+      request:
+        "We are moving the web app to the cloud. Explain what is our job versus the provider's and list the first settings to lock down.",
+      requirements: [
+        "Use the evidence on this page: Helen's note, the architecture, the first-week review and the instance details.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Helen's note",
+        kind: "email",
+        body:
+          "Subject: Moving the web app to the cloud\n\nHi,\nWe are moving the customer web app next month. Our developer says the cloud provider handles security, so we can skip our own checks. I would like a plain list of who is responsible for what, and the first settings to lock down before launch. All addresses below are examples.\nThanks, Helen",
+      },
+      {
+        id: "architecture",
+        title: "Planned architecture",
+        kind: "table",
+        body:
+          "Component | Service type | Detail\nWeb servers | Virtual machines (IaaS) | Run the app on a Linux image\nDatabase | Managed database (PaaS) | Customer records\nUploads | Object storage | Customer invoices, bucket example-invoices\nStaff email | SaaS | Not part of this move",
+      },
+      {
+        id: "review",
+        title: "First-week review of the test account",
+        kind: "table",
+        body:
+          "Check | Result\nStorage public access | Not blocked on bucket example-invoices\nSecurity group on the web servers | SSH (22) allowed from 0.0.0.0/0\nDatabase | In a public subnet, reachable from the internet\nRoot and admin accounts | No MFA\nAudit logging | Off\nAccess keys | One long-lived admin key in the deployment script",
+      },
+      {
+        id: "instance",
+        title: "Web server role and metadata service",
+        kind: "note",
+        body:
+          "The web servers' role can read and write all storage and manage all databases (permissions are *). The metadata service accepts simple requests without a token. The app has a page that fetches a web address typed by the user.",
+      },
+    ],
+    parts: [
+      {
+        id: "responsibility",
+        kind: "table",
+        lesson: 1,
+        prompt: "Who is responsible for each task in this plan? Pick one answer for every cell.",
+        columns: ["Responsible"],
+        rows: [
+          { id: "hardware", label: "Physical data centre and the virtualisation layer", cells: [{ id: "hardware", column: "Responsible" }] },
+          { id: "ospatch", label: "Patching the operating system on the web server virtual machines (IaaS)", cells: [{ id: "ospatch", column: "Responsible" }] },
+          { id: "dbos", label: "Patching the database engine's operating system (managed PaaS database)", cells: [{ id: "dbos", column: "Responsible" }] },
+          { id: "access", label: "Deciding who in the company can read the invoices bucket", cells: [{ id: "access", column: "Responsible" }] },
+        ],
+        options: [
+          { id: "provider", label: "The provider" },
+          { id: "us", label: "Us, the customer" },
+          { id: "both", label: "Nobody; it is automatic" },
+          { id: "shared", label: "A third-party auditor" },
+        ],
+        answer: { hardware: "provider", ospatch: "us", dbos: "provider", access: "us" },
+        explanation:
+          "Lesson 1: the provider secures the cloud itself, you secure what you put in it. With IaaS you patch the OS, with PaaS the provider handles the OS and runtime, and data, identity and access are always the customer's.",
+      },
+      {
+        id: "myth",
+        kind: "single",
+        lesson: 1,
+        prompt: "Helen's developer says the provider handles security, so checks can be skipped. What is the accurate answer?",
+        options: [
+          { id: "a", label: "The provider secures the platform, but data, identities and configuration are ours, and most cloud breaches come from mistakes there." },
+          { id: "b", label: "Correct, the provider also backs up and configures our resources by default." },
+          { id: "c", label: "Correct for IaaS but not for SaaS." },
+          { id: "d", label: "Incorrect, because providers do not secure anything." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the model splits security duties. Assuming the cloud is secure, or that the provider backs up your data by default, are the common mistakes.",
+      },
+      {
+        id: "misconfig",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which findings in the first-week review are misconfigurations that must be fixed before launch? Pick all that apply.",
+        options: [
+          { id: "public", label: "Storage public access not blocked on the invoices bucket" },
+          { id: "ssh", label: "SSH allowed from 0.0.0.0/0" },
+          { id: "mfa", label: "No MFA on the root and admin accounts" },
+          { id: "log", label: "Audit logging off" },
+          { id: "key", label: "A long-lived admin access key placed in the deployment script" },
+          { id: "tls", label: "The managed database being a PaaS service" },
+        ],
+        answer: ["public", "ssh", "mfa", "log", "key"],
+        explanation:
+          "Lesson 2: exposed storage, open management ports, missing MFA, missing logging and long-lived keys are all common misconfigurations. Using a managed database is not a misconfiguration.",
+      },
+      {
+        id: "network",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which changes secure the network and the storage? Pick all that apply.",
+        options: [
+          { id: "subnet", label: "Move the database to a private subnet with no route from the internet" },
+          { id: "mgmt", label: "Remove the open SSH rule; use a VPN, a bastion host or the provider's managed access service" },
+          { id: "block", label: "Block public access on the bucket, grant access through roles, and turn on versioning and encryption" },
+          { id: "tls", label: "Require TLS and enable storage access and network flow logging" },
+          { id: "flat", label: "Put everything in one flat public subnet to keep it simple" },
+          { id: "perm", label: "Share the invoices with a permanent public link" },
+        ],
+        answer: ["subnet", "mgmt", "block", "tls"],
+        explanation:
+          "Lesson 3: segment, restrict and encrypt. Keep the database private, never expose management ports to the whole internet, block public storage access and log access. A flat public network and permanent public links remove those protections.",
+      },
+      {
+        id: "benchmark",
+        kind: "multi",
+        lesson: 4,
+        prompt: "How should the company check its settings continuously? Pick all that apply.",
+        options: [
+          { id: "cis", label: "Pick one benchmark, such as a CIS Benchmark for the cloud used, and record exceptions with an owner and an expiry date" },
+          { id: "cspm", label: "Run a CSPM tool and triage by risk, fixing public exposure of sensitive data first" },
+          { id: "lz", label: "Build new accounts from a landing zone with separate production and development accounts, central logging and guardrails" },
+          { id: "code", label: "Use policy as code to flag or block bad settings, such as an unencrypted disk" },
+          { id: "score", label: "Chase a 100% score even if a critical exposure waits for later" },
+          { id: "ignore", label: "Turn the scanner on and review the results once a year" },
+        ],
+        answer: ["cis", "cspm", "lz", "code"],
+        explanation:
+          "Lesson 4: benchmarks say what good looks like, CSPM checks it and triage ranks the findings. Landing zones and policy as code stop each team inventing its own settings. A score is not the goal and a scanner nobody reads is useless.",
+      },
+      {
+        id: "threats",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which events should alert the security team in the new account? Pick all that apply.",
+        options: [
+          { id: "nomfa", label: "A console sign-in without MFA" },
+          { id: "keys", label: "An access key being created" },
+          { id: "logging", label: "Audit logging being disabled" },
+          { id: "cost", label: "A sudden cost spike or new regions being used" },
+          { id: "backup", label: "The nightly scheduled backup finishing normally" },
+          { id: "patch", label: "The provider's routine maintenance of its data centres" },
+        ],
+        answer: ["nomfa", "keys", "logging", "cost"],
+        explanation:
+          "Lesson 5: identity is the new perimeter, so watch sign-ins without MFA, new keys and disabled logging. A cost spike is often the first sign of misuse such as cryptojacking.",
+      },
+      {
+        id: "imds",
+        kind: "multi",
+        lesson: 6,
+        prompt: "The web role has * permissions, the metadata service answers simple requests and one page fetches a web address typed by the user. What should you do? Pick all that apply.",
+        options: [
+          { id: "v2", label: "Require IMDSv2 on the instances so a token is needed, and test that an old-style request is refused" },
+          { id: "least", label: "Reduce the role to only the access the application needs, to limit the blast radius" },
+          { id: "ssrf", label: "Fix the page that fetches addresses typed by users, because that kind of flaw (SSRF) can reach the metadata service" },
+          { id: "account", label: "Turn on the account-level public access block and object-level logging for the invoices bucket" },
+          { id: "tags", label: "Store the database password in instance tags so the app can find it" },
+          { id: "one", label: "Fix the one bucket and skip the account-level setting" },
+        ],
+        answer: ["v2", "least", "ssrf", "account"],
+        explanation:
+          "Lesson 6: an SSRF flaw plus an open metadata service hands out the role's credentials, and a role with * permissions makes it a full compromise. Require IMDSv2, narrow the role and set the account-level block. Secrets in tags can be read by anything with metadata access.",
+      },
+    ],
+  },
 ];
