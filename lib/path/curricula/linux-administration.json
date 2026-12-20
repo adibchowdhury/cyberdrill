@@ -4017,7 +4017,7 @@
             "slug": "bulk-create-accounts-from-a-list",
             "title": "Bulk Create Accounts From a List",
             "scenario": "HR sends a spreadsheet of new users.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

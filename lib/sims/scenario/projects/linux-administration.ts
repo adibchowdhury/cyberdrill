@@ -3924,4 +3924,154 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "conditionals-and-loops",
+    slug: "bulk-create-accounts-from-a-list",
+    ticket: {
+      id: "REQ-3044",
+      title: "Bulk Create Accounts From a List",
+      priority: "Normal",
+      from: "Hana Cho, HR Coordinator",
+      request:
+        "HR sends a list of new starters. Create the twenty user accounts from the text file, skip any that already exist, and print a summary so I know what happened.",
+      requirements: [
+        "Read one name per line",
+        "Skip existing users",
+        "Print a summary",
+        "Use the evidence on this page: Hana's note, the draft script and its test run. Complete all six parts; a part counts only when it is correct, and you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Hana's note",
+        kind: "email",
+        body:
+          "Subject: Twenty new starters on Monday\n\nHi,\nUsers.txt has one username per line, twenty of them. A few already have accounts from last month's pilot, so please do not touch those. Some lines are blank and a few start with # because I left notes for myself. When you are done I need to know how many accounts you created and how many you skipped.\nThanks, Hana",
+      },
+      {
+        id: "draft",
+        title: "Draft script from the last admin",
+        kind: "log",
+        body:
+          "#!/bin/bash\ncreated=0\nskipped=0\ncat users.txt | while read name\ndo\n    if grep -q \"^$name:\" /etc/passwd\n    then\n        skipped=$((skipped + 1))\n    else\n        useradd -m \"$name\"\n        created=$((created + 1))\n    fi\ndone\necho \"created=$created skipped=$skipped\"",
+      },
+      {
+        id: "testrun",
+        title: "Test run on the staging server",
+        kind: "log",
+        body:
+          "$ sudo ./bulk-users.sh\nuseradd: invalid user name '#'\nuseradd: invalid user name ''\ncreated=0 skipped=0\n\n$ getent passwd | wc -l\n38\n(Before the run: 31 accounts. Seven were created, but the summary says 0 and 0.)",
+      },
+    ],
+    parts: [
+      {
+        id: "tests",
+        kind: "table",
+        lesson: 1,
+        prompt:
+          "The new script will use several tests. Match each test to what it is true for.",
+        columns: ["True when"],
+        rows: [
+          { id: "f", label: "[ -f \"$file\" ]", cells: [{ id: "f-cell", column: "True when" }] },
+          { id: "z", label: "[ -z \"$name\" ]", cells: [{ id: "z-cell", column: "True when" }] },
+          { id: "ge", label: "[ \"$count\" -ge 20 ]", cells: [{ id: "ge-cell", column: "True when" }] },
+          { id: "grep", label: "grep -q \"^$name:\" /etc/passwd", cells: [{ id: "grep-cell", column: "True when" }] },
+        ],
+        options: [
+          { id: "regular", label: "the path is a regular file" },
+          { id: "empty", label: "the string is empty" },
+          { id: "number", label: "the number is greater than or equal to 20" },
+          { id: "matched", label: "grep finds a matching line and exits with status 0" },
+          { id: "directory", label: "the path is a directory" },
+        ],
+        answer: { "f-cell": "regular", "z-cell": "empty", "ge-cell": "number", "grep-cell": "matched" },
+        explanation:
+          "Lesson 1: a condition is a command, and exit status 0 means true. -f tests for a regular file, -z for an empty string, -ge compares numbers, and grep -q prints nothing but returns 0 when it finds a match. -d is the directory test.",
+      },
+      {
+        id: "exists",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Hana wants existing users skipped. Which block correctly skips a name that is already in /etc/passwd and creates it otherwise?",
+        options: [
+          { id: "a", label: "if grep -q \"^$name:\" /etc/passwd; then echo \"skip $name\"; else useradd -m \"$name\"; fi" },
+          { id: "b", label: "if grep -q \"^$name:\" /etc/passwd then echo \"skip $name\"; else useradd -m \"$name\"; fi" },
+          { id: "c", label: "if [ \"$name\" -eq \"/etc/passwd\" ]; then echo \"skip $name\"; else useradd -m \"$name\"; fi" },
+          { id: "d", label: "if [ -f \"$name\" ]; then echo \"skip $name\"; else useradd -m \"$name\"; fi" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: any command can be the condition, so grep -q works directly in an if. Option b misses the semicolon before then and is a syntax error, option c uses a number test on text, and option d tests for a file called after the user.",
+      },
+      {
+        id: "dryrun",
+        kind: "multi",
+        lesson: 3,
+        prompt:
+          "Before running the script against twenty real accounts, which practices are right? Select every one.",
+        options: [
+          { id: "a", label: "Put echo in front of useradd, read the output, then remove the echo." },
+          { id: "b", label: "Loop over $(cat users.txt) so each line becomes one item." },
+          { id: "c", label: "Quote the variable as \"$name\" whenever it is used." },
+          { id: "d", label: "Write {1..$n} to repeat the loop as many times as there are users." },
+          { id: "e", label: "Use continue to skip an item and go to the next one." },
+        ],
+        answer: ["a", "c", "e"],
+        explanation:
+          "Lesson 3: put echo before a command that changes things and read it first, quote variables, and use continue to skip an item. Looping over $(cat file) splits on every space, and a brace range does not expand a variable.",
+      },
+      {
+        id: "subshell",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "The test run created seven accounts but printed created=0 skipped=0. Why, and what is the fix?",
+        options: [
+          { id: "a", label: "cat users.txt | while ... runs the loop in a subshell, so the counters change only there. Use done < users.txt instead of the pipe." },
+          { id: "b", label: "The counters need to be declared with the keyword declare before the loop, or they stay at 0." },
+          { id: "c", label: "$((created + 1)) only works in a for loop, so the script must use for name in $(cat users.txt)." },
+          { id: "d", label: "useradd resets every shell variable when it runs, so the counters must be saved to a file." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: piping into a loop runs it in a subshell, and variable changes there do not reach the parent shell. Redirect the file into the loop with < users.txt after done, and the counters survive.",
+      },
+      {
+        id: "loop",
+        kind: "order",
+        lesson: 4,
+        prompt:
+          "Put the steps of the corrected script in order, starting from the top of the file.",
+        items: [
+          { id: "summary", label: "After done, print created and skipped" },
+          { id: "decide", label: "Skip a name that already exists; otherwise create it and count it" },
+          { id: "counters", label: "Set created=0 and skipped=0 before the loop" },
+          { id: "skip", label: "Use continue to ignore blank lines and lines starting with #" },
+          { id: "loop", label: "Start while IFS= read -r name and feed it users.txt after done with <" },
+        ],
+        answer: ["counters", "loop", "skip", "decide", "summary"],
+        explanation:
+          "Lesson 4: set the counters first, read the file line by line, skip blanks and comments (the invalid user name errors in the test run came from those lines), decide for each name, and print the summary after the loop ends.",
+      },
+      {
+        id: "percent",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Three of the twenty names were skipped (skipped=3, total=20). Hana wants a whole-number percentage in the summary. Which line prints the right value?",
+        options: [
+          { id: "a", label: "echo \"$(( skipped * 100 / total ))% skipped\" prints 15% skipped" },
+          { id: "b", label: "echo \"$(( skipped / total * 100 ))% skipped\" prints 15% skipped" },
+          { id: "c", label: "echo \"$(( skipped / total ))% skipped\" prints 0.15% skipped" },
+          { id: "d", label: "echo \"$(( skipped -eq total ))% skipped\" prints 15% skipped" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: Bash arithmetic is integer only and discards the remainder, so 3 / 20 is 0 and multiplying afterwards still gives 0. Multiply first: 3 * 100 / 20 is 15. -eq is a test operator, not arithmetic.",
+      },
+    ],
+  },
 ];
