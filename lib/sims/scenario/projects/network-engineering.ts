@@ -11032,4 +11032,150 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "network-design-and-capacity-planning",
+    slug: "design-the-network-for-a-growing-company",
+    ticket: {
+      id: "NET-7501",
+      title: "Design the Network for a Growing Company",
+      priority: "High",
+      from: "Tomas Rivera, Director of Operations",
+      request:
+        "We are going from 120 to about 250 staff across three sites over the next two years, and the CEO wants a network that does not fall over when we do. Use the requirements and the usage figures below to make the design choices, and be ready to justify each one to the board.",
+      requirements: [
+        "Use the evidence on this page: Tomas's note, the requirements table, the site and usage figures, and the current outage history.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Note from Tomas",
+        kind: "email",
+        body:
+          "Hi,\nThe three sites are Headquarters, Riverside and Lakeside. Most staff are at Headquarters, where the servers also are. The order system must stay up in business hours, and a day-long outage costs us more than anything else we could buy. We have one internet line at each site today. I want a design document at the end of this that I can hand to the board without a lecture.\nThanks,\nTomas",
+      },
+      {
+        id: "reqs",
+        title: "Requirements gathered from the department heads",
+        kind: "table",
+        body:
+          "Requirement | Source | Measure\nOrder system available in business hours | Operations | 99.9% a month\nVoice calls must be clear | Sales | Voice not delayed by large downloads\nCover two years of growth | Finance | About 250 staff\nStaff reach the servers from every site | Everyone | Under 50 ms to the servers\nNew sites should be easy to add | Operations | Same design repeated",
+      },
+      {
+        id: "sites",
+        title: "Sites and current traffic",
+        kind: "table",
+        body:
+          "Site | Staff now | Staff in 2 years | Busy-hour traffic to servers now\nHeadquarters | 80 | 150 | 180 Mbps\nRiverside | 25 | 60 | 40 Mbps\nLakeside | 15 | 40 | 22 Mbps\n\nWAN circuits today: Riverside 100 Mbps, Lakeside 50 Mbps. Traffic has grown about 30% a year for two years.",
+      },
+      {
+        id: "outages",
+        title: "Single points of failure found in the current network",
+        kind: "log",
+        body:
+          "HQ: one core switch carries every VLAN and the server connections.\nHQ: one internet line, no backup.\nRiverside: one switch and one WAN circuit to HQ.\nLast year: the HQ core switch's power supply failed; the whole company was offline for 9 hours until a replacement arrived.",
+      },
+    ],
+    parts: [
+      {
+        id: "reqs",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which requirement is the one the design must be able to prove with a number, and why?",
+        options: [
+          { id: "a", label: "The order system's 99.9% a month, because it is measurable and tied to a cost to the business, so redundancy can be justified against it" },
+          { id: "b", label: "New sites should be easy to add, because it has no measure" },
+          { id: "c", label: "Whichever requirement the vendor prefers" },
+          { id: "d", label: "Cover two years of growth, because Finance wrote it" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: turn each requirement into something you can measure, such as an availability target, and tie it to the business impact. That is what lets you justify spending on redundancy.",
+      },
+      {
+        id: "layers",
+        kind: "table",
+        lesson: 2,
+        prompt: "Place each device or function in the layer of the hierarchical design where it belongs.",
+        columns: ["Layer"],
+        rows: [
+          { id: "pc", label: "Switches that staff desks and phones plug into", cells: [{ id: "pc-c", column: "Layer" }] },
+          { id: "agg", label: "Switches that gather the access switches in each building and apply policy between VLANs", cells: [{ id: "agg-c", column: "Layer" }] },
+          { id: "core", label: "A fast backbone that connects the buildings and the server area", cells: [{ id: "core-c", column: "Layer" }] },
+        ],
+        options: [
+          { id: "access", label: "Access layer" },
+          { id: "dist", label: "Distribution layer" },
+          { id: "core", label: "Core layer" },
+        ],
+        answer: { "pc-c": "access", "agg-c": "dist", "core-c": "core" },
+        explanation:
+          "Lesson 2: the access layer connects endpoints, the distribution layer aggregates access switches and applies policy and routing between VLANs, and the core moves traffic quickly between distribution blocks and the servers. A small site can collapse distribution and core into one layer, but only if it is built as a pair.",
+      },
+      {
+        id: "spof",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which changes remove the single points of failure that caused last year's outage and protect the order system? Pick all that apply.",
+        options: [
+          { id: "core", label: "Replace the single HQ core switch with a pair, with each server and access switch connected to both" },
+          { id: "isp", label: "Add a second internet line from a different provider at Headquarters, with automatic failover" },
+          { id: "wan", label: "Add a second WAN path from each site to Headquarters, ideally over a different carrier" },
+          { id: "psu", label: "Buy a faster single core switch with a longer warranty" },
+          { id: "label", label: "Label the cables more clearly" },
+        ],
+        answer: ["core", "isp", "wan"],
+        explanation:
+          "Lesson 3: redundancy means removing each single point of failure with a second, independent path or device. A faster single switch is still one failure, and labels help recovery but do not give a second path.",
+      },
+      {
+        id: "capacity",
+        kind: "single",
+        lesson: 4,
+        prompt: "Riverside's busy-hour traffic is 40 Mbps on a 100 Mbps circuit, growing 30% a year, and staff will go from 25 to 60. What should the design do about the circuit?",
+        options: [
+          { id: "a", label: "Plan the next circuit size from the growth: 40 Mbps at 30% a year is about 68 Mbps in two years from traffic growth alone, and about 97 Mbps once you keep the usual 70% headroom, before counting the staff increase, so a 100 Mbps circuit will not last and a larger one should be planned" },
+          { id: "b", label: "Keep 100 Mbps, because 40 Mbps is below it and nothing will change" },
+          { id: "c", label: "Choose the smallest circuit available, because Riverside is a small site" },
+          { id: "d", label: "Wait for users to complain, then buy more" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: plan from the busy-hour peak, apply the growth rate, and divide by the headroom threshold (about 70%) so bursts and failover still fit. 40 Mbps x 1.3 x 1.3 is about 68 Mbps, and 68 / 0.7 is about 97 Mbps, already at the limit of a 100 Mbps circuit before the staff increase is counted.",
+      },
+      {
+        id: "doc",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the sections of the design document in the order the board will most easily follow them.",
+        items: [
+          { id: "design", label: "The design in layers, with diagrams" },
+          { id: "summary", label: "A one-page summary: purpose, main decisions and cost" },
+          { id: "plan", label: "The implementation plan, risks and open questions" },
+          { id: "reqs", label: "The requirements and assumptions each decision links to" },
+          { id: "why", label: "The reasons for each choice and the alternatives rejected" },
+        ],
+        answer: ["summary", "reqs", "design", "why", "plan"],
+        explanation:
+          "Lesson 5: start with a one-page summary because many readers read nothing else, then the requirements and assumptions, then the design in layers, then the reasons and alternatives, and finish with the implementation plan, risks and open questions.",
+      },
+      {
+        id: "domains",
+        kind: "single",
+        lesson: 6,
+        prompt: "Tomas asks, \"If the Riverside switch fails, what do we lose?\" What kind of analysis answers that, and what should the design aim for?",
+        options: [
+          { id: "a", label: "Failure domain analysis: list what each device or link takes down when it fails, and keep each failure domain small, so one switch affects one area and not the whole company" },
+          { id: "b", label: "Speed testing the Riverside link" },
+          { id: "c", label: "Naming the busiest switch in the network" },
+          { id: "d", label: "A cost analysis, because cheaper switches fail less" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: a failure domain is everything that fails together. The design should show what each failure affects and keep those domains small, so the 9-hour company-wide outage cannot repeat.",
+      },
+    ],
+  },
 ];
