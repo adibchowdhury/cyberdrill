@@ -4864,6 +4864,285 @@ export const scenarioProjects: ScenarioProject[] = [
   },
   {
     path: "linux-administration",
+    module: "container-internals",
+    slug: "debug-a-container-that-logs-nothing",
+    ticket: {
+      id: "REQ-3053",
+      title: "Debug a Container That Logs Nothing",
+      priority: "High",
+      from: "Priya Nair, Platform Lead",
+      request:
+        "The report-worker container keeps exiting a few seconds after it starts and podman logs is empty. Find the cause from the host, using what the kernel and the container engine know, and tell us the smallest change that fixes it.",
+      requirements: [
+        "Use the evidence on this page: Priya's note and the output of the first host-side checks.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "note",
+        body:
+          "report-worker was started last week with --memory 256m. It has run fine for months on a larger limit. A new release loads the whole monthly dataset into memory when it starts.\nI checked podman logs and it is blank. Nobody changed the image's entrypoint.",
+      },
+      {
+        id: "inspect",
+        title: "podman inspect report-worker",
+        kind: "log",
+        body:
+          "$ podman ps -a --filter name=report-worker\nCONTAINER ID  IMAGE                          STATUS                      NAMES\n3f1c0a7d92e1  registry.example.com/ops/rw:2  Exited (137) 9 seconds ago  report-worker\n$ podman inspect report-worker --format '{{.State.ExitCode}} {{.State.OOMKilled}} {{.State.Error}}'\n137 true",
+      },
+      {
+        id: "kernel",
+        title: "Host kernel log and cgroup counters",
+        kind: "log",
+        body:
+          "$ journalctl -k --since \"10 minutes ago\" | grep -iE 'oom|killed process'\nmemory cgroup out of memory: Killed process 48211 (rw-worker) total-vm:612340kB, anon-rss:262012kB\n$ cat memory.max\n268435456\n$ cat memory.events\nlow 0\nhigh 0\nmax 41\noom 1\noom_kill 1\n$ sudo ausearch -m avc -ts recent\n<no matches>",
+      },
+    ],
+    parts: [
+      {
+        id: "exit",
+        kind: "single",
+        lesson: 5,
+        prompt: "What does exit code 137 tell you, before you look at anything else?",
+        options: [
+          { id: "a", label: "The application finished normally." },
+          { id: "b", label: "The process was ended by signal 9 (128 + 9), which is often the out-of-memory killer." },
+          { id: "c", label: "The engine could not find the command to run." },
+          { id: "d", label: "The process crashed with a segmentation fault." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: codes above 128 mean a signal ended the process, so 137 is 128 + 9, a kill. 0 is normal, 125 to 127 usually means the engine could not run the command, and 139 is a segmentation fault.",
+      },
+      {
+        id: "empty",
+        kind: "single",
+        lesson: 5,
+        prompt: "Why is podman logs empty?",
+        options: [
+          { id: "a", label: "Logging is switched off in every container by default." },
+          { id: "b", label: "The kernel killed the process within seconds, before the application wrote anything to standard output or error." },
+          { id: "c", label: "The container's file system is read-only, so logs cannot be written." },
+          { id: "d", label: "SELinux hid the logs from the engine." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2 and lesson 5: a process killed instantly has no chance to log. The evidence is on the host, in the exit code, the kernel log and the cgroup files, not inside the container. The ausearch output shows no SELinux denial.",
+      },
+      {
+        id: "evidence",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which pieces of evidence on this page confirm a memory limit was hit? Choose all that apply.",
+        options: [
+          { id: "a", label: "State.OOMKilled is true in podman inspect." },
+          { id: "b", label: "The kernel log line: memory cgroup out of memory: Killed process 48211." },
+          { id: "c", label: "memory.events shows oom_kill 1 and max 41 for the container's cgroup." },
+          { id: "d", label: "ausearch returned no matches, which proves a memory limit was hit." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 2 and lesson 5: OOMKilled, the kernel's OOM message and the oom_kill counter in memory.events all point to the same cause. An empty ausearch result only rules out an SELinux denial; it does not prove anything about memory.",
+      },
+      {
+        id: "tools",
+        kind: "table",
+        lesson: 1,
+        prompt: "Pick the host-side tool or file that answers each question.",
+        columns: ["Tool or file"],
+        rows: [
+          { id: "r-pid", label: "Run ip addr inside the container's network namespace from the host", cells: [{ id: "c-pid", column: "Tool or file" }] },
+          { id: "r-limit", label: "Read the container's hard memory limit", cells: [{ id: "c-limit", column: "Tool or file" }] },
+          { id: "r-avc", label: "Look for SELinux denials", cells: [{ id: "c-avc", column: "Tool or file" }] },
+          { id: "r-layer", label: "See what files the container changed compared with its image", cells: [{ id: "c-layer", column: "Tool or file" }] },
+        ],
+        options: [
+          { id: "nsenter", label: "nsenter --target <pid> --net ip addr" },
+          { id: "memmax", label: "memory.max in the container's cgroup directory" },
+          { id: "ausearch", label: "ausearch -m avc -ts recent" },
+          { id: "diff", label: "podman diff report-worker" },
+          { id: "capsh", label: "capsh --decode" },
+        ],
+        answer: { "c-pid": "nsenter", "c-limit": "memmax", "c-avc": "ausearch", "c-layer": "diff" },
+        explanation:
+          "Lessons 1 to 5: nsenter runs a host command inside another process's namespaces, memory.max is the cgroup v2 hard limit (268435456 bytes is 256 MiB here), ausearch -m avc reads SELinux denials from the audit log, and podman diff shows what changed in the writable layer. capsh decodes capability masks, which is not any of these questions.",
+      },
+      {
+        id: "fix",
+        kind: "single",
+        lesson: 2,
+        prompt: "What is the smallest change that fixes this?",
+        options: [
+          { id: "a", label: "Recreate the container with a higher --memory value that fits the new release's start-up needs, and watch memory.events afterwards." },
+          { id: "b", label: "Add --privileged so the container is not subject to limits." },
+          { id: "c", label: "Run with --security-opt seccomp=unconfined." },
+          { id: "d", label: "Turn off SELinux on the host." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the limit is too low for what the application needs when it starts. Raising --memory fixes that. Capabilities, seccomp and SELinux are not the cause here, and loosening them would only add risk. Lesson 5 also says to change one thing at a time so you know what fixed it.",
+      },
+      {
+        id: "routine",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the host-side debugging routine in order, from the outside in.",
+        items: [
+          { id: "kernel", label: "Check the kernel log and audit log for OOM kills and SELinux denials" },
+          { id: "ps", label: "podman ps -a to see the container's status and exit code" },
+          { id: "inside", label: "Only then look inside the container with exec, nsenter or strace" },
+          { id: "inspect", label: "podman inspect for OOMKilled, Entrypoint, Cmd and User" },
+        ],
+        answer: ["ps", "inspect", "kernel", "inside"],
+        explanation:
+          "Lesson 5: work from the outside in. Start with what the engine says (status, exit code), then the full configuration, then the kernel's records, and only then go inside the container, where tools may be missing and evidence may be gone.",
+      },
+    ],
+  },
+  {
+    path: "linux-administration",
+    module: "containers-with-podman-and-docker",
+    slug: "run-an-app-in-a-container",
+    ticket: {
+      id: "REQ-3052",
+      title: "Run an App in a Container",
+      priority: "Normal",
+      from: "Dana Fisher, Application Owner",
+      request:
+        "Run the web app as a container with a persistent volume and published port. It must use a named image version, keep its data when the container is replaced, and come back after a reboot.",
+      requirements: [
+        "Use the evidence on this page: Dana's request, the command she tried and the error she got.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "request",
+        title: "Dana's notes",
+        kind: "note",
+        body:
+          "The intranet app is built as an image called intranet. It serves pages on port 80 inside the container and keeps uploads in /data.\nI want it on port 8080 of the server app01 (an RHEL-family host with SELinux on), data kept when we upgrade, and starting by itself after a reboot. I would rather not use root for it.",
+      },
+      {
+        id: "attempt",
+        title: "What Dana ran",
+        kind: "log",
+        body:
+          "$ podman run -d --name intranet -p 8080:80 -v /srv/intranet:/data registry.example.com/web/intranet\n$ podman logs intranet\n... open /data/uploads: permission denied\n$ podman run -d --name intranet registry.example.com/web/intranet:1.0\nError: creating container storage: the container name \"intranet\" is already in use",
+      },
+      {
+        id: "state",
+        title: "State of app01",
+        kind: "table",
+        body:
+          "Item | Value\nImage tags in the registry | 1.0, 1.1, latest\nDirectory /srv/intranet | exists, ordinary permissions fine\nSELinux | enforcing\nLogged-in user | dana (normal user, no root)\nPort 80 on the host | used by another service",
+      },
+    ],
+    parts: [
+      {
+        id: "tag",
+        kind: "single",
+        lesson: 3,
+        prompt: "Dana's first command named the image without a tag. What should the image reference look like for this deployment?",
+        options: [
+          { id: "a", label: "registry.example.com/web/intranet:latest, so it always has the newest build." },
+          { id: "b", label: "registry.example.com/web/intranet:1.0, a pinned version with the registry included." },
+          { id: "c", label: "intranet, and let the engine search every configured registry." },
+          { id: "d", label: "Leave the tag off, because no tag always means the safest version." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: with no tag the engine uses latest, which can change without warning. Pin a version tag (or a digest) and use the full name including the registry so a rebuild gets the same image from the expected place.",
+      },
+      {
+        id: "name",
+        kind: "single",
+        lesson: 2,
+        prompt: "The second command failed because the name intranet is already in use. What is the right way forward?",
+        options: [
+          { id: "a", label: "Run podman rm intranet (stopping it first with podman stop if it is running), then start the new container." },
+          { id: "b", label: "Reboot the server so the name is released." },
+          { id: "c", label: "Delete the image, which removes every container that uses it automatically." },
+          { id: "d", label: "Add -it so the engine ignores the existing name." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the first attempt created a container that still exists, even if it exited. podman ps -a shows stopped containers, and a stopped container is removed with rm. Names must be unique.",
+      },
+      {
+        id: "denied",
+        kind: "single",
+        lesson: 4,
+        prompt: "The log says permission denied on /data/uploads although /srv/intranet has fine ordinary permissions and SELinux is enforcing. What is the fix?",
+        options: [
+          { id: "a", label: "Turn SELinux off with setenforce 0 and leave it that way." },
+          { id: "b", label: "Run the container with --privileged." },
+          { id: "c", label: "Add the :Z label option to the bind mount, as in -v /srv/intranet:/data:Z." },
+          { id: "d", label: "Use chmod 777 on /srv/intranet." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 4: on SELinux systems a bind mount needs a label. :Z relabels the directory privately for this container and :z for sharing. Turning SELinux off or running privileged hides the problem instead of fixing it.",
+      },
+      {
+        id: "storage",
+        kind: "table",
+        lesson: 4,
+        prompt: "For each need, pick the option from the lesson that meets it.",
+        columns: ["Option"],
+        rows: [
+          { id: "r-data", label: "Data must survive replacing the container", cells: [{ id: "c-data", column: "Option" }] },
+          { id: "r-port", label: "Reach the app on host port 8080 (container port 80)", cells: [{ id: "c-port", column: "Option" }] },
+          { id: "r-local", label: "Reachable only from the server itself", cells: [{ id: "c-local", column: "Option" }] },
+        ],
+        options: [
+          { id: "vol", label: "A named volume or bind mount, such as -v appdata:/data" },
+          { id: "pub", label: "-p 8080:80" },
+          { id: "loop", label: "-p 127.0.0.1:8080:80" },
+          { id: "inside", label: "Write the data into the container's own file system" },
+          { id: "nopub", label: "Publish nothing and expect outside machines to reach it" },
+        ],
+        answer: { "c-data": "vol", "c-port": "pub", "c-local": "loop" },
+        explanation:
+          "Lesson 4: files written inside the container disappear with it, so use a volume or bind mount. -p host:container publishes a port, and putting 127.0.0.1 in front keeps it on the local machine. Without -p, outside machines cannot reach the service.",
+      },
+      {
+        id: "rootless",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Dana wants to avoid root. Which statements are true for rootless Podman? Choose all that apply.",
+        options: [
+          { id: "a", label: "Root inside the container is mapped to Dana's own user on the host through a user namespace." },
+          { id: "b", label: "Publishing port 8080 works for a normal user, while a port below 1024 is blocked by default." },
+          { id: "c", label: "Containers started with sudo podman are the same ones Dana sees without sudo." },
+          { id: "d", label: "Dana's images and volumes live under her home directory in ~/.local/share/containers." },
+        ],
+        answer: ["a", "b", "d"],
+        explanation:
+          "Lesson 5: user namespaces map container root to the ordinary user, low ports need a sysctl change so a high port such as 8080 is the easy choice, and rootless storage is in the home directory. Containers started with sudo are a separate set from those of the user.",
+      },
+      {
+        id: "boot",
+        kind: "order",
+        lesson: 6,
+        prompt: "Put the steps in order to make the container start at boot as Dana's own service.",
+        items: [
+          { id: "daemon", label: "systemctl --user daemon-reload, then systemctl --user start intranet.service" },
+          { id: "file", label: "Write ~/.config/containers/systemd/intranet.container with an [Install] section" },
+          { id: "linger", label: "loginctl enable-linger dana so the service runs without a login session" },
+          { id: "check", label: "Check systemctl --user status intranet.service and journalctl --user -u intranet.service" },
+        ],
+        answer: ["file", "daemon", "linger", "check"],
+        explanation:
+          "Lesson 6: a Quadlet .container file in the user's directory is turned into a service when systemd reloads, so reload after writing it and use --user. Lingering keeps it running after logout and lets it start at boot. A generated unit gets WantedBy from the [Install] section rather than systemctl enable.",
+      },
+    ],
+  },
+  {
+    path: "linux-administration",
     module: "centralised-authentication",
     slug: "join-servers-to-the-company-directory",
     ticket: {
