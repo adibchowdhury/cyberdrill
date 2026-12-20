@@ -9978,4 +9978,186 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "web-application-defences",
+    slug: "harden-the-customer-portal",
+    ticket: {
+      id: "CHG-4044",
+      title: "Harden the Customer Portal",
+      priority: "Normal",
+      from: "Tomas Novak, Web Team Lead",
+      request:
+        "The portal passed its code review, but its headers and session cookies are weak. Tell us what to change and how to prove it worked.",
+      requirements: [
+        "Use the evidence on this page: Tomas's note, the response headers, the session cookie and the WAF settings.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Tomas's note",
+        kind: "email",
+        body:
+          "Subject: Portal hardening\n\nHi,\nThe portal at portal.example.com is ours and the test copy is portal-test.example.com. A review says the app code is fine but the browser-side and session protections are thin. We would like to fix the cheap things first without breaking checkout. We also want proof for the change ticket.\nThanks, Tomas",
+      },
+      {
+        id: "headers",
+        title: "Response headers from the home page (curl -sI, before the change)",
+        kind: "log",
+        body:
+          "HTTP/2 200\ncontent-type: text/html; charset=utf-8\nserver: nginx\nset-cookie: sid=1234567890; Path=/\n\n(no Strict-Transport-Security, no Content-Security-Policy, no X-Content-Type-Options, no Referrer-Policy)",
+      },
+      {
+        id: "session",
+        title: "Session behaviour found in the test copy",
+        kind: "table",
+        body:
+          "Check | Result\nCookie flags | Path=/ only; no Secure, HttpOnly or SameSite\nSession id after login | Same value as before login\nIdle timeout | None; sessions last until the browser closes\nLogout | Removes the cookie in the browser; the server still accepts the old id\nLogin attempts | No limit",
+      },
+      {
+        id: "waf",
+        title: "Edge and WAF facts",
+        kind: "note",
+        body:
+          "There is no WAF today. The network team can place one in front of the portal. The origin server's address is public and answers requests directly. One checkout script is loaded from a payment provider's domain. The search box passes its text to the database, and the developers need three weeks to rewrite it.",
+      },
+    ],
+    parts: [
+      {
+        id: "layers",
+        kind: "table",
+        lesson: 1,
+        prompt: "Which layer should fix each problem? Pick one layer for every cell.",
+        columns: ["Layer"],
+        rows: [
+          { id: "search", label: "The search box builds a database query from the typed text", cells: [{ id: "search", column: "Layer" }] },
+          { id: "hsts", label: "Browsers are not told to use only HTTPS", cells: [{ id: "hsts", column: "Layer" }] },
+          { id: "guess", label: "Anyone can try unlimited passwords on the login", cells: [{ id: "guess", column: "Layer" }] },
+        ],
+        options: [
+          { id: "code", label: "Code: parameterised queries and server-side validation" },
+          { id: "headers", label: "Security headers set at the web server or proxy" },
+          { id: "rate", label: "Rate limiting, by account as well as by address" },
+          { id: "browser", label: "Validation in the browser only" },
+        ],
+        answer: { search: "code", hsts: "headers", guess: "rate" },
+        explanation:
+          "Lesson 1: input handling needs a code change, headers are a quick server-level fix and rate limiting slows password guessing. Validation in the browser is for convenience only, because an attacker can skip the page.",
+      },
+      {
+        id: "hsts",
+        kind: "single",
+        lesson: 2,
+        prompt: "Tomas wants HSTS added. Which choice is safest?",
+        options: [
+          { id: "a", label: "Add Strict-Transport-Security with a short max-age such as 300, check everything works over HTTPS, then raise it to 31536000" },
+          { id: "b", label: "Add max-age=31536000 with includeSubDomains and preload straight away" },
+          { id: "c", label: "Add it to the home page only" },
+          { id: "d", label: "Skip it, because the site has a certificate" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: start with a short max-age and raise it once everything works. Preload is hard to undo and needs every subdomain on HTTPS, and headers must be on every response, not just the home page.",
+      },
+      {
+        id: "csp",
+        kind: "single",
+        lesson: 2,
+        prompt: "The checkout loads one script from the payment provider. How should the Content-Security-Policy be introduced?",
+        options: [
+          { id: "a", label: "Start with Content-Security-Policy-Report-Only, list the payment provider's domain, fix what the reports show, then enforce" },
+          { id: "b", label: "Enforce a policy copied from the internet today" },
+          { id: "c", label: "Allow everything with * and 'unsafe-inline' so errors disappear" },
+          { id: "d", label: "Do not use CSP because it can break a working site" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: report-only mode shows what a policy would block without blocking it. Copying a policy untested can stop the site's own scripts, and * with 'unsafe-inline' removes the protection.",
+      },
+      {
+        id: "headers-set",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which headers belong in the first change? Choose all that apply.",
+        options: [
+          { id: "hsts", label: "Strict-Transport-Security" },
+          { id: "nosniff", label: "X-Content-Type-Options: nosniff" },
+          { id: "ref", label: "Referrer-Policy: strict-origin-when-cross-origin" },
+          { id: "frame", label: "A frame-ancestors directive in the CSP, to stop clickjacking" },
+          { id: "unsafe", label: "A CSP that allows 'unsafe-inline' scripts everywhere" },
+          { id: "server", label: "A header that disables HTTPS for old browsers" },
+        ],
+        answer: ["hsts", "nosniff", "ref", "frame"],
+        explanation:
+          "Lesson 2: these headers are cheap and work for every visitor. frame-ancestors stops clickjacking, and 'unsafe-inline' for scripts undoes much of what CSP gives you.",
+      },
+      {
+        id: "cookie",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which Set-Cookie line is the right fix for the session cookie?",
+        options: [
+          { id: "a", label: "Set-Cookie: __Host-session=<random>; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=3600" },
+          { id: "b", label: "Set-Cookie: sid=1234567890; Path=/; HttpOnly" },
+          { id: "c", label: "Set-Cookie: sid=jsmith; Path=/; Secure; SameSite=None" },
+          { id: "d", label: "Set-Cookie: role=admin; Path=/" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: Secure keeps it on HTTPS, HttpOnly hides it from scripts, SameSite limits cross-site sending and the __Host- prefix locks it to one host. Setting HttpOnly but forgetting Secure, or building the id from a username, are the mistakes to avoid.",
+      },
+      {
+        id: "session",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which session changes does the test copy need? Choose all that apply.",
+        options: [
+          { id: "new", label: "Issue a new session id at login to stop session fixation" },
+          { id: "idle", label: "Add an idle timeout and an absolute timeout" },
+          { id: "destroy", label: "Destroy the session on the server at logout" },
+          { id: "mfa", label: "Offer multi-factor authentication and ask for the password again before sensitive actions" },
+          { id: "url", label: "Put the session id in the URL so it survives cookie blockers" },
+          { id: "keep", label: "Keep the same id after login so users stay signed in" },
+        ],
+        answer: ["new", "idle", "destroy", "mfa"],
+        explanation:
+          "Lesson 3: a new id at login, idle and absolute timeouts, server-side destruction at logout and MFA are the controls. Session ids never go in URLs, where they end up in logs.",
+      },
+      {
+        id: "waf-rollout",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the WAF rollout in order.",
+        items: [
+          { id: "block", label: "Switch the rules to blocking mode" },
+          { id: "review", label: "Collect a week of logs and review which rules fired" },
+          { id: "origin", label: "Make sure the origin server only accepts traffic that comes through the WAF" },
+          { id: "detect", label: "Place the WAF in front of the portal in detection-only mode" },
+          { id: "exceptions", label: "Add narrow, documented exceptions for legitimate traffic" },
+        ],
+        answer: ["detect", "origin", "review", "exceptions", "block"],
+        explanation:
+          "Lesson 4: detection-only first, read the logs, add narrow documented exceptions, then block. The origin must not be reachable directly, or attackers can bypass the WAF. A WAF rule for the search box is only a compensating control until the code is fixed.",
+      },
+      {
+        id: "verify",
+        kind: "multi",
+        lesson: 5,
+        prompt: "How should the team prove the change worked? Choose all that apply.",
+        options: [
+          { id: "curl", label: "Run curl -sI against the portal and save the headers and Set-Cookie before and after" },
+          { id: "paths", label: "Check login, error and API paths as well as the home page, and that checkout still works" },
+          { id: "baseline", label: "Run a passive baseline scan against the test copy, which the team owns" },
+          { id: "pipeline", label: "Re-run the checks in the release pipeline so a missing header fails the build" },
+          { id: "attack", label: "Run attack tools against the live site without telling anyone" },
+          { id: "done", label: "Report it as done with no saved evidence" },
+        ],
+        answer: ["curl", "paths", "baseline", "pipeline"],
+        explanation:
+          "Lesson 5: keep before-and-after evidence, test the protected paths and that the site still works, use passive scans on systems you own and re-run the checks so a regression is caught. Never test without authorisation.",
+      },
+    ],
+  },
 ];
