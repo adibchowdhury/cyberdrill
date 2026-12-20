@@ -4900,7 +4900,7 @@
             "slug": "raise-the-secure-score",
             "title": "Raise the Secure Score",
             "scenario": "A review shows a low secure score. Triage the recommendations and fix the five that matter most.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
