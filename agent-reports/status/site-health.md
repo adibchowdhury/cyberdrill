@@ -1,7 +1,6 @@
-# [site-health] finished
-started: 2026-12-20T22:56:09Z
-updated: 2026-12-20T22:56:43Z
-finished: 2026-12-20T22:56:43Z
-task: Site health check: green
+# [site-health] working
+started: 2026-12-20T23:55:57Z
+updated: 2026-12-20T23:55:57Z
+task: Checking main CI, live site and security health
 
-- 2026-12-20T22:56:43Z Live site, headers, certificate and npm audit all fine; no pull request needed
+- 2026-12-20T23:55:57Z Started the run
