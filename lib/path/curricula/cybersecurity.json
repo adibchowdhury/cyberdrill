@@ -6210,7 +6210,7 @@
             "slug": "prepare-for-a-compliance-audit",
             "title": "Prepare for a Compliance Audit",
             "scenario": "A customer asks for proof of SOC 2 and PCI DSS compliance. Gather the evidence and find the gaps.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

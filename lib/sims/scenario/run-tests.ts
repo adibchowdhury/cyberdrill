@@ -1157,6 +1157,26 @@ test("risk register lab: the mistakes the lessons warn about are rejected", () =
   assert.equal(isCorrect(part("board"), "d"), false);
 });
 
+test("Compliance audit lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "compliance-and-regulations", "prepare-for-a-compliance-audit")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Believing a pass means secure, and starting the 72-hour clock at the end, are wrong.
+  assert.equal(isCorrect(part("notsecure"), "a"), false);
+  assert.equal(isCorrect(part("gdpr"), { clock: "h72", start: "end", map: "ropa" }), false);
+  // Treating PCI DSS as a law, or keeping card data just in case, is wrong.
+  assert.equal(isCorrect(part("pci"), ["any", "scope", "cvv", "law"]), false);
+  assert.equal(isCorrect(part("pci"), ["any", "scope", "cvv", "justincase"]), false);
+  // Calling SOC 2 a certification, or writing it ourselves, is wrong.
+  assert.equal(isCorrect(part("soc2"), "a"), false);
+  assert.equal(isCorrect(part("soc2"), "d"), false);
+  // Back-dated approvals and undated screenshots are not evidence.
+  assert.equal(isCorrect(part("evidence"), ["export", "tickets", "folder", "backdate"]), false);
+  assert.equal(isCorrect(part("evidence"), ["export", "tickets", "shot"]), false);
+  // Calling a 90-day log retention "met" hides a gap.
+  assert.equal(isCorrect(part("gaps"), { access: "noevid", retention: "ok", training: "partial", card: "ok" }), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
