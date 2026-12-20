@@ -806,4 +806,153 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "endpoint-detection-and-response",
+    slug: "investigate-a-malware-alert",
+    ticket: {
+      id: "INC-2056",
+      title: "Investigate a Malware Alert",
+      priority: "Critical",
+      from: "Priya Raman, IT Director",
+      request:
+        "Endpoint protection flagged suspicious PowerShell on SHIP-PC04, a shipping-desk laptop. Confirm whether the alert is real, contain the laptop, find how the attacker stays on it and clean it up before it goes back to Sam.",
+      requirements: [
+        "Use the evidence on this page: the alert, the process tree, the persistence findings and the change record.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "alert",
+        title: "EDR alert on SHIP-PC04",
+        kind: "table",
+        body:
+          "Field | Value\nDevice | SHIP-PC04 (laptop, shipping desk)\nUser | CONTOSO\\sam.ortiz (standard user)\nTime | 19 Dec, 09:41\nSeverity | High\nDetection source | Behaviour: suspicious script launched by an Office program\nProcess | powershell.exe -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoA...\nSeen on other devices | No, this device only\nChange records for SHIP-PC04 | None open",
+      },
+      {
+        id: "tree",
+        title: "Process tree from the alert",
+        kind: "log",
+        body:
+          "explorer.exe\n  winword.exe  (Invoice_4471.docx, opened from Downloads)\n    powershell.exe  -nop -w hidden -enc SQBFAFgA...\n      cmd.exe  /c C:\\Users\\sam.ortiz\\AppData\\Local\\Temp\\upd.exe\n        upd.exe  -> outbound connection to 198.51.100.77:443 (first time seen)",
+      },
+      {
+        id: "persist",
+        title: "Autostart check run on SHIP-PC04",
+        kind: "log",
+        body:
+          "Run key HKCU\\...\\Run\n  OneDriveSync = C:\\Users\\sam.ortiz\\AppData\\Local\\Temp\\upd.exe\nRun key HKLM\\...\\Run\n  SecurityHealth = C:\\Windows\\System32\\SecurityHealthSystray.exe\nScheduled tasks (not under \\Microsoft)\n  \\BackupCheck   powershell.exe -w hidden -File C:\\ProgramData\\bc.ps1   (created 19 Dec 09:43, event 4698)\n  \\Adobe Acrobat Update Task   C:\\Program Files (x86)\\Adobe\\...\\armsvc.exe\nServices outside Windows and Program Files folders\n  none (no event 7045 today)",
+      },
+    ],
+    parts: [
+      {
+        id: "verdict",
+        kind: "single",
+        lesson: 1,
+        prompt: "Read the alert. What is the right call?",
+        options: [
+          { id: "a", label: "False positive: powershell.exe is a normal Windows program, so close the alert." },
+          { id: "b", label: "True positive: an encoded, hidden PowerShell command launched by a Word document on one device, with no change record to explain it." },
+          { id: "c", label: "Unclear: wait for the same alert on a second device before doing anything." },
+          { id: "d", label: "False positive, because the user is a standard user and not an administrator." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: judge the command line and the context, not the program name. -enc with a hidden window, started by an Office program, with no change record and no other device showing it, is a real attack. Waiting for a second device lets it spread.",
+      },
+      {
+        id: "entry",
+        kind: "single",
+        lesson: 2,
+        prompt: "Walk the process tree from the top. Which link shows how the attack began?",
+        options: [
+          { id: "a", label: "explorer.exe starting winword.exe, because Explorer is the parent." },
+          { id: "b", label: "cmd.exe running a file, because command prompts are always malicious." },
+          { id: "c", label: "winword.exe starting powershell.exe, then a program in the user's Temp folder calling out to the internet." },
+          { id: "d", label: "upd.exe, alone, because only the last process matters." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 2: Office programs rarely start shells, and a program run from AppData\\Local\\Temp that connects to an unknown address is a strong sign of compromise. Explorer opening Word is normal, and you must look at the parent, not only the last process.",
+      },
+      {
+        id: "contain",
+        kind: "order",
+        lesson: 3,
+        prompt: "The alert is real. Put the first four actions in the right order.",
+        items: [
+          { id: "creds", label: "Reset Sam's password and revoke their sessions" },
+          { id: "isolate", label: "Fully isolate SHIP-PC04 in the EDR console" },
+          { id: "tell", label: "Record the time and tell Sam, the service desk and incident response" },
+          { id: "package", label: "Collect an investigation package from the device" },
+        ],
+        answer: ["isolate", "package", "creds", "tell"],
+        explanation:
+          "Lesson 3: contain first. Isolation takes seconds and keeps the device reachable for you, so evidence can be collected while it is cut off. Isolating the laptop does not protect the account, so reset the credentials, then record and tell the people involved.",
+      },
+      {
+        id: "powerdown",
+        kind: "single",
+        lesson: 3,
+        prompt: "Sam asks whether to just switch the laptop off. What do you say?",
+        options: [
+          { id: "a", label: "Yes, power it off now; that is the safest way to stop everything." },
+          { id: "b", label: "No. Keep it on but isolated, because memory holds evidence such as running processes and connections that vanishes at power-off." },
+          { id: "c", label: "Yes, then reimage it straight away so no evidence is left on it." },
+          { id: "d", label: "No. Leave it on the normal network so you can watch what it does." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: cutting the network is usually better than cutting the power. Powering off loses memory evidence, and leaving the laptop on the network lets the malware reach file shares and other computers.",
+      },
+      {
+        id: "persistence",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which entries in the autostart check are the attacker's persistence? Select all that apply.",
+        options: [
+          { id: "run", label: "HKCU Run key OneDriveSync pointing to upd.exe in Temp" },
+          { id: "task", label: "Scheduled task \\BackupCheck running a hidden PowerShell script from C:\\ProgramData" },
+          { id: "health", label: "HKLM Run key SecurityHealth" },
+          { id: "adobe", label: "Scheduled task \\Adobe Acrobat Update Task" },
+          { id: "svc", label: "A new service installed today (event 7045)" },
+        ],
+        answer: ["run", "task"],
+        explanation:
+          "Lesson 4: look for names that imitate real ones, programs in user-writable folders and entries created around the time of the alert. OneDriveSync is not a real OneDrive path, and BackupCheck was created at 09:43 (event 4698). The other entries run from Windows or Program Files, and no service was installed.",
+      },
+      {
+        id: "cleanup",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the clean-up in the right order, after recording what you found.",
+        items: [
+          { id: "scan", label: "Update signatures and run a full Defender scan" },
+          { id: "files", label: "Delete upd.exe, bc.ps1 and the dropped document" },
+          { id: "persist", label: "Remove the Run key and the BackupCheck task" },
+          { id: "stop", label: "Stop the malicious processes" },
+        ],
+        answer: ["persist", "stop", "files", "scan"],
+        explanation:
+          "Lesson 5: remove the persistence, stop the processes, delete the files, then scan. Deleting the file but leaving the Run key or task lets the malware return at the next sign-in.",
+      },
+      {
+        id: "release",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Before you release SHIP-PC04 from isolation, which checks must pass? Select all that apply.",
+        options: [
+          { id: "clean", label: "A full scan finds nothing and Get-MpThreat lists nothing active" },
+          { id: "autostart", label: "No malicious persistence entries remain, and no new EDR alerts appear" },
+          { id: "hunt", label: "A search of other devices for upd.exe's hash and the same command line found no match, or those devices are handled" },
+          { id: "av", label: "Antivirus said \"clean\" once, so no other checks are needed" },
+          { id: "keep", label: "Sam's password stays as it was, because it was not in the alert" },
+        ],
+        answer: ["clean", "autostart", "hunt"],
+        explanation:
+          "Lesson 5: confirm no malicious processes, no persistence, a clean scan and no new alerts, and search other devices for the same indicators. One \"clean\" result is not enough, and credentials typed on the device must be reset. If you cannot be sure you found everything, rebuild the laptop from a clean image instead.",
+      },
+    ],
+  },
 ];
