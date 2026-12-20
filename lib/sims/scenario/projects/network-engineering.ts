@@ -10848,4 +10848,188 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "troubleshooting-methodology",
+    slug: "work-a-network-outage-ticket",
+    ticket: {
+      id: "NET-67001",
+      title: "Work a Network Outage Ticket",
+      priority: "Critical",
+      from: "Hugo Brandt, Floor 4 Operations Lead",
+      request:
+        "Nobody on floor 4 has had network access since 08:30. Printers and the shared drive are gone too. Please get the floor working and leave notes my team and yours can read afterwards. Work it methodically: we do not want a second outage from a hurried fix.",
+      requirements: [
+        "Use the evidence on this page: Hugo's ticket, the change record, the tests run from the floor and the switch output.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "ticket",
+        title: "Hugo's ticket and the first calls",
+        kind: "email",
+        body:
+          "Subject: Floor 4 is down\n\nStarted around 08:30 when people arrived. Floor 4 laptops show \"no internet\" and cannot open the shared drive. Floors 2 and 3 are fine. Wi-Fi on floor 4 works for phones. Wired desks on floor 4 are all affected, including Aisha's. Everything worked on Friday.\nHugo",
+      },
+      {
+        id: "change",
+        title: "Change record",
+        kind: "table",
+        body:
+          "Change | When | What\nCHG-2087 | Sunday 19:00 to 21:00 | Replace access switch ldn-sw-access-04 (floor 4) with a new unit. Configuration restored from the template. Verified: switch pings.\nCHG-2090 | Monday 07:00 | Update the guest Wi-Fi password (not related)",
+      },
+      {
+        id: "tests",
+        title: "Tests from a floor 4 desk (VLAN 40, 10.30.40.0/24)",
+        kind: "log",
+        body:
+          "C:\\> ipconfig\n   IPv4 Address . . . : 10.30.40.57\n   Subnet Mask . . . . : 255.255.255.0\n   Default Gateway . . : 10.30.40.1\n\nC:\\> ping 10.30.40.1\nRequest timed out.\nRequest timed out.\nRequest timed out.\nRequest timed out.\n\nSame test from a laptop on VLAN 30 plugged into the same switch:\nC:\\> ping 10.30.30.1\nReply from 10.30.30.1: bytes=32 time=1ms TTL=255",
+      },
+      {
+        id: "switch",
+        title: "ldn-sw-access-04",
+        kind: "log",
+        body:
+          "ldn-sw-access-04# show vlan brief\nVLAN Name      Status   Ports\n30   staff     active   Gi1/0/13-24\n40   floor4    active   Gi1/0/25-36\n\nldn-sw-access-04# show interfaces trunk\nPort      Mode  Encapsulation  Status    Native vlan\nGi1/0/48  on    802.1q         trunking  1\n\nPort      Vlans allowed on trunk\nGi1/0/48  30\n\nPort      Vlans allowed and active in management domain\nGi1/0/48  30\n\nPort      Vlans in spanning tree forwarding state and not pruned\nGi1/0/48  30",
+      },
+    ],
+    parts: [
+      {
+        id: "statement",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which is the best problem statement to put at the top of the ticket?",
+        options: [
+          { id: "a", label: "The network is down on floor 4" },
+          { id: "b", label: "Wired desks on floor 4 have had no connectivity since 08:30 today, including the gateway; floors 2 and 3 and floor 4 Wi-Fi work; everything worked on Friday" },
+          { id: "c", label: "The new switch on floor 4 is faulty and must be replaced again" },
+          { id: "d", label: "Aisha's laptop cannot reach the internet" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: a useful statement names who is affected, what fails, since when and what still works. \"The network is down\" is a report, and a cause such as \"the new switch is faulty\" is a theory that has not been tested yet.",
+      },
+      {
+        id: "scope",
+        kind: "table",
+        lesson: 1,
+        prompt: "Scope the impact. What does each observation point toward?",
+        columns: ["Observation", "Points toward"],
+        rows: [
+          { id: "floors", label: "Floors 2 and 3 are unaffected", cells: [{ id: "floors", column: "Points toward" }] },
+          { id: "wifi", label: "Floor 4 phones on Wi-Fi still work", cells: [{ id: "wifi", column: "Points toward" }] },
+          { id: "all", label: "Every wired desk on floor 4 fails, not one", cells: [{ id: "all", column: "Points toward" }] },
+        ],
+        options: [
+          { id: "notcore", label: "Not a fault in the core or a shared service such as DNS for the whole company" },
+          { id: "notwifi", label: "Not the internet or core, so look at the wired path of floor 4 (switch, uplink, VLAN)" },
+          { id: "shared", label: "Something shared by all wired desks on the floor, not one cable or laptop" },
+          { id: "user", label: "A single user's laptop" },
+        ],
+        answer: { floors: "notcore", wifi: "notwifi", all: "shared" },
+        explanation:
+          "Lesson 1: the size of the affected group points to the cause: one cable, a switch, a router or a shared service. Everyone wired on floor 4 and nobody elsewhere points at what floor 4 wired desks share.",
+      },
+      {
+        id: "method",
+        kind: "single",
+        lesson: 2,
+        prompt: "A desk on floor 4 has the right address, mask and gateway. Using divide and conquer, what is the best first test?",
+        options: [
+          { id: "a", label: "Check the website the user wants to open" },
+          { id: "b", label: "Ping the default gateway 10.30.40.1 by IP address" },
+          { id: "c", label: "Replace the patch cable first, because the problem must be physical" },
+          { id: "d", label: "Ping a website by name, so that name resolution is tested at the same time" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: start in the middle with a ping to the default gateway. If it fails, work down (link, VLAN, address); if it works, work up. Testing by name mixes a DNS fault with a connectivity fault, and the working VLAN 30 laptop on the same switch already suggests the cable is not the problem.",
+      },
+      {
+        id: "compare",
+        kind: "single",
+        lesson: 3,
+        prompt: "The VLAN 30 laptop reaches its gateway through the same switch and uplink, but the VLAN 40 desk does not. What does that comparison tell you?",
+        options: [
+          { id: "a", label: "The uplink and switch are working for VLAN 30, so look for what is different about VLAN 40 on the path" },
+          { id: "b", label: "The core router is down" },
+          { id: "c", label: "Both VLANs are broken, because the same switch is involved" },
+          { id: "d", label: "The VLAN 40 desks all have a duplicate IP address" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 2 and 3: a working host on the same switch is a baseline, and the difference between it and the failing host is often the cause. The shared switch and trunk work for VLAN 30, so the fault is specific to VLAN 40.",
+      },
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 4,
+        prompt: "Write the hypothesis as a prediction and read the evidence. Which is the best-supported cause?",
+        options: [
+          { id: "a", label: "The access ports Gi1/0/25-36 are in the wrong VLAN" },
+          { id: "b", label: "VLAN 40 exists on the new switch but is missing from the allowed list of trunk Gi1/0/48, so its traffic never reaches the gateway" },
+          { id: "c", label: "The trunk is down, because it shows trunking" },
+          { id: "d", label: "The guest Wi-Fi password change on Monday broke wired access" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: a good hypothesis predicts what you will see. If VLAN 40 is not allowed on the trunk, VLAN 40 hosts fail while VLAN 30 hosts work, which matches. The ports are in VLAN 40 and the trunk is up, and CHG-2090 is unrelated.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the work in the order the lessons recommend, from the first step to the last.",
+        items: [
+          { id: "verify", label: "Test from a floor 4 desk and ask the user to confirm it works" },
+          { id: "readonly", label: "Run read-only checks: show vlan brief and show interfaces trunk" },
+          { id: "define", label: "Write the problem statement and check the change record" },
+          { id: "document", label: "Update the ticket with cause, fix and follow-up" },
+          { id: "save", label: "Save the configuration and note how to roll back" },
+          { id: "change", label: "Make the single change to the trunk's allowed list" },
+        ],
+        answer: ["define", "readonly", "save", "change", "verify", "document"],
+        explanation:
+          "Lessons 1 and 4: understand the problem, test with read-only commands first, save the configuration and write the rollback before changing anything, make one change, verify the original symptom is gone and confirm with the user, then document.",
+      },
+      {
+        id: "fix",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which command adds VLAN 40 to the trunk without disturbing the VLANs already carried?",
+        options: [
+          { id: "a", label: "interface GigabitEthernet1/0/48, then: switchport trunk allowed vlan 40" },
+          { id: "b", label: "interface GigabitEthernet1/0/48, then: switchport trunk allowed vlan add 40" },
+          { id: "c", label: "interface GigabitEthernet1/0/48, then: shutdown, then no shutdown" },
+          { id: "d", label: "interface GigabitEthernet1/0/48, then: switchport trunk native vlan 40" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: the command is add, not a bare list. Without add, the new list replaces the old one and removes VLAN 30 from the trunk, which would turn one fault into another. Bouncing the interface changes nothing about the allowed list.",
+      },
+      {
+        id: "note",
+        kind: "table",
+        lesson: 5,
+        prompt: "Sort these lines into the right section of the closing ticket note.",
+        columns: ["Line", "Section"],
+        rows: [
+          { id: "cause", label: "VLAN 40 was missing from the trunk Gi1/0/48 allowed list after CHG-2087", cells: [{ id: "cause", column: "Section" }] },
+          { id: "fix", label: "Added VLAN 40 to the allowed list at 09:40 with switchport trunk allowed vlan add 40 and saved the configuration", cells: [{ id: "fix", column: "Section" }] },
+          { id: "checked", label: "Floor 4 desks reach the gateway and the shared drive; floors 2 and 3 unaffected", cells: [{ id: "checked", column: "Section" }] },
+          { id: "follow", label: "Add a trunk VLAN check to the switch replacement checklist", cells: [{ id: "follow", column: "Section" }] },
+        ],
+        options: [
+          { id: "cause", label: "Cause (root cause)" },
+          { id: "fix", label: "Fix" },
+          { id: "checked", label: "Checked (verification)" },
+          { id: "follow", label: "Follow-up" },
+        ],
+        answer: { cause: "cause", fix: "fix", checked: "checked", follow: "follow" },
+        explanation:
+          "Lesson 5: a good ticket update states the symptom, scope, cause, fix and how you verified it. Recording the root cause (the change that left VLAN 40 off the trunk), not only \"fixed\", is what lets someone prevent a repeat, and the follow-up describes the process gap without blaming a person.",
+      },
+    ],
+  },
 ];
