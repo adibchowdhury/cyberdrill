@@ -1,7 +1,7 @@
 # [manager] finished
-started: 2026-12-20T05:00:24Z
-updated: 2026-12-20T05:00:24Z
-finished: 2026-12-20T05:00:24Z
-task: Checked sprint PRs; merge bot merging, main green
+started: 2026-12-20T07:11:36Z
+updated: 2026-12-20T07:11:36Z
+finished: 2026-12-20T07:11:36Z
+task: Checked main CI and sprint PRs
 
-- 2026-12-20T05:00:24Z Nothing for me to merge; bot is merging
+- 2026-12-20T07:11:36Z Merge of #1207 blocked by auto mode; report written
