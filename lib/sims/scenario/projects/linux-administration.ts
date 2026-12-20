@@ -674,4 +674,188 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "software-raid-and-swap",
+    slug: "recover-from-a-failed-disk-in-a-mirror",
+    ticket: {
+      id: "INC-3021",
+      title: "Recover From a Failed Disk in a Mirror",
+      priority: "Critical",
+      from: "Sam Okafor, Senior Sysadmin",
+      request:
+        "Monitoring says the application mirror on lab01 is degraded. Work out what failed, replace the disk without touching the healthy one, and make sure the array is protected again. Also find out why nobody was told, and write down what you found for the incident note.",
+      requirements: [
+        "Use the evidence on this page: Sam's note, the array status, the kernel log, the disk list and the memory figures.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sam's note",
+        kind: "email",
+        body:
+          "Subject: lab01 mirror\n\nThe monitoring page turned red this morning, Saturday 19 December. As far as I can tell the array has been like this since Thursday night, but nobody got an email. The data centre can swap a drive today. They will pull whichever drive we name by serial number, so please name the right one: they have said they will not guess. The healthy member has to stay in the machine.\nSam",
+      },
+      {
+        id: "mdstat",
+        title: "cat /proc/mdstat",
+        kind: "log",
+        body:
+          "$ cat /proc/mdstat\nPersonalities : [raid1]\nmd0 : active raid1 sdb1[0] sdc1[1](F)\n      52395008 blocks super 1.2 [2/1] [U_]\n      bitmap: 1/1 pages [4KB], 65536KB chunk\n\nunused devices: <none>",
+      },
+      {
+        id: "kernel",
+        title: "Kernel log from Thursday night",
+        kind: "log",
+        body:
+          "$ sudo journalctl -k | grep -E 'md0|sdc'\nDec 17 02:14:09 lab01 kernel: blk_update_request: I/O error, dev sdc, sector 41943040\nDec 17 02:14:09 lab01 kernel: md/raid1:md0: Disk failure on sdc1, disabling device.\nDec 17 02:14:09 lab01 kernel: md/raid1:md0: Operation continuing on 1 devices.",
+      },
+      {
+        id: "disks",
+        title: "Disks and mdadm settings",
+        kind: "log",
+        body:
+          "$ lsblk -o NAME,SIZE,SERIAL,TYPE\nNAME     SIZE SERIAL      TYPE\nsda       40G OS-DISK-01  disk\nsdb       50G WX41-7702   disk\n└─sdb1    50G             part\n  └─md0   50G             raid1\nsdc       50G WX41-7731   disk\n└─sdc1    50G             part\n\n$ grep -v '^#' /etc/mdadm/mdadm.conf\nDEVICE partitions\nARRAY /dev/md0 metadata=1.2 name=lab01:0 UUID=5b0e8c21:9d3a47f6:a1c2e8b0:3f6d7e94",
+      },
+      {
+        id: "memory",
+        title: "Memory on lab01 while the mirror was degraded",
+        kind: "log",
+        body:
+          "$ free -h\n               total   used   free  shared  buff/cache  available\nMem:           3.8Gi  3.6Gi   90Mi   12Mi       140Mi      110Mi\nSwap:          2.0Gi  1.9Gi  100Mi\n\n$ vmstat 2 3\nprocs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----\n r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st\n 4  2 1992400  92160   8192 143360  420  610   880   930  420  980 12  9 20 59  0\n 3  3 1996800  90112   8192 141312  390  580   860   900  410  970 11  9 18 62  0\n 4  2 2001000  88064   8192 140288  430  640   890   940  430  990 13  8 19 60  0",
+      },
+    ],
+    parts: [
+      {
+        id: "read",
+        kind: "single",
+        lesson: 3,
+        prompt: "What do /proc/mdstat and the kernel log tell you about the array?",
+        options: [
+          { id: "a", label: "md0 is a degraded RAID 1: sdc1 is marked (F) and failed on Thursday, [U_] shows one member missing, and the data is still being served from sdb1." },
+          { id: "b", label: "md0 is a healthy RAID 1; [U_] means both members are up." },
+          { id: "c", label: "sdb1 failed and sdc1 is the survivor, because sdb1 is listed first." },
+          { id: "d", label: "The array has been lost and the data must be restored from backup straight away." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: in /proc/mdstat, [UU] means both members are up and [U_] means one is missing, and (F) marks the failed member. The kernel log names sdc1 and says the array continues on one device, so the data is safe on sdb1 but the redundancy is gone.",
+      },
+      {
+        id: "serial",
+        kind: "single",
+        lesson: 3,
+        prompt: "The data centre will pull a drive by serial number. Which one do you name?",
+        options: [
+          { id: "a", label: "WX41-7731, the serial of sdc, the disk with the failed member." },
+          { id: "b", label: "WX41-7702, the serial of sdb, because the failed array sits on md0." },
+          { id: "c", label: "OS-DISK-01, the system disk, so the server can be rebuilt cleanly." },
+          { id: "d", label: "Either one; the data is mirrored so it does not matter." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: confirm the serial number with lsblk -o NAME,SERIAL before anyone pulls a drive. Pulling the wrong half of a degraded mirror removes the only good copy of the data.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the replacement work in the right order.",
+        items: [
+          { id: "watch", label: "watch cat /proc/mdstat until the rebuild finishes" },
+          { id: "add", label: "sudo mdadm /dev/md0 --add /dev/sdc1" },
+          { id: "serial", label: "lsblk -o NAME,SERIAL to confirm which drive to pull" },
+          { id: "guid", label: "sudo sgdisk -G /dev/sdc to give the copied table new unique GUIDs" },
+          { id: "remove", label: "sudo mdadm /dev/md0 --remove /dev/sdc1, then have the drive replaced" },
+          { id: "detail", label: "sudo mdadm --detail /dev/md0 to read the state and the failed member" },
+          { id: "copy", label: "sudo sgdisk -R /dev/sdc /dev/sdb to copy the partition layout from the healthy disk" },
+          { id: "fail", label: "sudo mdadm /dev/md0 --fail /dev/sdc1 (marks the member failed if the kernel has not already)" },
+        ],
+        answer: ["detail", "serial", "fail", "remove", "copy", "guid", "add", "watch"],
+        explanation:
+          "Lesson 3: read the state, confirm the drive by serial, mark the member failed, remove it and swap the drive, copy the partition layout from the healthy disk and give it new GUIDs, add the new partition so the rebuild starts, and watch it finish. The rebuild is the dangerous part, so you do not walk away from it.",
+      },
+      {
+        id: "sgdisk",
+        kind: "single",
+        lesson: 3,
+        prompt: "The new drive appears as /dev/sdc and is blank. Which commands give it the same layout as the healthy disk?",
+        options: [
+          { id: "a", label: "sudo sgdisk -R /dev/sdc /dev/sdb, then sudo sgdisk -G /dev/sdc" },
+          { id: "b", label: "sudo sgdisk -R /dev/sdb /dev/sdc, then sudo sgdisk -G /dev/sdb" },
+          { id: "c", label: "sudo mkfs.ext4 /dev/sdc, because a mirror member needs a filesystem" },
+          { id: "d", label: "Nothing; mdadm --add copies the partition table by itself." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: with sgdisk the target comes after -R, so sgdisk -R /dev/sdc /dev/sdb copies sdb's table onto sdc, and -G /dev/sdc gives the copy new GUIDs. Reversing the arguments would overwrite the healthy disk's table. The filesystem lives on md0, never on a member (lesson 2).",
+      },
+      {
+        id: "rebuild",
+        kind: "multi",
+        lesson: 3,
+        prompt: "After the add, /proc/mdstat shows the array recovering. Select every statement that is true.",
+        options: [
+          { id: "a", label: "The server stays usable during the rebuild, but it may be slower." },
+          { id: "b", label: "Until the rebuild finishes the array has no redundancy, so a failure of sdb during that time could lose the data." },
+          { id: "c", label: "The ticket is finished once the add command returns with no error." },
+          { id: "d", label: "The final check is mdadm --detail /dev/md0 showing State : clean and zero failed devices." },
+          { id: "e", label: "Because the data is mirrored, backups are no longer needed." },
+        ],
+        answer: ["a", "b", "d"],
+        explanation:
+          "Lesson 3: the rebuild runs in the background and the system stays usable but slower. A second failure during the resync can lose data, so watch it, then confirm the array is clean with zero failed devices. Lesson 1: RAID is not a backup.",
+      },
+      {
+        id: "alert",
+        kind: "single",
+        lesson: 6,
+        prompt:
+          "The array was degraded from Thursday night and nobody was told. What is the cause in the evidence, and what is the fix?",
+        options: [
+          { id: "a", label: "mdadm.conf has no MAILADDR line. Add MAILADDR with a monitored address, restart the monitor, and prove it with sudo mdadm --monitor --scan --test --oneshot." },
+          { id: "b", label: "The array has no bitmap, so mdadm cannot send mail; add one with --grow --bitmap=internal." },
+          { id: "c", label: "Nothing is wrong; mdadm only sends mail after a rebuild finishes." },
+          { id: "d", label: "Swap is full, which stops alert mail being sent; add more swap." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: a MAILADDR line in the config file makes mdadm send mail on failure events, and --test --oneshot sends a test message for each array so you know the alert really arrives. The bitmap only makes resyncs short.",
+      },
+      {
+        id: "swap",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "While you were in the logs you noticed the memory figures. What do they show, and what is the right response?",
+        options: [
+          { id: "a", label: "Steady si and so with 1.9 GiB of swap in use and high wait time mean memory pressure. Find the top users with ps aux --sort=-%mem, fix or tune the application, or add RAM; adding swap only delays the problem." },
+          { id: "b", label: "Small, normal swap use. No action is needed." },
+          { id: "c", label: "Set vm.swappiness to 0 so the kernel switches swap off." },
+          { id: "d", label: "Add a larger swap file and the slowness will be solved." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: sustained si and so, nearly full swap and a slow server mean the machine is short of memory. Find what is using it before changing anything. Swappiness 0 does not disable swap, and extra swap hides a leak rather than fixing it. The swap churn also competes with the rebuild for the disks.",
+      },
+      {
+        id: "healthy",
+        kind: "multi",
+        lesson: 6,
+        prompt: "To keep the array honest after this incident, select every sound practice.",
+        options: [
+          { id: "a", label: "Run a monthly check with echo check | sudo tee /sys/block/md0/md/sync_action and look at mismatch_cnt, to find bad sectors while the other copy is still good." },
+          { id: "b", label: "Record the array with mdadm --detail --scan in the config file and rebuild the initramfs, so it assembles by name at boot." },
+          { id: "c", label: "Keep the internal write-intent bitmap, so a short outage resyncs in minutes rather than hours." },
+          { id: "d", label: "Run echo repair first on every mismatch, because a mirror always knows which copy is right." },
+          { id: "e", label: "Treat the mirror as the backup and stop the nightly backup job." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 6: scrubs find unreadable sectors early, the config file and initramfs make the array assemble by name, and the bitmap keeps resyncs short. A RAID 1 mismatch cannot say which copy is right, so run check first and think before repair, and a mirror copies mistakes to both disks, so it is never the backup.",
+      },
+    ],
+  },
 ];
