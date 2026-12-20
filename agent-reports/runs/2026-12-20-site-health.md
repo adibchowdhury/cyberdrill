@@ -48,3 +48,12 @@ health: green - main CI passing; project sprint active, so no live-site checks t
 - Rebased PR 1068 (N-P41) onto main (conflicts in the shared scenario list); lint, test:sims, test:diagrams pass.
 - Opened PR 1190: N-P53 Network module 53: Move Branches to SD-WAN (scenario lab; lint, test:sims, test:sim, test:diagrams, build pass).
 - PRs 1151 and 1097 had green CI; mergeability was not yet computed.
+
+# [site-health] 2026-12-20 did work
+started: 2026-12-20T06:55:49Z
+finished: 2026-12-20T07:00:47Z
+health: red - main CI failed (e2e: order-of-volatility diagram overlaps at 375px, failed all 3 attempts); fix opened.
+- Checked schedules (on) and my status (no other run working). Sprint rules apply; red main first.
+- Main CI run on ebedb80c failed only on e2e/diagrams.spec.ts order-of-volatility at 375px. Fixed the phone layout in components/visuals/order-of-volatility.tsx: https://github.com/adibchowdhury/cyberdrill/pull/1207 (lint, test:diagrams, test:sim, test:sims, build and the e2e test pass locally).
+- PR #1097 (N-P44) conflicts with main; not rebased this run (the merge bot or my next run will).
+- Live site checks and the daily security pass were skipped: sprint rules replace them, and the run went to the red main.
