@@ -8219,4 +8219,169 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "troubleshooting-method-and-recovery",
+    slug: "recover-a-server-with-a-lost-root-password",
+    ticket: {
+      id: "INC-3062",
+      title: "Recover a Server With a Lost Root Password",
+      priority: "Critical",
+      from: "Sam Okafor, Senior Sysadmin",
+      request:
+        "The admin left and we cannot get in. Regain access and reset credentials properly.",
+      requirements: [
+        "Use the evidence on this page: Sam's message, the server list and the console output from app01.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sam's message",
+        kind: "email",
+        body:
+          "Subject: INC-3062 app01 root password\n\nNobody has the root password for app01 any more. The service is running fine, but we cannot patch it or change anything. Priya (the system owner) has approved in writing that we regain access using the console. I would like it done today, without leaving the server weaker than before, and with notes so we do not repeat this.\nSam",
+      },
+      {
+        id: "servers",
+        title: "Server list",
+        kind: "table",
+        body:
+          "Server | OS | SELinux | Disk encryption | GRUB password | Root password known\napp01 | RHEL 9 | Enforcing | None | None | No\ndb01 | RHEL 9 | Enforcing | LUKS | Set | Yes\nweb02 | Ubuntu 24.04 | n/a | None | None | Root is locked; admin user forgot their password",
+      },
+      {
+        id: "console",
+        title: "app01 console at the GRUB menu (after pressing e)",
+        kind: "log",
+        body:
+          "linux ($root)/vmlinuz-5.14.0-427.el9.x86_64 root=/dev/mapper/rhel-root ro crashkernel=1G-4G:192M resume=/dev/mapper/rhel-swap rd.lvm.lv=rhel/root rd.lvm.lv=rhel/swap rhgb quiet\ninitrd ($root)/initramfs-5.14.0-427.el9.x86_64.img\n\n$ getenforce   (checked earlier on app01)\nEnforcing",
+      },
+    ],
+    parts: [
+      {
+        id: "before",
+        kind: "single",
+        lesson: 3,
+        prompt: "Before anyone touches the console, what must be in place?",
+        options: [
+          { id: "a", label: "Nothing: whoever has console access is allowed to recover the server." },
+          { id: "b", label: "Written approval from the system owner (Priya has given it), a timeline started in the ticket, and the plan agreed: one change at a time, with the way back known." },
+          { id: "c", label: "A reboot of app01, so the logs are clear before you start." },
+          { id: "d", label: "Setting SELinux to permissive first so the recovery cannot fail." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3 says to get written approval from the owner before recovering a system, and lesson 1 adds a timeline kept while you work and one change at a time. Rebooting first and switching SELinux off are both listed as mistakes.",
+      },
+      {
+        id: "kernel-option",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "app01 is RHEL 9 with SELinux enforcing. At the GRUB edit screen, what do you add to the end of the line that starts with linux?",
+        options: [
+          { id: "a", label: "init=/bin/bash" },
+          { id: "b", label: "systemd.unit=emergency.target" },
+          { id: "c", label: "rd.break" },
+          { id: "d", label: "single selinux=0" },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 3: on RHEL-family systems add rd.break, then press Ctrl+X, to stop in the initramfs with the real root at /sysroot. init=/bin/bash is the Debian-family method. Emergency and rescue targets ask for the root password you do not have.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the commands you run at the initramfs prompt in the right order.",
+        items: [
+          { id: "passwd", label: "passwd root" },
+          { id: "exit", label: "exit, then exit again to continue booting" },
+          { id: "relabel", label: "touch /.autorelabel" },
+          { id: "chroot", label: "chroot /sysroot" },
+          { id: "remount", label: "mount -o remount,rw /sysroot" },
+        ],
+        answer: ["remount", "chroot", "passwd", "relabel", "exit"],
+        explanation:
+          "Lesson 3: /sysroot is mounted read-only, so remount it read-write, chroot into it, set the password, request an SELinux relabel, then exit twice. Running passwd while the filesystem is still read-only fails with an error about the shadow file.",
+      },
+      {
+        id: "mistakes",
+        kind: "table",
+        lesson: 3,
+        prompt: "A trainee asks what goes wrong in each case. Match each action to its consequence.",
+        columns: ["Consequence"],
+        rows: [
+          { id: "r-ro", label: "Running passwd before remounting /sysroot read-write", cells: [{ id: "c-ro", column: "Consequence" }] },
+          { id: "r-rel", label: "Skipping touch /.autorelabel on an SELinux system", cells: [{ id: "c-rel", column: "Consequence" }] },
+          { id: "r-perm", label: "Setting SELinux to permissive to get in and leaving it", cells: [{ id: "c-perm", column: "Consequence" }] },
+        ],
+        options: [
+          { id: "fail", label: "passwd fails with an error about the shadow file" },
+          { id: "login", label: "The password file has the wrong label, so logins can fail even with the right password" },
+          { id: "weak", label: "The server is left weaker than before, which breaks the requirement to restore normal security" },
+          { id: "disk", label: "The root disk is erased" },
+        ],
+        answer: { "c-ro": "fail", "c-rel": "login", "c-perm": "weak" },
+        explanation:
+          "Lesson 3 lists each as a common mistake: the read-only filesystem, the missing relabel and the SELinux mode left changed.",
+      },
+      {
+        id: "other-servers",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Sam asks whether the same trick will also work on db01, which has LUKS disk encryption and a GRUB password. What is the right answer?",
+        options: [
+          { id: "a", label: "Yes, rd.break works on every RHEL server in the same way." },
+          { id: "b", label: "Boot a live ISO and reset the password from there instead." },
+          { id: "c", label: "No: you cannot edit the boot entry without the GRUB password, and you cannot read the disk without the LUKS passphrase. That is by design, and db01's root password is already known anyway." },
+          { id: "d", label: "Yes, after disabling SELinux on db01." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 3: a GRUB password and an encrypted disk are the secure setup, and on a LUKS disk you cannot reset the password without the disk passphrase. That protection is the reason the console and boot loader must be guarded.",
+      },
+      {
+        id: "after",
+        kind: "multi",
+        lesson: 3,
+        prompt: "After you log in with the new password, which steps restore normal security? Choose all that apply.",
+        options: [
+          { id: "getenforce", label: "Run getenforce and confirm it still says Enforcing" },
+          { id: "keys", label: "Rotate service credentials and check ~/.ssh/authorized_keys for keys the old admin used" },
+          { id: "passwd-s", label: "Check passwd -S root and last to see the account state and recent logins" },
+          { id: "paste", label: "Paste the new root password into the ticket so the team can find it" },
+          { id: "sudo", label: "Create named administrator accounts with sudo, so a lost root password is only an inconvenience" },
+          { id: "keep", label: "Leave the server as it is, since the service is running again" },
+        ],
+        answer: ["getenforce", "keys", "passwd-s", "sudo"],
+        explanation:
+          "Lesson 3: confirm SELinux is still Enforcing, check the account state and logins, rotate credentials the previous administrator knew, and keep named sudo accounts. Lesson 5: record that a credential was reset, never the credential itself.",
+      },
+      {
+        id: "notes",
+        kind: "table",
+        lesson: 5,
+        prompt: "Sort each line into the right place in the post-incident note.",
+        columns: ["Section"],
+        rows: [
+          { id: "r-impact", label: "No administrative access to app01 from 09:10 to 10:05 UTC; the service ran normally", cells: [{ id: "c-impact", column: "Section" }] },
+          { id: "r-cause", label: "Only the departed admin knew the root password and no named sudo accounts existed", cells: [{ id: "c-cause", column: "Section" }] },
+          { id: "r-action", label: "Add sudo admin accounts. Owner: Sam, due 2026-12-24", cells: [{ id: "c-action", column: "Section" }] },
+          { id: "r-secret", label: "The new root password, so the team does not lose it again", cells: [{ id: "c-secret", column: "Section" }] },
+        ],
+        options: [
+          { id: "impact", label: "Impact" },
+          { id: "cause", label: "Root cause" },
+          { id: "action", label: "Action (owner and date)" },
+          { id: "never", label: "Never write it in the note; use the password manager" },
+        ],
+        answer: { "c-impact": "impact", "c-cause": "cause", "c-action": "action", "c-secret": "never" },
+        explanation:
+          "Lesson 5: a note records impact, root cause and actions with an owner and a date, written blamelessly. Passwords never belong in a ticket; store break-glass credentials in the password manager and record only that the credential was reset.",
+      },
+    ],
+  },
 ];
