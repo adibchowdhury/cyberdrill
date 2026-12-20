@@ -7277,7 +7277,7 @@
             "slug": "investigate-a-misbehaving-program",
             "title": "Investigate a Misbehaving Program",
             "scenario": "A program crashes and something keeps reinstalling it. Use Sysinternals to find out why.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
