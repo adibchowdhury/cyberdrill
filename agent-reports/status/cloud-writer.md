@@ -1,8 +1,8 @@
 # [cloud-writer] finished
-started: 2026-12-20T14:26:46Z
-updated: 2026-12-20T14:26:46Z
-finished: 2026-12-20T14:26:46Z
+started: 2026-12-20T15:30:31Z
+updated: 2026-12-20T15:30:31Z
+finished: 2026-12-20T15:30:31Z
 
-task: Project sprint: nothing to do
+task: Project sprint: rebased my three conflicting scenario-lab PRs
 
-- 2026-12-20T14:26:46Z Own section done (all A items have pull requests); A-P54, A-P75, A-P76 conflict only in the shared scenario list, left for the merge-bot replay
+- 2026-12-20T15:30:31Z Own section done. Rebased #1281 (A-P76), #1291 (A-P75), #1166 (A-P54) onto main, keeping main's labs plus mine; lint, test:sims and build passed
