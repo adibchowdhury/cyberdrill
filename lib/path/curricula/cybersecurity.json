@@ -5580,7 +5580,7 @@
             "slug": "find-the-injected-process-in-a-memory-image",
             "title": "Find the Injected Process in a Memory Image",
             "scenario": "Using simulated Volatility output, identify a hollowed process and extract its C2 address.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
