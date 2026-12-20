@@ -4588,7 +4588,7 @@
             "slug": "break-the-shortest-path-to-domain-admin",
             "title": "Break the Shortest Path to Domain Admin",
             "scenario": "An attack path graph shows a regular user reaching Domain Admin in four hops. Remove the weakest links without breaking the business.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

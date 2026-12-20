@@ -10513,4 +10513,164 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "active-directory-attack-paths-and-tiering",
+    slug: "break-the-shortest-path-to-domain-admin",
+    ticket: {
+      id: "CHG-4058",
+      title: "Break the Shortest Path to Domain Admin",
+      priority: "High",
+      from: "Marcus Lee, Internal Auditor",
+      request:
+        "Our attack path graph shows a regular user reaching Domain Admin in four hops. Remove the weakest links without breaking the business.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the path from the graph, the delegation and template findings and the logon report.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Attack path result\n\nHi,\nWith written approval, the security team collected data from corp.example and ran the attack path analysis. The graph is below, together with other findings. I want the shortest route closed first, and proof that it is closed.\nThanks, Marcus",
+      },
+      {
+        id: "path",
+        title: "Shortest path from Domain Users to Domain Admins (graph output)",
+        kind: "table",
+        body:
+          "Hop | From | Relationship | To\n1 | jlee (help desk user) | Can reset the password of | svc-backup\n2 | svc-backup | Local administrator on | app01\n3 | app01 | Has a session of | a Domain Admin\n4 | Domain Admin | Member of | Domain Admins\n\nThe same edge (help desk group can reset passwords) appears in 212 of the 340 paths found.",
+      },
+      {
+        id: "findings",
+        title: "Other findings from the review",
+        kind: "table",
+        body:
+          "Item | Finding\nsvc-report | User account with an SPN, password from 2017, Event 4769 shows RC4 requests for it\nold-app01 | Member server trusted for unconstrained delegation\nms-DS-MachineAccountQuota | 10\nTemplate WebServer-Custom | Enrollee supplies subject; Authenticated Users can enrol; no manager approval\nT0 administrators | Sign in to file servers and app servers",
+      },
+    ],
+    parts: [
+      {
+        id: "roast",
+        kind: "multi",
+        lesson: 1,
+        prompt: "How do you deal with svc-report, a user account with an SPN, an old password and RC4 ticket requests? Pick all that apply.",
+        options: [
+          { id: "gmsa", label: "Replace it with a group managed service account where the application supports it" },
+          { id: "long", label: "Otherwise set a long random password (25 or more characters) and allow only AES" },
+          { id: "spn", label: "Remove SPNs that are no longer needed" },
+          { id: "honey", label: "Add a honeypot service account and alert on any ticket request for it" },
+          { id: "admin", label: "Add it to Domain Admins so it never hits a permission error" },
+          { id: "age", label: "Do nothing, because a password changed recently cannot be weak" },
+        ],
+        answer: ["gmsa", "long", "spn", "honey"],
+        explanation:
+          "Lesson 1: Kerberoasting cracks the service ticket offline, so make the password impossible to guess (gMSA or 25+ characters), use AES, remove spare SPNs and watch for requests with a decoy. Privileged group membership turns one cracked password into a domain takeover.",
+      },
+      {
+        id: "detect",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which log signal best suggests Kerberoasting?",
+        options: [
+          { id: "a", label: "Event 4769 with RC4 encryption (0x17) for a user-account SPN, or one account requesting tickets for many SPNs in a short time" },
+          { id: "b", label: "Event 4740 (account locked out) for many accounts" },
+          { id: "c", label: "Event 1102 (audit log cleared)" },
+          { id: "d", label: "Event 4720 (a user account was created)" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: Kerberoasting causes no failed logons, so look for service ticket requests (4769), especially RC4, or one account asking for many different SPNs.",
+      },
+      {
+        id: "delegation",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the fix for each delegation finding. Pick one fix for every cell.",
+        columns: ["Fix"],
+        rows: [
+          { id: "old", label: "old-app01 is trusted for unconstrained delegation", cells: [{ id: "old", column: "Fix" }] },
+          { id: "quota", label: "ms-DS-MachineAccountQuota is 10", cells: [{ id: "quota", column: "Fix" }] },
+          { id: "t0", label: "Tier 0 admin accounts can be delegated", cells: [{ id: "t0", column: "Fix" }] },
+        ],
+        options: [
+          { id: "constrained", label: "Remove unconstrained delegation; use constrained delegation or RBCD, or redesign the application" },
+          { id: "zero", label: "Set it to 0 and give computer-join permission to a named group" },
+          { id: "sensitive", label: "Mark them sensitive and cannot be delegated and add to Protected Users, after testing" },
+          { id: "allow", label: "Leave as is, because domain controllers need delegation" },
+        ],
+        answer: { old: "constrained", quota: "zero", t0: "sensitive" },
+        explanation:
+          "Lesson 2: only domain controllers should be trusted for unconstrained delegation, the quota should be 0 with a named group allowed to join computers, and Tier 0 accounts should be marked as not delegable. Test Protected Users first because it disables NTLM and RC4 for the member.",
+      },
+      {
+        id: "adcs",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Template WebServer-Custom lets the requester supply the subject, and Authenticated Users can enrol with no approval. What is true and what should you do? Pick all that apply.",
+        options: [
+          { id: "esc1", label: "It matches the ESC1 pattern: an ordinary user could request a certificate naming a Domain Admin" },
+          { id: "perms", label: "Restrict who can enrol, turn off Enrollee supplies subject unless needed, and add CA manager approval" },
+          { id: "unpub", label: "Unpublish templates nobody uses and check who has Write or Full Control on the templates and the CA" },
+          { id: "revoke", label: "If a user is compromised, revoke the certificates issued to them as well as resetting the password" },
+          { id: "fine", label: "It is safe because certificates are not used to log on" },
+          { id: "password", label: "Resetting the password makes a certificate that names the user stop working" },
+        ],
+        answer: ["esc1", "perms", "unpub", "revoke"],
+        explanation:
+          "Lesson 3: a certificate can be used to log on, so a certificate naming a privileged user is as good as the password and stays valid after a password reset. Audit enrolment rights, subject settings, approval and permissions, and revoke certificates after a compromise.",
+      },
+      {
+        id: "chokepoint",
+        kind: "single",
+        lesson: 4,
+        prompt: "Hop 1 (help desk can reset the password of svc-backup) appears in 212 of 340 paths. Which change should you make first?",
+        options: [
+          { id: "a", label: "Remove the unneeded password reset right (the choke point), then collect again and compare the path count" },
+          { id: "b", label: "Monitor the Domain Admin session on app01 more closely and change nothing else" },
+          { id: "c", label: "Fix the longest and most dramatic path first" },
+          { id: "d", label: "Reset jlee's password and treat the path as closed" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: rank by how many paths an edge supports and fix the choke point. Collect again and record the path count before and after to prove it worked.",
+      },
+      {
+        id: "fixpath",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the work on this graph in a sensible order.",
+        items: [
+          { id: "recollect", label: "Collect again and compare the path counts" },
+          { id: "approval", label: "Get written approval and run the collector from a managed admin workstation in a quiet period" },
+          { id: "rank", label: "Mark Tier 0 assets as high value, run the analysis and rank the edges by how many paths use them" },
+          { id: "fix", label: "Remove the top choke point (the reset right), then take svc-backup out of the local Administrators group on app01" },
+          { id: "schedule", label: "Repeat on a schedule and protect the data set as Tier 0 data" },
+        ],
+        answer: ["approval", "rank", "fix", "recollect", "schedule"],
+        explanation:
+          "Lesson 4: collection needs authorisation and is noisy, so schedule and announce it. Rank before you fix, re-run to prove the paths are gone and repeat because the graph changes over time.",
+      },
+      {
+        id: "tiering",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Tier 0 administrators sign in to file servers and app servers, which is why app01 holds a Domain Admin session. Which controls restore the rule? Pick all that apply.",
+        options: [
+          { id: "accounts", label: "Separate admin accounts per tier, with no mailbox and no internet access" },
+          { id: "paw", label: "Privileged access workstations built from a clean managed image for administration only" },
+          { id: "deny", label: "Deny log on locally and through Remote Desktop Services for Tier 0 accounts on Tier 1 and Tier 2 computers" },
+          { id: "silo", label: "An authentication policy and silo, in audit mode first, then enforced, plus a documented break-glass account" },
+          { id: "email", label: "Let administrators read email on the PAW as long as it is only occasional" },
+          { id: "sameLocal", label: "Use the same local administrator password on every server for convenience" },
+        ],
+        answer: ["accounts", "paw", "deny", "silo"],
+        explanation:
+          "Lesson 5: keep credentials inside their tier with separate accounts, PAWs, logon deny rights and silos, and alert on Tier 0 sign-ins elsewhere (event 4624). One exception, such as email on the PAW, restores the attack path. Windows LAPS gives each computer its own local administrator password.",
+      },
+    ],
+  },
 ];
