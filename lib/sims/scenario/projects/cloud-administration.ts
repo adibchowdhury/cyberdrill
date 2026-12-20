@@ -5426,4 +5426,153 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "api-management-and-integration",
+    slug: "publish-an-internal-api-to-partners",
+    ticket: {
+      id: "REQ-3029",
+      title: "Publish an Internal API to Partners Safely",
+      priority: "Normal",
+      from: "Yusuf Rahman, Head of Partnerships",
+      request:
+        "A delivery partner needs to call our order API from their systems. Today the API runs on a web app that anyone on the internet can reach. Please publish it through an API gateway with sign-in and call limits, and make sure the partner cannot go around the gateway. I need to know what you will change before the partner's go-live call.",
+      requirements: [
+        "Use the evidence on this page: Yusuf's note, the current setup, the draft gateway policy and the test results.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Yusuf's note",
+        kind: "email",
+        body:
+          "Subject: Partner access to the order API\n\nHi,\nNorthwind Couriers want to read and update delivery orders from their own systems from next Monday. They will call us over the internet. We cannot let them see other customers' orders, and we cannot have one partner script flooding the API. The order API is at orders-api-001.azurewebsites.net today.\nThanks, Yusuf",
+      },
+      {
+        id: "current",
+        title: "The current setup",
+        kind: "table",
+        body:
+          "Item | Today\nOrder API back end | App Service, public network access on, no sign-in on the API\nGateway | None\nAPI Management | Developer tier instance created for a trial, no SLA\nPartner identity | Northwind has an application registered in the company's Microsoft Entra tenant",
+      },
+      {
+        id: "policy",
+        title: "The draft gateway policy (API scope)",
+        kind: "log",
+        body:
+          "<policies>\n  <inbound>\n    <validate-jwt header-name=\"Authorization\" failed-validation-httpcode=\"401\">\n      <!-- no issuer or audience configured yet -->\n    </validate-jwt>\n  </inbound>\n  <backend>\n    <base />\n  </backend>\n  <outbound>\n    <base />\n  </outbound>\n</policies>",
+      },
+      {
+        id: "tests",
+        title: "Test results from the trial",
+        kind: "table",
+        body:
+          "Test | Expected | Actual\nCall gateway with no token | 401 | 401\nCall gateway with a token for a different audience | 401 | 200\nCall gateway 200 times in a minute with a valid token | 429 | 200 (no limit set)\nCall orders-api-001.azurewebsites.net directly | Blocked | 200 (works, skips the gateway)",
+      },
+    ],
+    parts: [
+      {
+        id: "why-gateway",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why put an API gateway such as Azure API Management in front of the order API instead of giving the partner the web app's address?",
+        options: [
+          { id: "a", label: "The gateway applies authentication, limits and other policies to every call and keeps the back end's details hidden." },
+          { id: "b", label: "The gateway makes the back end faster by caching all the data permanently." },
+          { id: "c", label: "A gateway removes the need to sign callers in at all." },
+          { id: "d", label: "The gateway replaces the order API's code." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the gateway receives API calls, applies policies and forwards them to the back end. It adds cost and a hop, so it earns its place when there are outside consumers who need rules applied.",
+      },
+      {
+        id: "tier",
+        kind: "single",
+        lesson: 1,
+        prompt: "The trial used a Developer-tier instance. What is the problem with going live on it?",
+        options: [
+          { id: "a", label: "The Developer tier is for evaluation and non-production work and has no SLA, so a production partner API needs a tier chosen for production." },
+          { id: "b", label: "The Developer tier cannot apply any policies." },
+          { id: "c", label: "The Developer tier cannot reach an App Service back end." },
+          { id: "d", label: "There is no problem: Developer is the recommended production tier." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the Developer tier has no SLA and one unit. Choose the tier from production needs (SLA, regions, network isolation, call volume), not from price alone.",
+      },
+      {
+        id: "policy-fix",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Two tests failed on the draft policy: a token for a different audience got 200, and 200 rapid calls were all accepted. Which changes fix these? Choose all that apply.",
+        options: [
+          { id: "aud", label: "Configure validate-jwt with the Entra issuer and the API's audience, plus any required role or claim" },
+          { id: "rate", label: "Add a rate-limit policy for each subscription (a call cap per period) that returns 429 when exceeded" },
+          { id: "bigger", label: "Raise the App Service plan size so it copes with floods" },
+          { id: "hide", label: "Hide the Authorization header from the back end by deleting it" },
+          { id: "delete", label: "Delete the inbound section so the policy is simpler" },
+        ],
+        answer: ["aud", "rate"],
+        explanation:
+          "Lesson 2: validate-jwt must check the signature, issuer, audience and claims, not only that a token exists. rate-limit (or quota) returns 429 above the limit. A bigger plan does not stop one caller flooding the API.",
+      },
+      {
+        id: "status-codes",
+        kind: "table",
+        lesson: 2,
+        prompt: "After the fix, what status code should each test return?",
+        columns: ["Test", "Status code"],
+        rows: [
+          { id: "none", label: "No token at all", cells: [{ id: "none-v", column: "Status code" }] },
+          { id: "flood", label: "A valid token, above the rate limit", cells: [{ id: "flood-v", column: "Status code" }] },
+          { id: "aud", label: "A token with the wrong audience", cells: [{ id: "aud-v", column: "Status code" }] },
+          { id: "ok", label: "A valid token, inside the limit", cells: [{ id: "ok-v", column: "Status code" }] },
+        ],
+        options: [
+          { id: "c200", label: "200 OK" },
+          { id: "c401", label: "401 Unauthorized" },
+          { id: "c429", label: "429 Too Many Requests" },
+          { id: "c500", label: "500 Internal Server Error" },
+        ],
+        answer: { "none-v": "c401", "flood-v": "c429", "aud-v": "c401", "ok-v": "c200" },
+        explanation:
+          "Lesson 2: a missing or invalid token is rejected with 401 before the back end sees it, exceeding a limit returns 429, and a valid call inside the limit gets the normal 200. A policy error would return 500, which is a sign the policy needs fixing.",
+      },
+      {
+        id: "private",
+        kind: "multi",
+        lesson: 3,
+        prompt: "The last test showed the partner could skip the gateway by calling the web app directly. Which steps keep the back end private? Choose all that apply.",
+        options: [
+          { id: "pe", label: "Turn off public network access on the back end, or restrict it to the gateway, and reach it over a private route such as a private endpoint" },
+          { id: "dns", label: "Make sure DNS resolves the back end's name to its private address for the gateway" },
+          { id: "keep", label: "Keep the back end public because the gateway checks tokens anyway" },
+          { id: "key", label: "Rely on the subscription key to stop direct calls to the web app" },
+          { id: "hidename", label: "Rename the web app so nobody finds the address" },
+        ],
+        answer: ["pe", "dns"],
+        explanation:
+          "Lesson 3: policies do not protect a back end that is directly reachable. Turn off public access or restrict it to the gateway, use a private route, and fix DNS so callers get the private address. A subscription key identifies a consumer; it is not a network control.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the go-live steps in order.",
+        items: [
+          { id: "retest", label: "Re-run the four tests and record the 401, 401, 429 and 200 results in the change ticket" },
+          { id: "tier", label: "Create the production-tier gateway and import the order API from its OpenAPI definition" },
+          { id: "lock", label: "Lock the back end to the gateway and confirm a direct call is blocked" },
+          { id: "product", label: "Add the API to a product and give Northwind a subscription" },
+          { id: "policy", label: "Add the validate-jwt and rate-limit policies with the correct issuer and audience" },
+        ],
+        answer: ["tier", "policy", "product", "lock", "retest"],
+        explanation:
+          "Lessons 1 to 3: build the gateway and import the API, add the policies, give the partner a product subscription, close the direct route to the back end, and only then run the full test set and record the results.",
+      },
+    ],
+  },
 ];
