@@ -7528,4 +7528,244 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "cyber-threat-intelligence-analysis",
+    slug: "write-an-intelligence-brief-on-a-new-campaign",
+    ticket: {
+      id: "REQ-4036",
+      title: "Write an Intelligence Brief on a New Campaign",
+      priority: "Normal",
+      from: "Dana Whitfield, Head of IT Security, Northwind Dental Group",
+      request:
+        "Two security vendors have published reports on a new phishing campaign and the board has asked whether it affects us. Analyse the reporting and our own telemetry, state how sure you are, and build the brief with recommended actions.",
+      requirements: [
+        "Use the evidence on this page: Dana's request, the two vendor reports and our own mail and proxy records.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "request",
+        title: "Dana's request",
+        kind: "email",
+        body:
+          "Subject: New phishing campaign, are we affected?\n\nHi,\nThe board saw a news story about a phishing campaign and wants to know whether it is aimed at us. I need a one-page brief I can read in two minutes. The readers are me, the managing director and the SOC lead. Please tell me how sure you are, not only what you found.\nDana",
+      },
+      {
+        id: "vendora",
+        title: "Vendor A report (published 14 December, TLP:AMBER)",
+        kind: "note",
+        body:
+          "Vendor A tracks the activity as cluster \"Silver Ledger\". Lure: an email headed \"Remittance advice\" with a link to a fake document-signing page on a newly registered domain (sign-docs-portal.example). Victims named in the report: 14 organisations, 11 of them healthcare providers. Infrastructure: sign-docs-portal.example hosted at 198.51.100.77. Technique: credential theft on the fake page, then a mailbox forwarding rule. Vendor A's confidence: moderate, from telemetry on its own customers.",
+      },
+      {
+        id: "vendorb",
+        title: "Vendor B report (published 16 December)",
+        kind: "note",
+        body:
+          "Vendor B tracks \"Coral Heron\". It describes the same fake document-signing page and the same forwarding rule technique. Its sources section reads: \"Details of the lure and infrastructure taken from Vendor A's report of 14 December.\" Vendor B adds a guess that the group is state-backed, with no evidence given. Vendor B's confidence: high.",
+      },
+      {
+        id: "telemetry",
+        title: "Our own records (UTC)",
+        kind: "log",
+        body:
+          "Mail gateway, 16 December: 3 delivered messages with the subject \"Remittance advice\" and a link to sign-docs-portal.example, sent to 3 billing staff (r.hall, t.singh, o.mensah). No other mailbox among 900 received it.\nWeb proxy: r.hall's laptop requested sign-docs-portal.example at 09:12 on 16 December. No requests from the other two.\nSign-in log: no unusual sign-in for r.hall since 09:12.\nMailbox rules: no new forwarding rules found on the three mailboxes.\nNot yet checked: whether the mail filter already blocks the domain.",
+      },
+    ],
+    parts: [
+      {
+        id: "requirement",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which is the best intelligence requirement for this request?",
+        options: [
+          { id: "a", label: "Tell us about phishing threats" },
+          { id: "b", label: "Does the Silver Ledger campaign target Northwind Dental Group, and what should we do in the next two weeks?" },
+          { id: "c", label: "List every indicator that Vendor A and Vendor B published" },
+          { id: "d", label: "Name the country behind the campaign" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: a requirement is a specific question tied to a decision, answerable with the sources you have. \"Tell me about threats\" is not, and neither a list of indicators nor a country name helps Dana decide what to do.",
+      },
+      {
+        id: "readers",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match each reader to what they need from the product.",
+        columns: ["Reader", "Needs"],
+        rows: [
+          { id: "md", label: "The managing director", cells: [{ id: "md", column: "Needs" }] },
+          { id: "soc", label: "The SOC lead", cells: [{ id: "soc", column: "Needs" }] },
+          { id: "it", label: "The IT director", cells: [{ id: "it", column: "Needs" }] },
+        ],
+        options: [
+          { id: "risk", label: "The business risk and a decision" },
+          { id: "ind", label: "Indicators and detections" },
+          { id: "patch", label: "Patch and configuration priorities" },
+        ],
+        answer: { md: "risk", soc: "ind", it: "patch" },
+        explanation:
+          "Lesson 1: an executive needs the business risk and a decision, a security operations lead needs indicators and detections, and an IT director needs priorities for patching and configuration.",
+      },
+      {
+        id: "ach",
+        kind: "table",
+        lesson: 2,
+        prompt: "Test the evidence against two hypotheses. H1: the campaign is aimed at healthcare billing staff, including ours. H2: it is broad phishing with no sector focus. For each piece of evidence, pick what it counts against.",
+        columns: ["Counts against"],
+        rows: [
+          { id: "e3", label: "E3: both vendors say the lure links to a fake document-signing page", cells: [{ id: "e3", column: "Counts against" }] },
+{ id: "e1", label: "E1: 11 of Vendor A's 14 named victims are healthcare providers", cells: [{ id: "e1", column: "Counts against" }] },
+          { id: "e2", label: "E2: our gateway shows the lure sent only to 3 billing staff among 900 mailboxes", cells: [{ id: "e2", column: "Counts against" }] },
+                  ],
+        options: [
+          { id: "h2", label: "H2 (broad, no focus)" },
+          { id: "h1", label: "H1 (aimed at healthcare billing)" },
+          { id: "none", label: "Neither: it fits both hypotheses" },
+        ],
+        answer: { e3: "none", e1: "h2", e2: "h2" },
+        explanation:
+          "Lesson 2: ACH looks for the hypothesis with the least evidence against it. Concentrated healthcare victims and a lure that reached only billing staff are hard to explain under H2, so they count against it. A fake signing page fits both hypotheses, and evidence that fits every hypothesis cannot help you choose between them.",
+      },
+      {
+        id: "diamond",
+        kind: "table",
+        lesson: 2,
+        prompt: "Place each fact on the Diamond Model.",
+        columns: ["Diamond feature"],
+        rows: [
+          { id: "d1", label: "sign-docs-portal.example at 198.51.100.77", cells: [{ id: "d1", column: "Diamond feature" }] },
+          { id: "d2", label: "The three billing staff at Northwind Dental Group", cells: [{ id: "d2", column: "Diamond feature" }] },
+          { id: "d3", label: "Credential theft and a mailbox forwarding rule", cells: [{ id: "d3", column: "Diamond feature" }] },
+        ],
+        options: [
+          { id: "infra", label: "Infrastructure" },
+          { id: "victim", label: "Victim" },
+          { id: "cap", label: "Capability" },
+          { id: "adv", label: "Adversary" },
+        ],
+        answer: { d1: "infra", d2: "victim", d3: "cap" },
+        explanation:
+          "Lesson 2: the Diamond Model links adversary, capability, infrastructure and victim. A domain and its address are infrastructure, the recipients are victims, and the methods used are capability. The adversary stays an open question until the evidence supports a link; a Diamond organises facts and does not attribute them.",
+      },
+      {
+        id: "confidence",
+        kind: "single",
+        lesson: 3,
+        prompt: "How confident should the key judgement be, \"the campaign is likely aimed at healthcare billing staff, including ours\"?",
+        options: [
+          { id: "a", label: "High, because two vendors agree and one of them says high confidence" },
+          { id: "b", label: "Moderate: Vendor B copied Vendor A, so the vendors are one source, but our own gateway log independently fits the judgement" },
+          { id: "c", label: "Low, because no vendor named a country" },
+          { id: "d", label: "No rating is needed because the evidence is clear" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: high confidence needs several independent, reliable sources, and reports that all copy one original source do not count as independent. Our own telemetry is independent but small, so the judgement is moderate. Attribution to a country is not needed for the judgement.",
+      },
+      {
+        id: "labels",
+        kind: "table",
+        lesson: 3,
+        prompt: "Label each statement in the draft brief.",
+        columns: ["Type"],
+        rows: [
+          { id: "s1", label: "Three billing staff received the \"Remittance advice\" email on 16 December", cells: [{ id: "s1", column: "Type" }] },
+          { id: "s2", label: "It is likely that the campaign targets healthcare billing teams", cells: [{ id: "s2", column: "Type" }] },
+          { id: "s3", label: "Vendor A's list of 14 victims is complete and correct", cells: [{ id: "s3", column: "Type" }] },
+        ],
+        options: [
+          { id: "fact", label: "Fact" },
+          { id: "assess", label: "Assessment" },
+          { id: "assume", label: "Assumption" },
+        ],
+        answer: { s1: "fact", s2: "assess", s3: "assume" },
+        explanation:
+          "Lesson 3: a fact is observed (our gateway log), an assessment is your judgement (\"likely\", with a confidence), and an assumption is accepted without proof and should be stated. We cannot verify Vendor A's customer telemetry, so treating its list as correct is an assumption.",
+      },
+      {
+        id: "wording",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which wording is best for the key judgement?",
+        options: [
+          { id: "a", label: "Staff may possibly receive phishing emails." },
+          { id: "b", label: "We assess it is likely that more billing staff will receive the lure in the next month. Confidence: moderate. Two vendors and our own gateway agree on the lure, but the vendors share one source." },
+          { id: "c", label: "The campaign is certainly run by a state-backed group and will hit us." },
+          { id: "d", label: "Further analysis is needed." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: use agreed likelihood words, give the confidence separately with its reason, and avoid \"may\" and \"possibly\", which tell the reader nothing because anything could happen. Vendor B's state-backed claim has no evidence behind it.",
+      },
+      {
+        id: "cluster",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Vendor A calls the activity Silver Ledger and Vendor B calls it Coral Heron. How do you handle the names and the profile? Choose all that apply.",
+        options: [
+          { id: "overlap", label: "Record the overlap (the lure, the page and the forwarding rule) and any differences, and note that the link between the names is uncertain" },
+          { id: "attack", label: "Check the ATT&CK group pages for known aliases before treating the names as one group" },
+          { id: "ttp", label: "Build the profile around the techniques, which change slowly, as well as the domain and address, which expire quickly" },
+          { id: "merge", label: "Merge the two profiles now because the lures look the same" },
+          { id: "country", label: "Name a country in the brief so the board sees a clear answer" },
+        ],
+        answer: ["overlap", "attack", "ttp"],
+        explanation:
+          "Lesson 4: do not assume two names mean one group without a source explaining the overlap, and use public mappings such as the MITRE ATT&CK group pages for aliases. TTPs make the best basis for detection. Naming a country on weak evidence can send leaders to the wrong response.",
+      },
+      {
+        id: "structure",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the sections of the brief in order.",
+        items: [
+          { id: "know", label: "What we know: the evidence" },
+          { id: "actions", label: "Recommended actions, with owners and a review date" },
+          { id: "dont", label: "What we do not know" },
+          { id: "bluf", label: "Key judgement with confidence, and the action needed (bottom line up front)" },
+          { id: "why", label: "Why it matters to us" },
+          { id: "sources", label: "Sources and the handling label" },
+        ],
+        answer: ["bluf", "why", "know", "dont", "actions", "sources"],
+        explanation:
+          "Lesson 5: put the key judgement and the action first so a reader can stop after the first paragraph and still act, then why it matters, what we know, what we do not know, the actions with owners and a review date, and the sources and handling label.",
+      },
+      {
+        id: "actions",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which recommended actions are proportionate and tied to a finding? Choose all that apply.",
+        options: [
+          { id: "block", label: "Block sign-docs-portal.example at the mail gateway and web proxy, and check whether the filter already blocked it" },
+          { id: "ask", label: "Ask r.hall (who visited the page at 09:12 UTC) whether credentials were entered, and review that account's sign-ins and mailbox rules" },
+          { id: "brief", label: "Brief the billing team and the help desk about the lure" },
+          { id: "detect", label: "Ask the detection engineers to cover the forwarding-rule technique" },
+          { id: "shut", label: "Shut down company email until the campaign ends" },
+          { id: "names", label: "Publish the three recipients' names to all staff" },
+        ],
+        answer: ["block", "ask", "brief", "detect"],
+        explanation:
+          "Lesson 5: recommend specific, proportionate actions, each linked to the finding that justifies it: a block for the infrastructure, a check on the one user who reached the page, awareness for the targeted group and a detection for the technique. Shutting down email is out of proportion, and naming people is unnecessary exposure.",
+      },
+      {
+        id: "tlp",
+        kind: "single",
+        lesson: 5,
+        prompt: "Vendor A's report is labelled TLP:AMBER. Who may receive the brief that quotes it?",
+        options: [
+          { id: "a", label: "Anyone: post it on the public website to warn other practices" },
+          { id: "b", label: "Only the people in our organisation who need it to act on it, and no wider unless the label allows" },
+          { id: "c", label: "Nobody, not even Dana" },
+          { id: "d", label: "Every dental practice in the region by email" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: the Traffic Light Protocol label controls sharing and you must respect it on any report you receive. TLP:AMBER limits spreading to those within your organisation (and its clients) who need to know in order to act, and posting it publicly breaks the label. Mark the brief with the handling label too.",
+      },
+    ],
+  },
 ];
