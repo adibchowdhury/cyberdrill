@@ -6182,4 +6182,141 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "linux-in-the-cloud",
+    slug: "launch-and-secure-a-cloud-linux-instance",
+    ticket: {
+      id: "REQ-3055",
+      title: "Launch and Secure a Cloud Linux Instance",
+      priority: "Normal",
+      from: "Elena Park, IT Director",
+      request:
+        "Launch a Linux instance configured by cloud-init, reachable only on SSH from the office. Log in with keys only, and make sure it is cleaned up when the test is over.",
+      requirements: [
+        "Use the evidence on this page: Elena's request, the draft cloud-init file and the draft security group rules.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "request",
+        title: "Elena's notes",
+        kind: "note",
+        body:
+          "The office's public range is 203.0.113.0/24 (documentation range, standing in for the real one). The instance should run nginx and have one admin user, admin, who logs in with an ed25519 key.\nLast time someone left a test server running for a month. Please make sure that does not happen again, and that we do not lose anything we need.",
+      },
+      {
+        id: "cloudinit",
+        title: "Draft user data",
+        kind: "log",
+        body:
+          "package_update: true\npackages:\n\t- nginx\nusers:\n  - name: admin\n    groups: sudo\n    ssh_authorized_keys:\n      - ssh-ed25519 AAAA...example admin@office\nruncmd:\n  - systemctl enable --now nginx\n  - echo \"dbpass=Winter2026!\" > /etc/app.conf",
+      },
+      {
+        id: "sg",
+        title: "Draft security group",
+        kind: "table",
+        body:
+          "Direction | Protocol | Port | Source\nInbound | TCP | 22 | 0.0.0.0/0\nInbound | TCP | 80 | 0.0.0.0/0\nOutbound | all | all | 0.0.0.0/0",
+      },
+    ],
+    parts: [
+      {
+        id: "model",
+        kind: "table",
+        lesson: 1,
+        prompt: "Under the shared responsibility model for a Linux instance (IaaS), who is responsible for each item?",
+        columns: ["Responsible"],
+        rows: [
+          { id: "r-hw", label: "The physical data centre and the hypervisor", cells: [{ id: "c-hw", column: "Responsible" }] },
+          { id: "r-patch", label: "Patching the guest operating system", cells: [{ id: "c-patch", column: "Responsible" }] },
+          { id: "r-fw", label: "The security group rules", cells: [{ id: "c-fw", column: "Responsible" }] },
+        ],
+        options: [
+          { id: "provider", label: "The cloud provider" },
+          { id: "customer", label: "The customer (CyberDrill's team)" },
+          { id: "both", label: "Nobody, it is automatic" },
+        ],
+        answer: { "c-hw": "provider", "c-patch": "customer", "c-fw": "customer" },
+        explanation:
+          "Lesson 1: the provider secures the data centre, hardware and hypervisor. On IaaS you secure the guest operating system, patches, accounts, firewall rules, data and keys.",
+      },
+      {
+        id: "launch",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which choices should be made at launch time? Choose all that apply.",
+        options: [
+          { id: "a", label: "An image from a trusted publisher whose architecture matches the instance type." },
+          { id: "b", label: "The login method, such as a key pair, because official Linux images usually allow only key-based SSH." },
+          { id: "c", label: "Tags such as Name and Owner so the instance can be found and charged to a team." },
+          { id: "d", label: "The largest instance type available, just in case." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 2: pick a trusted image of the right architecture, choose the key at launch, and tag everything. Start with a small instance type and resize later, since a big one costs money all month.",
+      },
+      {
+        id: "cloudinit",
+        kind: "multi",
+        lesson: 3,
+        prompt: "What is wrong with the draft user data? Choose all that apply.",
+        options: [
+          { id: "a", label: "The first line must be exactly #cloud-config, and it is missing." },
+          { id: "b", label: "The package list is indented with a tab, which YAML does not allow." },
+          { id: "c", label: "A password is written into user data, which anyone on the instance can read and which can appear in logs." },
+          { id: "d", label: "runcmd should not be used, because it only runs on every reboot." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: cloud-config must start with #cloud-config and use spaces, not tabs, and user data is not secret. runcmd runs only on the first boot of an instance, which is what is wanted here. Check the file with cloud-init schema before launching. Note also that the Ubuntu-style sudo group would be wheel on an RHEL-family image.",
+      },
+      {
+        id: "sg",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which change makes the security group match Elena's request?",
+        options: [
+          { id: "a", label: "Change the SSH source from 0.0.0.0/0 to 203.0.113.0/24, and keep port 80 open to the internet for the web server." },
+          { id: "b", label: "Remove the outbound rule, because a security group is stateless and replies need it." },
+          { id: "c", label: "Keep 0.0.0.0/0 on port 22 and rely on the key to keep attackers out." },
+          { id: "d", label: "Close port 80 as well, since only management ports matter." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: give management ports a specific CIDR instead of the whole internet. The web server still needs port 80 for its visitors, if that is what the instance is for. An AWS security group is stateful, so replies to allowed traffic come back automatically.",
+      },
+      {
+        id: "timeout",
+        kind: "single",
+        lesson: 4,
+        prompt: "A colleague outside the office range tries to SSH in and the connection just times out, while one inside gets Permission denied (publickey). What does that tell you?",
+        options: [
+          { id: "a", label: "Outside the range the network path is blocked by the security group; inside it the network works and the key or username is wrong." },
+          { id: "b", label: "The instance is down for the outsider and up for the insider." },
+          { id: "c", label: "The key is wrong for both, and the time-out is a coincidence." },
+          { id: "d", label: "SSH is disabled on the instance." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a time-out means a blocked network path (security group or routing), while Permission denied means the network works and the key or username is wrong. Check the image's default login user, such as ubuntu, ec2-user or the admin user from cloud-init.",
+      },
+      {
+        id: "cleanup",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the end-of-test steps in order so nothing is lost and nothing is left billing.",
+        items: [
+          { id: "terminate", label: "Terminate the test instance after confirming its ID and name" },
+          { id: "snapshot", label: "Snapshot or copy anything that cannot be recreated" },
+          { id: "verify", label: "Run describe-instances, describe-volumes and describe-addresses to confirm nothing is left, then delete the test security group and key pair" },
+          { id: "tags", label: "Check the instance's tags and ID so the right one is chosen" },
+        ],
+        answer: ["tags", "snapshot", "terminate", "verify"],
+        explanation:
+          "Lesson 5: identify the right instance first (nothing tagged leads to terminating the wrong one), save data you cannot recreate because terminating cannot be undone, and then check that no volumes, addresses or other resources are still being billed. A stopped instance still pays for its disks.",
+      },
+    ],
+  },
 ];
