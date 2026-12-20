@@ -5853,7 +5853,7 @@
             "slug": "write-a-recovery-plan-for-one-system",
             "title": "Write a Recovery Plan for One System",
             "scenario": "The order system is critical. Do a short impact analysis and write the recovery plan with targets.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
