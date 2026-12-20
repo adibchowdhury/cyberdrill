@@ -12493,4 +12493,166 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "digital-forensics-windows-artefacts",
+    slug: "build-a-timeline-from-windows-artefacts",
+    ticket: {
+      id: "INC-4062",
+      title: "Build a Timeline from Windows Artefacts",
+      priority: "High",
+      from: "Dana Whitfield, Incident Lead",
+      request:
+        "A suspicious tool was found on workstation WS-114. From the parsed artefact extracts, work out when it was dropped and run, and how it got there.",
+      requirements: [
+        "Use the evidence on this page: the parsed extracts from the triage collection. All times are UTC.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "brief",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: WS-114\n\nEDR flagged rclone.exe in C:\\ProgramData\\svchost32\\ on WS-114 this morning. The file's date in Explorer says 2019 so nobody thought it was new. We took a triage collection and Eric Zimmerman's parsers have produced the extracts attached. Please build the timeline and tell me what we can and cannot say.\nDana",
+      },
+      {
+        id: "execution",
+        title: "Prefetch, Amcache and ShimCache extracts",
+        kind: "table",
+        body:
+          "Source | Entry | Detail\nPrefetch | RCLONE.EXE-9F3A21C7.pf | Run count 3, last run 02:14\nPrefetch | WSCRIPT.EXE-5C2B8E10.pf | Last run 01:42\nAmcache | C:\\ProgramData\\svchost32\\rclone.exe | SHA-1 matches a known file-transfer tool\nShimCache | C:\\ProgramData\\svchost32\\old-tool.exe | Last modified 2019, listed only (no Prefetch file exists)",
+      },
+      {
+        id: "ntfs",
+        title: "MFT and USN journal extracts",
+        kind: "table",
+        body:
+          "Source | File | Detail\nMFT $STANDARD_INFORMATION | rclone.exe | Born 2019-04-02 09:00:00.0000000\nMFT $FILE_NAME | rclone.exe | Born 01:52\nUSN journal | rclone.exe | 01:52 FileCreate, reason: extracted from an archive\nUSN journal | rclone.exe | 02:30 FileDelete (user profile cleanup script)",
+      },
+      {
+        id: "user",
+        title: "Browser, Zone.Identifier and LNK extracts",
+        kind: "table",
+        body:
+          "Source | Entry | Detail\nEdge history, downloads | invoice.zip | 01:41, source https://files.example.com/\nZone.Identifier | invoice.zip | ZoneId=3 (Internet), HostUrl https://files.example.com/\nLNK | invoice.pdf.js | Created 01:42, target on the Downloads folder\nUserAssist | none for rclone.exe | -",
+      },
+    ],
+    parts: [
+      {
+        id: "witness",
+        kind: "single",
+        lesson: 1,
+        prompt: "ShimCache lists old-tool.exe with a last-modified date of 2019 and there is no Prefetch file for it. What can you conclude?",
+        options: [
+          { id: "a", label: "The file existed on the system and was seen by Windows, but ShimCache alone does not prove it ran." },
+          { id: "b", label: "The file definitely ran, in 2019." },
+          { id: "c", label: "The file was never on this machine." },
+          { id: "d", label: "The file is safe because its date is old." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: on modern Windows ShimCache shows a file existed and was seen, not that it ran. Treat each artefact as a witness and look for agreeing evidence.",
+      },
+      {
+        id: "execution",
+        kind: "table",
+        lesson: 1,
+        prompt: "Say what each artefact shows about rclone.exe.",
+        columns: ["Artefact", "What it supports"],
+        rows: [
+          { id: "pf", label: "Prefetch RCLONE.EXE-9F3A21C7.pf, run count 3", cells: [{ id: "pf", column: "What it supports" }] },
+          { id: "am", label: "Amcache entry with a SHA-1 hash", cells: [{ id: "am", column: "What it supports" }] },
+          { id: "usn", label: "USN journal FileCreate at 01:52", cells: [{ id: "usn", column: "What it supports" }] },
+        ],
+        options: [
+          { id: "ran", label: "It ran, how many times and when it last ran" },
+          { id: "hash", label: "The file's hash, which can be checked against threat intelligence even if the file is deleted" },
+          { id: "created", label: "When the file was created on disk and why" },
+          { id: "download", label: "Which website the file came from" },
+        ],
+        answer: { pf: "ran", am: "hash", usn: "created" },
+        explanation:
+          "Lessons 1 and 3: Prefetch gives run counts and times, Amcache gives the SHA-1 that you can look up, and the USN journal logs file changes with a reason and a time.",
+      },
+      {
+        id: "stomp",
+        kind: "single",
+        lesson: 3,
+        prompt: "The $STANDARD_INFORMATION born date is 2019 but the $FILE_NAME born date is 01:52 today, matching the USN journal. What does this show?",
+        options: [
+          { id: "a", label: "A strong lead that the timestamps were altered (timestomping): the $FN values are set by the file system and are harder to fake, and the USN journal agrees with them." },
+          { id: "b", label: "The file really is from 2019 and the journal is wrong." },
+          { id: "c", label: "Final proof of the attacker's identity." },
+          { id: "d", label: "Nothing; Explorer's date is always the reliable one." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: tools that timestomp change $SI, while $FN is changed by the file system and is harder to alter. A mismatch is a lead to check, supported here by the USN journal, and not proof by itself.",
+      },
+      {
+        id: "chain",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put these events into the order they happened, using the extracts.",
+        items: [
+          { id: "run", label: "02:14 rclone.exe last run (Prefetch)" },
+          { id: "download", label: "01:41 invoice.zip downloaded from files.example.com" },
+          { id: "create", label: "01:52 rclone.exe created by extraction (MFT and USN)" },
+          { id: "script", label: "01:42 invoice.pdf.js opened and WSCRIPT.EXE run" },
+        ],
+        answer: ["download", "script", "create", "run"],
+        explanation:
+          "Lessons 1 to 5: the browser download (01:41), the LNK and WSCRIPT Prefetch (01:42), the USN FileCreate (01:52) and the Prefetch last run (02:14) merge into one sorted timeline.",
+      },
+      {
+        id: "source",
+        kind: "single",
+        lesson: 4,
+        prompt: "Which artefact tells you where invoice.zip came from?",
+        options: [
+          { id: "a", label: "Its Zone.Identifier stream (Mark of the Web) and the browser's downloads table" },
+          { id: "b", label: "The Amcache hive" },
+          { id: "c", label: "The ShimCache entry" },
+          { id: "d", label: "The UserAssist key" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: browsers add a Zone.Identifier stream with ZoneId=3 and often the host URL, and the downloads table in the browser history records the source URL. Check both.",
+      },
+      {
+        id: "method",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which are good practice when building this timeline? Choose all that apply.",
+        options: [
+          { id: "anchor", label: "Start from an anchor such as the 01:52 file creation and look a few minutes either side" },
+          { id: "utc", label: "Keep every source in UTC and check clock drift" },
+          { id: "doc", label: "Write down tools, versions and filters so another analyst can repeat it" },
+          { id: "all", label: "Build the biggest possible timeline and read every row" },
+          { id: "run", label: "Run rclone.exe on the evidence machine to see what it does" },
+        ],
+        answer: ["anchor", "utc", "doc"],
+        explanation:
+          "Lesson 5: the skill is filtering from an anchor, in UTC, with a documented method. Lesson 1 warns that running the suspect program on the evidence machine overwrites artefacts.",
+      },
+      {
+        id: "claims",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What can Dana's report say with the evidence you have? Choose all that apply.",
+        options: [
+          { id: "dl", label: "A download from files.example.com at 01:41 is followed by a script run and the tool's creation, consistent with a phishing chain" },
+          { id: "ran", label: "rclone.exe ran three times, the last at 02:14" },
+          { id: "stomped", label: "The 2019 date on rclone.exe is not its true creation time" },
+          { id: "stolen", label: "Data was definitely stolen" },
+          { id: "who", label: "The logged-on user personally ran the tool" },
+        ],
+        answer: ["dl", "ran", "stomped"],
+        explanation:
+          "Lessons 2 and 5: say \"consistent with\" when evidence supports a theory. Prefetch shows execution, and the $SI and $FN mismatch shows the date was altered. These extracts do not show what data left the machine, and stolen credentials leave the same artefacts as the real user.",
+      },
+    ],
+  },
 ];
