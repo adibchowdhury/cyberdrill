@@ -1,7 +1,7 @@
 # [legal-counsel] finished
-started: 2026-12-20T22:38:57Z
-updated: 2026-12-20T22:39:06Z
-finished: 2026-12-20T22:39:06Z
-task: Nothing to do: every item in my section is live on main
+started: 2026-12-20T23:38:17Z
+updated: 2026-12-20T23:38:17Z
+finished: 2026-12-20T23:38:17Z
+task: Nothing to do: every sprint item is live or has an open pull request
 
-- 2026-12-20T22:39:06Z Nothing to do: all items in my sprint section have project.status available on main
+- 2026-12-20T23:38:17Z Nothing to do: the 5 unfinished sprint items (W-P38, W-P85, W-P91, W-P97, W-P100) all have open pull requests
