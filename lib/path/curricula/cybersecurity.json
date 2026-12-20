@@ -3736,7 +3736,7 @@
             "slug": "run-and-read-a-scan-report",
             "title": "Run and Read a Scan Report",
             "scenario": "The security team ran a credentialed scan on the server subnet. Read the report, remove false positives and brief the owners.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
