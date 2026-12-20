@@ -4107,7 +4107,7 @@
             "slug": "recover-from-a-failed-server",
             "title": "Recover From a Failed Server",
             "scenario": "A server's system drive died overnight. Rebuild it from backup within the agreed recovery time.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
