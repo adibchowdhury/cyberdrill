@@ -138,3 +138,11 @@ health: amber - main's CI run for the latest commit was cancelled and the one be
 - Live site: not visited. The Deployments API lists no Production deployment, so there is no address to use; the commit's Vercel status is success.
 - npm audit (prod): 0 vulnerabilities. Dependabot alerts: 0 open.
 - Not checked this run: broken links, routes, sitemap, headers, certificate.
+
+# [site-health] 2026-12-20 did work
+health: red - main CI (Lint, test and build) failing on diagram e2e 375px layouts (pmtud-black-hole; aitm-token-replay flaky); fixes for hsrp-failover (#1294) and waf-blocks-injection (#1295) still open
+started: 2026-12-20T17:55:56Z
+finished: 2026-12-20T18:01:04Z
+- Project sprint in force: fixed red main first. Opened https://github.com/adibchowdhury/cyberdrill/pull/1296 (pmtud-black-hole narrow layout); lint, test:sim, test:diagrams, build and the diagram e2e pass locally.
+- Live site checks and the security pass skipped this run (sprint replaces them).
+- Ran out of run to start sprint items; next run continues.
