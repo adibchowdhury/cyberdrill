@@ -4115,4 +4115,166 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "vulnerability-management",
+    slug: "run-a-vulnerability-management-cycle",
+    ticket: {
+      id: "INC-2053",
+      title: "Run a Vulnerability Management Cycle",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "The first credentialed vulnerability scan fails on half the servers. Fix it, make sense of the results, tell me what to fix first and show me the fixes worked.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the scan log and the top findings.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: first scan\n\nHi,\nThe scanner (192.168.50.20) was told to sign in to the servers but three of them came back as network-only. The report is also 600 lines long and I cannot tell what matters. Please get the scan working, tell me what to fix first and show me how we know it is fixed. HQ-OLD01 runs software the vendor will not let us patch, so I need a decision on that one.\nPriya",
+      },
+      {
+        id: "scanlog",
+        title: "Credentialed scan log",
+        kind: "log",
+        body:
+          "HQ-FS01  credentialed checks: no  (could not connect to ADMIN$: TCP 445 from 192.168.50.20 timed out)\nHQ-APP02 credentialed checks: no  (could not access the remote registry: service RemoteRegistry is Disabled)\nHQ-DB01  credentialed checks: no  (logon failure: the scan account is locked out)\nHQ-WEB01 credentialed checks: yes",
+      },
+      {
+        id: "findings",
+        title: "Top findings, with context",
+        kind: "table",
+        body:
+          "Finding | CVSS | Host | Exposure | Known exploited (KEV)\nA: Remote code execution in the web server role | 7.5 | HQ-WEB01 | Internet-facing | Yes\nB: Remote code execution in an old lab tool | 9.8 | LAB-TEST01 | Isolated test VLAN, no data | No\nC: Missing cumulative update (one update clears 31 findings) | 8.8 | HQ-FS01 | Internal, holds the finance share | No",
+      },
+    ],
+    parts: [
+      {
+        id: "creds",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the fix for each server where the credentialed checks failed.",
+        columns: ["Fix"],
+        rows: [
+          { id: "fs01", label: "HQ-FS01: ADMIN$ unreachable, TCP 445 times out", cells: [{ id: "fs01-f", column: "Fix" }] },
+          { id: "app02", label: "HQ-APP02: remote registry cannot be reached", cells: [{ id: "app02-f", column: "Fix" }] },
+          { id: "db01", label: "HQ-DB01: scan account locked out", cells: [{ id: "db01-f", column: "Fix" }] },
+        ],
+        options: [
+          { id: "smb", label: "Allow SMB (TCP 445) through Windows Firewall from the scanner's address only" },
+          { id: "reg", label: "Set RemoteRegistry to Manual and start it, as a documented exception to the baseline" },
+          { id: "unlock", label: "Find why the account locked, unlock it and store the correct password in the scanner's credential store" },
+          { id: "any", label: "Open the firewall to every address so scans always work" },
+        ],
+        answer: { "fs01-f": "smb", "app02-f": "reg", "db01-f": "unlock" },
+        explanation:
+          "Lesson 2: credentialed Windows scans need SMB reachable from the scanner, the Remote Registry service available and a working scan account. Open SMB only to the scanner, make the registry exception a documented one, and keep the credentials in the scanner's store. Opening the firewall to everyone is the listed mistake.",
+      },
+      {
+        id: "account",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which account should the scanner use to sign in to the servers?",
+        options: [
+          { id: "a", label: "A dedicated domain service account with the least privilege that works, restricted from interactive sign-in and watched." },
+          { id: "b", label: "Priya's own administrator account, so any failure is easy to trace." },
+          { id: "c", label: "A member of Domain Admins, because it never fails." },
+          { id: "d", label: "No account: an unauthenticated scan finds the same things." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: use a dedicated scan account with the least privilege that works, limit where it can sign in and watch its use. A personal administrator account is the listed mistake, and an unauthenticated scan finds far less.",
+      },
+      {
+        id: "evidence",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The report shows a missing-update finding on HQ-DB01, but the scan log says the credentialed checks failed there. What is the right way to treat it?",
+        options: [
+          { id: "a", label: "Mark it a false positive so the report looks clean." },
+          { id: "b", label: "Treat it as confirmed and fix it at once." },
+          { id: "c", label: "Check the evidence and confirm on the server (for example with Get-HotFix) before acting, and fix the scan failure so the next result is reliable." },
+          { id: "d", label: "Ignore it: findings from failed scans are never real." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 3: read the evidence first, because a scanner that could not sign in may be guessing. Verify on the server, then mark a false positive only with a reason, and fix the credentialed failure so the result can be trusted.",
+      },
+      {
+        id: "priority",
+        kind: "table",
+        lesson: 4,
+        prompt: "Use CVSS, exploitation, exposure and asset value from the findings table to set the action for each finding.",
+        columns: ["Action"],
+        rows: [
+          { id: "a", label: "A: web server remote code execution, exploited, internet-facing", cells: [{ id: "a-p", column: "Action" }] },
+          { id: "b", label: "B: lab tool, CVSS 9.8, isolated, no data, not exploited", cells: [{ id: "b-p", column: "Action" }] },
+          { id: "c", label: "C: missing update on the finance file server, one fix clears 31 findings", cells: [{ id: "c-p", column: "Action" }] },
+        ],
+        options: [
+          { id: "first", label: "Fix first" },
+          { id: "soon", label: "Fix soon" },
+          { id: "schedule", label: "Schedule" },
+          { id: "ignore", label: "Ignore and delete the finding" },
+        ],
+        answer: { "a-p": "first", "b-p": "schedule", "c-p": "soon" },
+        explanation:
+          "Lesson 4: an exploited flaw on an exposed system is fixed first. A high-severity flaw with an easy, wide fix is fixed soon. A critical score on an isolated lab machine with no data and no known exploitation is scheduled, which is why a CVSS score alone is a poor guide. Nothing is deleted without a documented decision.",
+      },
+      {
+        id: "accept",
+        kind: "single",
+        lesson: 4,
+        prompt: "The vendor will not let you patch HQ-OLD01. What is the right decision?",
+        options: [
+          { id: "a", label: "Record a risk acceptance: the reason, who approved it, a compensating control such as a firewall rule limiting access, and a review date." },
+          { id: "b", label: "Mark every finding on it as a false positive." },
+          { id: "c", label: "Leave it out of the next scan so it stops appearing." },
+          { id: "d", label: "Accept the risk verbally with no owner, since the vendor said so." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: when you cannot fix something, document a risk acceptance with a reason, an approver, any compensating control and a review date. Hiding the host or accepting with no owner or expiry are the listed mistakes.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the remediation of the missing update on HQ-FS01 in order.",
+        items: [
+          { id: "close", label: "Close the ticket with the clean rescan attached and report the time to fix" },
+          { id: "rescan", label: "Rescan HQ-FS01 with the same policy and credentials and check the finding is gone" },
+          { id: "apply", label: "Apply the update in the approved window and restart if it needs one" },
+          { id: "confirm", label: "Confirm the finding on the server with Get-HotFix and group it with the other findings that share the fix" },
+          { id: "approve", label: "Test the update and get the change approved, with a way back" },
+        ],
+        answer: ["confirm", "approve", "apply", "rescan", "close"],
+        explanation:
+          "Lesson 5: remediation is a change. Confirm and group the findings, test and approve, apply in a window and restart, verify with a rescan using the same policy, and only then close the ticket.",
+      },
+      {
+        id: "verify",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "The update was deployed to HQ-FS01 on Tuesday. On Wednesday a colleague reruns a network-only scan with a lighter policy, the finding does not appear, and they suggest closing the ticket. What should happen?",
+        options: [
+          { id: "a", label: "Close it: the finding is gone from the report." },
+          { id: "b", label: "Rescan with the same policy and credentials as the original scan, because a different policy or a scan without credentials gives a misleading result." },
+          { id: "c", label: "Close it because the update was deployed." },
+          { id: "d", label: "Delete the old scan so there is nothing to compare against." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: verify by rescanning the same hosts with the same policy. Closing when a patch is deployed, or trusting a rescan that quietly lost its credentials, are the listed mistakes.",
+      },
+    ],
+  },
 ];
