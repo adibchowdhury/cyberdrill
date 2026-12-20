@@ -8155,4 +8155,152 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "web-application-security-for-defenders",
+    slug: "review-an-app-against-the-owasp-top-10",
+    ticket: {
+      id: "REQ-4042",
+      title: "Review an App Against the OWASP Top 10",
+      priority: "Normal",
+      from: "Tomas Novak, Web Team Lead",
+      request:
+        "The customer portal launches next month. Check its design against the OWASP Top 10, mark where we are exposed and name the right defence for each risk. We have a test environment and two test accounts.",
+      requirements: [
+        "Use the evidence on this page: the portal design notes, the code review excerpt, the access log and the test plan.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "design",
+        title: "Portal design notes (2021 OWASP edition)",
+        kind: "note",
+        body:
+          "Customers sign in at portal.example.com and view invoices at /invoices/<number>. The page lists only the signed-in customer's invoices, but the invoice request itself returns whatever number it is given. Sessions use a cookie with no extra attributes set. The login form allows unlimited attempts and says \"No account with that email\" when the email is unknown. Search builds its query by joining the typed text into the SQL string. The portal connects to the database as an administrator account. Error pages show the full database error. Nobody has yet decided what gets logged.",
+      },
+      {
+        id: "code",
+        title: "Code review excerpt (fictional)",
+        kind: "log",
+        body:
+          "# search.py\nquery = \"SELECT * FROM products WHERE name LIKE '%\" + term + \"%'\"\ncursor.execute(query)\n\n# invoices.py\ninvoice = db.get_invoice(request.args[\"id\"])   # no owner check\nreturn render(invoice)",
+      },
+      {
+        id: "access",
+        title: "Access log from the test environment",
+        kind: "log",
+        body:
+          "10:02  test-customer-a  GET /invoices/1042  200  (own invoice)\n10:03  test-customer-a  GET /invoices/1043  200  (belongs to test-customer-b)\n10:03  test-customer-a  GET /invoices/1044  200  (belongs to test-customer-b)\n10:05  test-customer-a  GET /admin/users    200  (admin page, no admin role)",
+      },
+      {
+        id: "plan",
+        title: "Test plan from the team",
+        kind: "note",
+        body:
+          "Tomas: \"I would like to run a full scanner against production tonight so we can finish quickly. We have not written anything down about scope.\" The staging site at staging.example.com mirrors the portal with test data.",
+      },
+    ],
+    parts: [
+      {
+        id: "map",
+        kind: "table",
+        lesson: 2,
+        prompt: "Map each finding in the design notes to its OWASP Top 10 (2021) category.",
+        columns: ["Category"],
+        rows: [
+          { id: "idor", label: "Invoice request returns any number without checking the owner", cells: [{ id: "idor", column: "Category" }] },
+          { id: "sqli", label: "Search joins typed text into the SQL string", cells: [{ id: "sqli", column: "Category" }] },
+          { id: "nolimit", label: "Unlimited login attempts and a message that reveals which emails exist", cells: [{ id: "nolimit", column: "Category" }] },
+          { id: "nolog", label: "Nobody has decided what gets logged", cells: [{ id: "nolog", column: "Category" }] },
+        ],
+        options: [
+          { id: "a01", label: "A01 Broken Access Control" },
+          { id: "a03", label: "A03 Injection" },
+          { id: "a07", label: "A07 Identification and Authentication Failures" },
+          { id: "a09", label: "A09 Security Logging and Monitoring Failures" },
+          { id: "a06", label: "A06 Vulnerable and Outdated Components" },
+        ],
+        answer: { idor: "a01", sqli: "a03", nolimit: "a07", nolog: "a09" },
+        explanation:
+          "Lesson 2 and lesson 3 and 4: a missing owner check is broken access control (an insecure direct object reference), joining input into a query is injection, weak attempt limits and account-revealing messages are authentication failures, and not deciding what to log means attacks would go unseen. Nothing here points to an outdated component, so A06 is a distractor.",
+      },
+      {
+        id: "sqlfix",
+        kind: "single",
+        lesson: 3,
+        prompt: "What is the root fix for the search code in the excerpt?",
+        options: [
+          { id: "a", label: "Remove the characters ' and ; from the typed text" },
+          { id: "b", label: "Use a parameterised query so the term is passed separately from the SQL text" },
+          { id: "c", label: "Validate the search box in the browser with JavaScript" },
+          { id: "d", label: "Put a web application firewall in front and leave the code as it is" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: parameterised queries keep data out of the command, whatever the data contains. Blocklists miss encodings and variants, browser-only validation is skipped by anyone sending the request directly, and a firewall may reduce risk but does not fix the code.",
+      },
+      {
+        id: "idor",
+        kind: "single",
+        lesson: 4,
+        prompt: "The log shows test-customer-a opening invoices 1043 and 1044 and an admin page. What fix addresses the whole class of problem?",
+        options: [
+          { id: "a", label: "Hide the links to other invoices and to the admin page" },
+          { id: "b", label: "Use longer random-looking invoice numbers and keep the rest as it is" },
+          { id: "c", label: "Deny by default and check on the server, for every request, that the signed-in user owns the invoice or holds the admin role, using one central check" },
+          { id: "d", label: "Ask customers not to change the number in the address" },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 4: hiding a link is not protection, and unpredictable numbers only make guessing harder. Access control must be enforced on the server for every request, checking the object as well as the page, with deny by default, least privilege and ideally one central check. The admin page needs a function-level check too.",
+      },
+      {
+        id: "auth",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which changes improve the login and session design? Choose all that apply.",
+        options: [
+          { id: "mfa", label: "Offer multi-factor authentication" },
+          { id: "rate", label: "Rate-limit login attempts and apply a temporary lockout" },
+          { id: "generic", label: "Use one generic message for any failed login, so it does not reveal which emails exist" },
+          { id: "cookie", label: "Set the Secure, HttpOnly and SameSite attributes on the session cookie, and issue a new session identifier after login" },
+          { id: "expiry", label: "Force every customer to change their password every 30 days using a fixed composition rule" },
+        ],
+        answer: ["mfa", "rate", "generic", "cookie"],
+        explanation:
+          "Lesson 4: MFA, rate limiting, generic failure messages and well-set cookies with a fresh session identifier after login all reduce real risk. NIST SP 800-63B discourages forced periodic changes and composition rules; screening against breached passwords is the better control.",
+      },
+      {
+        id: "design",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which other findings in the design notes need fixing before launch? Choose all that apply.",
+        options: [
+          { id: "dbpriv", label: "The portal connects to the database as an administrator account: give it a least-privilege account" },
+          { id: "errors", label: "Error pages show the full database error: show a generic page and send the detail to the logs" },
+          { id: "logging", label: "Decide what to log (sign-ins, failures, access denials) and who watches it" },
+          { id: "nothing", label: "Nothing: the application is behind a login so these are acceptable" },
+        ],
+        answer: ["dbpriv", "errors", "logging"],
+        explanation:
+          "Lessons 3 and 2: the application account should not be an administrator, because injection then reaches everything; detailed errors help attackers and belong in logs; and without logging nobody would see an attack. Being behind a login does not make any of these acceptable.",
+      },
+      {
+        id: "safe",
+        kind: "single",
+        lesson: 5,
+        prompt: "Tomas wants to scan production tonight with no written scope. What do you recommend?",
+        options: [
+          { id: "a", label: "Agree, as long as it is done outside business hours" },
+          { id: "b", label: "Test staging.example.com with test data first, after written permission states scope, dates and what is off limits; warn the monitoring team and keep a test log" },
+          { id: "c", label: "Scan production with the default settings and fix whatever the tool reports" },
+          { id: "d", label: "Skip testing because the OWASP Top 10 review already covers everything" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: authorisation and scope come first, and non-production testing with test data is preferred. Warn the people who monitor, keep a test log and re-test after fixes. A design review does not replace testing, and an unplanned scan of production risks availability and data.",
+      },
+    ],
+  },
 ];
