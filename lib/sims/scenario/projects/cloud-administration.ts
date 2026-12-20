@@ -13570,4 +13570,355 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "cloud-compliance-and-auditing",
+    slug: "prepare-evidence-for-the-audit",
+    ticket: {
+      id: "REQ-3054",
+      title: "Prepare Evidence for the Audit",
+      priority: "Normal",
+      from: "Priya Nair, Compliance Lead",
+      request:
+        "The auditors arrive in two weeks. Which cloud records prove that we control access and keep logs? Please work out what to collect, where it comes from and how long it must be kept.",
+      requirements: [
+        "Access control evidence",
+        "Logging evidence",
+        "Provider certifications",
+        "A tidy evidence pack",
+        "Complete all parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "email",
+        title: "Priya's email",
+        kind: "email",
+        body:
+          "Subject: Audit in two weeks\n\nHi,\nOur retail customers in Germany and France are asking for our ISO 27001 status, and the external auditors want evidence for the year 1 January to 31 December. I have the auditor's request list below. I do not know what the cloud can give me. Someone said the provider's SOC 2 report covers us, and someone else said the Azure activity log has everything. Can you check both claims?\nThanks, Priya",
+      },
+      {
+        id: "requests",
+        title: "Auditor's request list",
+        kind: "table",
+        body:
+          "Ref | Control | Evidence requested\nAC-01 | Access to production is limited and reviewed | List of role assignments; proof of a recent access review\nAC-02 | Administrators use multifactor authentication | Proof that MFA is required for administrators\nLG-01 | Administrative actions are logged | Log configuration and sample entries for the year\nLG-02 | Logs cannot be altered | Retention and immutability settings\nPR-01 | The hosting provider is independently audited | Provider certificate and audit report\nDR-01 | Personal data of EU customers stays in the EU | Location restriction and where data lives",
+      },
+      {
+        id: "setup",
+        title: "What exists today",
+        kind: "table",
+        body:
+          "Item | State\nAzure subscription activity log | On by default, never exported\nStorage account and Key Vault resource logs | No diagnostic settings\nEntra sign-in and audit logs | Kept only for the tenant default\nLog Analytics workspace law-audit | Retention 30 days\nAudit log container in stauditlogs | No immutability policy\nAWS account (small data tool) | CloudTrail event history only\nAzure Policy | No location restriction\nAccess review | Last done 14 months ago",
+      },
+      {
+        id: "retention",
+        title: "Retention decision from the compliance lead",
+        kind: "note",
+        body:
+          "Audit logs: keep 365 days for the audit, then delete. Customer order records contain personal data: delete when no longer needed, never keep forever. If a legal case is opened, the affected data is held until it closes.",
+      },
+    ],
+    parts: [
+      {
+        id: "framework",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match each item to the correct description.",
+        columns: ["Item", "What it is"],
+        rows: [
+          { id: "f1", label: "GDPR", cells: [{ id: "f1", column: "What it is" }] },
+          { id: "f2", label: "ISO/IEC 27001", cells: [{ id: "f2", column: "What it is" }] },
+          { id: "f3", label: "SOC 2 Type II", cells: [{ id: "f3", column: "What it is" }] },
+          { id: "f4", label: "PCI DSS", cells: [{ id: "f4", column: "What it is" }] },
+        ],
+        options: [
+          { id: "law", label: "EU law protecting personal data" },
+          { id: "cert", label: "A certifiable standard for managing information security" },
+          { id: "report", label: "An audit report that tests controls over a period" },
+          { id: "card", label: "Requirements for card payment data" },
+          { id: "us", label: "US health information law" },
+        ],
+        answer: { f1: "law", f2: "cert", f3: "report", f4: "card" },
+        explanation:
+          "Lesson 1: GDPR is law, ISO 27001 is a certifiable standard, a SOC 2 Type II report tests that controls worked over a period (Type I looks only at design at one date) and PCI DSS applies to card data.",
+      },
+      {
+        id: "gdpr",
+        kind: "single",
+        lesson: 1,
+        prompt: "The company is in the UK. Does GDPR matter for the German and French customers' data?",
+        options: [
+          { id: "a", label: "Yes: it applies to any organisation handling the personal data of people in the EU, wherever the organisation is." },
+          { id: "b", label: "No: only companies based in the EU need to follow it." },
+          { id: "c", label: "No: using a certified cloud makes it unnecessary." },
+          { id: "d", label: "Only if the company takes card payments." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: treating GDPR as only a European company's problem is a common mistake. It follows the data subjects, and a certified cloud does not make you compliant.",
+      },
+      {
+        id: "residency",
+        kind: "single",
+        lesson: 1,
+        prompt: "How do you turn DR-01 (EU personal data stays in the EU) into something the cloud enforces?",
+        options: [
+          { id: "a", label: "Assign an allowed-locations Azure Policy listing only EU Regions such as northeurope and westeurope." },
+          { id: "b", label: "Ask staff to remember it." },
+          { id: "c", label: "Pick the cheapest Region and note it in a wiki." },
+          { id: "d", label: "Disable all logging so no data is stored." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: turn each rule into a constraint you can enforce. Choosing a Region is a compliance decision as well as a performance one, so an allowed-locations policy makes the rule automatic.",
+      },
+      {
+        id: "claim1",
+        kind: "single",
+        lesson: 2,
+        prompt: "Someone said the provider's SOC 2 report covers the company. What is true?",
+        options: [
+          { id: "a", label: "It proves how the provider runs its facilities and platform, but says nothing about how we configured our own resources." },
+          { id: "b", label: "It makes our configuration compliant automatically." },
+          { id: "c", label: "It replaces our own access and log evidence for every control." },
+          { id: "d", label: "It has no use as evidence at all." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: under shared responsibility the provider's reports cover the provider's part. Giving an auditor the provider's report as proof of your own configuration is a common mistake, though it does answer PR-01.",
+      },
+      {
+        id: "reportcheck",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Before attaching the provider's ISO 27001 certificate and SOC 2 Type II report for PR-01, what should you check? Choose all that apply.",
+        options: [
+          { id: "scope", label: "That the services and Regions the company uses are in the report's scope" },
+          { id: "period", label: "That the report period is recent" },
+          { id: "cuec", label: "The complementary user entity controls, which are the customer's own part of the job" },
+          { id: "terms", label: "That sharing it respects the confidentiality terms accepted on download" },
+          { id: "none", label: "Nothing: any report will do" },
+        ],
+        answer: ["scope", "period", "cuec", "terms"],
+        explanation:
+          "Lesson 2: a report has a scope and a period, lists responsibilities the provider expects of you, and some come with a confidentiality agreement.",
+      },
+      {
+        id: "portals",
+        kind: "table",
+        lesson: 2,
+        prompt: "Where do you find each item?",
+        columns: ["Item", "Where"],
+        rows: [
+          { id: "p1", label: "Microsoft's audit reports and certificates", cells: [{ id: "p1", column: "Where" }] },
+          { id: "p2", label: "AWS's compliance reports", cells: [{ id: "p2", column: "Where" }] },
+          { id: "p3", label: "A score and improvement actions for our own Microsoft cloud setup", cells: [{ id: "p3", column: "Where" }] },
+        ],
+        options: [
+          { id: "stp", label: "Service Trust Portal" },
+          { id: "artifact", label: "AWS Artifact" },
+          { id: "cm", label: "Microsoft Purview Compliance Manager" },
+          { id: "cloudtrail", label: "CloudTrail" },
+        ],
+        answer: { p1: "stp", p2: "artifact", p3: "cm" },
+        explanation:
+          "Lesson 2: Microsoft publishes its reports in the Service Trust Portal, AWS in AWS Artifact, and Compliance Manager assesses your own setup, giving a score that is a guide and not a certification.",
+      },
+      {
+        id: "logs",
+        kind: "table",
+        lesson: 3,
+        prompt: "Which log answers each question?",
+        columns: ["Question", "Log"],
+        rows: [
+          { id: "l1", label: "Who deleted a virtual machine in the subscription?", cells: [{ id: "l1", column: "Log" }] },
+          { id: "l2", label: "Who read from the storage account or Key Vault?", cells: [{ id: "l2", column: "Log" }] },
+          { id: "l3", label: "Who signed in, and who changed a group or role?", cells: [{ id: "l3", column: "Log" }] },
+          { id: "l4", label: "Who called an API in the AWS account?", cells: [{ id: "l4", column: "Log" }] },
+        ],
+        options: [
+          { id: "activity", label: "Azure activity log" },
+          { id: "resource", label: "Resource logs from a diagnostic setting" },
+          { id: "entra", label: "Microsoft Entra sign-in and audit logs" },
+          { id: "trail", label: "AWS CloudTrail" },
+        ],
+        answer: { l1: "activity", l2: "resource", l3: "entra", l4: "trail" },
+        explanation:
+          "Lesson 3: the activity log records control-plane actions, resource logs record what happens inside a resource, Entra keeps sign-in and directory audit logs, and CloudTrail records AWS API calls.",
+      },
+      {
+        id: "claim2",
+        kind: "single",
+        lesson: 3,
+        prompt: "Someone said the activity log has everything. The audit covers all of last year. What is the problem?",
+        options: [
+          { id: "a", label: "The activity log is kept for 90 days only, and it does not hold resource logs, so export it and enable diagnostic settings." },
+          { id: "b", label: "There is no problem: it is kept forever." },
+          { id: "c", label: "It records only AWS activity." },
+          { id: "d", label: "It records every read of every secret by default." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: relying on the 90-day activity log for a year-long audit and assuming resource logs are on by default are two common mistakes. Logging must be on before the audit, not after.",
+      },
+      {
+        id: "logfix",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which changes close the logging gaps in the current setup? Choose all that apply.",
+        options: [
+          { id: "export", label: "Send the subscription activity log to the Log Analytics workspace" },
+          { id: "diag", label: "Create diagnostic settings on the storage account and Key Vault" },
+          { id: "entra", label: "Export Entra sign-in and audit logs to the workspace, because retention in Entra itself is short" },
+          { id: "trail", label: "Create a multi-Region CloudTrail trail with log file validation" },
+          { id: "relax", label: "Let administrators edit the log container so mistakes can be fixed" },
+        ],
+        answer: ["export", "diag", "entra", "trail"],
+        explanation:
+          "Lesson 3: send logs to a central place, collect resource logs with diagnostic settings, export Entra logs, and use a multi-Region trail with validation so you can show the files were not altered. Administrators must not be able to edit logs about their own actions.",
+      },
+      {
+        id: "evidence",
+        kind: "table",
+        lesson: 4,
+        prompt: "Choose the evidence that answers each request.",
+        columns: ["Request", "Evidence"],
+        rows: [
+          { id: "e1", label: "AC-01: list of role assignments", cells: [{ id: "e1", column: "Evidence" }] },
+          { id: "e2", label: "LG-01: log configuration", cells: [{ id: "e2", column: "Evidence" }] },
+          { id: "e3", label: "AC-01 (AWS): who has credentials and how old they are", cells: [{ id: "e3", column: "Evidence" }] },
+          { id: "e4", label: "LG-01 (AWS): proof the trail is logging", cells: [{ id: "e4", column: "Evidence" }] },
+        ],
+        options: [
+          { id: "ra", label: "az role assignment list --all --include-inherited, exported" },
+          { id: "ds", label: "az monitor diagnostic-settings subscription list, exported as JSON" },
+          { id: "cr", label: "aws iam get-credential-report, saved as CSV" },
+          { id: "ts", label: "aws cloudtrail get-trail-status, saved" },
+          { id: "shot", label: "A cropped screenshot with no date or account" },
+        ],
+        answer: { e1: "ra", e2: "ds", e3: "cr", e4: "ts" },
+        explanation:
+          "Lesson 4: exports from the system itself beat screenshots. A screenshot that shows neither the account nor the time is weak evidence.",
+      },
+      {
+        id: "kinds",
+        kind: "table",
+        lesson: 4,
+        prompt: "Is each item a configuration or an activity record?",
+        columns: ["Item", "Kind"],
+        rows: [
+          { id: "k1", label: "The list of diagnostic settings and the trail configuration", cells: [{ id: "k1", column: "Kind" }] },
+          { id: "k2", label: "A sample of log entries from March", cells: [{ id: "k2", column: "Kind" }] },
+          { id: "k3", label: "The current policy that restricts Regions", cells: [{ id: "k3", column: "Kind" }] },
+        ],
+        options: [
+          { id: "config", label: "Configuration (how it is set up now)" },
+          { id: "activity", label: "Activity record (what happened in the period)" },
+          { id: "neither", label: "Neither: it is a provider certificate" },
+        ],
+        answer: { k1: "config", k2: "activity", k3: "config" },
+        explanation:
+          "Lesson 4: auditors often want both a configuration and an activity record over the period.",
+      },
+      {
+        id: "rules",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which habits make the evidence pack tidy and safe to hand over? Choose all that apply.",
+        options: [
+          { id: "list", label: "Work from the audit request list and answer exactly what was asked" },
+          { id: "meta", label: "Record who exported each item, from which system and on what date" },
+          { id: "name", label: "Name files to sort with the request list, for example AC-01-role-assignments-2026-12-17.csv" },
+          { id: "redact", label: "Redact secrets, keys and customers' personal data the auditor does not need" },
+          { id: "all", label: "Collect everything now and sort it later" },
+          { id: "edit", label: "Store exports where anyone can edit them" },
+        ],
+        answer: ["list", "meta", "name", "redact"],
+        explanation:
+          "Lesson 4: collecting everything and sorting it later wastes time, undated evidence is weak, and exports should live in a controlled location that cannot be quietly edited.",
+      },
+      {
+        id: "index",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the evidence work in order.",
+        items: [
+          { id: "index", label: "Build the evidence index: each item, the control it supports and where the file is" },
+          { id: "export", label: "Export each item with its date and source, redacting what is not needed" },
+          { id: "turnon", label: "Turn on and export the missing logs, then fix the gaps found" },
+          { id: "list", label: "Read the audit request list and match each line to a control and a source" },
+        ],
+        answer: ["list", "turnon", "export", "index"],
+        explanation:
+          "Lessons 3 and 4: start from the request list, close logging gaps early because logs are only evidence for the period they cover, export with who/what/when, and finish with the index.",
+      },
+      {
+        id: "retention",
+        kind: "table",
+        lesson: 5,
+        prompt: "Set the retention approach for each record, as the compliance lead decided.",
+        columns: ["Record", "Approach"],
+        rows: [
+          { id: "t1", label: "Audit logs in law-audit and the audit container", cells: [{ id: "t1", column: "Approach" }] },
+          { id: "t2", label: "Customer order records with personal data", cells: [{ id: "t2", column: "Approach" }] },
+          { id: "t3", label: "Logs for an open legal case", cells: [{ id: "t3", column: "Approach" }] },
+        ],
+        options: [
+          { id: "year", label: "Keep 365 days, then delete, and make them immutable during that time" },
+          { id: "delete", label: "Keep no longer than necessary and set a delete date" },
+          { id: "hold", label: "Apply a legal hold until the case closes" },
+          { id: "forever", label: "Keep forever to be safe" },
+        ],
+        answer: { t1: "year", t2: "delete", t3: "hold" },
+        explanation:
+          "Lesson 5: retention periods come from the compliance lead, never a guess. GDPR expects personal data to be kept no longer than necessary, so set a delete date, and a legal hold keeps data beyond its normal period while a case is open.",
+      },
+      {
+        id: "immutable",
+        kind: "single",
+        lesson: 5,
+        prompt: "LG-02 asks that logs cannot be altered. Which setting answers it?",
+        options: [
+          { id: "a", label: "A time-based immutability policy of 365 days on the audit container (S3 Object Lock on AWS)." },
+          { id: "b", label: "A reminder to administrators not to delete files." },
+          { id: "c", label: "A shorter retention of 30 days on the workspace." },
+          { id: "d", label: "A lifecycle rule that deletes logs after one day." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: immutable storage stops anyone, including administrators, from editing or deleting data during the retention period. Check the rule first: a locked policy can be extended but not shortened.",
+      },
+      {
+        id: "workspace",
+        kind: "single",
+        lesson: 5,
+        prompt: "The workspace law-audit keeps logs for 30 days but the audit covers a year. What is the fix?",
+        options: [
+          { id: "a", label: "Raise its retention to 365 days (az monitor log-analytics workspace update --retention-time 365) and check old logs can be retrieved." },
+          { id: "b", label: "Leave it, because 30 days is the maximum." },
+          { id: "c", label: "Copy the logs by hand each month." },
+          { id: "d", label: "Rename the workspace." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: letting logs expire before the audit ends is a common mistake. A workspace can keep up to two years of interactive retention, and a retention setting nobody has tested is only a hope.",
+      },
+      {
+        id: "review",
+        kind: "single",
+        lesson: 4,
+        prompt: "The last access review was 14 months ago and AC-01 asks for a recent one. What do you do?",
+        options: [
+          { id: "a", label: "Run a new access review now, keep its record, and add it to the index." },
+          { id: "b", label: "Send the 14-month-old record and say nothing about its date." },
+          { id: "c", label: "Remove the request from the list." },
+          { id: "d", label: "Give the auditor administrator access to find it themselves." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: evidence must be dated and recent enough to show the control worked. Gaps are fixed and recorded, not hidden.",
+      },
+    ],
+  },
 ];

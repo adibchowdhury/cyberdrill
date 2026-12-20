@@ -5160,7 +5160,7 @@
             "slug": "prepare-evidence-for-the-audit",
             "title": "Prepare Evidence for the Audit",
             "scenario": "An auditor requests proof of access control and logging in the cloud. Collect the evidence.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
