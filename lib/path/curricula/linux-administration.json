@@ -5643,7 +5643,7 @@
             "slug": "limit-a-noisy-service",
             "title": "Limit a Noisy Service",
             "scenario": "A batch job starves others.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

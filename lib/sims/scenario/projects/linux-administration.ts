@@ -7484,4 +7484,161 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "performance-tuning-and-resource-limits",
+    slug: "limit-a-noisy-service",
+    ticket: {
+      id: "CHG-3060",
+      title: "Limit a Noisy Service",
+      priority: "Normal",
+      from: "Sam Okafor, Senior Sysadmin",
+      request:
+        "The nightly batch job uses almost every CPU and starves the web application on the same server. Cap the batch job's CPU and memory without stopping it, prove the change helped, and make sure it survives a restart.",
+      requirements: [
+        "Use the evidence on this page: Sam's note, the live resource view, the unit file location and the web application's log.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sam's note",
+        kind: "email",
+        body:
+          "Subject: CHG-3060 batch job starves the web app\n\nHi,\nbatch-job.service runs nightly and takes the CPU for hours, so webapp.service gets slow. The server has 4 CPUs and 8 GB of memory. A colleague pasted tips from a blog: set vm.swappiness=0, raise fs.file-max, and change things with sysctl -w and ulimit in a shell. I would rather do it properly, one change at a time, with numbers. The batch job normally needs about 2 CPUs and 3 GB at its peak. Please cap it and show it worked.\nThanks, Sam",
+      },
+      {
+        id: "cgtop",
+        title: "Live view before any change",
+        kind: "log",
+        body:
+          "$ nproc\n4\n\n$ systemd-cgtop -n 1 -b | head -n 4\nControl Group                      Tasks   %CPU   Memory  Input/s Output/s\n/                                    214  412.3     6.1G        -        -\nsystem.slice/batch-job.service        16  380.0     5.4G        -        -\nsystem.slice/webapp.service           12    9.5   310.0M        -        -",
+      },
+      {
+        id: "unit",
+        title: "Where the unit lives",
+        kind: "log",
+        body:
+          "$ systemctl cat batch-job.service | head -n 6\n# /usr/lib/systemd/system/batch-job.service\n[Unit]\nDescription=Nightly batch job\n\n[Service]\nExecStart=/opt/batch/run-nightly.sh\n\n$ ls /etc/systemd/system/batch-job.service.d/\nls: cannot access '/etc/systemd/system/batch-job.service.d/': No such file or directory",
+      },
+      {
+        id: "weblog",
+        title: "Web application problem and proposed fix",
+        kind: "log",
+        body:
+          "$ journalctl -u webapp.service -n 2 --no-pager\nwebapp[2210]: accept4: Too many open files\nwebapp[2210]: accept4: Too many open files\n\n$ grep -i 'open files' /proc/2210/limits\nMax open files            1024                 524288               files\n\nProposal from the colleague:\n  echo 'webapp soft nofile 65536' >> /etc/security/limits.d/90-webapp.conf",
+      },
+    ],
+    parts: [
+      {
+        id: "first",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "Before touching any setting, what should you do first?",
+        options: [
+          { id: "a", label: "Apply the blog tips now, since they are widely used." },
+          { id: "b", label: "Record the current state (uptime, vmstat, free, the cgroup view and the current settings) and write down how to roll back." },
+          { id: "c", label: "Change the CPU limit, the memory limit and the swappiness together, to save time." },
+          { id: "d", label: "Stop the batch job so the numbers look better." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: measure first, change one thing at a time, and keep every change recorded and reversible. Blog tips written for other machines can do harm, and stopping the job hides the problem instead of measuring it.",
+      },
+      {
+        id: "directives",
+        kind: "table",
+        lesson: 4,
+        prompt:
+          "Match each systemd directive to what it does to batch-job.service.",
+        columns: ["Effect"],
+        rows: [
+          { id: "quota", label: "CPUQuota=200%", cells: [{ id: "quota-v", column: "Effect" }] },
+          { id: "weight", label: "CPUWeight=50", cells: [{ id: "weight-v", column: "Effect" }] },
+          { id: "high", label: "MemoryHigh=2G", cells: [{ id: "high-v", column: "Effect" }] },
+          { id: "max", label: "MemoryMax=3G", cells: [{ id: "max-v", column: "Effect" }] },
+        ],
+        options: [
+          { id: "cap", label: "Caps the service at two CPUs" },
+          { id: "share", label: "Lowers its share of the CPU only when the CPU is contested" },
+          { id: "slow", label: "Soft memory limit: the service is slowed and reclaimed above it" },
+          { id: "kill", label: "Hard memory limit: the kernel kills processes in the group that exceed it" },
+          { id: "files", label: "Limits the number of open files" },
+        ],
+        answer: { "quota-v": "cap", "weight-v": "share", "high-v": "slow", "max-v": "kill" },
+        explanation:
+          "Lesson 4: CPUQuota is a hard cap in percent of one CPU, CPUWeight is relative priority when CPU is contested, MemoryHigh slows and reclaims, and MemoryMax is the ceiling that gets processes killed. Setting MemoryHigh below MemoryMax lets the service slow down before it is killed.",
+      },
+      {
+        id: "apply",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "How should the limits be applied so they survive updates and reboots without stopping the job?",
+        options: [
+          { id: "a", label: "Edit /usr/lib/systemd/system/batch-job.service directly and restart the service." },
+          { id: "b", label: "Add the limits to /etc/security/limits.d/ for the batch job's user." },
+          { id: "c", label: "Run sudo systemctl edit batch-job.service and put CPUQuota, MemoryHigh and MemoryMax under [Service]; systemd reloads and the drop-in is persistent." },
+          { id: "d", label: "Use sudo systemctl set-property --runtime, which saves the limits permanently." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 4: set limits with a drop-in file made by systemctl edit, not by editing the vendor unit that a package update replaces. limits.conf does not apply to systemd services, and --runtime changes are lost at the next reboot.",
+      },
+      {
+        id: "files",
+        kind: "multi",
+        lesson: 3,
+        prompt:
+          "The web application logs Too many open files. Select every statement that is true.",
+        options: [
+          { id: "a", label: "The running process has a soft limit of 1024 open files and a hard limit of 524288, so the soft limit can be raised." },
+          { id: "b", label: "Editing /etc/security/limits.d/ will not change webapp.service, because limits.conf does not apply to services started by systemd." },
+          { id: "c", label: "The fix is LimitNOFILE= in a drop-in for webapp.service, then a restart so the new limit is read." },
+          { id: "d", label: "Running ulimit -n 65536 in your own shell raises the limit of the running web application." },
+          { id: "e", label: "A soft limit can be set higher than its hard limit." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 3: each limit has a soft value in force and a hard ceiling. A systemd service takes its limits from the unit (LimitNOFILE=) when it starts, and /proc/<PID>/limits shows what the running process really has. A shell setting does not reach other processes.",
+      },
+      {
+        id: "sysctl",
+        kind: "multi",
+        lesson: 2,
+        prompt:
+          "About the blog's sysctl tips: select every statement that is true.",
+        options: [
+          { id: "a", label: "sudo sysctl -w changes a kernel parameter only until the next reboot." },
+          { id: "b", label: "To keep a setting, put it in a .conf file in /etc/sysctl.d/ and load it with sudo sysctl --system." },
+          { id: "c", label: "vm.swappiness=0 disables swap completely." },
+          { id: "d", label: "If two files set the same parameter, the one read later (a higher file name) wins." },
+          { id: "e", label: "The disk's I/O scheduler is set with sysctl in /etc/sysctl.d/." },
+        ],
+        answer: ["a", "b", "d"],
+        explanation:
+          "Lesson 2: sysctl -w is temporary, persistence comes from /etc/sysctl.d/, and files are applied in name order with later values winning. A swappiness of 0 does not disable swap, and the I/O scheduler lives under /sys and is usually set with a udev rule.",
+      },
+      {
+        id: "measure",
+        kind: "order",
+        lesson: 5,
+        prompt:
+          "Put the change in a safe order, from the baseline to the write-up.",
+        items: [
+          { id: "doc", label: "Document what changed, why, the numbers before and after, and how to roll back (remove the drop-in, daemon-reload, restart)" },
+          { id: "after", label: "Run the job under similar load and take the same measurements again" },
+          { id: "restart", label: "Restart the service and check with systemctl show that the limits are still applied" },
+          { id: "before", label: "Take the baseline: systemd-cgtop and CPUUsageNSec, several samples" },
+          { id: "edit", label: "Create the drop-in with sudo systemctl edit batch-job.service" },
+          { id: "show", label: "Confirm the setting with systemctl show batch-job.service -p CPUQuotaPerSecUSec -p MemoryMax" },
+        ],
+        answer: ["before", "edit", "show", "after", "restart", "doc"],
+        explanation:
+          "Lesson 5: compare before and after using the same method and similar load, check for side effects such as a killed job, prove the limit persists across a restart, and document the change with its rollback.",
+      },
+    ],
+  },
 ];
