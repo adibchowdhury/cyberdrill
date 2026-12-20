@@ -8687,4 +8687,191 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "system-corruption-and-crashes",
+    slug: "stop-the-blue-screens",
+    ticket: {
+      id: "INC-2077",
+      title: "Stop the Blue Screens",
+      priority: "High",
+      from: "Grace Kim, Office Manager",
+      request:
+        "The reception PC blue-screens every day. Find out why and stop it. It needs to run 48 hours without a crash before we close this.",
+      requirements: [
+        "Use the evidence on this page: Grace's note, the crash settings, the repair output and the three crash dumps.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Grace's note",
+        kind: "email",
+        body:
+          "Subject: Reception PC keeps restarting\n\nHi,\nThe reception PC (HQ-RECEPTION01) shows a blue screen and restarts before anyone can read it, about once a day since the VPN client was updated two weeks ago. It has about 12 GB free on C: and 16 GB of memory.\nThanks, Grace",
+      },
+      {
+        id: "settings",
+        title: "Crash settings on HQ-RECEPTION01 (before any change)",
+        kind: "log",
+        body:
+          "PS> Get-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\CrashControl' | Select CrashDumpEnabled, AutoReboot, DumpFile, MinidumpDir\n\nCrashDumpEnabled : 0\nAutoReboot       : 1\nDumpFile         : %SystemRoot%\\MEMORY.DMP\nMinidumpDir      : %SystemRoot%\\Minidump\n\nPage file: none on C:",
+      },
+      {
+        id: "sfc",
+        title: "System File Checker output",
+        kind: "log",
+        body:
+          "C:\\Windows\\System32> sfc /scannow\n\nWindows Resource Protection found corrupt files but was unable to fix some of them.\nFor online repairs, details are included in the CBS log file located at windir\\Logs\\CBS\\CBS.log.",
+      },
+      {
+        id: "dumps",
+        title: "Three dumps collected after the settings were fixed",
+        kind: "table",
+        body:
+          "Dump | Time | Stop code | Faulting module (from !analyze -v) | Recent change\nMinidump 1 | Mon 09:14 | DRIVER_IRQL_NOT_LESS_OR_EQUAL | netfilt64.sys (VPN client filter driver, version 4.2.0.118) | VPN client updated 2 weeks ago\nMinidump 2 | Tue 10:02 | DRIVER_IRQL_NOT_LESS_OR_EQUAL | netfilt64.sys (4.2.0.118) | None since\nMinidump 3 | Wed 08:47 | DRIVER_IRQL_NOT_LESS_OR_EQUAL | netfilt64.sys (4.2.0.118) | None since\n\nThe previous version of the driver (4.1.0.092) is on the VPN vendor's site.",
+      },
+    ],
+    parts: [
+      {
+        id: "sfcrun",
+        kind: "single",
+        lesson: 1,
+        prompt: "How do you run System File Checker and see what it did?",
+        options: [
+          { id: "a", label: "From an elevated prompt, run sfc /scannow, leave it to finish, then pull the [SR] lines out of CBS.log with findstr." },
+          { id: "b", label: "From a normal window, run sfc /scannow and close the window when it reaches 50 percent." },
+          { id: "c", label: "Run sfc /verifyonly, because it scans and repairs." },
+          { id: "d", label: "Run sfc on the drivers folder to repair the VPN client." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: SFC needs an elevated window, must be left to finish, and logs its work to CBS.log with [SR] on each line. /verifyonly does not repair, and SFC checks protected Windows files only, not applications.",
+      },
+      {
+        id: "tools",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each repair command to what it does.",
+        columns: ["What it does"],
+        rows: [
+          { id: "sfc", label: "sfc /scannow", cells: [{ id: "sfc-w", column: "What it does" }] },
+          { id: "check", label: "DISM /Online /Cleanup-Image /CheckHealth", cells: [{ id: "check-w", column: "What it does" }] },
+          { id: "scan", label: "DISM /Online /Cleanup-Image /ScanHealth", cells: [{ id: "scan-w", column: "What it does" }] },
+          { id: "restore", label: "DISM /Online /Cleanup-Image /RestoreHealth", cells: [{ id: "restore-w", column: "What it does" }] },
+        ],
+        options: [
+          { id: "files", label: "Scans protected system files and repairs bad ones from the component store" },
+          { id: "flag", label: "Quickly checks for a corruption flag, without scanning" },
+          { id: "scanstore", label: "Scans the component store for damage, without repairing" },
+          { id: "repair", label: "Repairs the component store, by default from Windows Update" },
+          { id: "drivers", label: "Updates the drivers" },
+        ],
+        answer: { "sfc-w": "files", "check-w": "flag", "scan-w": "scanstore", "restore-w": "repair" },
+        explanation:
+          "Lessons 1 and 2: SFC repairs protected files from the component store, CheckHealth only reads a flag, ScanHealth scans the store, and RestoreHealth repairs the store itself.",
+      },
+      {
+        id: "repair",
+        kind: "order",
+        lesson: 2,
+        prompt: "SFC could not fix some files. Put the repair in order.",
+        items: [
+          { id: "sfc2", label: "Run sfc /scannow again, so it repairs files from the repaired store" },
+          { id: "restore", label: "Run DISM /Online /Cleanup-Image /RestoreHealth" },
+          { id: "restart", label: "Restart the PC and test the original fault" },
+          { id: "scan", label: "Run DISM /Online /Cleanup-Image /ScanHealth" },
+        ],
+        answer: ["scan", "restore", "sfc2", "restart"],
+        explanation:
+          "Lesson 2: DISM first, then SFC. Running SFC again and again will not help when the component store is the damaged part. After the repair, restart and test: if the crash continues, the damage was not the cause.",
+      },
+      {
+        id: "dumpset",
+        kind: "multi",
+        lesson: 3,
+        prompt: "The crash settings show no dump is being written. Select every change that fixes that for this PC.",
+        options: [
+          { id: "a", label: "Set the dump type to automatic memory dump (or kernel, or small) in Startup and Recovery." },
+          { id: "b", label: "Make sure there is a page file on the system drive C:, with enough free space." },
+          { id: "c", label: "Turn off Automatically restart while troubleshooting, so the stop code can be read." },
+          { id: "d", label: "After the next crash, check that a new file with a recent timestamp is in C:\\Windows\\Minidump." },
+          { id: "e", label: "Choose a complete memory dump, because it holds the most." },
+          { id: "f", label: "Leave the page file disabled to save space." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lesson 3: the dump goes to the page file first, so a page file on the system drive is needed, and the dump type must not be (none). A complete dump of 16 GB of memory suits a machine with plenty of disk space, not one with 12 GB free. Verify after the next crash that a dump was written.",
+      },
+      {
+        id: "pattern",
+        kind: "single",
+        lesson: 4,
+        prompt: "What do the three dumps tell you?",
+        options: [
+          { id: "a", label: "The same stop code and the same non-Microsoft driver in every dump, after a recent change, point to netfilt64.sys: update or roll back that driver." },
+          { id: "b", label: "Faulty memory, because blue screens are always caused by RAM." },
+          { id: "c", label: "Windows is damaged, so reinstall it before looking further." },
+          { id: "d", label: "Nothing, because the file named on a blue screen is only ever a victim." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a pattern matters more than one crash. The same driver in every dump, and a change shortly before the first crash, point to that driver. Different stop codes and drivers each time would point to hardware.",
+      },
+      {
+        id: "cause",
+        kind: "table",
+        lesson: 4,
+        prompt: "For each pattern, say where to look next.",
+        columns: ["Next step"],
+        rows: [
+          { id: "same", label: "Every dump names the same third-party driver", cells: [{ id: "same-n", column: "Next step" }] },
+          { id: "varied", label: "Different stop codes and different modules every time", cells: [{ id: "varied-n", column: "Next step" }] },
+          { id: "files", label: "The dump points at a damaged Windows file", cells: [{ id: "files-n", column: "Next step" }] },
+        ],
+        options: [
+          { id: "driver", label: "Update or roll back that driver" },
+          { id: "hardware", label: "Test memory with Windows Memory Diagnostic and check disk health" },
+          { id: "repair", label: "Repair with DISM and then SFC" },
+          { id: "reinstall", label: "Reinstall Windows straight away" },
+        ],
+        answer: { "same-n": "driver", "varied-n": "hardware", "files-n": "repair" },
+        explanation:
+          "Lesson 4: the same driver each time means that driver; different faults each time suggest hardware, especially RAM; a damaged Windows file is repaired with the steps from lessons 1 and 2. Reinstalling before looking at a dump is a common mistake.",
+      },
+      {
+        id: "windbg",
+        kind: "single",
+        lesson: 5,
+        prompt: "You open a dump in WinDbg. What do you do before you trust !analyze -v?",
+        options: [
+          { id: "a", label: "Set the symbol path to the Microsoft symbol server with a local cache (.symfix C:\\Symbols), run .reload, then read the result and check the suspect driver with lmvm." },
+          { id: "b", label: "Run !analyze -v with no symbols, because it works either way." },
+          { id: "c", label: "Treat !analyze -v as a verdict and blame the first non-Microsoft driver on the stack." },
+          { id: "d", label: "Analyse the dump on the crashed PC with no internet, so no symbols are needed." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: without symbols the output is mostly raw addresses. !analyze -v is a best guess, and lmvm shows the version and date of the suspect module so you can compare it with the vendor's.",
+      },
+      {
+        id: "close",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Select every step that finishes the ticket properly.",
+        options: [
+          { id: "a", label: "Roll back netfilt64.sys to the vendor's earlier version 4.1.0.092, or install a fixed one." },
+          { id: "b", label: "Watch the PC for 48 hours and check that no new dump or Kernel-Power 41 event appears before closing the ticket." },
+          { id: "c", label: "Record the cause, the dumps analysed and the fix for the next engineer." },
+          { id: "d", label: "Copy the dumps to a secure analysis location and treat them as sensitive, because they may hold passwords and keys." },
+          { id: "e", label: "Close the ticket as soon as the driver is changed." },
+          { id: "f", label: "Email the dumps to the vendor unchanged." },
+        ],
+        answer: ["a", "b", "c", "d"],
+        explanation:
+          "Lessons 3 to 5: apply the fix, verify it over the 48 hours the ticket asks for, record what you found, and handle dumps as sensitive data. Closing early or emailing dumps without thinking are the mistakes the lessons warn about.",
+      },
+    ],
+  },
 ];
