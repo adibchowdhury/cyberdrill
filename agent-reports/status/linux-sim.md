@@ -1,8 +1,8 @@
 # [linux-sim] finished
-started: 2026-12-20T11:13:00Z
-updated: 2026-12-20T11:24:28Z
-finished: 2026-12-20T11:24:28Z
-task: L-P77, L-P74, L-P76 scenario labs
+started: 2026-12-20T12:13:00Z
+updated: 2026-12-20T12:17:43Z
+finished: 2026-12-20T12:17:43Z
+task: W-P95 scenario lab (helping; Linux section done)
 
-- 2026-12-20T11:24:28Z Opened #1273 (L-P77), #1274 (L-P74), and L-P76
-- 2026-12-20T11:24:28Z Linux section done; helped with L-P74, L-P76. Next: L-P78 if still open
+- 2026-12-20T12:17:43Z Linux section fully covered by pull requests; took W-P95
+- 2026-12-20T12:17:43Z Opened #1290 (W-P95); now at the open pull request cap
