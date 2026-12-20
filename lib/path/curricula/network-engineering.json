@@ -1178,7 +1178,7 @@
             "slug": "choose-a-routing-protocol",
             "title": "Choose a Routing Protocol",
             "scenario": "The network is growing past what static routes can handle. Recommend and justify a dynamic routing approach.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
