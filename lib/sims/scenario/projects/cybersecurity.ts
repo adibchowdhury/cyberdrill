@@ -11674,4 +11674,212 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "the-incident-response-lifecycle",
+    slug: "write-the-incident-response-plan",
+    ticket: {
+      id: "REQ-4055",
+      title: "Write the Incident Response Plan",
+      priority: "High",
+      from: "Helen Cho, Managing Director",
+      request:
+        "We have no written plan for a security incident. Write one with clear roles, steps and contacts. You will build the plan's key decisions here, then test it on paper against a scenario.",
+      requirements: [
+        "Use the evidence on this page: Helen's note, the draft plan outline and the paper-test scenario.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Helen's note",
+        kind: "email",
+        body:
+          "Subject: We need an incident plan\n\nHi,\nLast month a colleague's mailbox sent spam to our customers and nobody knew who should decide what to do. Our insurer now asks whether we have a written plan. I do not want a 60-page document nobody reads. Please write one that the IT lead, me and the office manager can use at night, and test it before we rely on it.\nThanks, Helen",
+      },
+      {
+        id: "outline",
+        title: "Draft plan outline (Northwind Dental Group)",
+        kind: "note",
+        body:
+          "Contacts (stored on the shared drive, file contacts.xlsx):\n  IT lead: Omar Reyes (backup: none named)\n  Managing director: Helen Cho\n  Legal counsel: Priya Nair (office hours only)\n  Insurer helpline: on the policy PDF\nChat: team messaging app, same company tenant\nSeverity levels: \"serious\" and \"not serious\"\nReview date: none\nPlan owner: none\nPlan cites: NIST SP 800-61 Rev. 2 (2012)",
+      },
+      {
+        id: "levels",
+        title: "Severity table to complete",
+        kind: "table",
+        body:
+          "Level | First response | Who is told\nLow | Next business day | IT lead\nMedium | Within 4 hours | IT lead, security\nHigh | Within 1 hour | Commander, legal, managing director\nCritical | Immediately | Whole response team, board",
+      },
+      {
+        id: "scenario",
+        title: "Paper-test scenario",
+        kind: "log",
+        body:
+          "23:40  Receptionist phones the IT lead: files on the shared drive have strange names and a note on every screen.\n23:42  IT lead cannot open the shared contacts.xlsx because the file server is the affected machine.\n23:50  Team chat is working but IT lead says the attacker may be reading it.\n00:05  Reception booking system shows 1,400 patient records on the same server.",
+      },
+    ],
+    parts: [
+      {
+        id: "definition",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which sentence is the best definition of an incident for the plan, so staff do not have to guess?",
+        options: [
+          { id: "a", label: "Any alert from any security tool." },
+          { id: "b", label: "An event, or set of events, that actually or potentially harms the confidentiality, integrity or availability of information or systems, or breaks security policy, and needs a coordinated response." },
+          { id: "c", label: "Only an event where data has already been stolen." },
+          { id: "d", label: "Anything the IT lead decides is serious." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: an event is any observable occurrence and most are harmless; an incident is one that harms or threatens confidentiality, integrity or availability or breaks policy. Defining it as every alert buries the team, and waiting for a confirmed breach means acting too late.",
+      },
+      {
+        id: "triage",
+        kind: "table",
+        lesson: 1,
+        prompt: "Triage each item: is it an event to watch, or an incident to declare?",
+        columns: ["Item", "Decision"],
+        rows: [
+          { id: "block", label: "The firewall blocked 300 connection attempts from one outside address overnight", cells: [{ id: "block", column: "Decision" }] },
+          { id: "spam", label: "A colleague's mailbox is sending spam to customers", cells: [{ id: "spam", column: "Decision" }] },
+          { id: "login", label: "A single failed login for a user who then signed in correctly", cells: [{ id: "login", column: "Decision" }] },
+          { id: "laptop", label: "A laptop holding patient data was left on a train", cells: [{ id: "laptop", column: "Decision" }] },
+        ],
+        options: [
+          { id: "watch", label: "Event: watch" },
+          { id: "declare", label: "Incident: declare" },
+          { id: "close", label: "False alarm: close and delete the record" },
+          { id: "board", label: "Critical: call the board at once" },
+        ],
+        answer: { block: "watch", spam: "declare", login: "watch", laptop: "declare" },
+        explanation:
+          "Lesson 1: blocked probes and a single failed login are ordinary events. A phished account sending spam and a lost laptop with customer data both put confidentiality or integrity at risk, so declaring starts the plan, the clock and the record.",
+      },
+      {
+        id: "lifecycle",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the lifecycle phases of the plan in order, as NIST SP 800-61 Rev. 2 describes them.",
+        items: [
+          { id: "post", label: "Post-incident activity (lessons learned)" },
+          { id: "prep", label: "Preparation" },
+          { id: "contain", label: "Containment, eradication and recovery" },
+          { id: "detect", label: "Detection and analysis" },
+        ],
+        answer: ["prep", "detect", "contain", "post"],
+        explanation:
+          "Lesson 2: preparation comes first, then detection and analysis, then containment, eradication and recovery, then post-incident activity, which feeds back into preparation so the lifecycle is a cycle.",
+      },
+      {
+        id: "roles",
+        kind: "table",
+        lesson: 3,
+        prompt: "Assign each task in the plan to the right role.",
+        columns: ["Task", "Role"],
+        rows: [
+          { id: "decide", label: "Decide whether to shut the file server down, and keep order", cells: [{ id: "decide", column: "Role" }] },
+          { id: "tell", label: "Write the status update for patients and staff and speak to the press", cells: [{ id: "tell", column: "Role" }] },
+          { id: "restore", label: "Isolate machines and restore systems from backup", cells: [{ id: "restore", column: "Role" }] },
+          { id: "law", label: "Advise on notification duties for patient data", cells: [{ id: "law", column: "Role" }] },
+        ],
+        options: [
+          { id: "commander", label: "Incident commander" },
+          { id: "comms", label: "Communications lead" },
+          { id: "it", label: "IT or systems lead" },
+          { id: "legal", label: "Legal and privacy adviser" },
+        ],
+        answer: { decide: "commander", tell: "comms", restore: "it", law: "legal" },
+        explanation:
+          "Lesson 3: the commander makes decisions and keeps order, the communications lead handles staff, customers and the press, the IT lead carries out containment and recovery, and legal and privacy advisers cover notification duties. One person can hold several roles, but each role is named.",
+      },
+      {
+        id: "outline-fixes",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which problems in Helen's draft outline should the plan fix? Choose all that apply.",
+        options: [
+          { id: "backup", label: "Only one person is named for the IT lead role and there is no backup" },
+          { id: "offline", label: "The contact list lives only on the shared drive, so it is lost when the file server is down" },
+          { id: "oob", label: "The only communication channel is team chat in the company tenant, with no out-of-band option" },
+          { id: "legal", label: "The legal contact is reachable only in office hours" },
+          { id: "title", label: "The plan lists the managing director as a contact" },
+        ],
+        answer: ["backup", "offline", "oob", "legal"],
+        explanation:
+          "Lesson 3: name a backup for every role, keep a printed or offline copy of the contact list, plan an out-of-band channel in case chat or email is compromised, and list contacts reachable out of hours. Listing the managing director is exactly what a contact list should do.",
+      },
+      {
+        id: "severity",
+        kind: "table",
+        lesson: 4,
+        prompt: "Rate each incident with the severity table, based on impact, scope and urgency.",
+        columns: ["Incident", "Level"],
+        rows: [
+          { id: "click", label: "One user clicked a phishing link; the account shows no sign of compromise", cells: [{ id: "click", column: "Level" }] },
+          { id: "ws", label: "One workstation was infected and has been isolated", cells: [{ id: "ws", column: "Level" }] },
+          { id: "admin", label: "An administrator account was used from an unexpected country", cells: [{ id: "admin", column: "Level" }] },
+          { id: "ransom", label: "Ransomware is encrypting the shared drive and spreading", cells: [{ id: "ransom", column: "Level" }] },
+        ],
+        options: [
+          { id: "low", label: "Low" },
+          { id: "medium", label: "Medium" },
+          { id: "high", label: "High" },
+          { id: "critical", label: "Critical" },
+        ],
+        answer: { click: "low", ws: "medium", admin: "high", ransom: "critical" },
+        explanation:
+          "Lesson 4: the rating follows impact and scope, with urgency added. A contained single workstation is Medium, a compromised admin account is High, and spreading ransomware or a core service down is Critical. Re-rate as you learn more, and rate up rather than down when unsure.",
+      },
+      {
+        id: "clock",
+        kind: "single",
+        lesson: 4,
+        prompt: "Helen asks how fast the plan must tell the regulator if patient personal data is breached (a UK business). What should the plan say?",
+        options: [
+          { id: "a", label: "Within 24 hours of the incident starting, whatever has been learned." },
+          { id: "b", label: "Within 30 days, after the review is finished." },
+          { id: "c", label: "Generally within 72 hours of becoming aware of a personal data breach that is likely to risk people's rights, and ask legal advisers about other duties and contracts." },
+          { id: "d", label: "Only if a patient complains." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 4: UK and EU GDPR generally require notifying the regulator within 72 hours of becoming aware of a breach likely to risk people's rights. Other laws and contracts have their own clocks, so the plan sends personal-data incidents to legal quickly instead of guessing.",
+      },
+      {
+        id: "paper-test",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Walk the 23:40 scenario on paper. Which gaps does it expose in the plan? Choose all that apply.",
+        options: [
+          { id: "list", label: "Nobody can read the contact list because it was on the affected server" },
+          { id: "chat", label: "The team has no separate channel to talk if chat may be watched" },
+          { id: "level", label: "Nobody has rated the incident: \"serious\" does not say who is woken or how fast" },
+          { id: "data", label: "Patient records on the same server mean legal must be told, and the plan has no trigger for that" },
+          { id: "color", label: "The ransom note is displayed in the wrong colour" },
+        ],
+        answer: ["list", "chat", "level", "data"],
+        explanation:
+          "Lesson 5: a tabletop exercise asks each person what they do, who they tell and what they need, and records every gap with an owner and a date. Here the contact list, out-of-band channel, severity levels and legal escalation trigger all fail. The colour of the note is irrelevant.",
+      },
+      {
+        id: "framework",
+        kind: "multi",
+        lesson: 6,
+        prompt: "The plan cites NIST SP 800-61 Rev. 2 (2012). How should it be brought in line with Rev. 3 and CSF 2.0? Choose all that apply.",
+        options: [
+          { id: "cite", label: "Cite NIST SP 800-61 Rev. 3 (2025) by name, revision and year" },
+          { id: "map", label: "Add a column mapping each plan section to a CSF 2.0 function" },
+          { id: "govern", label: "Name a plan owner, an approver and a review date, which is the Govern function" },
+          { id: "improve", label: "Add a standing improvement step after incidents, exercises and near misses" },
+          { id: "rewrite", label: "Throw away the lifecycle, because Rev. 3 makes it wrong" },
+        ],
+        answer: ["cite", "map", "govern", "improve"],
+        explanation:
+          "Lesson 6: Rev. 3 replaces Rev. 2 and ties incident response to CSF 2.0, whose functions are Govern, Identify, Protect, Detect, Respond and Recover. The activities still apply, so you add the mapping, owner and approval and continuous improvement without rewriting the plan.",
+      },
+    ],
+  },
 ];

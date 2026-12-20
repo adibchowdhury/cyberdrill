@@ -877,4 +877,26 @@ test("Forensics lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("method"), "a"), false);
 });
 
+
+test("Incident response plan lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "the-incident-response-lifecycle", "write-the-incident-response-plan")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Declaring every alert, or waiting for a confirmed theft, is the wrong definition.
+  assert.equal(isCorrect(part("definition"), "a"), false);
+  assert.equal(isCorrect(part("definition"), "c"), false);
+  // Spam from a phished mailbox is an incident, not just an event to watch.
+  assert.equal(isCorrect(part("triage"), { block: "watch", spam: "watch", login: "watch", laptop: "declare" }), false);
+  // Lessons learned is last, not first.
+  assert.equal(isCorrect(part("lifecycle"), ["detect", "prep", "contain", "post"]), false);
+  // Listing the managing director is not a plan problem; a missing out-of-hours legal contact is.
+  assert.equal(isCorrect(part("outline-fixes"), ["backup", "offline", "oob", "legal", "title"]), false);
+  assert.equal(isCorrect(part("outline-fixes"), ["backup", "offline"]), false);
+  // Over-rating and under-rating the spreading ransomware are both wrong, and so is waiting 30 days.
+  assert.equal(isCorrect(part("severity"), { click: "low", ws: "medium", admin: "high", ransom: "high" }), false);
+  assert.equal(isCorrect(part("clock"), "b"), false);
+  // Rev. 3 does not make the lifecycle wrong.
+  assert.equal(isCorrect(part("framework"), ["cite", "map", "govern", "improve", "rewrite"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);

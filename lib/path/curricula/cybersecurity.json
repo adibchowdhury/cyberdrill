@@ -5210,7 +5210,7 @@
             "slug": "write-the-incident-response-plan",
             "title": "Write the Incident Response Plan",
             "scenario": "The company has no written incident plan. Write one covering roles, steps and who to call.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
