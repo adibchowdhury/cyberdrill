@@ -5176,7 +5176,7 @@
             "slug": "enforce-ldap-signing-without-an-outage",
             "title": "Enforce LDAP Signing Without an Outage",
             "scenario": "Before Microsoft's enforcement date, find the apps still making unsigned LDAP binds from the domain controller event log and fix them.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
