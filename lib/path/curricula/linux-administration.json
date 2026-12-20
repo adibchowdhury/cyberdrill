@@ -4269,7 +4269,7 @@
             "slug": "write-a-disk-report-tool",
             "title": "Write a Disk Report Tool",
             "scenario": "Replace a fragile shell script with Python.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
