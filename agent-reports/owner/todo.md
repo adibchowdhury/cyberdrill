@@ -1,5 +1,5 @@
 # The owner's to-do
-updated: 2026-12-20T07:08:11Z
+updated: 2026-12-20T08:10:42Z
 
 ## Your to-do
 - [ ] Set up the email sender for cancellation emails — Recommended: the code is merged but stays off until you create a Resend account, verify your sending domain, and add RESEND_API_KEY and EMAIL_FROM in Vercel (Production), then redeploy and tell the secretary; the privacy wording that names Resend is already merged (full steps in agent-reports/mail/2026-12-17-accounts-ux-email-sender.md)
