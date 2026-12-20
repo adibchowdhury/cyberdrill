@@ -5367,7 +5367,7 @@
             "slug": "deploy-and-scale-a-simple-app",
             "title": "Deploy and Scale a Simple App",
             "scenario": "A team wants to try Kubernetes.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
