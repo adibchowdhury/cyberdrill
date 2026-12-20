@@ -1084,3 +1084,25 @@ test("Lock down Domain Admins lab: the mistakes the lessons warn about are rejec
   assert.equal(isCorrect(part("guard"), ["vbs", "dc", "live", "rcg", "all"]), false);
   assert.equal(isCorrect(part("guard"), ["vbs", "dc", "live", "rcg", "lock"]), false);
 });
+
+test("Azure VM lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "azure-virtual-machines", "move-a-server-to-azure")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Shutting down inside Windows does not stop billing.
+  assert.equal(isCorrect(part("billing"), "a"), false);
+  // Report files on the temporary disk and disk replication as a backup are wrong.
+  assert.equal(isCorrect(part("disks"), { "os-w": "osdisk", "files-w": "temp", "scratch-w": "temp", "ransom-w": "backup" }), false);
+  assert.equal(isCorrect(part("disks"), { "os-w": "osdisk", "files-w": "datadisk", "scratch-w": "temp", "ransom-w": "datadisk" }), false);
+  // Moving RDP to another port or deleting the app rule is not least privilege.
+  assert.equal(isCorrect(part("nsgfix"), ["rdp", "everything", "pip", "keep", "port"]), false);
+  assert.equal(isCorrect(part("nsgfix"), ["rdp", "everything", "pip", "app"]), false);
+  // An availability set does not survive a datacentre outage, and a backup is not availability.
+  assert.equal(isCorrect(part("options"), { "rack-o": "zones", "dc-o": "aset", "oops-o": "backup", "region-o": "asr" }), false);
+  assert.equal(isCorrect(part("design"), "a"), false);
+  assert.equal(isCorrect(part("design"), "b"), false);
+  assert.equal(isCorrect(part("design"), "d"), false);
+  // Public RDP with a changed port is wrong, and closing the old route before testing the new one locks you out.
+  assert.equal(isCorrect(part("secure"), "b"), false);
+  assert.equal(isCorrect(part("cutover"), ["removerule", "removeip", "bastion", "test", "verify"]), false);
+});

@@ -7585,4 +7585,168 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "azure-virtual-machines",
+    slug: "move-a-server-to-azure",
+    ticket: {
+      id: "REQ-2060",
+      title: "Move a Server to Azure",
+      priority: "Normal",
+      from: "Priya Raman, IT Director",
+      request:
+        "Move the reporting server into Azure as vm-report01 in rg-prod. It must be reachable only the way it should be, keep its data safe, stay up if one datacentre fails, and cost no more than it needs to. Plan the deployment and fix the first draft's mistakes.",
+      requirements: [
+        "Use the evidence on this page: Priya's request, the first-draft deployment and its network rules.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "request",
+        title: "Priya's request",
+        kind: "email",
+        body:
+          "Subject: Reporting server to Azure\n\nHi,\nThe reporting server vm-report01 should move to Azure this month. Only staff on the office network (10.10.0.0/24) use it, on port 8443. Finance runs reports overnight, so I want it to survive Azure maintenance and the loss of a datacentre, but I do not want to pay for a test copy that nobody uses. The admins also need to manage it, but I read that open Remote Desktop gets attacked within minutes. Someone suggested shutting it down from inside Windows at weekends to save money; please check that works.\nThanks, Priya",
+      },
+      {
+        id: "draft",
+        title: "First-draft deployment",
+        kind: "table",
+        body:
+          "Item | Setting\nResource group | rg-prod, region eastus\nVM | vm-report01, Windows Server 2025 Datacenter, Standard_D2s_v5\nOS disk | Premium SSD\nData disk | None yet: report files are going on the D: drive (temporary disk)\nNetwork | vnet-prod 10.20.0.0/16, subnet 10.20.1.0/24\nPublic IP | pip-report01 attached to the network interface\nAvailability | Single VM, no zone, no load balancer\nBackup | Not yet enabled",
+      },
+      {
+        id: "nsg",
+        title: "nsg-report01 rules",
+        kind: "table",
+        body:
+          "Priority | Name | Source | Port | Action\n100 | Allow-RDP | Any | TCP 3389 | Allow\n110 | Allow-ReportApp | 10.10.0.0/24 | TCP 8443 | Allow\n120 | Allow-Everything | Internet | TCP 1-65535 | Allow\n65000 | AllowVnetInBound | VirtualNetwork | Any | Allow\n65500 | DenyAllInBound | Any | Any | Deny",
+      },
+    ],
+    parts: [
+      {
+        id: "billing",
+        kind: "single",
+        lesson: 1,
+        prompt: "Does shutting vm-report01 down from inside Windows at weekends stop the compute charges?",
+        options: [
+          { id: "a", label: "Yes. A VM that Windows has shut down is not billed for compute." },
+          { id: "b", label: "No. Stop it (deallocate) from the portal or Stop-AzVM; its disks and public IP address still cost money." },
+          { id: "c", label: "No, and deallocating it from the portal does not help either, because compute is billed per month." },
+          { id: "d", label: "Yes, but only if the data disk is deleted first." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: a VM is billed while it is running. Shutting down from inside Windows does not deallocate it, so billing continues. Stopping (deallocating) from the portal or CLI ends compute charges, but disks and public IP addresses are still charged.",
+      },
+      {
+        id: "disks",
+        kind: "table",
+        lesson: 2,
+        prompt: "Decide where each item belongs for vm-report01.",
+        columns: ["Where it goes"],
+        rows: [
+          { id: "os", label: "The Windows Server 2025 installation", cells: [{ id: "os-w", column: "Where it goes" }] },
+          { id: "files", label: "The report files that must survive a host move", cells: [{ id: "files-w", column: "Where it goes" }] },
+          { id: "scratch", label: "Scratch files the application can rebuild at any time", cells: [{ id: "scratch-w", column: "Where it goes" }] },
+          { id: "ransom", label: "Protection against someone deleting or encrypting the report files", cells: [{ id: "ransom-w", column: "Where it goes" }] },
+        ],
+        options: [
+          { id: "osdisk", label: "OS disk" },
+          { id: "datadisk", label: "A Premium SSD data disk" },
+          { id: "temp", label: "The temporary disk (D:)" },
+          { id: "backup", label: "Daily backup, a separate setting" },
+        ],
+        answer: { "os-w": "osdisk", "files-w": "datadisk", "scratch-w": "temp", "ransom-w": "backup" },
+        explanation:
+          "Lesson 2: Windows lives on the OS disk, data that must survive goes on an added data disk (Premium SSD for production), and the temporary disk is wiped when the VM moves hosts, so only rebuildable scratch data belongs there. Disk replication is durability, not a backup: a deleted or encrypted file is copied faithfully, so daily backup is a separate setting.",
+      },
+      {
+        id: "nsgfix",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which changes make vm-report01's networking follow least privilege? Choose all that apply.",
+        options: [
+          { id: "rdp", label: "Delete the Allow-RDP rule (priority 100), which allows TCP 3389 from Any" },
+          { id: "everything", label: "Delete the Allow-Everything rule (priority 120), which allows every port from the internet" },
+          { id: "pip", label: "Remove the public IP address pip-report01 from the network interface" },
+          { id: "keep", label: "Keep Allow-ReportApp: TCP 8443 from 10.10.0.0/24 is exactly what the users need" },
+          { id: "port", label: "Change Allow-RDP to port 3390 and call it secure" },
+          { id: "app", label: "Delete Allow-ReportApp so only the default rules remain" },
+        ],
+        answer: ["rdp", "everything", "pip", "keep"],
+        explanation:
+          "Lesson 3: open only the ports the application needs, from only the sources that need them. Rules are checked by priority and the first match wins, so a broad allow at a low number defeats everything after it. A VM with no public IP cannot be reached directly from the internet. Moving RDP to another port does not help, because scanners find any open port.",
+      },
+      {
+        id: "options",
+        kind: "table",
+        lesson: 4,
+        prompt: "Match each risk to the option that actually addresses it.",
+        columns: ["Option"],
+        rows: [
+          { id: "rack", label: "A rack failure or maintenance event inside one datacentre", cells: [{ id: "rack-o", column: "Option" }] },
+          { id: "dc", label: "The loss of a whole datacentre", cells: [{ id: "dc-o", column: "Option" }] },
+          { id: "oops", label: "Someone deleting last week's reports by mistake", cells: [{ id: "oops-o", column: "Option" }] },
+          { id: "region", label: "The loss of an entire region", cells: [{ id: "region-o", column: "Option" }] },
+        ],
+        options: [
+          { id: "aset", label: "Availability set" },
+          { id: "zones", label: "Availability zones" },
+          { id: "backup", label: "Backup" },
+          { id: "asr", label: "Azure Site Recovery (disaster recovery)" },
+        ],
+        answer: { "rack-o": "aset", "dc-o": "zones", "oops-o": "backup", "region-o": "asr" },
+        explanation:
+          "Lesson 4: an availability set spreads VMs over fault and update domains in one datacentre, zones are physically separate datacentres in a region, backups recover from mistakes and ransomware, and losing a region needs disaster recovery with Azure Site Recovery. Availability is not recovery.",
+      },
+      {
+        id: "design",
+        kind: "single",
+        lesson: 4,
+        prompt: "Priya wants the reports to survive the loss of a datacentre. Which design meets that?",
+        options: [
+          { id: "a", label: "One VM in zone 1, because a zone is a separate datacentre." },
+          { id: "b", label: "Two VMs in one availability set, because it protects against a datacentre outage." },
+          { id: "c", label: "Two VMs in different availability zones behind a load balancer." },
+          { id: "d", label: "One VM with Premium SSD disks and a daily backup." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 4: surviving a datacentre outage needs at least two VMs running the same workload in different zones, with a load balancer sending traffic only to healthy machines. One VM in a zone is still one VM, an availability set stays inside one datacentre, and backups restore data but do not keep the service up.",
+      },
+      {
+        id: "secure",
+        kind: "single",
+        lesson: 5,
+        prompt: "The admins need to manage vm-report01 without public RDP. Which approach is right?",
+        options: [
+          { id: "a", label: "Keep the public IP, restrict Allow-RDP to the admins' home addresses and use a shared administrator password." },
+          { id: "b", label: "Keep the public IP and move RDP to port 3390." },
+          { id: "c", label: "Deploy Azure Bastion in a subnet named AzureBastionSubnet (or use a VPN), connect over HTTPS or the private IP address, and require multifactor authentication with named admin accounts." },
+          { id: "d", label: "Leave Allow-RDP open until the deployment is finished, then remove it next quarter." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 5: Azure Bastion gives an RDP session through the portal over HTTPS with no public IP and no open RDP port, and a VPN lets admins reach the private address instead. Add multifactor authentication and named accounts so the audit trail shows who did what. Changing the port and temporary rules that stay forever are the mistakes the lesson warns about.",
+      },
+      {
+        id: "cutover",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the steps to close public RDP without locking the admins out in the right order.",
+        items: [
+          { id: "removeip", label: "Remove the public IP address from the network interface" },
+          { id: "verify", label: "Confirm that RDP to the old public address times out" },
+          { id: "bastion", label: "Deploy Azure Bastion in AzureBastionSubnet" },
+          { id: "removerule", label: "Delete the Allow-RDP rule" },
+          { id: "test", label: "Connect to vm-report01 through Bastion and check it works" },
+        ],
+        answer: ["bastion", "test", "removerule", "removeip", "verify"],
+        explanation:
+          "Lesson 5: build and test the secure path before removing the old one, so you are never locked out. Then remove the open rule and the public IP, and finally prove from outside that the old route is really closed.",
+      },
+    ],
+  },
 ];
