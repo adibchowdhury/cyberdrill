@@ -6244,7 +6244,7 @@
             "slug": "connect-on-premises-ad-to-the-cloud",
             "title": "Connect On-Premises AD to the Cloud",
             "scenario": "Sync existing accounts to Entra ID so staff use one identity everywhere.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
