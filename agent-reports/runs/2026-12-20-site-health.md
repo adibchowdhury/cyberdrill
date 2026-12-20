@@ -146,3 +146,11 @@ finished: 2026-12-20T18:01:04Z
 - Project sprint in force: fixed red main first. Opened https://github.com/adibchowdhury/cyberdrill/pull/1296 (pmtud-black-hole narrow layout); lint, test:sim, test:diagrams, build and the diagram e2e pass locally.
 - Live site checks and the security pass skipped this run (sprint replaces them).
 - Ran out of run to start sprint items; next run continues.
+
+# [site-health] 2026-12-20 did work
+started: 2026-12-20T18:56:07Z
+finished: 2026-12-20T19:02:13Z
+health: green. Latest main commit's CI was still pending at run start; the previous one passed. Live-site and security checks are paused while the project sprint replaces them.
+- Rebased #1255 (N-P65) onto main: its branch carried about 260 old commits after main was force-updated, so I replayed only its own commit.
+- Rebased #1254 (N-P62) onto main the same way.
+- lint, test:sims, test:sim, test:diagrams and build passed.
