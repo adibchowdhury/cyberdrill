@@ -572,4 +572,20 @@ test("Incident timeline lab: the mistakes the lessons warn about are rejected", 
   assert.equal(isCorrect(part("report"), { ioc: "exec", impact: "exec", evid: "tech", limits: "both" }), false);
 });
 
+test("Security auditing lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "security-auditing", "find-out-who-changed-it")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // The session start time is not the time of the change.
+  assert.equal(isCorrect(part("who"), "c"), false);
+  // Events are linked by Logon ID, not by file name or event number.
+  assert.equal(isCorrect(part("correlate"), "b"), false);
+  assert.equal(isCorrect(part("correlate"), "c"), false);
+  // Naming a culprit and clearing the log are wrong.
+  assert.equal(isCorrect(part("report"), ["a", "b", "c", "d", "f"]), false);
+  assert.equal(isCorrect(part("report"), ["a", "b", "c", "e", "f"]), false);
+  // Turning on the subcategory last, before the backup, is wrong.
+  assert.equal(isCorrect(part("turn-on"), ["sub", "rule", "test", "backup"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);

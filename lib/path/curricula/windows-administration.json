@@ -5316,7 +5316,7 @@
             "slug": "find-out-who-changed-it",
             "title": "Find Out Who Changed It",
             "scenario": "Files in a sensitive folder changed overnight. Use auditing to find out who did it.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
