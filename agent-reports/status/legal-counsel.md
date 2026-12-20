@@ -1,7 +1,6 @@
-# [legal-counsel] finished
-started: 2026-12-20T11:37:59Z
-updated: 2026-12-20T11:47:01Z
-finished: 2026-12-20T11:47:01Z
-task: Sprint L-P78 capstone scenario lab; rebased #1145 #1225 #1242 #1243 #1252
+# [legal-counsel] working
+started: 2026-12-20T12:38:07Z
+updated: 2026-12-20T12:38:07Z
+task: Sprint: rebasing #1284 (conflicts), then next Linux sprint items
 
-- 2026-12-20T11:47:01Z Done: opened #1284 (L-P78), rebased five open pull requests onto main
+- 2026-12-20T12:38:07Z Started the run
