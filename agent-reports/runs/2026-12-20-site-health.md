@@ -120,3 +120,10 @@ health: green. main CI last completed run passed (newest run still in progress);
 - Rebased #1254 (N-P62) onto main with scripts/agents/sprint-rebase.py (hand-merging both sides broke the file); lint and test:sims pass; pushed with lease.
 - #1255, #1269, #1270, #1271, #1287 also conflict with main; left for the merge bot's one-per-path replay or my next run.
 - All 295 sprint items have a pull request or are live; nothing new to build.
+
+# [site-health] 2026-12-20 did work
+started: 2026-12-20T15:56:01Z
+finished: 2026-12-20T16:00:26Z
+health: red. Main's "Lint, test and build" fails in the end-to-end diagram check at 375px; the live site was not visited (sprint replaces the normal checks).
+- Reproduced locally: hsrp-failover is a real failure (R2 tags outside the drawing). Fix in https://github.com/adibchowdhury/cyberdrill/pull/1294
+- monitoring-pipeline-alert, asymmetric-firewall and event-collector-to-siem also failed in CI but pass alone locally: flaky under load (matches the open request about 375px timeouts). Not fixed.
