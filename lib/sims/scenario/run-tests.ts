@@ -1203,6 +1203,25 @@ test("Board reporting lab: the mistakes the lessons warn about are rejected", ()
   assert.equal(isCorrect(part("exec"), ["head", "known", "impact", "done", "decide", "legal", "next"]), false);
 });
 
+test("Security roadmap lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("cybersecurity", "security-program-leadership-and-metrics", "build-a-three-year-security-roadmap")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Automating before the process exists, and tuning before logging, are wrong.
+  assert.equal(isCorrect(part("sequence"), { mfa: "quick", logging: "foundation", detect: "foundation", soar: "quick" }), false);
+  // Rating a never-tested plan as managed is wrong.
+  assert.equal(isCorrect(part("ratings"), { "r-log": "managed", "r-ir": "managed", "r-vendor": "adhoc" }), false);
+  // Invented statistics and fear in the business case are wrong.
+  assert.equal(isCorrect(part("case"), ["problem", "costs", "assump", "benefit", "stat"]), false);
+  // Asking the team to endure it, and counting tools bought, are wrong.
+  assert.equal(isCorrect(part("oncall"), ["tune", "rota", "handover", "review", "endure"]), false);
+  assert.equal(isCorrect(part("metrics"), ["coverage", "speed", "hygiene", "incidents", "tools"]), false);
+  // Arguing with the audit finding is wrong.
+  assert.equal(isCorrect(part("audit"), "b"), false);
+  // The right order of work is accepted.
+  assert.equal(isCorrect(part("build-steps"), ["inputs", "sequence", "owner", "review"]), true);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
