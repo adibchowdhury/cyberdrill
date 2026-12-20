@@ -3423,7 +3423,7 @@
             "slug": "run-the-bridge-call-headquarters-is-down",
             "title": "Run the Bridge Call: Headquarters Is Down",
             "scenario": "Headquarters has lost connectivity and reports conflict. Lead the incident, open a carrier ticket and keep an executive updated until service is restored.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

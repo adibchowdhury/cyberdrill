@@ -1165,3 +1165,27 @@ test("Azure VM lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("secure"), "b"), false);
   assert.equal(isCorrect(part("cutover"), ["removerule", "removeip", "bastion", "test", "verify"]), false);
 });
+
+test("incident lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("network-engineering", "incident-leadership-and-major-outages", "run-the-bridge-call-headquarters-is-down")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // The commander does not debug.
+  assert.equal(isCorrect(part("declare"), "c"), false);
+  // Roles swapped: the commander is not the technical lead.
+  assert.equal(isCorrect(part("roles"), { priya: "tech", sam: "ic", alex: "comms", jo: "scribe" }), false);
+  // Evidence is saved before mitigation; the carrier is not chased before service is restored.
+  assert.equal(isCorrect(part("triage"), ["backup", "logs", "changes", "carrier", "review"]), false);
+  // A guessed cause with a promised fix time is wrong.
+  assert.equal(isCorrect(part("update"), "b"), false);
+  assert.equal(isCorrect(part("update"), "c"), false);
+  // Simultaneous changes and a bare restart are wrong.
+  assert.equal(isCorrect(part("restart"), "a"), false);
+  assert.equal(isCorrect(part("restart"), "c"), false);
+  // A guess is not scope.
+  assert.equal(isCorrect(part("scope"), ["a", "b", "c", "d"]), false);
+  // Blame on a carrier call is wrong.
+  assert.equal(isCorrect(part("carrier"), ["a", "b", "c", "d", "e"]), false);
+  assert.equal(isCorrect(part("review"), { single: "action", backup: "well", test: "action", alert: "factor" }), false);
+});
+
