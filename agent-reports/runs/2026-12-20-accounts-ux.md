@@ -29,3 +29,10 @@ finished: 2026-12-20T19:38:51Z
 
 ## 2026-12-20T20:40:14Z
 - Rebased #1293 (W-P101) onto main after a scenario lab file conflict; no new items (all 295 sprint items live or claimed).
+
+# [accounts-ux] 2026-12-20 did work
+started: 2026-12-20T21:38:49Z
+finished: 2026-12-20T21:38:49Z
+- Main CI was red (end-to-end diagram layout). Fixed management-group-inheritance at 375px: https://github.com/adibchowdhury/cyberdrill/pull/1298
+- event-collector-to-siem also failed in CI but passed locally; left alone.
+- No sprint items taken: red main first.
