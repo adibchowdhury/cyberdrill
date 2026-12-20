@@ -6164,4 +6164,152 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "intrusion-detection-and-prevention",
+    slug: "tune-a-noisy-intrusion-prevention-system",
+    ticket: {
+      id: "NET-4801",
+      title: "Tune a Noisy Intrusion Prevention System",
+      priority: "High",
+      from: "Marcus Bell, Security Operations Lead",
+      request:
+        "The new IPS went inline at the internet edge three weeks ago with every rule set to block. Since then it has blocked the nightly vulnerability scanner and a customer's order uploads, and the analysts see about 12,000 alerts a day, so nobody reads them. The board wants the protection kept. Please review the evidence and tell me how to tune it without opening gaps.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the alert counts, the rule list and the placement notes.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Note from Marcus",
+        kind: "email",
+        body:
+          "Hi,\nThe quickest fix looks like disabling the five loudest rules. Our analyst Ayo says that will leave a hole, and I trust her more than the vendor. The IPS sits inline at the edge with fail-closed set; last week a power fault on it took the whole internet link down for 40 minutes. HOME_NET is still the vendor default.\nThanks,\nMarcus",
+      },
+      {
+        id: "counts",
+        title: "Alerts by rule (last 24 hours)",
+        kind: "table",
+        body:
+          "Rule | Alerts | Main source | Cause\n2010937 port-scan-like connections | 9,000 | 10.20.5.15 (nightly scanner) | Scheduled vulnerability scan\n2010938 web server probing | 500 | many external addresses | Internet background scanning, no impact\n3000412 SQL injection pattern in a form upload | 40 | one customer's IP | Orders contain SQL words in product text\n4000301 Windows SMB exploit | 12 | none seen internally | The company has no Windows file servers\n5000115 database login failures | 3 | 172.16.50.20 | Real: an application using an old password",
+      },
+      {
+        id: "placement",
+        title: "Placement and settings notes",
+        kind: "note",
+        body:
+          "The IPS is inline in the edge firewall path. A second sensor is a passive one on a SPAN port at the data centre switch. HOME_NET is set to \"any\". Local rules use sids starting at 1000000. There are no written notes about earlier rule changes.",
+      },
+      {
+        id: "log",
+        title: "Sample alert (rule 3000412)",
+        kind: "log",
+        body:
+          "02:14 3000412 SQL injection pattern 198.51.100.77 -> 172.16.50.10:443 action=dropped\nWeb server log, same time: POST /upload/order 200 (order accepted before the IPS reset)\nCustomer ticket: \"our order upload fails about one time in ten\"",
+      },
+    ],
+    parts: [
+      {
+        id: "mode",
+        kind: "single",
+        lesson: 1,
+        prompt: "What should the team do with the rules that are noisy or likely to hit real traffic, while it tunes?",
+        options: [
+          { id: "a", label: "Return them to alert-only mode, tune them, and move only the reliable rules back to blocking" },
+          { id: "b", label: "Leave everything on block so attacks are stopped while the team learns" },
+          { id: "c", label: "Remove the IPS from the path altogether" },
+          { id: "d", label: "Switch the sensor to fail-open and leave every rule on block" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: false positives cost more in prevention mode, because an inline sensor can block real customers. The sensible path is to watch in alert-only mode first and move only the most reliable rules to blocking.",
+      },
+      {
+        id: "failure",
+        kind: "single",
+        lesson: 1,
+        prompt: "A power fault on the inline IPS took down the whole internet link. What is the design choice that caused this, and the usual alternative?",
+        options: [
+          { id: "a", label: "It was set to fail-closed, so traffic stopped when it failed; fail-open or a bypass lets traffic continue unchecked, which trades protection for availability" },
+          { id: "b", label: "It was set to fail-open, so traffic stopped when it failed" },
+          { id: "c", label: "An IPS never affects traffic, so the cause must be the firewall" },
+          { id: "d", label: "Passive sensors cause the same outage" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: an inline sensor is a possible point of failure. Fail-closed stops traffic, which protects but causes an outage; fail-open lets traffic continue unchecked. Lesson 3 adds that a bypass should be planned for links that cannot tolerate an outage.",
+      },
+      {
+        id: "causes",
+        kind: "table",
+        lesson: 4,
+        prompt: "For each noisy rule, pick the narrowest sensible fix.",
+        columns: ["Fix"],
+        rows: [
+          { id: "scan", label: "2010937: 9,000 alerts, all from the nightly scanner at 10.20.5.15", cells: [{ id: "scan", column: "Fix" }] },
+          { id: "probe", label: "2010938: 500 alerts from many external addresses probing the web server", cells: [{ id: "probe", column: "Fix" }] },
+          { id: "smb", label: "4000301: Windows SMB exploit, no Windows file servers exist", cells: [{ id: "smb", column: "Fix" }] },
+          { id: "db", label: "5000115: database login failures from an application with an old password", cells: [{ id: "db", column: "Fix" }] },
+        ],
+        options: [
+          { id: "suppress", label: "Suppress the rule for that one source address" },
+          { id: "threshold", label: "Threshold: one alert per source per hour" },
+          { id: "disable", label: "Disable or remove the rule, because it covers a product not in use" },
+          { id: "fixcause", label: "Fix the cause: update the application's password" },
+        ],
+        answer: { scan: "suppress", probe: "threshold", smb: "disable", db: "fixcause" },
+        explanation:
+          "Lesson 4: pick the narrowest fix. Suppress for one known-good source, threshold real but not actionable noise, disable only a rule for something you do not run, and fix the cause when the alert shows a real problem.",
+      },
+      {
+        id: "disable",
+        kind: "single",
+        lesson: 4,
+        prompt: "Marcus wants to disable the five loudest rules. What is wrong with that plan?",
+        options: [
+          { id: "a", label: "Disabling removes a rule everywhere, which is the widest gap; each rule has a different cause, so use the narrowest fix for each and keep notes" },
+          { id: "b", label: "Nothing, loud rules are always the least useful" },
+          { id: "c", label: "Disabled rules still alert, so it would not reduce the noise" },
+          { id: "d", label: "The vendor does not allow any rule to be disabled" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: suppress, threshold and disable are different. Disabling is the widest gap, and the lesson warns against disabling a rule only because it is loud without finding out why.",
+      },
+      {
+        id: "tune",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which other tuning steps should be done? Pick all that apply.",
+        options: [
+          { id: "home", label: "Set HOME_NET to the company's real address ranges instead of \"any\"" },
+          { id: "notes", label: "Write down each change, who approved it and when it will be reviewed" },
+          { id: "test", label: "Replay known attack traffic in a lab to confirm important rules still fire" },
+          { id: "drop", label: "Suppress rule 3000412 for the whole internet so customers can upload" },
+          { id: "stop", label: "Stop updating rule sets so the tuning is not undone" },
+        ],
+        answer: ["home", "notes", "test"],
+        explanation:
+          "Lesson 4: set variables such as HOME_NET correctly, record each change, and test after tuning. Suppressing a rule for the whole internet is the widest gap. Rule sets still need regular updates (lesson 2).",
+      },
+      {
+        id: "triage",
+        kind: "order",
+        lesson: 5,
+        prompt: "An alert for rule 3000412 arrives. Put the analyst's response into order.",
+        items: [
+          { id: "feedback", label: "Feed what you learned back into the rule: tune it or add a local rule" },
+          { id: "context", label: "Check the web server log and the customer's ticket to see whether the request was real" },
+          { id: "triage", label: "Read the alert: rule, source, destination, time and matching payload" },
+          { id: "decide", label: "Decide true or false positive, and record why" },
+          { id: "evidence", label: "Save the alert and logs before changing anything" },
+        ],
+        answer: ["triage", "context", "decide", "evidence", "feedback"],
+        explanation:
+          "Lesson 5: triage the alert, gather context, decide whether it is real, keep evidence, then close the loop by feeding the result back into tuning. In this case the order was a normal customer upload, so the rule needs narrowing.",
+      },
+    ],
+  },
 ];

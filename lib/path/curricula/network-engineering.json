@@ -2383,7 +2383,7 @@
             "slug": "tune-a-noisy-intrusion-prevention-system",
             "title": "Tune a Noisy Intrusion Prevention System",
             "scenario": "The IPS blocks legitimate traffic and floods analysts with alerts. Tune it without losing protection.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
