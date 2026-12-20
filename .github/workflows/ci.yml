@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The merge bot starts CI on main after it merges (its merges do not start it).
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
