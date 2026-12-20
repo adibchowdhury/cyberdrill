@@ -13243,4 +13243,331 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "key-vault-and-secrets-management",
+    slug: "move-secrets-out-of-config-files",
+    ticket: {
+      id: "CHG-3052",
+      title: "Move Secrets out of Config Files",
+      priority: "High",
+      from: "Nina Haas, Security Analyst",
+      request:
+        "Connection strings are checked into the repository. Please move them somewhere safe, let the app read them without a password of its own, rotate what has leaked, and make sure we can see who reads them.",
+      requirements: [
+        "Secrets in a vault",
+        "The app reads them with a managed identity",
+        "Old secrets rotated",
+        "Logging on",
+        "Complete all parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Nina's note",
+        kind: "email",
+        body:
+          "Subject: Passwords in Git\n\nHi,\nA code scan found the payroll database connection string and a partner API key in appsettings.json, and both have been in the repository for over a year. The app is app-payroll-prod, an App Service. I would like them in a key vault, read by the app with no password of its own. I would also like to know who reads them from now on.\nThanks, Nina",
+      },
+      {
+        id: "scan",
+        title: "Repository scan result",
+        kind: "log",
+        body:
+          "$ git log -p | grep -i -E \"password|secret|apikey|connectionstring\" | head\n\n+  \"ConnectionStrings:Payroll\": \"Server=sql-payroll.example.net;User=payroll_app;Password=<redacted>\"\n+  \"PartnerApiKey\": \"<redacted>\"\n+  \"TlsCertPassword\": \"<redacted>\"\n\nFirst seen: 14 months ago. Visible to 23 people with repository access.",
+      },
+      {
+        id: "plan",
+        title: "Proposed vault settings",
+        kind: "table",
+        body:
+          "Setting | Draft value\nName | kv-payroll-prod (one vault for this app and environment)\nPermission model | Not decided\nPurge protection | Not decided\nNetwork access | Currently open to all networks\nApp identity | None yet\nAudit logging | Off",
+      },
+      {
+        id: "audit",
+        title: "Current role assignments on the vault",
+        kind: "table",
+        body:
+          "Principal | Role | Scope\nadmin@contoso.example | Key Vault Administrator | kv-payroll-prod\napp-payroll-prod (managed identity) | Contributor | whole subscription\nOld contractor account | Key Vault Secrets User | kv-payroll-prod",
+      },
+    ],
+    parts: [
+      {
+        id: "types",
+        kind: "table",
+        lesson: 1,
+        prompt: "Sort each item into the Key Vault object type it belongs to.",
+        columns: ["Item", "Object type"],
+        rows: [
+          { id: "t1", label: "The payroll database connection string", cells: [{ id: "t1", column: "Object type" }] },
+          { id: "t2", label: "The key that encrypts the payroll data disk", cells: [{ id: "t2", column: "Object type" }] },
+          { id: "t3", label: "The TLS certificate for the payroll site, with its renewal", cells: [{ id: "t3", column: "Object type" }] },
+        ],
+        options: [
+          { id: "secret", label: "Secret" },
+          { id: "key", label: "Key" },
+          { id: "cert", label: "Certificate" },
+        ],
+        answer: { t1: "secret", t2: "key", t3: "cert" },
+        explanation:
+          "Lesson 1: a secret is a small private value such as a connection string, a key stays in the vault and performs cryptographic operations for you, and a certificate is an X.509 certificate with a lifecycle that Key Vault can renew.",
+      },
+      {
+        id: "leaked",
+        kind: "single",
+        lesson: 1,
+        prompt: "The connection string has been in Git history for 14 months. What do you do about the old value?",
+        options: [
+          { id: "a", label: "Delete the line from appsettings.json. Git no longer shows it, so it is safe." },
+          { id: "b", label: "Treat it as leaked: move the secret to the vault and rotate it, because the old value is still in history." },
+          { id: "c", label: "Leave it alone, because the repository is private." },
+          { id: "d", label: "Copy it into the ticket so everyone knows what changed." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: Git history keeps a deleted line forever, so any secret found in code must be treated as leaked and replaced after it is moved. Putting it in a ticket spreads it further.",
+      },
+      {
+        id: "create",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which creation settings fit a production vault for the payroll app?",
+        options: [
+          { id: "a", label: "--enable-rbac-authorization true and --enable-purge-protection true, with a retention period set." },
+          { id: "b", label: "Access policies, no purge protection, so it is easy to delete later." },
+          { id: "c", label: "One shared vault for every application in the company." },
+          { id: "d", label: "A vault name of 2 characters to keep it short." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: use Azure RBAC for the data plane and turn on purge protection for production. Use one vault per application and environment, and remember vault names are globally unique and 3 to 24 characters.",
+      },
+      {
+        id: "adminaccess",
+        kind: "single",
+        lesson: 2,
+        prompt: "An administrator creates the vault as subscription Owner but the portal says \"You are unauthorized to view these contents\". Why?",
+        options: [
+          { id: "a", label: "Owner is a management-plane role. Reading secrets needs a data-plane role such as Key Vault Administrator." },
+          { id: "b", label: "Key Vault is broken and should be recreated." },
+          { id: "c", label: "Secrets can only be read from the command line." },
+          { id: "d", label: "Owner needs a second subscription." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: creating a vault does not give you permission to read its secrets, and management roles such as Owner do not allow data access. Assign a data role at the vault scope.",
+      },
+      {
+        id: "network",
+        kind: "single",
+        lesson: 2,
+        prompt: "The vault is open to all networks. What is the right fix?",
+        options: [
+          { id: "a", label: "Leave it open, because authentication is enough." },
+          { id: "b", label: "Set the default action to Deny and allow only trusted addresses or subnets, or disable public access and use a private endpoint." },
+          { id: "c", label: "Delete the firewall rules to make it simpler." },
+          { id: "d", label: "Email the vault URL to the admins as protection." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: restrict network access with the vault firewall, or disable public access and use a private endpoint, so the vault cannot be reached from anywhere.",
+      },
+      {
+        id: "identity",
+        kind: "single",
+        lesson: 3,
+        prompt: "How should app-payroll-prod authenticate to the vault?",
+        options: [
+          { id: "a", label: "Store a client secret for the vault in appsettings.json." },
+          { id: "b", label: "Use a managed identity, so there is no credential to store." },
+          { id: "c", label: "Give the app Priya's password." },
+          { id: "d", label: "Make the vault public so the app needs no sign-in." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: if the app needs a password to open the vault you have only moved the problem. A managed identity is used automatically and carries no credential.",
+      },
+      {
+        id: "role",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the right role for each principal on kv-payroll-prod.",
+        columns: ["Principal", "Role"],
+        rows: [
+          { id: "r1", label: "app-payroll-prod managed identity (reads secret values)", cells: [{ id: "r1", column: "Role" }] },
+          { id: "r2", label: "A service that signs data using a key in the vault", cells: [{ id: "r2", column: "Role" }] },
+          { id: "r3", label: "A person who manages certificates", cells: [{ id: "r3", column: "Role" }] },
+        ],
+        options: [
+          { id: "secretsuser", label: "Key Vault Secrets User" },
+          { id: "cryptouser", label: "Key Vault Crypto User" },
+          { id: "certofficer", label: "Key Vault Certificates Officer" },
+          { id: "contributor", label: "Contributor on the subscription" },
+        ],
+        answer: { r1: "secretsuser", r2: "cryptouser", r3: "certofficer" },
+        explanation:
+          "Lesson 3: Secrets User reads secret values, Crypto User performs key operations and Certificates Officer manages certificates. Assign the smallest role at the smallest scope that works.",
+      },
+      {
+        id: "fixrole",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Look at the current role assignments. Which changes should be made? Choose all that apply.",
+        options: [
+          { id: "narrow", label: "Replace the app identity's Contributor on the whole subscription with Key Vault Secrets User on the vault." },
+          { id: "contractor", label: "Remove the old contractor account's access." },
+          { id: "admin", label: "Review that admin@contoso.example still needs Key Vault Administrator." },
+          { id: "owner", label: "Give the app identity Key Vault Administrator, so it can never be refused." },
+          { id: "all", label: "Add the whole company as Key Vault Secrets User." },
+        ],
+        answer: ["narrow", "contractor", "admin"],
+        explanation:
+          "Lessons 3 and 5: least privilege means the narrowest role at the narrowest scope, and role assignments are reviewed and removed when a person or project has gone. Broader roles only add risk.",
+      },
+      {
+        id: "reference",
+        kind: "single",
+        lesson: 3,
+        prompt: "How do you let the App Service read the secret into its DB_PASSWORD setting with no code change?",
+        options: [
+          { id: "a", label: "Set the app setting to @Microsoft.KeyVault(SecretUri=...), resolved with the app's managed identity." },
+          { id: "b", label: "Paste the secret value into the app setting, because app settings are hidden." },
+          { id: "c", label: "Commit the value to a different branch." },
+          { id: "d", label: "Type the secret with --value on the command line." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a Key Vault reference lets the platform fetch the value. Typing the secret with --value saves it in shell history, so read it from a file or a prompt.",
+      },
+      {
+        id: "refcheck",
+        kind: "single",
+        lesson: 3,
+        prompt: "You assigned the role and the reference shows an error a minute later. What is the sensible next step?",
+        options: [
+          { id: "a", label: "Wait a few minutes for the role assignment to apply, then check again for a green tick before changing anything." },
+          { id: "b", label: "Delete the vault and start again." },
+          { id: "c", label: "Give the app Owner on the subscription." },
+          { id: "d", label: "Turn off all logging." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: role assignments take a few minutes to apply, and the portal shows a green tick for a working reference. Check before assuming the setup is broken.",
+      },
+      {
+        id: "rotation",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the safe rotation of the partner API key in order.",
+        items: [
+          { id: "remove", label: "Revoke the old key at the partner" },
+          { id: "switch", label: "Move the app over to the new version and check it works" },
+          { id: "add", label: "Get a new key from the partner, which accepts both for now" },
+          { id: "store", label: "Set the new value as a new version of the secret in the vault, with an expiry date" },
+        ],
+        answer: ["add", "store", "switch", "remove"],
+        explanation:
+          "Lesson 4: safe rotation keeps two valid credentials during the change: add the new one, move the apps over, then remove the old one. Replacing the old one first is how outages happen.",
+      },
+      {
+        id: "expiry",
+        kind: "single",
+        lesson: 4,
+        prompt: "What is the point of setting an expiry date on each secret?",
+        options: [
+          { id: "a", label: "It makes the date visible so you can alert before it lapses. It does not rotate anything by itself." },
+          { id: "b", label: "It automatically creates and distributes the new secret." },
+          { id: "c", label: "It deletes the secret and its history permanently on that day." },
+          { id: "d", label: "It encrypts the secret again." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: an expiry date makes the lifetime visible and lets you alert on it. Pair it with an Event Grid event such as SecretNearExpiry, otherwise the secret lapses in production unnoticed.",
+      },
+      {
+        id: "awsrotate",
+        kind: "table",
+        lesson: 4,
+        prompt: "The shop also keeps one database in AWS. Match each need to the AWS service.",
+        columns: ["Need", "Service"],
+        rows: [
+          { id: "a1", label: "Store a database password and rotate it every 30 days", cells: [{ id: "a1", column: "Service" }] },
+          { id: "a2", label: "Manage the encryption key and rotate it each year", cells: [{ id: "a2", column: "Service" }] },
+          { id: "a3", label: "Record who called GetSecretValue", cells: [{ id: "a3", column: "Service" }] },
+        ],
+        options: [
+          { id: "sm", label: "AWS Secrets Manager" },
+          { id: "kms", label: "AWS KMS" },
+          { id: "ct", label: "AWS CloudTrail" },
+          { id: "acm", label: "AWS Certificate Manager" },
+        ],
+        answer: { a1: "sm", a2: "kms", a3: "ct" },
+        explanation:
+          "Lessons 1, 4 and 5: Secrets Manager stores and rotates secrets, KMS manages encryption keys and their rotation, and CloudTrail records every Secrets Manager and KMS API call.",
+      },
+      {
+        id: "logging",
+        kind: "single",
+        lesson: 5,
+        prompt: "Nina asks for a record of who reads the secrets. What do you set up?",
+        options: [
+          { id: "a", label: "Nothing: Key Vault logs every read by default." },
+          { id: "b", label: "A diagnostic setting that sends the AuditEvent category to a Log Analytics workspace." },
+          { id: "c", label: "A diagnostic setting for the Metrics category only." },
+          { id: "d", label: "A note in the ticket that reads are normal." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: Key Vault does not keep a log of reads unless you ask. A diagnostic setting for AuditEvent records the operation, the caller, the source address and the result.",
+      },
+      {
+        id: "query",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which things are worth an alert or a regular review once the logs flow? Choose all that apply.",
+        options: [
+          { id: "burst", label: "A burst of SecretGet calls" },
+          { id: "ip", label: "Access from an address nobody expects" },
+          { id: "forbidden", label: "Repeated Forbidden results" },
+          { id: "reviews", label: "A scheduled review of who holds roles on the vault" },
+          { id: "none", label: "Nothing, because collecting the logs is enough" },
+        ],
+        answer: ["burst", "ip", "forbidden", "reviews"],
+        explanation:
+          "Lesson 5: alert on unusual behaviour and review access on a schedule. Collecting logs without an alert or a review is a common mistake.",
+      },
+      {
+        id: "logdest",
+        kind: "single",
+        lesson: 5,
+        prompt: "Where should the audit logs go?",
+        options: [
+          { id: "a", label: "A Log Analytics workspace outside the vault's own resource group, with a retention period." },
+          { id: "b", label: "Into the same vault, as a secret." },
+          { id: "c", label: "Nowhere, because the activity log has everything." },
+          { id: "d", label: "A shared folder anyone can edit." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: do not send logs to a place an attacker could also tamper with, and give them a retention period. The activity log records management actions such as role assignments, not secret reads.",
+      },
+      {
+        id: "overall",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the whole change in a safe order.",
+        items: [
+          { id: "audit", label: "Turn on AuditEvent logging and an alert" },
+          { id: "rotate", label: "Rotate the leaked secrets and retire the old values" },
+          { id: "vault", label: "Create the vault with RBAC, purge protection and a closed firewall" },
+          { id: "ref", label: "Give the app a managed identity and the Secrets User role, then point its settings at the secrets" },
+          { id: "store", label: "Store each secret in the vault" },
+        ],
+        answer: ["vault", "store", "ref", "rotate", "audit"],
+        explanation:
+          "Lessons 2 to 5: build the protected vault, store the secrets, give the app its access, rotate the old values once the app uses the new ones, and make sure the reads are logged and alerted.",
+      },
+    ],
+  },
 ];
