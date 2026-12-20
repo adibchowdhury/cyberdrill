@@ -11689,4 +11689,200 @@ export const scenarioProjects: ScenarioProject[] = [
       }
     ]
   },
+  {
+    path: "cloud-administration",
+    module: "hybrid-cloud-and-azure-arc",
+    slug: "cloud-manage-on-premises-servers-from-azure",
+    ticket: {
+      id: "REQ-3060",
+      title: "Manage On-Premises Servers from Azure",
+      priority: "Normal",
+      from: "Marcus Webb, IT Manager",
+      request:
+        "Two servers cannot move to the cloud yet. Can we still manage and monitor them from one place? Please plan the Azure Arc onboarding, say how we will govern and monitor the servers, and tell the board what Arc will and will not do for us.",
+      requirements: [
+        "Onboard two servers.",
+        "Apply policy.",
+        "Enable monitoring.",
+        "Explain what Arc does not do.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: The two servers that are staying\n\nHi,\nsrv-fs01 holds 6 TB of drawings and the branch link is slow, so it stays in the building. srv-erp01 runs a legacy ERP the vendor will not support in the cloud before its next major release. I want both in Azure for inventory, tags, policy and monitoring, without opening anything inbound on the firewall. One of the directors keeps saying this makes us \"multi-cloud\" and another thinks Arc will move the ERP for us.\nThanks, Marcus",
+      },
+      {
+        id: "inventory",
+        title: "On-premises inventory",
+        kind: "table",
+        body:
+          "Server | OS | Role | Why it stays | Outbound internet\nsrv-fs01 | Windows Server | File server | Large local data, slow WAN | Yes, through the proxy\nsrv-erp01 | Linux | Legacy ERP | Vendor does not support cloud | Yes, HTTPS only",
+      },
+      {
+        id: "addresses",
+        title: "Address plan",
+        kind: "table",
+        body:
+          "Network | Range | Status\nHead office LAN | 10.10.0.0/16 | In use\nBranch office | 192.168.50.0/24 | In use\nAzure hub virtual network | not chosen yet | Planned for the site-to-site VPN",
+      },
+      {
+        id: "workspace",
+        title: "Monitoring check after onboarding (test run)",
+        kind: "log",
+        body:
+          "Extension: AzureMonitorWindowsAgent on srv-fs01   Provisioning state: Succeeded\nData collection rule associated: none\nHeartbeat query, last 15 minutes: no results",
+      },
+    ],
+    parts: [
+      {
+        id: "hybrid-or-multi",
+        kind: "single",
+        lesson: 1,
+        prompt: "A director says keeping two servers on-premises while using Azure makes the company \"multi-cloud\". What is the correct term?",
+        options: [
+          { id: "a", label: "Hybrid cloud: on-premises infrastructure and a public cloud used together. Multi-cloud means more than one cloud provider." },
+          { id: "b", label: "Multi-cloud, because on-premises servers count as a second cloud." },
+          { id: "c", label: "A failed migration, because everything should be in Azure." },
+          { id: "d", label: "A private cloud, because the servers are inside the building." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: hybrid mixes on-premises with cloud, while multi-cloud uses more than one cloud provider. Staying hybrid is often a deliberate design, not a failed migration.",
+      },
+      {
+        id: "reasons-to-stay",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which reasons from Marcus's note and the inventory are real reasons to keep a server on-premises for now? Choose all that apply.",
+        options: [
+          { id: "a", label: "The vendor does not support the ERP in the cloud yet" },
+          { id: "b", label: "The file server holds a large amount of data and the branch link is slow" },
+          { id: "c", label: "Hybrid is always cheaper than any cloud service" },
+          { id: "d", label: "Arc will move the servers to Azure automatically later" },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 1: an unsupported legacy application and heavy local data with a slow WAN are real reasons. Hybrid is not automatically cheaper, and Arc manages machines where they are; it does not move them.",
+      },
+      {
+        id: "firewall",
+        kind: "single",
+        lesson: 2,
+        prompt: "Marcus does not want any inbound firewall rule. What does the Connected Machine agent need?",
+        options: [
+          { id: "a", label: "Outbound HTTPS (port 443) to Azure, optionally through a proxy; no inbound rule" },
+          { id: "b", label: "An inbound rule on port 3389 from the Azure datacentre" },
+          { id: "c", label: "A site-to-site VPN before the agent can connect" },
+          { id: "d", label: "An inbound rule on port 22 so Azure can reach the server" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the agent makes outbound HTTPS connections to Azure, so no inbound rule is needed, and `azcmagent check` tests that connectivity. A VPN is not required for Arc (lesson 4).",
+      },
+      {
+        id: "onboarding-order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the onboarding of srv-fs01 in a sensible order.",
+        items: [
+          { id: "verify", label: "List the machines in the resource group with `az connectedmachine list`" },
+          { id: "run", label: "Run the onboarding script on the server from an elevated prompt (it runs `azcmagent connect`)" },
+          { id: "register", label: "Register the Microsoft.HybridCompute, Microsoft.GuestConfiguration and Microsoft.HybridConnectivity resource providers" },
+          { id: "show", label: "Check the agent on the server with `azcmagent show`" },
+          { id: "generate", label: "Generate the onboarding script in the portal under Azure Arc > Machines" },
+        ],
+        answer: ["register", "generate", "run", "show", "verify"],
+        explanation:
+          "Lesson 2: register the resource providers once per subscription, generate the onboarding script, run it on the server, check the agent locally with `azcmagent show`, then confirm the machine appears in Azure.",
+      },
+      {
+        id: "onboarding-role",
+        kind: "single",
+        lesson: 2,
+        prompt: "A contractor will onboard servers with a script. Which identity should the script use?",
+        options: [
+          { id: "a", label: "A service principal with the Azure Connected Machine Onboarding role" },
+          { id: "b", label: "The Global Administrator's own account" },
+          { id: "c", label: "An Owner assignment on the whole subscription" },
+          { id: "d", label: "No identity; Arc onboarding needs none" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the Azure Connected Machine Onboarding role lets an identity add machines without letting it manage everything else, and a service principal avoids signing in by hand on every server.",
+      },
+      {
+        id: "governance",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the Azure feature that meets each governance need once the servers are Arc-enabled.",
+        columns: ["Feature to use"],
+        rows: [
+          { id: "tag", label: "Require an owner tag on the server resources", cells: [{ id: "tag-c", column: "Feature to use" }] },
+          { id: "baseline", label: "Audit security settings inside the operating system", cells: [{ id: "baseline-c", column: "Feature to use" }] },
+          { id: "logs", label: "Send logs to a Log Analytics workspace", cells: [{ id: "logs-c", column: "Feature to use" }] },
+          { id: "patch", label: "Assess and schedule patching", cells: [{ id: "patch-c", column: "Feature to use" }] },
+        ],
+        options: [
+          { id: "policy", label: "Azure Policy" },
+          { id: "mc", label: "Azure Machine Configuration" },
+          { id: "ama", label: "Azure Monitor Agent with a data collection rule" },
+          { id: "um", label: "Azure Update Manager" },
+          { id: "er", label: "ExpressRoute" },
+        ],
+        answer: { "tag-c": "policy", "baseline-c": "mc", "logs-c": "ama", "patch-c": "um" },
+        explanation:
+          "Lesson 3: Azure Policy covers resource-level rules such as tags, Machine Configuration audits settings inside the machine, the Azure Monitor Agent with a data collection rule collects logs, and Update Manager assesses and schedules patching. ExpressRoute is a network connection, not governance.",
+      },
+      {
+        id: "no-data",
+        kind: "single",
+        lesson: 3,
+        prompt: "In the monitoring check, the extension installed but the heartbeat query returns nothing. What is the most likely missing step?",
+        options: [
+          { id: "a", label: "A data collection rule associated with the machine, so the agent knows what to collect and where to send it" },
+          { id: "b", label: "A second ExpressRoute circuit" },
+          { id: "c", label: "Moving srv-fs01 to Azure" },
+          { id: "d", label: "A Deny policy on the resource group" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: installing the monitoring extension without a data collection rule is a common mistake, and no data arrives. Lesson 5 adds that you confirm monitoring by checking for a recent heartbeat in the workspace.",
+      },
+      {
+        id: "address-range",
+        kind: "single",
+        lesson: 4,
+        prompt: "The Azure hub virtual network will connect to the office over a site-to-site VPN. Which range can it use?",
+        options: [
+          { id: "a", label: "10.20.0.0/16" },
+          { id: "b", label: "10.10.0.0/16" },
+          { id: "c", label: "10.10.200.0/24" },
+          { id: "d", label: "192.168.50.0/24" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: address ranges must not overlap. 10.10.0.0/16 is the head office LAN, 10.10.200.0/24 sits inside it, and 192.168.50.0/24 is the branch. 10.20.0.0/16 overlaps none of them.",
+      },
+      {
+        id: "arc-limits",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Marcus asks what to tell the board. Which things does Azure Arc NOT do? Choose all that apply.",
+        options: [
+          { id: "a", label: "Migrate the ERP workload to Azure" },
+          { id: "b", label: "Replace backup for the file server" },
+          { id: "c", label: "Manage the physical hardware" },
+          { id: "d", label: "Show the servers in Azure inventory with tags" },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: Arc does not migrate a workload, replace a backup, make a server highly available or manage the hardware. Inventory and tags are exactly what it does provide.",
+      },
+    ],
+  },
 ];

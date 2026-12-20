@@ -5856,7 +5856,7 @@
             "slug": "cloud-manage-on-premises-servers-from-azure",
             "title": "Manage On-Premises Servers from Azure",
             "scenario": "The company keeps some servers on-premises. Onboard them to Azure Arc for monitoring and policy.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
