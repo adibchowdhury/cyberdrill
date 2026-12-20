@@ -7405,4 +7405,223 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "cloud-network-troubleshooting",
+    slug: "find-why-the-app-cannot-reach-the-database",
+    ticket: {
+      id: "INC-3034",
+      title: "Find Why the App Cannot Reach the Database",
+      priority: "High",
+      from: "Jamal Okafor, Developer",
+      request:
+        "Since yesterday's deployment the shop app cannot reach the database. Nothing in the code changed. Please find the cause with the diagnostics, fix it with the narrowest rule, and leave a note so it does not come back.",
+      requirements: [
+        "Find the cause using diagnostics, not guesses",
+        "Fix with the narrowest rule",
+        "Do not open the database to everyone",
+        "Write up the root cause",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Jamal's note",
+        kind: "email",
+        body:
+          "Subject: Shop app down since the deploy\n\nHi,\nThe web server vm-web01 (10.20.2.4) shows \"cannot connect to database\" on every page. The database server is 10.20.3.5 and listens on TCP 1433. I did not change any code. Our infrastructure pipeline ran yesterday afternoon. The app tier at 10.20.4.0/24 and the admins at 10.20.9.0/24 are not affected.\nCan you sort it? I would rather not just open everything up.",
+      },
+      {
+        id: "test",
+        title: "Test from vm-web01",
+        kind: "log",
+        body:
+          "PS> Resolve-DnsName sql-shop.internal.example\nName                          Type  TTL  IPAddress\nsql-shop.internal.example     A     300  10.20.3.5\n\nPS> Test-NetConnection -ComputerName 10.20.3.5 -Port 1433\nWARNING: TCP connect to (10.20.3.5 : 1433) failed\nComputerName           : 10.20.3.5\nRemotePort             : 1433\nTcpTestSucceeded       : False\n\n(The attempt took about 21 seconds before failing.)",
+      },
+      {
+        id: "activity",
+        title: "Activity log, resource group rg-shop, last 2 days",
+        kind: "table",
+        body:
+          "Time (UTC) | Who | What\nYesterday 14:02 | svc-infra-pipeline | Create or update network security rule (nsg-data / deny-sql-from-vnet)\nYesterday 14:02 | svc-infra-pipeline | Update network security group (nsg-data)\nYesterday 09:40 | Priya Nair | Update virtual machine (vm-app01)",
+      },
+      {
+        id: "rules",
+        title: "Effective inbound rules on the database network interface",
+        kind: "table",
+        body:
+          "Priority | Name | Port | Source | Action\n100 | allow-admin-sql | 1433 | 10.20.9.0/24 | Allow\n110 | deny-sql-from-vnet | 1433 | VirtualNetwork | Deny\n200 | allow-app-sql | 1433 | 10.20.4.0/24 | Allow\n65000 | AllowVnetInBound | Any | VirtualNetwork | Allow\n65500 | DenyAllInBound | Any | Any | Deny",
+      },
+      {
+        id: "routes",
+        title: "Next hop from vm-web01 to 10.20.3.5",
+        kind: "log",
+        body:
+          "$ az network watcher show-next-hop --resource-group rg-shop --vm vm-web01 --source-ip 10.20.2.4 --dest-ip 10.20.3.5\n\nNextHopType    NextHopIpAddress    RouteTableId\n-------------  ------------------  -------------\nVnetLocal      None                System Route",
+      },
+    ],
+    parts: [
+      {
+        id: "symptom",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which of these is the best-defined symptom to write at the top of the ticket?",
+        options: [
+          { id: "a", label: "The database is down." },
+          { id: "b", label: "vm-web01 (10.20.2.4) times out on TCP 1433 to 10.20.3.5 since yesterday's deployment." },
+          { id: "c", label: "The network is slow and the app is broken." },
+          { id: "d", label: "Jamal thinks the firewall changed." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: a symptom names the source, the destination, the port and the time it started. \"The database is down\" is a guess about the cause, not a symptom you can test.",
+      },
+      {
+        id: "failure",
+        kind: "single",
+        lesson: 1,
+        prompt: "The name resolves to 10.20.3.5 and the connection test fails after about 21 seconds with no answer. What does that most likely mean?",
+        options: [
+          { id: "a", label: "Name resolution is wrong, so the DNS settings need fixing first." },
+          { id: "b", label: "Packets arrived and nothing is listening on port 1433 (connection refused)." },
+          { id: "c", label: "Something is silently dropping the packets: a security rule or a route." },
+          { id: "d", label: "The database password was changed." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 1: a timeout usually means a silent drop. DNS already returned the right private address, and a refusal would come back quickly. The next layers to check are the rules and the routes.",
+      },
+      {
+        id: "method",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the steps of the troubleshooting method in order.",
+        items: [
+          { id: "retest", label: "Retest from vm-web01, the original source" },
+          { id: "symptom", label: "Define the symptom: source, destination, port and when it started" },
+          { id: "note", label: "Write the note: root cause, fix and evidence" },
+          { id: "changed", label: "Ask what changed (the activity log)" },
+          { id: "fix", label: "Make one change, the narrowest that works" },
+          { id: "path", label: "Work along the path with the diagnostic tools" },
+        ],
+        answer: ["symptom", "changed", "path", "fix", "retest", "note"],
+        explanation:
+          "Lessons 1 and 5: define the symptom, find what changed, then follow the path layer by layer. Change one thing, retest from the original source and only then write the note.",
+      },
+      {
+        id: "tools",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each tool to the question it answers.",
+        columns: ["Tool", "Question it answers"],
+        rows: [
+          { id: "t1", label: "Effective security rules", cells: [{ id: "t1", column: "Question it answers" }] },
+          { id: "t2", label: "Effective routes", cells: [{ id: "t2", column: "Question it answers" }] },
+          { id: "t3", label: "Next hop", cells: [{ id: "t3", column: "Question it answers" }] },
+          { id: "t4", label: "IP flow verify", cells: [{ id: "t4", column: "Question it answers" }] },
+        ],
+        options: [
+          { id: "merged", label: "Which merged rules apply to this network interface, in priority order?" },
+          { id: "table", label: "Which route table does this interface really use?" },
+          { id: "where", label: "Where would a packet to this address be sent?" },
+          { id: "which", label: "Which single rule allows or denies this one connection?" },
+        ],
+        answer: { t1: "merged", t2: "table", t3: "where", t4: "which" },
+        explanation:
+          "Lesson 2: effective rules and effective routes show the combined settings for one interface, next hop shows where a packet goes, and IP flow verify tests one 5-tuple against the effective rules and names the rule that decides it.",
+      },
+      {
+        id: "routing",
+        kind: "single",
+        lesson: 2,
+        prompt: "Read the next-hop result from vm-web01. What does it tell you?",
+        options: [
+          { id: "a", label: "Routing is fine: the next hop is the virtual network, so there is a route and the cause is elsewhere." },
+          { id: "b", label: "Routing is the cause: a next hop of VnetLocal means the packets are blackholed." },
+          { id: "c", label: "The route table needs a custom route through a firewall appliance." },
+          { id: "d", label: "Peering is missing between the two subnets." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a next hop of None would mean a missing or blackholed route. VnetLocal with a system route means traffic to 10.20.3.5 is delivered inside the virtual network, which moves the search to the destination's inbound rules.",
+      },
+      {
+        id: "blocker",
+        kind: "single",
+        lesson: 2,
+        prompt: "Using the effective inbound rules, which rule drops the web server's connection?",
+        options: [
+          { id: "a", label: "allow-admin-sql (priority 100)" },
+          { id: "b", label: "deny-sql-from-vnet (priority 110)" },
+          { id: "c", label: "allow-app-sql (priority 200)" },
+          { id: "d", label: "DenyAllInBound (priority 65500)" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: the lowest priority number is checked first and the first match decides. The web server (10.20.2.4) is not in 10.20.9.0/24, so rule 100 does not match, and rule 110 denies it before the allow at 200 or the default allow at 65000 can apply. The activity log shows the pipeline created that deny yesterday.",
+      },
+      {
+        id: "fix",
+        kind: "single",
+        lesson: 5,
+        prompt: "Which change is the narrowest fix that works?",
+        options: [
+          { id: "a", label: "Allow TCP 1433 from Any to Any at priority 100." },
+          { id: "b", label: "Allow TCP 1433 from 10.20.2.0/24 to 10.20.3.0/24 at priority 105, above the deny." },
+          { id: "c", label: "Allow TCP 1433 from 10.20.2.0/24 to 10.20.3.0/24 at priority 300." },
+          { id: "d", label: "Delete the whole network security group." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: allow one port from the web subnet to the database subnet only. The rule must have a lower number than the deny at 110 or it never matches, which is why priority 300 fails. \"Any\" opens the database to everyone, and deleting the NSG removes every other protection.",
+      },
+      {
+        id: "verify",
+        kind: "single",
+        lesson: 3,
+        prompt: "How should you confirm the fix?",
+        options: [
+          { id: "a", label: "Run the connection test from your own laptop and, if it succeeds, close the ticket." },
+          { id: "b", label: "Run connection troubleshoot (or Test-NetConnection) from vm-web01 to 10.20.3.5 on port 1433." },
+          { id: "c", label: "Start a packet capture and leave it running for a week." },
+          { id: "d", label: "Check that the new rule appears in the portal." },
+        ],
+        answer: "b",
+        explanation:
+          "Lessons 3 and 5: retest from the original source. A test from a different subnet proves nothing about the failing path, and seeing the rule in the portal does not show that traffic now passes.",
+      },
+      {
+        id: "flowlogs",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which statements about flow logs are true? Choose all that apply.",
+        options: [
+          { id: "records", label: "They record connection summaries and whether each was allowed or denied." },
+          { id: "content", label: "They record the content of the data sent." },
+          { id: "history", label: "They must be enabled before the problem occurs for the history to exist." },
+          { id: "delay", label: "They are not instant: entries arrive after a delay of minutes." },
+          { id: "forever", label: "They should be kept forever, whatever the storage cost." },
+        ],
+        answer: ["records", "history", "delay"],
+        explanation:
+          "Lesson 4: flow logs hold who talked to whom and the verdict, not the content. They help only if enabled earlier, they lag, and retention should match your policy rather than run forever.",
+      },
+      {
+        id: "note",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which items belong in the root-cause note? Choose all that apply.",
+        options: [
+          { id: "cause", label: "The cause: deny-sql-from-vnet (priority 110) was added by the pipeline yesterday and blocks the web subnet." },
+          { id: "fixed", label: "The fix: the narrow allow from 10.20.2.0/24 on TCP 1433, and the retest result." },
+          { id: "template", label: "A change to the infrastructure template so the next deployment keeps the fix." },
+          { id: "blame", label: "A statement that the developers broke it by deploying." },
+          { id: "any", label: "A reminder to allow Any source if it happens again." },
+        ],
+        answer: ["cause", "fixed", "template"],
+        explanation:
+          "Lesson 5: record the root cause, the fix and the evidence of the retest, and fix the template. Otherwise drift returns and the next pipeline run resets the rule. Blame and \"allow Any\" do not help the next person.",
+      },
+    ],
+  },
 ];
