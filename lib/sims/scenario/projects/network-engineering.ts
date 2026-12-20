@@ -7263,4 +7263,251 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "firewalls",
+    slug: "build-a-firewall-policy-from-scratch",
+    ticket: {
+      id: "NET-42001",
+      title: "Build a Firewall Policy from Scratch",
+      priority: "High",
+      from: "Marta Okafor, Operations Manager",
+      request:
+        "We are replacing the old edge router with a new firewall (FW1) this weekend. The old router used one long access list that nobody dares to touch. Build the policy for FW1 so it allows only what the business needs, check the draft configuration for mistakes before cutover, and clean up the old rules rather than copying them across.",
+      requirements: [
+        "Use the evidence on this page: Marta's note, the draft FW1 configuration, the draft rule order, the old rule export, the high availability notes and the decryption plan.",
+        "Complete all eleven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marta's note",
+        kind: "email",
+        body:
+          "Subject: New firewall, what the business needs\n\nHi,\nFW1 will have three zones: INSIDE (staff network 192.168.10.0/24), DMZ (192.168.20.0/24) and OUTSIDE (the internet). Our public web server is at 192.168.20.10 and customers reach it over HTTPS (TCP 443) at our public address 203.0.113.2.\nStaff need to browse the web (HTTP and HTTPS) and use DNS. The label printer at 192.168.10.99 must never reach the internet. Finance (a user group in Active Directory) needs a cloud accounting service, and nobody else does.\nThe DMZ should not need to reach the staff network at all.\nA second firewall, FW2, will be added next week for high availability.\nMarta",
+      },
+      {
+        id: "config",
+        title: "Draft FW1 configuration (excerpt)",
+        kind: "log",
+        body:
+          "zone security INSIDE\nzone security OUTSIDE\nzone security DMZ\n!\ninterface GigabitEthernet0/0\n description staff network\n zone-member security INSIDE\ninterface GigabitEthernet0/1\n description internet\n zone-member security OUTSIDE\ninterface GigabitEthernet0/2\n description DMZ\n zone-member security DMZ\n!\n(no zone-pair commands have been entered yet)\n\nSource NAT (overload) for 192.168.10.0/24 on GigabitEthernet0/1 was copied unchanged from the old router.\n\nTest after loading this draft:\nFrom a staff PC: ping 198.51.100.10 -> timed out\nFrom a staff PC: browsing to any site -> times out\nFrom the internet: https to 203.0.113.2 -> times out",
+      },
+      {
+        id: "policy",
+        title: "Draft INSIDE-to-OUTSIDE policy, in the order entered",
+        kind: "table",
+        body:
+          "Rule | Match | Action\n1 | source 192.168.10.0/24, any destination, HTTP, HTTPS, DNS | inspect\n2 | source 192.168.10.99, any destination, any service | drop\n3 | everything else | drop\n\nThere is no rule for traffic from OUTSIDE into INSIDE. A staff PC at 192.168.10.5 opened a page at 198.51.100.10 over HTTPS when the firewall was on a test bench with the zone pair for rule 1 only, and the page loaded.\nA test from the printer, 192.168.10.99, also reached 198.51.100.10 on port 443.",
+      },
+      {
+        id: "nat",
+        title: "Published web server (draft)",
+        kind: "log",
+        body:
+          "ip nat inside source static tcp 192.168.20.10 443 203.0.113.2 443\n\nFW1# show ip nat translations\nPro Inside global       Inside local        Outside local   Outside global\ntcp 203.0.113.2:443     192.168.20.10:443   ---             ---\n\nFrom the internet, https to 203.0.113.2 times out. FW1 has a zone pair INSIDE-TO-OUTSIDE only; it has no zone pair that begins in OUTSIDE.\nThe security team's first suggestion was to allow any source to any destination on any port from OUTSIDE to DMZ \"so it works\".",
+      },
+      {
+        id: "export",
+        title: "Old router rules and hit counts (last 120 days)",
+        kind: "table",
+        body:
+          "Rule | Purpose and owner | Hits\n20 | permit 198.51.100.7 to 192.168.20.10 TCP 21, supplier file transfer, owner Dara Singh (Finance) | 0\n31 | permit tcp 192.168.10.0/24 any eq 443, staff browsing, owner IT | 2,418,000\n44 | permit ip any any, comment \"temporary test\", no owner | 31,094\n\nThe configuration has not been backed up since last month.",
+      },
+      {
+        id: "ha",
+        title: "High availability notes for FW1 and FW2",
+        kind: "note",
+        body:
+          "Design: active/standby, state synchronization on, configuration synchronization on.\nThe pair is connected by one cable, used for heartbeats and state sync.\nFW1 runs the current software release. FW2 arrived with the release before it, and nobody plans to upgrade it before cutover.\nThe outside and inside interfaces are monitored. Both units are on the same licence.\nA manual failover has not been tried because \"the vendor tested it\".",
+      },
+      {
+        id: "tls",
+        title: "Plan for TLS decryption",
+        kind: "note",
+        body:
+          "Plan from the security team:\n1. Turn on outbound TLS decryption for all staff on the first Monday after cutover.\n2. Decrypt every web category, including banking and health care.\n3. Do not bother deploying the firewall's signing certificate; users can click through the warning.\n4. The payroll application (which pins its server certificate) will be decrypted like everything else.\nA written policy approved by management does not exist yet.",
+      },
+    ],
+    parts: [
+      {
+        id: "stateful",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "The draft policy has no rule for traffic from the internet into the staff network, yet the web page loaded for the staff PC. Why did the reply get back in?",
+        options: [
+          { id: "a", label: "FW1 recorded the allowed connection in its state table, and packets belonging to it are allowed back in." },
+          { id: "b", label: "Default deny allows any packet whose source port is 443." },
+          { id: "c", label: "Zones always allow traffic from OUTSIDE to INSIDE." },
+          { id: "d", label: "Source NAT opens a permanent path for the whole internet." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a stateful firewall adds an entry when the first packet of an allowed connection arrives, and packets that match an entry in either direction are allowed. A packet from outside that matches no entry is checked against the rules and normally dropped.",
+      },
+      {
+        id: "zonepair",
+        kind: "single",
+        lesson: 2,
+        prompt: "After the draft was loaded, staff cannot browse at all. What is the cause?",
+        options: [
+          { id: "a", label: "Traffic between zones is denied until a zone pair with a policy exists, and no zone pair has been created." },
+          { id: "b", label: "The inside interface needs to be placed in the self zone." },
+          { id: "c", label: "Source NAT must be removed before zones can work." },
+          { id: "d", label: "Traffic inside a zone is blocked by default, so staff PCs cannot talk to each other." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: an interface in a zone cannot exchange traffic with an interface in another zone until a zone pair with a policy exists. The NAT was copied unchanged and is not the problem.",
+      },
+      {
+        id: "pairs",
+        kind: "table",
+        lesson: 2,
+        prompt: "Choose the policy each direction needs, using Marta's requirements.",
+        columns: ["Policy"],
+        rows: [
+          { id: "io", label: "INSIDE to OUTSIDE", cells: [{ id: "io-p", column: "Policy" }] },
+          { id: "od", label: "OUTSIDE to DMZ", cells: [{ id: "od-p", column: "Policy" }] },
+          { id: "di", label: "DMZ to INSIDE", cells: [{ id: "di-p", column: "Policy" }] },
+          { id: "oi", label: "OUTSIDE to INSIDE", cells: [{ id: "oi-p", column: "Policy" }] },
+        ],
+        options: [
+          { id: "web", label: "Inspect HTTP, HTTPS and DNS" },
+          { id: "https", label: "Inspect HTTPS to the web server only" },
+          { id: "none", label: "No zone pair (traffic is dropped)" },
+          { id: "any", label: "Allow any service" },
+        ],
+        answer: { "io-p": "web", "od-p": "https", "di-p": "none", "oi-p": "none" },
+        explanation:
+          "Lesson 2: traffic between zones is denied unless a policy permits it, each direction is written on its own, and rules from the DMZ to the inside should be few or none so a compromised public server cannot move into the user network. Lesson 3 adds that a rule should name the service, not use any.",
+      },
+      {
+        id: "order",
+        kind: "single",
+        lesson: 3,
+        prompt: "The label printer at 192.168.10.99 still reaches the internet. What is wrong with the draft INSIDE-to-OUTSIDE policy?",
+        options: [
+          { id: "a", label: "Rule 1 matches the printer first, so rule 2 never matches. Rule 2, which is more specific, must come above rule 1." },
+          { id: "b", label: "Rule 3 should be removed, because default deny is not needed." },
+          { id: "c", label: "Rule 2 should use inspect instead of drop." },
+          { id: "d", label: "The printer needs its own zone before any rule can block it." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: rules are checked from the top and the first match wins, so a specific rule goes above a general one. Rule 1 is a broad allow that already catches the printer, so the drop in rule 2 is shadowed.",
+      },
+      {
+        id: "dropreject",
+        kind: "single",
+        lesson: 3,
+        prompt: "Which action should the final default-deny rule use for traffic arriving from the internet, and why?",
+        options: [
+          { id: "a", label: "Drop, because discarding silently gives an outsider less information than an error reply." },
+          { id: "b", label: "Reject, because a reset tells scanners which ports are closed and speeds them up." },
+          { id: "c", label: "Permit, because the NAT already protects the servers." },
+          { id: "d", label: "Reject, because dropped packets can never be logged." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a drop discards the packet silently, so an outsider learns less, while a reject sends back an error and makes internal failures show up faster. Dropped packets can still be logged.",
+      },
+      {
+        id: "nat",
+        kind: "single",
+        lesson: 4,
+        prompt: "The static NAT entry exists, but customers cannot reach the web server. What is the right fix?",
+        options: [
+          { id: "a", label: "Add a zone pair from OUTSIDE to DMZ whose policy inspects only TCP 443 to 192.168.20.10." },
+          { id: "b", label: "Add a zone pair from OUTSIDE to DMZ that allows any service, so it works for every future server." },
+          { id: "c", label: "Remove the static NAT, because translation already opens the port." },
+          { id: "d", label: "Add a second static NAT entry for TCP 80." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: translation does not decide who is allowed through, so a published server needs a matching allow in the zone policy, and the allow should be no wider than needed. Lesson 3: name the destination and port instead of any.",
+      },
+      {
+        id: "ngfw",
+        kind: "single",
+        lesson: 5,
+        prompt: "Finance needs a cloud accounting service and nobody else does. Which rule fits the requirement best on a next-generation firewall?",
+        options: [
+          { id: "a", label: "Allow user group Finance to the application cloud-accounting from INSIDE to OUTSIDE." },
+          { id: "b", label: "Allow every staff address to TCP 443 on any destination." },
+          { id: "c", label: "Allow only the addresses of Finance's current desks to TCP 443 on any destination." },
+          { id: "d", label: "Allow the application cloud-accounting for any user." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: port 443 no longer identifies an application, so a next-generation firewall can match the application and, using a directory, a user group, which is more exact than a list of addresses. Lesson 8 adds that identity-based logs are easier to investigate than address-based ones.",
+      },
+      {
+        id: "stale",
+        kind: "single",
+        lesson: 6,
+        prompt: "Rule 20 on the old router had no hits in 120 days. What should happen to it?",
+        options: [
+          { id: "a", label: "Ask its owner, Dara Singh, whether it is still needed; if not, back up the configuration and disable it before deleting it later." },
+          { id: "b", label: "Delete it now, because a rule with no hits is always unused." },
+          { id: "c", label: "Copy it to FW1 unchanged in case it is needed." },
+          { id: "d", label: "Keep it forever, because removing a rule is never safe." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: a rule with no hits is a candidate for removal, but check with its owner first, because some rules cover rare events. Back up before changing and disable before you delete.",
+      },
+      {
+        id: "cleanup",
+        kind: "order",
+        lesson: 6,
+        prompt: "Put the review of the old rule base in order.",
+        items: [
+          { id: "delete", label: "After a waiting period, delete the disabled rules and record the change" },
+          { id: "owners", label: "Ask each owner whether a flagged rule is still needed" },
+          { id: "disable", label: "Back up the configuration and disable the approved rules" },
+          { id: "export", label: "Export the rule base and its hit counts" },
+          { id: "flag", label: "List rules with no hits in 90 days, rules with any and rules without an owner" },
+        ],
+        answer: ["export", "flag", "owners", "disable", "delete"],
+        explanation:
+          "Lesson 6: export, list the suspects, ask the owners, back up and disable, then wait and delete with a record of what was removed and why. Rule 44, with no owner and ip any any, is on the list at the second step.",
+      },
+      {
+        id: "ha",
+        kind: "multi",
+        lesson: 7,
+        prompt: "Which problems are there in the high availability plan?",
+        options: [
+          { id: "link", label: "One cable carries heartbeats and state sync, so a single fault can cause split brain." },
+          { id: "version", label: "FW2 runs a different software release from FW1." },
+          { id: "test", label: "No manual failover has been tested." },
+          { id: "sync", label: "Configuration synchronization is on, which is a fault because both units should be set up by hand." },
+          { id: "idle", label: "Active/standby leaves one unit idle, so the design must be active/active." },
+        ],
+        answer: ["link", "version", "test"],
+        explanation:
+          "Lesson 7: use more than one HA link to reduce the risk of split brain, keep both units on the same version, and test a failover before you need it. Configuration and state sync are meant to be on, and active/standby is the simplest and easiest design to troubleshoot.",
+      },
+      {
+        id: "tls",
+        kind: "multi",
+        lesson: 8,
+        prompt: "Which changes make the decryption plan safe to start?",
+        options: [
+          { id: "cert", label: "Deploy the firewall's signing certificate to managed devices before turning decryption on." },
+          { id: "exempt", label: "Exempt banking and health care categories." },
+          { id: "pinned", label: "Add an exception for the payroll application that pins its certificate." },
+          { id: "pilot", label: "Start with a small group, read the logs and widen the scope as problems are fixed, under a written policy approved by management." },
+          { id: "all", label: "Decrypt everyone on the first Monday so that problems show up quickly." },
+          { id: "click", label: "Tell users to click through certificate warnings." },
+        ],
+        answer: ["cert", "exempt", "pinned", "pilot"],
+        explanation:
+          "Lesson 8: deploy the certificate, leave out sensitive categories and applications that use certificate pinning, and roll out to a small group first with a written policy. Decrypting everyone at once and teaching users to ignore warnings are the common mistakes listed in the lesson.",
+      },
+    ],
+  },
 ];

@@ -2079,7 +2079,7 @@
             "slug": "build-a-firewall-policy-from-scratch",
             "title": "Build a Firewall Policy from Scratch",
             "scenario": "A new firewall replaces an old router. Build a policy that allows only what the business needs.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
