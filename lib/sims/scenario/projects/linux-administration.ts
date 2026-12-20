@@ -3636,4 +3636,148 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "bash-scripting-basics",
+    slug: "automate-a-server-health-check",
+    ticket: {
+      id: "REQ-3043",
+      title: "Automate a Server Health Check",
+      priority: "Normal",
+      from: "Sam Okafor, Senior Sysadmin",
+      request:
+        "Turn our morning checklist into one script that prints disk, memory and uptime. It must be executable, readable, and return an exit code.",
+      requirements: [
+        "Use the evidence on this page: Sam's checklist, the first draft and the error from the first run.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "checklist",
+        title: "Sam's morning checklist",
+        kind: "note",
+        body:
+          "Every morning on each server:\n1. Run df -h / and note how full it is.\n2. Run free -m and note free memory.\n3. Run uptime -p.\n4. If / is more than 80% full, tell the team.\nPlan: one script, healthcheck.sh, with the mount point and limit as optional arguments, run by name as healthcheck.",
+      },
+      {
+        id: "draft",
+        title: "First draft",
+        kind: "log",
+        body:
+          " #!/bin/bash\nmount = \"/\"\nlimit=80\nsite=Head Office\necho 'Report for $site'\nused=$(df --output=pcent $mount | tail -n 1 | tr -dc '0-9')\necho \"$mount is ${used}% full\"\nif [ \"$used\" -ge \"$limit\" ]; then\n    echo \"WARNING: over the limit\"\nfi\nexit 0",
+      },
+      {
+        id: "run",
+        title: "What happened on the first run",
+        kind: "log",
+        body:
+          "$ healthcheck.sh\nbash: healthcheck.sh: command not found\n$ ./healthcheck.sh\nbash: ./healthcheck.sh: Permission denied\n$ bash healthcheck.sh\nhealthcheck.sh: line 2: mount: command not found",
+      },
+    ],
+    parts: [
+      {
+        id: "start",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "The draft's first line starts with a space before #!/bin/bash. What is the problem, and what is the fix?",
+        options: [
+          { id: "a", label: "The shebang must be the very first characters of the file, so remove the space. Otherwise the line is just a comment." },
+          { id: "b", label: "Nothing, the kernel ignores leading spaces before #!." },
+          { id: "c", label: "The shebang should be #!/bin/sh so every Bash feature works." },
+          { id: "d", label: "Add a blank line above it so it stands out." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: the kernel reads #! only at the start of the file. With anything before it the line is treated as a comment. #!/bin/sh would be wrong for Bash-only features.",
+      },
+      {
+        id: "errors",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the corrected line for each fault in the draft.",
+        columns: ["Corrected line"],
+        rows: [
+          { id: "r-assign", label: "mount = \"/\" (the error 'mount: command not found')", cells: [{ id: "c-assign", column: "Corrected line" }] },
+          { id: "r-space", label: "site=Head Office (a value with a space)", cells: [{ id: "c-space", column: "Corrected line" }] },
+          { id: "r-echo", label: "echo 'Report for $site' (prints the text $site)", cells: [{ id: "c-echo", column: "Corrected line" }] },
+        ],
+        options: [
+          { id: "assign", label: "mount=\"/\"" },
+          { id: "space", label: "site=\"Head Office\"" },
+          { id: "echo", label: "echo \"Report for $site\"" },
+          { id: "wrongsq", label: "echo 'Report for ${site}'" },
+          { id: "wrongsp", label: "site = \"Head Office\"" },
+        ],
+        answer: { "c-assign": "assign", "c-space": "space", "c-echo": "echo" },
+        explanation:
+          "Lesson 2: no spaces around = in an assignment (otherwise the shell runs a command named mount), quote a value that contains a space, and use double quotes so the variable expands. Single quotes keep text literally, braces or not.",
+      },
+      {
+        id: "args",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Sam wants the mount point and limit as optional arguments, defaulting to / and 80. Which lines do that?",
+        options: [
+          { id: "a", label: "mount=\"${1:-/}\" and limit=\"${2:-80}\"" },
+          { id: "b", label: "mount=$# and limit=$@" },
+          { id: "c", label: "mount=\"$0\" and limit=\"$1\"" },
+          { id: "d", label: "read mount and read limit, because cron can answer the prompts" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: $1 and $2 are the first two arguments and ${n:-default} supplies a default when one is missing. $0 is the script name, and prompts would hang a script run without a person (Lesson 4).",
+      },
+      {
+        id: "exitcode",
+        kind: "multi",
+        lesson: 3,
+        prompt:
+          "The draft always ends with exit 0 and prints its warning to normal output. Which changes fix this? Choose all that apply.",
+        options: [
+          { id: "a", label: "Print the warning with >&2 so it does not mix with normal output." },
+          { id: "b", label: "Exit with a non-zero status, such as exit 1, when the disk is over the limit." },
+          { id: "c", label: "Keep exit 0 at the end whatever happens, so monitoring never alarms." },
+          { id: "d", label: "Save $? after a later command and use that to decide the result." },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lesson 3: errors go to standard error and a failing check must end with a non-zero status so ./healthcheck.sh || echo problem, cron and monitoring can see it. $? holds only the last command's status, so reading it later gives the wrong answer.",
+      },
+      {
+        id: "byname",
+        kind: "order",
+        lesson: 5,
+        prompt:
+          "Put the steps in order so the whole team can run healthcheck by name.",
+        items: [
+          { id: "name", label: "Run healthcheck and confirm it works from any directory" },
+          { id: "install", label: "sudo install -m 755 healthcheck.sh /usr/local/bin/healthcheck" },
+          { id: "type", label: "Run type healthcheck to see how the shell finds it" },
+          { id: "test", label: "Run ./healthcheck.sh and check the output and exit status" },
+        ],
+        answer: ["test", "install", "type", "name"],
+        explanation:
+          "Lesson 5: test it by path first, install it in /usr/local/bin with mode 755 (not writable by others), check how the name resolves with type, then run it by name. Never add . to PATH to make it work.",
+      },
+      {
+        id: "cron",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Later, Sam runs the script from cron and sees command not found for a tool that works in a terminal. What should he do?",
+        options: [
+          { id: "a", label: "Use full paths or set PATH at the top of the script, and test with env -i /bin/bash ./healthcheck.sh." },
+          { id: "b", label: "Add . to PATH so cron can find commands in any directory." },
+          { id: "c", label: "Rename the script to test so the shell finds it first." },
+          { id: "d", label: "Make cron run source ~/.bashrc and never check again." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: cron starts programs with a very small environment, so set PATH explicitly or use full paths and reproduce it with env -i. Adding . to PATH is unsafe, and a script named test collides with the shell built-in.",
+      },
+    ],
+  },
 ];
