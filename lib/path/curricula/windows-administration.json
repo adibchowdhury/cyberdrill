@@ -5501,7 +5501,7 @@
             "slug": "find-and-fix-roastable-service-accounts",
             "title": "Find and Fix Roastable Service Accounts",
             "scenario": "A penetration test found three user-based service accounts with SPNs and weak passwords; move them to gMSAs and enforce AES.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
