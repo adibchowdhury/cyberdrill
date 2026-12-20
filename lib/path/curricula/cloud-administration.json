@@ -3703,7 +3703,7 @@
             "slug": "set-up-vm-backup-and-test-a-restore",
             "title": "Set Up VM Backup and Test a Restore",
             "scenario": "Servers have no backup. Configure daily backups and prove a restore works.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

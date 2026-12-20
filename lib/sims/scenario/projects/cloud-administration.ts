@@ -8014,4 +8014,219 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "cloud-backup-and-restore-services",
+    slug: "set-up-vm-backup-and-test-a-restore",
+    ticket: {
+      id: "REQ-3040",
+      title: "Set Up VM Backup and Test a Restore",
+      priority: "High",
+      from: "Hannah Brooks, Operations Director",
+      request:
+        "Last week someone deleted the finance folder on a file server and we had nothing to bring it back from. If a file is deleted or a server fails, can we get it back? Please set up daily backups, keep them for a month, store them away from the servers and prove a restore works. I need to know how much data we could lose and how long we would be down.",
+      requirements: [
+        "Daily backup, 30 days kept",
+        "Backups stored separately from the VM",
+        "Test a restore",
+        "Document RPO and RTO",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Hannah's note",
+        kind: "email",
+        body:
+          "Subject: Backups\n\nHi,\nThe finance folder on vm-files01 was deleted on Tuesday and we lost two days of work. Finance can live with losing a day of work at most and wants to be back within four hours of a failure. Our servers are in UK South. The cloud team says the disks are replicated to other zones, so we should be fine, but I would like it in writing that we can recover.\nThanks, Hannah",
+      },
+      {
+        id: "inventory",
+        title: "Server inventory",
+        kind: "table",
+        body:
+          "VM | Purpose | Data disk | Backup\nvm-files01 | Finance file server | 512 GiB | none\nvm-app01 | Internal web app | 128 GiB | none\nvm-web02 | Public website (rebuilt from Git) | none | none",
+      },
+      {
+        id: "vaults",
+        title: "Backup items already protected",
+        kind: "log",
+        body:
+          "$ az backup item list --resource-group rg-prod --vault-name rsv-prod --output table\n\n(no items returned)\n\n$ az backup vault show --resource-group rg-prod --name rsv-prod --query location\n\"uksouth\"",
+      },
+    ],
+    parts: [
+      {
+        id: "replication",
+        kind: "single",
+        lesson: 1,
+        prompt: "The cloud team says zone-redundant disks mean the finance folder is already safe. What is the right answer?",
+        options: [
+          { id: "a", label: "No. Redundancy copies every change, including a deletion, so it keeps the service running but does not let you go back in time. A separate backup does." },
+          { id: "b", label: "Yes. Every write is stored three times, so a deleted file can be recovered from another copy." },
+          { id: "c", label: "Yes, but only after you turn on locally redundant storage." },
+          { id: "d", label: "No. Zone redundancy only works for databases." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: redundancy protects against hardware failure, but a deletion or ransomware is replicated to every copy. A backup is a separate point-in-time copy, and for VMs the provider does not make one unless you ask.",
+      },
+      {
+        id: "inventory",
+        kind: "multi",
+        lesson: 1,
+        prompt: "Which VMs need a backup? Choose all that apply.",
+        options: [
+          { id: "files", label: "vm-files01, the finance file server" },
+          { id: "app", label: "vm-app01, the internal web app with its own data disk" },
+          { id: "web", label: "vm-web02, a stateless server rebuilt from Git" },
+        ],
+        answer: ["files", "app"],
+        explanation:
+          "Lesson 1: back up what holds data you cannot recreate. vm-web02 has no data disk and its configuration lives in source control, so rebuilding it is the recovery plan.",
+      },
+      {
+        id: "numbers",
+        kind: "table",
+        lesson: 1,
+        prompt: "Match Hannah's requirements to the two numbers that drive the design.",
+        columns: ["Requirement", "Measure"],
+        rows: [
+          { id: "lose", label: "Lose at most one day of work", cells: [{ id: "lose", column: "Measure" }] },
+          { id: "back", label: "Be back within four hours of a failure", cells: [{ id: "back", column: "Measure" }] },
+        ],
+        options: [
+          { id: "rpo", label: "RPO (recovery point objective)" },
+          { id: "rto", label: "RTO (recovery time objective)" },
+          { id: "ret", label: "Retention" },
+        ],
+        answer: { lose: "rpo", back: "rto" },
+        explanation:
+          "Lesson 1: RPO is how much data you can afford to lose, measured in time, so one backup a day meets a one-day RPO at best. RTO is how long you can be down. Retention is how long recovery points are kept, which is a different question.",
+      },
+      {
+        id: "vault",
+        kind: "single",
+        lesson: 2,
+        prompt: "Where and how should the vault be set up for these servers?",
+        options: [
+          { id: "a", label: "A Recovery Services vault in UK South, the same region as the VMs, with its storage redundancy chosen before anything is protected." },
+          { id: "b", label: "A vault in any region, because the VM can use a vault anywhere." },
+          { id: "c", label: "Store the backups on a data disk of the VM itself so restores are fast." },
+          { id: "d", label: "Create the vault after protecting the VMs, then pick its redundancy." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: create the vault in the same region as the resources it protects, and set storage redundancy first because it is locked once items are protected. Backups on the VM's own disk would be lost with the VM, which breaks 'stored separately'.",
+      },
+      {
+        id: "policy",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which policy settings meet 'daily backup, 30 days kept'?",
+        options: [
+          { id: "a", label: "Schedule: daily, outside business hours. Retention: 30 days of daily points (the built-in DefaultPolicy already does this)." },
+          { id: "b", label: "Schedule: weekly. Retention: 30 days." },
+          { id: "c", label: "Schedule: daily. Retention: keep forever, to be safe." },
+          { id: "d", label: "Schedule: daily at 09:00 so staff can watch it run. Retention: 1 day." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a policy is a schedule plus retention. Weekly cannot meet a one-day RPO, a retention that is too short fails the business, and keeping everything forever is billed storage nobody asked for.",
+      },
+      {
+        id: "enable",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the steps in order.",
+        items: [
+          { id: "restore", label: "Restore a recent recovery point to a test location and check it" },
+          { id: "enable", label: "Enable backup for vm-files01 and vm-app01 with the policy" },
+          { id: "now", label: "Run the first backup now and wait for the job to succeed" },
+          { id: "vault", label: "Create the vault in UK South and set its redundancy" },
+          { id: "policy", label: "Create or choose the backup policy" },
+        ],
+        answer: ["vault", "policy", "enable", "now", "restore"],
+        explanation:
+          "Lessons 2, 3 and 5: the vault and policy come first, then the VMs are attached, then the first backup runs. There is nothing to restore until a job has succeeded, so check the job result before testing.",
+      },
+      {
+        id: "choice",
+        kind: "table",
+        lesson: 4,
+        prompt: "Choose the smallest restore that fixes each problem.",
+        columns: ["Problem", "Restore"],
+        rows: [
+          { id: "folder", label: "One finance folder was deleted", cells: [{ id: "folder", column: "Restore" }] },
+          { id: "disks", label: "vm-app01's data disk is corrupt, but the VM itself is healthy", cells: [{ id: "disks", column: "Restore" }] },
+          { id: "dead", label: "vm-files01 is gone and a copy is needed to compare with it", cells: [{ id: "dead", column: "Restore" }] },
+        ],
+        options: [
+          { id: "file", label: "File recovery" },
+          { id: "rdisk", label: "Restore disks, then attach them" },
+          { id: "newvm", label: "Create a new VM from the recovery point" },
+          { id: "cross", label: "Cross-region restore" },
+        ],
+        answer: { folder: "file", disks: "rdisk", dead: "newvm" },
+        explanation:
+          "Lesson 4: choose the smallest restore that solves the problem. File recovery copies single files out of a mounted recovery point, restoring disks recovers only the disks, and a new VM gives a separate copy without touching the original. Cross-region restore is for when the region is unavailable.",
+      },
+      {
+        id: "safety",
+        kind: "multi",
+        lesson: 4,
+        prompt: "How should the restore test be run? Choose all that apply.",
+        options: [
+          { id: "new", label: "Restore to a new name or a separate test resource group, not over production" },
+          { id: "check", label: "Sign in and confirm the application starts and a known file from yesterday is present" },
+          { id: "time", label: "Record the start time and the time the service worked" },
+          { id: "clean", label: "Delete the restored test resources afterwards" },
+          { id: "over", label: "Restore over the live server to make the test realistic" },
+          { id: "leave", label: "Leave the test copy running in case it is needed" },
+        ],
+        answer: ["new", "check", "time", "clean"],
+        explanation:
+          "Lessons 4 and 5: restore somewhere safe so the copy cannot clash with production, prove the data is usable, time it, and clean up so the test does not keep costing money. Restoring over production before checking is a listed mistake.",
+      },
+      {
+        id: "report",
+        kind: "table",
+        lesson: 5,
+        prompt: "The test used a recovery point from 02:00. The request started at 09:10 and the file server worked again at 09:52. Fill in the report.",
+        columns: ["Result", "Value"],
+        rows: [
+          { id: "rto", label: "Actual RTO", cells: [{ id: "rto", column: "Value" }] },
+          { id: "rpo", label: "Actual RPO at 09:10", cells: [{ id: "rpo", column: "Value" }] },
+          { id: "verdict", label: "Against Hannah's four-hour target", cells: [{ id: "verdict", column: "Value" }] },
+        ],
+        options: [
+          { id: "m42", label: "42 minutes" },
+          { id: "h7", label: "About 7 hours 10 minutes" },
+          { id: "m52", label: "52 minutes" },
+          { id: "within", label: "Within the target" },
+          { id: "outside", label: "Outside the target" },
+        ],
+        answer: { rto: "m42", rpo: "h7", verdict: "within" },
+        explanation:
+          "Lesson 5: actual RTO runs from the request to a working service (09:10 to 09:52 is 42 minutes), and actual RPO is the age of the recovery point you restored (02:00 to 09:10 is about 7 hours, so a day of data is the worst case for a daily backup). 42 minutes is well inside four hours.",
+      },
+      {
+        id: "protect",
+        kind: "multi",
+        lesson: 6,
+        prompt: "Hannah also worries about ransomware that deletes backups with a stolen admin account. Which protections help? Choose all that apply.",
+        options: [
+          { id: "soft", label: "Keep soft delete on, so deleted backup data stays recoverable for a set time" },
+          { id: "immutable", label: "Turn on an immutable vault, locking it only after retention has been agreed and tested" },
+          { id: "mua", label: "Use multi-user authorization with a Resource Guard held by different owners" },
+          { id: "rbac", label: "Let only a few people manage policies, and keep day-to-day administrators from deleting recovery points" },
+          { id: "same", label: "Give every administrator permission to delete backups, so any of them can clean up" },
+          { id: "lock", label: "Lock the vault immediately, before checking retention and costs" },
+        ],
+        answer: ["soft", "immutable", "mua", "rbac"],
+        explanation:
+          "Lesson 6: soft delete, immutability, a second approver and least privilege keep one stolen account from wiping the backups. A locked vault cannot be changed back, so lock it only after retention and costs are agreed.",
+      },
+    ],
+  },
 ];
