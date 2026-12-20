@@ -3353,4 +3353,148 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "compliance-and-hardening-benchmarks",
+    slug: "scan-a-server-and-fix-the-top-findings",
+    ticket: {
+      id: "REQ-3042",
+      title: "Scan a Server and Fix the Top Findings",
+      priority: "Normal",
+      from: "Rosa Delgado, Security Analyst",
+      request:
+        "An audit needs a scan and a remediation plan. Scan web02 against a benchmark and fix the five highest-risk findings, with a before and after record.",
+      requirements: [
+        "Use the evidence on this page: Rosa's note, the first scan results and the planned changes.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Rosa's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3042 web02 audit\n\nHi,\nweb02 is a public web server running Ubuntu 24.04. The auditor expects a stated baseline, a before and after score, and a plan for what we do not fix. Management reads the summary only. Do not break the shop: it is open all day, and SSH is the only way in.\nRosa",
+      },
+      {
+        id: "scan",
+        title: "Lynis findings on web02 (excerpt, illustrative)",
+        kind: "table",
+        body:
+          "Hardening index: 61 / 100 (2026-12-14)\n\nID          Finding                         Exposure   Effort\nSSH-7412    Root login over SSH allowed     Internet   5 min\nAUTH-9328   Default umask too open          Local      5 min\nFIRE-4513   Unused port 8080 listening      LAN        10 min\nAUTH-9286   Password ageing not set         Local      10 min\nFILE-6310   /tmp not a separate partition   Local      2 hrs, reboot\nKRNL-6000   Sysctl hardening values         Local      30 min\nTOOL-5002   Automation tool not found       Local      n/a\n\nNote: SSH-7412 and FIRE-4513 are reachable from outside the server; the other findings need a local login.",
+      },
+      {
+        id: "plan",
+        title: "Draft plan from a colleague",
+        kind: "note",
+        body:
+          "1. Run sudo oscap with automatic remediation straight on web02 and be done.\n2. Edit sshd_config over the only open SSH session and restart sshd.\n3. After the fixes, run Lynis again and report only the new score.\n4. Mark TOOL-5002 as accepted.",
+      },
+    ],
+    parts: [
+      {
+        id: "baseline",
+        kind: "single",
+        lesson: 1,
+        prompt: "Before any scan, what should be written down so every report refers to the same thing?",
+        options: [
+          { id: "a", label: "The target baseline, such as CIS Level 1 Server for Ubuntu 24.04, with the benchmark version used." },
+          { id: "b", label: "Only the Lynis score the team hopes to reach, such as 100." },
+          { id: "c", label: "The list of changes, decided before the scan." },
+          { id: "d", label: "The name of any benchmark, since all benchmarks are interchangeable." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: choose the benchmark and profile in writing for the right distribution and release, and record the version used. Benchmarks are written per operating system version, and a score alone is not a baseline.",
+      },
+      {
+        id: "scan-run",
+        kind: "single",
+        lesson: 2,
+        prompt: "How do you take the \"before\" scan on web02 so it is complete and kept as evidence?",
+        options: [
+          { id: "a", label: "sudo lynis audit system | tee ~/lynis-before.txt, then copy /var/log/lynis-report.dat under a dated name." },
+          { id: "b", label: "lynis audit system as a normal user, which gives the same result." },
+          { id: "c", label: "Run the scan only after the fixes so there is one clean result." },
+          { id: "d", label: "Take a screenshot of the score and delete the log files." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: run Lynis as root so it can read everything, keep the output, and copy the report under a dated name. Without a saved first report there is no \"before\" to compare.",
+      },
+      {
+        id: "top-five",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which five findings are the highest-risk to fix first (serious or exposed, and quick)? Select the five.",
+        options: [
+          { id: "a", label: "SSH-7412 Root login over SSH allowed" },
+          { id: "b", label: "FIRE-4513 Unused port 8080 listening" },
+          { id: "c", label: "AUTH-9328 Default umask too open" },
+          { id: "d", label: "AUTH-9286 Password ageing not set" },
+          { id: "e", label: "KRNL-6000 Sysctl hardening values" },
+          { id: "f", label: "FILE-6310 /tmp not a separate partition" },
+          { id: "g", label: "TOOL-5002 Automation tool not found" },
+        ],
+        answer: ["a", "b", "c", "d", "e"],
+        explanation:
+          "Lesson 4: rank by severity, exposure, effort and risk of change. The exposed and quick ones come first, plus the quick local fixes. FILE-6310 needs a reboot and re-partitioning, so it waits for a maintenance window, and TOOL-5002 is not a weakness on this server.",
+      },
+      {
+        id: "plan-faults",
+        kind: "table",
+        lesson: 4,
+        prompt: "Review the colleague's draft plan. Decide what each step needs.",
+        columns: ["Verdict"],
+        rows: [
+          { id: "r-oscap", label: "1. Run oscap with automatic remediation straight on web02", cells: [{ id: "c-oscap", column: "Verdict" }] },
+          { id: "r-sshd", label: "2. Edit sshd_config over the only SSH session and restart", cells: [{ id: "c-sshd", column: "Verdict" }] },
+          { id: "r-score", label: "3. Report only the new score", cells: [{ id: "c-score", column: "Verdict" }] },
+          { id: "r-accept", label: "4. Mark TOOL-5002 as accepted", cells: [{ id: "c-accept", column: "Verdict" }] },
+        ],
+        options: [
+          { id: "review", label: "Unsafe: review the script, test on a copy or snapshot first" },
+          { id: "session", label: "Unsafe: keep a second session open, test with sshd -t, then reload" },
+          { id: "both", label: "Incomplete: show before and after, with the same tool and profile" },
+          { id: "reason", label: "Incomplete: needs a reason, an owner and a review date" },
+        ],
+        answer: { "c-oscap": "review", "c-sshd": "session", "c-score": "both", "c-accept": "reason" },
+        explanation:
+          "Lessons 3 to 5: automatic remediation changes the system and must be reviewed and tested first. SSH changes risk a lockout, so keep a second session and check the syntax. A report needs the before as well as the after, and an accepted finding needs a reason, an owner and a review date.",
+      },
+      {
+        id: "fix-order",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the safe way to fix the SSH root login finding in order.",
+        items: [
+          { id: "reload", label: "Reload sshd, then confirm a new login still works" },
+          { id: "snapshot", label: "Take a snapshot or backup and open a second SSH session" },
+          { id: "check", label: "Check the current value with sudo sshd -T | grep -i permitrootlogin" },
+          { id: "test", label: "Set PermitRootLogin no and test with sudo sshd -t" },
+          { id: "record", label: "Record the change in the ticket and the automation, then verify with a re-scan" },
+        ],
+        answer: ["check", "snapshot", "test", "reload", "record"],
+        explanation:
+          "Lesson 4: confirm the finding by hand, take a snapshot and keep a second session, change one thing and check the syntax, reload and test, then make the fix repeatable and verified.",
+      },
+      {
+        id: "report",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What belongs in the report to Rosa and the auditor? Select every one.",
+        options: [
+          { id: "a", label: "The server, baseline and version, tool, and the before and after scores with dates." },
+          { id: "b", label: "The findings fixed with the ticket, and the open ones with a plan and date (FILE-6310 in a maintenance window)." },
+          { id: "c", label: "The saved raw report files for both scans, with dates in their names." },
+          { id: "d", label: "A statement that web02 is now CIS compliant because the Lynis score went up." },
+          { id: "e", label: "A plan to re-scan on a schedule to catch drift." },
+        ],
+        answer: ["a", "b", "c", "e"],
+        explanation:
+          "Lesson 5: show before and after, keep the evidence, track open findings with owners and dates, and re-scan to catch drift. Lesson 2 warns that a Lynis score is not CIS compliance, and lesson 1 that compliance is not security.",
+      },
+    ],
+  },
 ];
