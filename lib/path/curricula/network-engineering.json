@@ -2192,7 +2192,7 @@
             "slug": "fix-branches-that-cannot-reach-each-other-over-dmvpn",
             "title": "Spoke-to-Spoke Traffic Hairpins Through the Hub",
             "scenario": "Two branches talk to each other through the hub instead of directly, and large transfers stall. Fix the DMVPN phase and the tunnel MTU.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
