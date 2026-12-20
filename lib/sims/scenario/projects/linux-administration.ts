@@ -2461,4 +2461,159 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "web-servers",
+    slug: "host-the-company-website",
+    ticket: {
+      id: "REQ-3032",
+      title: "Host the Company Website",
+      priority: "Normal",
+      from: "Ken Walsh, Marketing Manager",
+      request:
+        "Marketing has a finished static site. Publish it at www.example.test over HTTPS on web01, and make sure anyone who types the plain http address ends up on the secure one.",
+      requirements: [
+        "Use the evidence on this page: Ken's note, the files on web01 and the first curl tests.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Ken's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3032 new website\n\nHi,\nThe site files are in /home/ken/site. web01 runs Ubuntu. We have a certificate for www.example.test from the lab CA, installed as fullchain.pem and privkey.pem in /etc/ssl/example/. DNS for this lab name is not set up yet, so use /etc/hosts or curl --resolve to test. Please do not change anything on the other site that already runs on this server.\nKen",
+      },
+      {
+        id: "state",
+        title: "On web01 (console)",
+        kind: "log",
+        body:
+          "$ systemctl is-active nginx\nactive\n\n$ ls /etc/nginx/sites-enabled/\ndefault  legacy\n\n$ ls -ld /var/www /var/www/example\nls: cannot access '/var/www/example': No such file or directory\ndrwxr-xr-x 3 root root 4096 Dec 10 09:12 /var/www\n\n$ ls -l /etc/ssl/example/\n-rw-r--r-- 1 root root 1944 Dec 14 10:02 fullchain.pem\n-rw-r--r-- 1 root root 1704 Dec 14 10:02 privkey.pem",
+      },
+      {
+        id: "tests",
+        title: "First curl tests from web01",
+        kind: "log",
+        body:
+          "$ curl -I http://localhost/\nHTTP/1.1 200 OK\nServer: nginx/1.24.0 (Ubuntu)\n\n$ curl -I --resolve www.example.test:80:127.0.0.1 http://www.example.test/\nHTTP/1.1 200 OK\n(the page is the stock \"Welcome to nginx\" page, not Marketing's site)",
+      },
+    ],
+    parts: [
+      {
+        id: "default",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The name www.example.test returns the stock page. What does the test tell you, and what is the fix?",
+        options: [
+          { id: "a", label: "No server block matches the name, so the default site answers. Add a server block with server_name www.example.test and enable it." },
+          { id: "b", label: "nginx is not running, so reinstall it." },
+          { id: "c", label: "The document root of the default site is wrong, so copy Ken's files over /var/www/html." },
+          { id: "d", label: "Delete the legacy site so the default site stops answering." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: when no name matches, the default site answers. Give the new site its own server block and name. Overwriting the default site or deleting the legacy site would disturb sites Ken said to leave alone.",
+      },
+      {
+        id: "build",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps in the order that publishes the files safely over plain HTTP first.",
+        items: [
+          { id: "reload", label: "Run sudo systemctl reload nginx" },
+          { id: "link", label: "Link the file into /etc/nginx/sites-enabled/" },
+          { id: "files", label: "Create /var/www/example, copy the site into it and make it readable by the web server" },
+          { id: "test", label: "Run sudo nginx -t" },
+          { id: "write", label: "Write the server block in /etc/nginx/sites-available/example" },
+          { id: "curl", label: "Check with curl --resolve www.example.test:80:127.0.0.1 http://www.example.test/" },
+        ],
+        answer: ["files", "write", "link", "test", "reload", "curl"],
+        explanation:
+          "Lessons 2 and 3: create the document root and make it readable, write the server block, enable it with a link, test the configuration before reloading, reload (which keeps connections), and then check with a request that names the site.",
+      },
+      {
+        id: "block",
+        kind: "table",
+        lesson: 4,
+        prompt: "Pick the value for each setting of the two server blocks.",
+        columns: ["Value"],
+        rows: [
+          { id: "r-redir", label: "Port 80 block: what it does with every request", cells: [{ id: "c-redir", column: "Value" }] },
+          { id: "r-listen", label: "The HTTPS block listens on", cells: [{ id: "c-listen", column: "Value" }] },
+          { id: "r-cert", label: "ssl_certificate points at", cells: [{ id: "c-cert", column: "Value" }] },
+          { id: "r-root", label: "root points at", cells: [{ id: "c-root", column: "Value" }] },
+        ],
+        options: [
+          { id: "ret301", label: "return 301 https://$host$request_uri;" },
+          { id: "serve", label: "Serves the site again, without a redirect" },
+          { id: "l443", label: "listen 443 ssl;" },
+          { id: "l80ssl", label: "listen 80 ssl;" },
+          { id: "full", label: "/etc/ssl/example/fullchain.pem" },
+          { id: "key", label: "/etc/ssl/example/privkey.pem" },
+          { id: "docroot", label: "/var/www/example" },
+          { id: "home", label: "/home/ken/site" },
+        ],
+        answer: { "c-redir": "ret301", "c-listen": "l443", "c-cert": "full", "c-root": "docroot" },
+        explanation:
+          "Lesson 4: port 80 answers with a permanent redirect so users stay on HTTPS, the TLS block listens on 443 with ssl, the certificate directive uses the full chain file (the key goes in ssl_certificate_key), and the root is the document root you created, not a home folder.",
+      },
+      {
+        id: "key",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "The listing shows privkey.pem with permissions -rw-r--r--. What should you do?",
+        options: [
+          { id: "a", label: "Restrict it, for example sudo chmod 600 /etc/ssl/example/privkey.pem, because the private key must stay secret." },
+          { id: "b", label: "Leave it, because the certificate is public anyway." },
+          { id: "c", label: "Paste the key into the ticket so Ken can check it." },
+          { id: "d", label: "Make it writable by everyone so certbot can renew it." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: the private key must stay secret, so it should be readable only by root (mode 600). Making it world-readable, or putting it in a ticket or repository, is a common mistake.",
+      },
+      {
+        id: "verify",
+        kind: "table",
+        lesson: 4,
+        prompt: "Pick the result you expect from each check once the site is finished.",
+        columns: ["Result"],
+        rows: [
+          { id: "r-http", label: "curl -I --resolve www.example.test:80:127.0.0.1 http://www.example.test/", cells: [{ id: "c-http", column: "Result" }] },
+          { id: "r-https", label: "curl -kI --resolve www.example.test:443:127.0.0.1 https://www.example.test/", cells: [{ id: "c-https", column: "Result" }] },
+          { id: "r-ss", label: "sudo ss -tlnp | grep -E ':(80|443)\\b'", cells: [{ id: "c-ss", column: "Result" }] },
+        ],
+        options: [
+          { id: "r301", label: "301 Moved Permanently with Location: https://www.example.test/" },
+          { id: "r200", label: "200 OK serving Marketing's page" },
+          { id: "r404", label: "404 Not Found" },
+          { id: "both", label: "nginx listening on both port 80 and port 443" },
+          { id: "only80", label: "nginx listening on port 80 only" },
+        ],
+        answer: { "c-http": "r301", "c-https": "r200", "c-ss": "both" },
+        explanation:
+          "Lessons 1 and 4: the plain address should return a permanent redirect to HTTPS, the TLS request should return 200 with the new page, and ss should show the server listening on both web ports. Note that -k is acceptable only because this is a lab certificate.",
+      },
+      {
+        id: "errors",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "After launch, a visitor reports 403 Forbidden for the new site. Where do you look first, and what is the common cause?",
+        options: [
+          { id: "a", label: "The error log (/var/log/nginx/error.log): the web server user cannot read the files or enter a folder, so check ownership and the execute bit on the folders above." },
+          { id: "b", label: "The access log only, because it records permission problems." },
+          { id: "c", label: "The certificate dates, because an expired certificate returns 403." },
+          { id: "d", label: "Reinstall nginx, because 403 means a broken package." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 2 and 5: the error log records permission failures and missing files, and 403 usually means the web server user cannot read the files. The access log shows the request and its status code but not the reason.",
+      },
+    ],
+  },
 ];

@@ -2920,7 +2920,7 @@
             "slug": "host-the-company-website",
             "title": "Host the Company Website",
             "scenario": "Host a static site over HTTPS.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
