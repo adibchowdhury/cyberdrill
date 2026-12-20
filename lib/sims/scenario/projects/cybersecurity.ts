@@ -9612,4 +9612,181 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "secrets-dependencies-and-the-supply-chain",
+    slug: "respond-to-a-leaked-api-key",
+    ticket: {
+      id: "INC-4046",
+      title: "Respond to a Leaked API Key",
+      priority: "High",
+      from: "Tomas Novak, Web Team Lead, Northwind Dental Group",
+      request:
+        "A live API key was committed to a repository. Rotate it, find any other exposure and stop it happening again.",
+      requirements: [
+        "Use the evidence on this page: the secret scan, the repository history, the provider log and the pipeline file.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "scan",
+        title: "Secret scan output (values redacted)",
+        kind: "log",
+        body:
+          "Finding 1  File: config/payments.js   Commit: a41c9e2   Author: dev.kim   Rule: payment-api-key   Secret: sk_live_****REDACTED****\nFinding 2  File: .env.backup          Commit: 7be03d1   Author: dev.kim   Rule: database-password   Secret: ****REDACTED****\nFinding 3  File: docs/notes.md        Commit: 91f6aa0   Author: dev.lee   Rule: generic-token   Secret: example-token-1234 (documented as a sample in the vendor's guide)",
+      },
+      {
+        id: "history",
+        title: "Repository facts",
+        kind: "note",
+        body:
+          "Repository: booking-site (private, 14 collaborators, one forked by a contractor)\nFinding 1 committed: 11 December 14:05 UTC. Removed in a later commit the same afternoon. The branch is still in the repository history and in the contractor's fork.\nThe payments key is used by the production booking site to take deposits. The production site reads it from config/payments.js.\nNo secrets manager is in use today. The cloud provider offers a managed secrets service.",
+      },
+      {
+        id: "providerlog",
+        title: "Payment provider access log for the key (UTC, documentation addresses)",
+        kind: "log",
+        body:
+          "11 Dec 14:20  create-charge  from 198.51.100.20 (booking web server)   ok\n11 Dec 15:02  create-charge  from 198.51.100.20                          ok\n12 Dec 03:44  list-customers from 203.0.113.77 (not a company address)   ok\n12 Dec 03:45  list-customers from 203.0.113.77                           ok (page 2)\n12 Dec 03:51  create-refund  from 203.0.113.77                           ok",
+      },
+      {
+        id: "pipeline",
+        title: "Build workflow (excerpt)",
+        kind: "note",
+        body:
+          "jobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: some-org/deploy-action@v2      # mutable tag\n      - run: npm install                      # resolves versions again\n      - run: echo \"Deploying with key $PAYMENTS_KEY\"\nSecrets used by the job: PAYMENTS_KEY (stored key), CLOUD_KEY (stored cloud access key)",
+      },
+    ],
+    parts: [
+      {
+        id: "howleak",
+        kind: "single",
+        lesson: 1,
+        prompt: "Dev Kim deleted the key in a later commit the same afternoon. How do you treat the key?",
+        options: [
+          { id: "a", label: "As fixed, because the file no longer contains it" },
+          { id: "b", label: "As compromised: history, every clone and fork, and build caches still hold it, so it must be revoked or rotated" },
+          { id: "c", label: "As safe, because the repository is private" },
+          { id: "d", label: "As safe until someone is seen using it" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: Git history is permanent in practice. Deleting a key in a later commit does not remove it from earlier commits, clones and forks. Treat any secret that reached a repository as compromised.",
+      },
+      {
+        id: "findings",
+        kind: "table",
+        lesson: 1,
+        prompt: "Decide what to do about each scan finding.",
+        columns: ["Finding", "Action"],
+        rows: [
+          { id: "f1", label: "Finding 1: live payment API key in config/payments.js", cells: [{ id: "f1", column: "Action" }] },
+          { id: "f3", label: "Finding 3: a sample token printed in the vendor's guide, in docs/notes.md", cells: [{ id: "f3", column: "Action" }] },
+          { id: "f2", label: "Finding 2: database password in .env.backup", cells: [{ id: "f2", column: "Action" }] },
+        ],
+        options: [
+          { id: "rotate", label: "Treat as compromised: revoke or rotate it" },
+          { id: "fp", label: "Confirm it is a documented sample, record why, and leave it" },
+          { id: "ignore", label: "Ignore it because it is old" },
+        ],
+        answer: { f1: "rotate", f3: "fp", f2: "rotate" },
+        explanation:
+          "Lesson 1: any real secret that reached the repository is treated as compromised, including the database password in a committed backup file. A documented sample is a false positive, but record the decision so it is not argued again.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the response to the leaked payment key in order.",
+        items: [
+          { id: "cause", label: "Fix the cause: remove it from code and history, add scanning and a secrets manager" },
+          { id: "logs", label: "Find what it could reach and read the provider's logs for use by anyone else" },
+          { id: "rotate", label: "Revoke or rotate the key" },
+          { id: "deploy", label: "Deploy the new key and confirm the application works" },
+        ],
+        answer: ["rotate", "deploy", "logs", "cause"],
+        explanation:
+          "Lesson 2: the incident order is revoke or rotate, then find what it could reach and look in the logs, then remove it from code and history, then fix the cause. Rotate without an outage by creating the second key, deploying it and confirming it works before disabling the first. Revoke first, because the old value may already be copied.",
+      },
+      {
+        id: "logread",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Read the provider log. Choose all the statements the evidence supports.",
+        options: [
+          { id: "use", label: "Someone other than the booking site used the key on 12 December" },
+          { id: "listed", label: "The unfamiliar address listed customers, which may expose customer data" },
+          { id: "refund", label: "The unfamiliar address also created a refund, an action the application should be checked for" },
+          { id: "safe", label: "The key was never used by anyone except the booking site" },
+          { id: "who", label: "The log proves it was dev.kim's contractor who used the key" },
+        ],
+        answer: ["use", "listed", "refund"],
+        explanation:
+          "Lesson 2: look in the provider's logs for calls from unfamiliar addresses and actions the application never performs. The calls from 203.0.113.77 are not the booking server's, and they read customers and created a refund. The log does not say who is behind the address, so this becomes an incident to escalate (module 66), not a guess about a person.",
+      },
+      {
+        id: "manager",
+        kind: "single",
+        lesson: 2,
+        prompt: "How should the booking site hold the new key after the rotation?",
+        options: [
+          { id: "a", label: "In config/payments.js again, but in a private branch" },
+          { id: "b", label: "In a secrets manager, read at run time with the application's own identity, with access limited to this secret and rotation planned" },
+          { id: "c", label: "In an environment variable shared by every application and environment" },
+          { id: "d", label: "In the team chat so everyone can find it" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 2: a secrets manager stores secrets encrypted, controls who can read them, and fetches them at run time with least privilege. A shared secret for every application means one leak exposes everything, and environment variables are not a secrets manager.",
+      },
+      {
+        id: "dependency",
+        kind: "multi",
+        lesson: 3,
+        prompt: "The audit of the booking site shows a vulnerable package two levels down. Which actions are right? Choose all that apply.",
+        options: [
+          { id: "transitive", label: "Audit transitive dependencies as well as direct ones" },
+          { id: "lock", label: "Use the lockfile and install with npm ci in the pipeline so versions are exactly what was tested" },
+          { id: "prioritise", label: "Prioritise by whether the vulnerable function is reachable, whether it is exposed to the internet and whether a fix exists" },
+          { id: "force", label: "Run npm audit fix --force and deploy without testing" },
+          { id: "dev", label: "Ignore it without checking, because it is probably only a dev dependency" },
+        ],
+        answer: ["transitive", "lock", "prioritise"],
+        explanation:
+          "Lesson 3: transitive dependencies are your responsibility, a lockfile makes builds repeatable, and findings are prioritised by reachability, exposure and fix availability. A forced audit fix can install breaking major versions, and a dev dependency is only ignorable after checking that it does not ship.",
+      },
+      {
+        id: "sbom",
+        kind: "single",
+        lesson: 4,
+        prompt: "A new CVE is announced in a library. Tomas asks how an SBOM helps. What is the answer?",
+        options: [
+          { id: "a", label: "It patches the library automatically" },
+          { id: "b", label: "Stored SBOMs list each product's components and versions, so you can answer which products contain the library in minutes instead of days" },
+          { id: "c", label: "It proves the library is safe" },
+          { id: "d", label: "It replaces the need for dependency scanning" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: an SBOM lists the components inside software, like an ingredients list, and its main use is speed when a new CVE appears. It must be kept current and searchable.",
+      },
+      {
+        id: "pipeline",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Choose the changes that harden the build workflow shown in the evidence.",
+        options: [
+          { id: "pin", label: "Pin the deploy action to a full commit SHA instead of the mutable tag v2" },
+          { id: "ci", label: "Use npm ci so the lockfile controls versions" },
+          { id: "mask", label: "Stop printing the key in the build log, and mask secrets" },
+          { id: "oidc", label: "Replace the stored cloud key with short-lived OIDC federation, and give the job only the permissions it needs" },
+          { id: "forks", label: "Let pull requests from untrusted forks run with access to secrets so they can be tested" },
+        ],
+        answer: ["pin", "ci", "mask", "oidc"],
+        explanation:
+          "Lesson 5: a tag can be moved to malicious code, so pin to a commit; use the lockfile; keep secrets out of logs; prefer short-lived OIDC tokens to stored cloud keys and least-privilege permissions. Never let an untrusted fork's pull request run with access to secrets.",
+      },
+    ],
+  },
 ];
