@@ -1,6 +1,7 @@
-# [accounts-ux] working
-started: 2026-12-20T11:36:20Z
-updated: 2026-12-20T11:36:20Z
-task: Building N-P72 Network module 72 scenario lab
+# [accounts-ux] finished
+started: 2026-12-20T11:35:00Z
+updated: 2026-12-20T11:42:34Z
+finished: 2026-12-20T11:42:34Z
+task: Opened N-P72 (#1282) and N-P75 (#1283)
 
-- 2026-12-20T11:36:20Z Started the run
+- 2026-12-20T11:42:34Z Opened #1282 and #1283
