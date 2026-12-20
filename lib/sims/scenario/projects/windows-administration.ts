@@ -9363,4 +9363,170 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "application-troubleshooting",
+    slug: "fix-a-line-of-business-app",
+    ticket: {
+      id: "INC-2082",
+      title: "Fix a Line-of-Business App",
+      priority: "High",
+      from: "Omar Haddad, Finance Lead",
+      request:
+        "LedgerApp stopped working after yesterday's change. Finance cannot post journal entries. Find what broke, tell me how you would fix it safely, and write down the cause so it does not happen again.",
+      requirements: [
+        "Use the evidence on this page: the change log, the service details, the folder permissions and the event logs.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "changes",
+        title: "Change log, APP02, last 48 hours",
+        kind: "table",
+        body:
+          "When | Change | By\nMon 16:10 | Windows monthly updates installed, server restarted | Patch job\nMon 17:40 | CHG-2398: tidy permissions on D:\\ to remove old groups (inheritance on D:\\LedgerApp\\Data turned off, old groups removed) | S. Patel\nMon 18:05 | Backup job on D:\\ completed | Backup agent\nTue 07:55 | Finance reports LedgerApp will not save entries | Omar Haddad",
+      },
+      {
+        id: "service",
+        title: "LedgerApp service on APP02",
+        kind: "log",
+        body:
+          "Name      : LedgerApp\nState     : Running\nStartMode : Auto\nStartName : CORP\\svc-ledger\nPathName  : \"C:\\Program Files (x86)\\LedgerApp\\LedgerSvc.exe\"\nDepends on: (none)\n\nTest-NetConnection sql01.corp.example -Port 1433  ->  TcpTestSucceeded : True\nResolve-DnsName sql01.corp.example               ->  192.0.2.40\nsvc-ledger: enabled, not locked, password last set 3 months ago, has the right to log on as a service.",
+      },
+      {
+        id: "acl",
+        title: "icacls D:\\LedgerApp\\Data",
+        kind: "log",
+        body:
+          "D:\\LedgerApp\\Data  BUILTIN\\Administrators:(OI)(CI)(F)\n                   NT AUTHORITY\\SYSTEM:(OI)(CI)(F)\n                   CORP\\Finance-Users:(OI)(CI)(RX)\n\nBefore CHG-2398 (from the saved ACL backup):\n                   CORP\\LedgerApp-Services:(OI)(CI)(M)\n\nGroup membership: CORP\\svc-ledger is a member of CORP\\LedgerApp-Services.",
+      },
+      {
+        id: "eventlog",
+        title: "Event logs, APP02, Tuesday",
+        kind: "log",
+        body:
+          "Application log\n07:41:12  LedgerApp  Error  Access to the path 'D:\\LedgerApp\\Data\\journal.db' is denied.\n07:41:14  LedgerApp  Error  Could not save entry batch 2291. Retrying.\n07:41:19  LedgerApp  Error  Could not save entry batch 2291. Giving up.\n07:41:20  Application Error (event 1000)  Faulting application LedgerSvc.exe, version 6.2.0.0, faulting module LedgerSvc.exe, exception code 0xc0000005\n\nSystem log\n07:41:21  Service Control Manager (7034)  The LedgerApp service terminated unexpectedly. It has done this 3 time(s).\n07:41:51  Service Control Manager (7036)  The LedgerApp service entered the running state (recovery action).\n\nMonday 16:20 (after the restart): LedgerApp started normally and entries saved until the evening.",
+      },
+    ],
+    parts: [
+      {
+        id: "first",
+        kind: "single",
+        lesson: 1,
+        prompt: "Omar says only \"it stopped working\". What is the best first move?",
+        options: [
+          { id: "a", label: "Reinstall LedgerApp, because that usually clears odd errors." },
+          { id: "b", label: "Ask what changed, and read the change log for the last day or two." },
+          { id: "c", label: "Set the service to Automatic (Delayed Start) in case it is racing other services." },
+          { id: "d", label: "Clear the event logs so only new errors show up." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: start with what changed. Most \"it stopped working\" problems follow a change in the last day or two. Reinstalling first hides the evidence, and clearing the logs destroys it (Lesson 5).",
+      },
+      {
+        id: "layers",
+        kind: "table",
+        lesson: 1,
+        prompt:
+          "Test each link in the chain from APP02. Using the service details, say what each test result shows about that dependency.",
+        columns: ["Result"],
+        rows: [
+          { id: "dns", label: "Resolve-DnsName sql01.corp.example returns 192.0.2.40", cells: [{ id: "dns-r", column: "Result" }] },
+          { id: "port", label: "Test-NetConnection to port 1433 succeeds", cells: [{ id: "port-r", column: "Result" }] },
+          { id: "acct", label: "svc-ledger is enabled, unlocked, has Log on as a service", cells: [{ id: "acct-r", column: "Result" }] },
+        ],
+        options: [
+          { id: "name", label: "The name layer is fine" },
+          { id: "path", label: "The network path and port are fine" },
+          { id: "cred", label: "The account itself is healthy" },
+          { id: "broken", label: "A remote dependency is broken" },
+        ],
+        answer: { "dns-r": "name", "port-r": "path", "acct-r": "cred" },
+        explanation:
+          "Lesson 1: remote dependencies fail in layers: name (DNS), path, port, then credentials. Each of these passes, so the database link and the service account are not the problem. Test from the application server, not from your own desk.",
+      },
+      {
+        id: "category",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "The service is running and every remote check passes, yet the log says \"Access to the path ... is denied\". Which kind of problem is this?",
+        options: [
+          { id: "a", label: "A compatibility problem: LedgerApp is a 32-bit program on 64-bit Windows." },
+          { id: "b", label: "A service start failure (error 1053), because the service is slow to respond." },
+          { id: "c", label: "A permission problem: the account the service runs as cannot reach its data folder." },
+          { id: "d", label: "A missing runtime, because the exception code is 0xc0000005." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 2: access denied names the problem directly. The service started and ran normally on Monday, so it is not a start failure or a compatibility issue. Lesson 5 adds that an exception code such as 0xc0000005 says how the process failed, not why; the first error before the crash is the cause.",
+      },
+      {
+        id: "account",
+        kind: "single",
+        lesson: 2,
+        prompt: "Whose permissions on D:\\LedgerApp\\Data should you check to explain the error?",
+        options: [
+          { id: "a", label: "Omar's, because he is the one reporting it." },
+          { id: "b", label: "Your own administrator account, because you are signed in on the server." },
+          { id: "c", label: "CORP\\Finance-Users, because they use the app." },
+          { id: "d", label: "CORP\\svc-ledger, the account in StartName, and the groups it belongs to." },
+        ],
+        answer: "d",
+        explanation:
+          "Lesson 2: what matters is the account the process runs as. For a service that is its log on account. Finance-Users has only Read and Execute, which is correct for the people, not for the service.",
+      },
+      {
+        id: "cause",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Look at the change log and the folder permissions. Select every statement that is true.",
+        options: [
+          { id: "a", label: "CHG-2398 removed the Modify permission that CORP\\LedgerApp-Services held, and svc-ledger got its access through that group." },
+          { id: "b", label: "Monday's updates are the cause, because they were installed first." },
+          { id: "c", label: "Giving Finance-Users Modify would fix it, because the users are the ones affected." },
+          { id: "d", label: "The first error in the log (07:41:12) is the cause. The crash at 07:41:20 is a consequence." },
+          { id: "e", label: "The memory dump is needed before anything else can be concluded." },
+        ],
+        answer: ["a", "d"],
+        explanation:
+          "Lesson 2 and Lesson 5: the permission change removed the group that gave the service account access, and the first error in the timeline is the cause while later errors are consequences. The updates were followed by a normal Monday afternoon, so they do not explain the failure, the users do not write to the folder, and a dump file is not needed when the log already names the path and the denial.",
+      },
+      {
+        id: "fix",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the safe fix in order.",
+        items: [
+          { id: "verify", label: "Ask Omar to post a test entry and confirm it saves and the log is clean" },
+          { id: "grant", label: "Grant CORP\\LedgerApp-Services Modify on D:\\LedgerApp\\Data, not Full Control for Everyone" },
+          { id: "save", label: "Save a copy of the current ACL and the event logs for the ticket" },
+          { id: "restart", label: "Restart the LedgerApp service so it runs with a fresh token" },
+          { id: "document", label: "Record the cause, the fix and a prevention step in the ticket" },
+        ],
+        answer: ["save", "grant", "restart", "verify", "document"],
+        explanation:
+          "Lesson 2 and Lesson 5: keep the original values and the logs before changing anything, grant the minimum access that was removed, restart the service so group and permission changes take effect, then confirm with the user and write the cause. Everyone Full Control, or running the service as an administrator, fixes the symptom and creates a security problem.",
+      },
+      {
+        id: "prevent",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What should the ticket say should change so this does not happen again? Select every good prevention step.",
+        options: [
+          { id: "a", label: "Add a change-control step: list the applications and service accounts that use a folder before changing its permissions." },
+          { id: "b", label: "Record the LedgerApp dependency list: its service account, its group, its data folder and the database." },
+          { id: "c", label: "Set the service recovery option to restart forever, so crashes are never noticed." },
+          { id: "d", label: "Add an alert on repeated Application Error events from LedgerSvc.exe." },
+          { id: "e", label: "Make svc-ledger a member of Domain Admins so permissions never block it." },
+          { id: "f", label: "Switch on compatibility mode for LedgerSvc.exe as a precaution." },
+        ],
+        answer: ["a", "b", "d"],
+        explanation:
+          "Lesson 5: finish the ticket with the cause, the fix and what prevents a repeat, such as a monitoring alert or a change-control step. Lesson 1 adds recording the dependency list so the next outage does not start from zero. Recovery options hide a recurring crash, and over-privileged accounts and unneeded compatibility mode are the mistakes the lessons warn about.",
+      },
+    ],
+  },
 ];
