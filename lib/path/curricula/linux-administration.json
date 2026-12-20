@@ -2448,7 +2448,7 @@
             "slug": "fix-an-application-that-cannot-resolve-a-name",
             "title": "Fix an Application That Cannot Resolve a Name",
             "scenario": "An app cannot reach its database host by name.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
