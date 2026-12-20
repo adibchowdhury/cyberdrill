@@ -7823,7 +7823,7 @@
             "slug": "fix-broken-ad-replication",
             "title": "Fix Broken AD Replication",
             "scenario": "Changes made at headquarters never reach the branch. Find and fix the replication failure.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

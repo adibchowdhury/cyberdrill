@@ -8521,4 +8521,170 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "active-directory-troubleshooting",
+    slug: "fix-broken-ad-replication",
+    ticket: {
+      id: "INC-2079",
+      title: "Fix Broken AD Replication",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "Changes made at headquarters never reach the Denver branch: new users and Group Policy changes made on HQ-DC01 do not appear on DEN-DC01. Find the replication failure, fix its cause and prove replication is healthy again.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the dcdiag and repadmin output and the network settings of DEN-DC01.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Denver is behind\n\nHi,\nThe Denver office has not seen a new account for about three days. Someone in Denver told me they changed the network settings on DEN-DC01 so the branch could get to the internet faster. Both domain controllers are up and the WAN link works. The domain is contoso.local, HQ-DC01 is 10.10.1.10 and DEN-DC01 is 10.20.1.10.\nThanks, Priya",
+      },
+      {
+        id: "dcdiag",
+        title: "dcdiag /s:DEN-DC01 (excerpt)",
+        kind: "log",
+        body:
+          "Starting test: Connectivity\n   ......................... DEN-DC01 failed test Connectivity\n   DNS lookup failure: the DC's GUID-based DNS name could not be resolved.\nSkipping all tests, because server DEN-DC01 is not responding to directory service requests.",
+      },
+      {
+        id: "replsummary",
+        title: "repadmin /replsummary and /showrepl on DEN-DC01 (excerpt)",
+        kind: "log",
+        body:
+          "Destination DC   largest delta   fails/total\nDEN-DC01         3d.02h:11m     4 / 4\nHQ-DC01          :14m           0 / 4\n\nDEN-DC01\n  Default-First-Site-Name\\HQ-DC01 via RPC\n    Last attempt @ 2026-12-19 08:45:12 failed, result 8524 (0x214c):\n      The DSA operation is unable to proceed because of a DNS lookup failure.",
+      },
+      {
+        id: "ipconfig",
+        title: "ipconfig /all on DEN-DC01 (excerpt)",
+        kind: "log",
+        body:
+          "Ethernet adapter Ethernet0:\n   IPv4 Address. . . . . . . . . . . : 10.20.1.10\n   Default Gateway . . . . . . . . . : 10.20.1.1\n   DNS Servers . . . . . . . . . . . : 8.8.8.8\n   (nslookup hq-dc01.contoso.local  ->  Non-existent domain)",
+      },
+    ],
+    parts: [
+      {
+        id: "dcdiag",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "dcdiag shows Connectivity failed and then skips every other test. What does that mean for your next step?",
+        options: [
+          { id: "a", label: "The other tests passed, so there is no problem to fix." },
+          { id: "b", label: "Run dcdiag again until the other tests run." },
+          { id: "c", label: "Fix the Connectivity failure first, because the skipped tests cannot give a result until it is fixed. Then run dcdiag again." },
+          { id: "d", label: "Reinstall the Active Directory role on DEN-DC01." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 1: when Connectivity fails, the other tests are skipped, so it must be fixed first. The hint in the output names a DNS lookup failure.",
+      },
+      {
+        id: "repadmin",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "Reading repadmin /replsummary and /showrepl, what is failing?",
+        options: [
+          { id: "a", label: "Inbound replication to DEN-DC01 from HQ-DC01 fails, so changes made at headquarters never arrive. HQ-DC01 itself is receiving normally." },
+          { id: "b", label: "Replication is normal; a delay of hours between sites is expected." },
+          { id: "c", label: "Replication from DEN-DC01 to HQ-DC01 fails, so HQ has not seen Denver's changes." },
+          { id: "d", label: "Only the Schema partition fails, which users do not notice." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: the failures column and a largest delta of days show a real problem, since site link delays are minutes or hours, not days. The fails are on DEN-DC01 as the destination, with HQ-DC01 as the source.",
+      },
+      {
+        id: "codes",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each replication error to its usual meaning.",
+        columns: ["Usual meaning"],
+        rows: [
+          { id: "e8524", label: "8524: DNS lookup failure", cells: [{ id: "e8524-v", column: "Usual meaning" }] },
+          { id: "e1722", label: "1722: The RPC server is unavailable", cells: [{ id: "e1722-v", column: "Usual meaning" }] },
+          { id: "e8453", label: "8453: Replication access was denied", cells: [{ id: "e8453-v", column: "Usual meaning" }] },
+        ],
+        options: [
+          { id: "guid", label: "The partner's GUID-based DNS record cannot be found or resolved" },
+          { id: "reach", label: "The partner cannot be reached: check DNS, the network path, a firewall or that it is up" },
+          { id: "perm", label: "The replicating account lacks the replication permissions on the partition" },
+          { id: "tomb", label: "The domain controller was offline longer than the tombstone lifetime" },
+        ],
+        answer: { "e8524-v": "guid", "e1722-v": "reach", "e8453-v": "perm" },
+        explanation:
+          "Lesson 3: the error code is the best clue. 8524 is a DNS failure, 1722 an unreachable RPC server and 8453 a permissions problem; each one points to a different place to look.",
+      },
+      {
+        id: "cause",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Which fix addresses the cause shown by the ipconfig output?",
+        options: [
+          { id: "a", label: "Set DEN-DC01 to use HQ-DC01 (10.10.1.10) and itself as its DNS servers, and keep any internet forwarder on the DNS server, not on the client setting." },
+          { id: "b", label: "Delete HQ-DC01's metadata so DEN-DC01 stops trying to contact it." },
+          { id: "c", label: "Restart the Netlogon service on HQ-DC01 only." },
+          { id: "d", label: "Add 8.8.8.8 to HQ-DC01 as well so both servers match." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: a DC pointed at a public DNS server cannot find the domain's SRV and GUID records, so 8524 follows. The fix is to point the DC at working DNS servers that hold the AD zones. Deleting metadata before understanding the failure is a mistake the lesson warns about.",
+      },
+      {
+        id: "verify",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the fix and the check in the right order.",
+        items: [
+          { id: "record", label: "Write down the error code, the cause and the fix" },
+          { id: "sync", label: "Run repadmin /syncall /AdeP" },
+          { id: "fixdns", label: "Correct the DNS servers on DEN-DC01 and confirm nslookup hq-dc01.contoso.local resolves" },
+          { id: "summary", label: "Run repadmin /replsummary and confirm the fails column is zero on both servers" },
+          { id: "save", label: "Save the dcdiag and repadmin output before changing anything" },
+        ],
+        answer: ["save", "fixdns", "sync", "summary", "record"],
+        explanation:
+          "Lesson 3 and lesson 1: keep the output before you change anything, fix the DNS cause, force replication, then confirm with replsummary rather than assuming it worked. Record the code, cause and fix for the next engineer.",
+      },
+      {
+        id: "auth",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "With replication healthy again, one Denver laptop alone shows The trust relationship between this workstation and the primary domain failed. Other laptops sign in fine. What is the best first fix?",
+        options: [
+          { id: "a", label: "Change the Kerberos policy so older tickets are accepted." },
+          { id: "b", label: "Rejoin the laptop to the domain after deleting its computer account." },
+          { id: "c", label: "Run Test-ComputerSecureChannel -Repair with domain admin credentials on the laptop, which keeps the computer account." },
+          { id: "d", label: "Reset every user's password in Denver." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 4: when only one computer fails, suspect its secure channel. Repairing it keeps the computer account, while rejoining is the heavier step the lesson lists as a common mistake.",
+      },
+      {
+        id: "recover",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "Last year a different branch DC was switched off for 200 days and the tombstone lifetime is 180 days. A manager wants to power it back on to save time. What is right?",
+        options: [
+          { id: "a", label: "Power it on and let replication catch up." },
+          { id: "b", label: "Restore it from a virtual machine snapshot taken last year." },
+          { id: "c", label: "Do not bring it back: remove it, clean up its metadata and DNS records, and build a new domain controller that replicates a fresh copy from healthy DCs." },
+          { id: "d", label: "Seize the FSMO roles onto it so it is in charge when it returns." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 5: a DC offline longer than the tombstone lifetime can reintroduce deleted objects, and a snapshot rollback risks USN rollback. With healthy DCs available, a rebuild is the safe choice, followed by metadata and DNS cleanup.",
+      },
+    ],
+  },
 ];
