@@ -3858,7 +3858,7 @@
             "slug": "make-a-critical-service-highly-available",
             "title": "Make a Critical Service Highly Available",
             "scenario": "The file service cannot go down during patching. Cluster it and prove failover works.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
