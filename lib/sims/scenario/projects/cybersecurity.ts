@@ -7354,6 +7354,7 @@ export const scenarioProjects: ScenarioProject[] = [
           "Lesson 5: close the loop by retesting. Only when the same test shows the result has changed is the ticket done. Every ticket also needs an owner and a date.",
       },
     ],
+  },
   {
     path: "cybersecurity",
     module: "memory-forensics",
@@ -7562,7 +7563,6 @@ export const scenarioProjects: ScenarioProject[] = [
           "Lesson 5: record each indicator with its context, check before you block, search for it elsewhere, and detect the technique, not just one sample. A hash is precise but trivial for an attacker to change, and a whole network is far wider than the evidence supports.",
       },
     ],
-  },
   },
   {
     path: "cybersecurity",
