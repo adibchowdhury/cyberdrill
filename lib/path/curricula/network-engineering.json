@@ -1128,7 +1128,7 @@
             "slug": "connect-a-small-branch-with-static-routes",
             "title": "Connect a Small Branch with Static Routes",
             "scenario": "A small branch needs to reach headquarters and the internet, with a backup link. Build it with static routes.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
