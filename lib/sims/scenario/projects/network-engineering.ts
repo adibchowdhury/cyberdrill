@@ -4127,4 +4127,178 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "first-hop-redundancy",
+    slug: "make-the-default-gateway-survive-a-failure",
+    ticket: {
+      id: "NET-32001",
+      title: "Make the Default Gateway Survive a Failure",
+      priority: "High",
+      from: "Marcus Bell, IT manager",
+      request:
+        "When the core router CORE1 rebooted for a software update on Tuesday, every user on VLAN 10 lost the network for the whole reboot, even though CORE2 was running next to it. We want the gateway to fail over automatically, to prefer CORE1, and to move to CORE2 if CORE1's uplink fails. Please review what we have, design it, and tell us how to prove it works.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the DHCP scope, the router interfaces and the HSRP output.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: Tuesday's outage\n\nVLAN 10 is 10.10.10.0/24. CORE1 is 10.10.10.2 and CORE2 is 10.10.10.3. Both are Cisco IOS XE and both reach the rest of the company. During the reboot every PC lost the network until CORE1 came back, and we had to wait.\nThanks, Marcus",
+      },
+      {
+        id: "dhcp",
+        title: "DHCP scope for VLAN 10",
+        kind: "table",
+        body:
+          "Setting | Value\nNetwork | 10.10.10.0/24\nRange | 10.10.10.50 to 10.10.10.200\nDefault gateway | 10.10.10.2\nDNS servers | 10.20.0.10, 10.20.0.11",
+      },
+      {
+        id: "config",
+        title: "A trial configuration someone tried on both routers",
+        kind: "log",
+        body:
+          "CORE1:\ninterface Vlan10\n ip address 10.10.10.2 255.255.255.0\n standby version 1\n standby 10 ip 10.10.10.1\n standby 10 priority 110\n\nCORE2:\ninterface Vlan10\n ip address 10.10.10.3 255.255.255.0\n standby version 2\n standby 10 ip 10.10.10.1",
+      },
+      {
+        id: "show",
+        title: "show standby brief on each router",
+        kind: "log",
+        body:
+          "CORE1# show standby brief\nInterface   Grp  Pri P State   Active   Standby  Virtual IP\nVl10        10   110   Active  local    unknown  10.10.10.1\n\nCORE2# show standby brief\nInterface   Grp  Pri P State   Active   Standby  Virtual IP\nVl10        10   100   Active  local    unknown  10.10.10.1",
+      },
+    ],
+    parts: [
+      {
+        id: "gateway",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why did every PC lose the network when CORE1 rebooted, even though CORE2 was up?",
+        options: [
+          { id: "a", label: "The DHCP scope hands out CORE1's real address as the default gateway, so hosts have a single point of failure" },
+          { id: "b", label: "CORE2 was not running a routing protocol" },
+          { id: "c", label: "The PCs choose a new gateway on their own after a few seconds" },
+          { id: "d", label: "The virtual IP 10.10.10.1 was already in use" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: hosts do not run routing protocols and do not move to another router on their own. The default gateway must be the shared virtual address, never one router's real address, or the redundancy does nothing for that host.",
+      },
+      {
+        id: "dhcpfix",
+        kind: "single",
+        lesson: 1,
+        prompt: "What should the DHCP scope hand out as the default gateway once the group is in place?",
+        options: [
+          { id: "a", label: "10.10.10.1, the virtual IP" },
+          { id: "b", label: "10.10.10.2, because CORE1 is preferred" },
+          { id: "c", label: "10.10.10.3, because CORE2 has been quiet" },
+          { id: "d", label: "Both 10.10.10.2 and 10.10.10.3 as two gateways" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: hosts use the virtual IP, and one router at a time answers for it. Leases already issued keep working through a failover because the virtual IP and MAC do not change, though existing clients pick up the new gateway only when they renew or are changed.",
+      },
+      {
+        id: "protocol",
+        kind: "single",
+        lesson: 3,
+        prompt: "CORE1 and CORE2 are both Cisco. A vendor-neutral switch will join the VLAN next year. Which protocol choices are correct?",
+        options: [
+          { id: "a", label: "HSRP works for the two Cisco routers now, and VRRP is the open standard to use if a different vendor must join the group" },
+          { id: "b", label: "VRRP is Cisco proprietary and HSRP is the open standard" },
+          { id: "c", label: "HSRP works the same on every vendor's devices" },
+          { id: "d", label: "VRRP uses UDP port 1985" },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 2 and 3: HSRP is Cisco proprietary and VRRP (RFC 5798) is the open standard, so VRRP is the choice for a mixed-vendor network. HSRP hellos use UDP port 1985, while VRRP advertisements use IP protocol 112.",
+      },
+      {
+        id: "version",
+        kind: "single",
+        lesson: 2,
+        prompt: "In the trial configuration, show standby brief says both routers are Active and neither sees a standby. What is the cause?",
+        options: [
+          { id: "a", label: "CORE1 runs HSRP version 1 and CORE2 runs version 2, so they never see each other's hellos and both become active" },
+          { id: "b", label: "Priority 110 is too high for HSRP" },
+          { id: "c", label: "The group number should be 1 on one router and 10 on the other" },
+          { id: "d", label: "HSRP requires the real addresses to be in different subnets" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: both routers in a group must use the same version. Version 1 and 2 hellos go to different multicast addresses, so each router thinks it is alone and becomes active.",
+      },
+      {
+        id: "preempt",
+        kind: "single",
+        lesson: 4,
+        prompt: "Marcus wants CORE1 to be active whenever it is healthy. CORE1 reboots and CORE2 becomes active. After CORE1 comes back, what is needed for CORE1 to take the role back?",
+        options: [
+          { id: "a", label: "standby 10 preempt on CORE1, with a preempt delay so its routing table has time to fill first" },
+          { id: "b", label: "Nothing, because HSRP preempts by default" },
+          { id: "c", label: "A lower priority on CORE1" },
+          { id: "d", label: "standby 10 preempt on CORE2 only" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: HSRP preemption is off by default, so a higher-priority router that boots later does not take over. Add preempt, and use a delay such as preempt delay minimum 60 so the returning router is ready before traffic moves to it. VRRP preempts by default.",
+      },
+      {
+        id: "tracking",
+        kind: "single",
+        lesson: 4,
+        prompt: "CORE1 is priority 110, CORE2 is 100 with preempt, and CORE1 tracks its uplink. CORE1's uplink fails while its VLAN 10 interface stays up. What decrement makes CORE2 take over?",
+        options: [
+          { id: "a", label: "A decrement of 20 or more, so CORE1 falls to 90 or less, below CORE2's 100" },
+          { id: "b", label: "A decrement of 5, because any decrease triggers a change" },
+          { id: "c", label: "No decrement is needed, because the active router steps down when it loses an uplink" },
+          { id: "d", label: "A decrement of 10 with CORE2 left at priority 100, which leaves them tied" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: for tracking to work, the decrement must drop the active router below the standby, and the standby needs preempt to take over. A decrement of 10 from 110 leaves CORE1 at 100, tied with CORE2, so the tie is settled by the higher real IP address, not by your design.",
+      },
+      {
+        id: "design",
+        kind: "table",
+        lesson: 4,
+        prompt: "Choose the setting that completes the design for each router.",
+        columns: ["Router", "Setting"],
+        rows: [
+          { id: "core1", label: "CORE1: preferred active router for VLAN 10", cells: [{ id: "core1", column: "Setting" }] },
+          { id: "core2", label: "CORE2: backup that must take over when CORE1's uplink fails", cells: [{ id: "core2", column: "Setting" }] },
+        ],
+        options: [
+          { id: "c1", label: "Priority 110, preempt with a delay, and track the uplink with a decrement of 20" },
+          { id: "c2", label: "Default priority 100 and preempt" },
+          { id: "c3", label: "Priority 90 and no preempt" },
+          { id: "c4", label: "Priority 255 and no tracking" },
+        ],
+        answer: { core1: "c1", core2: "c2" },
+        explanation:
+          "Lesson 4: the preferred router gets the higher priority, preempt and tracking that pushes it below the standby when its uplink fails, and the standby needs preempt to take over. A router without preempt will not take the role even when its priority is higher.",
+      },
+      {
+        id: "test",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the failover test in the order the lesson gives, using a maintenance window.",
+        items: [
+          { id: "fail", label: "Shut the tracked uplink on CORE1 and watch the ping and the new state on CORE2" },
+          { id: "start", label: "Record the starting state on both routers with show standby brief, and start a continuous ping from a PC to an address beyond the gateway" },
+          { id: "restore", label: "Restore the uplink, confirm CORE1 takes the active role back as intended, and write down the failover time and results" },
+          { id: "arp", label: "Check on the PC that the gateway and its MAC address are unchanged" },
+        ],
+        answer: ["start", "fail", "arp", "restore"],
+        explanation:
+          "Lesson 5: verify the starting state, cause the failure, watch the takeover, then restore and check the final state. Real traffic proves the result, not only show output, and the virtual MAC should not change for the host.",
+      },
+    ],
+  },
 ];
