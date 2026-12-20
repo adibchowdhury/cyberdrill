@@ -7463,7 +7463,7 @@
             "slug": "centralize-logs-from-every-server",
             "title": "Centralize Logs From Every Server",
             "scenario": "Investigations take hours of signing in to servers. Collect logs in one place.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

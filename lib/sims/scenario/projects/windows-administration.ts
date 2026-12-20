@@ -10235,4 +10235,164 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "centralized-logging",
+    slug: "centralize-logs-from-every-server",
+    ticket: {
+      id: "REQ-2075",
+      title: "Centralize Logs From Every Server",
+      priority: "Normal",
+      from: "Priya Raman, IT Director",
+      request:
+        "Every investigation starts with hours of signing in to servers one by one, and last month a rebuilt server took its logs with it. Collect the important logs from every server in one place, make them searchable, and keep them for 90 days.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the server list and the first subscription status.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: Logs\n\nHi,\nWe have about 40 Windows servers and new ones appear every month. I want sign-in events (4624, 4625), new accounts (4720), group changes (4732) and lockouts (4740) in one place, plus process and network detail from the servers. HQ-LOG01 is built for this and we already own a Splunk service for the security team. Authentication data must be searchable for 90 days.\n\nPriya",
+      },
+      {
+        id: "servers",
+        title: "Server list",
+        kind: "table",
+        body:
+          "Server | Count | Notes\nDomain controllers | 3 | Security log is 20 MB and wraps in a few hours\nFile and print servers | 12 | Domain joined\nApplication servers | 25 | New ones built every month from one image\nHQ-LOG01 | 1 | Collector, Windows Server 2025, 2 TB data disk\nSplunk indexer | 1 | splunk01.corp.example.com, receives forwarders on TCP 9997",
+      },
+      {
+        id: "status",
+        title: "First subscription status on HQ-LOG01",
+        kind: "log",
+        body:
+          "PS> wecutil gr \"Authentication events\"\nSubscription: Authentication events\n  RunTimeStatus: Active\n  LastError: 0\n  EventSource[0]\n    Computer: DC01.corp.example.com\n    RunTimeStatus: Active\n    LastError: 0\n\nPS> Get-WinEvent -LogName ForwardedEvents -MaxEvents 3\n(nothing returned: no 4624 or 4625 events have arrived from DC01 in 30 minutes)",
+      },
+    ],
+    parts: [
+      {
+        id: "wef-type",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "There are about 40 servers and 2 or 3 new ones every month. Which kind of Windows Event Forwarding subscription fits?",
+        options: [
+          { id: "source", label: "Source-initiated: Group Policy tells each server where the collector is, so new servers join without any change on HQ-LOG01." },
+          { id: "collector", label: "Collector-initiated: list every server by name on HQ-LOG01 and edit the list for each new server." },
+          { id: "copy", label: "Copy each server's .evtx file to HQ-LOG01 every night with a scheduled task." },
+          { id: "rdp", label: "Sign in to each server and read its log when needed, but write the findings down." },
+        ],
+        answer: "source",
+        explanation:
+          "Lesson 1: a source-initiated subscription suits many computers. The sources contact the collector, and a Group Policy setting (Configure target Subscription Manager) gives them its address, so a new server joins by being in the right organizational unit.",
+      },
+      {
+        id: "wef-fix",
+        kind: "multi",
+        lesson: 1,
+        prompt:
+          "The status shows Active with no error, but no 4624 or 4625 events arrive from DC01. Pick the changes that make the subscription do what the ticket asks.",
+        options: [
+          { id: "readers", label: "Add the Network Service account on the sources to the local Event Log Readers group, using Group Policy." },
+          { id: "query", label: "Limit the subscription query to Security events 4624, 4625, 4720, 4732 and 4740." },
+          { id: "all", label: "Forward every event from every log, to be safe." },
+          { id: "port", label: "Open TCP 9997 between the servers and HQ-LOG01." },
+          { id: "perm", label: "Treat the Forwarded Events log as the permanent store and leave its default size." },
+        ],
+        answer: ["readers", "query"],
+        explanation:
+          "Lesson 1: to forward the Security log the source's Network Service account must be able to read it, which is the classic reason a subscription looks active but delivers nothing. A narrow XML query keeps the volume usable. TCP 9997 is the Splunk forwarder port, not WEF (which uses WinRM on 5985), and Forwarded Events is a normal log that overwrites old events.",
+      },
+      {
+        id: "sysmon-ids",
+        kind: "table",
+        lesson: 2,
+        prompt: "Priya also wants process and network detail. Match each Sysmon event ID to what it records.",
+        columns: ["What it records"],
+        rows: [
+          { id: "id1", label: "Event ID 1", cells: [{ id: "id1-c", column: "What it records" }] },
+          { id: "id3", label: "Event ID 3", cells: [{ id: "id3-c", column: "What it records" }] },
+          { id: "id22", label: "Event ID 22", cells: [{ id: "id22-c", column: "What it records" }] },
+        ],
+        options: [
+          { id: "proc", label: "Process created, with command line, parent and hash" },
+          { id: "net", label: "Network connection, with process, address and port" },
+          { id: "dns", label: "DNS query" },
+          { id: "file", label: "File created" },
+        ],
+        answer: { "id1-c": "proc", "id3-c": "net", "id22-c": "dns" },
+        explanation:
+          "Lesson 2: event 1 is process creation with the full command line and hash, 3 is a network connection, and 22 is a DNS query. File creation is event 11 and is not asked for here.",
+      },
+      {
+        id: "sysmon-config",
+        kind: "single",
+        lesson: 2,
+        prompt: "How should Sysmon be rolled out to the servers?",
+        options: [
+          { id: "tested", label: "Install it with a reviewed community configuration on a test server first, keep the XML in version control, then deploy it to all servers." },
+          { id: "none", label: "Install it everywhere now with no configuration so nothing is missed." },
+          { id: "block", label: "Install it, relying on it to block malicious processes." },
+          { id: "once", label: "Install it once and never touch the configuration, so events stay comparable." },
+        ],
+        answer: "tested",
+        explanation:
+          "Lesson 2: Sysmon with no or unfiltered configuration floods disks and the SIEM, and it records activity but does not block anything. Start from a community configuration, read and test it, keep it in version control and update it as noise changes.",
+      },
+      {
+        id: "siem-design",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "The security team's Splunk indexer is ready. How do you get the collected events into it with the least to install and maintain?",
+        options: [
+          { id: "one", label: "Install the Universal Forwarder only on HQ-LOG01, read the Forwarded Events log and send it to splunk01 on TCP 9997." },
+          { id: "all", label: "Install a forwarder on all 41 servers, each with its own inputs.conf and outputs.conf." },
+          { id: "share", label: "Share the Forwarded Events folder and let analysts open the files." },
+          { id: "email", label: "Email a daily export of the log to the security team." },
+        ],
+        answer: "one",
+        explanation:
+          "Lesson 3: you can install the forwarder on every machine, or only on the WEF collector and forward the Forwarded Events log, which needs far fewer agents. Then check data arrives, the service account can read the log, the firewall allows the indexer port and the clocks are in sync.",
+      },
+      {
+        id: "search",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "Priya asks: which accounts were locked out in the last 24 hours, and on which servers? Which search answers it?",
+        options: [
+          { id: "lock", label: "index=wineventlog EventCode=4740 earliest=-24h | stats count by Account_Name, host" },
+          { id: "fail", label: "index=wineventlog EventCode=4625 earliest=-24h | stats count by host" },
+          { id: "created", label: "index=wineventlog EventCode=4720 earliest=-24h | table _time, host" },
+          { id: "everything", label: "index=* | head 1000" },
+        ],
+        answer: "lock",
+        explanation:
+          "Lesson 4: 4740 is the account lockout event. Narrow by index and time range first and count by account and host. 4625 is a failed sign-in, 4720 is a created account, and searching every index for no particular event is slow and noisy.",
+      },
+      {
+        id: "retention",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Pick the changes that deliver 90-day retention without losing evidence.",
+        options: [
+          { id: "size", label: "Raise the local Security log size, for example to 1 GB with wevtutil sl Security /ms:1073741824, by Group Policy." },
+          { id: "index", label: "Keep authentication events in their own index with 90 days of searchable retention." },
+          { id: "delete", label: "Limit who can delete from the central store and keep a record when it happens." },
+          { id: "test", label: "Search for events from 80 days ago now and then, to prove old data can still be found." },
+          { id: "same", label: "Keep everything, including debug logs, for the same 90 days." },
+          { id: "default", label: "Keep the default local log size, because the central copy is enough." },
+        ],
+        answer: ["size", "index", "delete", "test"],
+        explanation:
+          "Lesson 5: a 20 MB Security log wraps in hours, so raise it for the events that have not yet left the machine; give data with a retention need its own index; protect integrity by limiting deletion; and test that old data can actually be searched. One period for everything wastes storage.",
+      },
+    ],
+  },
 ];

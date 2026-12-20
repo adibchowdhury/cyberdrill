@@ -1398,6 +1398,21 @@ test("AD CS security lab: the mistakes the lessons warn about are rejected", () 
   assert.equal(isCorrect(part("verify"), ["a", "b", "c", "d"]), false);
 });
 
+test("Centralized logging lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "centralized-logging", "centralize-logs-from-every-server")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Per-server lists, forwarding everything, no Sysmon configuration and a 7-day-for-everything policy are wrong.
+  assert.equal(isCorrect(part("wef-type"), "collector"), false);
+  assert.equal(isCorrect(part("wef-fix"), ["readers", "query", "all"]), false);
+  assert.equal(isCorrect(part("wef-fix"), ["query"]), false);
+  assert.equal(isCorrect(part("sysmon-config"), "none"), false);
+  assert.equal(isCorrect(part("siem-design"), "all"), false);
+  assert.equal(isCorrect(part("search"), "fail"), false);
+  assert.equal(isCorrect(part("retention"), ["size", "index", "delete", "test", "same"]), false);
+  assert.equal(isCorrect(part("retention"), ["default"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
