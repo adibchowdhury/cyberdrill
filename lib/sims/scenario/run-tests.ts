@@ -400,6 +400,20 @@ test("VPN lab: the mistakes the lessons warn about are rejected", () => {
   assert.equal(isCorrect(part("ikev2"), { np: "dh", ke: "algs", auth: "id", ts: "sel" }), false);
 });
 
+test("segmentation lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("network-engineering", "segmentation-and-zero-trust", "contain-a-breach-with-segmentation")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  assert.equal(isCorrect(part("why"), "vlan"), false);
+  // A broad DMZ-to-inside rule is a common mistake.
+  assert.equal(isCorrect(part("dmzrules"), ["web", "app", "jump", "any"]), false);
+  assert.equal(isCorrect(part("micro"), "perimeter"), false);
+  assert.equal(isCorrect(part("zt"), "vpn"), false);
+  assert.equal(isCorrect(part("backup"), "anyany"), false);
+  // Enforcing before monitoring is wrong.
+  assert.equal(isCorrect(part("order"), ["inventory", "flows", "matrix", "enforce", "logonly", "nmap"]), false);
+});
+
 test("Database server lab: the mistakes the lessons warn about are rejected", () => {
   const project = findScenarioProject("windows-administration", "database-administration", "set-up-a-database-server-for-an-app")!;
   assert.ok(project);

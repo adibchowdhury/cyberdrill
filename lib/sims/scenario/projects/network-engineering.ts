@@ -5126,4 +5126,202 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "segmentation-and-zero-trust",
+    slug: "contain-a-breach-with-segmentation",
+    ticket: {
+      id: "NET-4601",
+      title: "Contain a Breach with Segmentation",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "Last month a phishing email infected one sales laptop, and within an hour the attacker had scanned the finance database and the door controllers from it. Everything sits in one network, 10.10.0.0/16. Please redesign it so one breach cannot spread, and show me the plan before anything is switched on.",
+      requirements: [
+        "Use the incident note, the system list and the proposed firewall rules on this page.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "incident",
+        title: "Incident note",
+        kind: "note",
+        body:
+          "Source of the scan: sales laptop 10.10.20.57.\nReached from the laptop: file server 10.10.40.10 (expected), finance database 10.10.40.30 on TCP 1433 (not expected), door controllers 10.10.60.5 to 10.10.60.9 on TCP 80 (not expected), switch management interfaces on TCP 22 (not expected).\nEvery device is on one flat network with no rules between hosts.",
+      },
+      {
+        id: "systems",
+        title: "System list",
+        kind: "table",
+        body:
+          "System | Address | Notes\nStaff laptops | 10.10.20.0/24 | Users sign in with email and the web\nPublic web server | 172.16.50.10 | Must be reachable from the internet on TCP 443\nApp server | 10.10.40.20 | Listens on TCP 8443 for the web server\nFinance database | 10.10.40.30 | Holds payroll and invoices\nDoor controllers | 10.10.60.5 to 10.10.60.9 | Talk only to the security server\nSwitch and firewall management | 10.0.99.0/24 | Administrators only",
+      },
+      {
+        id: "acl",
+        title: "Rules proposed for the web server's zone",
+        kind: "log",
+        body:
+          "ip access-list extended DMZ-IN\n permit tcp host 172.16.50.10 host 10.10.40.20 eq 8443\n deny   ip 172.16.50.0 0.0.0.255 10.0.0.0 0.255.255.255 log\n permit ip 172.16.50.0 0.0.0.255 any\n!\ninterface Vlan50\n ip address 172.16.50.1 255.255.255.0\n ip access-group DMZ-IN in",
+      },
+    ],
+    parts: [
+      {
+        id: "why",
+        kind: "single",
+        lesson: 1,
+        prompt: "Why could one infected laptop see the finance database and the door controllers?",
+        options: [
+          { id: "flat", label: "The network is flat: no control point sits between the zones, so any host can try any other host." },
+          { id: "vlan", label: "There were too many VLANs, and VLANs let traffic through by default." },
+          { id: "wifi", label: "The laptop was on Wi-Fi, and Wi-Fi always bypasses firewalls." },
+          { id: "password", label: "The finance database password was weak, which is the only way a scan can reach it." },
+        ],
+        answer: "flat",
+        explanation:
+          "Lesson 1: in a flat network any device can try to reach any other, so the first compromised machine gets a view of everything. Segmentation adds a control point between zones so lateral movement meets rules.",
+      },
+      {
+        id: "zones",
+        kind: "table",
+        lesson: 5,
+        prompt: "Put each system in the zone it belongs to, grouping by risk and function.",
+        columns: ["Zone"],
+        rows: [
+          { id: "laptops", label: "Staff laptops", cells: [{ id: "laptops", column: "Zone" }] },
+          { id: "web", label: "Public web server", cells: [{ id: "web", column: "Zone" }] },
+          { id: "db", label: "Finance database", cells: [{ id: "db", column: "Zone" }] },
+          { id: "doors", label: "Door controllers", cells: [{ id: "doors", column: "Zone" }] },
+          { id: "mgmt", label: "Switch and firewall management", cells: [{ id: "mgmt", column: "Zone" }] },
+        ],
+        options: [
+          { id: "users", label: "User devices" },
+          { id: "dmz", label: "DMZ" },
+          { id: "data", label: "Database servers" },
+          { id: "iot", label: "IoT and operational technology" },
+          { id: "management", label: "Management" },
+          { id: "guest", label: "Guest" },
+        ],
+        answer: { laptops: "users", web: "dmz", db: "data", doors: "iot", mgmt: "management" },
+        explanation:
+          "Lesson 5: define zones by risk and function (user devices, servers, databases, DMZ, management, guest, IoT and OT). Only the web server must face the internet, so it alone goes in the DMZ, and databases never do (lesson 2).",
+      },
+      {
+        id: "picture",
+        kind: "label",
+        lesson: 2,
+        prompt: "Label the three numbered spots on the proposed design.",
+        diagram: {
+          title: "A firewall with three interfaces between the internet and the company",
+          nodes: [
+            { id: "net", label: "Internet", x: 10, y: 50 },
+            { id: "fw", label: "Firewall with three interfaces", x: 45, y: 50 },
+            { id: "web", label: "Web server 172.16.50.10", x: 85, y: 18 },
+            { id: "app", label: "App server and finance database", x: 85, y: 82 },
+          ],
+          links: [
+            ["net", "fw"],
+            ["fw", "web"],
+            ["fw", "app"],
+          ],
+          spots: [
+            { id: "s1", x: 85, y: 34 },
+            { id: "s2", x: 85, y: 66 },
+            { id: "s3", x: 45, y: 34 },
+          ],
+        },
+        options: [
+          { id: "dmz", label: "DMZ (screened subnet) for internet-facing systems" },
+          { id: "inside", label: "Inside network, not reachable directly from the internet" },
+          { id: "control", label: "Control point that enforces the rules between zones" },
+          { id: "mgmt", label: "Management network for jump hosts" },
+        ],
+        answer: { s1: "dmz", s2: "inside", s3: "control" },
+        explanation:
+          "Lesson 2: a DMZ sits between the internet and the inside. Internet users reach specific services in it, it reaches only named servers inside, and the inside cannot be reached from the internet directly. The firewall is the control point that applies those rules.",
+      },
+      {
+        id: "dmzrules",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which rules belong in the DMZ policy? Choose all that apply.",
+        options: [
+          { id: "web", label: "Internet to the web server on TCP 443 only" },
+          { id: "app", label: "Web server to the app server 10.10.40.20 on TCP 8443 only" },
+          { id: "jump", label: "Administrators to the DMZ through a jump host" },
+          { id: "any", label: "Web server to the whole inside network on any port, because the app needs it" },
+          { id: "db", label: "A copy of the finance database in the DMZ so the web server answers faster" },
+          { id: "join", label: "Join the web server to the internal domain and reuse the admin passwords" },
+        ],
+        answer: ["web", "app", "jump"],
+        explanation:
+          "Lesson 2: the internet reaches only the published port, the DMZ reaches only named inside servers and ports, and administration goes through a jump host. Broad DMZ-to-inside rules, databases in the DMZ and shared credentials are the lesson's common mistakes.",
+      },
+      {
+        id: "micro",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Three web servers and two databases share one subnet. Which control stops a compromised web server from trying the databases on every port and the other web servers?",
+        options: [
+          { id: "hostfw", label: "Default-deny policy on each workload: a database accepts TCP 5432 only from the web servers, and a web server accepts TCP 443 only from the load balancer." },
+          { id: "perimeter", label: "A stronger firewall at the internet edge, because it sees all traffic between the servers." },
+          { id: "bigger", label: "A larger subnet mask so the servers are further apart." },
+          { id: "banner", label: "A login banner on every server." },
+        ],
+        answer: "hostfw",
+        explanation:
+          "Lesson 3: perimeter firewalls rarely see east-west traffic, so microsegmentation applies rules at the workload with host firewalls, tags or security groups, with default deny as the baseline.",
+      },
+      {
+        id: "zt",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "A contractor needs the reporting web application, and only that. Which access design follows zero trust principles?",
+        options: [
+          { id: "ztna", label: "Sign in with multi-factor authentication from a managed device, then allow a connection to that one application for the session." },
+          { id: "vpn", label: "A VPN that gives the contractor an internal address, because the internal network is trusted." },
+          { id: "shared", label: "A shared account for all contractors, so access is easy to revoke at once." },
+          { id: "product", label: "Buy a product labelled zero trust and give it every contractor." },
+        ],
+        answer: "ztna",
+        explanation:
+          "Lesson 4: location is not trust. Verify identity and device health explicitly, grant least privilege to one resource, and assume breach. ZTNA connects a user to a named application instead of placing them on the network.",
+      },
+      {
+        id: "backup",
+        kind: "single",
+        lesson: 5,
+        prompt:
+          "In log-only mode for two weeks, the firewall logs show an unlisted backup job using TCP 10000 to the file server. What do you do?",
+        options: [
+          { id: "owner", label: "Confirm the job with its owner, add a specific rule for it with that owner recorded, then enforce." },
+          { id: "ignore", label: "Ignore it and enforce, because it was not in the first flow matrix." },
+          { id: "anyany", label: "Add an any-any permit until the weekend so nothing breaks." },
+          { id: "stop", label: "Cancel the whole segmentation project." },
+        ],
+        answer: "owner",
+        explanation:
+          "Lesson 5: monitor before blocking. Log-only mode exists to find flows nobody listed. Add each real flow with an owner, so a rule is never left that nobody dares remove.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the segmentation project in the order you should run it.",
+        items: [
+          { id: "nmap", label: "Test from a staff laptop with a scan that blocked traffic is blocked and needed traffic works" },
+          { id: "logonly", label: "Apply the rules in log-only mode and review what would be blocked" },
+          { id: "inventory", label: "List systems with owners, purposes and the data they hold" },
+          { id: "enforce", label: "Enforce one zone at a time in a quiet window, with a rollback ready" },
+          { id: "matrix", label: "Define zones and write the flow matrix of allowed traffic" },
+          { id: "flows", label: "Map real flows from flow data and logs" },
+        ],
+        answer: ["inventory", "flows", "matrix", "logonly", "enforce", "nmap"],
+        explanation:
+          "Lesson 5: inventory first, map the flows, define zones and the matrix, monitor before blocking, enforce in stages with a rollback, and test from the attacker's side.",
+      },
+    ],
+  },
 ];
