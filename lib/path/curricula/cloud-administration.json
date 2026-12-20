@@ -2946,7 +2946,7 @@
             "slug": "cloud-connect-the-office-to-the-cloud",
             "title": "Connect the Office to the Cloud",
             "scenario": "The head office needs private access to cloud servers. Choose a connection type and plan the VPN.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
