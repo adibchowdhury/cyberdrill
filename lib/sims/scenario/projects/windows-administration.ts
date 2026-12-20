@@ -6925,4 +6925,170 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "windows-administration",
+    module: "microsoft-365-administration",
+    slug: "onboard-a-team-to-microsoft-365",
+    ticket: {
+      id: "REQ-2066",
+      title: "Onboard a Team to Microsoft 365",
+      priority: "Normal",
+      from: "Grace Kim, Office Manager",
+      request:
+        "The new Logistics team starts today: six people, a team lead (Sam Okafor) and a shared space for files and chat. Get licences, accounts, the group and admin access right, and tell us whether anything is wrong with Microsoft 365 before the team starts.",
+      requirements: [
+        "Use the evidence on this page: Grace's requirements, the licence overview and the service health extract.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "requirements",
+        title: "Requirements from Grace",
+        kind: "note",
+        body:
+          "Team: Logistics, 6 users plus the team lead\nSpace: shared mailbox, calendar, files and a Teams team\nTeam lead: manages the team's membership; no admin rights in the tenant\nLicence: Microsoft 365 Business Premium (includes Entra ID P1)\nDocumentation: record what was done so the next admin can follow it",
+      },
+      {
+        id: "licences",
+        title: "Billing > Licenses",
+        kind: "table",
+        body:
+          "Product                          | Purchased | Assigned\nMicrosoft 365 Business Premium   | 10        | 8\n\nNew users: usage location not set on the 6 new accounts.\nAn error appeared when a licence was assigned to the first new account.",
+      },
+      {
+        id: "health",
+        title: "Service health extract",
+        kind: "log",
+        body:
+          "TM402318  Incident  Microsoft Teams  Service degradation\n  Some users may be unable to create new teams. Workaround: create the team from the Teams admin center.\n  Status: investigating. Last update 08:40.\n\nEX310021  Advisory  Exchange Online  Service restored\n  Delayed delivery to some external domains. Last update yesterday.\n\nMC771200  Message center  Planned change that needs admin action, in 30 days",
+      },
+    ],
+    parts: [
+      {
+        id: "licence",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "The licence assignment on the first new account failed. What should you do before assigning licences to all six?",
+        options: [
+          { id: "a", label: "Set the usage location (a country) on each user, then assign the licence." },
+          { id: "b", label: "Buy 6 more seats, because the error means the subscription is full." },
+          { id: "c", label: "Assign the onmicrosoft.com domain to each user, because licences only work on the default domain." },
+          { id: "d", label: "Switch off Exchange Online in the licence, because mailboxes cause the error." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a user must have a usage location (a country) before a licence can be assigned, because services and legal terms differ by country. Buying seats or switching a service plan off does not fix a missing usage location.",
+      },
+      {
+        id: "seats",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "The licence table shows 10 seats purchased and 8 assigned. You need 6 more licences. What is the right next step?",
+        options: [
+          { id: "a", label: "Only 2 seats are free, so buy at least 4 more seats (or free seats held by leavers) before assigning all six." },
+          { id: "b", label: "Assign all six; the 10 seats cover them." },
+          { id: "c", label: "Assign the licence directly to the users and also through a group, to be safe." },
+          { id: "d", label: "Remove licences from the 8 existing users to make room." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: you buy seats in a subscription and each user needs one assigned. With 10 bought and 8 assigned, only 2 are free. Assigning a licence both directly and through a group causes confusion about where it came from.",
+      },
+      {
+        id: "group",
+        kind: "table",
+        lesson: 2,
+        prompt: "Pick the right group type for each need.",
+        columns: ["Group type"],
+        rows: [
+          { id: "team", label: "Logistics needs a shared mailbox, calendar, files and a Teams team", cells: [{ id: "team-cell", column: "Group type" }] },
+          { id: "access", label: "Grant access to a resource and assign licences to a set of people", cells: [{ id: "access-cell", column: "Group type" }] },
+          { id: "mailonly", label: "Only send one email to a set of people", cells: [{ id: "mailonly-cell", column: "Group type" }] },
+        ],
+        options: [
+          { id: "m365", label: "Microsoft 365 group" },
+          { id: "security", label: "Security group" },
+          { id: "dl", label: "Distribution list" },
+        ],
+        answer: { "team-cell": "m365", "access-cell": "security", "mailonly-cell": "dl" },
+        explanation:
+          "Lesson 2: a Microsoft 365 group gives a shared mailbox, calendar, SharePoint site and often a Teams team; a security group grants access and assigns licences; a distribution list only sends email. Creating a distribution list when the team needs files is a listed mistake.",
+      },
+      {
+        id: "lead",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "Sam Okafor, the team lead, should manage who is in the Logistics group but have no admin rights in the tenant. What do you do?",
+        options: [
+          { id: "a", label: "Make Sam an owner of the Logistics group. Owners manage membership, and no admin role is assigned." },
+          { id: "b", label: "Make Sam a Global Administrator, because that is quicker than finding the right role." },
+          { id: "c", label: "Make Sam a User Administrator for the whole tenant." },
+          { id: "d", label: "Share the administrator account's password with Sam." },
+        ],
+        answer: "a",
+        explanation:
+          "Lessons 2 and 3: group owners can manage membership, which takes routine requests off your plate, and no admin role is needed. Handing out Global Administrator because it is quicker is the first listed mistake, and one shared account cannot be held accountable.",
+      },
+      {
+        id: "roles",
+        kind: "table",
+        lesson: 3,
+        prompt: "Match each job to the narrowest role that fits.",
+        columns: ["Role"],
+        rows: [
+          { id: "reset", label: "Reset passwords for non-administrators", cells: [{ id: "reset-cell", column: "Role" }] },
+          { id: "buy", label: "Manage purchases and subscriptions", cells: [{ id: "buy-cell", column: "Role" }] },
+          { id: "assign", label: "Assign and remove licences", cells: [{ id: "assign-cell", column: "Role" }] },
+          { id: "audit", label: "A read-only view of settings for an auditor", cells: [{ id: "audit-cell", column: "Role" }] },
+        ],
+        options: [
+          { id: "helpdesk", label: "Helpdesk Administrator" },
+          { id: "billing", label: "Billing Administrator" },
+          { id: "licence", label: "License Administrator" },
+          { id: "reader", label: "Global Reader" },
+          { id: "global", label: "Global Administrator" },
+        ],
+        answer: { "reset-cell": "helpdesk", "buy-cell": "billing", "assign-cell": "licence", "audit-cell": "reader" },
+        explanation:
+          "Lesson 3: many tasks have a narrower role: Helpdesk Administrator resets passwords for non-administrators, Billing Administrator manages purchases, License Administrator assigns licences and Global Reader gives a read-only view. Global Administrator is the most powerful role and is kept to fewer than five people.",
+      },
+      {
+        id: "health",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "A teammate cannot create the new Logistics team in Teams. What does Service health tell you, and what do you do?",
+        options: [
+          { id: "a", label: "Incident TM402318 matches the symptoms and gives a workaround. Tell the user it is a known issue, note the incident ID in the ticket, create the team from the Teams admin center and stop troubleshooting locally." },
+          { id: "b", label: "Ignore it, because the incident is an advisory and does not affect the tenant." },
+          { id: "c", label: "Rebuild the user's account, because Service health is only a hint." },
+          { id: "d", label: "Plan around MC771200, which is the cause of the failure today." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: an incident (here TM402318) is a significant problem affecting users; when it matches the symptoms you tell users, record the ID and stop troubleshooting. The Message center (MC...) lists planned changes, not the cause of a fault today.",
+      },
+      {
+        id: "joiner",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the onboarding steps for one new Logistics team member in the right order.",
+        items: [
+          { id: "handover", label: "Hand over the temporary sign-in details securely and record the change in the ticket" },
+          { id: "groups", label: "Add them to the Logistics Microsoft 365 group (and any security group used for licensing)" },
+          { id: "licence", label: "Assign a licence, or add them to the licensing group" },
+          { id: "create", label: "Create the account" },
+          { id: "location", label: "Set the usage location" },
+          { id: "mfa", label: "Set up multifactor authentication" },
+        ],
+        answer: ["create", "location", "licence", "groups", "mfa", "handover"],
+        explanation:
+          "Lesson 5: create the account, assign a usage location and licence (or add to the licensing group), add them to groups, set up multifactor authentication and hand over the sign-in details securely; every change goes in a ticket so someone can tell later who did what and why.",
+      },
+    ],
+  },
 ];

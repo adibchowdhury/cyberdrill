@@ -6651,7 +6651,7 @@
             "slug": "onboard-a-team-to-microsoft-365",
             "title": "Onboard a Team to Microsoft 365",
             "scenario": "A new team needs licenses, groups and access configured today.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
