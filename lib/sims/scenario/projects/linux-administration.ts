@@ -3497,4 +3497,143 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "encryption-and-certificates",
+    slug: "encrypt-a-data-volume-and-renew-a-certificate",
+    ticket: {
+      id: "REQ-3041",
+      title: "Encrypt a Data Volume and Renew a Certificate",
+      priority: "High",
+      from: "Rosa Delgado, Security Analyst",
+      request:
+        "Encrypt the HR data volume and renew the web certificate before it expires Friday. Keep the key safe and verify the certificate dates.",
+      requirements: [
+        "Use the evidence on this page: Rosa's note, the disk layout and the certificate check on web01.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Rosa's note",
+        kind: "email",
+        body:
+          "Subject: REQ-3041 HR volume and certificate\n\nHi,\nThe new 200 GB disk on hr01 is empty and will hold HR files. If the disk or a snapshot of it ever leaves our hands, the files must stay unreadable. Separately, the certificate for portal.example.com ends on Friday and the portal is on web01 behind nginx. Please do not put any passphrase in a ticket or a script.\nRosa",
+      },
+      {
+        id: "lsblk",
+        title: "Disks on hr01",
+        kind: "log",
+        body:
+          "$ lsblk -o NAME,TYPE,FSTYPE,SIZE,MOUNTPOINTS\nNAME   TYPE FSTYPE SIZE MOUNTPOINTS\nvda    disk        40G\n├─vda1 part ext4     39G /\n└─vda2 part swap      1G [SWAP]\nvdb    disk       200G\n└─vdb1 part       200G",
+      },
+      {
+        id: "cert",
+        title: "Certificate check on web01",
+        kind: "log",
+        body:
+          "$ openssl x509 -in /etc/ssl/certs/portal.crt -noout -subject -issuer -dates\nsubject=CN = portal.example.com\nissuer=CN = Example Issuing CA\nnotBefore=Dec 20 09:00:00 2025 GMT\nnotAfter=Dec 25 09:00:00 2026 GMT\n\n$ openssl x509 -in /etc/ssl/certs/portal.crt -noout -ext subjectAltName\nX509v3 Subject Alternative Name:\n    DNS:portal.example.com, DNS:www.portal.example.com",
+      },
+    ],
+    parts: [
+      {
+        id: "problem",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which protection does Rosa's HR disk requirement call for?",
+        options: [
+          { id: "a", label: "Encryption at rest, because the risk is a copied or removed disk or snapshot." },
+          { id: "b", label: "Encryption in transit only, because the data travels over the network." },
+          { id: "c", label: "A hash of each file, because a hash hides the contents." },
+          { id: "d", label: "Base64 encoding of each file." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: encryption at rest protects stored data if a disk or image is copied. A hash is a fingerprint, not encryption, and Base64 is an encoding that gives no secrecy.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the steps in order to make the HR volume usable. Assume /dev/vdb1 is confirmed as the empty new partition.",
+        items: [
+          { id: "mount", label: "sudo mount /dev/mapper/hrdata /srv/hr" },
+          { id: "mkfs", label: "sudo mkfs.ext4 /dev/mapper/hrdata" },
+          { id: "format", label: "sudo cryptsetup luksFormat /dev/vdb1" },
+          { id: "open", label: "sudo cryptsetup open /dev/vdb1 hrdata" },
+        ],
+        answer: ["format", "open", "mkfs", "mount"],
+        explanation:
+          "Lesson 2: luksFormat writes the LUKS header, open creates the decrypted mapping, the filesystem goes on the mapping and not on the raw device, and then you mount the mapping.",
+      },
+      {
+        id: "safe",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which actions keep the volume recoverable and the key safe? Choose all that apply.",
+        options: [
+          { id: "a", label: "Back up the LUKS header with luksHeaderBackup and store the copy away from hr01." },
+          { id: "b", label: "Add a recovery passphrase in a second keyslot and keep it in the team's password manager." },
+          { id: "c", label: "Write the passphrase in the ticket so the next admin can find it." },
+          { id: "d", label: "Keep the only header backup on the encrypted volume itself." },
+        ],
+        answer: ["a", "b"],
+        explanation:
+          "Lessons 2 and 5: a damaged header with no copy loses the data for good, and a second keyslot is a recovery path. Passphrases belong in a vault, not a ticket, and a header copy on the volume it protects is no use when the volume will not open.",
+      },
+      {
+        id: "boot",
+        kind: "table",
+        lesson: 2,
+        prompt: "The volume must be available after a reboot. Pick what each file should contain.",
+        columns: ["Content"],
+        rows: [
+          { id: "r-tab", label: "/etc/crypttab", cells: [{ id: "c-tab", column: "Content" }] },
+          { id: "r-fstab", label: "/etc/fstab", cells: [{ id: "c-fstab", column: "Content" }] },
+        ],
+        options: [
+          { id: "crypt", label: "hrdata  UUID=<uuid-of-/dev/vdb1>  none  luks" },
+          { id: "fstab", label: "/dev/mapper/hrdata  /srv/hr  ext4  defaults  0  2" },
+          { id: "raw", label: "/dev/vdb1  /srv/hr  ext4  defaults  0  2" },
+          { id: "pass", label: "hrdata  /dev/vdb1  MyPassphrase  luks" },
+        ],
+        answer: { "c-tab": "crypt", "c-fstab": "fstab" },
+        explanation:
+          "Lesson 2: crypttab names the mapping and the LUKS device, with none so the passphrase is asked at the console, and fstab mounts the mapping like any other filesystem. Mounting the raw device would try to read ciphertext, and a passphrase in a world-readable file defeats the point.",
+      },
+      {
+        id: "dates",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "Today is Sunday 20 December 2026. What does the check on web01 show about portal.crt?",
+        options: [
+          { id: "a", label: "It is valid now but its notAfter date, 25 December 2026, is days away, so it must be renewed and the SAN names kept." },
+          { id: "b", label: "It has already expired, because notBefore is in the past." },
+          { id: "c", label: "It is valid for another year, because it was issued in December 2025." },
+          { id: "d", label: "It covers only portal.example.com, so the www name needs no entry in the renewal." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: the end date is notAfter, and clients refuse the certificate after it. The SAN list holds both names, so the new request must include both. A routine openssl x509 -checkend would have warned earlier.",
+      },
+      {
+        id: "renew",
+        kind: "order",
+        lesson: 4,
+        prompt: "Put the renewal in order. The same private key stays on web01 and only the certificate is replaced.",
+        items: [
+          { id: "reload", label: "sudo nginx -t && sudo systemctl reload nginx" },
+          { id: "csr", label: "Create a CSR with openssl req, including both SAN names, and send it to the CA" },
+          { id: "match", label: "Check the new certificate matches the key and verifies against the chain" },
+          { id: "install", label: "Install the signed certificate and chain, with the key readable only by root" },
+          { id: "check", label: "Confirm the live site now shows the new notAfter date with openssl s_client" },
+        ],
+        answer: ["csr", "match", "install", "reload", "check"],
+        explanation:
+          "Lessons 4 and 5: request with every name in the SAN, check the key match and chain before installing, test the nginx configuration and reload so the old certificate stops being served, then confirm what the live server presents.",
+      },
+    ],
+  },
 ];
