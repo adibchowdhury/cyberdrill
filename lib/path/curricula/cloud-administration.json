@@ -2552,7 +2552,7 @@
             "slug": "close-the-open-management-ports",
             "title": "Close the Open Management Ports",
             "scenario": "A scan shows RDP and SSH open to the whole internet. Restrict them without breaking admin access.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
