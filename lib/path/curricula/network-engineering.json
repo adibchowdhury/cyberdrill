@@ -2481,7 +2481,7 @@
             "slug": "respond-to-a-man-in-the-middle-attack",
             "title": "Respond to a Man-in-the-Middle Attack",
             "scenario": "Users see certificate warnings and strange gateway behavior. Confirm the attack and shut it down.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
