@@ -1,9 +1,8 @@
 # [linux-sim] finished
-started: 2026-12-20T08:13:00Z
-updated: 2026-12-20T08:29:09Z
-finished: 2026-12-20T08:29:09Z
-task: Sprint L-P63, L-P65, L-P67 (PRs 1234, 1235, 1236) plus rebases
+started: 2026-12-20T09:13:00Z
+updated: 2026-12-20T09:17:04Z
+finished: 2026-12-20T09:17:04Z
+task: Rebases of #1136, #1140, #1195, #1234, #1235, #1236
 
-- 2026-12-20T08:29:09Z L-P63, L-P65, L-P67 scenario labs built; PRs opened; checks pass
-- 2026-12-20T08:29:09Z Rebased six open PRs onto main
-- 2026-12-20T08:29:09Z Next run: L-P69
+- 2026-12-20T09:17:04Z Rebased six conflicting PRs onto main; test:sims passes
+- 2026-12-20T09:17:04Z Next run: L-P69
