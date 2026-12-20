@@ -5940,7 +5940,7 @@
             "slug": "reconstruct-an-incident-timeline",
             "title": "Reconstruct an Incident Timeline",
             "scenario": "Evidence from several systems must be turned into one timeline and a report for management.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
