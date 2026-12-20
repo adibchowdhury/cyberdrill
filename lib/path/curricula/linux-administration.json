@@ -4442,7 +4442,7 @@
             "slug": "configure-three-servers-with-one-playbook",
             "title": "Configure Three Servers With One Playbook",
             "scenario": "Three servers need identical config.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
