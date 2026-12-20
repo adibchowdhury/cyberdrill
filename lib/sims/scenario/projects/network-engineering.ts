@@ -7510,4 +7510,241 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "wlan-architecture",
+    slug: "deploy-wi-fi-for-a-new-office",
+    ticket: {
+      id: "NET-36001",
+      title: "Deploy Wi-Fi for a New Office",
+      priority: "Normal",
+      from: "Priya Nair, Office Manager",
+      request:
+        "Tidewell Architects is moving into a new open-plan floor in three weeks and we need Wi-Fi that just works for staff, for the printers and for visitors. Nobody wants to log in to eight separate access points, and the last office had a guest network that could see our file server. Please choose how the Wi-Fi is managed, plan the networks and VLANs, place the access points, and sort out the problems the installer has already hit.",
+      requirements: [
+        "Use the evidence on this page: Priya's note, the access point list, the switch and controller findings, the network plan and the guest firewall rules.",
+        "Complete all eleven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Priya's note",
+        kind: "email",
+        body:
+          "Subject: New office Wi-Fi\n\nHi,\nThe floor is one open-plan area of 20 m by 30 m with about 60 staff, plus a meeting room for 40 people. About ten visitors a day need internet access. We have a small IT team in the server room and no budget line for a yearly cloud licence. The office is one site only.\nWe want one place to set up the networks, automatic channel and power choices, and smooth roaming for people who walk between desks and the meeting room.\nThe departments (Reception, Sales, Finance and Warehouse Admin) each asked for their own Wi-Fi name. Printers and scanners also need Wi-Fi.\nPriya",
+      },
+      {
+        id: "aps",
+        title: "Installer's access point findings",
+        kind: "log",
+        body:
+          "AP-F1-03: the web page shows only a status screen. Settings I typed in earlier disappeared after the AP was connected to the network.\n\nAP-F1-05: cabled, powered, link up. DHCP gave it 10.20.99.45 in the AP management VLAN. It does not appear in the controller's show ap summary. DHCP has no option 43 for the controller, and there is no DNS name for it. The firewall between 10.20.99.0/24 and the controller at 10.20.50.10 allows only TCP 443 and ICMP.",
+      },
+      {
+        id: "poe",
+        title: "Switch port and AP datasheet",
+        kind: "log",
+        body:
+          "Switch port GigabitEthernet1/0/12 (AP-F1-04): PoE standard 802.3af, up to 15.4 W at the switch.\nAP datasheet: runs every radio at full capability only with 802.3at (PoE+), 30 W. On less power it boots but turns off a radio.\nObserved: AP-F1-04 is up, but only one of its radios is working.",
+      },
+      {
+        id: "plan",
+        title: "Network plan (draft)",
+        kind: "table",
+        body:
+          "Network                     VLAN  Subnet\nStaff laptops and phones    10    10.20.10.0/24\nPrinters and scanners       20    10.20.20.0/24\nVisitors                    30    10.20.30.0/24\nAP management addresses     99    10.20.99.0/24\n\nThe design uses local switching: client traffic leaves the AP on the switch port. SSIDs: Staff (802.1X), Devices (printers) and Guest.",
+      },
+      {
+        id: "trunk",
+        title: "Switch port for AP-F1-01 (current)",
+        kind: "log",
+        body:
+          "interface GigabitEthernet1/0/10\n description AP-F1-01\n switchport mode trunk\n switchport trunk native vlan 99\n switchport trunk allowed vlan 10,20,99\n spanning-tree portfast trunk\n\nSymptom: phones joined to Guest connect to the radio but never receive an IP address. Staff and Devices work.",
+      },
+      {
+        id: "guestfw",
+        title: "Guest firewall rules (draft, for VLAN 30)",
+        kind: "note",
+        body:
+          "Rules to build on the firewall protecting VLAN 30 (10.20.30.0/24):\n- Allow 10.20.30.0/24 to any (internet)\n- Allow 10.20.30.0/24 to the DHCP and DNS servers (UDP 67/68, UDP/TCP 53)\n- Deny 10.20.30.0/24 to 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16\n\nThe file server is at 10.20.10.5.",
+      },
+    ],
+    parts: [
+      {
+        id: "arch",
+        kind: "single",
+        lesson: 2,
+        prompt: "Which way of managing the access points fits this office?",
+        options: [
+          { id: "a", label: "Autonomous APs, each configured by hand on its own page." },
+          { id: "b", label: "Cloud-managed APs, because every site should use a vendor's cloud." },
+          { id: "c", label: "A wireless LAN controller that holds the configuration for all the APs, with a second controller as a backup." },
+          { id: "d", label: "A single controller with no backup, because the office is small." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 2: autonomous APs suit one or two APs and drift apart beyond that. Cloud suits many small sites with little IT staff and has a recurring licence, which Priya ruled out. A controller gives one place for SSIDs, automatic channel and power (RRM) and roaming for a single large site, and large networks run controllers in pairs because one controller is a single point of failure.",
+      },
+      {
+        id: "aptype",
+        kind: "single",
+        lesson: 1,
+        prompt: "AP-F1-03 shows only a status page and loses the settings typed into it once connected. What is it, and what does that mean?",
+        options: [
+          { id: "a", label: "It is a lightweight AP: it takes its configuration from the controller, so change settings on the controller." },
+          { id: "b", label: "It is faulty hardware and should be returned." },
+          { id: "c", label: "It is an autonomous AP that failed to save; set the settings again and save." },
+          { id: "d", label: "It is in sniffer mode, which clears settings on every reboot." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a lightweight AP has almost no configuration of its own. It finds a controller, downloads its configuration and works under it, so configuring it on its own is a common mistake and its settings are replaced when it joins.",
+      },
+      {
+        id: "join",
+        kind: "multi",
+        lesson: 2,
+        prompt: "AP-F1-05 has an address but never joins the controller. Which fixes are needed?",
+        options: [
+          { id: "udp", label: "Allow UDP ports 5246 and 5247 (CAPWAP control and data) between the AP's VLAN and the controller." },
+          { id: "disc", label: "Give the AP a way to discover the controller, for example DHCP option 43 or a DNS entry." },
+          { id: "mon", label: "Change the AP to monitor mode." },
+          { id: "v30", label: "Add VLAN 30 to the AP's switch port." },
+          { id: "tcp", label: "Allow more TCP 443 traffic, because CAPWAP runs over HTTPS." },
+        ],
+        answer: ["udp", "disc"],
+        explanation:
+          "Lesson 2: an AP that is missing from show ap summary has not joined, so check DHCP, routing and UDP ports 5246 and 5247. A lightweight AP also needs a discovered controller, for example through DHCP option 43 or DNS. Lesson 1 gives CAPWAP on UDP 5246 and 5247, not TCP 443.",
+      },
+      {
+        id: "poe",
+        kind: "single",
+        lesson: 1,
+        prompt: "Only one radio on AP-F1-04 works. What is the cause and the fix?",
+        options: [
+          { id: "a", label: "The SSIDs are mapped to the wrong VLAN; renumber the VLANs." },
+          { id: "b", label: "The port gives only 802.3af power (15.4 W) and the AP needs PoE+ (30 W); move it to a PoE+ capable port." },
+          { id: "c", label: "The AP is in FlexConnect mode, which disables a radio; change it to local mode." },
+          { id: "d", label: "The cable is over 100 m, so the second radio cannot start." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: 802.3af provides up to 15.4 W and 802.3at (PoE+) 30 W, and an AP on a port that cannot supply enough power boots but turns off a radio or runs reduced. Check with show power inline and use a port that gives the power the AP needs.",
+      },
+      {
+        id: "ssids",
+        kind: "single",
+        lesson: 3,
+        prompt: "Four departments each want their own Wi-Fi name. What is the best answer?",
+        options: [
+          { id: "a", label: "Create an SSID for each department, plus Devices and Guest, so six SSIDs on every AP." },
+          { id: "b", label: "Keep three SSIDs (Staff, Devices, Guest) and use authentication and VLAN assignment, not extra names, if departments need different treatment." },
+          { id: "c", label: "Use one SSID for everyone, including visitors and printers, to save airtime." },
+          { id: "d", label: "Give the departments the same SSID name with different security settings." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: every SSID sends its own beacons at a low data rate and costs airtime, so three or four per AP is a sensible limit. Creating a name for every group is a common mistake; use authentication and VLAN assignment instead, and never give two SSIDs the same name with different security.",
+      },
+      {
+        id: "vlans",
+        kind: "table",
+        lesson: 3,
+        prompt: "Map each network in the plan to its VLAN.",
+        columns: ["VLAN"],
+        rows: [
+          { id: "staff", label: "Staff SSID", cells: [{ id: "staff-v", column: "VLAN" }] },
+          { id: "dev", label: "Devices SSID (printers and scanners)", cells: [{ id: "dev-v", column: "VLAN" }] },
+          { id: "guest", label: "Guest SSID", cells: [{ id: "guest-v", column: "VLAN" }] },
+          { id: "mgmt", label: "AP management addresses (no SSID)", cells: [{ id: "mgmt-v", column: "VLAN" }] },
+        ],
+        options: [
+          { id: "v1", label: "VLAN 1" },
+          { id: "v10", label: "VLAN 10" },
+          { id: "v20", label: "VLAN 20" },
+          { id: "v30", label: "VLAN 30" },
+          { id: "v99", label: "VLAN 99" },
+        ],
+        answer: { "staff-v": "v10", "dev-v": "v20", "guest-v": "v30", "mgmt-v": "v99" },
+        explanation:
+          "Lesson 3: each SSID is mapped to its own VLAN, so staff, devices and guests are treated differently by the firewall, and the AP's own addresses live in a management VLAN. Reusing the default VLAN 1 or putting guests and staff together are the mistakes the lesson warns about.",
+      },
+      {
+        id: "trunk",
+        kind: "single",
+        lesson: 3,
+        prompt: "Guest phones connect to AP-F1-01's radio but get no IP address. What is the fix?",
+        options: [
+          { id: "a", label: "Change the native VLAN to 1." },
+          { id: "b", label: "Move the Guest SSID onto VLAN 10 so it uses an allowed VLAN." },
+          { id: "c", label: "Change the port to access mode in VLAN 30." },
+          { id: "d", label: "Add VLAN 30 to the trunk's allowed list: switchport trunk allowed vlan 10,20,30,99." },
+        ],
+        answer: "d",
+        explanation:
+          "Lesson 3: with local switching the AP's port is an 802.1Q trunk that must carry every VLAN the AP serves. Forgetting a VLAN on the allowed list gives clients a connection to the radio but no IP address. Verify with show interfaces trunk. Guests on the staff VLAN or the default VLAN 1 are mistakes.",
+      },
+      {
+        id: "place",
+        kind: "single",
+        lesson: 4,
+        prompt: "What is the best starting plan for the 20 m by 30 m floor and the meeting room?",
+        options: [
+          { id: "a", label: "Two high-power APs in the corners of the floor, to reach everywhere." },
+          { id: "b", label: "One AP in the comms room at full power, because the cables are already there." },
+          { id: "c", label: "One AP per desk, for the best signal." },
+          { id: "d", label: "About four to six ceiling-mounted APs across the 600 m² floor plus extra capacity for the 40-person meeting room, then walk the floor to measure and adjust." },
+        ],
+        answer: "d",
+        explanation:
+          "Lesson 4: plan for capacity as well as coverage, about one AP per 100 to 150 m² for office use, with higher density for conference rooms. Mount on the ceiling in the open, not in closets or corners, and use a survey or measurement to confirm the starting plan. Coverage that ignores capacity and high power are the mistakes.",
+      },
+      {
+        id: "guestorder",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the guest firewall rules for VLAN 30 in the order they must be evaluated.",
+        items: [
+          { id: "inet", label: "Allow 10.20.30.0/24 to any (internet)" },
+          { id: "dhcp", label: "Allow 10.20.30.0/24 to the DHCP and DNS servers (UDP 67/68, UDP/TCP 53)" },
+          { id: "deny", label: "Deny 10.20.30.0/24 to 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16" },
+        ],
+        answer: ["dhcp", "deny", "inet"],
+        explanation:
+          "Lesson 5: allow DHCP and DNS, then deny the private ranges, then allow the internet. The deny rule must sit above the allow-all rule, or it is never reached and guests can reach 10.20.10.5.",
+      },
+      {
+        id: "guestset",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which settings keep the Guest network from becoming a way into the office?",
+        options: [
+          { id: "vlan", label: "A separate Guest VLAN and subnet with no route to internal servers." },
+          { id: "iso", label: "Client isolation, so guest devices cannot reach each other." },
+          { id: "rate", label: "A rate limit per client or per SSID." },
+          { id: "portal", label: "A captive portal alone, because it blocks access to internal servers." },
+          { id: "dns", label: "The internal DNS server for guests, so names always resolve." },
+        ],
+        answer: ["vlan", "iso", "rate"],
+        explanation:
+          "Lesson 5: guests get their own VLAN and subnet with access lists, client isolation so devices cannot reach each other, and a rate limit so one person cannot take the internet link. A captive portal controls access and records agreement but does not isolate guests, and an internal DNS server can reveal internal names.",
+      },
+      {
+        id: "verify",
+        kind: "single",
+        lesson: 5,
+        prompt: "From a laptop on the Guest SSID, which test results show the guest rules work?",
+        options: [
+          { id: "a", label: "Test-NetConnection 10.20.10.5 -Port 445 succeeds, and example.com on port 443 fails." },
+          { id: "b", label: "Test-NetConnection 10.20.10.5 -Port 445 fails, and example.com on port 443 succeeds." },
+          { id: "c", label: "Both tests succeed, because guests need to reach everything." },
+          { id: "d", label: "Both tests fail, because that proves guests are blocked." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: joining the guest SSID and trying an internal address and an internet address proves the rule. The internal address must fail and the internet must succeed. Test on every site where guests connect.",
+      },
+    ],
+  },
 ];
