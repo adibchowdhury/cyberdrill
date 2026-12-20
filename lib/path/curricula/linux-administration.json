@@ -1909,7 +1909,7 @@
             "slug": "recover-nfs-clients-that-hang-on-ls",
             "title": "NFS Clients Hang on ls",
             "scenario": "A hard-mounted export's server went away and clients freeze on directory listings. Diagnose with mount, rpcinfo and showmount, then recover the clients.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
