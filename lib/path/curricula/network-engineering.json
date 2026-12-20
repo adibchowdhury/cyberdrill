@@ -3176,7 +3176,7 @@
             "slug": "set-up-monitoring-before-the-next-outage",
             "title": "Set Up Monitoring Before the Next Outage",
             "scenario": "Outages are reported by users first. Monitor the network so engineers know before users do.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
