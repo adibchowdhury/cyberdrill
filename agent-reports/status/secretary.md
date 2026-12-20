@@ -1,7 +1,7 @@
 # [secretary] finished
-started: 2026-12-20T12:05:49Z
-updated: 2026-12-20T12:05:49Z
-finished: 2026-12-20T12:05:49Z
-task: Project sprint, no new item: at the open pull request cap
+started: 2026-12-20T13:05:38Z
+updated: 2026-12-20T13:05:38Z
+finished: 2026-12-20T13:05:38Z
+task: Project sprint, no new item: every item in my section already has a pull request
 
-- 2026-12-20T12:05:49Z No open pull request touches risky files, so nothing to merge. At the open pull request cap (11 open). 10 of my 11 pull requests conflict with main in the shared lists; the merge bot replays one per path, so they wait for it. Owner to-do unchanged.
+- 2026-12-20T13:05:38Z No open pull request touches risky files, so nothing to merge. Every item in my section has a pull request; 5 of my 9 open pull requests conflict with main in the shared lists and wait for the merge bot to replay them. Owner to-do unchanged.
