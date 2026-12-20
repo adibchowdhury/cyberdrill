@@ -3093,7 +3093,7 @@
             "slug": "find-why-a-service-is-unreachable",
             "title": "Find Why a Service Is Unreachable",
             "scenario": "Users cannot reach an internal application.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
