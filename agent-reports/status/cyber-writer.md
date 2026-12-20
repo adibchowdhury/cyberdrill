@@ -1,7 +1,7 @@
 # [cyber-writer] finished
-started: 2026-12-20T10:18:28Z
-updated: 2026-12-20T10:18:28Z
-finished: 2026-12-20T10:18:28Z
-task: Project sprint: none started
+started: 2026-12-20T11:21:18Z
+updated: 2026-12-20T11:21:18Z
+finished: 2026-12-20T11:21:18Z
+task: Project sprint: rebased C-P49 (9 open pull requests, at cap-1)
 
-- 2026-12-20T10:18:28Z Nothing to do: waiting on merges (10 open pull requests). #1105, #1106, #1120, #1121, #1122, #1138 and #1139 conflict with main in the scenario lab file; a naive keep-both merge breaks the file, so they need a careful rebase or the merge-bot replay.
+- 2026-12-20T11:21:18Z Replayed C-P49 (#1105) onto main as one commit; lint, test:sims, test:sim, test:diagrams and build pass. Other 8 open sprint pull requests also replay cleanly; left for the merge bot (one per path at a time).
