@@ -8707,4 +8707,160 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "penetration-testing-from-the-defender-s-side",
+    slug: "commission-and-use-a-penetration-test",
+    ticket: {
+      id: "REQ-4045",
+      title: "Commission and Use a Penetration Test",
+      priority: "Normal",
+      from: "Helen Cho, Managing Director",
+      request:
+        "We want our first authorised penetration test. Prepare the scope and rules and plan how we will act on the report.",
+      requirements: [
+        "Use the evidence on this page: Helen's note, the asset list and the sample finding.",
+        "Complete all seven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Helen's note",
+        kind: "email",
+        body:
+          "Subject: First penetration test\n\nHi,\nOur insurer and two customers have asked whether we have had an independent test. I would like one on the new customer portal before the launch. Our IT contact, Amit Rao, is happy to help. A friend of mine runs a small security company and says he can start this weekend if I just send him the web address. I want to do this properly, and to know what we do with the report.\nHelen",
+      },
+      {
+        id: "assets",
+        title: "Asset list",
+        kind: "table",
+        body:
+          "Asset | Address | Owner | Notes\nCustomer portal (web tier) | 198.51.100.0/28 and portal.example.com | Amit Rao | Owned and hosted by us\nPayment page | 203.0.113.40 | Payment provider | Hosted by the provider, we only link to it\nCustomer database | 192.0.2.50 | Amit Rao | Production, fragile, backups verified weekly\nMarketing site | www.example.org | Agency | Run by an outside agency\nStaff mailboxes | Hosted email service | IT | Rented from a cloud provider",
+      },
+      {
+        id: "finding",
+        title: "Sample finding from a previous test report",
+        kind: "log",
+        body:
+          "Finding 07 - Administrative interface exposed to the internet     Severity: High\nAffected:    portal.example.com (198.51.100.20), path /admin\nEvidence:    Login page reachable from 192.0.2.77 without VPN; no lockout after 20 failed attempts\nImpact:      Repeated guessing could expose a privileged account (see finding 04, weak passwords)\nFix:         Restrict /admin to the VPN range; enable lockout and multi-factor authentication\nVerify by:   Request from an external address returns an error; lockout triggers after 5 failures",
+      },
+    ],
+    parts: [
+      {
+        id: "authorisation",
+        kind: "single",
+        lesson: 1,
+        prompt: "Helen's friend offers to start this weekend if she sends him the web address. What is the right response?",
+        options: [
+          { id: "a", label: "Send the address; he is a friend, so permission is implied" },
+          { id: "b", label: "Agree a written scope, rules of engagement and statement of work signed by someone with authority over the systems before any testing starts" },
+          { id: "c", label: "Say yes by phone and write it up afterwards" },
+          { id: "d", label: "Run a vulnerability scan instead and call it a penetration test" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: written authorisation from someone with authority over the systems is what separates a test from an attack. Good intentions, verbal agreement or friendship are not authorisation, and the paperwork also answers the first question if an alert fires: is this the test?",
+      },
+      {
+        id: "scope",
+        kind: "table",
+        lesson: 2,
+        prompt: "Decide whether each asset goes in the scope or is out of scope.",
+        columns: ["Asset", "Decision"],
+        rows: [
+          { id: "portal", label: "Customer portal, 198.51.100.0/28 and portal.example.com", cells: [{ id: "portal", column: "Decision" }] },
+          { id: "payment", label: "Payment page hosted by the payment provider, 203.0.113.40", cells: [{ id: "payment", column: "Decision" }] },
+          { id: "db", label: "Customer database, 192.0.2.50 (production, fragile)", cells: [{ id: "db", column: "Decision" }] },
+          { id: "marketing", label: "Marketing site run by the outside agency", cells: [{ id: "marketing", column: "Decision" }] },
+        ],
+        options: [
+          { id: "in", label: "In scope: we own it and the owner has agreed" },
+          { id: "out", label: "Out of scope: we cannot authorise it without the other party's written permission" },
+          { id: "indirect", label: "In scope, but only through the portal and with the stricter rules of engagement agreed with its owner" },
+          { id: "skip", label: "Leave it off the list and say nothing, so nobody asks about it" },
+        ],
+        answer: { portal: "in", payment: "out", db: "indirect", marketing: "out" },
+        explanation:
+          "Lesson 2: you can authorise only what you control. The payment provider's and the agency's systems need their own written permission, so they are out of scope here. The portal is the goal. The production database sits behind the portal, so it is reached only through the portal, with limits agreed for fragile data and no destructive actions, and its owner's name beside it.",
+      },
+      {
+        id: "roe",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which items belong in the rules of engagement? Choose all that apply.",
+        options: [
+          { id: "window", label: "Testing hours and the dates of the test window" },
+          { id: "dos", label: "A ban on denial of service and on destroying or altering real data" },
+          { id: "contacts", label: "A sponsor, a technical contact the testers can call day or night and an emergency stop procedure" },
+          { id: "data", label: "How evidence is sent (encrypted), where it is stored and when it is deleted" },
+          { id: "monitor", label: "A request that the SOC switches off monitoring so the testers are not slowed down" },
+        ],
+        answer: ["window", "dos", "contacts", "data"],
+        explanation:
+          "Lesson 2: the rules of engagement cover timing, banned techniques, named people with a way to stop the test, and handling of sensitive evidence. Switching monitoring off is a mistake (lesson 3): it tests nothing about your detection.",
+      },
+      {
+        id: "phases",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the phases of a test in the order a defender will experience them.",
+        items: [
+          { id: "report", label: "Reporting: findings, evidence, risk ratings and a debrief" },
+          { id: "discovery", label: "Discovery: many connection attempts across a range, port scans and service identification" },
+          { id: "planning", label: "Planning: scope, rules of engagement and agreement" },
+          { id: "attack", label: "Attack: using weaknesses and checking what could be reached next" },
+          { id: "cleanup", label: "Clean-up: removing test accounts, tools and files and listing anything left" },
+        ],
+        answer: ["planning", "discovery", "attack", "report", "cleanup"],
+        explanation:
+          "Lesson 3: planning comes first and is where the defender has the most influence. Discovery shows in firewall and intrusion detection logs, attack follows with proof of impact, and the report and clean-up finish the test. Ask afterwards which steps were detected, blocked or unseen.",
+      },
+      {
+        id: "alerts",
+        kind: "single",
+        lesson: 3,
+        prompt: "During the test window an alert fires from 192.0.2.99, an address that is not on the testers' source address list and is not in their timeline. What do you do?",
+        options: [
+          { id: "a", label: "Ignore it, because everything during the window is the test" },
+          { id: "b", label: "Treat it as a possible real attacker and follow the normal incident process, and tell the technical contact" },
+          { id: "c", label: "Stop the test and cancel the contract" },
+          { id: "d", label: "Add the address to the testers' list so the alert goes quiet" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 3: tag alerts from the agreed source addresses, compare the testers' timeline with your SIEM, and treat anything that does not match as a possible real attacker. Adding an address to quieten an alert hides exactly the evidence you need.",
+      },
+      {
+        id: "finding",
+        kind: "single",
+        lesson: 4,
+        prompt: "Read finding 07. What is the best way to handle it?",
+        options: [
+          { id: "a", label: "Fix only the /admin path as shown and consider it done, since the report gave the example" },
+          { id: "b", label: "Raise a ticket with an owner and due date, restrict /admin to the VPN range, enable lockout and multi-factor authentication, and look at finding 04 because the two together form an attack chain" },
+          { id: "c", label: "Mark it low priority, because it needs a password guess" },
+          { id: "d", label: "Challenge the report as a false positive without asking for the evidence" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 4: the finding names its own fix and refers to finding 04. Weak passwords and an exposed admin page together give access, so prioritise the chain, not a single score. Look for the root cause (no baseline for admin interfaces), and ask for evidence if you disagree rather than dismissing a finding.",
+      },
+      {
+        id: "closure",
+        kind: "single",
+        lesson: 5,
+        prompt: "The web team says finding 07 is done: the ticket was set to Done after the change was deployed. When is the finding closed?",
+        options: [
+          { id: "a", label: "Now, because the ticket says Done" },
+          { id: "b", label: "When someone repeats the check in the finding's verify-by line (an external request returns an error and lockout triggers after 5 failures), or the testers' retest confirms it, and the evidence is stored with the ticket" },
+          { id: "c", label: "After one year, when the next test is due" },
+          { id: "d", label: "When the report is deleted" },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 5: close a finding only when evidence shows the fix works, using the same method as the original finding so the result is comparable. Record who verified it and how, and ask for a retest in the contract. A deployed fix is not a verified one.",
+      },
+    ],
+  },
 ];
