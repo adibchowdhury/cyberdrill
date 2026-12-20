@@ -7357,6 +7357,215 @@ export const scenarioProjects: ScenarioProject[] = [
   },
   {
     path: "cybersecurity",
+    module: "memory-forensics",
+    slug: "find-the-injected-process-in-a-memory-image",
+    ticket: {
+      id: "INC-4071",
+      title: "Find the Injected Process in a Memory Image",
+      priority: "High",
+      from: "Marcus Reyes, SOC Lead",
+      request:
+        "A finance workstation is making an odd outbound connection. Memory has been captured from our own host (you are authorised to examine it). Using the Volatility 3 output, find the hollowed process, extract its command and control address and tell us what to search for on other hosts.",
+      requirements: [
+        "Use the evidence on this page: Marcus's note, the process tree, the command lines, the network scan and the malfind results.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Marcus's note",
+        kind: "email",
+        body:
+          "Subject: FIN-WS-07 and a strange connection\n\nHi,\nThe firewall flagged FIN-WS-07 (10.20.4.31) talking to an address we do not know. The user, J. Tran, opened an invoice in Word about twenty minutes ago and says the machine felt slow after. The host is still on, but it is a finance machine and my colleague wants to reboot it to be safe. I would rather keep the evidence. Please tell me what to do first and then work through the output below.\nMarcus",
+      },
+      {
+        id: "pstree",
+        title: "vol -f fin-ws-07.raw windows.pstree (abridged)",
+        kind: "log",
+        body:
+          "PID   PPID  ImageFileName   Path\n4     0     System          -\n660   540   services.exe    C:\\Windows\\System32\\services.exe\n808   660   svchost.exe     C:\\Windows\\System32\\svchost.exe\n912   660   svchost.exe     C:\\Windows\\System32\\svchost.exe\n3412  3380  explorer.exe    C:\\Windows\\explorer.exe\n3720  3412  WINWORD.EXE     C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE\n3128  3720  svchost.exe     C:\\Users\\jtran\\AppData\\Local\\Temp\\svchost.exe\n5120  3412  msedge.exe      C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+      },
+      {
+        id: "cmdline",
+        title: "vol -f fin-ws-07.raw windows.cmdline (abridged)",
+        kind: "log",
+        body:
+          "PID   Process        Args\n808   svchost.exe    C:\\Windows\\system32\\svchost.exe -k DcomLaunch -p\n912   svchost.exe    C:\\Windows\\system32\\svchost.exe -k netsvcs -p\n3720  WINWORD.EXE    \"C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE\" /n \"C:\\Users\\jtran\\Downloads\\invoice-2291.docm\"\n3128  svchost.exe    C:\\Users\\jtran\\AppData\\Local\\Temp\\svchost.exe\n5120  msedge.exe     \"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\"",
+      },
+      {
+        id: "netscan",
+        title: "vol -f fin-ws-07.raw windows.netscan (abridged)",
+        kind: "log",
+        body:
+          "Proto  LocalAddr          ForeignAddr         State        PID   Owner\nTCPv4  0.0.0.0:135        0.0.0.0:0           LISTENING    808   svchost.exe\nTCPv4  0.0.0.0:445        0.0.0.0:0           LISTENING    4     System\nTCPv4  10.20.4.31:50201   198.51.100.20:443   ESTABLISHED  5120  msedge.exe\nTCPv4  10.20.4.31:50412   203.0.113.77:443    ESTABLISHED  3128  svchost.exe",
+      },
+      {
+        id: "malfind",
+        title: "vol -f fin-ws-07.raw windows.malfind (abridged)",
+        kind: "log",
+        body:
+          "PID   Process       Start VPN   Protection              Private  First bytes\n3128  svchost.exe   0x1f0000    PAGE_EXECUTE_READWRITE  Yes      4d 5a 90 00 03 00 00 00 (MZ header)\n5120  msedge.exe    0x2a30000   PAGE_EXECUTE_READWRITE  Yes      48 8b c4 48 89 58 08 48 (machine code, no MZ header)",
+      },
+    ],
+    parts: [
+      {
+        id: "first",
+        kind: "single",
+        lesson: 1,
+        prompt: "Marcus's colleague wants to reboot FIN-WS-07. What should happen first?",
+        options: [
+          { id: "a", label: "Isolate the host from the network but leave it powered on, then capture memory." },
+          { id: "b", label: "Reboot it, which clears anything malicious, then examine the disk." },
+          { id: "c", label: "Power it off now so the attacker cannot continue." },
+          { id: "d", label: "Delete the invoice and run an antivirus scan before doing anything else." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: a shutdown clears memory, which holds the running processes, connections and any code that never reached the disk. Isolating the host keeps it running and keeps the evidence, and memory is the most fragile evidence, so it is collected first.",
+      },
+      {
+        id: "steps",
+        kind: "order",
+        lesson: 2,
+        prompt: "Put the acquisition steps in the order to do them.",
+        items: [
+          { id: "hash", label: "Calculate a SHA-256 hash of the image" },
+          { id: "readonly", label: "Store the original image read-only and analyse a copy" },
+          { id: "isolate", label: "Isolate the host from the network and leave it running" },
+          { id: "record", label: "Record host, UTC time, tool and version, who ran it and the hash" },
+          { id: "capture", label: "Run the tool from external trusted media, writing the image to a different drive" },
+        ],
+        answer: ["isolate", "capture", "hash", "record", "readonly"],
+        explanation:
+          "Lessons 1 and 2: isolate without powering off, capture from trusted media to another drive, hash the image straight after, write the details and hash in the case notes, then keep the original read-only and work on copies.",
+      },
+      {
+        id: "mistakes",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which actions would damage or weaken the evidence? Choose all that apply.",
+        options: [
+          { id: "save", label: "Saving the memory image to the workstation's own disk" },
+          { id: "reboot", label: "Rebooting first to get a clean machine" },
+          { id: "install", label: "Installing the analysis tools on the suspect workstation" },
+          { id: "media", label: "Running the capture tool from external media" },
+          { id: "hashed", label: "Hashing the image after capture" },
+        ],
+        answer: ["save", "reboot", "install"],
+        explanation:
+          "Lesson 2: do not install anything on the suspect machine or save the image to its own disk, and a reboot loses memory. Running from external media and hashing the image are the right habits.",
+      },
+      {
+        id: "info",
+        kind: "single",
+        lesson: 3,
+        prompt: "The image is on the analyst's workstation. Which Volatility 3 plugin should run first?",
+        options: [
+          { id: "a", label: "windows.info, to confirm what operating system and symbols Volatility sees" },
+          { id: "b", label: "windows.malfind, because injection is the likely cause" },
+          { id: "c", label: "Every plugin at once, then read whatever looks odd" },
+          { id: "d", label: "windows.pslist alone, since it is the complete process list" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: the first step is always windows.info, because everything after it depends on the right operating system and symbol tables. Running everything and reading none of it, or trusting pslist alone, are listed mistakes.",
+      },
+      {
+        id: "plugins",
+        kind: "table",
+        lesson: 3,
+        prompt: "Pick the plugin that answers each question.",
+        columns: ["Question", "Plugin"],
+        rows: [
+          { id: "parent", label: "Which process started which?", cells: [{ id: "parent", column: "Plugin" }] },
+          { id: "args", label: "What arguments was a process started with?", cells: [{ id: "args", column: "Plugin" }] },
+          { id: "conn", label: "Which process owns this outbound connection?", cells: [{ id: "conn", column: "Plugin" }] },
+          { id: "rwx", label: "Is there executable memory with no file behind it?", cells: [{ id: "rwx", column: "Plugin" }] },
+          { id: "hidden", label: "Is a process hidden from the normal list or already exited?", cells: [{ id: "hidden", column: "Plugin" }] },
+        ],
+        options: [
+          { id: "pstree", label: "windows.pstree" },
+          { id: "cmdline", label: "windows.cmdline" },
+          { id: "netscan", label: "windows.netscan" },
+          { id: "malfind", label: "windows.malfind" },
+          { id: "psscan", label: "windows.psscan" },
+          { id: "pslist", label: "windows.pslist" },
+          { id: "handles", label: "windows.handles" },
+          { id: "info", label: "windows.info" },
+        ],
+        answer: { parent: "pstree", args: "cmdline", conn: "netscan", rwx: "malfind", hidden: "psscan" },
+        explanation:
+          "Lesson 3: pstree shows parent and child, cmdline the arguments, netscan the connections with their owners, malfind the unbacked executable regions, and psscan finds process structures directly so it can show what pslist does not.",
+      },
+      {
+        id: "signals",
+        kind: "multi",
+        lesson: 4,
+        prompt: "Which findings together point to PID 3128 being a hollowed or injected process? Choose all that apply.",
+        options: [
+          { id: "parent", label: "Its parent is WINWORD.EXE, not services.exe" },
+          { id: "path", label: "It runs from the user's Temp folder, not C:\\Windows\\System32" },
+          { id: "mz", label: "malfind shows a private read-write-execute region that starts with an MZ header" },
+          { id: "name", label: "Its name is svchost.exe" },
+          { id: "other", label: "PID 808 is also an svchost.exe and is listening on port 135" },
+          { id: "edge", label: "msedge.exe (PID 5120) also has an executable region" },
+        ],
+        answer: ["parent", "path", "mz"],
+        explanation:
+          "Lesson 4: an svchost.exe not started by services.exe, running from outside System32, with an executable region holding an MZ header, is a finding. The name alone proves nothing, PID 808 is a normal svchost, and the Edge region is covered in the next part.",
+      },
+      {
+        id: "edge",
+        kind: "single",
+        lesson: 4,
+        prompt: "malfind also lists msedge.exe (PID 5120): a read-write-execute region whose first bytes are machine code with no MZ header. Its parent is explorer.exe and it runs from its normal folder. What is the right call?",
+        options: [
+          { id: "a", label: "A lead, not a finding: browsers use executable memory for just-in-time compilation, and nothing else about it is wrong." },
+          { id: "b", label: "Malware: every malfind result is an injected process." },
+          { id: "c", label: "Dump it and run it on the analyst's normal workstation to see what it does." },
+          { id: "d", label: "Ignore malfind completely, since it gives false alarms." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: normal software such as browsers can use executable memory, so check the name, parent and surrounding evidence. One malfind hit alone is a lead. Dumped files are examined only in an isolated analysis environment.",
+      },
+      {
+        id: "c2",
+        kind: "single",
+        lesson: 3,
+        prompt: "What is the command and control address, and how do you know?",
+        options: [
+          { id: "a", label: "203.0.113.77:443, because netscan ties that connection to PID 3128, the process with the injection signs." },
+          { id: "b", label: "198.51.100.20:443, because it is the first established connection listed." },
+          { id: "c", label: "10.20.4.31, because it is the local address shown on every row." },
+          { id: "d", label: "0.0.0.0:445, because it is listening for connections." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: windows.netscan lists connections with the process that owns each. The connection owned by the suspect PID 3128 goes to 203.0.113.77:443. The Edge connection belongs to a process with no other signs, and 10.20.4.31 is the workstation itself.",
+      },
+      {
+        id: "iocs",
+        kind: "multi",
+        lesson: 5,
+        prompt: "How should the findings be turned into indicators for the rest of the company? Choose all that apply.",
+        options: [
+          { id: "context", label: "Write each indicator with its source (the plugin and PID), when it was seen and a confidence" },
+          { id: "test", label: "Test the address against normal traffic before blocking it" },
+          { id: "search", label: "Search other hosts' logs and endpoint data for each indicator and note every host that matches" },
+          { id: "behaviour", label: "Add a detection for the behaviour: a Word process starting a program from a Temp folder that then connects outward" },
+          { id: "net", label: "Block the whole 203.0.113.0/24 network at once" },
+          { id: "hashonly", label: "Share only the file hash, since hashes are the strongest indicator" },
+        ],
+        answer: ["context", "test", "search", "behaviour"],
+        explanation:
+          "Lesson 5: record each indicator with its context, check before you block, search for it elsewhere, and detect the technique, not just one sample. A hash is precise but trivial for an attacker to change, and a whole network is far wider than the evidence supports.",
+      },
+    ],
+  },
+  {
+    path: "cybersecurity",
     module: "scripting-for-security-analysts",
     slug: "summarise-failed-logins-with-a-script",
     ticket: {
