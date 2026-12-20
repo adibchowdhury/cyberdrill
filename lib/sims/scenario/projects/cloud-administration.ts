@@ -10635,4 +10635,527 @@ export const scenarioProjects: ScenarioProject[] = [
       }
     ]
   },
+  {
+    "path": "cloud-administration",
+    "module": "incident-management-on-call-and-runbooks",
+    "slug": "write-the-postmortem-for-last-nights-outage",
+    "ticket": {
+      "id": "REQ-3068",
+      "title": "Write the Postmortem for Last Night's Outage",
+      "priority": "High",
+      "from": "Priya Raman, Head of Platform",
+      "request": "Last night the customer site was down for two hours because a certificate expired. You are leading the blameless review. Work from the evidence: judge how the incident was handled, find the contributing factors and produce action items we can track.",
+      "requirements": [
+        "Use the evidence on this page: Priya's note, the incident timeline, the Service Health check, the draft action items and the runbook excerpt.",
+        "Complete all nine parts. A part counts only when your answer is correct; you can try again as often as you like."
+      ]
+    },
+    "evidence": [
+      {
+        "id": "note",
+        "title": "Priya's note",
+        "kind": "email",
+        "body": "Subject: Last night's outage\n\nHi,\nThe customer site showed certificate errors from 21:10 and nobody noticed until a customer emailed at 21:42. Sam was on call and was also trying to fix it and write to stakeholders, so there were no updates for an hour. We renewed the certificate by hand and the site came back at 23:15. I want a blameless review and actions that stop this happening again. Please do not make it about Sam.\nThanks, Priya"
+      },
+      {
+        "id": "timeline",
+        "title": "Incident timeline (from alerts and chat)",
+        "kind": "log",
+        "body": "21:10 Certificate for www.contoso.example expired. HTTPS fails for all customers.\n21:42 Customer email reaches the support inbox. First human notice.\n21:50 Sam paged and starts debugging.\n22:05 Sam checks Azure Service Health: no issues for West Europe. Resource Health for the gateway: Available.\n22:20 Sam finds the expired certificate. The renewal job was disabled during the March migration; the 30-day expiry alert was removed in the same change.\n22:40 Runbook opened. It still points to a Key Vault that was retired.\n23:00 New certificate issued and bound to the gateway.\n23:15 Site healthy. Incident closed."
+      },
+      {
+        "id": "draft",
+        "title": "Draft action items",
+        "kind": "table",
+        "body": "# | Action | Owner | Due\n1 | Be more careful with certificates | everyone | none\n2 | Enable automatic certificate renewal in Key Vault | Platform team | 15 Jan\n3 | Add expiry alerts at 30 and 7 days, routed to the on-call action group | Monitoring | 8 Jan\n4 | Remind the team to update runbooks | none | soon"
+      },
+      {
+        "id": "runbook",
+        "title": "Certificate runbook excerpt",
+        "kind": "note",
+        "body": "Expired certificate\nIf users see certificate warnings or the expiry alert fires.\nOpen the site and read the certificate dates.\nRenew in Key Vault, then update the binding on the gateway.\nReload the site and confirm the new expiry date.\nPlatform on-call, then the security lead.\nIf the new binding breaks the site, rebind the previous certificate."
+      }
+    ],
+    "parts": [
+      {
+        "id": "severity",
+        "kind": "single",
+        "lesson": 1,
+        "prompt": "The whole customer site was unreachable over HTTPS. Which severity fits, and why?",
+        "options": [
+          {
+            "id": "a",
+            "label": "Sev 3: a workaround exists"
+          },
+          {
+            "id": "b",
+            "label": "Sev 2: some users were slowed"
+          },
+          {
+            "id": "c",
+            "label": "Sev 1: the service was down for all customers"
+          },
+          {
+            "id": "d",
+            "label": "No severity, because the cause was known quickly"
+          }
+        ],
+        "answer": "c",
+        "explanation": "Lesson 1: severity classifies impact on users and the business. Every customer was affected, so this is Sev 1, and severity decides who is paged and how often updates go out."
+      },
+      {
+        "id": "roles",
+        "kind": "table",
+        "lesson": 1,
+        "prompt": "Match each job in the incident to the role that should do it.",
+        "columns": [
+          "Role"
+        ],
+        "rows": [
+          {
+            "id": "coordinate",
+            "label": "Coordinates the response and decides, but does not debug",
+            "cells": [
+              {
+                "id": "coordinate",
+                "column": "Role"
+              }
+            ]
+          },
+          {
+            "id": "investigate",
+            "label": "Investigates and applies the fix",
+            "cells": [
+              {
+                "id": "investigate",
+                "column": "Role"
+              }
+            ]
+          },
+          {
+            "id": "update",
+            "label": "Sends regular updates to stakeholders and the status page",
+            "cells": [
+              {
+                "id": "update",
+                "column": "Role"
+              }
+            ]
+          },
+          {
+            "id": "timeline",
+            "label": "Keeps the timeline of what happened and when",
+            "cells": [
+              {
+                "id": "timeline",
+                "column": "Role"
+              }
+            ]
+          }
+        ],
+        "options": [
+          {
+            "id": "ic",
+            "label": "Incident commander"
+          },
+          {
+            "id": "resp",
+            "label": "Responder"
+          },
+          {
+            "id": "comms",
+            "label": "Communications lead"
+          },
+          {
+            "id": "scribe",
+            "label": "Scribe"
+          },
+          {
+            "id": "obs",
+            "label": "Facilitator"
+          }
+        ],
+        "answer": {
+          "coordinate": "ic",
+          "investigate": "resp",
+          "update": "comms",
+          "timeline": "scribe"
+        },
+        "explanation": "Lesson 1: separate the roles in a serious incident. Sam was debugging and doing communications at once, which is why there were no updates for an hour."
+      },
+      {
+        "id": "mitigate",
+        "kind": "single",
+        "lesson": 1,
+        "prompt": "At 22:20 the cause is known: an expired certificate. What comes first?",
+        "options": [
+          {
+            "id": "a",
+            "label": "Find out who disabled the renewal job"
+          },
+          {
+            "id": "b",
+            "label": "Restore service with a renewed certificate, then find the cause in the postmortem"
+          },
+          {
+            "id": "c",
+            "label": "Wait for the security lead to approve a full review"
+          },
+          {
+            "id": "d",
+            "label": "Write the postmortem while the site is down"
+          }
+        ],
+        "answer": "b",
+        "explanation": "Lesson 1: mitigate first, find the cause later. Restoring service comes before working out how the renewal job was disabled."
+      },
+      {
+        "id": "triage",
+        "kind": "multi",
+        "lesson": 3,
+        "prompt": "At 22:05 Sam checked Service Health and Resource Health. What does the evidence tell you? Choose all that apply.",
+        "options": [
+          {
+            "id": "noprov",
+            "label": "There is no provider incident for West Europe"
+          },
+          {
+            "id": "gateway",
+            "label": "The gateway resource itself reported Available"
+          },
+          {
+            "id": "own",
+            "label": "The problem is more likely in the team's own configuration or changes"
+          },
+          {
+            "id": "change",
+            "label": "Recent changes in the Activity Log and change record should be checked next"
+          },
+          {
+            "id": "provider",
+            "label": "This was an Azure outage, so nothing could be done"
+          },
+          {
+            "id": "wait",
+            "label": "The right step is to wait for the provider to fix it"
+          }
+        ],
+        "answer": [
+          "noprov",
+          "gateway",
+          "own",
+          "change"
+        ],
+        "explanation": "Lesson 3: when Service Health shows no issue and Resource Health is Available, look at your own recent changes. Spending hours on a provider that is healthy wastes time."
+      },
+      {
+        "id": "factors",
+        "kind": "multi",
+        "lesson": 4,
+        "prompt": "Which are contributing factors, not blame? Choose all that apply.",
+        "options": [
+          {
+            "id": "job",
+            "label": "The renewal job was disabled during the March migration"
+          },
+          {
+            "id": "alert",
+            "label": "The 30-day expiry alert was removed in the same change"
+          },
+          {
+            "id": "runbook",
+            "label": "The runbook pointed to a retired Key Vault"
+          },
+          {
+            "id": "roles",
+            "label": "One person held investigation and communications"
+          },
+          {
+            "id": "sam",
+            "label": "Sam did not renew the certificate in time"
+          },
+          {
+            "id": "provider",
+            "label": "Azure had a regional outage"
+          }
+        ],
+        "answer": [
+          "job",
+          "alert",
+          "runbook",
+          "roles"
+        ],
+        "explanation": "Lesson 4: a postmortem asks what in the system allowed the mistake. Several factors combined: a disabled job, a missing alert, a stale runbook and unclear roles. Naming one person finds no fix."
+      },
+      {
+        "id": "actions",
+        "kind": "table",
+        "lesson": 4,
+        "prompt": "Review each draft action item.",
+        "columns": [
+          "Verdict"
+        ],
+        "rows": [
+          {
+            "id": "careful",
+            "label": "1: Be more careful with certificates (everyone, no date)",
+            "cells": [
+              {
+                "id": "careful",
+                "column": "Verdict"
+              }
+            ]
+          },
+          {
+            "id": "renew",
+            "label": "2: Enable automatic certificate renewal in Key Vault (Platform team, 15 Jan)",
+            "cells": [
+              {
+                "id": "renew",
+                "column": "Verdict"
+              }
+            ]
+          },
+          {
+            "id": "alerts",
+            "label": "3: Add expiry alerts at 30 and 7 days to the on-call action group (Monitoring, 8 Jan)",
+            "cells": [
+              {
+                "id": "alerts",
+                "column": "Verdict"
+              }
+            ]
+          },
+          {
+            "id": "remind",
+            "label": "4: Remind the team to update runbooks (no owner, soon)",
+            "cells": [
+              {
+                "id": "remind",
+                "column": "Verdict"
+              }
+            ]
+          }
+        ],
+        "options": [
+          {
+            "id": "keep",
+            "label": "Keep: specific, owned and dated"
+          },
+          {
+            "id": "rewrite",
+            "label": "Rewrite: it has no owner, no date and no way to check it"
+          },
+          {
+            "id": "prevent",
+            "label": "Keep, and mark it as prevention"
+          },
+          {
+            "id": "drop",
+            "label": "Drop it"
+          }
+        ],
+        "answer": {
+          "careful": "rewrite",
+          "renew": "prevent",
+          "alerts": "keep",
+          "remind": "rewrite"
+        },
+        "explanation": "Lesson 4: every action item needs an owner, a date and a way to check it. Prefer fixes that remove the risk, such as automatic renewal, over reminders to be careful."
+      },
+      {
+        "id": "language",
+        "kind": "single",
+        "lesson": 4,
+        "prompt": "Which sentence belongs in a blameless postmortem?",
+        "options": [
+          {
+            "id": "a",
+            "label": "Sam forgot to renew the certificate"
+          },
+          {
+            "id": "b",
+            "label": "The renewal job was disabled during the migration and no alert covered it"
+          },
+          {
+            "id": "c",
+            "label": "The on-call engineer was too slow to respond"
+          },
+          {
+            "id": "d",
+            "label": "Whoever removed the alert should have known better"
+          }
+        ],
+        "answer": "b",
+        "explanation": "Lesson 4: prefer language about the system. The disabled job and the missing alert are facts the team can fix, and the sentence does not name or blame anyone."
+      },
+      {
+        "id": "runbook",
+        "kind": "table",
+        "lesson": 2,
+        "prompt": "Label each part of the runbook excerpt with its section.",
+        "columns": [
+          "Section"
+        ],
+        "rows": [
+          {
+            "id": "a",
+            "label": "If users see certificate warnings or the expiry alert fires",
+            "cells": [
+              {
+                "id": "a",
+                "column": "Section"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "label": "Open the site and read the certificate dates",
+            "cells": [
+              {
+                "id": "b",
+                "column": "Section"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "label": "Renew in Key Vault, then update the binding on the gateway",
+            "cells": [
+              {
+                "id": "c",
+                "column": "Section"
+              }
+            ]
+          },
+          {
+            "id": "d",
+            "label": "Reload the site and confirm the new expiry date",
+            "cells": [
+              {
+                "id": "d",
+                "column": "Section"
+              }
+            ]
+          },
+          {
+            "id": "e",
+            "label": "Platform on-call, then the security lead",
+            "cells": [
+              {
+                "id": "e",
+                "column": "Section"
+              }
+            ]
+          },
+          {
+            "id": "f",
+            "label": "If the new binding breaks the site, rebind the previous certificate",
+            "cells": [
+              {
+                "id": "f",
+                "column": "Section"
+              }
+            ]
+          }
+        ],
+        "options": [
+          {
+            "id": "trigger",
+            "label": "Trigger"
+          },
+          {
+            "id": "check",
+            "label": "Check"
+          },
+          {
+            "id": "steps",
+            "label": "Steps"
+          },
+          {
+            "id": "verify",
+            "label": "Verification"
+          },
+          {
+            "id": "escalate",
+            "label": "Escalation"
+          },
+          {
+            "id": "rollback",
+            "label": "Rollback"
+          }
+        ],
+        "answer": {
+          "a": "trigger",
+          "b": "check",
+          "c": "steps",
+          "d": "verify",
+          "e": "escalate",
+          "f": "rollback"
+        },
+        "explanation": "Lesson 2: a good runbook has a trigger, a check, numbered steps, a verification step, escalation contacts and a rollback. It also needs reviewing after every incident that used it."
+      },
+      {
+        "id": "change",
+        "kind": "table",
+        "lesson": 5,
+        "prompt": "Classify each change.",
+        "columns": [
+          "Type"
+        ],
+        "rows": [
+          {
+            "id": "emergency",
+            "label": "Installing the renewed certificate at 23:00 to end the outage, reviewed afterwards",
+            "cells": [
+              {
+                "id": "emergency",
+                "column": "Type"
+              }
+            ]
+          },
+          {
+            "id": "standard",
+            "label": "The pre-approved monthly patch run on the test environment",
+            "cells": [
+              {
+                "id": "standard",
+                "column": "Type"
+              }
+            ]
+          },
+          {
+            "id": "normal",
+            "label": "Switching renewal to automatic in Key Vault, with a plan, a test and a rollback, approved by the platform lead",
+            "cells": [
+              {
+                "id": "normal",
+                "column": "Type"
+              }
+            ]
+          }
+        ],
+        "options": [
+          {
+            "id": "emergency",
+            "label": "Emergency"
+          },
+          {
+            "id": "standard",
+            "label": "Standard"
+          },
+          {
+            "id": "normal",
+            "label": "Normal"
+          }
+        ],
+        "answer": {
+          "emergency": "emergency",
+          "standard": "standard",
+          "normal": "normal"
+        },
+        "explanation": "Lesson 5: standard changes are pre-approved and routine, normal changes are reviewed and approved, and emergency changes are made fast to resolve an incident and reviewed afterwards."
+      }
+    ]
+  },
 ];
