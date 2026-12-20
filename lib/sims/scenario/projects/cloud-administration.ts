@@ -12698,4 +12698,286 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cloud-administration",
+    module: "azure-policy-and-governance",
+    slug: "enforce-required-tags-and-regions",
+    ticket: {
+      id: "CHG-3049",
+      title: "Enforce Required Tags and Regions",
+      priority: "Normal",
+      from: "Sofia Patel, Cloud Finance Lead",
+      request:
+        "Our guidelines say every resource has an owner tag and lives in UK South or UK West. They are ignored. Can the platform stop untagged or out-of-region resources, without breaking the teams who are deploying today?",
+      requirements: [
+        "Require an owner tag on resources",
+        "Allow only UK South and UK West",
+        "Audit before deny, so nobody's pipeline breaks on day one",
+        "Report compliance to Sofia, and record any approved exception with an end date",
+        "Complete all parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Sofia's note",
+        kind: "email",
+        body:
+          "Subject: Tags and regions\n\nHi,\nLast month's bill had 14 resources nobody would claim and a storage account in East US that holds customer exports. Our data must stay in the UK. The development team deploys from pipelines every morning and I do not want them blocked without warning. The old reporting app (owner: Marketing) cannot move out of North Europe until the end of March because the vendor has to migrate it.\nThanks, Sofia",
+      },
+      {
+        id: "inventory",
+        title: "Resources in the shop subscription today",
+        kind: "table",
+        body:
+          "Resource | Region | owner tag\nvm-web01 | uksouth | shop\nst-reports | eastus | finance\nvm-batch | ukwest | (none)\napp-promo | uksouth | (none)\nsql-orders | northeurope | shop\nvm-web02 | ukwest | shop",
+      },
+      {
+        id: "layout",
+        title: "Where the subscriptions sit",
+        kind: "table",
+        body:
+          "Management group | Subscriptions beneath it\nmg-contoso (root of the company's groups) | mg-landing-zones, mg-platform\nmg-landing-zones | sub-shop-prod, sub-shop-dev, sub-hr-prod\nmg-platform | sub-network, sub-identity\n\nA new landing zone subscription is created every few weeks.",
+      },
+      {
+        id: "scan",
+        title: "Compliance summary after an audit-mode assignment",
+        kind: "log",
+        body:
+          "$ az policy state summarize --resource-group rg-shop-dev\n\nAssignment                 NonCompliantResources\n-------------------------  ---------------------\nallowed-regions            2\nrequire-owner-tag          2\n\nWaiting until owners have fixed these before switching to deny.",
+      },
+    ],
+    parts: [
+      {
+        id: "rbacpolicy",
+        kind: "single",
+        lesson: 1,
+        prompt: "A developer has Contributor on the subscription and deploys a VM in East US. Which statement is right?",
+        options: [
+          { id: "a", label: "RBAC controls who can act; Policy controls what a resource may look like, so Policy can still stop the East US deployment." },
+          { id: "b", label: "Contributor overrides any policy, so the deployment always succeeds." },
+          { id: "c", label: "RBAC and Policy are the same service with different names." },
+          { id: "d", label: "Only a management group can deny a region; a subscription cannot." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: RBAC answers who can do something and Policy answers what a resource is allowed to look like. A Contributor can still be stopped by a policy that denies a region.",
+      },
+      {
+        id: "scope",
+        kind: "single",
+        lesson: 1,
+        prompt: "Where should the two rules be assigned so new landing zone subscriptions are covered automatically?",
+        options: [
+          { id: "a", label: "On each subscription, repeated whenever a new one is created." },
+          { id: "b", label: "On the top-level management group, mg-contoso, so everything beneath it inherits them." },
+          { id: "c", label: "On a single resource group in sub-shop-dev." },
+          { id: "d", label: "On each virtual machine." },
+        ],
+        answer: "b",
+        explanation:
+          "Lesson 1: a rule that applies to everyone, such as approved regions, belongs on a top-level management group and flows down to every subscription and resource beneath it, including new ones. Assigning per subscription means repeated work and missed subscriptions.",
+      },
+      {
+        id: "select",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which policies should be assigned? Choose all that apply.",
+        options: [
+          { id: "locations", label: "The built-in Allowed locations definition, with uksouth and ukwest as parameters" },
+          { id: "tag", label: "The built-in Require a tag on resources definition, with the tag name owner" },
+          { id: "custom", label: "A custom definition written from scratch for the region rule, ignoring the built-in one" },
+          { id: "mode", label: "Mode All for the tag rule, so every resource type is evaluated" },
+        ],
+        answer: ["locations", "tag"],
+        explanation:
+          "Lesson 2: use the built-in definitions and pass parameters; write a custom one only when no built-in fits. Mode Indexed is right for tag and region rules, because mode All gives confusing results on resource types that cannot have tags.",
+      },
+      {
+        id: "effects",
+        kind: "table",
+        lesson: 2,
+        prompt: "Match each effect to what it does to a matching resource.",
+        columns: ["Effect", "What it does"],
+        rows: [
+          { id: "e1", label: "Audit", cells: [{ id: "e1", column: "What it does" }] },
+          { id: "e2", label: "Deny", cells: [{ id: "e2", column: "What it does" }] },
+          { id: "e3", label: "Modify", cells: [{ id: "e3", column: "What it does" }] },
+          { id: "e4", label: "DeployIfNotExists", cells: [{ id: "e4", column: "What it does" }] },
+        ],
+        options: [
+          { id: "record", label: "Allows the resource and records it as non-compliant" },
+          { id: "block", label: "Blocks the create or update request" },
+          { id: "props", label: "Adds, changes or removes properties such as tags" },
+          { id: "related", label: "Deploys a related resource if it is missing, such as a diagnostic setting" },
+          { id: "off", label: "Turns the rule off without removing it" },
+        ],
+        answer: { e1: "record", e2: "block", e3: "props", e4: "related" },
+        explanation:
+          "Lesson 2: Audit reports, Deny blocks, Modify changes properties such as tags, and DeployIfNotExists deploys a missing related resource. Disabled is the effect that turns a rule off.",
+      },
+      {
+        id: "noncompliant",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Use the inventory. Which resources are non-compliant with at least one of the two rules? Choose all that apply.",
+        options: [
+          { id: "web01", label: "vm-web01" },
+          { id: "reports", label: "st-reports" },
+          { id: "batch", label: "vm-batch" },
+          { id: "promo", label: "app-promo" },
+          { id: "orders", label: "sql-orders" },
+          { id: "web02", label: "vm-web02" },
+        ],
+        answer: ["reports", "batch", "promo", "orders"],
+        explanation:
+          "Lesson 5: st-reports (eastus) and sql-orders (northeurope) break the region rule. vm-batch and app-promo have no owner tag. vm-web01 and vm-web02 are in an allowed region and have the tag.",
+      },
+      {
+        id: "denyexisting",
+        kind: "single",
+        lesson: 2,
+        prompt: "After the switch to Deny, what happens to st-reports, the storage account that already exists in East US?",
+        options: [
+          { id: "a", label: "It is deleted at the next evaluation." },
+          { id: "b", label: "It is moved to UK South automatically." },
+          { id: "c", label: "It stays, but is marked non-compliant. Deny blocks new create and update requests; it never deletes what exists." },
+          { id: "d", label: "It is shown as compliant because it was created before the rule." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 2: Deny blocks the create or update request and never deletes an existing resource. Existing resources are scanned and reported as non-compliant, so someone has to fix or move them.",
+      },
+      {
+        id: "rollout",
+        kind: "order",
+        lesson: 3,
+        prompt: "Put the safe rollout in order.",
+        items: [
+          { id: "deny", label: "Switch the assignment to Deny, with the date announced" },
+          { id: "assign", label: "Assign with an Audit effect or DoNotEnforce enforcement mode" },
+          { id: "sandbox", label: "Try the rule in a sandbox scope and read the error" },
+          { id: "fix", label: "Fix or exempt what would break, and warn the owners" },
+          { id: "review", label: "Review the compliance results" },
+          { id: "report", label: "Keep reporting, because drift and exemptions still need review" },
+        ],
+        answer: ["sandbox", "assign", "review", "fix", "deny", "report"],
+        explanation:
+          "Lessons 3, 5 and 6: test somewhere safe, assign in a mode that reports without blocking, read the results, fix or exempt, then switch to Deny and carry on measuring. Going straight to Deny blocks pipelines that worked yesterday.",
+      },
+      {
+        id: "enforcement",
+        kind: "single",
+        lesson: 3,
+        prompt: "The built-in Allowed locations definition denies. How can Sofia see its impact without blocking anyone?",
+        options: [
+          { id: "a", label: "Assign it with enforcement mode DoNotEnforce, which evaluates and reports but does not block." },
+          { id: "b", label: "Assign it on a different tenant." },
+          { id: "c", label: "Wait for the next outage to find out." },
+          { id: "d", label: "Delete all non-compliant resources first." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 3: enforcement mode DoNotEnforce makes a policy report what it would do without blocking. That is the safe first step before switching to Default (enforced).",
+      },
+      {
+        id: "exemption",
+        kind: "single",
+        lesson: 6,
+        prompt: "The Marketing reporting app must stay in North Europe until the end of March. What is the right way to handle it?",
+        options: [
+          { id: "a", label: "Remove the region assignment from the whole management group." },
+          { id: "b", label: "Add northeurope to the allowed list for everyone." },
+          { id: "c", label: "Create an exemption on that app's resource group with category Waiver, an expiry date at the end of March and the ticket in its description." },
+          { id: "d", label: "Grant an exemption on the whole subscription with no end date." },
+        ],
+        answer: "c",
+        explanation:
+          "Lesson 6: an exemption excuses one scope from one assignment without weakening the rule for everyone. Give it a category, an expiry date and a description naming the ticket, and keep it as narrow as the need. An exemption with no end date is a permanent hole. Exempt resources appear as exempt in the report, not compliant.",
+      },
+      {
+        id: "remediate",
+        kind: "multi",
+        lesson: 3,
+        prompt: "The finance team wants missing owner tags fixed automatically on existing resources. Which statements are true? Choose all that apply.",
+        options: [
+          { id: "modify", label: "A Modify effect can add the tag; a remediation task applies it to resources that already exist." },
+          { id: "identity", label: "The assignment's managed identity needs the roles that make the change, or remediation fails with an authorization error." },
+          { id: "audit", label: "A remediation task can fix resources flagged by an Audit or Deny effect." },
+          { id: "owner", label: "A script can guess the correct owner value for every resource, so no one needs to be asked." },
+        ],
+        answer: ["modify", "identity"],
+        explanation:
+          "Lessons 3 and 6: remediation works for Modify and DeployIfNotExists, using the assignment's managed identity with the roles it needs. Audit and Deny cannot be remediated; you fix those resources yourself. Policy cannot judge intent, so a real owner still has to be named.",
+      },
+      {
+        id: "aws",
+        kind: "table",
+        lesson: 4,
+        prompt: "The company also runs one AWS organization. Match each Azure idea to its AWS counterpart.",
+        columns: ["Azure", "AWS counterpart"],
+        rows: [
+          { id: "a1", label: "Management group", cells: [{ id: "a1", column: "AWS counterpart" }] },
+          { id: "a2", label: "Azure Policy Deny (region rule)", cells: [{ id: "a2", column: "AWS counterpart" }] },
+          { id: "a3", label: "Azure Policy Audit", cells: [{ id: "a3", column: "AWS counterpart" }] },
+          { id: "a4", label: "Initiative", cells: [{ id: "a4", column: "AWS counterpart" }] },
+        ],
+        options: [
+          { id: "ou", label: "Organizational unit (OU)" },
+          { id: "scp", label: "Service control policy (SCP)" },
+          { id: "config", label: "AWS Config rules, such as required-tags" },
+          { id: "pack", label: "Conformance pack" },
+          { id: "iam", label: "An IAM user" },
+        ],
+        answer: { a1: "ou", a2: "scp", a3: "config", a4: "pack" },
+        explanation:
+          "Lesson 4: management groups are like OUs, Deny is like an SCP, Audit is like Config rules (which detect but do not block), and an initiative is like a conformance pack.",
+      },
+      {
+        id: "scp",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The AWS team writes an SCP that denies actions outside eu-west-2 and eu-west-1. Which statements are true? Choose all that apply.",
+        options: [
+          { id: "max", label: "An SCP sets the maximum permissions; it never grants access by itself." },
+          { id: "global", label: "Global services such as IAM must be excluded, or the rule can lock people out." },
+          { id: "mgmt", label: "SCPs do not restrict the organization's management account, so workloads should not run there." },
+          { id: "block", label: "AWS Config will block a resource being created in the wrong region." },
+        ],
+        answer: ["max", "global", "mgmt"],
+        explanation:
+          "Lesson 4: an SCP restricts, it does not grant; global services need excluding from a region deny; the management account is not affected. AWS Config is detective: it reports after the fact and does not block creation.",
+      },
+      {
+        id: "report",
+        kind: "multi",
+        lesson: 5,
+        prompt: "Which items belong in the compliance report for this ticket? Choose all that apply.",
+        options: [
+          { id: "scope", label: "The scope and the assignments, with the compliant percentage before and after" },
+          { id: "owners", label: "Non-compliant resources grouped by owner, with a deadline" },
+          { id: "exceptions", label: "Exceptions granted, with their end dates, and the date Deny takes effect" },
+          { id: "perfect", label: "A statement that 100% compliance proves the environment is secure" },
+        ],
+        answer: ["scope", "owners", "exceptions"],
+        explanation:
+          "Lesson 5: a report should lead to action, so say what was measured, who is behind each non-compliant resource and what exceptions exist. A full score only proves resources match the rules you wrote.",
+      },
+      {
+        id: "code",
+        kind: "single",
+        lesson: 6,
+        prompt: "The team wants the policy files to be reviewed and rolled back easily. What fits?",
+        options: [
+          { id: "a", label: "Policy as code: definitions, assignments and exemptions in Git, changed by pull request and deployed by a pipeline." },
+          { id: "b", label: "Editing policies in the portal, which is faster." },
+          { id: "c", label: "Keeping a spreadsheet of what was assigned." },
+          { id: "d", label: "Putting the exemption expiry dates in a chat message." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: keeping policy and exemptions in code gives review, history, a test stage and easy rollback, and each exemption's expiry date is visible in the file. Portal edits make Git stop describing what is enforced.",
+      },
+    ],
+  },
 ];
