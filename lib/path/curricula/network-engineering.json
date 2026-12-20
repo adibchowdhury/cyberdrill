@@ -3023,7 +3023,7 @@
             "slug": "build-a-cloud-network-for-a-new-app",
             "title": "Build a Cloud Network for a New App",
             "scenario": "A new application is launching in the cloud. Build its network with the right isolation and access.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

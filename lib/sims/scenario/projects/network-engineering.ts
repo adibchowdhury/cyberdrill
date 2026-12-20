@@ -7747,4 +7747,232 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "cloud-networking",
+    slug: "build-a-cloud-network-for-a-new-app",
+    ticket: {
+      id: "NET-6101",
+      title: "Build a Cloud Network for a New App",
+      priority: "High",
+      from: "Priya Raman, IT Director",
+      request:
+        "A new customer portal launches in the cloud next month. Please design its network with the right isolation and access: address range, subnets, firewall rules, a link to the shared services network, and a check that traffic really takes the path we expect.",
+      requirements: [
+        "Use the address inventory, the portal design, the security group rules and the route table on this page. All names and addresses are examples.",
+        "Complete all eleven parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "ranges",
+        title: "Address inventory (example values)",
+        kind: "table",
+        body:
+          "Network | Range\nOffice | 10.0.0.0/16\nData center | 10.10.0.0/16\nShared services (cloud) | 10.30.0.0/16\nNew customer portal | not yet chosen",
+      },
+      {
+        id: "design",
+        title: "Portal design notes",
+        kind: "note",
+        body:
+          "Three tiers: an internet-facing load balancer, application servers, and a PostgreSQL database (port 5432).\nThe application servers must download patches, but nobody on the internet may start a connection to them.\nThe database must have no route to the internet.\nThe portal must use two availability zones.\nThe portal must reach the shared services network, which holds the company's logging and identity systems.",
+      },
+      {
+        id: "sg",
+        title: "Security group app-sg as built (example values)",
+        kind: "table",
+        body:
+          "Direction | Port | Source\nInbound | 8080 | 0.0.0.0/0\nInbound | 22 | 0.0.0.0/0\nOutbound | all | 0.0.0.0/0\n\nThe load balancer's target health checks (port 8080) are failing.",
+      },
+      {
+        id: "routes",
+        title: "Effective routes of an application subnet, 10.20.11.0/24 (example values)",
+        kind: "table",
+        body:
+          "Destination | Next hop\n10.20.0.0/16 | local\n10.20.21.0/24 | None\n0.0.0.0/0 | NAT gateway\n\nThe database subnet is 10.20.21.0/24. The application servers cannot reach the database, and the security groups allow it.",
+      },
+    ],
+    parts: [
+      {
+        id: "cidr",
+        kind: "single",
+        lesson: 1,
+        prompt: "Which address range should the new portal's network use?",
+        options: [
+          { id: "default", label: "10.0.0.0/16, because it is the wizard's default" },
+          { id: "dc", label: "10.10.0.0/20, because it is small and tidy" },
+          { id: "free", label: "10.20.0.0/16, because it overlaps nothing in the inventory and leaves room to grow" },
+          { id: "shared", label: "10.30.4.0/24, because the shared services network already exists" },
+        ],
+        answer: "free",
+        explanation:
+          "Lesson 1: the range cannot overlap any network you will later connect to, including the office, the data center and other cloud networks. 10.0.0.0/16 is the office, 10.10.0.0/20 is inside the data center range and 10.30.4.0/24 is inside the shared services range. Changing the range later is painful.",
+      },
+      {
+        id: "tiers",
+        kind: "table",
+        lesson: 2,
+        prompt: "Place each tier in the right kind of subnet.",
+        columns: ["Subnet"],
+        rows: [
+          { id: "lb", label: "Internet-facing load balancer", cells: [{ id: "lb", column: "Subnet" }] },
+          { id: "app", label: "Application servers (need patches, no inbound from the internet)", cells: [{ id: "app", column: "Subnet" }] },
+          { id: "db", label: "PostgreSQL database", cells: [{ id: "db", column: "Subnet" }] },
+        ],
+        options: [
+          { id: "public", label: "Public subnet, with a route to an internet gateway" },
+          { id: "natpriv", label: "Private subnet, with a route to a NAT gateway for outbound traffic" },
+          { id: "isolated", label: "Private subnet, with no route to the internet" },
+        ],
+        answer: { lb: "public", app: "natpriv", db: "isolated" },
+        explanation:
+          "Lesson 2: a public subnet has a route to an internet gateway for 0.0.0.0/0. A private subnet reaches the internet only through a NAT gateway, which allows outbound connections and their replies but nobody on the internet can start a connection in. The database needs no internet route at all.",
+      },
+      {
+        id: "usable",
+        kind: "single",
+        lesson: 2,
+        prompt: "How many usable addresses does a /24 subnet give in AWS or Azure?",
+        options: [
+          { id: "254", label: "254" },
+          { id: "251", label: "251, because the provider reserves five" },
+          { id: "256", label: "256" },
+          { id: "250", label: "250, because the provider reserves six" },
+        ],
+        answer: "251",
+        explanation:
+          "Lesson 2: AWS and Azure reserve five addresses in every subnet, so a /24 gives 251 usable addresses, not 254.",
+      },
+      {
+        id: "zones",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which choices let the portal survive the loss of one availability zone? Choose all that apply.",
+        options: [
+          { id: "subnets", label: "A second pair of subnets in the second zone for each tier" },
+          { id: "nat", label: "A NAT gateway in each zone, with each private subnet routing to the one in its own zone" },
+          { id: "lbzones", label: "A load balancer that spreads over both zones" },
+          { id: "onenat", label: "One NAT gateway and one balancer in zone A, since the managed services never fail" },
+        ],
+        answer: ["subnets", "nat", "lbzones"],
+        explanation:
+          "Lessons 2 and 5: put a pair of subnets in a second zone, and use a load balancer and NAT gateways in each zone. One balancer or one NAT gateway in one zone is not highly available, even if the rest is spread out.",
+      },
+      {
+        id: "sgrules",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the source each tier's security group should allow in.",
+        columns: ["Allowed source"],
+        rows: [
+          { id: "lbsg", label: "Load balancer, port 443", cells: [{ id: "lbsg", column: "Allowed source" }] },
+          { id: "appsg", label: "Application servers, port 8080", cells: [{ id: "appsg", column: "Allowed source" }] },
+          { id: "dbsg", label: "Database, port 5432", cells: [{ id: "dbsg", column: "Allowed source" }] },
+        ],
+        options: [
+          { id: "any", label: "0.0.0.0/0" },
+          { id: "lbref", label: "The load balancer's security group" },
+          { id: "appref", label: "The application tier's security group" },
+          { id: "office", label: "The office range, 10.0.0.0/16" },
+        ],
+        answer: { lbsg: "any", appsg: "lbref", dbsg: "appref" },
+        explanation:
+          "Lesson 3: open only the ports and sources a tier needs, and reference other security groups instead of addresses so the rule keeps working as instances come and go. 0.0.0.0/0 is for public web ports only, which is the load balancer's 443.",
+      },
+      {
+        id: "ssh",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which rules in app-sg as built need to change? Choose all that apply.",
+        options: [
+          { id: "ssh", label: "Inbound 22 from 0.0.0.0/0, which exposes SSH to the whole internet" },
+          { id: "p8080", label: "Inbound 8080 from 0.0.0.0/0, which should come from the load balancer's security group only" },
+          { id: "out", label: "Outbound all to 0.0.0.0/0, which is the default for a new group and may stay while patches are downloaded" },
+        ],
+        answer: ["ssh", "p8080"],
+        explanation:
+          "Lesson 3: do not open SSH or RDP to 0.0.0.0/0. Use a bastion, a VPN, or the provider's session-based access. Port 8080 should reference the load balancer's group. The default outbound rule is normal.",
+      },
+      {
+        id: "health",
+        kind: "single",
+        lesson: 5,
+        prompt: "The load balancer's health checks on port 8080 are failing and its targets receive no traffic. What is wrong?",
+        options: [
+          { id: "sg", label: "The checks come from the load balancer, so the application servers' security group must allow it. Check the rules for the balancer's group, not just the address range." },
+          { id: "nat", label: "The NAT gateway is blocking health checks." },
+          { id: "public", label: "The application servers must move into a public subnet." },
+          { id: "ephemeral", label: "The health check must use a port of 22." },
+        ],
+        answer: "sg",
+        explanation:
+          "Lesson 5: targets that fail their checks stop receiving traffic, and the check must be allowed by the targets' security rules. The rule should name the balancer's security group as the source. The servers should stay in private subnets.",
+      },
+      {
+        id: "nacl",
+        kind: "single",
+        lesson: 3,
+        prompt:
+          "A teammate adds a custom network ACL on the web subnet that allows inbound 443 but has no outbound rules for replies. Users' connections hang. Why?",
+        options: [
+          { id: "stateless", label: "Network ACLs are stateless. Allow the return traffic, including the high-numbered ephemeral ports clients use, or leave the default allow-all NACL." },
+          { id: "stateful", label: "Network ACLs are stateful, so the replies are fine and the fault is in the DNS." },
+          { id: "sg", label: "A security group is blocking replies, since security groups are stateless." },
+          { id: "deny", label: "NACLs only have deny rules, so the allow rule is ignored." },
+        ],
+        answer: "stateless",
+        explanation:
+          "Lesson 3: a network ACL is stateless, with numbered allow and deny rules checked lowest first. You must allow the return traffic yourself, including ephemeral ports. Security groups are the stateful ones.",
+      },
+      {
+        id: "peering",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "The portal network is peered with the shared services network (10.30.0.0/16), but the application servers cannot reach it. What is still missing?",
+        options: [
+          { id: "routes", label: "A route to 10.30.0.0/16 through the peering in each side's route table, and security rules allowing the other network's range" },
+          { id: "same", label: "Nothing. A peering adds routes and security rules on its own." },
+          { id: "overlap", label: "Give the portal the same range as shared services so the peering works." },
+          { id: "internet", label: "Send the traffic over the internet gateway instead." },
+        ],
+        answer: "routes",
+        explanation:
+          "Lesson 4: creating a peering is not enough. You add routes on both sides, and a peering does not skip security groups, so the other network's range must be allowed explicitly. Peered networks must not overlap.",
+      },
+      {
+        id: "mesh",
+        kind: "single",
+        lesson: 4,
+        prompt:
+          "The company expects ten cloud networks that all need to talk to each other, with central inspection. Which design fits?",
+        options: [
+          { id: "hub", label: "A transit hub. Peering all ten needs 45 connections, and peering is not transitive." },
+          { id: "chain", label: "Peer the networks in a chain, A to B to C, because traffic passes through each one." },
+          { id: "mesh", label: "A full peering mesh of 10 connections" },
+          { id: "single", label: "Merge them into one network with overlapping ranges" },
+        ],
+        answer: "hub",
+        explanation:
+          "Lesson 4: n networks in a full mesh need n(n-1)/2 connections, so ten need 45, and peering is not transitive, so traffic cannot pass through a middle network. A transit hub does allow traffic between networks and gives one place to inspect it.",
+      },
+      {
+        id: "effective",
+        kind: "single",
+        lesson: 6,
+        prompt:
+          "Using the effective routes, why can the application subnet not reach the database subnet 10.20.21.0/24, even though the security groups allow it?",
+        options: [
+          { id: "specific", label: "The more specific 10.20.21.0/24 route with next hop None beats the local /16 route, so the traffic is dropped. Remove or correct that route." },
+          { id: "local", label: "The local route is missing, so add one for 10.20.0.0/16." },
+          { id: "nat", label: "The default route goes to the NAT gateway, which wins over every other route." },
+          { id: "sg", label: "The security groups must be wrong, since routes never cause drops." },
+        ],
+        answer: "specific",
+        explanation:
+          "Lesson 6: the most specific prefix wins, so the /24 beats the /16 and the default route. A next hop of None is a blackhole, so the traffic is dropped. Routing is not permission, but a missing or wrong route means the traffic never arrives, so read the effective routes before debugging security groups.",
+      },
+    ],
+  },
 ];
