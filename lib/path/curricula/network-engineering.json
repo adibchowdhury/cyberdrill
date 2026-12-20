@@ -3073,7 +3073,7 @@
             "slug": "connect-the-office-to-the-cloud",
             "title": "Connect the Office to the Cloud",
             "scenario": "On-premises servers need private, reliable access to cloud resources. Build and test the connection.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
