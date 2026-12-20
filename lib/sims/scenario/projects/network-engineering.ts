@@ -7975,4 +7975,151 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "network-access-control",
+    slug: "keep-unknown-devices-off-the-network",
+    ticket: {
+      id: "NET-4501",
+      title: "Keep Unknown Devices Off the Network",
+      priority: "High",
+      from: "Dana Whitfield, Head of IT Operations",
+      request:
+        "A contractor plugged a personal laptop into a meeting room jack last week and got a staff address. Auditors want authentication before any device connects. We have about 200 people on two floors, laptops that can do 802.1X, plus printers, phones and cameras that cannot. I am nervous about locking people out. Please review the evidence and tell me how to design and roll it out.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, the device inventory, the pilot log and the draft port configuration.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Note from Dana",
+        kind: "email",
+        body:
+          "Hi,\nThe auditors want every device authenticated. My plan is to enable 802.1X in closed mode on every access port on Monday morning and add an exception for anything that breaks. We have one RADIUS server at 192.0.2.10. The printers can't log in, so I was going to put them in the staff VLAN, VLAN 20, so they keep working.\nThanks,\nDana",
+      },
+      {
+        id: "inventory",
+        title: "Device inventory (from MAC tables and DHCP logs)",
+        kind: "table",
+        body:
+          "Device type | Count | Can run 802.1X?\nCompany laptops | 170 | Yes, with a certificate\nNetwork printers | 12 | No\nDesk phones | 60 | No\nIP cameras | 14 | No\nContractor and visitor laptops | about 15 a day | No certificate\nAccess points | 9 | Not yet checked",
+      },
+      {
+        id: "pilot",
+        title: "Pilot log (IT floor, 20 ports, open mode, five days)",
+        kind: "log",
+        body:
+          "Result of 802.1X: 31 laptops authenticated, 3 failed (certificate expired).\nMAB: 4 printers and 6 phones matched the device list; 2 phones were not in the list.\nThe laptop that failed with an expired certificate was still given a session because the port is in open mode.\nNo contractor devices seen on the IT floor.",
+      },
+      {
+        id: "config",
+        title: "Draft port configuration",
+        kind: "log",
+        body:
+          "interface range GigabitEthernet1/0/1 - 48\n switchport mode access\n switchport access vlan 20\n authentication port-control auto\n dot1x pae authenticator\n! no mab, no authentication open, no guest handling",
+      },
+    ],
+    parts: [
+      {
+        id: "roles",
+        kind: "table",
+        lesson: 1,
+        prompt: "Name the role each part plays in the design.",
+        columns: ["Role"],
+        rows: [
+          { id: "laptop", label: "A company laptop asking for access", cells: [{ id: "laptop", column: "Role" }] },
+          { id: "switch", label: "The access switch the jack is wired to", cells: [{ id: "switch", column: "Role" }] },
+          { id: "radius", label: "The RADIUS server at 192.0.2.10", cells: [{ id: "radius", column: "Role" }] },
+        ],
+        options: [
+          { id: "supp", label: "Supplicant" },
+          { id: "auth", label: "Authenticator" },
+          { id: "server", label: "Authentication server" },
+          { id: "ca", label: "Certificate authority" },
+        ],
+        answer: { laptop: "supp", switch: "auth", radius: "server" },
+        explanation:
+          "Lesson 1: the supplicant asks for access, the authenticator (the switch or access point) enforces the decision, and the authentication server, usually RADIUS, holds the policy. The switch does not decide alone.",
+      },
+      {
+        id: "method",
+        kind: "single",
+        lesson: 2,
+        prompt: "For the 170 company laptops, which authentication method best fits the auditors' requirement?",
+        options: [
+          { id: "a", label: "802.1X with EAP-TLS, using a certificate on the laptop and one on the server" },
+          { id: "b", label: "MAC authentication bypass, because every laptop has a MAC address" },
+          { id: "c", label: "A shared password printed on the meeting room wall" },
+          { id: "d", label: "Leave the ports open and rely on the firewall" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: EAP-TLS uses certificates on both sides and is the strongest and most common choice for company devices. Lesson 3: MAB only proves that a device used a known address, which is easy to copy.",
+      },
+      {
+        id: "mab",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Dana wants to put the printers in the staff VLAN so they keep working. Which statements about the right design are true? Pick all that apply.",
+        options: [
+          { id: "fallback", label: "Printers, phones and cameras use MAB as a fallback after 802.1X times out" },
+          { id: "vlan", label: "MAB devices go in their own VLAN, or get an access list that allows only what they need, such as the print server" },
+          { id: "list", label: "The RADIUS server checks each MAC address against a maintained device list, not any address" },
+          { id: "staff", label: "Putting MAB devices in the staff VLAN is fine because they are all company-owned" },
+          { id: "proof", label: "A MAB success proves the device is the printer it claims to be" },
+        ],
+        answer: ["fallback", "vlan", "list"],
+        explanation:
+          "Lesson 3: MAB is a fallback for devices without a supplicant, and it is weaker than 802.1X because a MAC address can be spoofed. So limit what those devices reach, keep the device list current, and never treat MAB as proof of identity.",
+      },
+      {
+        id: "posture",
+        kind: "single",
+        lesson: 4,
+        prompt: "A laptop authenticates with a valid certificate but its operating system is three months behind on updates. What is the best policy outcome?",
+        options: [
+          { id: "a", label: "Place it in a remediation VLAN that reaches only the update servers, then move it to the staff VLAN after it reports compliant" },
+          { id: "b", label: "Block the port completely and ask the user to call the help desk" },
+          { id: "c", label: "Give it full staff access because its certificate is valid" },
+          { id: "d", label: "Place it in the remediation VLAN with access to the file servers so it can keep working" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 4: a non-compliant device can be moved to a remediation VLAN where it can reach only the update servers, so it can fix itself. A remediation VLAN that reaches too much becomes a back door, and one that reaches nothing leaves users stuck.",
+      },
+      {
+        id: "plan",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the rollout into the order Dana should follow, instead of closed mode everywhere on Monday.",
+        items: [
+          { id: "closed", label: "Switch the pilot floor to closed mode, one area at a time, with a tested rollback" },
+          { id: "second", label: "Repeat in open mode on the second floor and fix the failures it shows" },
+          { id: "inv", label: "Inventory the devices and split them into 802.1X laptops and MAB devices" },
+          { id: "radius", label: "Add a second RADIUS server and test failover during a quiet hour" },
+          { id: "open", label: "Enable 802.1X and MAB in open mode on the IT floor and read the logs daily" },
+        ],
+        answer: ["inv", "open", "radius", "second", "closed"],
+        explanation:
+          "Lesson 5: start with visibility, then open mode on one area, then make the server resilient, expand in open mode, and move to closed mode one area at a time. Closed mode everywhere on the first day is the mistake the lesson warns about.",
+      },
+      {
+        id: "vlan",
+        kind: "single",
+        lesson: 6,
+        prompt: "After the pilot, the RADIUS server returns VLAN 30 for the printers, but the printers get no address. The access switch has VLANs 20 and 99 only. What is the most likely cause?",
+        options: [
+          { id: "a", label: "VLAN 30 does not exist on the access switch, so the dynamic assignment cannot be applied" },
+          { id: "b", label: "The printers need a new MAC address" },
+          { id: "c", label: "802.1X cannot place a device in any VLAN other than the one configured on the port" },
+          { id: "d", label: "RADIUS accounting is switched off" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 6: the VLAN the server returns must exist on the switch, otherwise authorization fails or the port falls back to a default. Check with show authentication sessions interface and compare it with the policy that matched.",
+      },
+    ],
+  },
 ];

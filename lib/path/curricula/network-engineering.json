@@ -2239,7 +2239,7 @@
             "slug": "keep-unknown-devices-off-the-network",
             "title": "Keep Unknown Devices Off the Network",
             "scenario": "Anyone can plug into a wall jack and get access. Require authentication before devices connect.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
