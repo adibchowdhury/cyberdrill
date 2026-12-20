@@ -3228,7 +3228,7 @@
             "slug": "redesign-alerting-so-the-night-shift-can-sleep",
             "title": "Redesign the Alerts That Page the Night Shift",
             "scenario": "The on-call engineer gets hundreds of pages a week and still missed a real outage. Redesign the alerts so only actionable events page someone.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

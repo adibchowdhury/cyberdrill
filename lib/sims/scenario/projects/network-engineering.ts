@@ -11701,4 +11701,176 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "network-engineering",
+    module: "network-observability-and-streaming-telemetry",
+    slug: "redesign-alerting-so-the-night-shift-can-sleep",
+    ticket: {
+      id: "NET-65001",
+      title: "Redesign the Alerts That Page the Night Shift",
+      priority: "High",
+      from: "Dana Whitfield, Network Operations Lead",
+      request:
+        "Our on-call engineer got more than four hundred pages last week and still slept through the one that mattered: the branch WAN link was down for 40 minutes on Thursday night. Please work out what we should measure and how, decide which alerts deserve a page, and give me the order to roll the changes out.",
+      requirements: [
+        "Use the evidence on this page: Dana's note, last week's alert report and the Thursday logs.",
+        "Complete all eight parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Dana's note",
+        kind: "email",
+        body:
+          "Subject: The page nobody saw\n\nHi,\nThe branch WAN link dropped for 40 minutes on Thursday night. The page for it arrived among hundreds of others and the on-call engineer silenced the phone. Our contract with the branch promises 99.99 percent availability over a 30 day month. We poll every switch with SNMP every five minutes, and a two-minute flap on the core uplink last month never showed on a graph. Finance also asked why the WAN is at 90 percent every afternoon and who is using it. Most devices are new enough for gNMI, but a few old switches are not.\nThanks, Dana",
+      },
+      {
+        id: "report",
+        title: "Alert report for last week",
+        kind: "table",
+        body:
+          "Alert | Pages | Acted on\nCPU above 80% on one access switch (single poll) | 214 | 0\nPing to branch gateway failed (one probe) | 96 | 4\nDevice unreachable (behind Dist-2 uplink) | 181 | 1\nInput errors on an access port above 10 per second for 10 minutes | 31 | 9\nBranch order system login test failed three times in a row | 2 | 2\nBranch WAN link down | 1 | 0",
+      },
+      {
+        id: "logs",
+        title: "Thursday night logs",
+        kind: "log",
+        body:
+          "Collector (timestamps as the devices wrote them)\nBranch-R1  02:14:07  %LINK-3-UPDOWN: Interface Gi0/0, changed state to down\nBranch-R1  02:14:09  %BGP-5-ADJCHANGE: neighbor 192.0.2.1 Down\nDist-2     04:15:32  %SYS-5-CONFIG_I: Configured from console by admin on vty0 (198.51.100.77)\nCore-1     02:54:40  %LINK-3-UPDOWN: Interface Gi0/0, changed state to up\n\nNotes: the collector receives these over UDP 514 from any address. Branch-R1's clock is not set by NTP and is about two hours behind. Syslog on the old switches is sent at debug level.",
+      },
+    ],
+    parts: [
+      {
+        id: "telemetry",
+        kind: "single",
+        lesson: 1,
+        prompt: "The core uplink flapped for two minutes and the five-minute SNMP poll missed it. What is the right change for the core switches that support it?",
+        options: [
+          { id: "poll", label: "Poll every second with SNMP on every switch." },
+          { id: "stream", label: "Subscribe over gNMI with TLS to the interface state paths, sampled every few seconds or on change, and keep SNMPv3 for the old switches." },
+          { id: "replace", label: "Replace SNMP everywhere at once and remove it from the old switches too." },
+          { id: "insecure", label: "Use gNMI with --insecure in production, because it is quicker to set up." },
+        ],
+        answer: "stream",
+        explanation:
+          "Lesson 1: streaming telemetry pushes data at short intervals or on change, so a two-minute flap is not missed. Keep SNMP for older devices and move gradually, and use TLS in production, since --insecure is for a lab only. Polling every second with SNMP is heavy on the device.",
+      },
+      {
+        id: "flows",
+        kind: "single",
+        lesson: 2,
+        prompt: "Finance asks who is using the WAN link at 90 percent in the afternoon. What gives that answer?",
+        options: [
+          { id: "counters", label: "Interface byte counters on the WAN router, which show who is using the link." },
+          { id: "flows", label: "Flow records (NetFlow or IPFIX) exported from the WAN router, shown as a top-talkers view." },
+          { id: "syslog", label: "Syslog severity levels from the WAN router." },
+          { id: "probe", label: "A synthetic ping to the branch gateway." },
+        ],
+        answer: "flows",
+        explanation:
+          "Lesson 2: counters tell you how much traffic crossed a link, but flow records tell you who was talking to whom, so top talkers come from exported flows. They hold metadata, not payload, so they show who connected and not what was said.",
+      },
+      {
+        id: "synthetic",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which synthetic monitoring choices would have caught the Thursday outage and the order system's user experience?",
+        options: [
+          { id: "dc", label: "Run every test only from inside the data centre." },
+          { id: "branch", label: "Run tests from the branch, a cloud region and the internet, where users are." },
+          { id: "login", label: "Add a scripted login to the order system, not only a ping." },
+          { id: "single", label: "Alert on the first failed probe, so no outage is missed." },
+          { id: "several", label: "Require several failures in a row before alerting." },
+        ],
+        answer: ["branch", "login", "several"],
+        explanation:
+          "Lesson 3: test from where users are, use transactions that match the real service, and require several failures in a row so one lost probe is not treated as an outage. A test inside the data centre says little about a remote user's experience.",
+      },
+      {
+        id: "sla",
+        kind: "single",
+        lesson: 3,
+        prompt: "The branch contract promises 99.99 percent availability over a 30 day month, and the WAN link was down for 40 minutes. Is the promise broken?",
+        options: [
+          { id: "ok", label: "No, because 99.9 percent allows about 43 minutes of downtime, so 40 minutes is within it." },
+          { id: "broken", label: "Yes, because 99.99 percent allows only about 4 minutes of downtime in 30 days." },
+          { id: "never", label: "No, because an SLA only applies to planned maintenance." },
+          { id: "unknown", label: "It cannot be said, because downtime is not measurable." },
+        ],
+        answer: "broken",
+        explanation:
+          "Lesson 3: 99.9 percent allows about 43 minutes in a 30 day month and 99.99 percent about 4 minutes, so a 40 minute outage breaks a 99.99 percent promise. Define clearly what counts as up and how it is measured, and promise only what monitoring can measure.",
+      },
+      {
+        id: "logs",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The Thursday logs cannot be lined up and the collector accepts anything. Which changes fix that?",
+        options: [
+          { id: "ntp", label: "Set NTP on every device, with a consistent time zone, preferably UTC." },
+          { id: "tcp", label: "Send syslog over TCP or TLS where the device supports it, instead of UDP." },
+          { id: "source", label: "Allow only the network devices to send to the collector, with a firewall rule." },
+          { id: "debug", label: "Keep debug level logging on every device, so nothing is missed." },
+          { id: "local", label: "Keep the logs on each device only, so a central system cannot lose them." },
+        ],
+        answer: ["ntp", "tcp", "source"],
+        explanation:
+          "Lesson 4: correlation depends on agreeing timestamps, so every device needs NTP. TCP or TLS is better than UDP, which can lose messages, and the collector should accept data only from the devices. Debug level everywhere fills the SIEM with noise, and local logs can be lost in a reboot or wiped by an attacker.",
+      },
+      {
+        id: "triage",
+        kind: "table",
+        lesson: 5,
+        prompt: "Decide what each alert from the report should become.",
+        columns: ["Alert", "What it should become"],
+        rows: [
+          { id: "cpu", label: "CPU above 80% on one access switch (single poll)", cells: [{ id: "cpu", column: "What it should become" }] },
+          { id: "login", label: "Branch order system login test failed three times in a row", cells: [{ id: "login", column: "What it should become" }] },
+          { id: "errors", label: "Input errors above 10 per second for 10 minutes on an access port", cells: [{ id: "errors", column: "What it should become" }] },
+          { id: "unreach", label: "181 device unreachable alerts behind one failed Dist-2 uplink", cells: [{ id: "unreach", column: "What it should become" }] },
+        ],
+        options: [
+          { id: "page", label: "A page to the on-call engineer" },
+          { id: "ticket", label: "A ticket for business hours" },
+          { id: "dash", label: "Dashboard only, no alert" },
+          { id: "group", label: "Grouped into one incident for the failed uplink" },
+        ],
+        answer: { cpu: "dash", login: "page", errors: "ticket", unreach: "group" },
+        explanation:
+          "Lesson 5: page when users are affected, such as the login test failing repeatedly, and keep causes like one high CPU reading on a dashboard. A condition that needs work but not at night is a ticket, and one failed uplink behind hundreds of alerts should be grouped by dependency into one incident.",
+      },
+      {
+        id: "fatigue",
+        kind: "single",
+        lesson: 5,
+        prompt: "Last week's report shows 214 pages that nobody acted on. What should happen first?",
+        options: [
+          { id: "mute", label: "Let the on-call engineer mute the phone at night, because most pages are noise." },
+          { id: "more", label: "Add more people to the rotation, so the pages are shared." },
+          { id: "review", label: "Review alerts by volume against how many were acted on, delete or tune the noisy ones, and give each remaining page an owner and a runbook." },
+          { id: "lower", label: "Lower every threshold, so real problems are caught earlier." },
+        ],
+        answer: "review",
+        explanation:
+          "Lesson 5: a flood of low-value alerts makes people miss real ones, so count alerts per week, see which were acted on, and delete or tune the rest. Every page needs an action, and each alert needs an owner and a runbook. Lower thresholds make the noise worse.",
+      },
+      {
+        id: "order",
+        kind: "order",
+        lesson: 5,
+        prompt: "Put the alert redesign in the order Dana should roll it out.",
+        items: [
+          { id: "review", label: "Review the alerts again after a month and remove or tune the noisy ones" },
+          { id: "runbook", label: "Give every remaining page an owner and a runbook that says what to check first" },
+          { id: "export", label: "Export last week's alerts with how many were acted on" },
+          { id: "tune", label: "Add durations and group alerts behind the same failed device" },
+          { id: "sort", label: "Sort each alert into page, ticket or dashboard only" },
+        ],
+        answer: ["export", "sort", "tune", "runbook", "review"],
+        explanation:
+          "Lesson 5: start from the numbers, decide which level each alert deserves, add durations and grouping, give each page a runbook, and then review regularly. The review at the end is what keeps alert fatigue from coming back.",
+      },
+    ],
+  },
 ];
