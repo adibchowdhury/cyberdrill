@@ -2337,7 +2337,7 @@
             "slug": "migrate-remote-users-from-vpn-to-ztna",
             "title": "Move the Remote Workforce Off the Legacy VPN",
             "scenario": "The VPN concentrator is at end of life. Plan a phased move of remote users to a ZTNA service without locking anyone out.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
