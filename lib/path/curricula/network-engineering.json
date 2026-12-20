@@ -1535,7 +1535,7 @@
             "slug": "connect-an-acquired-company-with-overlapping-addresses",
             "title": "Acquired Company Overlaps Our 10.20.0.0/16",
             "scenario": "An acquired company uses the same 10.20.0.0/16 range as headquarters. Use VRFs and NAT to connect the two networks until one can be renumbered.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
