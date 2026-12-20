@@ -4717,4 +4717,149 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "linux-administration",
+    module: "infrastructure-as-code-and-golden-images",
+    slug: "build-a-golden-image-and-provision-hosts-from-it",
+    ticket: {
+      id: "CHG-3500",
+      title: "Build a Golden Image and Provision Hosts From It",
+      priority: "Normal",
+      from: "Sam Okafor, Senior Sysadmin",
+      request:
+        "Our hand-built web servers have drifted apart. Build one hardened golden image with Packer and cloud-init, provision three identical web hosts from it with Terraform, and make every future change go through Git.",
+      requirements: [
+        "Use the evidence on this page: the drift report, the Packer provisioner draft and the Terraform plan.",
+        "Complete all six parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "drift",
+        title: "Drift report",
+        kind: "table",
+        body:
+          "Host  | nginx version | extra packages     | last hand edit\nweb01 | 1.24.0        | none               | 2026-09-02\nweb02 | 1.22.1        | htop, tcpdump      | 2026-11-14\nweb03 | 1.24.0        | a forgotten test dir | 2026-12-01\nBug: the checkout page fails only on web02.",
+      },
+      {
+        id: "packer",
+        title: "Packer provisioner draft",
+        kind: "log",
+        body:
+          "provisioner \"shell\" {\n  inline = [\n    \"sudo apt-get update\",\n    \"sudo apt-get -y upgrade\",\n    \"echo 'db_password=Sup3rS3cret' | sudo tee /etc/app.env\",\n    \"echo 'web03' | sudo tee /etc/hostname\"\n  ]\n}\n\n(no cleanup step before the image is saved)",
+      },
+      {
+        id: "plan",
+        title: "Terraform plan excerpt after a colleague changed the image ID",
+        kind: "log",
+        body:
+          "  # aws_instance.web[0] must be replaced\n-/+ resource \"aws_instance\" \"web\" {\n      ~ ami = \"ami-0aaa\" -> \"ami-0bbb\" # forces replacement\n    }\n  # aws_instance.web[1] must be replaced\n  # aws_instance.web[2] must be replaced\nPlan: 3 to add, 0 to change, 3 to destroy.",
+      },
+    ],
+    parts: [
+      {
+        id: "drift",
+        kind: "single",
+        lesson: 1,
+        prompt:
+          "web02 has a different nginx version and extra packages, and only web02 shows the bug. What is this called, and what is the immutable-server answer?",
+        options: [
+          { id: "a", label: "Configuration drift. Build new hosts from one golden image and replace hosts instead of editing them by hand." },
+          { id: "b", label: "Normal behaviour. Keep fixing each server by hand and write the changes in a notebook." },
+          { id: "c", label: "A Terraform bug. Reinstall Terraform on web02." },
+          { id: "d", label: "Immutable servers: keep logging in as root to patch them in place." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: servers that start identical drift apart when they are changed by hand. An immutable server is never changed after it is built; to change it you build a new one from the golden image and retire the old one.",
+      },
+      {
+        id: "image",
+        kind: "table",
+        lesson: 2,
+        prompt:
+          "Decide where each item belongs: baked into the golden image, or supplied per host by cloud-init at first boot.",
+        columns: ["Belongs in"],
+        rows: [
+          { id: "r-pkg", label: "Hardening and the nginx package", cells: [{ id: "c-pkg", column: "Belongs in" }] },
+          { id: "r-host", label: "The hostname web03", cells: [{ id: "c-host", column: "Belongs in" }] },
+          { id: "r-key", label: "The deploy user's SSH key", cells: [{ id: "c-key", column: "Belongs in" }] },
+          { id: "r-secret", label: "The database password", cells: [{ id: "c-secret", column: "Belongs in" }] },
+        ],
+        options: [
+          { id: "image", label: "The golden image" },
+          { id: "ci", label: "cloud-init user data at first boot (secrets from a secrets store, never in the image)" },
+          { id: "state", label: "The Terraform state file committed to Git" },
+          { id: "cron", label: "A cron job that edits each server by hand after it boots" },
+        ],
+        answer: { "c-pkg": "image", "c-host": "ci", "c-key": "ci", "c-secret": "ci" },
+        explanation:
+          "Lesson 2: slow, common things go in the image; things that differ per host (hostname, keys, join tokens) are applied by cloud-init. Secrets must never be baked into an image, or every clone shares them.",
+      },
+      {
+        id: "clean",
+        kind: "multi",
+        lesson: 2,
+        prompt:
+          "The Packer draft saves the image with no cleanup. Which fixes are needed so clones do not share an identity or a secret? Choose all that apply.",
+        options: [
+          { id: "a", label: "Remove the line that writes the database password into /etc/app.env." },
+          { id: "b", label: "Remove the line that fixes the hostname to web03 and set it per host in cloud-init instead." },
+          { id: "c", label: "Run cloud-init clean --logs and truncate /etc/machine-id before the image is saved." },
+          { id: "d", label: "Leave everything as it is, because clones get new identities automatically." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 2: keep secrets and per-host settings out of the image, and clean cloud-init state and /etc/machine-id so each clone creates its own on first boot. Without that, clones share an identity and may get the same DHCP lease.",
+      },
+      {
+        id: "cloudcfg",
+        kind: "single",
+        lesson: 2,
+        prompt:
+          "The cloud-init file for web03 is ignored on boot. The first line reads '# cloud-config' with a space. What is wrong?",
+        options: [
+          { id: "a", label: "The first line must be exactly #cloud-config, so the file is not treated as cloud-config." },
+          { id: "b", label: "cloud-init only accepts JSON." },
+          { id: "c", label: "User data can only be applied by Ansible." },
+          { id: "d", label: "The hostname key is not allowed in cloud-config." },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: user data in the #cloud-config YAML format must start with exactly #cloud-config. You can check what cloud-init did with cloud-init status --long and /var/log/cloud-init-output.log.",
+      },
+      {
+        id: "terraform",
+        kind: "order",
+        lesson: 3,
+        prompt:
+          "The plan says three hosts will be destroyed and recreated because the image ID changed. Put the safe Terraform workflow in order.",
+        items: [
+          { id: "apply", label: "terraform apply tfplan" },
+          { id: "read", label: "Read the saved plan and confirm replacing the three hosts is what the change intends" },
+          { id: "plan", label: "terraform plan -out=tfplan" },
+          { id: "init", label: "terraform init, then terraform validate" },
+        ],
+        answer: ["init", "plan", "read", "apply"],
+        explanation:
+          "Lesson 3: the cycle is init, plan, apply, and you always read the plan first. Changing the image ID forces replacement, so make sure that is intended. State holds sensitive values and belongs in a remote backend with locking, not in Git.",
+      },
+      {
+        id: "gitops",
+        kind: "multi",
+        lesson: 5,
+        prompt:
+          "Which practices keep the new hosts from drifting again? Choose all that apply.",
+        options: [
+          { id: "a", label: "Every change is a pull request that CI lints and validates, with the Terraform plan shown for review." },
+          { id: "b", label: "A scheduled terraform plan -detailed-exitcode, where exit code 2 means someone changed something by hand." },
+          { id: "c", label: "Roll back by reverting the commit and letting the pipeline apply the previous state." },
+          { id: "d", label: "Fix production by hand when it is urgent and skip committing the fix." },
+        ],
+        answer: ["a", "b", "c"],
+        explanation:
+          "Lesson 5: Git is the single source of truth, a pipeline is the one trusted path to apply, drift detection finds hand changes, and rollback is a Git revert. A hand fix that is not committed creates drift the next apply may overwrite.",
+      },
+    ],
+  },
 ];
