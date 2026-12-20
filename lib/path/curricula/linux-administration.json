@@ -2046,7 +2046,7 @@
             "slug": "diagnose-a-misbehaving-network-card",
             "title": "Diagnose a Misbehaving Network Card",
             "scenario": "A new NIC is not coming up after install.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
