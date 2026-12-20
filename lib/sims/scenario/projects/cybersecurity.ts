@@ -13487,4 +13487,225 @@ export const scenarioProjects: ScenarioProject[] = [
       },
     ],
   },
+  {
+    path: "cybersecurity",
+    module: "security-program-leadership-and-metrics",
+    slug: "build-a-three-year-security-roadmap",
+    ticket: {
+      id: "REQ-4083",
+      title: "Build a Three-Year Security Roadmap",
+      priority: "Normal",
+      from: "Helen Cho, Managing Director",
+      request:
+        "You are our first CISO. Assess where we are, choose what to do first, justify the first year's spending and tell us how the board will know it is working.",
+      requirements: [
+        "Use the evidence on this page: Helen's note, the maturity self-assessment, the candidate initiatives and the on-call figures.",
+        "Complete all ten parts. A part counts only when your answer is correct; you can try again as often as you like.",
+      ],
+    },
+    evidence: [
+      {
+        id: "note",
+        title: "Helen's note",
+        kind: "email",
+        body:
+          "Subject: Your first plan\n\nHi,\nWe are a 400-person retailer. The board meets in six weeks and wants a three-year plan with the first year costed. The budget for year one is 150,000 and I can find a little more if the case is good. Two of our customers now ask for evidence of our security practices in their contracts. Please be straight with me about where we are and what you would do first. I would also like to hear how the team is coping, because two analysts have said they are tired.\nThanks, Helen",
+      },
+      {
+        id: "maturity",
+        title: "Maturity self-assessment (draft)",
+        kind: "table",
+        body:
+          "Area | Self-rating | Evidence\nLogging | Managed | All servers send to the SIEM; coverage and alert volumes are reported every month\nIncident response | Managed | A written plan exists; it has never been tested\nVendor risk | Defined | No vendor has ever been reviewed\nScale used: Ad hoc, Defined, Managed, Optimised",
+      },
+      {
+        id: "initiatives",
+        title: "Candidate initiatives",
+        kind: "table",
+        body:
+          "Initiative | Estimated cost | What it addresses | Needs first\nMFA for all remote access | 15,000 | Stolen passwords on VPN and email, a likely and serious risk | Nothing\nCentral logging for firewalls and laptops | 40,000 | Blind spots when investigating | Nothing\nDetection rules and tuning | 20,000 | Slow detection of attacks | Central logging\nAutomated phishing response (SOAR) | 60,000 | Analyst workload | A written, tested response process\nTested offline backups | 30,000 | Ransomware recovery | Nothing",
+      },
+      {
+        id: "oncall",
+        title: "On-call figures for last month",
+        kind: "table",
+        body:
+          "Metric | This month | Target\nPages outside working hours per person | 14 | under 10\nAlerts closed as false positive | 62% | under 40%\nHandover notes completed | 90% | 100%\nOvertime hours per analyst | 11 | under 8",
+      },
+    ],
+    parts: [
+      {
+        id: "order-of-work",
+        kind: "single",
+        lesson: 1,
+        prompt: "Helen asks how you will decide what goes first. Which approach matches good practice?",
+        options: [
+          { id: "a", label: "Rank initiatives by the risk they remove for the effort, and respect what each one depends on" },
+          { id: "b", label: "Start with the most expensive tool, because it will do the most" },
+          { id: "c", label: "Do whatever the loudest executive asks for first" },
+          { id: "d", label: "Put everything in year one so nothing is left out" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 1: prioritise by risk reduction per unit of effort and respect dependencies. Cost and volume are not a measure of value, and promising everything at once is how a plan loses trust when dates slip.",
+      },
+      {
+        id: "build-steps",
+        kind: "order",
+        lesson: 1,
+        prompt: "Put the steps of building the roadmap in order.",
+        items: [
+          { id: "review", label: "Review the plan each quarter and say openly what moved and why" },
+          { id: "owner", label: "Give each initiative an owner, an outcome you can check, a cost and a date" },
+          { id: "inputs", label: "Gather the current state, the risks that matter and the constraints" },
+          { id: "sequence", label: "Rank the initiatives and order them by their dependencies, leaving slack" },
+        ],
+        answer: ["inputs", "sequence", "owner", "review"],
+        explanation:
+          "Lesson 1: start from the three inputs (current state, risks and constraints), then rank and sequence, then make every initiative concrete, and treat the roadmap as a living document reviewed each quarter.",
+      },
+      {
+        id: "sequence",
+        kind: "table",
+        lesson: 1,
+        prompt: "Place each initiative on the roadmap, using the table of candidate initiatives.",
+        columns: ["Initiative", "Where it goes"],
+        rows: [
+          { id: "mfa", label: "MFA for all remote access", cells: [{ id: "mfa", column: "Where it goes" }] },
+          { id: "logging", label: "Central logging for firewalls and laptops", cells: [{ id: "logging", column: "Where it goes" }] },
+          { id: "detect", label: "Detection rules and tuning", cells: [{ id: "detect", column: "Where it goes" }] },
+          { id: "soar", label: "Automated phishing response (SOAR)", cells: [{ id: "soar", column: "Where it goes" }] },
+        ],
+        options: [
+          { id: "quick", label: "Quarter 1: a quick win" },
+          { id: "foundation", label: "Year 1 foundation: start now and finish within months" },
+          { id: "after", label: "Later in year 1, after the logging it depends on is in place" },
+          { id: "later", label: "Year 2 or 3, after the response process is written down and tested" },
+          { id: "drop", label: "Leave it off the roadmap" },
+        ],
+        answer: { mfa: "quick", logging: "foundation", detect: "after", soar: "later" },
+        explanation:
+          "Lesson 1: cheap controls that close a likely, serious gap go first. You cannot tune detections before the logs arrive, or automate a response before the process exists, so those wait for what they depend on.",
+      },
+      {
+        id: "options",
+        kind: "single",
+        lesson: 2,
+        prompt: "You want to ask for a managed detection service. How should the business case present the choices?",
+        options: [
+          { id: "a", label: "Offer options, including doing nothing, with cost and what each leaves uncovered, and recommend one" },
+          { id: "b", label: "Present only the service you want, so the board is not confused" },
+          { id: "c", label: "Present the service and two options you know the board will reject" },
+          { id: "d", label: "Show only the purchase price, since running costs vary" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 2: a business case compares options, including a minimum and a recommended version and doing nothing, and states what each leaves uncovered. Hiding the alternatives or the running cost costs you the finance team's trust.",
+      },
+      {
+        id: "case",
+        kind: "multi",
+        lesson: 2,
+        prompt: "Which items belong in the business case? Choose all that apply.",
+        options: [
+          { id: "problem", label: "The problem, in the business's terms, with your own incident history as evidence" },
+          { id: "costs", label: "One-off cost and running cost, including the staff time to operate the tool, over three years" },
+          { id: "assump", label: "The assumptions behind any estimate of loss, named as estimates" },
+          { id: "benefit", label: "The benefit: risk reduced, and the contract requirements it helps meet" },
+          { id: "stat", label: "A dramatic statistic with no source, to show urgency" },
+          { id: "fear", label: "A warning that the company will certainly be breached this year if the request is refused" },
+        ],
+        answer: ["problem", "costs", "assump", "benefit"],
+        explanation:
+          "Lesson 2: use evidence, show the whole cost and name your assumptions. Never invent statistics, and fear without evidence is noticed by executives and weakens the case.",
+      },
+      {
+        id: "ratings",
+        kind: "table",
+        lesson: 3,
+        prompt: "Choose the rating the evidence supports for each area in the self-assessment.",
+        columns: ["Area", "Rating the evidence supports"],
+        rows: [
+          { id: "r-log", label: "Logging: all servers send to the SIEM; coverage and alerts reported monthly", cells: [{ id: "r-log", column: "Rating the evidence supports" }] },
+          { id: "r-ir", label: "Incident response: written plan, never tested", cells: [{ id: "r-ir", column: "Rating the evidence supports" }] },
+          { id: "r-vendor", label: "Vendor risk: no vendor has ever been reviewed", cells: [{ id: "r-vendor", column: "Rating the evidence supports" }] },
+        ],
+        options: [
+          { id: "adhoc", label: "Ad hoc" },
+          { id: "defined", label: "Defined" },
+          { id: "managed", label: "Managed" },
+          { id: "optimised", label: "Optimised" },
+        ],
+        answer: { "r-log": "managed", "r-ir": "defined", "r-vendor": "adhoc" },
+        explanation:
+          "Lesson 3: rate honestly and with evidence. A written plan makes incident response defined, not managed, until it is tested and measured. A policy or an intention is not a control that operates: with no reviews done, vendor risk is ad hoc. Logging has measurements behind it, so managed is supported.",
+      },
+      {
+        id: "metrics",
+        kind: "multi",
+        lesson: 3,
+        prompt: "Which measures should you report each quarter to show progress? Choose all that apply.",
+        options: [
+          { id: "coverage", label: "Coverage: the percentage of devices with endpoint detection" },
+          { id: "speed", label: "Speed: the time to detect and respond, as a trend" },
+          { id: "hygiene", label: "Hygiene: the share of critical patches applied within policy" },
+          { id: "incidents", label: "Outcomes: incidents by severity" },
+          { id: "tools", label: "The number of security tools bought" },
+          { id: "rescored", label: "A new score from a scoring method changed this year, compared with last year's" },
+        ],
+        answer: ["coverage", "speed", "hygiene", "incidents"],
+        explanation:
+          "Lesson 3: a few consistent measures of coverage, speed, hygiene and outcomes, reported as trends. Buying tools is not an outcome, and changing the scoring method then claiming progress is one of the mistakes the lesson warns about.",
+      },
+      {
+        id: "oncall",
+        kind: "multi",
+        lesson: 4,
+        prompt: "The on-call figures are over target on three measures. What should you do? Choose all that apply.",
+        options: [
+          { id: "tune", label: "Tune or retire the noisy rules that produce false positives" },
+          { id: "rota", label: "Share the rota fairly, limit how often one person is on call and give time off after a night incident" },
+          { id: "handover", label: "Make written handover notes part of the routine" },
+          { id: "review", label: "Hold blameless reviews after incidents and ask the team what they are hearing" },
+          { id: "endure", label: "Tell the team to endure it until the roadmap is finished" },
+          { id: "hero", label: "Reward the people who fix pages at 3 a.m." },
+        ],
+        answer: ["tune", "rota", "handover", "review"],
+        explanation:
+          "Lesson 4: fix the cause of alert fatigue instead of asking people to endure it, keep the rota fair, and use handovers and blameless reviews. Rewarding heroics hides the problem that caused the page.",
+      },
+      {
+        id: "board",
+        kind: "multi",
+        lesson: 5,
+        prompt: "What goes in the one-page quarterly update for the board? Choose all that apply.",
+        options: [
+          { id: "risks", label: "The top risks, in plain language" },
+          { id: "trend", label: "The trend of the key measures, with what they mean" },
+          { id: "major", label: "Major incidents and what was done about them" },
+          { id: "progress", label: "Roadmap progress, including what moved and why, and the decisions you need" },
+          { id: "raw", label: "Raw alert counts from the SIEM with no explanation" },
+          { id: "certain", label: "A confident coverage figure, even where the remainder is still being checked" },
+        ],
+        answer: ["risks", "trend", "major", "progress"],
+        explanation:
+          "Lesson 5: give the board a short, regular, plain-language report of risks, trends, incidents, progress and decisions. Be candid about uncertainty: saying a figure is still being verified earns more trust than a confident wrong one.",
+      },
+      {
+        id: "audit",
+        kind: "single",
+        lesson: 5,
+        prompt: "Internal audit finds that incident response has never been tested. How should you respond?",
+        options: [
+          { id: "a", label: "Accept the finding, agree a fix with an owner and a date, and track it; the tabletop exercise is already on the roadmap" },
+          { id: "b", label: "Argue that the written plan is enough" },
+          { id: "c", label: "Ask the auditor to leave the finding out of the report" },
+          { id: "d", label: "Wait until a real incident to find out whether the plan works" },
+        ],
+        answer: "a",
+        explanation:
+          "Lesson 5: treat auditors as partners, never hide a weakness, and answer each finding with an owner and a date. Arguing with a finding instead of agreeing a fix is a mistake the lesson names.",
+      },
+    ],
+  },
 ];

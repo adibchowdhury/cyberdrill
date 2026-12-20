@@ -6568,7 +6568,7 @@
             "slug": "build-a-three-year-security-roadmap",
             "title": "Build a Three-Year Security Roadmap",
             "scenario": "The new CISO needs a prioritised roadmap with a business case for the first year. Assess the current maturity, pick the initiatives and justify them.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
