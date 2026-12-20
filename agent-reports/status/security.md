@@ -1,7 +1,7 @@
 # [security] finished
-started: 2026-12-20T09:47:14Z
-updated: 2026-12-20T09:52:49Z
-finished: 2026-12-20T09:52:49Z
-task: Rebased five conflicting sprint pull requests
+started: 2026-12-20T10:56:19Z
+updated: 2026-12-20T10:56:19Z
+finished: 2026-12-20T10:56:19Z
+task: Three Windows scenario labs (W-P93, W-P96, W-P99)
 
-- 2026-12-20T09:52:49Z Rebased #1189, #1227, #1244, #1245, #1246 onto main; scenario tests pass
+- 2026-12-20T10:56:19Z Opened #1266, #1267, #1268; all checks pass
