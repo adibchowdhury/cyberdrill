@@ -5548,7 +5548,7 @@
             "slug": "close-a-certificate-template-hole",
             "title": "Close a Certificate Template Hole",
             "scenario": "A template lets any domain user supply a subject name and use the certificate for client authentication; fix it without breaking web servers.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,

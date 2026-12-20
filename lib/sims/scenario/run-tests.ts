@@ -1383,6 +1383,21 @@ test("Server build automation lab: the mistakes the lessons warn about are rejec
 });
 
 
+test("AD CS security lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "ad-cs-security", "close-a-certificate-template-hole")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Deleting the template the intranet needs, or leaving the open one, is wrong.
+  assert.equal(isCorrect(part("rank"), { "web-a": "unpublish", "legacy-a": "unpublish", "user-a": "leave" }), false);
+  assert.equal(isCorrect(part("rank"), { "web-a": "fix", "legacy-a": "leave", "user-a": "leave" }), false);
+  // Giving a broad group write permission on a template, or unticking the name setting, is wrong.
+  assert.equal(isCorrect(part("web-fix"), ["a", "b", "c", "e"]), false);
+  assert.equal(isCorrect(part("web-fix"), ["a", "b", "c", "d"]), false);
+  // Enforcing strong mapping straight away, and trusting a clean scan, are wrong.
+  assert.equal(isCorrect(part("strong-mapping"), ["a", "b", "c", "d"]), false);
+  assert.equal(isCorrect(part("verify"), ["a", "b", "c", "d"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
 
 test("Incident response lab: the mistakes the lessons warn about are rejected", () => {
