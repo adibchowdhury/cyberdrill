@@ -588,4 +588,20 @@ test("Security auditing lab: the mistakes the lessons warn about are rejected", 
   assert.equal(isCorrect(part("turn-on"), ["sub", "rule", "test", "backup"]), false);
 });
 
+test("Compliance lab: the mistakes the lessons warn about are rejected", () => {
+  const project = findScenarioProject("windows-administration", "compliance-management", "prepare-for-a-compliance-assessment")!;
+  assert.ok(project);
+  const part = (id: string) => project.parts.find((item) => item.id === id)!;
+  // Checking one server and assuming the rest match is wrong.
+  assert.equal(isCorrect(part("scope"), "b"), false);
+  // Working the easy Low finding first is wrong.
+  assert.equal(isCorrect(part("priority"), ["f4", "f3", "f2", "f1"]), false);
+  // Closing a finding before re-checking is wrong.
+  assert.equal(isCorrect(part("verify"), ["before", "change", "close", "recheck"]), false);
+  // The person who does the fix cannot approve the exception, and a password export is not evidence.
+  assert.equal(isCorrect(part("exception"), ["a", "c", "d"]), false);
+  assert.equal(isCorrect(part("evidence"), ["a", "b", "c", "d"]), false);
+  assert.equal(isCorrect(part("compensating"), ["a", "b", "c", "d"]), false);
+});
+
 console.log(`scenario: ${passed} tests passed`);
