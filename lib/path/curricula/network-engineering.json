@@ -3274,7 +3274,7 @@
             "slug": "find-the-cause-of-slow-application-responses",
             "title": "Find the Cause of Slow Application Responses",
             "scenario": "An application is slow and the developers blame the network. Prove where the delay really is.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
