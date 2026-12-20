@@ -773,7 +773,7 @@
             "slug": "separate-departments-with-vlans",
             "title": "Separate Departments with VLANs",
             "scenario": "Finance, staff and guests share one network. Separate them with VLANs without disrupting work.",
-            "status": "coming-soon",
+            "status": "available",
             "lessons": [
               {
                 "number": 1,
